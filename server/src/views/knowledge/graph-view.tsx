@@ -24,6 +24,7 @@ import { SearchTab } from './tab-search';
 import { SettingsTab } from './tab-settings';
 import { TraceTab } from './tab-trace';
 import { useRun } from './use-actions';
+import { projectOf } from '../../ui/target';
 
 const BODIES: Readonly<Record<string, (props: TabProps) => ReactNode>> = {
   overview: OverviewTab,
@@ -79,7 +80,7 @@ function Body(props: BodyProps): ReactNode {
 }
 
 export function GraphView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const status = useLoaded(`knowledge:${projectId}`, (link) => readStatus(link, projectId), ['knowledge-changed']);
   const [tab, setTab] = useState(target.focusOn?.tab ?? 'overview');
   const [picked, setPicked] = useState(target.folder);

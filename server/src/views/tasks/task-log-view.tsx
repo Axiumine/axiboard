@@ -9,6 +9,7 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { LogText, Message, type Tone } from '../../ui/kit';
 import { sendLine, taskCommand } from './tasks-data';
 import { useTaskRun, type Run } from './use-task-run';
+import { folderOf } from '../../ui/target';
 
 function useLogKeys(focused: boolean, task: { folder: string; label: string }, { run, reload }: Run): void {
   const { link, dialogs, navigation } = useShell();
@@ -32,7 +33,7 @@ function toneOf({ run, error }: Run): Tone {
 }
 
 export function TaskLogView({ target, focused }: ViewProps): ReactNode {
-  const task = { folder: target.folder ?? '', label: target.focusOn?.label ?? '' };
+  const task = { folder: folderOf(target), label: target.focusOn?.label ?? '' };
   const read = useTaskRun(task.folder, task.label);
   useLogKeys(focused, task, read);
   if (!task.label) return <Message text="Choose a task in Tasks." />;

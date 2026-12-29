@@ -9,6 +9,7 @@ import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { attempt, useBusy } from '../attempt';
+import { projectOf } from '../../ui/target';
 
 const FIRST_PRESET = 'pair';
 
@@ -57,7 +58,7 @@ function useStart(projectId: string) {
 }
 
 export function SquadView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const loaded = useSources();
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
   const start = useStart(projectId);

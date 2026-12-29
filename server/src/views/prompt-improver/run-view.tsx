@@ -13,6 +13,7 @@ import { TextField } from '../../ui/text-field';
 import type { Link } from '../../link/link';
 import { readImprover } from './data';
 import { useRunView } from './use-run-view';
+import { sessionOf } from '../../ui/target';
 
 interface Session {
   readonly type?: string;
@@ -53,7 +54,7 @@ function Refused({ focused }: Readonly<{ focused: boolean }>): ReactNode {
 }
 
 export function RunView({ target, focused }: ViewProps): ReactNode {
-  const sessionId = target.sessionId ?? '';
+  const sessionId = sessionOf(target);
   const info = useLoaded('prompt-improver', readImprover, ['prompt-improver-settings-changed']);
   const session = useLoaded(`prompt-improver-session:${sessionId}`, (link) => readSession(link, sessionId));
   if (session.error) return <Message text={session.error} tone="danger" />;

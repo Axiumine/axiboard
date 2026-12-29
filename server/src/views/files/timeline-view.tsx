@@ -7,6 +7,7 @@ import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { act, DiffView, List, Message, State, useCopy } from '../../ui/kit';
 import { timelineDiff, timelineNote, timelineRows, type TimelineRow } from './timeline-data';
+import { folderOf } from '../../ui/target';
 
 interface Of {
   readonly root: string;
@@ -48,7 +49,7 @@ function Commits({ data, file, isFolder, focused }: Readonly<{ data: Timeline; f
 }
 
 export function TimelineView({ target, focused }: ViewProps): ReactNode {
-  const root = target.folder ?? '';
+  const root = folderOf(target);
   const path = target.focusOn?.path ?? '';
   const data = useLoaded(`${root}\n${path}`, (link) => act(link, 'get-file-timeline', root, path));
   if (!path) return <Message text="Choose a file in Files, then press t." />;

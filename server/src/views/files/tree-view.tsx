@@ -10,6 +10,7 @@ import type { Clip } from './tree-commands';
 import { treeRow } from './tree-data';
 import { openRow, treeKeys, type TreeContext } from './tree-keys';
 import { useTree } from './use-tree';
+import { projectOf } from '../../ui/target';
 
 interface ExplorerProps {
   readonly root: string;
@@ -22,7 +23,7 @@ interface ExplorerProps {
 function Explorer({ root, target, focused, clip, take }: ExplorerProps): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const tree = useTree(root, focused, target.focusOn?.path);
-  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: target.projectId ?? '', clip, take, go: (viewId, at) => navigation.open(viewId, at) };
+  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: projectOf(target), clip, take, go: (viewId, at) => navigation.open(viewId, at) };
   useKeys(focused, treeKeys(context));
   return (
     <State of={tree.listing}>

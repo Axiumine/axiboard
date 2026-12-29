@@ -11,6 +11,7 @@ import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-
 import { saveSchedule, testCheck, type Place } from './save-schedule';
 import { configsOf, readSession, sessionFields, type SessionContext } from './session-settings';
 import { useDraft, type Draft } from './use-draft';
+import { projectOf } from '../../ui/target';
 
 /** The session settings of where the form's task would run: read again when that changes. */
 function useSession({ project, cwd }: EditorData, { values }: Draft) {
@@ -86,7 +87,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
 }
 
 export function EditScheduleView({ target, focused }: ViewProps): ReactNode {
-  const key = `${target.projectId ?? ''}\n${target.focusOn?.id ?? ''}\n${target.focusOn?.cwd ?? ''}`;
+  const key = `${projectOf(target)}\n${target.focusOn?.id ?? ''}\n${target.focusOn?.cwd ?? ''}`;
   const data = useLoaded(key, (link) => readEditor(link, target));
   return <State of={data}>{(editor) => <EditForm key={key} data={editor} focused={focused} />}</State>;
 }

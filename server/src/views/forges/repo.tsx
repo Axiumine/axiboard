@@ -14,6 +14,7 @@ import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { useEvery } from './hooks';
 import { answered, folderName } from './text';
+import { projectOf } from '../../ui/target';
 
 export type Service = 'github' | 'gitlab';
 
@@ -130,7 +131,7 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
   const [choice, setChoice] = useState<{ folder: string | undefined; remote: string | undefined }>({ folder: target.folder, remote: undefined });
   const [remotes, setRemotes] = useState<{ list: readonly GitHubRemote[]; current: string | undefined }>({ list: [], current: undefined });
   const folder = choice.folder && folders.includes(choice.folder) ? choice.folder : (folders[0] ?? '');
-  const ref: RepoRef = { projectId: target.projectId ?? '', folder, remote: choice.remote };
+  const ref: RepoRef = { projectId: projectOf(target), folder, remote: choice.remote };
   const keep = useKeepRemote(ref.projectId, service);
   const choose = (next: string, remote?: string): void => {
     setChoice({ folder: next, remote });
@@ -161,7 +162,7 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
 
 /** Reads which repositories of the project are on `service` and draws the view of the chosen one, or says why none is. */
 export function RepoGate({ target, focused, service, children }: Readonly<RepoViewProps & { readonly service: Service; readonly children: (repo: Repo) => ReactNode }>): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const forges = useLoaded(`forges ${projectId}`, async (link) => answered(await link.request('get-project-forges', projectId), `${NAMES[service]} could not be read.`));
   const found = forges.data ? reposOf(forges.data, service) : null;
   const none = !!found && !found.folders.length;

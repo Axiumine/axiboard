@@ -16,12 +16,12 @@ const row = (tab: 'application' | 'agents', id: string, info = infoWith()) => ca
 test('the tabs are those of the phone app, with About in place of its own Computer tab', () => {
   assert.deepEqual(
     SETTINGS_TABS.map(({ label }) => label),
-    ['Application', 'Notifications', 'Features', 'Agents', 'Editor', 'About'],
+    ['Application', 'Notifications', 'Features', 'Agents', 'About'],
   );
 });
 
 test('what a server does not have, and what another area shows, is left out', () => {
-  for (const key of ['agentsSeeScreen', 'axiboardUsesScreen', 'languageServers']) assert.equal(isLeftOut(field(key)), true, key);
+  for (const key of ['agentsSeeScreen', 'axiboardUsesScreen', 'languageServers', 'uiFont', 'codeFont', 'navBackDepth', 'accentColor', 'editorPrefs.vim']) assert.equal(isLeftOut(field(key)), true, key);
   assert.equal(isLeftOut(field('workSessionsModel')), false);
   const agents = sectionsOf('agents', infoWith()).flatMap((section) => section.fields.map((one) => one.key));
   assert.ok(agents.includes('workSessionsProvider') && !agents.includes('workReasoningProvider'));

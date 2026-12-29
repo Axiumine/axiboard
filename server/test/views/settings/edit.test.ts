@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cliChoices } from '@axiboard/shared/cli-choices';
-import { KEPT_ON, type CommitResult } from '@axiboard/shared/settings-fields';
+import { KEPT_ON, fieldsFor, type CommitResult } from '@axiboard/shared/settings-fields';
 import { OTHER_NAME, editRow } from '../../../src/views/settings/edit';
-import { catalogRows } from '../../../src/views/settings/rows';
+import { catalogRows, kindOf, type SettingRow } from '../../../src/views/settings/rows';
 import type { CatalogTab } from '../../../src/views/settings/sections';
 import { answering, infoWith } from './fixtures';
 
@@ -17,6 +17,17 @@ const clis = cliChoices(
   ],
 );
 
+/** The row the view would show, or for a setting the terminal leaves out (the accent) the row it would be. */
+function rowFor(tab: CatalogTab, id: string, info: ReturnType<typeof infoWith>): SettingRow {
+  const shown = catalogRows(tab, info).find((one) => one.id === id);
+  if (shown) return shown;
+  const field = fieldsFor(tab)
+    .flatMap((section) => section.fields)
+    .find((one) => one.key === id);
+  assert.ok(field, id);
+  return { id, tab, section: field.section, title: field.label, help: '', value: '', kind: kindOf(field), field };
+}
+
 /** Edits the row `id` with the dialogs answering `replies`; `saved` is what was sent. */
 interface Given {
   readonly values?: Record<string, unknown>;
@@ -26,7 +37,7 @@ interface Given {
 
 async function edit(tab: CatalogTab, id: string, replies: (string | null)[], { values = {}, result = { saved: true, error: null } }: Given = {}) {
   const info = infoWith(values);
-  const row = catalogRows(tab, info).find((one) => one.id === id) ?? assert.fail(id);
+  const row = rowFor(tab, id, info);
   const { dialogs, shown, notices } = answering(...replies);
   const saved: unknown[][] = [];
   const note = await editRow(row, {

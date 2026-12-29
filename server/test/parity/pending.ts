@@ -11,7 +11,6 @@ export const PENDING: readonly string[] = [
   'get-active-sessions',
   'get-active-terminals',
   'get-folder-git-status',
-  'get-git-graph-file-at-revision',
   'get-knowledge-settings',
   'get-plans',
   'get-projects-root',
@@ -19,7 +18,6 @@ export const PENDING: readonly string[] = [
   'get-session-last-message',
   'get-session-previews',
   'get-sidebar-counts',
-  'get-worktree-settings',
   'knowledge-ingest-traces',
   'list-folder-env-files',
   'read-sent-file-chunk',
@@ -29,6 +27,5 @@ export const PENDING: readonly string[] = [
   'send-notification',
   'set-pinned-order',
   'set-starred-order',
-  'trust-git-graph-repo-config',
   'upload-sent-file-chunk',
 ];

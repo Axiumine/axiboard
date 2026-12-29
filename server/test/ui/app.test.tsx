@@ -98,7 +98,10 @@ test('quitting asks first, from the side bar or after the prefix', async () => {
   await shell.press('ctrl+]', 'n');
   assert.deepEqual(shell.quits, []);
   await shell.press('ctrl+c', 'y');
+  // The focus is on No: enter alone quits nothing.
   await shell.press('ctrl+]', 'q', 'return');
+  assert.deepEqual(shell.quits, [1]);
+  await shell.press('ctrl+]', 'q', 'y');
   assert.deepEqual(shell.quits, [1, 1]);
   await shell.destroy();
 });

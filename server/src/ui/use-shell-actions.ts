@@ -38,7 +38,7 @@ function useAsks({ prefixKey, savePrefix, quit }: ShellActionParts): { confirmQu
   const confirmQuit = async (): Promise<void> => {
     const lost = unsavedOf(unsaved);
     const named = lost.length ? ` Not saved, and lost: ${lost.join(', ')}.` : '';
-    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `Sessions go on running. Schedules, notifications and phone access stop.${named}`, yes: 'Quit', danger: lost.length > 0 });
+    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `Sessions go on running. Schedules, notifications and phone access stop.${named}`, yes: 'Quit', danger: true });
     if (yes) quit();
   };
   const changePrefix = async (): Promise<void> => {

@@ -365,14 +365,17 @@ type CoreMethods = {
     result: CachesAnswer;
   };
   'get-actions-deployments': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; environment?: string | null | undefined; after?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: DeploymentsAnswer };
-  'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: string; ref?: string | null | undefined }]; result: DispatchAnswer };
+  'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: number | string; ref?: string | null | undefined }]; result: DispatchAnswer };
   'get-actions-job': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: JobAnswer };
   'get-actions-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: unknown };
   'get-actions-pending': { params: [p1: string, p2: string, p3?: { remote?: string | null } | null]; result: PendingJobsAnswer };
   'get-actions-refs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: RefsAnswer };
   'get-actions-run': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; runId: number; attempt?: number | null | undefined }]; result: RunAnswer };
   'get-actions-runners': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: RunnersAnswer };
-  'get-actions-runs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: RunsAnswer };
+  'get-actions-runs': {
+    params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: number | string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined];
+    result: RunsAnswer;
+  };
   'get-actions-step-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number; step: number }]; result: ActionsLogAnswer };
   'get-actions-workflow-file': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; path: string; ref: string }]; result: FileAnswer };
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };

@@ -51,14 +51,14 @@ async function check(root, argv, context = {}) {
 const push = (local, remote) => () => `refs/heads/x ${local} refs/heads/x ${remote}\n`;
 const ALL = ['run --silent typecheck', 'run --silent type-coverage', 'run --silent lint', 'run --silent test:coverage'];
 
-test('a push that changes server/, shared/ or src/main runs the checks on the Node of server/; another runs nothing', async (t) => {
+test('a push that changes server/, shared/ or the code of the engine runs the checks on the Node of server/; another runs nothing', async (t) => {
   const { root, first, folder } = repository(t);
   const desktop = commit(root, 'src/renderer/a.ts');
   assert.deepEqual(await check(root, [], { refs: push(desktop, first) }), { status: 0, text: '' });
   assert.deepEqual(asked(folder), []);
 
   let before = desktop;
-  for (const [index, file] of ['server/src/a.ts', 'shared/src/a.ts', 'src/main/a.ts'].entries()) {
+  for (const [index, file] of ['server/src/a.ts', 'shared/src/a.ts', 'src/main/a.ts', 'src/workers/a.ts', 'src/common/a.ts'].entries()) {
     const tip = commit(root, file);
     assert.deepEqual(await check(root, [], { refs: push(tip, before) }), { status: 0, text: '' });
     assert.equal(asked(folder).length, ALL.length * (index + 1), file);

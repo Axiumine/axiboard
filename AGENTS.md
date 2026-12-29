@@ -17,7 +17,7 @@ docs/      guide.md: what the app does, and how to work on it
 
 `companion/` is an app of its own, with its own packages (no npm workspace), tests and ESLint: before you work in it, read `companion/CLAUDE.md` and `companion/AGENTS.md`. The rules below on branches, commits, licence headers and releases hold there too.
 
-`server/` is an app of its own too, on a Node 26 of its own (`server/node-version.json`), with its own packages, tests and ESLint: before you work in it, read `server/CLAUDE.md` and `server/AGENTS.md`. It runs the engine of `src/main`, so a change there can break it: the pre-push hook checks `server/` when `server/`, `shared/` or `src/main/` changes and its packages are installed (`npm ci` in `server/`).
+`server/` is an app of its own too, on a Node 26 of its own (`server/node-version.json`), with its own packages, tests and ESLint: before you work in it, read `server/CLAUDE.md` and `server/AGENTS.md`. It runs the engine of `src/main`, so a change there can break it: the pre-push hook checks `server/` when `server/`, `shared/`, `src/main/`, `src/workers/` or `src/common/` changes and its packages are installed (`npm ci` in `server/`).
 
 - `main` is the only branch and the default one, where all work is committed (see Branches). A release tags `vX.Y.Z` on `main` only; Axiboard, Axiboard Server, Axiboard Mobile and Axiboard Remote carry one version and are released together, by one tag: `npm run version:set -- X.Y.Z` writes it in the nine files that hold it (`scripts/version.mjs`), and a release stops when they do not agree.
 

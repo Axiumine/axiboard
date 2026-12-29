@@ -6,8 +6,9 @@
  * scripts/hooks.ts runs it.
  *
  *   node scripts/check-server.ts        what the pre-push hook runs: its typecheck, lint, type coverage, tests and
- *                                       coverage, when the pushed commits change it, shared/ (the modules it takes) or
- *                                       src/main/ (the engine it runs). git gives the hook one line per ref:
+ *                                       coverage, when the pushed commits change it, shared/ (the modules it takes), or
+ *                                       src/main/, src/workers/ or src/common/ (the engine it runs). git gives the hook
+ *                                       one line per ref:
  *                                       <local ref> <local sha> <remote ref> <remote sha>. With --no-slow, the
  *                                       typecheck and the type coverage alone (AXIBOARD_SKIP_SLOW_CHECKS, hooks.ts)
  *   node scripts/check-server.ts --all  what `npm run check` runs: the same, whatever changed
@@ -26,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { reaches } from './check-companion.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REACHES = /^(?:server|shared)\/|^src\/main\//;
+const REACHES = /^(?:server|shared)\/|^src\/(?:main|workers|common)\//;
 /** In the order they run; `slow` ones are left out with --no-slow. */
 const CHECKS = [
   { name: 'typecheck', slow: false },

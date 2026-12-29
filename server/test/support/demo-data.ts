@@ -3,7 +3,10 @@
 // Made-up projects and sessions for `npm run demo`, on a fake link.
 import { createFakeLink, type FakeLink } from './fake-link';
 
-const session = (sessionId: string, name: string, { projectId, root, runtime = 'claude' }: { projectId: string; root: string; runtime?: string }) => ({ sessionId, name, projectId, projectPath: root, runtime, modified: new Date().toISOString() });
+/** One time for all: the side bar puts the newest first, and a millisecond between two would change their order. */
+const NOW = new Date().toISOString();
+
+const session = (sessionId: string, name: string, { projectId, root, runtime = 'claude' }: { projectId: string; root: string; runtime?: string }) => ({ sessionId, name, projectId, projectPath: root, runtime, modified: NOW });
 
 const HARBOR = { projectId: 'harbor', root: '/work/harbor-app' };
 const NOTES = { projectId: 'notes', root: '/work/field-notes' };

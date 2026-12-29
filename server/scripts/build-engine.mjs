@@ -29,8 +29,8 @@ function helpers(/** @type {string} */ root) {
 }
 
 /** What is not code, and the two hooks sessions call by their path. */
-function copyFiles(/** @type {string} */ root, /** @type {string} */ server) {
-  const dist = path.join(server, 'dist');
+function copyFiles(/** @type {string} */ server, /** @type {string} */ dist) {
+  const root = path.join(server, '..');
   for (const file of ['agent-guard.js', 'btw-hook.js']) fs.copyFileSync(path.join(root, file), path.join(dist, file));
   fs.cpSync(path.join(root, 'templates'), path.join(dist, 'templates'), { recursive: true });
   const { version } = JSON.parse(fs.readFileSync(path.join(server, 'package.json'), 'utf8'));
@@ -38,9 +38,13 @@ function copyFiles(/** @type {string} */ root, /** @type {string} */ server) {
   fs.writeFileSync(path.join(dist, 'package.json'), `${JSON.stringify({ name: 'axiboard-server', version, type: 'commonjs' }, null, 2)}\n`);
 }
 
-export async function buildEngine(/** @type {string} */ server) {
+/**
+ * @param {string} server the folder of server/
+ * @param {string} [dist] where to build
+ */
+export async function buildEngine(server, dist = path.join(server, 'dist')) {
   const root = path.join(server, '..');
-  const outdir = path.join(server, 'dist', 'out');
+  const outdir = path.join(dist, 'out');
   /** @satisfies {import('esbuild').BuildOptions} */
   const common = {
     absWorkingDir: root,
@@ -61,5 +65,5 @@ export async function buildEngine(/** @type {string} */ server) {
     define: { __AXIBOARD_RELEASE_BUILD__: 'false' },
   };
   await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
-  copyFiles(root, server);
+  copyFiles(server, dist);
 }

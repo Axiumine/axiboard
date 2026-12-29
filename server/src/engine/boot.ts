@@ -15,7 +15,7 @@ import { startDueSchedules } from './schedules';
 export interface BootDeps {
   desktop: Desktop;
   app: ServerApp;
-  dialog: { showErrorBox(title: string, content: string): void };
+  dialog: { showErrorBox: (title: string, content: string) => void };
   onDialog: (heard: (text: string) => void) => void;
   choosing: <T>(file: string, run: () => T) => T;
   process?: NodeJS.Process;
@@ -24,11 +24,18 @@ export interface BootDeps {
 /** Where the log and what else is the server's own go, under the data folder. */
 const OWN_FOLDER = 'server';
 
+const isManifest = (value: unknown): value is { version: string } => typeof value === 'object' && value !== null && 'version' in value && typeof value.version === 'string';
+
+function versionOf(root: string): string {
+  const manifest: unknown = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  if (!isManifest(manifest)) throw new Error(`${root} has no package.json of a build`);
+  return manifest.version;
+}
+
 /** What Electron knows of an app by itself. */
 function describe({ app, desktop }: BootDeps, proc: NodeJS.Process, own: string): void {
   const root = desktop.appRoot();
-  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
-  app.describe({ version, root });
+  app.describe({ version: versionOf(root), root });
   app.setPath('userData', own);
   // The programs and the licences a build carries. A package's launcher says where the package is; from the sources they
   // are beside what was built.
@@ -54,9 +61,9 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
     box = text;
     log.error(text);
   });
-  let client: LocalClientParts | null = null;
+  const offered: LocalClientParts[] = [];
   desktop.onLocalClient((parts) => {
-    client = parts;
+    offered.push(parts);
   });
   const leave = app.leave;
   app.leave = () => undefined;
@@ -76,6 +83,7 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
   }
   if (desktop.startFailed()) throw new Error(box);
   app.leave = leave;
+  const [client] = offered;
   if (!client) throw new Error(`The engine did not give its remote API. The log has the details: ${logFile}`);
   return client;
 }

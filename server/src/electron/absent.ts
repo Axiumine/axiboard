@@ -49,7 +49,10 @@ export class Notification extends EventEmitter {
   close(): void {}
 }
 
-export class ShareMenu {}
+/** The Mac's share sheet: there is none. */
+export class ShareMenu {
+  popup(): void {}
+}
 
 export const protocol = { registerSchemesAsPrivileged: (): void => undefined, handle: (): void => undefined };
 

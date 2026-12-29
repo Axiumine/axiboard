@@ -10,21 +10,23 @@ interface Due {
   schedule?: { id: string; name: string };
 }
 
+const isDue = (value: unknown): value is Due => typeof value === 'object' && value !== null;
+
 export interface ScheduleStartDeps {
   addSink: AddSink;
   launcher: LocalClientParts['launcher'];
-  log: { warn(...data: unknown[]): void; error(...data: unknown[]): void };
+  log: { warn: (...data: unknown[]) => void; error: (...data: unknown[]) => void };
 }
 
 export function startDueSchedules({ addSink, launcher, log }: ScheduleStartDeps): void {
   addSink((channel, args) => {
     if (channel !== 'schedule-due') return;
-    const due = args[0] as Due | undefined;
-    if (!due?.schedule || due.error) return;
+    const [due] = args;
+    if (!isDue(due) || !due.schedule || due.error !== undefined) return;
     const { id, name } = due.schedule;
     launcher.runSchedule(id, { renewTrust: true }).then(
       ({ error }) => {
-        if (error) log.warn(`[schedule] ${name}: ${error}`);
+        if (error !== undefined) log.warn(`[schedule] ${name}: ${error}`);
       },
       (err: unknown) => {
         log.error(`[schedule] ${name} did not start`, err);

@@ -17,7 +17,7 @@ export interface NoticesDeps {
   publish: (notices: Notices) => void;
   /** Where the marks are kept, so that they outlive the program. */
   file: string;
-  log: { warn(...data: unknown[]): void };
+  log: { warn: (...data: unknown[]) => void };
 }
 
 /** As many as the desktop app keeps. */
@@ -25,10 +25,18 @@ const MOST = 200;
 
 const textIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
 
-function saved(file: string): { ready?: unknown; attention?: unknown } {
+interface Kept {
+  ready?: unknown;
+  attention?: unknown;
+}
+
+const isKept = (value: unknown): value is Kept => typeof value === 'object' && value !== null;
+
+/** What was kept at the last quit; nothing when there is no file, or it cannot be read. */
+function saved(file: string): Kept {
   try {
     const found: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return typeof found === 'object' && found !== null ? found : {};
+    return isKept(found) ? found : {};
   } catch {
     return {};
   }
@@ -40,7 +48,7 @@ class Marks {
   private readonly busy = new Set<string>();
   private seen = new Set<string>();
 
-  constructor(from: { ready?: unknown; attention?: unknown }) {
+  constructor(from: Kept) {
     this.ready = new Set(textIds(from.ready));
     this.attention = new Set(textIds(from.attention));
   }
@@ -77,9 +85,12 @@ class Marks {
     this.seen = new Set(ids);
   }
 
-  markRead(id: string, read: boolean): void {
-    if (read) this.ready.delete(id);
-    else this.ready.add(id);
+  markRead(id: string): void {
+    this.ready.delete(id);
+  }
+
+  markUnread(id: string): void {
+    this.ready.add(id);
   }
 
   /** Codex starts under an id of its own, which changes once its transcript is there. */
@@ -99,7 +110,8 @@ function heard(marks: Marks, channel: string, args: unknown[]): boolean {
   else if (typeof first !== 'string') return false;
   else if (channel === 'cli-busy-state') marks.setBusy(first, second === true);
   else if (channel === 'terminal-notification') marks.notice(first, third);
-  else if (channel === 'remote-mark-read') marks.markRead(first, second === true);
+  else if (channel === 'remote-mark-read' && second === true) marks.markRead(first);
+  else if (channel === 'remote-mark-read') marks.markUnread(first);
   else if (channel === 'session-detected' || channel === 'session-forked') marks.rekey(first, String(second));
   else return false;
   return true;

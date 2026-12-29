@@ -3,19 +3,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Builds dist/: the engine (build-engine.mjs), and the interface, an ES module with OpenTUI and React left outside (their
 // native parts load from node_modules).
+//
+//   node scripts/build.mjs [folder]   (npm run build; the folder of server/ is this one's parent when none is given)
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildEngine } from './build-engine.mjs';
 
 const SERVER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-fs.rmSync(path.join(SERVER, 'dist'), { recursive: true, force: true });
-await buildEngine(SERVER);
-
-// Without an interface (src/index.tsx), the engine alone, until a signal stops it.
-const headless = `
+/** Without an interface (src/index.tsx), the engine alone, until a signal stops it. */
+const HEADLESS = `
 import { startEngine } from './engine/start';
 const engine = await startEngine().catch((err) => {
   process.stderr.write(err.message + '\\n');
@@ -23,19 +22,34 @@ const engine = await startEngine().catch((err) => {
 });
 process.stdout.write('Axiboard Server ' + engine.version + ' is running on ' + engine.dataDir + '. SIGTERM or Ctrl+C stops it.\\n');
 `;
-const input = fs.existsSync(path.join(SERVER, 'src', 'index.tsx')) ? { entryPoints: { 'tui/index': 'src/index.tsx' }, outdir: 'dist/out', outExtension: { '.js': '.mjs' } } : { stdin: { contents: headless, resolveDir: path.join(SERVER, 'src'), loader: /** @type {const} */ ('ts') }, outfile: 'dist/out/tui/index.mjs' };
 
-await esbuild.build({
-  absWorkingDir: SERVER,
-  ...input,
-  bundle: true,
-  format: 'esm',
-  platform: 'node',
-  target: 'node26',
-  jsx: 'automatic',
-  jsxImportSource: '@opentui/react',
-  external: ['@opentui/*', 'react', 'react/*'],
-  alias: { '@axiboard/shared': path.join(SERVER, '..', 'shared', 'src') },
-  sourcemap: 'linked',
-  logLevel: 'warning',
-});
+/** @returns {import('esbuild').BuildOptions} what the interface is built from */
+function input(/** @type {string} */ folder) {
+  if (fs.existsSync(path.join(folder, 'src', 'index.tsx'))) return { entryPoints: { 'tui/index': 'src/index.tsx' }, outdir: 'dist/out', outExtension: { '.js': '.mjs' } };
+  return { stdin: { contents: HEADLESS, resolveDir: path.join(folder, 'src'), loader: 'ts' }, outfile: 'dist/out/tui/index.mjs' };
+}
+
+export async function build(folder = SERVER) {
+  fs.rmSync(path.join(folder, 'dist'), { recursive: true, force: true });
+  // A folder a test makes has no engine to build.
+  if (fs.existsSync(path.join(folder, 'src', 'engine', 'entry.ts'))) await buildEngine(folder);
+  await esbuild.build({
+    ...input(folder),
+    absWorkingDir: folder,
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node26',
+    jsx: 'automatic',
+    jsxImportSource: '@opentui/react',
+    external: ['@opentui/*', 'react', 'react/*'],
+    alias: { '@axiboard/shared': path.join(SERVER, '..', 'shared', 'src') },
+    sourcemap: 'linked',
+    logLevel: 'warning',
+  });
+}
+
+// Run, not imported.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await build(process.argv[2]);
+}

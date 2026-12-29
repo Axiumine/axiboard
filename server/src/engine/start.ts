@@ -9,7 +9,14 @@ export interface EngineBundle {
   start: () => Promise<Engine>;
 }
 
-const loadBundle = (): EngineBundle => createRequire(import.meta.url)('../main/engine.js') as EngineBundle;
+const isBundle = (value: unknown): value is EngineBundle => typeof value === 'object' && value !== null && 'start' in value && typeof value.start === 'function';
+
+/** `request` is from this module: beside it is the folder of the interface, with the engine's next to it. */
+export function loadBundle(request = '../main/engine.js'): EngineBundle {
+  const bundle: unknown = createRequire(import.meta.url)(request);
+  if (!isBundle(bundle)) throw new Error('This build has no engine: run npm run build');
+  return bundle;
+}
 
 /** Rejects with what to tell the user when the engine cannot start, as when the desktop app has the data folder. */
 export async function startEngine(load: () => EngineBundle = loadBundle): Promise<Engine> {

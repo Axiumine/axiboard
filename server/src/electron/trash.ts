@@ -58,12 +58,12 @@ function claim(info: string, name: string, text: string): string {
       fs.writeFileSync(path.join(info, `${taken}.trashinfo`), text, { flag: 'wx', mode: 0o600 });
       return taken;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      if (!(typeof err === 'object' && err !== null && 'code' in err && err.code === 'EEXIST')) throw err;
     }
   }
 }
 
-export async function trashItem(file: string): Promise<void> {
+function moveToTrash(file: string): void {
   const full = path.resolve(file);
   const { folder, base } = trashFor(full);
   const files = path.join(folder, 'files');
@@ -79,4 +79,12 @@ export async function trashItem(file: string): Promise<void> {
     fs.rmSync(path.join(info, `${name}.trashinfo`), { force: true });
     throw err;
   }
+}
+
+/** Rejects when the file cannot be moved. */
+export function trashItem(file: string): Promise<void> {
+  return new Promise((resolve) => {
+    moveToTrash(file);
+    resolve();
+  });
 }

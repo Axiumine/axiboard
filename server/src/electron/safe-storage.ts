@@ -16,7 +16,7 @@ const TAG_BYTES = 16;
 const NOT_HERE = 'This secret was not sealed by Axiboard Server with this data folder: save it again.';
 
 function isCode(err: unknown, code: string): boolean {
-  return (err as NodeJS.ErrnoException).code === code;
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === code;
 }
 
 /** The key, made the first time it is needed. */
@@ -56,6 +56,7 @@ function decrypt(data: Buffer): string {
 
 export const safeStorage = {
   isAsyncEncryptionAvailable: (): Promise<boolean> => Promise.resolve(true),
-  encryptStringAsync: async (text: string): Promise<Buffer> => encrypt(text),
-  decryptStringAsync: async (data: Buffer): Promise<{ result: string; shouldReEncrypt: boolean }> => ({ result: decrypt(data), shouldReEncrypt: false }),
+  // A throw is a rejection, as of Electron's.
+  encryptStringAsync: (text: string): Promise<Buffer> => Promise.resolve().then(() => encrypt(text)),
+  decryptStringAsync: (data: Buffer): Promise<{ result: string; shouldReEncrypt: boolean }> => Promise.resolve().then(() => ({ result: decrypt(data), shouldReEncrypt: false })),
 };

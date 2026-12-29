@@ -40,7 +40,7 @@ const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-in
 const PROJECTS_CHANGED_MS = 1000;
 
 export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones'> {
-  log: { error(...data: unknown[]): void };
+  log: { error: (...data: unknown[]) => void };
   /** Answers the next dialog for a file (electron/dialog.ts). */
   choosing: <T>(file: string, run: () => T) => T;
 }
@@ -51,10 +51,15 @@ export interface LocalLink {
   close: () => void;
 }
 
-/** As JSON over the wire: what JSON cannot say is gone. */
-function copy<T>(value: T): T {
-  return value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T);
+/** As JSON over the wire: what JSON cannot say is gone. The type is the caller's word for it, as the contract's is. */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the shape is the contract's: JSON.parse cannot say it
+function overTheWire<T>(value: unknown): T {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access -- as above
+  return JSON.parse(JSON.stringify({ value })).value;
 }
+
+/** Whatever main.ts forwards is one of the events of the contract. */
+const isDesktopEvent = (name: string): name is DesktopEvent => name !== '';
 
 type Emit = (event: string, args: unknown[]) => void;
 
@@ -87,9 +92,10 @@ function projectsChanged(emit: Emit): { push: (reason: unknown) => void; stop: (
 function listeners(log: LinkParts['log']) {
   const all = new Set<(event: LinkEvent) => void>();
   const emit: Emit = (event, args) => {
+    if (!isDesktopEvent(event)) return;
     for (const listener of all) {
       try {
-        listener({ event: event as DesktopEvent, args });
+        listener({ event, args });
       } catch (err) {
         log.error(`[link] a listener of ${event} failed`, err);
       }
@@ -116,11 +122,13 @@ function computerClient(name: string, emit: Emit) {
 }
 
 /** One of the computer's own handlers, as the window calls it: with the event of no window first. */
-async function callHandler({ getHandler, choosing }: LinkParts, method: string, params: unknown[]): Promise<unknown> {
+function callHandler({ getHandler, choosing }: LinkParts, method: string, params: unknown[]): unknown {
   const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
   if (!handler) throw new Error(`Not available on this computer: ${method}`);
   if (!ASKS_FOR_A_FILE.has(method)) return handler.fn({}, ...params);
-  return choosing(String(params[0]), () => handler.fn({}));
+  const [file] = params;
+  if (typeof file !== 'string' || file === '') throw new Error(`${method} needs a file`);
+  return choosing(file, () => handler.fn({}));
 }
 
 function calls(parts: LinkParts, client: unknown): Pick<Link, 'request' | 'computer' | 'has'> {
@@ -128,14 +136,17 @@ function calls(parts: LinkParts, client: unknown): Pick<Link, 'request' | 'compu
   let methods: Set<string> | null = null;
   return {
     request: async <M extends RemoteMethod>(method: M, ...params: Params<M>): Promise<Result<M>> => {
-      const answer = await api.call(method, copy(params), client);
+      const answer = await api.call(method, overTheWire(params), client);
       if ('error' in answer) throw new Error(answer.error);
-      return copy(answer.result) as Result<M>;
+      return overTheWire<Result<M>>(answer.result);
     },
     computer: async <M extends ComputerMethod>(method: M, ...params: ComputerParams<M>): Promise<ComputerResult<M>> => {
-      return copy(await callHandler(parts, method, copy(params as unknown[]))) as ComputerResult<M>;
+      return overTheWire<ComputerResult<M>>(await callHandler(parts, method, overTheWire<unknown[]>(params)));
     },
-    has: (method) => (methods ??= new Set(api.capabilities())).has(method),
+    has: (method) => {
+      methods ??= new Set(api.capabilities());
+      return methods.has(method);
+    },
   };
 }
 
@@ -147,7 +158,7 @@ export function createLink(parts: LinkParts): LocalLink {
   const removeSink = addSink((channel, args) => {
     if (!api.forwardsEvent(channel)) return;
     if (channel === 'projects-changed') projects.push(args[0]);
-    else emit(channel, copy(forPhones(channel, args)));
+    else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
   const close = (): void => {
     removeSink();

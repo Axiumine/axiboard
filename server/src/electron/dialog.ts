@@ -12,7 +12,7 @@ interface Question {
 /** Where what nobody can read on a screen goes. */
 type Heard = (text: string) => void;
 
-let heard: Heard = () => undefined;
+let heard: Heard | null = null;
 
 export function onDialog(listener: Heard): void {
   heard = listener;
@@ -37,11 +37,16 @@ function takeFile(): string | null {
   return file;
 }
 
+function isQuestion(value: unknown): value is Question {
+  return typeof value === 'object' && value !== null;
+}
+
 /** Electron's window of the dialog, when there is one, comes first. */
 function answer(args: unknown[]): number {
-  const { message = '', buttons = [], cancelId } = (args.at(-1) ?? {}) as Question;
+  const asked = args.at(-1);
+  const { message = '', buttons = [], cancelId } = isQuestion(asked) ? asked : {};
   const response = cancelId ?? Math.max(1, buttons.length - 1);
-  heard(`[dialog] "${message}" answered with "${buttons[response] ?? 'cancel'}"`);
+  heard?.(`[dialog] "${message}" answered with "${buttons[response] ?? 'cancel'}"`);
   return response;
 }
 
@@ -57,6 +62,6 @@ export const dialog = {
     return Promise.resolve({ canceled: file === null, filePath: file ?? '' });
   },
   showErrorBox: (title: string, content: string): void => {
-    heard(`${title}\n\n${content}`);
+    heard?.(`${title}\n\n${content}`);
   },
 };

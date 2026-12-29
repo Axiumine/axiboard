@@ -98,6 +98,15 @@ test('a session that changes its id keeps its places', () => {
   const host = createNavigationHost({ viewId: 'a.one', target: {} });
   host.navigation.open('b.two', { projectId: 'p' });
   assert.equal(host.places.get().top.viewId, 'b.two');
+  assert.equal(host.places.get().top.fromView, true);
+  // Opened again with something to show first, a view is still there the way it was.
+  host.jump('b.two', { projectId: 'p' });
+  assert.equal(host.places.get().top.fromView, true);
+  host.jump('c.three', {});
+  assert.equal(host.places.get().top.fromView, undefined);
+  host.navigation.open('c.three', {});
+  assert.equal(host.places.get().top.fromView, undefined);
+  host.navigation.close();
   host.navigation.close();
   assert.equal(host.places.get().top.viewId, 'a.one');
 });

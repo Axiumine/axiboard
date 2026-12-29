@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tabs of Settings in the terminal and the settings each one has: the phone app's, without its own Computer tab
 // and without what a server does not have (voice, the screen, dictation). Node Knowledge, Prompt Improver and the
-// language servers have views of their own areas.
+// language servers have views in their own areas.
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { computerHas, fieldsFor, type CatalogTabKey, type SettingsField } from '@axiboard/shared/settings-fields';
 import { DESKTOP_TABS, isFieldShown } from '@axiboard/shared/settings-model';

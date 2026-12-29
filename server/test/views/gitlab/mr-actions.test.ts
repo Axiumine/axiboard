@@ -7,7 +7,7 @@ import type { MergeRequestHead, MrApprovals } from '@axiboard/shared/remote/dto-
 import { commentMr, entryMenu, mrMenu, type MrContext } from '../../../src/views/gitlab/mr-actions';
 import { mrEntries, type MrEntry } from '../../../src/views/gitlab/mr-entries';
 import { harness, type Harnessed, type Said } from '../../support/forges';
-import { byTitle, field, mrHead, note, person, thread } from './fixtures';
+import { DISCUSSION, SHA, byTitle, field, mrHead, note, person, thread } from './fixtures';
 
 const ANSWERS = {
   'edit-gitlab-merge-request': { ok: true },
@@ -27,7 +27,7 @@ test('Merge asks first and sends what the head says; while the pipeline runs onl
   await mrMenu(now.context);
   assert.ok(!offered(now.h).includes('Merge when the pipeline succeeds'));
   assert.match(now.h.asked[1]?.text ?? '', /!7 Add the thing\nfeature → main/);
-  assert.deepEqual(edits(now.h), [{ kind: 'merge', iid: 7, sha: 'abc123', squash: true }]);
+  assert.deepEqual(edits(now.h), [{ kind: 'merge', iid: 7, sha: SHA, squash: true }]);
   const later = set(['>Merge when the pipeline succeeds', true], mrHead({ mergeability: { code: 'ci_still_running', text: '', tone: 'wait' } }));
   await mrMenu(later.context);
   assert.ok(!offered(later.h).includes('Merge'));
@@ -121,16 +121,16 @@ test('a thread is answered and resolved, or unresolved', async () => {
   const open = set(['>Reply', 'Yes']);
   await entryMenu(open.context, entryOfThread({}));
   assert.deepEqual(offered(open.h), ['Reply', 'Resolve thread', "Edit Ann's comment", "Delete Ann's comment…", 'Comment']);
-  assert.deepEqual(edits(open.h), [{ kind: 'reply', iid: 7, discussionId: 't1', body: 'Yes' }]);
+  assert.deepEqual(edits(open.h), [{ kind: 'reply', iid: 7, discussionId: DISCUSSION, body: 'Yes' }]);
   const silent = set(['>Reply', null]);
   await entryMenu(silent.context, entryOfThread({}));
   assert.deepEqual(edits(silent.h), []);
   const resolve = set(['>Resolve thread']);
   await entryMenu(resolve.context, entryOfThread({}));
-  assert.deepEqual(edits(resolve.h), [{ kind: 'resolve', iid: 7, discussionId: 't1' }]);
+  assert.deepEqual(edits(resolve.h), [{ kind: 'resolve', iid: 7, discussionId: DISCUSSION }]);
   const unresolve = set(['>Unresolve thread']);
   await entryMenu(unresolve.context, entryOfThread({ resolved: true }));
-  assert.deepEqual(edits(unresolve.h), [{ kind: 'unresolve', iid: 7, discussionId: 't1' }]);
+  assert.deepEqual(edits(unresolve.h), [{ kind: 'unresolve', iid: 7, discussionId: DISCUSSION }]);
 });
 
 test("one's own comment is edited, and deleted after a yes", async () => {

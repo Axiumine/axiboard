@@ -26,21 +26,21 @@ test('a new schedule starts from nothing, with a daily time', async () => {
 });
 
 test('a schedule is changed from what it holds, and can be turned off', async () => {
-  const h = set(['a', 'b', 'c', 'd', 'no']);
+  const h = set(['a', 'b', '1 2 3 4 5', 'd', 'no']);
   await editSchedule(h, SCHEDULE);
   assert.equal(h.asked[0]?.title, 'Edit schedule');
   assert.deepEqual(
     h.asked.map((one) => one.initial),
     ['Nightly', 'main', '0 2 * * *', 'Europe/Rome', 'no'],
   );
-  assert.deepEqual(sent(h), [{ kind: 'schedule-edit', scheduleId: 9, description: 'a', ref: 'b', cron: 'c', timezone: 'd', active: false }]);
-  const active = set(['a', 'b', 'c', 'd', 'yes']);
+  assert.deepEqual(sent(h), [{ kind: 'schedule-edit', scheduleId: 9, description: 'a', ref: 'b', cron: '1 2 3 4 5', timezone: 'd', active: false }]);
+  const active = set(['a', 'b', '1 2 3 4 5', 'd', 'yes']);
   await editSchedule(active, { ...SCHEDULE, active: true });
   assert.equal(active.asked[4]?.initial, 'yes');
 });
 
 test('leaving a question of a schedule sends nothing', async () => {
-  for (const said of [[null], ['a', 'b', null], ['a', 'b', 'c', 'd', null]] as const) {
+  for (const said of [[null], ['a', 'b', null], ['a', 'b', '1 2 3 4 5', 'd', null]] as const) {
     const h = set(said);
     await editSchedule(h, SCHEDULE);
     assert.deepEqual(sent(h), []);
@@ -55,4 +55,15 @@ test('retrying and cancelling a pipeline ask first', async () => {
   const kept = set([false]);
   await actOnPipeline(kept, pipeline({ status: 'running' }), 'cancel');
   assert.deepEqual(sent(kept), []);
+});
+
+test('an answer the engine would refuse is said and asked again, with what was written', async () => {
+  const h = set([' ', 'Night', '', 'main', '0 3', '0 3 * * *', '', 'UTC', 'yes']);
+  await editSchedule(h, null);
+  assert.deepEqual(
+    h.asked.map((one) => one.initial),
+    ['', '', '', '', '0 1 * * *', '0 3', 'UTC', '', 'yes'],
+  );
+  assert.equal(h.notices.length, 4);
+  assert.deepEqual(sent(h), [{ kind: 'schedule-create', description: 'Night', ref: 'main', cron: '0 3 * * *', timezone: 'UTC', active: true }]);
 });

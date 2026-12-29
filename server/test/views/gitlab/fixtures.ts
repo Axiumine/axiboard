@@ -6,6 +6,10 @@ import type { Dialogs } from '../../../src/ui/contract';
 import { isRecord } from '../../../src/ui/record';
 import type { Screen } from '../../support/harness';
 
+/** A commit and a discussion as GitLab names them: the engine takes no other shape. */
+export const SHA = 'abc123'.padEnd(40, '0');
+export const DISCUSSION = '1a2b3c4d';
+
 export const person = (id: number, username: string, name = ''): MrPerson => ({ id, username, name, avatar: null });
 
 export const mrRow = (over: Partial<MergeRequestRow> = {}): MergeRequestRow => ({
@@ -33,7 +37,7 @@ export const mrRow = (over: Partial<MergeRequestRow> = {}): MergeRequestRow => (
   mergeability: { code: 'mergeable', text: '', tone: 'none' },
   pipeline: null,
   approval: null,
-  sha: 'abc123',
+  sha: SHA,
   ...over,
 });
 
@@ -62,7 +66,7 @@ export const note = (over: Partial<MrNote> = {}): MrNote => ({ id: 11, author: p
 
 type Thread = Extract<MrTimelineItem, { kind: 'thread' }>;
 
-export const thread = (over: Partial<Thread> = {}): Thread => ({ kind: 'thread', id: 't1', resolvable: true, resolved: false, resolvedBy: null, resolvedAt: null, notes: [note()], position: null, ...over });
+export const thread = (over: Partial<Thread> = {}): Thread => ({ kind: 'thread', id: DISCUSSION, resolvable: true, resolved: false, resolvedBy: null, resolvedAt: null, notes: [note()], position: null, ...over });
 
 export const job = (over: Partial<JobRow> = {}): JobRow => ({
   id: 31,

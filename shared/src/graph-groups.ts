@@ -128,4 +128,31 @@ function notDeleted(answer: GraphsDeleted, asked: number): string {
   return lines.length ? `${String(lines.length)} of ${String(asked)} code graphs could not be deleted.\n\n${lines.join('\n')}` : '';
 }
 
-export { bytesOf, countOf, deleteQuestion, graphTitle, groupGraphs, indexedTwice, notDeleted, withGraphs };
+// ---- What the list says ----
+
+/** Why there are no graphs to show. */
+function noGraphsText(usage: GraphUsage | null): string {
+  if (usage?.graphs) return 'There are no code graphs on the computer.';
+  if (usage?.error?.code === 'cbm-missing') return 'codebase-memory-mcp is not installed on the computer, so there are no code graphs.';
+  if (usage?.error) return `Could not read the code graphs: ${usage.error.message}`;
+  return 'Measuring the code graphs…';
+}
+
+/** The graphs nothing uses any more: their folder is gone. */
+const freeable = (graphs: readonly Graph[]): Graph[] => graphs.filter((graph) => graph.state === 'gone');
+
+const STATE_LABELS: readonly { state: GraphState; label: string }[] = [
+  { state: 'project', label: 'In your projects' },
+  { state: 'loose', label: 'Not in a project' },
+  { state: 'gone', label: 'Folder gone' },
+];
+
+/** Whose the graphs are, for one bar and its legend: only the states that have graphs. */
+function graphSplit(graphs: readonly Graph[]): { state: GraphState; label: string; bytes: number; count: number }[] {
+  return STATE_LABELS.flatMap(({ state, label }) => {
+    const own = graphs.filter((graph) => graph.state === state);
+    return own.length ? [{ state, label, bytes: bytesOf(own), count: own.length }] : [];
+  });
+}
+
+export { bytesOf, countOf, deleteQuestion, freeable, graphSplit, graphTitle, groupGraphs, indexedTwice, noGraphsText, notDeleted, withGraphs };

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { withoutFolders, type OpenDiskTree } from '@/processes/disk-tree';
-import { diskFill, formatDisk, formatPercent, type Disk } from '@/processes/model';
+import { agoText, diskFill, formatDisk, formatPercent, type Disk } from '@/processes/model';
 import type { Card } from '@/processes/page';
 import { diskSliceRows } from '@axiboard/shared/disk-tree';
 import { withGraphs } from '@axiboard/shared/graph-groups';
@@ -14,14 +14,6 @@ import { CardHead, percent } from './parts';
 import { UsageDonut } from './UsageDonut';
 
 const LEVEL_COLORS = { low: colors.accent, mid: colors.attention, high: colors.danger } as const;
-
-/** "just now", "12 min ago", "2 h ago". */
-function agoText(at: number): string {
-  const minutes = Math.max(0, Math.round((Date.now() - at) / 60000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  return `${Math.round(minutes / 60)} h ago`;
-}
 
 type Props = {
   disks: Disk[];
@@ -94,7 +86,7 @@ function Measured({ projects, onMeasure }: { projects: ProjectDiskUsage | null; 
   if (!projects?.measuredAt) return null;
   return (
     <View style={styles.measureLine}>
-      <Text style={styles.hint}>Projects measured {agoText(projects.measuredAt)} · </Text>
+      <Text style={styles.hint}>Projects measured {agoText(projects.measuredAt, Date.now())} · </Text>
       <Pressable onPress={onMeasure} accessibilityRole="button" hitSlop={8} style={({ pressed }) => pressed && styles.pressed}>
         <Text style={styles.link}>Measure again</Text>
       </Pressable>

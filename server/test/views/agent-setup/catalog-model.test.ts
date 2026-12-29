@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CommandCatalog, CommandDoc } from '@axiboard/shared/command-catalog-model';
-import { catalogShown, commandActions, commandDetail, commandQuestion, commandRows, emptyCatalog, type CatalogNow } from '../../../src/views/agent-setup/catalog-model';
+import { catalogShown, commandActions, commandDetail, commandQuestion, commandRow, emptyCatalog, type CatalogNow } from '../../../src/views/agent-setup/catalog-model';
 
 const doc = (over: Partial<CommandDoc> & Pick<CommandDoc, 'id' | 'command'>): CommandDoc => ({ cli: 'claude', kind: 'slash', name: over.command.replace('/', ''), description: 'Does it.', source: 'official-docs', ...over });
 const clear = doc({ id: 'clear', command: '/clear', aliases: ['reset'], flags: ['replacesConversation', 'opensMenu'], outputBehavior: 'Starts over.', group: 'General', example: '/clear now' });
@@ -31,11 +31,9 @@ test('what an empty list says', () => {
 });
 
 test('a row has the command, its badges, its use and what it does', () => {
-  assert.deepEqual(commandRows([clear, mine], now), [
-    { id: 'clear', title: '/clear', detail: 'New conversation · Does it.' },
-    { id: 'mine', title: '/mine <path>', detail: 'User · Used 2 times · Does it.' },
-  ]);
-  assert.equal(commandRows([mine], { ...now, usage: null })[0]?.detail, 'User · Does it.');
+  assert.deepEqual(commandRow(clear, now), { title: '/clear', detail: 'New conversation · Does it.' });
+  assert.deepEqual(commandRow(mine, now), { title: '/mine <path>', detail: 'User · Used 2 times · Does it.' });
+  assert.equal(commandRow(mine, { ...now, usage: null }).detail, 'User · Does it.');
 });
 
 test('what an entry says', () => {

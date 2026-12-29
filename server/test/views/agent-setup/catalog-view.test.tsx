@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { CommandCatalog, CommandDoc } from '@axiboard/shared/command-catalog-model';
+import type { ViewTarget } from '../../../src/ui/contract';
+import { VIEWS } from '../../../src/views/agent-setup/index';
+import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
+import { renderView, type Rendered } from '../../support/render-view';
+import { FOLDERS, SESSION_ANSWERS } from '../installers/fixtures';
+
+const CATALOG_VIEW = VIEWS[1];
+const doc = (command: string, over: Partial<CommandDoc> = {}): CommandDoc => ({ id: command, cli: 'claude', kind: 'slash', name: command, command, description: `Does ${command}.`, source: 'official-docs', ...over });
+const catalog: CommandCatalog = {
+  cli: 'claude',
+  target: 'agent',
+  version: { installed: '1.2.3' },
+  docs: { origin: 'bundled' },
+  entries: [doc('/compact', { docUrl: 'https://example.org/compact' }), doc('/clear', { flags: ['replacesConversation'] }), doc('/deploy', { kind: 'skill', source: 'user', argsRequired: true }), doc('/lint', { kind: 'skill', source: 'user' }), doc('--model', { kind: 'flag' }), doc('Ctrl+C', { kind: 'shortcut' })],
+};
+const usage = { '/deploy': { used: { count: 2 } }, '/lint': { used: { count: 0 } } };
+const ANSWERS: Answers = { ...SESSION_ANSWERS, 'get-command-catalog-clis': ['claude', 'codex'], 'get-command-catalog': catalog, 'get-skill-usage': usage, 'terminal-input': null };
+
+async function open(t: TestContext, link: FakeLink, target: ViewTarget = { projectId: 'p1' }): Promise<Rendered> {
+  assert.ok(CATALOG_VIEW);
+  const view = await renderView(CATALOG_VIEW, target, link, { width: 120 });
+  t.after(view.destroy);
+  return view;
+}
+
+const typed = (link: FakeLink): unknown[] => link.callsOf('terminal-input').map((params) => params[1]);
+
+test('the commands of the running session, and what is typed there', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link);
+  const frame = await view.frame();
+  for (const text of ['Claude Code commands · Session: live', 'Skills & custom', '/compact', 'Does /compact.', 'Claude Code 1.2.3']) assert.ok(frame.includes(text), text);
+  await view.press('return');
+  assert.deepEqual(typed(link), ['/compact ']);
+  assert.equal(view.place().viewId, 'terminal.live');
+  await view.press('r');
+  await view.run(() => delay(150));
+  assert.deepEqual(typed(link).slice(1), ['/compact', '\r']);
+  await view.press('y');
+  assert.match(await view.frame(), /Copied|cannot copy/);
+  await view.press('d', 'tab', 'tab');
+  assert.equal(typed(link).length, 3);
+});
+
+test('a command that replaces the conversation asks before it runs', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link);
+  await view.press('down', 'r');
+  assert.ok((await view.frame()).includes('Run /clear?'));
+  await view.press('n');
+  assert.deepEqual(typed(link), []);
+});
+
+test('the other tabs: skills with their use, flags copied, keys only read', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link);
+  await view.press('right');
+  assert.ok((await view.frame()).includes('Used 2 times'));
+  await view.press('r');
+  assert.ok((await view.frame()).includes('insert it and add the rest'));
+  await view.press('u');
+  const unused = await view.frame();
+  assert.ok(unused.includes('/lint') && !unused.includes('/deploy'));
+  await view.press('u', 'right', 'return');
+  assert.match(await view.frame(), /Copied|cannot copy/);
+  await view.press('right', 'return');
+  assert.ok((await view.frame()).includes('A key to press in the terminal.'));
+  assert.deepEqual(typed(link), []);
+});
+
+test('the search looks in every tab; Enter keeps it, Escape drops it', async (t) => {
+  const view = await open(t, createFakeLink(ANSWERS));
+  await view.press('/');
+  await view.type('lint');
+  await view.press('return');
+  const found = await view.frame();
+  assert.ok(found.includes('/lint') && !found.includes('/compact') && !found.includes('Skills & custom'));
+  await view.press('escape');
+  assert.ok((await view.frame()).includes('/compact'));
+  await view.press('/');
+  await view.type('zzz');
+  assert.ok((await view.frame()).includes('Nothing matches.'));
+  await view.press('escape');
+  assert.ok((await view.frame()).includes('Skills & custom'));
+});
+
+test('a session that does not run takes nothing', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link, { projectId: 'p1', sessionId: 'idle' });
+  await view.press('return');
+  assert.ok((await view.frame()).includes('The session is not running.'));
+  assert.deepEqual(typed(link), []);
+});
+
+test('a plain terminal shows the catalog of the CLI picked', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link, { projectId: 'p1', sessionId: 'shell' });
+  assert.deepEqual(link.callsOf('get-command-catalog').at(-1), ['shell', { cli: 'claude', runtime: 'terminal' }]);
+  await view.press('c', 'escape', 'c', 'down', 'return');
+  assert.deepEqual(link.callsOf('get-command-catalog').at(-1), ['shell', { cli: 'codex', runtime: 'terminal' }]);
+});
+
+test('another session is picked, and the installers open for it', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link);
+  await view.press('o', 'escape', 'o');
+  await view.type('idle');
+  await view.press('return');
+  assert.ok((await view.frame()).includes('Session: idle'));
+  await view.press('p');
+  assert.deepEqual(view.place(), { viewId: 'installers.list', target: { sessionId: 'idle' } });
+});
+
+test('with no catalog the keys of the session still work', async (t) => {
+  const link = createFakeLink({ ...ANSWERS, 'get-command-catalog': null, 'get-command-catalog-clis': [] });
+  const view = await open(t, link, { projectId: 'p1', sessionId: 'shell' });
+  assert.ok((await view.frame()).includes('No commands for this session.'));
+  await view.press('p');
+  assert.equal(view.place().viewId, 'installers.list');
+});
+
+test('a project without a running session shows its first, and one without sessions says so', async (t) => {
+  const view = await open(t, createFakeLink({ ...ANSWERS, 'get-session-states': [] }));
+  assert.ok((await view.frame()).includes('Session: idle'));
+  const empty = await open(t, createFakeLink({ ...ANSWERS, 'get-projects': FOLDERS }), {});
+  assert.ok((await empty.frame()).includes('No sessions in this project.'));
+});

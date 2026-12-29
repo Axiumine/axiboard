@@ -3,39 +3,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { insertCommand, readCatalog, readCatalogClis, readUsage, runEntry } from '../../../src/views/agent-setup/catalog';
-import { fakeLink } from '../installers/fake-link';
+import { createFakeLink } from '../../support/fake-link';
 
 test('the CLIs with a catalog, none from an engine without the method', async () => {
-  assert.deepEqual(await readCatalogClis(fakeLink({ 'get-command-catalog-clis': ['claude'] }).link), ['claude']);
-  assert.deepEqual(await readCatalogClis(fakeLink({}).link), []);
+  assert.deepEqual(await readCatalogClis(createFakeLink({ 'get-command-catalog-clis': ['claude'] })), ['claude']);
+  assert.deepEqual(await readCatalogClis(createFakeLink({}, { missing: ['get-command-catalog-clis'] })), []);
 });
 
 test('the catalog is asked by the session, with what the interface knows of its CLI', async () => {
-  const { link, calls } = fakeLink({ 'get-command-catalog': null });
+  const link = createFakeLink({ 'get-command-catalog': null });
   await readCatalog(link, { sessionId: 's', isTerminal: false });
   await readCatalog(link, { sessionId: 's', isTerminal: false, runtime: 'codex', cli: 'opencode' });
   await readCatalog(link, { sessionId: 's', isTerminal: true, cli: 'opencode' });
   await readCatalog(link, { sessionId: 's', isTerminal: true, cli: null });
   assert.deepEqual(
-    calls.map((call) => call[2]),
+    link.callsOf('get-command-catalog').map((params) => params[1]),
     [{ runtime: 'claude' }, { runtime: 'codex' }, { cli: 'opencode', runtime: 'terminal' }, { runtime: 'terminal' }],
   );
 });
 
 test('the use of the skills, when the engine keeps it', async () => {
   const usage = { a: { used: { count: 1 } } };
-  assert.equal(await readUsage(fakeLink({ 'get-skill-usage': usage }).link, 's', 'claude'), usage);
-  assert.equal(await readUsage(fakeLink({}).link, 's', 'claude'), null);
+  assert.equal(await readUsage(createFakeLink({ 'get-skill-usage': usage }), 's', 'claude'), usage);
+  assert.equal(await readUsage(createFakeLink({}, { missing: ['get-skill-usage'] }), 's', 'claude'), null);
 });
 
 test('Insert types the command, Run sends it too', async () => {
-  const { link, calls } = fakeLink({});
+  const link = createFakeLink({ 'terminal-input': null });
   await insertCommand(link, 's', '/compact ');
   const waits: number[] = [];
-  await runEntry(link, 's', '/compact ', async (ms) => waits.push(ms));
+  await runEntry(link, 's', '/compact ', (ms) => Promise.resolve(waits.push(ms)));
   await runEntry(link, 's', '/clear ');
   assert.deepEqual(
-    calls.map((call) => call[2]),
+    link.callsOf('terminal-input').map((params) => params[1]),
     ['/compact ', '/compact', '\r', '/clear', '\r'],
   );
   assert.deepEqual(waits, [80]);

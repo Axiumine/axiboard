@@ -134,18 +134,28 @@ test('main: merges the default reports, or says which are missing', async (t) =>
   const log = (line) => lines.push(line);
 
   assert.equal(main([], { root, log }), 2);
-  assert.match(lines.at(-1), /^merge-lcov: none of coverage\/node\/lcov\.info, coverage\/vitest\/lcov\.info exists/);
+  assert.match(lines.at(-1), /^merge-lcov: none of coverage\/node\/lcov\.info, coverage\/vitest\/lcov\.info, server\/coverage\/lcov\.info exists/);
 
   for (const [index, report] of REPORTS.entries()) {
     fs.mkdirSync(path.dirname(path.join(root, report)), { recursive: true });
     fs.writeFileSync(path.join(root, report), index === 0 ? NODE : VITEST.replaceAll('/repo/', `${root}/`));
   }
   assert.equal(main([], { root, log }), 0);
-  assert.equal(lines.at(-1), `merge-lcov: 2 reports merged into ${OUTPUT}`);
+  assert.equal(lines.at(-1), `merge-lcov: 3 reports merged into ${OUTPUT}`);
   assert.match(fs.readFileSync(path.join(root, OUTPUT), 'utf8'), /SF:src\/b\.ts/);
 
   assert.equal(main([REPORTS[0]], { root, log }), 0);
   assert.equal(lines.at(-1), `merge-lcov: 1 report merged into ${OUTPUT}`);
+});
+
+test("server/'s report writes its paths from server/", async (t) => {
+  const { mergeReports, REPORTS } = await load();
+  const root = folder(t);
+  fs.mkdirSync(path.dirname(path.join(root, REPORTS[2])), { recursive: true });
+  fs.writeFileSync(path.join(root, REPORTS[2]), 'TN:\nSF:src/link/a.ts\nDA:3,1\nend_of_record\n');
+
+  assert.equal(mergeReports({ root, reports: [REPORTS[2]], output: 'out/lcov.info' }), 1);
+  assert.match(fs.readFileSync(path.join(root, 'out', 'lcov.info'), 'utf8'), /^TN:\nSF:server\/src\/link\/a\.ts\n/);
 });
 
 test('run as a program it merges the reports of the folder it is run in', async (t) => {

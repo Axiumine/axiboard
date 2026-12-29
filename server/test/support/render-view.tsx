@@ -35,7 +35,7 @@ export interface Rendered extends Screen {
 }
 
 /** The shell around anything, with the dialogs drawn over it. */
-export function Around({ hosts, children }: { hosts: Hosts; children: ReactNode }): ReactNode {
+export function Around({ hosts, children }: Readonly<{ hosts: Hosts; children: ReactNode }>): ReactNode {
   const { link, dialogs, navigation, keys, theme } = hosts;
   const asked = useStore(dialogs.asked);
   return (
@@ -58,7 +58,7 @@ export async function renderInShell(node: ReactNode, hosts: Hosts, options: Scre
   return {
     ...screen,
     hosts,
-    place: () => hosts.navigation.places.get().at(-1) as Place,
+    place: () => hosts.navigation.places.get().top,
     hints: () => hintsOf(hosts.keys.shown.get()),
   };
 }

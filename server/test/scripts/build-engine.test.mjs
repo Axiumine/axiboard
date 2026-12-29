@@ -19,11 +19,12 @@ const { start } = require(process.argv[2]);
   const engine = await start();
   const heard = [];
   engine.link.onEvent((event) => heard.push(event.event));
+  const projects = await engine.link.request('get-projects');
   const launched = await engine.link.request('launch-session', { mode: 'new', projectPath: process.env.HOME, runtime: 'terminal' });
   await engine.link.request('attach-terminal', launched.sessionId);
   const out = {
     version: engine.version,
-    projects: await engine.link.request('get-projects'),
+    projects,
     remote: (await engine.link.computer('remote-access-status')).running,
     reset: heard.includes('terminal-reset'),
   };

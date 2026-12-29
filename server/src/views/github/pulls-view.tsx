@@ -7,7 +7,7 @@ import type { ViewProps } from '../../ui/contract';
 import { Message } from '../../ui/kit';
 import { usePages, type Pages } from '../forges/hooks';
 import { PageStack, useReread } from '../forges/pages';
-import { RepoGate, type Repo } from '../forges/repo';
+import { Pinned, RepoGate, type Repo } from '../forges/repo';
 import type { MessageContext } from './message-actions';
 import { CheckLog } from './pull-checks';
 import { CommitFiles } from './pull-commits';
@@ -49,21 +49,21 @@ const linksOf = (pages: Pages<Page>, number: number): PullLinks => ({
 });
 
 function Shown({ page, repo, focused, onTop, pages }: Readonly<{ page: Page; repo: Repo; focused: boolean; onTop: boolean; pages: Pages<Page> }>): ReactNode {
-  if (page.name === 'detail') return <PullDetail repo={repo.ref} number={page.number} focused={focused} links={linksOf(pages, page.number)} />;
+  if (page.name === 'detail') return <Pinned of={repo.pinned}>{(at) => <PullDetail repo={at} number={page.number} focused={focused} links={linksOf(pages, page.number)} />}</Pinned>;
   if (page.name === 'review') return <PullReview context={page.context} focused={focused} onDone={pages.back} />;
   if (page.name === 'commit')
     return (
       <>
         <Message text={`${page.commit.short} ${page.commit.headline}`} tone="text" />
-        <CommitFiles repo={repo.ref} sha={page.commit.oid} focused={focused} onOpen={(file) => pages.open({ name: 'file', file, of: { sha: page.commit.oid } })} />
+        <Pinned of={repo.pinned}>{(at) => <CommitFiles repo={at} sha={page.commit.oid} focused={focused} onOpen={(file) => pages.open({ name: 'file', file, of: { sha: page.commit.oid } })} />}</Pinned>
       </>
     );
-  if (page.name === 'file') return <FileDiff file={page.file} repo={repo.ref} of={page.of} focused={focused} />;
+  if (page.name === 'file') return <Pinned of={repo.pinned}>{(at) => <FileDiff file={page.file} repo={at} of={page.of} focused={focused} />}</Pinned>;
   if (page.name === 'log')
     return (
       <>
         <Message text={page.title} tone="text" />
-        <CheckLog repo={repo.ref} jobId={page.jobId} focused={focused} />
+        <Pinned of={repo.pinned}>{(at) => <CheckLog repo={at} jobId={page.jobId} focused={focused} />}</Pinned>
       </>
     );
   return <ListPage repo={repo} focused={focused} onTop={onTop} onOpen={(pr) => pages.open({ name: 'detail', number: pr.number })} />;

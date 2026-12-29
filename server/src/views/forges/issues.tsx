@@ -14,7 +14,7 @@ import { useChange, usePages } from './hooks';
 import { PageStack, useReread } from './pages';
 import { changeIssueState, changeSide, commentOn, newIssue, retitle, type IssueContext } from './issue-edits';
 import type { Cursor, IssueListing, IssueRead, IssueService } from './issue-service';
-import { RepoGate, useRemotes, type Repo } from './repo';
+import { Pinned, type Repo, RepoGate, useRemotes } from './repo';
 import { joined, oneLine, plural, when } from './text';
 
 const rowOf = (issue: IssueLine): ListRow => ({
@@ -135,7 +135,7 @@ function Issues({ service, repo, focused, target }: Readonly<{ service: IssueSer
   const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'issue', number: first }] : [{ name: 'list' }]), focused);
   return (
     <PageStack pages={pages} focused={focused}>
-      {(page, live, onTop) => (page.name === 'issue' ? <IssuePageView service={service} repo={repo.ref} number={page.number} focused={live} /> : <ListPage service={service} repo={repo} focused={live} onTop={onTop} onOpen={(number) => pages.open({ name: 'issue', number })} />)}
+      {(page, live, onTop) => (page.name === 'issue' ? <Pinned of={repo.pinned}>{(at) => <IssuePageView service={service} repo={at} number={page.number} focused={live} />}</Pinned> : <ListPage service={service} repo={repo} focused={live} onTop={onTop} onOpen={(number) => pages.open({ name: 'issue', number })} />)}
     </PageStack>
   );
 }

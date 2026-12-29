@@ -41,6 +41,8 @@ export interface RepoViewProps {
 /** The repository on screen and its choices. */
 export interface Repo {
   readonly ref: RepoRef;
+  /** The repository with its remote named: the one the last answer was read from, when the user picked none. */
+  readonly pinned: RepoRef;
   readonly folders: readonly string[];
   /** Keeps the remotes the last answer named, for `o`. */
   readonly offerRemotes: (remotes: readonly GitHubRemote[] | undefined, current: string | undefined) => void;
@@ -70,6 +72,15 @@ interface ChosenProps extends RepoViewProps {
   readonly service: Service;
   readonly folders: readonly string[];
   readonly children: (repo: Repo) => ReactNode;
+}
+
+/**
+ * A page of one item: it keeps the remote it was opened with, so that what it reads and does goes where it came from,
+ * though another remote is chosen meanwhile (from a phone, say).
+ */
+export function Pinned({ of, children }: Readonly<{ of: RepoRef; children: (repo: RepoRef) => ReactNode }>): ReactNode {
+  const [held] = useState(of);
+  return children(held);
 }
 
 /** Says which remotes an answer named, so that `o` can offer them. */
@@ -130,7 +141,8 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
     if (current !== remotes.current || list.length !== remotes.list.length) setRemotes({ list, current });
   };
   const named = heading(folders, folder, remotes);
-  const drawn = children({ ref, folders, offerRemotes });
+  const pinned = !ref.remote && remotes.current ? { ...ref, remote: remotes.current } : ref;
+  const drawn = children({ ref, pinned, folders, offerRemotes });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {named ? <Message text={named} /> : null}

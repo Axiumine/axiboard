@@ -97,7 +97,7 @@ function tabsFor(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | un
   const tabs = TABS.filter((t) => used.has(t.id)).map((t) => ({ id: t.id, label: t.label }));
   if (catalog && catalog.target === 'terminal') {
     const cli = tabs.findIndex((t) => t.id === 'cli');
-    if (cli > 0) tabs.unshift(tabs.splice(cli, 1)[0]);
+    if (cli > 0) tabs.unshift(...tabs.splice(cli, 1));
   }
   return tabs;
 }
@@ -145,7 +145,7 @@ function searchCommands(entries: readonly CommandDoc[], query: string, options?:
 /** The characters a catalog's prompt commands start with: `/`, and `$` (Codex skills) or `@` (OpenCode skills). */
 function sigilsOf(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | undefined): Set<string> {
   const out = new Set<string>();
-  for (const e of (catalog && catalog.entries) || []) if (PROMPT_KINDS.has(e.kind) && e.command) out.add(e.command[0]);
+  for (const e of (catalog && catalog.entries) || []) if (PROMPT_KINDS.has(e.kind) && e.command) out.add(e.command.charAt(0));
   return out;
 }
 
@@ -162,7 +162,7 @@ function typedCommand(text: string, catalog?: Pick<CommandCatalog, 'entries' | '
   const sigil = m && SIGILS.find((known) => known === m[1]);
   if (!m || !sigil) return null;
   if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(sigil))) return null;
-  return { sigil, query: m[2] };
+  return { sigil, query: m[0].slice(1) };
 }
 
 /**
@@ -288,8 +288,7 @@ function versionAtLeast(a: string | null | undefined, b: string | null | undefin
   const x = parseVersion(a);
   const y = parseVersion(b);
   if (!x || !y) return null;
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
-  return true;
+  return (x[0] - y[0] || x[1] - y[1] || x[2] - y[2]) >= 0;
 }
 
 /** 'ok', 'newer' (the CLI in the session is older than the entry needs) or 'unknown'. */

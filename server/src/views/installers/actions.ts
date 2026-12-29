@@ -3,6 +3,7 @@
 // What a pick on an installer does: it asks what must be asked, does it, and says what did not work.
 import { RESTORE_QUESTION, backgroundQuestion, deleteQuestion, runHereQuestion } from '@axiboard/shared/installers-text';
 import type { DeviceInstaller, DeviceInstallers } from '@axiboard/shared/remote/dto-installers';
+import { existsSync } from 'node:fs';
 import type { Link } from '../../link/link';
 import type { Dialogs, Navigation } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
@@ -48,13 +49,13 @@ function blockedBy(id: InstallId, { entry, data }: EntryJob, chosen: SessionRow)
 }
 
 async function inBackground({ link, dialogs }: Tools, { entry, data }: EntryJob, chosen: SessionRow): Promise<void> {
-  if (await dialogs.confirm(backgroundQuestion(entry, data, chosen.cli))) await runInBackground(link, entry.id, chosen);
+  if (await dialogs.confirm({ ...backgroundQuestion(entry, data, chosen.cli), danger: true })) await runInBackground(link, entry.id, chosen);
 }
 
 /** Insert and Run type in the session, whose terminal then shows. */
 async function inTerminal({ link, dialogs, navigation }: Tools, id: 'insert' | 'run', { entry, wait }: EntryJob, chosen: SessionRow): Promise<void> {
   if (id === 'insert') await insertPrompt(link, entry.id, chosen);
-  else if (await dialogs.confirm(runHereQuestion(entry, chosen.cli))) await runPrompt(link, entry.id, chosen, wait);
+  else if (await dialogs.confirm({ ...runHereQuestion(entry, chosen.cli), danger: true })) await runPrompt(link, entry.id, chosen, wait);
   else return;
   openTerminal(navigation, chosen);
 }
@@ -96,13 +97,18 @@ const FILES = {
   [IMPORT_ID]: { failed: 'Not imported', write: importInstallers, asked: { title: 'Import installers', label: 'Path of the file to read' } },
 };
 
+/** The desktop app's dialog asks before it replaces a file: here the path is written, so the question is this one. */
+const mayWrite = async (dialogs: Dialogs, file: string): Promise<boolean> => !existsSync(file) || (await dialogs.confirm({ title: 'Replace the file?', text: `${file} is there already: what is in it is lost.`, yes: 'Replace', danger: true }));
+
 /** Asks for the file's path, then exports or imports, and says what came of it. */
 function listFile({ link, dialogs }: Tools, way: keyof typeof FILES): void {
   const { failed, write, asked } = FILES[way];
   guarded(dialogs, failed, async () => {
     const written = await dialogs.prompt(asked);
     if (!written?.trim()) return;
-    const said = await write(link, filePathOf(written));
+    const file = filePathOf(written);
+    if (way === EXPORT_ID && !(await mayWrite(dialogs, file))) return;
+    const said = await write(link, file);
     if (said) dialogs.notice(said);
   });
 }

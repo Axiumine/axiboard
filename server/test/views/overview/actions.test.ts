@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { Action } from '@axiboard/shared/overview/types';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import { pressButtons, runAction, type ActionContext } from '../../../src/views/overview/actions';
+import { restartSession } from '../../../src/views/overview/restart';
 import { fakeShell, type FakeShell } from '../../support/shell-fake';
 
 const PLAN = {
@@ -92,7 +93,10 @@ const OPENED: [Action, string, object][] = [
   [{ op: 'write-file', name: 'note.md' }, 'files.editor', { projectId: 'p1', focusOn: { path: 'note.md', create: '1' } }],
   [{ op: 'turn-on', what: 'queue' }, 'merge-queue.queue', { projectId: 'p1' }],
   [{ op: 'turn-on', what: 'factory' }, 'factory.main', { projectId: 'p1' }],
-  [{ op: 'turn-on', what: 'activity' }, 'settings.folder', { projectId: 'p1' }],
+  [{ op: 'turn-on', what: 'activity' }, 'activity.main', { projectId: 'p1' }],
+  [{ op: 'open-tab', tab: 'settings' }, 'settings.settings', { projectId: 'p1' }],
+  [{ op: 'open-tab', tab: 'settings', repoPath: '/r' }, 'settings.folder', { projectId: 'p1', folder: '/r' }],
+  [{ op: 'open-tab', tab: 'knowledge' }, 'knowledge.graph', { projectId: 'p1' }],
   [{ op: 'sign-in', service: 'github' }, 'github.pulls', { projectId: 'p1' }],
   [{ op: 'sign-in', service: 'gitlab' }, 'gitlab.mrs', { projectId: 'p1' }],
   [{ op: 'task', do: 'log', folder: '/r', name: 'build' }, 'tasks.log', { projectId: 'p1', folder: '/r', focusOn: { label: 'build' } }],
@@ -122,7 +126,6 @@ const CHANGED: [Action, RemoteMethod, unknown[]][] = [
   [{ op: 'factory', do: 'pause' }, 'factory-action', ['p1', { op: 'pause', on: true }]],
   [{ op: 'factory', do: 'resume' }, 'factory-action', ['p1', { op: 'pause', on: false }]],
   [{ op: 'factory', do: 'approve-spec', jobId: 'j' }, 'factory-action', ['p1', { op: 'job', jobId: 'j', action: { op: 'approve-spec' } }]],
-  [{ op: 'restart-session', id: 's1', busy: false }, 'launch-session', [{ mode: 'resume', sessionId: 's1' }]],
   [{ op: 'bring-back', id: 's1' }, 'set-session-later', ['s1', null]],
   [{ op: 'undo-change', sessionId: 's1', changeId: 2 }, 'undo-session-change', ['s1', 2]],
   [{ op: 'index-folder', folder: '/r' }, 'knowledge-index', ['p1', '/r', {}]],
@@ -210,4 +213,55 @@ test('the only button of a line is pressed, more are picked from', async () => {
   const only = setup();
   await pressButtons(only.context, buttons.slice(0, 1), { sources: [] });
   assert.deepEqual(only.shell.link.callsOf('answer-confirmation'), [['c', true]]);
+});
+
+const SESSION = { sessionId: 's1', projectId: 'p1', projectPath: '/p', runtime: 'claude', type: 'claude', name: 'One', summary: '', firstPrompt: '', modified: '2026-12-01T00:00:00Z' };
+
+function restartAnswers(state: object | null, active: unknown[] = []) {
+  return {
+    ...ANSWERS,
+    'get-projects': [{ folder: '-p', projectPath: '/p', sessions: [SESSION] }],
+    'get-session-states': state ? [{ sessionId: 's1', ...state }] : [],
+    'get-active-sessions': active,
+  };
+}
+
+const restart = async (answers: Parameters<typeof fakeShell>[0], replies: unknown[] = [], busy = false) => {
+  const all = setup(replies, answers);
+  await runAction(all.context, { op: 'restart-session', id: 's1', busy }, { sources: ['restart'] });
+  return all;
+};
+
+test('a session that runs is stopped, seen to end and resumed', async () => {
+  const { shell, read } = await restart(restartAnswers({ exited: false }));
+  assert.deepEqual(shell.link.callsOf('stop-session'), [['s1']]);
+  assert.deepEqual(shell.link.callsOf('launch-session'), [[{ mode: 'resume', sessionId: 's1' }]]);
+  assert.deepEqual(read, [['restart']]);
+});
+
+test('one that began to work since its row was drawn is asked about first', async () => {
+  const no = await restart(restartAnswers({ busy: true }), [false]);
+  assert.equal(no.shell.link.callsOf('stop-session').length, 0);
+  assert.deepEqual(no.read, []);
+  const yes = await restart(restartAnswers({ busy: true }), [true]);
+  assert.equal(yes.shell.link.callsOf('launch-session').length, 1);
+  const asked = await restart(restartAnswers({ busy: true }), [], true);
+  assert.equal(asked.shell.link.callsOf('launch-session').length, 1);
+});
+
+test('what cannot be restarted is left alone, and a failure is told', async () => {
+  const unknown = await restart({ ...restartAnswers({ exited: false }), 'get-projects': [] });
+  assert.match(unknown.shell.noticed[0] ?? '', /no conversation/);
+  const over = await restart(restartAnswers(null));
+  assert.match(over.shell.noticed[0] ?? '', /not running/);
+  assert.equal(over.shell.link.callsOf('stop-session').length, 0);
+  const failed = await restart({ ...restartAnswers({ exited: false }), 'launch-session': { error: 'No CLI' } });
+  assert.match(failed.shell.noticed[0] ?? '', /did not start again: No CLI/);
+});
+
+test('one that does not stop is not resumed', async () => {
+  const shell = fakeShell(restartAnswers({ exited: false }, ['s1']));
+  await assert.rejects(restartSession(shell, { id: 's1', busy: false }, 0), /did not stop/);
+  assert.equal(shell.link.callsOf('launch-session').length, 0);
+  assert.equal(shell.link.callsOf('get-active-sessions').length, 20);
 });

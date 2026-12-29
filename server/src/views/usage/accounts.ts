@@ -14,7 +14,7 @@ export async function addAccount({ link, dialogs }: Asked): Promise<void> {
   if (!folder) return;
   let answer = await link.request('add-claude-folder', folder, false);
   if (answer.confirm) {
-    if (!(await dialogs.confirm({ title: 'Use this folder?', text: answer.confirm, yes: 'Use it' }))) return;
+    if (!(await dialogs.confirm({ title: 'Use this folder?', text: answer.confirm, yes: 'Use it', danger: true }))) return;
     answer = await link.request('add-claude-folder', folder, true);
   }
   accepted(answer, 'The folder could not be added.');

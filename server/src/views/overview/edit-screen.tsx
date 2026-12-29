@@ -3,18 +3,18 @@
 // Composing an Overview: which widgets, where and how large, for this project or for all of them.
 import { CATALOG, WIDGET_IDS } from '@axiboard/shared/overview/catalog';
 import { isChanged, itemsFrom, nudgeWidget, redo, startEdit, step, stretchWidget, undo, type Direction, type Edit, type Items } from '@axiboard/shared/overview/edit';
-import { addedText, placeText, removedText, scopeHint, SCOPES, sizeText, startedText, START_NAMES, titleOf, UNREADABLE } from '@axiboard/shared/overview/edit-words';
+import { addedText, editName, placeText, removedText, scopeHint, SCOPES, sizeText, startedText, START_NAMES, titleOf, UNREADABLE } from '@axiboard/shared/overview/edit-words';
 import { addWidget, byPlace, removeWidget } from '@axiboard/shared/overview/layout';
 import type { Placed } from '@axiboard/shared/overview/types';
 import type { OverviewLayoutDto } from '@axiboard/shared/remote/dto-overview';
 import { useState, type ReactNode } from 'react';
 import { attempt } from '../../ui/attempt';
 import type { KeyBinding } from '../../ui/contract';
-import { useKeys, useShell, type Shell } from '../../ui/hooks';
+import { useKeys, useMayLeave, useShell, useUnsaved, type Shell } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Message } from '../../ui/state';
 import { projectName } from '../factory/consents';
-import { follow, leave, save, type Saving } from './edit-save';
+import { follow, save, type Saving } from './edit-save';
 
 export interface EditProps {
   readonly projectId: string;
@@ -78,7 +78,12 @@ function widgetKeys({ edit, set, selected }: Editing): KeyBinding[] {
   ];
 }
 
-function editKeys(shell: Shell, saving: Saving, editing: Editing): KeyBinding[] {
+interface Leaving {
+  readonly saving: Saving;
+  readonly mayLeave: (go: () => void) => void;
+}
+
+function editKeys(shell: Shell, { saving, mayLeave }: Leaving, editing: Editing): KeyBinding[] {
   const { edit, set } = editing;
   const run = (work: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, work);
   return [
@@ -90,7 +95,7 @@ function editKeys(shell: Shell, saving: Saving, editing: Editing): KeyBinding[] 
     { key: 'y', label: 'redo', run: () => set(redo(edit)) },
     ...(edit.base.own ? [{ key: 'f', label: 'follow common', run: run(() => follow(shell, saving)) }] : []),
     { key: 'ctrl+s', label: 'save', run: run(() => save(shell, saving)) },
-    { key: 'escape', label: 'close', run: run(() => leave(shell, saving)) },
+    { key: 'escape', label: 'close', run: () => mayLeave(saving.onClose) },
   ];
 }
 
@@ -100,7 +105,10 @@ export function EditScreen({ projectId, found, focused, onClose }: EditProps): R
   const [id, select] = useState<string | null>(null);
   const items = edit.items.toSorted(byPlace);
   const selected = items.find((item) => item.id === id) ?? items[0];
-  useKeys(focused, editKeys(shell, { projectId, edit, set, onClose, name: () => projectName(shell, projectId) }, { edit, set, selected, select }));
+  useUnsaved(isChanged(edit) ? `the changes you made to ${editName(edit.scope, 'this project')}` : null);
+  const mayLeave = useMayLeave();
+  const saving = { projectId, edit, set, onClose, name: () => projectName(shell, projectId) };
+  useKeys(focused, editKeys(shell, { saving, mayLeave }, { edit, set, selected, select }));
   const said = edit.past.at(-1)?.text;
   return (
     <box flexDirection="column" flexGrow={1}>

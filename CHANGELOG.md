@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard Mobile has a demo: **Try the demo** on the pairing screen opens the app on made-up sample data, with no computer and no network. Nothing of it is saved, and **Leave demo** is on every screen.
 
+### Fixed
+
+- The iOS build on Expo stopped while installing the packages: it now uses the same Node as the other builds.
+
 ## [1.37.6] - 2026-12-29
 
 ### Fixed

@@ -5,6 +5,7 @@
   },
   "build": {
     "preview": {
+      "node": "24.23.0",
       "distribution": "internal",
       "autoIncrement": true,
       "android": {
@@ -12,6 +13,7 @@
       }
     },
     "production": {
+      "node": "24.23.0",
       "autoIncrement": true
     }
   },

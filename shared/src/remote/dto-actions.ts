@@ -270,6 +270,11 @@ export type TaskRunAnswer = TaskRun | { error: string } | null;
 /** One task of list-project-tasks (task-manager.js listTasks): the file's fields, and its run without output. */
 export type ProjectTask = {
   label: string;
+  type?: string;
+  detail?: string;
+  /** Why the task cannot run, and false when it is of a kind that cannot. */
+  error?: string | null;
+  supported?: boolean;
   taskSource?: string | null;
   run?: TaskRun | null;
 };

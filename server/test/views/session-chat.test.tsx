@@ -271,3 +271,28 @@ test('a prompt that is not in the transcript is said to wait in the terminal', a
   assert.match(await screen.frame(), /waits for your answer: press t/);
   await screen.destroy();
 });
+
+test('a change that comes during a read is read on from where that one ended, and nothing shows twice', async () => {
+  const slow = Promise.withResolvers<unknown>();
+  const answer = { entries: [entry('assistant', [{ type: 'text', text: 'Only once' }])], cursor: 2 };
+  const link = engine({
+    'read-session-tail': { entries: [entry('user', 'Hello there')], cursor: 1 },
+    'read-session-entries': (_session: unknown, cursor: unknown) => {
+      if (cursor === 1) return slow.promise;
+      return { entries: [], cursor: 2 };
+    },
+  });
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 30 });
+  await screen.run(() => {
+    link.emit('projects-changed');
+    link.emit('projects-changed');
+  });
+  await screen.run(() => slow.resolve(answer));
+  await screen.run(() => wait(20));
+  assert.deepEqual(
+    link.callsOf('read-session-entries').map((call) => call[1]),
+    [1, 2],
+  );
+  assert.equal((await screen.frame()).split('Only once').length, 2);
+  await screen.destroy();
+});

@@ -8,7 +8,7 @@ import { isRecord } from '../../../src/ui/record';
 import { unsavedOf } from '../../../src/ui/unsaved';
 import { Dispatch, reviewDeployments } from '../../../src/views/github/actions-forms';
 import { createFakeLink, type Answers } from '../../support/fake-link';
-import { harness, REF, type Said } from '../../support/forges';
+import { harness, REF, type Said, whileSending } from '../../support/forges';
 import { choose, mount, notices, pickId, shows, titles, write } from './drive';
 import { deployment, DONE, runAnswer, workflow } from './fixtures';
 
@@ -184,4 +184,16 @@ test('an environment input is typed when the repository lists no environment', a
   await screen.type('staging');
   await screen.press('ctrl+s');
   assert.deepEqual(link.callsOf('edit-actions')[0]?.[2], { kind: 'dispatch', workflowId: 5, ref: 'main', inputs: { target: 'staging' } });
+});
+
+test('while a change is on its way a review is not asked its comment', async () => {
+  const h = harness(answers(), [DONE, 'approved']);
+  assert.equal(await reviewDeployments(whileSending(h), runAnswer({ pendingDeployments: [deployment(true)] })), false);
+  assert.equal(h.asked.filter((one) => one.kind === 'prompt').length, 0);
+});
+
+test('a choice with no option and no default starts empty', async (t) => {
+  const { screen, link } = await page(t, answers({ 'get-actions-dispatch-form': formOf({ fields: [field({ name: 'level', type: 'choice' })] }) }));
+  await screen.press('ctrl+s');
+  assert.deepEqual(link.callsOf('edit-actions')[0]?.[2], { kind: 'dispatch', workflowId: 5, ref: 'main', inputs: { level: '' } });
 });

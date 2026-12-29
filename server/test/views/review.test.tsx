@@ -11,6 +11,7 @@ import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { setAside } from '../../src/views/sessions/set-aside';
 import { forgetViews } from '../../src/views/sessions/view-choices';
 import { createFakeLink, type Answers } from '../support/fake-link';
+import { V1, V2 } from './fixtures';
 import { fakeDeps } from './support/fakes';
 import { viewIn, wait } from './support/pick';
 import { renderView } from './support/screens';
@@ -21,7 +22,7 @@ const project: Project = { id: 'p1', name: 'Web', root: '/r/web', status: 'activ
 const store = { 'get-session-states': [], 'get-session-notices': {}, 'get-confirmations': [], 'get-project-tree': { projects: [project] }, 'get-projects': [] };
 
 function note(save: Answers['save-project-file'], content = 'Old') {
-  return createFakeLink({ ...store, 'read-project-file': { ok: true, content, version: 'v1' }, 'save-project-file': save });
+  return createFakeLink({ ...store, 'read-project-file': { ok: true, content, version: V1 }, 'save-project-file': save });
 }
 
 async function writing(link: ReturnType<typeof note>) {
@@ -42,24 +43,24 @@ test('a note that is not saved asks before it is left, and a refused save keeps 
 });
 
 test('a note changed elsewhere is kept on screen, taken from the computer, or written over it', async () => {
-  const changed = { ok: false, code: 'CHANGED', error: 'The file changed', version: 'v2' };
+  const changed = { ok: false, code: 'CHANGED', error: 'The file changed', version: V2 };
   const kept = note(changed);
   const screen = await writing(kept);
   // The first choice keeps the text.
   await screen.press('ctrl+s', 'return');
   assert.equal(kept.callsOf('read-project-file').length, 1);
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the note']);
-  kept.answer('read-project-file', { ok: true, content: 'Theirs', version: 'v2' });
+  kept.answer('read-project-file', { ok: true, content: 'Theirs', version: V2 });
   await screen.press('ctrl+s', 'down', 'return');
   assert.match(await screen.frame(), /Theirs/);
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   await screen.destroy();
-  const mine = note((_root: unknown, _file: unknown, _text: unknown, version: unknown) => (version === 'v2' ? { ok: true } : changed));
+  const mine = note((_root: unknown, _file: unknown, _text: unknown, version: unknown) => (version === V2 ? { ok: true } : changed));
   const over = await writing(mine);
   await over.press('ctrl+s', 'down', 'down', 'return');
   assert.deepEqual(
     mine.callsOf('save-project-file').map((call) => call[3]),
-    ['v1', 'v2'],
+    [V1, V2],
   );
   assert.match(await over.frame(), /Saved/);
   await over.destroy();

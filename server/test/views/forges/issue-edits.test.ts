@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changeIssueState, changeSide, commentOn, newIssue, retitle, type IssueContext } from '../../../src/views/forges/issue-edits';
 import type { IssueService } from '../../../src/views/forges/issue-service';
-import { harness, type Said } from '../../support/forges';
+import { harness, type Said, whileSending } from '../../support/forges';
 import { fakeService, issueRead, side } from './issue-fixtures';
 
 const DONE = '\u0000done';
@@ -146,4 +146,13 @@ test('a new issue says why it could not be started', async () => {
   const { context, notices } = setup([], { templates: () => Promise.reject(new Error('No templates.')) });
   await newIssue(context);
   assert.deepEqual(notices, [{ text: 'No templates.', kind: 'error' }]);
+});
+
+test('while a change is on its way no text is asked for', async () => {
+  const { context, asked, edits } = setup();
+  const busy = whileSending(context);
+  await commentOn(busy, issueRead());
+  await retitle(busy, issueRead());
+  await newIssue(busy);
+  assert.deepEqual([asked, edits], [[], []]);
 });

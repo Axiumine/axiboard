@@ -108,7 +108,7 @@ test('the palette offers what fits where it is, and finds by name', () => {
 test('a call that answers that it failed is an error', async () => {
   const link = createFakeLink({ 'stop-session': { ok: false }, 'launch-session': { error: 'no CLI' }, 'get-projects': [], 'detach-terminal': true });
   await assert.rejects(act(link, 'stop-session', 's'), /That did not work/);
-  await assert.rejects(act(link, 'launch-session', {}), /no CLI/);
+  await assert.rejects(act(link, 'launch-session', { mode: 'new', projectPath: '/work/demo' }), /no CLI/);
   assert.deepEqual(await act(link, 'get-projects'), []);
   assert.equal(await act(link, 'detach-terminal', 's'), true);
 });

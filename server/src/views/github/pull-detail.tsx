@@ -78,7 +78,7 @@ function Page(props: PageProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`#${head.number} ${head.title}`} tone="text" />
       <Message text={joined(prStatus(head), head.author, `${head.head} → ${head.base}`)} />
-      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => setTab(DETAIL_TABS.find((one) => one.key === id)?.key ?? 'conversation')} focused={focused} />
+      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused} />
       <Tab {...props} talk={talk} tab={tab} />
     </box>
   );

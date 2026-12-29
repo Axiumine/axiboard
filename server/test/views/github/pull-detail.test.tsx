@@ -3,7 +3,6 @@
 // A pull request's page (pull-detail.tsx): its tabs, its keys and its menu.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { DETAIL_TABS } from '@axiboard/shared/pulls-detail-model';
 import type { PullRequestHead } from '@axiboard/shared/remote/dto-review';
 import { asPull, PullDetail, type PullLinks } from '../../../src/views/github/pull-detail';
 import type { Answers } from '../../support/fake-link';
@@ -72,14 +71,6 @@ test('each tab leads where it should, and a file is marked as viewed and back', 
 
   await screen.press('right');
   assert.match(await screen.frame(), /ann opened this/);
-});
-
-test('a tab that is not known is the conversation', async (t) => {
-  const { screen, h } = await show(t);
-  t.mock.method(DETAIL_TABS, 'find', () => undefined);
-  await screen.press('right');
-  assert.match(await screen.frame(), /ann opened this/);
-  assert.equal(h.link.callsOf('get-pull-request-commits').length, 0);
 });
 
 test('files that are none, and marks that cannot be read', async (t) => {

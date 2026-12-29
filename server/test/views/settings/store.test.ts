@@ -46,8 +46,8 @@ test('saves go one after the other, each against what is in force by then', asyn
   let on = false;
   const link = createFakeLink({
     'get-global-settings': () => infoWith({ chrome: on }),
-    'set-global-settings': (patch: unknown) => {
-      on = (patch as { chrome: boolean }).chrome;
+    'set-global-settings': (patch: { chrome: boolean }) => {
+      on = patch.chrome;
       return { ok: true, settings: patch };
     },
   });

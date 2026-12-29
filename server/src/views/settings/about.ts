@@ -4,6 +4,7 @@
 import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 import type { Link } from '../../link/link';
 import type { Choice } from '../../ui/contract';
+import { isList, isRecord } from './guards';
 import type { SettingRow } from './rows';
 
 /** A document of the licences, as the engine lists it (src/main/license-documents.ts). */
@@ -21,23 +22,21 @@ export interface LicenceDocuments {
   read(id: string): Promise<{ text: string } | { error: string }>;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const isDocument = (value: unknown): value is LicenceDocument => isRecord(value) && typeof value.id === 'string' && typeof value.title === 'string' && (value.kind === 'text' || value.kind === 'page') && typeof value.available === 'boolean';
 
-const isDocument = (value: unknown): value is LicenceDocument => isRecord(value) && typeof value['id'] === 'string' && typeof value['title'] === 'string' && (value['kind'] === 'text' || value['kind'] === 'page') && typeof value['available'] === 'boolean';
+function answerOf(value: unknown): { text: string } | { error: string } {
+  if (isRecord(value) && typeof value.text === 'string') return { text: value.text };
+  return { error: isRecord(value) && typeof value.error === 'string' ? value.error : 'This document cannot be read.' };
+}
 
-const textAnswer = (value: unknown): { text: string } | { error: string } => {
-  if (isRecord(value) && typeof value['text'] === 'string') return { text: value['text'] };
-  return { error: isRecord(value) && typeof value['error'] === 'string' ? value['error'] : 'This document cannot be read.' };
-};
-
-/** The engine's licence documents. */
+/** The engine's licence documents, by the two methods that only the computer has. */
 export function licenceDocuments(link: Link): LicenceDocuments {
   return {
     list: async () => {
-      const listed = await link.computer('license-documents-list');
-      return Array.isArray(listed) ? listed.filter(isDocument) : [];
+      const documents = await link.computer('license-documents-list');
+      return isList(documents) ? documents.filter(isDocument) : [];
     },
-    read: async (id) => textAnswer(await link.computer('license-documents-read', id)),
+    read: async (id) => answerOf(await link.computer('license-documents-read', id)),
   };
 }
 

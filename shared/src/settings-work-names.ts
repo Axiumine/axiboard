@@ -17,7 +17,7 @@ interface WorkName {
   label: string;
 }
 
-const WORK_FIELD = /^(workReasoning|workSessions)(Model|Effort)$/;
+const ROLES: readonly WorkRole[] = ['workReasoning', 'workSessions'];
 const DEFAULT: WorkName = { key: '', label: 'Default' };
 const effortLabel = (effort: string): string => CODEX_EFFORTS.find(({ value }) => value === effort)?.label ?? effort;
 
@@ -28,10 +28,10 @@ interface WorkPart {
 }
 
 function partOf({ key }: SettingsField, info: GlobalSettingsInfo, clis: readonly CliChoices[]): WorkPart | null {
-  const [, role, part] = WORK_FIELD.exec(key) ?? [];
+  const role = ROLES.find((one) => key === `${one}Model` || key === `${one}Effort`);
   if (!role) return null;
-  const choice = workChoice(role as WorkRole, info.values as unknown as Record<string, unknown>);
-  return { role: role as WorkRole, part: part as WorkPart['part'], options: (model = choice.model) => workOptions(clis, choice.provider, model) };
+  const choice = workChoice(role, { ...info.values });
+  return { role, part: key === `${role}Model` ? 'Model' : 'Effort', options: (model = choice.model) => workOptions(clis, choice.provider, model) };
 }
 
 /** What can be picked for a model or an effort of its provider; none for another setting, or where the names are only the CLI's to know. */
@@ -48,7 +48,8 @@ function effortLeftBehind(field: SettingsField, model: string, info: GlobalSetti
   const found = partOf(field, info, clis);
   if (found?.part !== 'Model') return null;
   const key = `${found.role}Effort`;
-  const effort = textOf((info.values as unknown as Record<string, unknown>)[key] ?? '');
+  const values: Readonly<Record<string, unknown>> = { ...info.values };
+  const effort = textOf(values[key] ?? '');
   const { efforts } = found.options(model.trim());
   return effort && efforts && !efforts.includes(effort) ? key : null;
 }

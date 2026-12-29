@@ -11,13 +11,17 @@ import { Details } from './details';
 import { editRow } from './edit';
 import type { SettingRow } from './rows';
 import { whereOf } from './search';
-import { SETTINGS_TABS, type SettingsTabKey } from './sections';
+import { SETTINGS_TABS } from './sections';
 import { createSave, type Save } from './store';
 import { runUpdate } from './update';
 import { useNote } from './use-note';
 import { useSettingsPage, type SettingsPage } from './use-settings-page';
 
 const TABS = SETTINGS_TABS.map(({ key, label }) => ({ id: key, title: label }));
+
+function showTab({ setTab }: SettingsPage, id: string): void {
+  for (const { key } of SETTINGS_TABS.filter((tab) => tab.key === id)) setTab(key);
+}
 
 /** An update says for itself how it went: only why it could not be asked is noted. */
 const refusal = (note: SaveNote | null): SaveNote | null => (note && 'error' in note ? note : null);
@@ -56,7 +60,7 @@ function SearchLine({ value, onChange, focused }: SearchLineProps): ReactNode {
 function Head({ page, focused }: { readonly page: SettingsPage; readonly focused: boolean }): ReactNode {
   return (
     <>
-      {page.query === null ? <Tabs tabs={TABS} active={page.tab} onChange={(id) => page.setTab(id as SettingsTabKey)} focused={focused} /> : <SearchLine value={page.query} onChange={page.setQuery} focused={focused} />}
+      {page.query === null ? <Tabs tabs={TABS} active={page.tab} onChange={(id) => showTab(page, id)} focused={focused} /> : <SearchLine value={page.query} onChange={page.setQuery} focused={focused} />}
       {page.error ? <Message text={`Error: ${page.error}`} tone="danger" /> : null}
       {page.status ? <Message text={page.status} /> : null}
     </>

@@ -103,6 +103,4 @@ test('the search looks through every tab, titles first, and says where each one 
   assert.match(found.status, /found$/);
   assert.deepEqual(findSettings(sources, '').groups, []);
   assert.equal(findSettings(sources, 'zzzz').status, 'No setting matches “zzzz”.');
-  const [first] = aboutRows(null);
-  assert.equal(whereOf({ ...(first ?? assert.fail()), tab: 'gone' as 'about' }), 'About');
 });

@@ -6,7 +6,7 @@
 // the patch again; checking it here too lets a refused value say why without a round trip. No DOM, no Node.
 import { ACCENT_DEFAULT, EDITOR_PREFS, FIELDS, changedPatch, validateGlobalPatch } from './settings-model';
 import type { FieldKind, SettingField } from './settings-model';
-import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './remote/dto-review';
+import type { GlobalSettingsInfo, HarnessOption, TerminalEngineStatus } from './remote/dto-review';
 import { textOf } from './text-of';
 
 type CatalogTabKey = 'application' | 'notifications' | 'features' | 'agents' | 'voice' | 'editor';
@@ -46,6 +46,11 @@ const PREF_PREFIX = 'editorPrefs.';
  */
 const TEMPLATES_AFTER = 'projectsRoot';
 
+/** Every field but the Editor's preferences as one is a control of its own. */
+const isControl = (field: SettingField): field is SettingsField => field.kind !== 'editorPrefs';
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null;
+const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
 /** The sections of a tab, in order, with their controls. */
 function fieldsFor(tab: CatalogTabKey): { section: string; fields: SettingsField[] }[] {
   const sections: { section: string; fields: SettingsField[] }[] = [];
@@ -63,15 +68,9 @@ function fieldsFor(tab: CatalogTabKey): { section: string; fields: SettingsField
 
 // The Editor's preferences are one setting saved one name at a time: a switch each.
 function controlsOf(field: SettingField): SettingsField[] {
-  if (field.kind !== 'editorPrefs') return [field as SettingsField];
-  return EDITOR_PREFS.filter((p) => p.name !== 'languageServers').map((p) => ({
-    ...field,
-    key: `${PREF_PREFIX}${p.name}`,
-    kind: 'bool' as const,
-    label: p.label,
-    help: p.help,
-    default: p.fallback,
-  }));
+  if (isControl(field)) return [field];
+  const { tab, section, folder } = field;
+  return EDITOR_PREFS.filter((p) => p.name !== 'languageServers').map((p) => ({ tab, section, folder, key: `${PREF_PREFIX}${p.name}`, kind: 'bool' as const, label: p.label, help: p.help, default: p.fallback }));
 }
 
 /** Whether the computer has this setting: one from before it does not give its value, and would refuse a change. */
@@ -79,8 +78,10 @@ const computerHas = (field: SettingsField, info: GlobalSettingsInfo): boolean =>
 
 /** The value in force of a control's setting, as the computer gave it. */
 function savedValue(field: SettingsField, info: GlobalSettingsInfo): unknown {
-  if (field.key.startsWith(PREF_PREFIX)) return (info.values.editorPrefs as Record<string, boolean>)[field.key.slice(PREF_PREFIX.length)];
-  return (info.values as unknown as Record<string, unknown>)[field.key];
+  const values: Readonly<Record<string, unknown>> = { ...info.values };
+  if (!field.key.startsWith(PREF_PREFIX)) return values[field.key];
+  const prefs: Readonly<Record<string, unknown>> = { ...info.values.editorPrefs };
+  return prefs[field.key.slice(PREF_PREFIX.length)];
 }
 
 /** What only the computer may change (it refuses a phone's patch): shown here as it is. */
@@ -182,8 +183,9 @@ async function commitField(field: SettingsField, raw: FieldInput, info: GlobalSe
   if (!res.ok) return { saved: false, error: res.error };
   if (!res.patch) return { saved: false, error: null };
   try {
-    const answer = (await save(res.patch)) as SavedGlobalSettings | undefined;
-    return answer ? { saved: true, error: null, stored: answer.settings } : { saved: true, error: null };
+    const answer = await save(res.patch);
+    const stored = isRecord(answer) && isRecord(answer.settings) ? answer.settings : undefined;
+    return stored ? { saved: true, error: null, stored } : { saved: true, error: null };
   } catch (err) {
     return { saved: false, error: (err instanceof Error && err.message) || 'Not saved' };
   }
@@ -199,7 +201,7 @@ function noteAfterSave(field: SettingsField, raw: FieldInput, result: CommitResu
   if (result.error) return { error: result.error };
   if (!result.saved) return null;
   const off = result.stored?.disabledHarnesses;
-  const keptOn = field.kind === 'harnesses' && Array.isArray(raw) && Array.isArray(off) && off.length < raw.length;
+  const keptOn = field.kind === 'harnesses' && typeof raw === 'object' && isList(off) && off.length < raw.length;
   return keptOn ? { error: KEPT_ON } : { saved: true };
 }
 

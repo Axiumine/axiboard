@@ -12,7 +12,9 @@ export type SettingsTabKey = CatalogTab | 'about';
 
 const CATALOG_TABS: readonly string[] = ['application', 'notifications', 'features', 'agents', 'editor'];
 
-export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.filter(({ key }) => CATALOG_TABS.includes(key)).map(({ key, label }) => ({ key: key as CatalogTab, label })), { key: 'about', label: 'About' }];
+const isCatalogTab = (key: string): key is CatalogTab => CATALOG_TABS.includes(key);
+
+export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.flatMap(({ key, label }) => (isCatalogTab(key) ? [{ key, label }] : [])), { key: 'about', label: 'About' }];
 
 /** What only who sits at a desktop sets (the screen), who thinks for the voice, and another area's switch. */
 export function isLeftOut({ key, where }: SettingsField): boolean {

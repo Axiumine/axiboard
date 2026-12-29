@@ -2,12 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The computer's settings as they start, and the real dialogs answered by the test.
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
+import assert from 'node:assert/strict';
 import { effectiveGlobalValues } from '@axiboard/shared/settings-model';
 import type { Choice, Dialogs } from '../../../src/ui/contract';
 import { createDialogHost } from '../../../src/ui/dialog-store';
 
-export const infoWith = (values: Record<string, unknown> = {}, options: Record<string, unknown> = {}): GlobalSettingsInfo =>
-  ({
+const isInfo = (value: unknown): value is GlobalSettingsInfo => typeof value === 'object' && value !== null && 'values' in value && 'options' in value;
+
+export function infoWith(values: Record<string, unknown> = {}, options: Record<string, unknown> = {}): GlobalSettingsInfo {
+  const info: unknown = {
     values: { ...effectiveGlobalValues({}, {}), ...values },
     options: {
       harnesses: [
@@ -19,7 +22,10 @@ export const infoWith = (values: Record<string, unknown> = {}, options: Record<s
       templatesDir: null,
       ...options,
     },
-  }) as unknown as GlobalSettingsInfo;
+  };
+  assert.ok(isInfo(info));
+  return info;
+}
 
 export interface Shown {
   readonly title: string;
@@ -37,7 +43,11 @@ export function answering(...replies: (string | boolean | null)[]): { dialogs: D
     const [asked] = host.asked.get();
     if (!asked) return;
     shown.push(asked);
-    queueMicrotask(() => (asked.answer as (value: unknown) => void)(replies.shift()));
+    queueMicrotask(() => {
+      const reply = replies.shift();
+      if (asked.kind === 'confirm') asked.answer(reply === true);
+      else asked.answer(typeof reply === 'string' ? reply : null);
+    });
   });
   host.notice.subscribe(() => {
     const notice = host.notice.get();

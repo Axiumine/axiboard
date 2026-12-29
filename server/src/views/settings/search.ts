@@ -25,7 +25,8 @@ export function rowsOfTab(tab: SettingsTabKey, { info, update, version }: Settin
 
 /** “Tab › Section” of a row. */
 export function whereOf({ tab, section }: SettingRow): string {
-  return searchWhere(SETTINGS_TABS.find(({ key }) => key === tab)?.label ?? '', section);
+  const labels = SETTINGS_TABS.filter(({ key }) => key === tab).map(({ label }) => label);
+  return searchWhere(labels.join(''), section);
 }
 
 export interface SettingsFound {

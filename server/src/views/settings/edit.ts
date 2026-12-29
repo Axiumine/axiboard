@@ -3,8 +3,8 @@
 // What Enter does on a setting: a switch turns, a choice is picked, a text is asked; then it is saved.
 import type { CliChoices } from '@axiboard/shared/cli-choices';
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
-import { KEPT_ON, choiceKey, choicesFor, fieldText, harnessesOff, noteAfterSave, savedValue, type FieldInput, type SaveNote, type SettingsField } from '@axiboard/shared/settings-fields';
-import { ACCENT_PRESETS, FIELDS } from '@axiboard/shared/settings-model';
+import { KEPT_ON, choiceKey, choicesFor, fieldText, fieldsFor, harnessesOff, noteAfterSave, savedValue, type FieldInput, type SaveNote, type SettingsField } from '@axiboard/shared/settings-fields';
+import { ACCENT_PRESETS } from '@axiboard/shared/settings-model';
 import { effortLeftBehind, workNames, type WorkName } from '@axiboard/shared/settings-work-names';
 import { textOf } from '@axiboard/shared/text-of';
 import type { Dialogs } from '../../ui/contract';
@@ -74,8 +74,10 @@ async function ask(row: SettingRow, field: SettingsField, context: EditContext):
 /** A model that does not take the saved effort puts it back to the default. */
 async function dropEffort(field: SettingsField, model: string, { info, clis, save }: EditContext): Promise<void> {
   const effort = effortLeftBehind(field, model, info, clis);
-  const left = FIELDS.find(({ key }) => key === effort);
-  if (left) await save(left as SettingsField, '');
+  const left = fieldsFor('agents')
+    .flatMap(({ fields }) => fields)
+    .find(({ key }) => key === effort);
+  if (left) await save(left, '');
 }
 
 /** Changes a setting. The note to show under it, or null when nothing was sent. */

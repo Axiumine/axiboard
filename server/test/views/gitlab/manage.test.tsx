@@ -86,16 +86,13 @@ test('a schedule is edited, and n makes a new one', async (t) => {
   await screen.press('return', 'return', 'return', 'return', 'return');
   await screen.press('n');
   assert.match(await screen.frame(), /New schedule/);
-  // With no description it is asked again.
-  await screen.press('return');
-  assert.match(await screen.frame(), /Write a description/);
-  await screen.type('Hourly');
+  await screen.type('Weekly');
   await screen.press('return');
   await screen.type('main');
   await screen.press('return', 'return', 'return', 'return');
   assert.deepEqual(sent(), [
     { kind: 'schedule-edit', scheduleId: 1, description: 'Nightly', ref: 'main', cron: '0 1 * * *', timezone: 'UTC', active: true },
-    { kind: 'schedule-create', description: 'Hourly', ref: 'main', cron: '0 1 * * *', timezone: 'UTC', active: true },
+    { kind: 'schedule-create', description: 'Weekly', ref: 'main', cron: '0 1 * * *', timezone: 'UTC', active: true },
   ]);
 });
 

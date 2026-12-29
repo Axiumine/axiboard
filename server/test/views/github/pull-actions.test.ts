@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { PullRequestRepo } from '@axiboard/shared/remote/dto-review';
 import { changeBase, changeState, copyAddress, mergePull, pullMenu, type PullContext } from '../../../src/views/github/pull-actions';
 import { harness, type Harnessed } from '../../support/forges';
-import { aPull, aRepo, contextOf } from './pull-fixtures';
+import { aPull, aRepo, contextOf, HEAD_OID } from './pull-fixtures';
 
 const OK = { 'run-pull-request-action': { ok: true }, 'edit-pull-request': { ok: true } };
 const actionsOf = (h: Harnessed): unknown[] => h.link.callsOf('run-pull-request-action').map((params) => params[2]);
@@ -24,7 +24,7 @@ test('a merge asks the method and the branch, then sends what was chosen', async
   assert.equal(h.asked[0]?.initial, 'squash');
   assert.equal(h.asked[1]?.initial, 'keep');
   assert.equal(h.asked[2]?.text, 'Squash and merge into main, then delete feature on GitHub.');
-  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'squash', deleteBranch: true, headOid: 'abc' }]);
+  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'squash', deleteBranch: true, headOid: HEAD_OID }]);
   assert.equal(h.sent[0]?.done, 'Merged pull request #1.');
 });
 
@@ -34,7 +34,7 @@ test('without a default the first method is offered, and the habit of the reposi
   assert.equal(h.asked[0]?.initial, 'merge');
   assert.equal(h.asked[1]?.initial, 'delete');
   assert.equal(h.asked[2]?.text, 'Create a merge commit into main.\nIts checks failed.');
-  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'merge', deleteBranch: false, headOid: 'abc' }]);
+  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'merge', deleteBranch: false, headOid: HEAD_OID }]);
 });
 
 test('leaving any question of a merge sends nothing', async () => {
@@ -50,7 +50,7 @@ test('a branch of a fork is not asked about', async () => {
   const h = harness(OK, ['squash', true]);
   await mergePull(contextOf(h), aPull({ crossRepository: true }));
   assert.equal(h.asked.length, 2);
-  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'squash', deleteBranch: false, headOid: 'abc' }]);
+  assert.deepEqual(actionsOf(h), [{ number: 1, action: 'merge', method: 'squash', deleteBranch: false, headOid: HEAD_OID }]);
 });
 
 test('a repository that is gone by the time of the question offers no method', async () => {

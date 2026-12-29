@@ -128,8 +128,8 @@ test('a change, the choices and the templates go by their methods', async () => 
     },
     'get-issue-templates': { ok: true, repoId: 'R1', templates: [{ name: 'Bug', title: '', about: '', body: '' }] },
   });
-  assert.deepEqual(await githubIssues.edit(link, REF, { kind: 'reopen' }), { ok: true });
-  assert.deepEqual(link.callsOf('edit-issue'), [['p1', '/work/repo', { kind: 'reopen' }]]);
+  assert.deepEqual(await githubIssues.edit(link, REF, { kind: 'reopen', issueId: 'I_7' }), { ok: true });
+  assert.deepEqual(link.callsOf('edit-issue'), [['p1', '/work/repo', { kind: 'reopen', issueId: 'I_7' }]]);
   const options = await githubIssues.options(link, REF, 'labels');
   assert.deepEqual(
     options.map((one) => one.title),

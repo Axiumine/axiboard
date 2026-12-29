@@ -104,7 +104,7 @@ export function WorktreesView({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <StatusLine status={state.status} />
-      <State of={worktrees.listing}>{(listing) => <Listing listing={listing} worktrees={worktrees} versions={versions} state={state} projectId={projectId} focused={focused} />}</State>
+      {projectId ? <State of={worktrees.listing}>{(listing) => <Listing listing={listing} worktrees={worktrees} versions={versions} state={state} projectId={projectId} focused={focused} />}</State> : <Message text="Choose a project." />}
     </box>
   );
 }

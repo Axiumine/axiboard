@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Answers } from '../support/fake-link';
-import { DIFF, graphData, keys, open, repository, type Opened } from './git-fixtures';
+import { DIFF, graphData, keys, open, repository, type Opened, DIFF_ID, VERSION } from './git-fixtures';
 
 const answers = (extra: Answers = {}, repo = repository()): Answers => ({
   'get-project-vcs': { ok: true, git: true, hg: false },
   'get-project-git-info': { repositories: [repo] },
-  'get-project-git-diff': { ok: true, diff: DIFF, diffId: 'd1' },
+  'get-project-git-diff': { ok: true, diff: DIFF, diffId: DIFF_ID },
   'pull-project-git-branch': { ok: true },
   'get-project-git-graph': graphData(),
   'get-git-graph-remotes': { remotes: [{ name: 'origin' }] },
@@ -88,7 +88,7 @@ test('the menu of a repository commits, pulls, pushes, fetches and opens its his
 });
 
 test('the menu of a file stages it, edits it, picks its lines and discards it', async () => {
-  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'body', version: 'v' } });
+  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'body', version: VERSION } });
   await keys(opened, 'down', 'down', 'down', 'down', '.', 'return');
   assert.deepEqual(opened.link.callsOf('stage-project-git-files')[0]?.slice(2), [['src/b.ts'], true]);
   assert.match(await keys(opened, '.', 'down', 'down', 'down', 'return'), /pick|\[ \]/);

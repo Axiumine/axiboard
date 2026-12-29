@@ -36,12 +36,19 @@ const modifiedOf = (session: Session): number => Date.parse(session.modified ?? 
 
 export const stateOfSession = (session: Session, data: Pick<LiveSessions, 'live' | 'notices'>): RowState => rowState(session.sessionId, data.live[session.sessionId], data.notices);
 
-/** The sessions the side bar shows of a group: those open or unread, then the last ones used. */
-export function shownSessions(sessions: readonly Session[], data: Pick<LiveSessions, 'live' | 'notices'>): Session[] {
+/** Rows that must stay listed: the cursor's and the one of the place on screen. */
+export type Kept = ReadonlySet<string>;
+
+/**
+ * The sessions the side bar shows of a group: those open or unread, then the last ones used, then any that must stay:
+ * a row under the cursor must not leave as the others are ordered anew, or the cursor, and Enter, would be on another.
+ */
+export function shownSessions(sessions: readonly Session[], data: Pick<LiveSessions, 'live' | 'notices'>, kept: Kept = new Set()): Session[] {
   const newest = [...sessions].sort((a, b) => modifiedOf(b) - modifiedOf(a));
   const open = newest.filter((session) => stateOfSession(session, data) !== 'idle');
   const rest = newest.filter((session) => !open.includes(session)).slice(0, Math.max(0, RECENT_SESSIONS - open.length));
-  return [...open, ...rest];
+  const shown = [...open, ...rest];
+  return [...shown, ...newest.filter((session) => kept.has(`session:${session.sessionId}`) && !shown.includes(session))];
 }
 
 function sessionRow(session: Session, data: LiveSessions, project: string | undefined): SidebarRow {
@@ -57,7 +64,7 @@ function sessionRow(session: Session, data: LiveSessions, project: string | unde
   };
 }
 
-function projectRows(project: Project, sessions: readonly Session[], data: LiveSessions): SidebarRow[] {
+function projectRows(project: Project, sessions: readonly Session[], { data, kept }: { data: LiveSessions; kept: Kept }): SidebarRow[] {
   const waiting = sessions.filter((session) => stateOfSession(session, data) === 'attention').length;
   const head: SidebarRow = {
     key: `project:${project.id}`,
@@ -68,7 +75,7 @@ function projectRows(project: Project, sessions: readonly Session[], data: LiveS
     indent: 0,
     target: { projectId: project.id, folder: project.root },
   };
-  return [head, ...shownSessions(sessions, data).map((session) => sessionRow(session, data, project.id))];
+  return [head, ...shownSessions(sessions, data, kept).map((session) => sessionRow(session, data, project.id))];
 }
 
 /** Every session once, though get-projects may list it under two folders. */
@@ -80,7 +87,7 @@ export function sessionsOf(data: Pick<LiveSessions, 'folders'>): Session[] {
 /** Active projects first, starred before the others; a project that is done is not listed. */
 export const listedProjects = (projects: readonly Project[]): Project[] => projects.filter((project) => project.status !== 'done').sort((a, b) => Number(!!b.starred) - Number(!!a.starred));
 
-export function sidebarRows(data: LiveSessions): SidebarRow[] {
+export function sidebarRows(data: LiveSessions, kept: Kept = new Set()): SidebarRow[] {
   const sessions = sessionsOf(data);
   const projects = listedProjects(data.projects);
   const known = new Set(data.projects.map((project) => project.id));
@@ -94,11 +101,11 @@ export function sidebarRows(data: LiveSessions): SidebarRow[] {
       ...projectRows(
         project,
         sessions.filter((session) => session.projectId === project.id),
-        data,
+        { data, kept },
       ),
     );
   }
-  const shown = shownSessions(others, data);
+  const shown = shownSessions(others, data, kept);
   if (shown.length) {
     rows.push({ key: 'others', title: 'Other sessions', mark: '▸', tone: 'muted', indent: 0, target: {} });
     rows.push(...shown.map((session) => sessionRow(session, data, undefined)));

@@ -208,6 +208,8 @@ test('tabs change with the arrows and a click, and show the ones around the acti
   assert.match(await screen.frame(), /on t1/);
   await screen.click('Tab 2');
   assert.match(await screen.frame(), /on t2/);
+  await screen.click('›');
+  assert.match(await screen.frame(), /on t3/);
   await screen.destroy();
 
   const none = await draw(<Tabs tabs={[]} active="gone" onChange={() => assert.fail('no tab to go to')} focused />);

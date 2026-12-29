@@ -20,10 +20,10 @@ export interface SidebarProps {
 
 export function Sidebar({ data, focused, current, onOpen, width }: SidebarProps): ReactNode {
   const theme = useTheme();
-  const rows = sidebarRows(data);
   const place = rowOfTarget(current);
   const [selected, setSelected] = useState(place);
   useEffect(() => setSelected(place), [place]);
+  const rows = sidebarRows(data, new Set([selected, place]));
   return (
     <box width={width} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} backgroundColor={theme.surface}>
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}

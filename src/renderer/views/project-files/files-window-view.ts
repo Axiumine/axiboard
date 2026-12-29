@@ -61,20 +61,16 @@ export function leaveFilesViewForWindow(project: Project): void {
   }
 }
 
-const isLeftView = (value: unknown): value is LeftView => !!value;
-
 /** What was left, taken out of the store; null when it is missing, unreadable or old. */
 function takeLeft(key: string): LeftView | null {
-  let left: unknown = null;
+  let left: LeftView | null = null;
   try {
-    left = JSON.parse(localStorage.getItem(key) || 'null');
+    left = JSON.parse(localStorage.getItem(key) || 'null') as LeftView | null;
     localStorage.removeItem(key);
   } catch {
     /* unreadable: nothing was left */
   }
-  if (!isLeftView(left)) return null;
-  const fresh = Date.now() - left.at < FILES_VIEW_MAX_AGE_MS;
-  return fresh ? left : null;
+  return left && Date.now() - left.at < FILES_VIEW_MAX_AGE_MS ? left : null;
 }
 
 /** In the project's Files window: take over what the main window left for it. Null when it left nothing. */

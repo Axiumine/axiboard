@@ -110,7 +110,7 @@ async function tunnelFor(ask: Ask, accountId: string, hostname: string, records:
   if (records.length && !records.every(ours)) {
     throw new Error(`${hostname} already has a DNS record: choose another name.`);
   }
-  return existing ?? createTunnel(ask, accountId, tunnelName);
+  return existing ?? (await createTunnel(ask, accountId, tunnelName));
 }
 
 /** Make (or reuse) a tunnel named for the host name, point it at this server's port and give it a DNS record. */

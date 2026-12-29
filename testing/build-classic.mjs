@@ -116,7 +116,7 @@ function exportsOf(name, source) {
 function plainCode(esbuild, name, parts) {
   const source = readFileSync(join(SHARED, `${name}.ts`), 'utf8');
   const code = esbuild.transformSync(source, { loader: 'ts', format: 'esm', sourcefile: `${name}.ts` }).code;
-  return code.replace(/^export\s*\{[^}]*};\n?/m, '').replace(/^import\s*\{[^}]*\}\s*from "\.\/([a-z-]+)";\n/gm, (line, /** @type {string} */ dep) => (parts.includes(dep) ? '' : line));
+  return code.replace(/^export\s*\{[^}]*};\n?/m, '').replace(/^import\s*\{[^}]*}\s*from "\.\/([a-z-]+)";\n/gm, (line, /** @type {string} */ dep) => (parts.includes(dep) ? '' : line));
 }
 
 /**

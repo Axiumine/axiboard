@@ -110,6 +110,6 @@ test('Node Knowledge follows knowledge-changed only while its page is on screen'
   const open = panel.slice(panel.indexOf('openSettingsViewer = async ('));
   assert.ok(open.indexOf('this.knowledgeChanges.stop();') > -1 && open.indexOf('this.knowledgeChanges.stop();') < open.indexOf('await '), 'stopped before the first wait');
   // The section is handed a follow that does nothing once a later page (or Close) took over.
-  assert.match(behaviour, /c\.stores\.knowledge\.render\(\{\s*follow: \(?onChange\)? => \{\s*if \(live\(\)\) c\.knowledgeChanges\.follow\(onChange, live\);\s*\},?\s*\}\);/);
+  assert.match(behaviour, /c\.stores\.knowledge\.render\(\{\s*follow: \(?onChange\)? => \{\s*if \(live\(\)\) c\.knowledgeChanges\.follow\(onChange, live\);\s*},?\s*}\);/);
   assert.match(behaviour, /const live = \(\) => !c\.superseded\(\) && knowledgeSection\.isConnected;/);
 });

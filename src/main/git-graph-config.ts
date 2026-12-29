@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { fieldsOf, isList, messageOf } from '../common/unknown-values';
 import { DEFAULT_REPO_CONFIG } from './git-graph-defaults';
 import { graph, store } from './git-graph-state';
+import { shown } from './projects-fs';
 import type { Dict, GraphRepoConfig, Validator } from './git-graph-types';
 import { isBoolean, isBooleanOrNull, isFiniteNumber, isFiniteNumberOrNull, isNonEmptyString, isStringOrNull, isPlainObject, isArrayOfStrings, isEnumOf } from './git-graph-validators';
 
@@ -215,8 +216,7 @@ const isHostName = (host: string): boolean => host.split('.').every(isHostLabel)
  */
 export async function setGitGraphAvatarsSelfHostedGitLabHost(dir: string, host: unknown) {
   if (host !== null && (typeof host !== 'string' || !isHostName(host))) {
-    const given: unknown = host;
-    throw new Error(`'${String(given)}' is not a valid host name`);
+    throw new Error(`'${shown(host)}' is not a valid host name`);
   }
   return await changeRepoConfig(dir, { avatarsSelfHostedGitLabHost: host });
 }

@@ -248,7 +248,8 @@ test("the token of Axiboard's tools is not in the error of a start, nor in the l
     const shown = out.join('') + logged.map((entry) => `${entry} ${entry?.stack} ${JSON.stringify(entry)}`).join('');
     assert.match(out.join(''), /could not start this terminal in herdr-core: bad request/);
     assert.ok(logged.length > 0);
-    assert.equal(shown.includes(token) || shown.includes('0f0f'), false);
+    // Eight characters of the name: the run's id, which the request quotes too, is random and can hold four.
+    assert.equal(shown.includes(token) || shown.includes('0f'.repeat(4)), false);
     assert.equal(out.join('').includes(expected), true, 'the rest is as it was');
     assert.equal(core.calls.find((call) => call.method === 'terminal.run').params.env, core.calls.at(-1).params.env);
     engine.close();

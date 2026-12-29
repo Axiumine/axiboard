@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The computer's global settings through the Link: read with what their fields need, and saved one at a time.
+// The computer's global settings through the Link: read with what their fields need, saved one at a time.
 import { cliChoices, type CliChoices } from '@axiboard/shared/cli-choices';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { GlobalSettingsInfo, SavedGlobalSettings } from '@axiboard/shared/remote/dto-review';
@@ -48,7 +48,7 @@ export async function readSettings(link: Link): Promise<SettingsData> {
 
 export async function saveGlobal(link: Link, patch: Record<string, unknown>): Promise<SavedGlobalSettings> {
   const answer = await link.request('set-global-settings', patch);
-  if (answer.ok === false) throw new Error(answer.error || 'Not saved');
+  if (!answer.ok) throw new Error(answer.error || 'Not saved');
   return answer;
 }
 

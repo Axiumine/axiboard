@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A tab of Settings as rows: which settings it has and how their values read.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KEPT_ON, fieldsFor } from '@axiboard/shared/settings-fields';

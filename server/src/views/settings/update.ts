@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Application › Updates: the version in use, where an update is, and what can be pressed.
+// Settings › Application › Updates: the version in use, where an update is, what can be pressed.
 import { MANUAL_HINT, RESTART, UPDATE_LABELS, updateActions, updateLine, updatePages, type UpdateAction, type UpdateState } from '@axiboard/shared/update-text';
 import type { SaveNote } from '@axiboard/shared/settings-fields';
 import type { Dialogs } from '../../ui/contract';

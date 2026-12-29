@@ -360,14 +360,26 @@ test('a bridge that says something that is not JSON is hung up on, and one that 
   a.client.disconnect();
 
   const other = dataDirOf();
-  await playBridge(other, { onHello: (socket) => socket.write(line({ t: 'surprise' })) });
+  let heard = false;
+  await playBridge(other, {
+    onHello: (socket) => {
+      heard = true;
+      socket.write(line({ t: 'surprise' }));
+    },
+  });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const b = makeClient(other, { startTimeoutMs: 100 });
-    const attempt = b.client.start();
-    await settle(() => false, 30).catch(() => {});
-    mock.timers.tick(5_000);
-    assert.equal(await attempt, false);
+    let answer;
+    b.client.start().then((given) => (answer = given));
+    // The client sets its timer when it says hello, however late a busy computer lets it: then it hears the surprise.
+    assert.ok(await settle(() => heard, 15_000), 'the bridge heard a hello');
+    await settle(() => false, 30);
+    await settle(() => {
+      mock.timers.tick(5_000);
+      return answer !== undefined;
+    }, 15_000);
+    assert.equal(answer, false);
     b.client.disconnect();
   } finally {
     mock.timers.reset();

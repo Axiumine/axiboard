@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { VIEWS } from '../../../src/views/activity/index';
 import { expandHome } from '../../../src/views/activity/history';
 import { overview } from '../../support/activity-data';
@@ -36,7 +37,8 @@ test('h writes the history piece by piece into the file asked for', async () => 
   await view.answer('all');
   const file = path.join(folder, 'history.md');
   await view.answer(file);
-  await view.settle();
+  // The pieces are read and the file written before it is there to read.
+  await view.run(() => delay(100));
   assert.equal(fs.readFileSync(file, 'utf8'), CONTENT);
   assert.equal(view.link.callsOf('discard-download').length, 1);
   await view.press('h');

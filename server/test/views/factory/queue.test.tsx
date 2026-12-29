@@ -106,3 +106,12 @@ test('the timeline screen lists the jobs and opens one', async () => {
   await none.press('escape');
   await none.destroy();
 });
+
+test('a list that cannot be read does not stop the others from running', async () => {
+  const work = (_project: string, source: 'plan' | 'todo' | 'issue') => (source === 'issue' ? { error: 'No GitHub' } : items(source));
+  const view = await open('queue', state(), { 'get-factory-work-items': work });
+  await view.press('return');
+  await view.answer(true);
+  assert.deepEqual(actions(view), [{ op: 'enqueue', keys: ['todo:t1'], level: 'pr' }]);
+  await view.destroy();
+});

@@ -58,15 +58,15 @@ test('the arrows change the tab', async (t) => {
 test('a switch is saved as it is turned', async (t) => {
   const link = engine();
   const screen = await open(t, link);
-  await screen.click('Message Count in Sidebar');
+  await screen.click('IDE Emulation');
   await screen.press('return');
-  assert.deepEqual(link.callsOf('set-global-settings'), [[{ sidebarMessageCount: false }]]);
-  await shows(screen, '✓ Saved', 'Show the number of messages');
+  assert.deepEqual(link.callsOf('set-global-settings'), [[{ mcpEmulation: true }]]);
+  await shows(screen, '✓ Saved', 'Emulate an IDE');
 });
 
 test('a refused change says why under the setting', async (t) => {
   const screen = await open(t, engine({ 'set-global-settings': { ok: false, error: 'Refused here.' } }));
-  await screen.click('Message Count in Sidebar');
+  await screen.click('IDE Emulation');
   await screen.press('return');
   await shows(screen, 'Refused here.');
 });

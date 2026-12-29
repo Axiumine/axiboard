@@ -4,21 +4,9 @@
 // to, stopped, seen to have ended, then resumed.
 import { RESTART_QUESTION } from '@axiboard/shared/overview/widgets/preload';
 import { act } from '../../ui/act';
+import { hasEnded, STEP_MS } from '../../ui/has-ended';
 import { messageOf, type Shell } from '../../ui/hooks';
 import { readSessions } from '../installers/session';
-
-/** How long a stopped session is waited for before giving up: STEPS times this. */
-const STEP_MS = 500;
-const STEPS = 20;
-
-async function hasEnded({ link }: Shell, sessionId: string, wait: number): Promise<boolean> {
-  for (let tries = 0; tries < STEPS; tries += 1) {
-    const active = await link.request('get-active-sessions');
-    if (!Array.isArray(active) || !active.includes(sessionId)) return true;
-    await new Promise((resolve) => setTimeout(resolve, wait));
-  }
-  return false;
-}
 
 async function resume({ link }: Shell, sessionId: string): Promise<void> {
   try {
@@ -42,7 +30,7 @@ export async function restartSession(shell: Shell, { id, busy }: Restarted, wait
   const began = !busy && (row.state === 'busy' || row.state === 'subagent');
   if (began && !(await shell.dialogs.confirm({ title: 'Restart', text: RESTART_QUESTION, yes: 'Restart', danger: true }))) return false;
   await act(shell.link, 'stop-session', id);
-  if (!(await hasEnded(shell, id, wait))) throw new Error('The session did not stop, so it was not resumed.');
+  if (!(await hasEnded(shell.link, id, wait))) throw new Error('The session did not stop, so it was not resumed.');
   await resume(shell, id);
   return true;
 }

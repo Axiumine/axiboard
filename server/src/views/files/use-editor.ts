@@ -3,7 +3,8 @@
 // The text being edited: what is saved, what is not, and saving it.
 import type { TextareaRenderable } from '@opentui/core';
 import { useRef, useState, type RefObject } from 'react';
-import { useShell } from '../../ui/hooks';
+import { messageOf, useShell } from '../../ui/hooks';
+import { asRead, withLf } from '../../ui/line-endings';
 import { openDocument, refKey, refName, type FileRef, type OpenedDocument } from './document';
 import { saveDraft, type Draft } from './editor-save';
 
@@ -20,7 +21,7 @@ export interface Editing {
   readonly saving: boolean;
   readonly changed: () => void;
   readonly save: () => Promise<void>;
-  /** Throws the edits away and reads the file again. */
+  /** Reads the file again; with edits, it asks first, as they are lost. */
   readonly reload: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
@@ -33,10 +34,12 @@ interface Saved {
 
 function useWritten(key: string, opened: Text) {
   const draft = drafts.get(key);
-  const saved = useRef<Saved>({ content: opened.content, version: draft?.version ?? opened.version, missing: draft?.missing ?? opened.missing ?? false });
+  // A file that is gone is made again by the save, whatever version the draft was written over.
+  const missing = opened.missing === true;
+  const saved = useRef<Saved>({ content: opened.content, version: missing ? opened.version : (draft?.version ?? opened.version), missing });
   const [dirty, setDirty] = useState(!!draft);
   const note = (text: string): void => {
-    const differs = text !== saved.current.content;
+    const differs = text !== withLf(saved.current.content);
     if (differs) drafts.set(key, { content: text, version: saved.current.version, missing: saved.current.missing });
     else drafts.delete(key);
     setDirty(differs);
@@ -51,22 +54,30 @@ export function useEditor(file: FileRef, opened: Text): Editing {
   const written = useWritten(key, opened);
   const [saving, setSaving] = useState(false);
   const text = (): string => String(area.current?.plainText);
-  const reload = async (): Promise<void> => {
-    const now = await openDocument(link, file);
-    if (now.kind !== 'text') {
-      dialogs.notice(now.reason, 'error');
-      return;
+  const read = async (): Promise<void> => {
+    try {
+      const now = await openDocument(link, file);
+      if (now.kind !== 'text') {
+        dialogs.notice(now.reason, 'error');
+        return;
+      }
+      written.saved.current = { content: now.content, version: now.version, missing: false };
+      area.current?.setText(now.content);
+      written.note(withLf(now.content));
+    } catch (error) {
+      dialogs.notice(messageOf(error), 'error');
     }
-    written.saved.current = { content: now.content, version: now.version, missing: false };
-    area.current?.setText(now.content);
-    written.note(now.content);
+  };
+  const reload = async (): Promise<void> => {
+    if (written.dirty && !(await dialogs.confirm({ title: 'Reload the file?', text: `Your changes to ${refName(file)} are lost.`, yes: 'Reload', danger: true }))) return;
+    await read();
   };
   const save = async (): Promise<void> => {
-    const content = text();
+    const content = asRead(text(), written.saved.current.content);
     setSaving(true);
     const outcome = await saveDraft({ link, dialogs }, file, { ...written.saved.current, content });
     setSaving(false);
-    if (outcome.kind === 'reload') return reload();
+    if (outcome.kind === 'reload') return read();
     if (outcome.kind !== 'saved') return;
     written.saved.current = { content, version: outcome.version, missing: false };
     written.note(text());

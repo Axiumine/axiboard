@@ -20,6 +20,8 @@ export interface ComputerMethods {
   'external-apps-update': (id: string, asked: Record<string, unknown>) => unknown;
   'external-apps-renew': (id: string) => unknown;
   'external-apps-remove': (id: string) => unknown;
+  /** The names of all the files of the folders, as Go to File reads them (src/main/quick-open.ts). */
+  'list-project-file-names': (folders: string[]) => { folder: string; files: string[] }[];
 }
 
 export type ComputerMethod = keyof ComputerMethods;

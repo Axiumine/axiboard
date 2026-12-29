@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// shell.trashItem, the freedesktop.org trash.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { trashItem } from '../../src/electron/trash.ts';
+
+function setup(t) {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-trash-'));
+  const had = process.env.XDG_DATA_HOME;
+  process.env.XDG_DATA_HOME = path.join(made, 'data');
+  t.after(() => {
+    if (had === undefined) delete process.env.XDG_DATA_HOME;
+    else process.env.XDG_DATA_HOME = had;
+    fs.rmSync(made, { recursive: true, force: true });
+  });
+  const file = (name, text = 'x') => {
+    const full = path.join(made, name);
+    fs.writeFileSync(full, text);
+    return full;
+  };
+  return { made, trash: path.join(made, 'data', 'Trash'), file };
+}
+
+test('a file goes to the trash of the home folder, with where it was', async (t) => {
+  const { trash, file } = setup(t);
+  const first = file('a note.txt', 'first');
+  await trashItem(first);
+  await trashItem(file('a note.txt', 'second'));
+  assert.equal(fs.existsSync(first), false);
+  assert.equal(fs.readFileSync(path.join(trash, 'files', 'a note.txt'), 'utf8'), 'first');
+  assert.equal(fs.readFileSync(path.join(trash, 'files', 'a note.2.txt'), 'utf8'), 'second');
+  const info = fs.readFileSync(path.join(trash, 'info', 'a note.txt.trashinfo'), 'utf8');
+  assert.match(info, /^\[Trash Info\]\nPath=\/.*\/a%20note\.txt\nDeletionDate=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\n$/);
+});
+
+test('what is not there, or cannot be moved, leaves nothing behind', async (t) => {
+  const { made, trash, file } = setup(t);
+  await assert.rejects(trashItem(path.join(made, 'missing')), /ENOENT/);
+  const kept = file('kept');
+  t.mock.method(fs, 'renameSync', () => {
+    throw new Error('no');
+  });
+  await assert.rejects(trashItem(kept), /^Error: no$/);
+  assert.deepEqual(fs.readdirSync(path.join(trash, 'info')), []);
+});
+
+test('a name that cannot be taken is an error', async (t) => {
+  const { file } = setup(t);
+  const thrown = file('a');
+  t.mock.method(fs, 'writeFileSync', () => {
+    throw Object.assign(new Error('read only'), { code: 'EROFS' });
+  });
+  await assert.rejects(trashItem(thrown), /read only/);
+});
+
+/** As if `file` were on a disk of its own, mounted at `mount`. */
+function otherDisk(t, mount) {
+  const { statSync, lstatSync } = fs;
+  const moved =
+    (stat) =>
+    (file, ...rest) => {
+      const found = stat(file, ...rest);
+      if (String(file) === mount || String(file).startsWith(mount + path.sep)) found.dev += 1;
+      return found;
+    };
+  t.mock.method(fs, 'statSync', moved(statSync));
+  t.mock.method(fs, 'lstatSync', moved(lstatSync));
+}
+
+test('a file of another disk goes to the trash at the top of that disk, its path written from there', async (t) => {
+  const { made } = setup(t);
+  const mount = path.join(made, 'disk');
+  fs.mkdirSync(path.join(mount, 'folder'), { recursive: true });
+  fs.writeFileSync(path.join(mount, 'folder', 'f'), 'x');
+  otherDisk(t, mount);
+  await trashItem(path.join(mount, 'folder', 'f'));
+  const trash = path.join(mount, `.Trash-${process.getuid()}`);
+  assert.equal(fs.existsSync(path.join(trash, 'files', 'f')), true);
+  assert.match(fs.readFileSync(path.join(trash, 'info', 'f.trashinfo'), 'utf8'), /Path=folder\/f\n/);
+});
+
+test('a link where the trash should be takes nothing', async (t) => {
+  const { made } = setup(t);
+  const mount = path.join(made, 'disk');
+  fs.mkdirSync(mount);
+  fs.writeFileSync(path.join(mount, 'f'), 'x');
+  fs.symlinkSync(made, path.join(mount, `.Trash-${process.getuid()}`));
+  otherDisk(t, mount);
+  await assert.rejects(trashItem(path.join(mount, 'f')), /is not a folder/);
+  assert.equal(fs.existsSync(path.join(mount, 'f')), true);
+});

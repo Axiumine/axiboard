@@ -76,13 +76,13 @@ test('--all checks whatever changed, and --no-slow leaves the lint, the tests an
   assert.deepEqual(asked(folder).slice(ALL.length), ALL.slice(0, 2));
 });
 
-test('the first check that fails stops the others, and says what npm said', async (t) => {
+test('a check that fails stops none of the others, and each says what npm said', async (t) => {
   const { root, folder } = repository(t);
-  put(folder, 'failing', 'run --silent type-coverage\n');
+  put(folder, 'failing', 'run --silent type-coverage\nrun --silent lint\n');
   const { status, text } = await check(root, ['--all']);
   assert.equal(status, 1);
-  assert.equal(text, 'failed: run --silent type-coverage\nserver/: npm run type-coverage failed.\n');
-  assert.equal(asked(folder).length, 2);
+  assert.equal(text, 'failed: run --silent type-coverage\nserver/: npm run type-coverage failed.\nfailed: run --silent lint\nserver/: npm run lint failed.\n');
+  assert.deepEqual(asked(folder), ALL);
 });
 
 test('a Node that cannot be had fails the hook, with why', async (t) => {

@@ -16,7 +16,7 @@ afterEach(() => {
   else process.env.AXIBOARD_DATA_DIR = realDataDir;
 });
 
-function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null, app: over = {} } = {}) {
+function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null, app: over = {}, holdData } = {}) {
   const steps = [];
   const proc = Object.assign(new EventEmitter(), { argv });
   const app = {
@@ -44,7 +44,7 @@ function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null, app: o
     steps.push(['main']);
     if (loadFails) throw loadFails;
   };
-  runEntry({ app, dialog, log, process: proc, loadMain });
+  runEntry({ app, dialog, log, process: proc, loadMain, holdData });
   return { steps, proc, boxes, logs };
 }
 
@@ -126,4 +126,14 @@ test('main.ts failing to load is a start that failed: the box says so, and the a
   assert.equal(boxes[0][0], 'Axiboard could not start');
   assert.match(boxes[0][1], /boom[\s\S]*\/logs\/main\.log/);
   assert.equal(logs.length, 2);
+});
+
+test('the data folder is taken after the lock: when Axiboard Server has it, the box says so and main.ts is not loaded', async () => {
+  delete process.env.AXIBOARD_DATA_DIR;
+  const free = setup({ holdData: () => null });
+  assert.deepEqual(free.steps, [['lock'], ['main']]);
+  const held = setup({ holdData: () => 'Axiboard Server (process 7) is using the data folder /data.' });
+  await Promise.resolve();
+  assert.deepEqual(held.steps, [['lock'], ['exit', 1]]);
+  assert.match(held.boxes[0][1], /^Axiboard Server \(process 7\) is using the data folder \/data\./);
 });

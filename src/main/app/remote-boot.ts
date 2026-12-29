@@ -12,6 +12,8 @@ import path from 'path';
 import { createRemoteProtocol } from '../../../shared/src/remote-protocol';
 import { register as registerRemote } from '../ipc/remote';
 import type { RemoteDeps } from '../ipc/remote';
+import { offerLocalClient } from '../local-client';
+import type { LocalClientParts } from '../local-client';
 import { createRemoteAccessRun } from '../remote-access-run';
 import { createRemoteApi } from '../remote-api';
 import { createRemoteServer, pairingLink, reachableAddresses } from '../remote-server';
@@ -46,6 +48,8 @@ export interface RemoteBootDeps {
   isScreenOpenTo: (sessionId: string) => boolean;
   onClientClosed: NonNullable<Parameters<typeof createRemoteServer>[0]['onClientClosed']>;
   desktopName: string;
+  /** For a client in this process (local-client.ts). */
+  launcher: LocalClientParts['launcher'];
   /** A working session keeps the computer awake while remote access is on. */
   isWorking: () => boolean;
   installation: Pick<InstallationWiringDeps, 'wrappers' | 'isCliEnabled' | 'effectiveShellProfileId' | 'cleanPtyEnv' | 'dataDir' | 'terminalEngine' | 'configuredCbm' | 'speech'>;
@@ -64,12 +68,14 @@ type Settings = ReturnType<typeof createSettings>;
 
 /** The server, and Cloudflare and ngrok, for the Fork: they run while remote access is on. */
 function createServerAndTunnels(deps: RemoteBootDeps, remoteAccessSettings: Settings) {
-  const { ipcMain, createRemoteTunnels, nacl, remoteAuth, database, sessionTools, getSetting, setSetting, emit, log, getHandler, localMethods, isScreenOpenTo, onClientClosed, desktopName, addSink } = deps;
+  const { ipcMain, createRemoteTunnels, nacl, remoteAuth, database, sessionTools, getSetting, setSetting, emit, log, getHandler, localMethods, isScreenOpenTo, onClientClosed, desktopName, addSink, launcher } = deps;
+  const api = createRemoteApi({ getHandler, localMethods, isScreenOpenTo });
+  offerLocalClient({ api, launcher, onClientClosed, desktopName });
   const externalApps = createExternalApps({ ipcMain, database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
   const remoteServer: Server = createRemoteServer({
     protocol: createRemoteProtocol(nacl),
     auth: remoteAuth,
-    api: createRemoteApi({ getHandler, localMethods, isScreenOpenTo }),
+    api,
     log,
     appVersion: app.getVersion(),
     desktopName,

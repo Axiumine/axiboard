@@ -102,6 +102,8 @@ describe('the list', () => {
     expect(api.sendInput).not.toHaveBeenCalled();
     press('Enter');
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/config');
+    // Its Enter follows a moment later: a test that ends before it leaves a timer that fires with the page gone.
+    await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
   });
 
   test('the active command is scrolled into view', async () => {
@@ -194,6 +196,7 @@ describe('nothing to suggest', () => {
     expect(field().hasAttribute('aria-autocomplete')).toBe(false);
     press('Enter');
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/compact');
+    await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
   });
 
   test('turning the switch off closes the list', async () => {

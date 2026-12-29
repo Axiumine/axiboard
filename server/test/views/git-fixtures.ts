@@ -2,15 +2,21 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Made-up repositories, histories and worktrees for the tests of the Git and Worktrees views, and a way to open one.
 import type { Change, GraphCommit, GraphData, Repository, Worktree, WorktreeListing, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
+import { afterEach } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ALL_VIEWS } from '../../src/views/index';
 import type { ViewTarget } from '../../src/ui/contract';
 import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from '../support/fake-link';
 import { renderView, type Rendered, type RenderOptions } from '../support/render-view';
 
+function statusOf(code: string): Change['status'] {
+  if (code === '??') return 'untracked';
+  return code === 'UU' ? 'conflicted' : 'modified';
+}
+
 export function change(path: string, code: string, extra: Partial<Change> = {}): Change {
   const [index, worktree] = [code[0] ?? ' ', code[1] ?? ' '];
-  const status = code === '??' ? 'untracked' : code === 'UU' ? 'conflicted' : 'modified';
+  const status = statusOf(code);
   return { path, status, code, indexStatus: index, worktreeStatus: worktree, staged: index !== ' ' && index !== '?', ...extra };
 }
 
@@ -98,6 +104,13 @@ export interface Opened extends Rendered {
 
 let projects = 0;
 
+/** A test that fails never reaches its destroy, and a renderer left open keeps the file's process alive. */
+const live = new Set<() => Promise<void>>();
+
+afterEach(async () => {
+  for (const destroy of [...live]) await destroy();
+});
+
 /** Opens a view on a project of its own: what a view remembers of one does not reach the next test. */
 export async function open(viewId: string, answers: Answers, options: RenderOptions & FakeLinkOptions & { target?: ViewTarget } = {}): Promise<Opened> {
   const definition = ALL_VIEWS.find((view) => view.id === viewId);
@@ -109,8 +122,12 @@ export async function open(viewId: string, answers: Answers, options: RenderOpti
     await screen.run(() => sleep(30));
     return screen.frame();
   };
+  const destroy = async (): Promise<void> => {
+    if (live.delete(destroy)) await screen.destroy();
+  };
+  live.add(destroy);
   await see();
-  return { ...screen, link, see };
+  return { ...screen, link, see, destroy };
 }
 
 /** Presses keys one after the other, then shows the screen. */

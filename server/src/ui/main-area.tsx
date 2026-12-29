@@ -14,16 +14,18 @@ export interface MainAreaProps {
   readonly view: ViewDefinition | undefined;
   readonly focused: boolean;
   readonly zoomed: boolean;
+  /** Not on screen, but kept: what it holds is not lost. */
+  readonly hidden: boolean;
   readonly onTab: (viewId: string) => void;
   readonly onFocus: () => void;
 }
 
 const keyOf = ({ viewId, target }: Place): string => [viewId, target.projectId, target.folder, target.sessionId].join('\n');
 
-export function MainArea({ tabs, place, view, focused, zoomed, onTab, onFocus }: MainAreaProps): ReactNode {
+export function MainArea({ tabs, place, view, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!hidden}>
       {zoomed || !tabs.length ? null : <Tabs tabs={tabs} active={place.viewId} onChange={onTab} />}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={onFocus}>
         {View ? (

@@ -90,3 +90,13 @@ test('the most called functions: what tests call is left out, and there are fift
   ]);
   assert.equal(hubs(Array.from({ length: 80 }, (_, i) => [`a.f${i}`, `f${i}`, 'src/a.ts', 1])).length, MAP_SIZE);
 });
+
+test('a folder of a Windows computer is named as it writes it, and a backslash of another is a letter', () => {
+  const { baseName, isWindowsPath, pathParts } = require('../shared/src/computer-path.ts');
+  assert.equal(isWindowsPath('D:\\'), true);
+  assert.equal(baseName('D:\\'), 'D:\\');
+  assert.equal(baseName('C:\\work\\app'), 'app');
+  assert.equal(baseName('/home/demo/a\\b'), 'a\\b');
+  assert.equal(baseName('/'), '/');
+  assert.deepEqual(pathParts('/home/demo/'), ['home', 'demo']);
+});

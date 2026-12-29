@@ -62,6 +62,58 @@ test('a file that changed is reloaded or kept, as the user says', async () => {
   await screen.destroy();
 });
 
+test('ctrl+l asks before it throws edits away, and says when the file cannot be read', async () => {
+  const link = createFakeLink({ 'read-project-file': text('old') });
+  const screen = await open(link);
+  await screen.press('ctrl+l');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  await screen.type('X');
+  await screen.press('ctrl+l');
+  assert.equal(titleOfDialog(screen), 'Reload the file?');
+  await answer(screen, false);
+  assert.match(await screen.frame(), /Xold/);
+  link.answer('read-project-file', { ok: false, code: 'ENOENT' });
+  await screen.press('ctrl+l');
+  await answer(screen, true);
+  assert.equal(notice(screen), 'The file is not there any more.');
+  assert.match(await screen.frame(), /Xold/);
+  await screen.destroy();
+});
+
+test('a file with CRLF line endings keeps them when it is saved', async () => {
+  const link = createFakeLink({ 'read-project-file': text('one\r\ntwo\r\n'), 'save-project-file': saved });
+  const screen = await open(link);
+  assert.doesNotMatch(await screen.frame(), /Not saved/);
+  await screen.type('X');
+  await screen.press('ctrl+s');
+  assert.equal(link.callsOf('save-project-file')[0]?.[2], 'Xone\r\ntwo\r\n');
+  assert.doesNotMatch(await screen.frame(), /Not saved/);
+  await screen.destroy();
+});
+
+test('edits of a file that is gone, or cannot be shown, still open', async () => {
+  const link = createFakeLink({ 'read-project-file': text('body'), 'create-project-entry': { ok: true }, 'save-project-file': saved });
+  const first = await open(link);
+  await first.type('Z');
+  await first.destroy();
+  link.answer('read-project-file', { ok: false, code: 'ENOENT' });
+  const gone = await open(link);
+  assert.match(await gone.frame(), /Zbody/);
+  await gone.press('ctrl+s');
+  assert.equal(link.callsOf('create-project-entry').length, 1);
+  await gone.type('Y');
+  await gone.destroy();
+  link.answer('read-project-file', { ok: true, previewType: 'image' });
+  link.answer('list-project-directory', { ok: true });
+  const picture = await open(link);
+  assert.match(await picture.frame(), /Y/);
+  await picture.destroy();
+  link.answer('read-project-file', () => Promise.reject(new Error('lost')));
+  const unreadable = await open(link);
+  assert.match(await unreadable.frame(), /Zbody/);
+  await unreadable.destroy();
+});
+
 test('escape closes, and asks first when there are edits, which otherwise stay', async () => {
   const link = createFakeLink({ 'read-project-file': text('body') });
   const first = await open(link);
@@ -97,7 +149,7 @@ test('find goes through the matches, and replace changes one or all', async () =
   await screen.press('tab', 'tab');
   await screen.type('1');
   await screen.press('ctrl+r', 'ctrl+r');
-  await screen.press('ctrl+a', 'ctrl+a');
+  await screen.press('alt+a', 'alt+a');
   await screen.press('escape');
   await screen.press('ctrl+s');
   assert.deepEqual(link.callsOf('save-project-file')[0]?.[2], '1 two 1 two 1');
@@ -110,7 +162,7 @@ test('a toggle of the find bar is clicked too, and a broken expression says why'
   await screen.click(' .* ');
   await screen.type('(');
   assert.match(await screen.frame(), /nterminated|issing/);
-  await screen.press('return', 'ctrl+r', 'ctrl+a');
+  await screen.press('return', 'ctrl+r', 'alt+a');
   await screen.destroy();
 });
 

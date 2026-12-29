@@ -22,7 +22,8 @@ function barKeys(find: Find, bar: { replacing: boolean; field: 'find' | 'replace
     { key: 'escape', label: 'close', run: bar.close },
     { key: 'ctrl+r', label: bar.replacing ? 'replace' : 'show replace', run: bar.replacing ? find.replaceOne : bar.show },
   ];
-  if (bar.replacing) keys.push({ key: 'tab', label: 'other field', run: bar.swap }, { key: 'ctrl+a', label: 'replace all', run: find.replaceAll });
+  // Not ctrl+a: in a field it goes to the start of the line.
+  if (bar.replacing) keys.push({ key: 'tab', label: 'other field', run: bar.swap }, { key: 'alt+a', label: 'replace all', run: find.replaceAll });
   for (const { key, option } of TOGGLES) keys.push({ key, run: () => find.set({ [option]: !find.options[option] }) });
   return keys;
 }

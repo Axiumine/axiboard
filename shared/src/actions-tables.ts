@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fixed lists of the Actions view: states, events, search qualifiers and the pages that stay on GitHub
 // (part of actions-model.ts). No DOM, no Node.
-import type { RunStateInfo } from './actions-types';
+import type { RunStateInfo, StateBucket } from './actions-types';
 
 const STATUSES: readonly string[] = Object.freeze(['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending']);
 const CONCLUSIONS: readonly string[] = Object.freeze(['success', 'failure', 'cancelled', 'skipped', 'neutral', 'timed_out', 'action_required', 'stale', 'startup_failure']);
@@ -28,7 +28,9 @@ const STATUS_FILTERS: readonly { value: string; label: string }[] = Object.freez
 
 // bucket: what icon and colour a state gets. label: the word GitHub shows.
 // a11y: what GitHub's run rows say to a screen reader. verb: a job's header.
-const STATE_WORDS: Readonly<Record<string, Omit<RunStateInfo, 'key'>>> = Object.freeze({
+type StateWords = Omit<RunStateInfo, 'key'>;
+// The three a state falls back on are always there.
+const STATE_WORDS: Readonly<Record<string, StateWords>> & Readonly<Record<'in_progress' | 'neutral' | 'queued', StateWords>> = Object.freeze({
   success: { bucket: 'success', label: 'Success', a11y: 'completed successfully', verb: 'succeeded' },
   failure: { bucket: 'failure', label: 'Failure', a11y: 'failed', verb: 'failed' },
   timed_out: { bucket: 'failure', label: 'Timed out', a11y: 'timed out', verb: 'timed out' },
@@ -49,7 +51,7 @@ const ACTIVE: readonly string[] = Object.freeze(['queued', 'in_progress', 'waiti
 
 // Of several jobs together (a matrix, a node of the graph), the state that
 // speaks for all of them, as GitHub's graph shows a group.
-const BUCKET_WEIGHT: Record<string, number> = { failure: 7, action: 6, running: 5, waiting: 4, queued: 3, cancelled: 2, neutral: 1, success: 1, skipped: 0 };
+const BUCKET_WEIGHT: Record<StateBucket, number> = { failure: 7, action: 6, running: 5, waiting: 4, queued: 3, cancelled: 2, neutral: 1, success: 1, skipped: 0 };
 
 // The events a workflow can run on (docs.github.com, "Events that trigger
 // workflows"), and `dynamic`: runs GitHub starts itself (Copilot, Dependabot,

@@ -29,13 +29,15 @@ const unique = (list: readonly unknown[] | null | undefined): string[] => [...ne
  */
 function normalizeRepoSelection(available: readonly string[], selection?: Partial<RepoSelection> | null): RepoSelection {
   const repos = unique(available);
-  if (!repos.length) return { primary: null, paths: [] };
+  const first = repos.at(0);
+  if (first === undefined) return { primary: null, paths: [] };
   const wanted = new Set(unique(selection && selection.paths));
   let primary: string | null | undefined = selection && selection.primary;
   if (primary && repos.includes(primary)) wanted.add(primary);
-  let paths = repos.filter((p) => wanted.has(p));
-  if (!paths.length) paths = [repos[0]];
-  if (!primary || !paths.includes(primary)) primary = paths[0];
+  const kept = repos.filter((p) => wanted.has(p));
+  const paths = kept.length ? kept : [first];
+  const [top = first] = paths;
+  if (!primary || !paths.includes(primary)) primary = top;
   return { primary, paths };
 }
 
@@ -92,12 +94,12 @@ function carryRepoSelection(target: Partial<RepoSelection> | null | undefined, p
 function mergeRepoLists<T>(lists: readonly RepoList<T>[], rankOf: (item: T, key: string) => number): RepoMerge<T> {
   const entries: RepoEntry<T>[] = (lists || []).map((list) => ({ key: list.key, items: list.items || [], hasMore: !!list.hasMore, at: 0 }));
   const merged: { key: string; item: T }[] = [];
-  const rank = (entry: RepoEntry<T>): number => {
-    const value = Number(rankOf(entry.items[entry.at], entry.key));
+  const rank = (item: T, key: string): number => {
+    const value = Number(rankOf(item, key));
     return Number.isFinite(value) || value === Infinity ? value : -Infinity;
   };
   for (;;) {
-    let best: RepoEntry<T> | null = null;
+    let best: { entry: RepoEntry<T>; item: T } | null = null;
     let bestRank = -Infinity;
     let frontier = false;
     for (const entry of entries) {
@@ -108,15 +110,18 @@ function mergeRepoLists<T>(lists: readonly RepoList<T>[], rankOf: (item: T, key:
         }
         continue;
       }
-      const value = rank(entry);
-      if (!best || value > bestRank) {
-        best = entry;
-        bestRank = value;
+      // The list's head: a slice, so that an item that is itself undefined counts too.
+      for (const item of entry.items.slice(entry.at, entry.at + 1)) {
+        const value = rank(item, entry.key);
+        if (!best || value > bestRank) {
+          best = { entry, item };
+          bestRank = value;
+        }
       }
     }
     if (frontier || !best) break;
-    merged.push({ key: best.key, item: best.items[best.at] });
-    best.at++;
+    merged.push({ key: best.entry.key, item: best.item });
+    best.entry.at++;
   }
   const held: Record<string, number> = {};
   for (const entry of entries) held[entry.key] = entry.items.length - entry.at;

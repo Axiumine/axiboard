@@ -134,7 +134,8 @@ function firstMatchAfter(matches: DocumentMatch[], pos: number): number {
   let hi = matches.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (matches[mid].to <= pos) lo = mid + 1;
+    const match = matches.at(mid);
+    if (match && match.to <= pos) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -151,8 +152,8 @@ function nextMatchIndex(matches: DocumentMatch[], from: number, to: number, dire
     const idx = matches.findIndex((m: DocumentMatch) => m.from >= to && !(m.from === from && m.to === to));
     return idx < 0 ? 0 : idx;
   }
-  for (let i = matches.length - 1; i >= 0; i--) if (matches[i].from < from) return i;
-  return matches.length - 1;
+  const before = matches.findLastIndex((m: DocumentMatch) => m.from < from);
+  return before < 0 ? matches.length - 1 : before;
 }
 
 /**
@@ -283,14 +284,14 @@ function preserveCase(matched: string, replacement: string): string {
     const parts = match.split(sep);
     return text
       .split(sep)
-      .map((part, i) => preserveCase(parts[i], part))
+      .map((part, i) => preserveCase(parts.slice(i, i + 1).join(''), part))
       .join(sep);
   }
   if (match.toUpperCase() === match && match.toLowerCase() !== match) return text.toUpperCase();
   if (match.toLowerCase() === match && match.toUpperCase() !== match) return text.toLowerCase();
-  const first = match[0];
-  if (first.toUpperCase() === first && first.toLowerCase() !== first) return text[0].toUpperCase() + text.slice(1);
-  if (first.toLowerCase() === first && first.toUpperCase() !== first) return text[0].toLowerCase() + text.slice(1);
+  const first = match.charAt(0);
+  if (first.toUpperCase() === first && first.toLowerCase() !== first) return text.charAt(0).toUpperCase() + text.slice(1);
+  if (first.toLowerCase() === first && first.toUpperCase() !== first) return text.charAt(0).toLowerCase() + text.slice(1);
   return text;
 }
 
@@ -340,7 +341,7 @@ function splitGlobList(text: string): string[] {
 function globToRegExpSource(glob: string): string {
   let out = '';
   for (let i = 0; i < glob.length; i += 1) {
-    const c = glob[i];
+    const c = glob.charAt(i);
     if (c === '*') {
       if (glob[i + 1] === '*') {
         // "**/" is any number of folders, a lone "**" anything at all.

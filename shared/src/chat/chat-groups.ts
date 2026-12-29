@@ -105,6 +105,20 @@ function markOpen(rows: ChatRow[], questionCards: boolean): void {
   for (const [index, row] of open.entries()) Object.assign(row, { open: true }, index ? {} : { next: true });
 }
 
+/** Only the latest tools can still be running. */
+function markRunning(rows: ChatRow[]): void {
+  for (const row of [...rows].reverse()) {
+    if (row.kind === 'tools') {
+      for (const tool of row.tools.slice(-1)) row.running = tool.result === undefined;
+      break;
+    }
+    if (row.kind === 'item' && row.item.kind === 'tool') {
+      row.running = row.item.result === undefined;
+      break;
+    }
+  }
+}
+
 /**
  * The chat's rows, oldest first. Two or more tool calls in a row (with the
  * thinking between them) become one group; a single call stays a row of
@@ -117,14 +131,16 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
   let run: ChatItem[] = [];
   const flush = () => {
     const tools = run.filter((item): item is ToolItem => item.kind === 'tool');
-    if (tools.length < 2) {
+    const head = tools.at(0);
+    const tail = tools.at(-1);
+    if (tools.length < 2 || !head || !tail) {
       run.forEach(plain);
     } else {
       // Thinking before the first call and after the last stays outside the group.
-      const first = run.indexOf(tools[0]);
-      const last = run.lastIndexOf(tools[tools.length - 1]);
+      const first = run.indexOf(head);
+      const last = run.lastIndexOf(tail);
       run.slice(0, first).forEach(plain);
-      rows.push({ kind: 'tools', id: `tools:${tools[0].id}`, items: run.slice(first, last + 1), tools, summary: toolsSummary(tools), running: false });
+      rows.push({ kind: 'tools', id: `tools:${head.id}`, items: run.slice(first, last + 1), tools, summary: toolsSummary(tools), running: false });
       run.slice(last + 1).forEach(plain);
     }
     run = [];
@@ -137,18 +153,7 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
     }
   }
   flush();
-  // Only the latest tools can still be running.
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const row = rows[i];
-    if (row.kind === 'tools') {
-      row.running = row.tools[row.tools.length - 1].result === undefined;
-      break;
-    }
-    if (row.kind === 'item' && row.item.kind === 'tool') {
-      row.running = row.item.result === undefined;
-      break;
-    }
-  }
+  markRunning(rows);
   markOpen(rows, questionCards);
   return rows;
 }
@@ -156,7 +161,7 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
 const GAP_MS = 30 * 60 * 1000;
 
 function rowTime(row: ChatRow): number | undefined {
-  const iso = row.kind === 'tools' ? row.tools[0].time : row.kind === 'item' ? row.item.time : undefined;
+  const iso = (row.kind === 'tools' ? row.tools[0] : row.kind === 'item' ? row.item : undefined)?.time;
   const time = Date.parse(iso || '');
   return Number.isNaN(time) ? undefined : time;
 }

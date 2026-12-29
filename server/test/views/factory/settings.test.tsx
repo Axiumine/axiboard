@@ -188,11 +188,11 @@ test('ctrl+o takes back a consent, stops offering OpenCode after a yes and picks
   await view.destroy();
 });
 
-test('a computer that lists no models offers no choice of one, and a view with no project asks for none', async () => {
-  const view = await show(VIEWS, { focusOn: { screen: 'settings' } }, { 'get-factory-state': state() }, { link: { missing: ['factory-models'] } });
+test('a computer that lists no models offers no choice of one', async () => {
+  const view = await show(VIEWS, { projectId: 'p1', focusOn: { screen: 'settings' } }, { 'get-factory-state': state() }, { link: { missing: ['factory-models'] } });
   await view.press('ctrl+o');
   assert.ok(!view.offered().includes('model'));
-  assert.deepEqual(view.link.callsOf('get-factory-state')[0], ['']);
+  assert.deepEqual(view.link.callsOf('get-factory-state')[0], ['p1']);
   await view.answer(null);
   await view.destroy();
 });

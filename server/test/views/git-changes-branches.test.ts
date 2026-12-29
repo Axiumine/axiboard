@@ -3,7 +3,7 @@
 // The less travelled answers of the Changes view and of its files: nothing listed, fields left out, a second press.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeRows, listRowOf } from '../../src/views/git/changes-rows';
+import { branchText, changeRows, listRowOf } from '../../src/views/git/changes-rows';
 import type { Answers } from '../support/fake-link';
 import { change, commit, graphData, keys, open, repository, type Opened } from './git-fixtures';
 
@@ -43,6 +43,18 @@ test('a repository that names no changes has no section, and a letter nobody kno
     odd.map((row) => listRowOf(row).tone),
     ['muted'],
   );
+});
+
+test('the branch line of a new repository, and of one in the middle of a merge', () => {
+  const unborn = repository({ branch: '', commits: [], ahead: null, behind: null });
+  delete unborn.stats;
+  assert.equal(branchText(unborn), 'no commits yet');
+  assert.equal(branchText(repository({ operation: 'merge' })), 'main ↑1 ↓2 · merge in progress');
+});
+
+test('the commit panel names its repository among several', async () => {
+  const opened = await view({}, repository({ path: '/work/named', label: 'project' }));
+  assert.match(await keys(opened, 'c'), /1 staged file on main of project/);
 });
 
 test('a tracked file leaves Mercurial only after a yes', async () => {

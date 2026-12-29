@@ -44,15 +44,21 @@ export function SettingsView({ target, focused }: ViewProps): ReactNode {
   ]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Tabs tabs={TABS} active={tab} onChange={show} />
-      <State of={info} empty="No Git repository here." isEmpty={() => !folder}>
-        {() => (
-          <>
-            <Message text={folder ?? ''} />
-            <Tab key={`${tab}\n${folder}`} tab={tab} id={versions.id} folder={folder ?? ''} focused={focused} />
-          </>
-        )}
-      </State>
+      {versions.vcs === 'hg' ? (
+        <Message text="These are Git's settings: this project uses Mercurial, which has none of them." />
+      ) : (
+        <>
+          <Tabs tabs={TABS} active={tab} onChange={show} />
+          <State of={info} empty="No Git repository here." isEmpty={() => !folder}>
+            {() => (
+              <>
+                <Message text={folder ?? ''} />
+                <Tab key={`${tab}\n${folder}`} tab={tab} id={versions.id} folder={folder ?? ''} focused={focused} />
+              </>
+            )}
+          </State>
+        </>
+      )}
     </box>
   );
 }

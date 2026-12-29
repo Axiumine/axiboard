@@ -26,11 +26,21 @@ export interface Layout {
 
 const statsText = ({ stats }: Repository): string => (stats && (stats.insertions || stats.deletions) ? `+${stats.insertions} −${stats.deletions}` : '');
 
-/** "main ↑1 ↓2 · merge in progress · +12 −3". */
+/** The branch, or the commit a detached HEAD is at; a new repository may name neither. */
+function headText({ detached, head, branch, commits }: Repository): string {
+  if (detached) return `detached at ${head?.slice(0, 7) ?? '?'}`;
+  return branch || (commits?.length ? '' : 'no commits yet');
+}
+
+/** How the list, and whatever speaks of one repository among several, names it. */
+export const repoName = (repo: Repository): string => repo.label ?? shortProjectPath(repo.path);
+
+/** "main ↑1 ↓2 · +12 −3", or "main · merge in progress". */
 export function branchText(repo: Repository): string {
   const sync = [repo.ahead ? `↑${repo.ahead}` : '', repo.behind ? `↓${repo.behind}` : ''].join(' ').trim();
-  const branch = repo.detached ? `detached at ${repo.head?.slice(0, 7) ?? '?'}` : (repo.branch ?? '');
-  return [[branch, sync].filter(Boolean).join(' '), repo.operation ? `${repo.operation} in progress` : '', statsText(repo)].filter(Boolean).join(' · ');
+  // A merge or a rebase under way says more than the counts, and the list has room for one.
+  const doing = repo.operation ? `${repo.operation} in progress` : '';
+  return [[headText(repo), sync].filter(Boolean).join(' '), doing, doing ? '' : statsText(repo)].filter(Boolean).join(' · ');
 }
 
 /** Why a repository has no list, or what to know of the one it has. */
@@ -80,7 +90,7 @@ function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {
 export function listRowOf(row: ChangeRow): ListRow {
   switch (row.kind) {
     case 'repo':
-      return { title: row.repo.label ?? shortProjectPath(row.repo.path), detail: row.repo.git && !row.repo.error ? branchText(row.repo) : undefined, mark: '▪', tone: 'accent' };
+      return { title: repoName(row.repo), detail: row.repo.git && !row.repo.error ? branchText(row.repo) : undefined, mark: '▪', tone: 'accent' };
     case 'note':
       return { title: row.text, tone: row.tone, indent: 2 };
     case 'section':

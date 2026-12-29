@@ -26,18 +26,21 @@ class KeepAliveService : HeadlessJsTaskService() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     try {
-      val notification = notification(this, intent?.getStringExtra(EXTRA_TEXT) ?: "")
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-      } else {
-        startForeground(NOTIFICATION_ID, notification)
+      synchronized(lock) {
+        // The words asked for last: the connection may be made between asking to start and this.
+        val notification = notification(this, latest)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } else {
+          startForeground(NOTIFICATION_ID, notification)
+        }
+        running = true
       }
     } catch (e: Exception) {
       Log.w(TAG, "Could not stay in the foreground", e)
       stopSelf()
       return START_NOT_STICKY
     }
-    running = true
     if (!taskStarted) {
       taskStarted = true
       // No time limit, and allowed while the app is on screen: it starts from there.
@@ -57,15 +60,20 @@ class KeepAliveService : HeadlessJsTaskService() {
     private const val TASK = "AxiboardKeepAlive"
     private const val CHANNEL = "connection"
     private const val NOTIFICATION_ID = 4711
-    const val EXTRA_TEXT = "text"
 
     @Volatile
     private var running = false
 
-    /** New words on the notification of the running service. */
-    fun update(context: Context, text: String) {
-      if (!running) return
-      manager(context).notify(NOTIFICATION_ID, notification(context, text))
+    /** Held while the words change and while the service first shows them. */
+    private val lock = Any()
+    private var latest = ""
+
+    /** The words of the notification: shown at once when the service is up, else as it starts. */
+    fun update(context: Context, words: String) {
+      synchronized(lock) {
+        latest = words
+        if (running) manager(context).notify(NOTIFICATION_ID, notification(context, words))
+      }
     }
 
     private fun manager(context: Context) =

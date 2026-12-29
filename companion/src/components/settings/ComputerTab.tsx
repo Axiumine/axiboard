@@ -41,8 +41,8 @@ function describe(status: ReturnType<typeof useConnection.getState>['status']): 
  * Settings' Computer tab: the paired computers, the one in use with its dot (green while
  * connected), the way it is reached (local network, Cloudflare, ngrok), the versions of
  * the paired Axiboard and of this app side by side, the source
- * code on GitHub, the licences, the phone's notifications, forgetting the computer, and the
- * donation box.
+ * code on GitHub, the licences, the phone's notifications, forgetting the computer, and, on a
+ * computer alone, the donation box.
  */
 export function ComputerTab() {
   const desktop = useConnection((s) => s.desktop);
@@ -120,7 +120,7 @@ export function ComputerTab() {
           <Text style={[styles.buttonText, { color: colors.danger }]}>{COMPUTER.forget}</Text>
         </Pressable>
       </SettingRow>
-      {/* The donation box of the Projects tab, always here and without its X. */}
+      {/* The donation box of the Projects tab, always here and without its X; nothing on a phone. */}
       <DonateBox style={styles.donate} />
     </SettingsScroll>
   );

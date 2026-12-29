@@ -3,7 +3,6 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { DonateBox } from '@/components/DonateBox';
 import { closeDemo } from '@/demo/open';
 import { COMPUTER, mobileVersionText } from '@/settings/rows';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
@@ -27,8 +26,6 @@ export function DemoSettings() {
       <Pressable onPress={closeDemo} style={styles.button} accessibilityRole="button">
         <Text style={styles.buttonText}>Leave demo</Text>
       </Pressable>
-      {/* As the Computer tab has it: the demo hides nothing of the app. */}
-      <DonateBox />
     </ScrollView>
   );
 }

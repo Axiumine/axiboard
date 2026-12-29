@@ -59,7 +59,13 @@ export interface Dialogs {
   /** One line, or many with `multiline`. null when the user leaves it. */
   prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
-  pick(asked: { title: string; choices: readonly Choice[]; initial?: string }): Promise<string | null>;
+  pick(asked: {
+    title: string;
+    choices: readonly Choice[];
+    initial?: string;
+    /** A choice made of what is written in the filter, such as a path, shown first; null when the text makes none. */
+    typed?: (text: string) => Choice | null;
+  }): Promise<string | null>;
   /** A line that goes away by itself; an error stays until a key. */
   notice(text: string, kind?: 'info' | 'error'): void;
 }

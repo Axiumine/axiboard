@@ -25,7 +25,6 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'stop-voice-plan': VOICE,
   'get-project-icon': PICTURE,
   'get-git-graph-avatar-url': PICTURE,
-  'clear-git-graph-avatar-cache': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-gen-ui-page': PAGE,
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',

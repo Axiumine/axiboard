@@ -23,8 +23,6 @@ export const PENDING: readonly string[] = [
   'get-worktree-settings',
   'knowledge-ingest-traces',
   'list-folder-env-files',
-  'list-recent-project-files',
-  'locate-file',
   'read-sent-file-chunk',
   'resolve-schedule-launch',
   'save-project-brief',

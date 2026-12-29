@@ -51,6 +51,9 @@ test('a folder with no screenshots and no review switches, and hours of their ow
   delete bare.folders;
   delete bare.defaultFolder;
   assert.ok(!settingsFields(currentForm(null, bare.settings, [], []), bare).some((field) => field.id.startsWith('rule:')));
+  // With no folder at all, a field of one changes nothing.
+  const form = currentForm(null, bare.settings, [], []);
+  assert.equal(withValue(form, bare, { id: 'folder:0:baseBranch', value: 'dev' }), form);
 });
 
 const open = (factory = state(), more: Parameters<typeof show>[2] = {}, options: Parameters<typeof show>[3] = {}) =>

@@ -27,6 +27,7 @@ const COMPUTER: Record<ComputerMethod, true> = {
   'external-apps-update': true,
   'external-apps-renew': true,
   'external-apps-remove': true,
+  'list-project-file-names': true,
   'save-installer': true,
   'export-installers': true,
   'import-installers': true,

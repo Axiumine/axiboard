@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE } from '@axiboard/shared/attachment-paste';
+import { attachmentName, MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE } from '@axiboard/shared/attachment-paste';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
@@ -18,30 +18,15 @@ import { whilePicking } from '@/terminal/app-active';
 export type PendingAttachment = { uri: string; name: string; mimeType?: string; size?: number };
 export type AttachmentSource = 'library' | 'camera' | 'file';
 
-export { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE };
+export { attachmentName, MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE };
 export const MAX_ATTACHMENTS = 6;
 
 const MAX_PHOTO_EDGE = 2048;
 const PHOTO_QUALITY = 0.8;
-const MAX_NAME_LENGTH = 120;
 // An 8 MB upload over a slow network.
 const UPLOAD_TIMEOUT_MS = 120_000;
 
 // --- Names ---
-
-/**
- * A file name the computer accepts: no slashes or control characters (a
- * newline in a pasted path would press Enter), not empty, not too long, with
- * a short extension kept at the end.
- */
-export function attachmentName(name: string): string {
-  const clean = (name || '').replace(/[\x00-\x1f\x7f/\\]/g, '_').trim();
-  if (!clean || clean === '.' || clean === '..') return 'attachment';
-  const dot = clean.lastIndexOf('.');
-  const ext = dot > 0 && /^\.[A-Za-z0-9]{1,10}$/.test(clean.slice(dot)) ? clean.slice(dot) : '';
-  const stem = Array.from(ext ? clean.slice(0, dot) : clean);
-  return stem.slice(0, MAX_NAME_LENGTH - ext.length).join('') + ext;
-}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

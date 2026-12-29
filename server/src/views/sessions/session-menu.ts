@@ -5,6 +5,8 @@ import type { Project, Session } from '@axiboard/shared/remote/dto';
 import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
 import { pullRequestText, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { canFork, sessionTitle } from '@axiboard/shared/session-rows';
+import { attachFile } from './attach';
+import { restart } from './restart';
 import { setAside } from './set-aside';
 import { archive, change, fork, linkPull, move, rename, resume, stop, type Deps } from './session-actions';
 
@@ -67,6 +69,15 @@ function extraItems(deps: Deps, session: Session, { pulls, changed }: MenuFacts)
   ];
 }
 
+/** What a running session takes: a file, and a restart that makes its shell load local.sh again. */
+function runningItems(deps: Deps, session: Session, { running }: MenuFacts): MenuItem[] {
+  if (!running) return [];
+  return [
+    ...(deps.link.has('save-session-attachment') ? [{ id: 'attach', title: 'Attach a file…', run: () => attachFile(deps.link, deps.dialogs, session.sessionId) }] : []),
+    ...(session.type !== 'terminal' && deps.link.has('get-active-sessions') ? [{ id: 'restart', title: 'Restart', detail: 'stops it and resumes it', run: () => restart(deps, session) }] : []),
+  ];
+}
+
 function endItems(deps: Deps, session: Session, { running }: MenuFacts): MenuItem[] {
   const folder = { projectId: session.projectId ?? undefined, folder: session.projectPath };
   return [
@@ -76,7 +87,7 @@ function endItems(deps: Deps, session: Session, { running }: MenuFacts): MenuIte
   ];
 }
 
-export const menuOf = (deps: Deps, session: Session, facts: MenuFacts): MenuItem[] => [...openItems(deps, session, facts), ...markItems(deps, session, facts), ...extraItems(deps, session, facts), ...endItems(deps, session, facts)];
+export const menuOf = (deps: Deps, session: Session, facts: MenuFacts): MenuItem[] => [...openItems(deps, session, facts), ...markItems(deps, session, facts), ...extraItems(deps, session, facts), ...runningItems(deps, session, facts), ...endItems(deps, session, facts)];
 
 /** Asks which of the items, and runs it. */
 export async function openMenu(deps: Deps, session: Session, facts: MenuFacts): Promise<void> {

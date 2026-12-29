@@ -39,11 +39,11 @@ const posix = (path) => path.split(sep).join('/');
 
 /** The folder of the package `name` as Node finds it from `folder`, up to `top`; undefined when it is not installed. */
 function find(name, folder, top) {
-  for (let at = folder; ; at = dirname(at)) {
-    const found = join(at, 'node_modules', name);
-    if (existsSync(join(found, 'package.json'))) return found;
-    if (at === top || at === dirname(at)) return undefined;
-  }
+  const found = join(folder, 'node_modules', name);
+  if (existsSync(join(found, 'package.json'))) return found;
+  // The second is the root of the disk, reached when `top` is not above `folder`.
+  if (folder === top || folder === dirname(folder)) return undefined;
+  return find(name, dirname(folder), top);
 }
 
 /** The package an import names: '@scope/name/sub' is '@scope/name'. Undefined for a file, a built-in, what is not shipped. */

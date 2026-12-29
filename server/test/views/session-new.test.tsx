@@ -9,7 +9,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf } from '../../src/views/sessions/new-model';
 import { optionFields, optionsOf } from '../../src/views/sessions/options-form';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
 

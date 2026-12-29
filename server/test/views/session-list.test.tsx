@@ -9,7 +9,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { isRunning, listRow, markOf, sessionList, type ListFacts } from '../../src/views/sessions/list-model';
 import { forgetViews, keepView, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
 const NOW = Date.parse('2026-12-20T12:00:00Z');
@@ -86,6 +86,8 @@ function engine(answers: Record<string, unknown> = {}) {
     'list-pending-diffs': [],
     'get-changed-sessions': ['b'],
     'search-session-ids': ['b'],
+    'search-sessions': ['b', 7],
+    'get-session-previews': null,
     'launch-session': { sessionId: 'b' },
     'toggle-star': null,
     ...answers,
@@ -110,7 +112,9 @@ test('the list opens a session, its menu, a new one and searches the messages', 
   await screen.press('f');
   await screen.type('cart');
   await screen.press('return');
+  await screen.press('return');
   assert.match(await screen.frame(), /with "cart" in their messages/);
+  await screen.press('f', 'return', 'escape');
   await screen.press('escape');
   await screen.press('f', 'escape');
   await screen.press('f', 'return');
@@ -153,4 +157,15 @@ test('nothing to list, a failed read and an older engine', async () => {
   const failed = await renderView(view('sessions.list'), {}, broken);
   assert.match(await failed.frame(), /Error: No answer for get-project/);
   await failed.destroy();
+});
+
+test('a search that says nothing is found, and an engine without the choice of messages', async () => {
+  forgetViews();
+  const odd = engine({ 'search-sessions': null });
+  const screen = await renderView(view('sessions.list'), {}, odd, { width: 140, height: 30 });
+  await screen.press('f');
+  await screen.type('x');
+  await screen.press('return', 'return');
+  assert.match(await screen.frame(), /0 sessions/);
+  await screen.destroy();
 });

@@ -267,6 +267,9 @@ test('a new project is made with its folders, branch and template', async () => 
   const listing = { path: '/code', parent: null, folders: [] };
   const answers = {
     'list-folders': listing,
+    'get-folder-git-status': { git: true, branch: 'main' },
+    'list-folder-env-files': { files: [], defaults: [] },
+    'find-folder-repositories': { repos: [] },
     'list-templates': {
       templates: [
         { kind: 'web', name: 'Web', description: 'A site' },
@@ -282,7 +285,7 @@ test('a new project is made with its folders, branch and template', async () => 
       {
         name: 'Shop',
         folders: [
-          { path: '/code', mode: 'worktree' },
+          { path: '/code', mode: 'worktree', copyEnv: [] },
           { path: '/code', mode: 'in-place' },
         ],
         sharedBranch: true,
@@ -312,7 +315,7 @@ test('the menu of a project offers what it can, and its items go where they say'
   const facts = { live, git: false, now: NOW };
   const deps = fakeDeps();
   const ids = projectMenuOf(deps, { ...project, icon: '1' }, facts).map((item) => item.id);
-  for (const id of ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'tasks', 'tracks', 'folders', 'account', 'folder-settings', 'icon', 'remove-icon', 'snooze', 'git', 'done', 'remove']) assert.ok(ids.includes(id), id);
+  for (const id of ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'brief', 'tasks', 'tracks', 'folders', 'account', 'folder-settings', 'icon', 'remove-icon', 'snooze', 'git', 'done', 'remove']) assert.ok(ids.includes(id), id);
   const snoozed = projectMenuOf(deps, { ...project, snoozedUntil: '2027-01-01T00:00:00Z' }, { ...facts, git: true }).map((item) => item.id);
   assert.ok(snoozed.includes('wake') && !snoozed.includes('git'));
   const done = projectMenuOf(deps, { ...project, status: 'done', tracks: [], folders: [] }, facts).map((item) => item.id);

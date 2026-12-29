@@ -945,7 +945,8 @@ jobs:
         run: ../scripts/apple-signing.sh clean
 
   # Axiboard Server: the program that runs by itself (server/scripts/pack.mjs), packed for the processor the runner has,
-  # as its native modules are compiled or chosen for it, and started once with no display before it is kept.
+  # as its native modules are compiled or chosen for it, and started once with no display before it is kept. The steps are
+  # .github/actions/server-pack, which Integration suite runs too.
   server:
     name: Axiboard Server (${{ matrix.arch }})
     needs: [tag, mutation]
@@ -965,117 +966,16 @@ jobs:
     # against, and 24.04 keeps it at 2.34 (ubuntu-latest does not); our runners have another one, and no arm64.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    env:
-      # The Rust that compiles git-mq, as for the desktop app.
-      RUST_VERSION: "1.99.1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # For the packages of the root, which the build of server/ bundles src/ with. server/ has a Node of its own, below.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: ./.github/actions/server-pack
         with:
-          node-version: 24
-          check-latest: true
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-
-      # As the Linux build of the desktop app: clang on GCC 11's libstdc++, and the one glibc function that is newer.
-      - name: Compile the native modules for older distributions
-        env:
-          MULTIARCH: ${{ matrix.multiarch }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-18 g++-11
-          gcc="/usr/lib/gcc/$MULTIARCH/11"
-          {
-            echo "CC=clang-18 --gcc-install-dir=$gcc"
-            echo "CXX=clang++-18 --gcc-install-dir=$gcc"
-            echo "CFLAGS=-include $GITHUB_WORKSPACE/scripts/linux-glibc.h"
-          } >> "$GITHUB_ENV"
-
-      - name: Rust for git-mq
-        env:
-          TARGET: ${{ matrix.rust }}
-        run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET"
-          {
-            echo "RUSTUP_TOOLCHAIN=$RUST_VERSION"
-            echo "GIT_MQ_CACHE=$RUNNER_TEMP/git-mq"
-          } >> "$GITHUB_ENV"
-
-      - name: The compiled git-mq
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/git-mq
-          key: git-mq-${{ runner.os }}-${{ runner.arch }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'scripts/git-mq/ratatui.patch', 'src/main/merge-queue/git-mq-program.ts') }}
-
-      # The build of server/ bundles src/ and the page a phone draws an agent's interface in with these. Without the install
-      # scripts: they make the Electron app's native modules, which the server does not load.
-      - run: npm ci --ignore-scripts
-
-      - name: The Node of Axiboard Server
-        env:
-          ARCH: ${{ matrix.arch }}
-        run: |
-          node_dir=$(node server/scripts/fetch-node.mjs "$ARCH")
-          echo "NODE_DIR=$node_dir" >> "$GITHUB_ENV"
-          echo "$node_dir/bin" >> "$GITHUB_PATH"
-
-      - name: Build
-        working-directory: server
-        run: |
-          npm ci
-          npm run build
-          # The build only warns when the root's packages lack what this page takes.
-          if [ ! -s dist/out/renderer/genui-device.html ]; then
-            echo "::error::dist/out/renderer/genui-device.html is missing: a paired phone could not draw an agent's interface."
-            exit 1
-          fi
-          node scripts/pack.mjs --node "$NODE_DIR"
-
-      # The same limits as the desktop app's, over every program and library the folder carries.
-      - name: It runs on glibc 2.34 and GCC 11's libstdc++
-        run: |
-          shopt -s globstar nullglob
-          status=0
-          # hold <module> <library> <prefix of its versions> <the newest one allowed>
-          hold() {
-            need=$(objdump -T "$1" 2>/dev/null | grep -o "$3_[0-9][0-9.]*" | sed "s/^$3_//" | sort -uV | tail -n 1 || true)
-            echo "$1: $2 ${need:-any}"
-            if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$need" "$4" | sort -V | tail -n 1)" != "$4" ]; then
-              echo "::error::$1 needs $2 $need, newer than $4: it would not load on older distributions."
-              status=1
-            fi
-          }
-          files=(server/out/Axiboard-Server-*/**)
-          [ ${#files[@]} -gt 0 ] || { echo "::error::No packed folder in server/out."; exit 1; }
-          for file in "${files[@]}"; do
-            [ -f "$file" ] || continue
-            case "$(file -b "$file")" in ELF*) ;; *) continue ;; esac
-            hold "$file" glibc GLIBC 2.34
-            hold "$file" libstdc++ GLIBCXX 3.4.29
-          done
-          exit $status
-
-      # The folder as it was packed, then installed from its archive and from its deb: each starts with no display in a
-      # pseudo terminal, draws its first screen, stops on SIGTERM and gives the terminal back.
-      - name: It starts and stops with no display
-        env:
-          ARCH: ${{ matrix.arch }}
-          VERSION: ${{ needs.tag.outputs.version }}
-        run: |
-          unset DISPLAY WAYLAND_DISPLAY
-          name="Axiboard-Server-$VERSION-linux-$ARCH"
-          "server/out/$name/node/bin/node" server/scripts/smoke.mjs "server/out/$name"
-          HOME="$RUNNER_TEMP/home" sh server/scripts/install-server.sh --from "server/out/$name.tar.gz"
-          installed="$RUNNER_TEMP/home/.local/share/axiboard-server/current"
-          "$installed/node/bin/node" server/scripts/smoke.mjs "$installed"
-          sudo apt-get install -y ./server/out/axiboard-server_*.deb
-          /opt/Axiboard-Server/node/bin/node server/scripts/smoke.mjs /opt/Axiboard-Server
+          arch: ${{ matrix.arch }}
+          multiarch: ${{ matrix.multiarch }}
+          rust-target: ${{ matrix.rust }}
 
       # install-server.sh goes in the release once.
       - name: The install script

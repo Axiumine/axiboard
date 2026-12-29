@@ -252,3 +252,20 @@ test('the words: a copy, a state and all of it at a glance', () => {
   assert.equal(installationSummary([...rows, unknown], 4), '2 things need attention: B, C. Not known: D.');
   assert.equal(installationSummary([unknown], 2), 'Checking… 1 of 2.');
 });
+
+test('a row says whether it is being checked, and the summary counts what is not', () => {
+  const { notChecked, partStateText, summaryOfParts } = require(paths.file('shared/src/installation'));
+  const row = { id: 'a', label: 'A', state: 'ok', text: 'Fine.' };
+  assert.equal(partStateText(row, true), 'Checking…');
+  assert.equal(partStateText(row, false), 'In order');
+  assert.equal(partStateText(undefined, false), 'Not checked');
+  assert.equal(summaryOfParts([{ row, isWaiting: false }]), 'Everything is in order.');
+  assert.equal(
+    summaryOfParts([
+      { row, isWaiting: true },
+      { row: undefined, isWaiting: false },
+    ]),
+    'Checking… 0 of 2.',
+  );
+  assert.equal(notChecked('Timed out.'), 'Not everything could be checked. Timed out.');
+});

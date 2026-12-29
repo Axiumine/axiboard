@@ -3,16 +3,18 @@
 // The editor: writing and saving, a file somebody else changed, find and replace, and what cannot be shown.
 import { getTreeSitterClient } from '@opentui/core';
 import assert from 'node:assert/strict';
-import { after, beforeEach, test } from 'node:test';
+import type { ReactNode } from 'react';
+import { after, test } from 'node:test';
 import type { ViewTarget } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/files/index';
-import { drafts } from '../../../src/views/files/use-editor';
+import { EditorView } from '../../../src/views/files/editor-view';
+import { useStore } from '../../../src/ui/store';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
-import { renderView } from '../../support/render-view';
+import { createHosts, renderInShell, renderView, type Hosts } from '../../support/render-view';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
 
 after(() => getTreeSitterClient().destroy());
-beforeEach(() => drafts.clear());
 
 const editor = viewOf(VIEWS, 'files.editor');
 const at = (path: string, more: Record<string, string> = {}): ViewTarget => ({ projectId: 'p1', folder: '/w', focusOn: { path, ...more } });
@@ -54,7 +56,7 @@ test('a file that changed is reloaded or kept, as the user says', async () => {
   link.answer('read-project-file', text('theirs'));
   await answer(screen, 'reload');
   assert.match(await screen.frame(), /theirs/);
-  assert.equal(drafts.size, 0);
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   link.answer('read-project-file', { ok: true, previewType: 'image' });
   link.answer('list-project-directory', { ok: true });
   await screen.press('ctrl+l');
@@ -91,50 +93,46 @@ test('a file with CRLF line endings keeps them when it is saved', async () => {
   await screen.destroy();
 });
 
-test('edits of a file that is gone, or cannot be shown, still open', async () => {
-  const link = createFakeLink({ 'read-project-file': text('body'), 'create-project-entry': { ok: true }, 'save-project-file': saved });
-  const first = await open(link);
-  await first.type('Z');
-  await first.destroy();
-  link.answer('read-project-file', { ok: false, code: 'ENOENT' });
-  const gone = await open(link);
-  assert.match(await gone.frame(), /Zbody/);
-  await gone.press('ctrl+s');
-  assert.equal(link.callsOf('create-project-entry').length, 1);
-  await gone.type('Y');
-  await gone.destroy();
-  link.answer('read-project-file', { ok: true, previewType: 'image' });
-  link.answer('list-project-directory', { ok: true });
-  const picture = await open(link);
-  assert.match(await picture.frame(), /Y/);
-  await picture.destroy();
-  link.answer('read-project-file', () => Promise.reject(new Error('lost')));
-  const unreadable = await open(link);
-  assert.match(await unreadable.frame(), /Zbody/);
-  await unreadable.destroy();
+test('escape goes back, and asks first when there are edits', async () => {
+  const link = createFakeLink({ 'read-project-file': text('body') });
+  const screen = await open(link);
+  await screen.run(() => screen.hosts.navigation.navigation.open('files.tree', {}));
+  await screen.type('Z');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['your edits of notes.txt']);
+  await screen.press('escape');
+  assert.equal(titleOfDialog(screen), 'Leave without saving?');
+  await answer(screen, false);
+  assert.equal(screen.place().viewId, 'files.tree');
+  await screen.press('escape');
+  await answer(screen, true);
+  assert.equal(screen.place().viewId, 'files.editor');
+  await screen.destroy();
 });
 
-test('escape closes, and asks first when there are edits, which otherwise stay', async () => {
-  const link = createFakeLink({ 'read-project-file': text('body') });
-  const first = await open(link);
-  await first.type('Z');
-  await first.press('escape');
-  assert.equal(titleOfDialog(first), 'Discard your changes?');
-  await answer(first, false);
-  await first.destroy();
-  const again = await open(link);
-  assert.match(await again.frame(), /Zbody/);
-  await again.run(() => again.hosts.navigation.navigation.open('files.tree', {}));
-  await again.press('escape');
-  await answer(again, true);
-  assert.equal(again.place().viewId, 'files.editor');
-  assert.equal(drafts.size, 0);
-  await again.destroy();
-  const clean = await open(link);
-  await clean.run(() => clean.hosts.navigation.navigation.open('files.tree', {}));
-  await clean.press('escape');
-  assert.equal(clean.place().viewId, 'files.editor');
-  await clean.destroy();
+/** The editor as the shell draws it: with the target of the place on top. */
+function Follow({ hosts }: Readonly<{ hosts: Hosts }>): ReactNode {
+  const { top } = useStore(hosts.navigation.places);
+  return <EditorView target={top.target} focused />;
+}
+
+test('another file opened in the same place takes over once nothing would be lost', async () => {
+  const link = createFakeLink({ 'read-project-file': (_root: string, path: string) => text(`the ${path}`) });
+  const hosts = createHosts(link, 'files.editor', at('a.txt'));
+  const screen = await renderInShell(<Follow hosts={hosts} />, hosts, { width: 120 });
+  const goTo = (target: ViewTarget) => screen.run(() => hosts.navigation.navigation.open('files.editor', target));
+  await screen.type('X');
+  await goTo(at('b.txt'));
+  assert.equal(titleOfDialog(screen), 'Leave without saving?');
+  await answer(screen, false);
+  assert.match(await screen.frame(), /Xthe a\.txt/);
+  await goTo({ projectId: 'p1', folder: '/w' });
+  await goTo(at('a.txt', { line: '1' }));
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.match(await screen.frame(), /Xthe a\.txt/);
+  await goTo(at('b.txt'));
+  await answer(screen, true);
+  assert.match(await screen.frame(), /the b\.txt/);
+  await screen.destroy();
 });
 
 test('find goes through the matches, and replace changes one or all', async () => {
@@ -184,12 +182,9 @@ test('a file to write that is not there opens empty, and the first save makes it
   const link = createFakeLink({ 'read-project-file': { ok: false, code: 'ENOENT' }, 'create-project-entry': { ok: true }, 'save-project-file': saved });
   const screen = await open(link, at('note.md', { create: '1' }));
   await screen.type('hi');
-  await screen.destroy();
-  const again = await open(link, at('note.md'));
-  assert.match(await again.frame(), /hi/);
-  await again.press('ctrl+s');
+  await screen.press('ctrl+s');
   assert.equal(link.callsOf('create-project-entry').length, 1);
-  await again.destroy();
+  await screen.destroy();
 });
 
 test('a picture shows its name, type, size and path', async () => {

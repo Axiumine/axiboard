@@ -3,10 +3,11 @@
 // A project's note: note.md in its folder, made on first use. A save carries the version read, so a change made
 // elsewhere meanwhile is not written over.
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
-import type { ReactNode } from 'react';
-import type { ViewProps } from '../../ui/contract';
-import { useLoaded, useShell } from '../../ui/hooks';
-import { Form, Message, State, type FormValues } from '../../ui/kit';
+import { useState, type ReactNode } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
+import type { Dialogs, ViewProps } from '../../ui/contract';
+import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
+import { Form, Message, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
@@ -21,16 +22,52 @@ async function readNote(link: Link, projectId: string, root: string): Promise<Pr
   return act(link, 'read-project-file', root, NOTE_FILE);
 }
 
+interface Draft {
+  readonly root: string;
+  readonly text: string;
+  readonly version: string | undefined;
+}
+
+/** A change made elsewhere meanwhile: which of the two stays is the user's to say. The first choice drops neither. */
+function askWhich(dialogs: Dialogs): Promise<string | null> {
+  return dialogs.pick({
+    title: 'The note changed on the computer',
+    choices: [
+      { id: 'stay', title: 'Keep editing' },
+      { id: 'theirs', title: 'Take the computer’s', detail: 'Drops what you typed here' },
+      { id: 'mine', title: 'Overwrite it', detail: 'Drops what changed on the computer' },
+    ],
+  });
+}
+
+/** Writes note.md over the version that was read. Says whether the view must read it again. */
+async function saveNote(shell: { link: Link; dialogs: Dialogs }, { root, text, version }: Draft): Promise<boolean> {
+  const answer = fieldsOf(await shell.link.request('save-project-file', root, NOTE_FILE, text, ...(version ? ([version] as const) : ([] as const))));
+  if (answer['ok']) {
+    shell.dialogs.notice('Saved');
+    return true;
+  }
+  if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
+  const picked = await askWhich(shell.dialogs);
+  if (picked === 'mine') return saveNote(shell, { root, text, version: String(answer['version']) });
+  return picked === 'theirs';
+}
+
+/** The text on screen, held until it is saved: leaving with it asks first. */
+function useDraft(file: ProjectFile, what: string) {
+  const [text, setText] = useState(file.content ?? '');
+  useUnsaved(text === (file.content ?? '') ? null : what);
+  return { text, setText };
+}
+
 function NoteForm({ root, file, focused, reload }: Readonly<{ root: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const save = async (values: FormValues): Promise<void> => {
-    await attempt(dialogs, async () => {
-      await act(link, 'save-project-file', root, NOTE_FILE, String(values['note']), ...(file.version ? ([file.version] as const) : ([] as const)));
-      dialogs.notice('Saved');
+  const { text, setText } = useDraft(file, 'the note');
+  const save = (): Promise<boolean> =>
+    attempt(dialogs, async () => {
+      if (await saveNote({ link, dialogs }, { root, text, version: file.version })) reload();
     });
-    reload();
-  };
-  return <Form key={file.version ?? ''} fields={[{ kind: 'text', id: 'note', label: 'Note (note.md)', value: file.content ?? '', multiline: true }]} focused={focused} onSubmit={(values) => void save(values)} onCancel={() => navigation.close()} />;
+  return <Form fields={[{ kind: 'text', id: 'note', label: 'Note (note.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['note']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
 }
 
 export function NoteView({ target, focused }: ViewProps): ReactNode {
@@ -38,21 +75,21 @@ export function NoteView({ target, focused }: ViewProps): ReactNode {
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
   const root = project?.root ?? '';
   const loaded = useLoaded(`note:${root}`, (link) => (root ? readNote(link, projectId, root) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <NoteForm root={root} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
+  return <State of={loaded}>{(file) => (file ? <NoteForm key={file.version ?? ''} root={root} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
 }
 
 export const BRIEF_FILE = 'CLAUDE.md';
 
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const save = async (values: FormValues): Promise<void> => {
-    await attempt(dialogs, async () => {
-      await act(link, 'save-project-brief', projectId, String(values['brief']));
+  const { text, setText } = useDraft(file, 'the brief');
+  const save = (): Promise<boolean> =>
+    attempt(dialogs, async () => {
+      await act(link, 'save-project-brief', projectId, text);
       dialogs.notice('Saved');
+      reload();
     });
-    reload();
-  };
-  return <Form key={file.version ?? ''} fields={[{ kind: 'text', id: 'brief', label: 'Brief (CLAUDE.md and AGENTS.md)', value: file.content ?? '', multiline: true }]} focused={focused} onSubmit={(values) => void save(values)} onCancel={() => navigation.close()} />;
+  return <Form fields={[{ kind: 'text', id: 'brief', label: 'Brief (CLAUDE.md and AGENTS.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['brief']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
 }
 
 /** The project's brief: what every session of it is told. The computer writes CLAUDE.md and AGENTS.md alike. */
@@ -60,5 +97,5 @@ export function BriefView({ target, focused }: ViewProps): ReactNode {
   const projectId = target.projectId ?? '';
   const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
   const loaded = useLoaded(`brief:${root}`, (link) => (root ? link.request('read-project-file', root, BRIEF_FILE) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <BriefForm projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
+  return <State of={loaded}>{(file) => (file ? <BriefForm key={file.version ?? ''} projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
 }

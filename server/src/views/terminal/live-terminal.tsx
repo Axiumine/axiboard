@@ -54,6 +54,7 @@ function useAttachment(sessionId: string): Live {
 function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
   if (state.phase === 'ended') return <Message text="This session is not running. Press r to resume it." tone="warning" />;
   if (state.phase === 'failed') return <Message text={`Error: ${state.error} · press r to resume the session`} tone="danger" />;
+  if (state.error) return <Message text={`Not sent: ${state.error}`} tone="danger" />;
   if (state.foreign) return <Message text="Sized for another device: type to take it back." tone="info" />;
   return state.phase === 'waiting' ? <Message text="Attaching…" /> : null;
 }

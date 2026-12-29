@@ -11,12 +11,14 @@ import { useKeys, useLoaded } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Message, State } from '../../ui/state';
 import { refused } from '../git/failure';
+import { confirmBulk } from './bulk';
 import { ask, type Ops } from './ops';
 
 export interface MergedPanelProps {
   readonly ops: Ops;
   readonly repo: WorktreeRepository;
   readonly running: ReadonlyMap<string, readonly Session[]>;
+  readonly preRemoveCmd: string;
   readonly focused: boolean;
   readonly onDone: () => void;
 }
@@ -37,7 +39,7 @@ export async function removeMerged(ops: Ops, chosen: readonly MergedChoice[], de
     if (stays) failures.push(`${item.branch}: removed, but the branch stays: ${stays}`);
   }
   const text = `Removed ${plural(removed, 'merged worktree')}`;
-  ops.say(failures.length ? { kind: 'error', text: `${text}; ${plural(failures.length, 'problem')}`, output: failures.join('\n') } : { kind: 'ok', text });
+  ops.say(failures.length ? { kind: 'error', text: `${text}; ${plural(failures.length, 'problem')}`, output: failures.join('\n'), whole: true } : { kind: 'ok', text });
   ops.reload();
 }
 
@@ -65,13 +67,15 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
   const picks = usePicks(props);
   const [at, setAt] = useState<string | null>(null);
   const chosen = picks.choices.filter(picks.ticked);
-  const remove = (): void => {
+  const remove = async (): Promise<void> => {
     if (!chosen.length) {
       ops.dialogs.notice('Tick at least one worktree.', 'error');
       return;
     }
+    const notes = [picks.deleteBranches ? 'Their branches are deleted too.' : 'Their branches stay.'];
+    if (!(await confirmBulk(ops, 'merged worktree', { names: chosen.map((one) => one.branch), notes, preRemoveCmd: props.preRemoveCmd }))) return;
     onDone();
-    void removeMerged(ops, chosen, picks.deleteBranches);
+    await removeMerged(ops, chosen, picks.deleteBranches);
   };
   const flip = (): void => {
     const choice = picks.choices.find((one) => one.path === at);
@@ -81,7 +85,7 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
     { key: 'space', label: 'tick', run: flip },
     { key: 'b', label: 'base branch', run: () => void picks.pickBase() },
     { key: 't', label: 'delete branches', run: picks.flipBranches },
-    { key: 'return', label: 'remove', run: remove },
+    { key: 'return', label: 'remove', run: () => void remove() },
     { key: 'escape', label: 'back', run: onDone },
   ]);
   const markOf = (choice: MergedChoice): string => {
@@ -94,7 +98,11 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
       <Message text={`Remove merged worktrees in ${repo.name}`} tone="accent" />
       <Message text={picks.against ? `Merged into ${picks.against} (b changes)` : 'This repository has no main or master branch: pick a base branch (b).'} />
       <Message text={`Also delete their branches: ${picks.deleteBranches ? 'yes' : 'no'} (t)`} />
-      <State of={picks.branches.error ? picks.branches : picks.merged}>{(data) => <List items={picks.choices} keyOf={(choice) => choice.path} row={row} focused={focused} onSelect={(choice) => setAt(choice.path)} empty={`No worktree has a branch merged into ${data?.base ?? picks.against}.`} />}</State>
+      {picks.branches.error ? (
+        <Message text={`Error: ${picks.branches.error}`} tone="danger" />
+      ) : (
+        <State of={picks.merged}>{(data) => <List items={picks.choices} keyOf={(choice) => choice.path} row={row} focused={focused} onSelect={(choice) => setAt(choice.path)} empty={`No worktree has a branch merged into ${data?.base ?? picks.against}.`} />}</State>
+      )}
     </box>
   );
 }

@@ -24,12 +24,13 @@ export interface Layout {
   readonly vcs: Vcs;
 }
 
+const statsText = ({ stats }: Repository): string => (stats && (stats.insertions || stats.deletions) ? `+${stats.insertions} −${stats.deletions}` : '');
+
 /** "main ↑1 ↓2 · merge in progress · +12 −3". */
 export function branchText(repo: Repository): string {
   const sync = [repo.ahead ? `↑${repo.ahead}` : '', repo.behind ? `↓${repo.behind}` : ''].join(' ').trim();
   const branch = repo.detached ? `detached at ${repo.head?.slice(0, 7) ?? '?'}` : (repo.branch ?? '');
-  const stats = repo.stats && (repo.stats.insertions || repo.stats.deletions) ? `+${repo.stats.insertions} −${repo.stats.deletions}` : '';
-  return [[branch, sync].filter(Boolean).join(' '), repo.operation ? `${repo.operation} in progress` : '', stats].filter(Boolean).join(' · ');
+  return [[branch, sync].filter(Boolean).join(' '), repo.operation ? `${repo.operation} in progress` : '', statsText(repo)].filter(Boolean).join(' · ');
 }
 
 /** Why a repository has no list, or what to know of the one it has. */

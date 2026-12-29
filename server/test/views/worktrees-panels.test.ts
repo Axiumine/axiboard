@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { keys, listing, type Opened } from './git-fixtures';
+import { keys, listing, MAIN, worktree, worktreeRepo, type Opened } from './git-fixtures';
 import { at, repositories, sent, view } from './worktrees-fixtures';
 
 const remove = async (opened: Opened, row: number): Promise<string> => {
@@ -59,7 +59,7 @@ test('a branch that stays for another reason is said', async () => {
 });
 
 test('removes several ticked worktrees, and unticks', async () => {
-  const opened = await view();
+  const opened = await view({ 'get-project-worktrees': listing(repositories, { preRemoveCmd: 'make clean' }) });
   await at(opened, 1);
   await keys(opened, 'space');
   await at(opened, 2);
@@ -68,15 +68,35 @@ test('removes several ticked worktrees, and unticks', async () => {
   await keys(opened, 'space');
   assert.match(await opened.see(), /\[x\] feat/);
   assert.match(await keys(opened, 'd'), /Remove 2 worktrees\?/);
-  await keys(opened, 'escape', 'd', 'down', 'down', 'return');
+  // The picker starts on keeping them, and the yes on No.
+  await keys(opened, 'escape', 'd', 'return');
+  const asked = await keys(opened, 'd', 'down', 'down', 'down', 'return');
+  assert.match(asked, /app · feat/);
+  assert.match(asked, /Uncommitted changes are lost/);
+  assert.match(asked, /Runs make clean in each first/);
+  await keys(opened, 'return');
+  assert.equal(opened.link.callsOf('worktree-remove').length, 0);
+  await keys(opened, 'd', 'down', 'down', 'down', 'return', 'y');
   assert.equal(opened.link.callsOf('worktree-remove').length, 2);
   assert.match(await opened.see(), /Removed 2 of 2 worktrees/);
   await at(opened, 2);
   await keys(opened, 'space', 'escape');
   assert.doesNotMatch(await opened.see(), /\[x\]/);
-  await keys(opened, 'space', 'd', 'return');
+  await keys(opened, 'space', 'd', 'down', 'return', 'y');
   assert.match(await opened.see(), /kept, uncommitted changes/);
-  await keys(opened, 'space', 'd', 'down', 'return');
+  assert.match(await keys(opened, 'space', 'd', 'down', 'down', 'return'), /Their branches are deleted too/);
+  await keys(opened, 'n');
+  await opened.destroy();
+});
+
+test('a worktree with nothing to lose is named alone, and every outcome shows', async () => {
+  const clean = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].map((name) => worktree(`/work/app.worktrees/${name}`, name));
+  const opened = await view({ 'get-project-worktrees': listing([worktreeRepo([MAIN, ...clean])]) });
+  await at(opened, 2);
+  await keys(opened, ...clean.flatMap(() => ['space', 'down']));
+  await keys(opened, 'd', 'down', 'return', 'y');
+  const done = await opened.see();
+  for (const { branch } of clean) assert.ok(done.includes(`app · ${branch}: removed`), branch);
   await opened.destroy();
 });
 
@@ -89,6 +109,11 @@ test('removes the merged ones, ticked or not, with their branches', async () => 
   // feat has a session running, held is locked: neither is ticked until asked.
   assert.match(await keys(opened, 'return'), /Tick at least one worktree/);
   await keys(opened, 'b', 'return', 'b', 'escape', 'space', 'down', 'space', 't', 't', 'return');
+  assert.match(await opened.see(), /Remove 1 merged worktree\?/);
+  // The yes starts on No.
+  await keys(opened, 'return');
+  assert.equal(opened.link.callsOf('worktree-remove').length, 0);
+  await keys(opened, 'return', 'y');
   assert.deepEqual(sent(opened, 'worktree-remove'), ['/work/app.worktrees/feat', { deleteBranch: true }]);
   assert.match(await opened.see(), /Removed 1 merged worktree/);
   await opened.destroy();
@@ -97,9 +122,11 @@ test('removes the merged ones, ticked or not, with their branches', async () => 
 test('says which merged ones could not go, and when there is no base', async () => {
   let asked = 0;
   const opened = await view({ 'worktree-remove': () => (++asked === 1 ? { error: 'busy' } : { ok: true, branchError: 'x' }) });
-  await keys(opened, '.', 'down', 'return', 'space', 'return');
+  await keys(opened, '.', 'down', 'return', 'space', 't', 'return');
+  assert.match(await opened.see(), /Their branches stay/);
+  await keys(opened, 'y');
   assert.match(await opened.see(), /1 problem/);
-  await keys(opened, '.', 'down', 'return', 'space', 'return');
+  await keys(opened, '.', 'down', 'return', 'space', 'return', 'y');
   assert.match(await opened.see(), /branch stays/);
   await opened.destroy();
   const none = await view({ 'list-worktree-branches': { local: [], remote: [], checkedOut: {}, defaultBranch: null, mainBranch: '' } });
@@ -214,7 +241,7 @@ test('a removal of several whose connection is lost keeps each, saying why', asy
   await at(opened, 1);
   await keys(opened, 'space');
   await at(opened, 2);
-  await keys(opened, 'space', 'd', 'down', 'down', 'return');
+  await keys(opened, 'space', 'd', 'down', 'down', 'down', 'return', 'y');
   assert.match(await opened.see(), /kept, lost/);
   await opened.destroy();
 });

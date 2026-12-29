@@ -4,7 +4,7 @@
 // under the cursor. From here: stage and unstage (files, hunks, lines), discard, ignore, edit, commit, pull, push, fetch.
 import { useMemo, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
-import { useShell } from '../../ui/hooks';
+import { useMayLeave, useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { State } from '../../ui/state';
@@ -15,7 +15,7 @@ import type { Ops } from './changes-ops';
 import { ChangesRight } from './changes-right';
 import { InitGit } from './init-git';
 import { changeRows, listRowOf, type ChangeRow } from './changes-rows';
-import { useChangesState, type ChangesStore } from './changes-state';
+import { useChangesState, type ChangesStore, type Panel } from './changes-state';
 import { useRepositories } from './repos';
 import { RunningLine } from './running-line';
 import { useRunner, type Runner } from './runner';
@@ -33,13 +33,15 @@ interface Asked {
 /** What a row and the keys ask of the view. */
 function useAsks({ ops, runner, state, row, projectId }: Asked): MenuAsks {
   const { navigation } = useShell();
+  const mayLeave = useMayLeave();
+  const panel = (next: Panel): void => mayLeave(() => state.set({ panel: next, side: 'right' }));
   const sync: Sync = { link: ops.link, dialogs: ops.dialogs, id: ops.id, vcs: ops.vcs, runner };
   const repo = row?.repo.git ? row.repo : undefined;
   return {
     ops,
-    lines: () => state.set({ panel: { kind: 'lines' }, side: 'right' }),
-    edit: () => state.set({ panel: { kind: 'edit' }, side: 'right' }),
-    commit: (folder) => state.set({ panel: { kind: 'commit', folder }, side: 'right' }),
+    lines: () => panel({ kind: 'lines' }),
+    edit: (at) => panel({ kind: 'edit', row: at }),
+    commit: (folder) => panel({ kind: 'commit', folder }),
     history: (folder) => navigation.open('git.graph', { projectId, folder }),
     pull: () => repo && void pull(sync, repo),
     push: () => repo && void push(sync, repo),
@@ -61,7 +63,10 @@ function useChanges(projectId: string, only: string | undefined, versions: Versi
 
 export function ChangesView({ target, focused }: ViewProps): ReactNode {
   const projectId = target.projectId ?? '';
-  const versions = useVcs(projectId);
+  const mayLeave = useMayLeave();
+  const read = useVcs(projectId);
+  // The other system reads its own repositories: an editor open on this one would go with them.
+  const versions: Versions = { ...read, toggle: () => mayLeave(read.toggle) };
   const changes = useChanges(projectId, target.folder, versions);
   const { state, info, repos, rows, row, runner, asks, dialogs } = changes;
   useChangesKeys({ focused, row, state, asks, dialogs, versions, refresh: info.reload, cancel: runner.cancel });
@@ -79,7 +84,17 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
           <Split
             side={state.side}
             onSide={(side) => state.set({ side })}
-            left={<List items={rows} keyOf={(one) => one.key} row={listRowOf} focused={focused && state.side === 'left'} selected={state.selected} onSelect={(one) => state.set({ selected: one.key, ...(state.panel.kind === 'commit' ? {} : { panel: { kind: 'diff' as const } }) })} onOpen={open} />}
+            left={
+              <List
+                items={rows}
+                keyOf={(one) => one.key}
+                row={listRowOf}
+                focused={focused && state.side === 'left'}
+                selected={state.selected}
+                onSelect={(one) => state.set({ selected: one.key, ...(state.panel.kind === 'commit' || state.panel.kind === 'edit' ? {} : { panel: { kind: 'diff' as const } }) })}
+                onOpen={open}
+              />
+            }
             right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={focused && state.side === 'right'} changed={info.reload} />}
           />
         )}

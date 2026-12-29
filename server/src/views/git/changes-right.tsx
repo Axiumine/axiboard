@@ -25,18 +25,21 @@ export interface RightProps {
 }
 
 export function ChangesRight({ id, vcs, repos, row, state, focused, changed }: RightProps): ReactNode {
-  const file = fileUnder(row);
-  const panel = state.panel;
+  const { panel } = state;
   const done = (did: boolean): void => {
     state.back();
     if (did) changed();
   };
   if (panel.kind === 'commit') {
     const repo = repos.find((one) => one.path === panel.folder);
-    if (repo) return <CommitPanel id={id} repo={repo} focused={focused} onDone={done} />;
+    // Each repository has a panel of its own: what was written for one is never committed to another.
+    if (repo) return <CommitPanel key={`${id}\n${repo.path}`} id={id} repo={repo} focused={focused} onDone={done} />;
   }
-  if (file && panel.kind === 'lines' && file.side) return <LinesPane file={{ id, folder: file.folder, path: file.change.path, side: file.side }} focused={focused} onDone={done} />;
-  if (file && panel.kind === 'edit') return <EditPanel id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} onDone={done} />;
-  if (file) return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ id, folder: file.folder, path: file.change.path, side: file.side }} view={state.split ? 'split' : 'unified'} focused={focused} />;
-  return row ? <RepoSummary repo={row.repo} /> : null;
+  // The editor stays on the file it was opened for, wherever the cursor goes.
+  const file = fileUnder(panel.kind === 'edit' ? panel.row : row);
+  if (!file) return row ? <RepoSummary repo={row.repo} /> : null;
+  const asked = { id, folder: file.folder, path: file.change.path };
+  if (panel.kind === 'edit') return <EditPanel key={`${id}\n${asked.folder}\n${asked.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} onDone={done} />;
+  if (panel.kind === 'lines' && file.side) return <LinesPane file={{ ...asked, side: file.side }} focused={focused} onDone={done} />;
+  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} view={state.split ? 'split' : 'unified'} focused={focused} />;
 }

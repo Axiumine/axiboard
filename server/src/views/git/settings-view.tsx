@@ -3,7 +3,7 @@
 // Git settings: this repository's, its remotes, Git's user, and the preferences of the graph for all of them.
 import { useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
-import { useKeys } from '../../ui/hooks';
+import { useKeys, useMayLeave } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { Tabs } from '../../ui/tabs';
 import { useRepositories } from './repos';
@@ -30,18 +30,21 @@ export function SettingsView({ target, focused }: ViewProps): ReactNode {
   const versions = useVcs(projectId);
   const { info, repos } = useRepositories(versions, target.folder);
   const [tab, setTab] = useState('repository');
+  const mayLeave = useMayLeave();
+  const show = (next: string): void => mayLeave(() => setTab(next));
   const folder = repos.find((repo) => repo.git)?.path;
   const step = (by: number): void => {
     const at = TABS.findIndex((one) => one.id === tab);
-    setTab(TABS[(at + by + TABS.length) % TABS.length]?.id ?? tab);
+    show(TABS[(at + by + TABS.length) % TABS.length]?.id ?? tab);
   };
   useKeys(focused, [
-    { key: 'ctrl+right', label: 'next tab', run: () => step(1) },
-    { key: 'ctrl+left', run: () => step(-1) },
+    // Not the arrows: in a field they move by words.
+    { key: 'ctrl+n', label: 'next tab', run: () => step(1) },
+    { key: 'ctrl+p', run: () => step(-1) },
   ]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+      <Tabs tabs={TABS} active={tab} onChange={show} />
       <State of={info} empty="No Git repository here." isEmpty={() => !folder}>
         {() => (
           <>

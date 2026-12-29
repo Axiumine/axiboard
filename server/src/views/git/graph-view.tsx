@@ -53,7 +53,7 @@ function Problems({ history, shown }: Readonly<{ history: History; shown: Shown 
 
 export function GraphView({ target, focused }: ViewProps): ReactNode {
   const projectId = target.projectId ?? '';
-  const { dialogs } = useShell();
+  const { dialogs, navigation } = useShell();
   const versions = useVcs(projectId);
   const { info, repos } = useRepositories(versions, target.folder);
   const shown = useShown(projectId, repos, target.folder);
@@ -62,6 +62,11 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   const ticks = useTicks(dialogs);
   const runner = useRunner(versions.id, history.read.reload);
   const current = useRef<RepoRow | null>(null);
+  const open = (row: RepoRow): void => {
+    // The uncommitted changes are no commit: Changes shows them.
+    if (row.kind === 'uncommitted') navigation.open('git.changes', { projectId, folder: row.folder });
+    else ticks.open(row);
+  };
   useGraphKeys({ focused, projectId, versions, history, shown, repos, ticks, runner, current: () => history.merged.rows.find((row) => row.hash === current.current?.hash) ?? null });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
@@ -81,7 +86,7 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
                 focused={focused && ticks.opened === null}
                 first={target.focusOn?.['commit']}
                 onSelect={(row) => (current.current = row)}
-                onOpen={ticks.open}
+                onOpen={open}
                 onEnd={history.loadMore}
               />
             </>

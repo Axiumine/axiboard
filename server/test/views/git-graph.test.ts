@@ -46,6 +46,15 @@ test('draws the graph with the branches, tags and uncommitted changes', async ()
   await opened.destroy();
 });
 
+test('the uncommitted changes open in Changes, not as a commit', async () => {
+  const opened = await view();
+  await keys(opened, 'return');
+  assert.equal(opened.place().viewId, 'git.changes');
+  assert.equal(opened.place().target.folder, '/work/app');
+  assert.equal(opened.link.callsOf('get-git-graph-commit-detail').length, 0);
+  await opened.destroy();
+});
+
 test('searches the history, showing each found row with its mark', async () => {
   const opened = await view();
   await keys(opened, '/');

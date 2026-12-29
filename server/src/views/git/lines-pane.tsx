@@ -18,36 +18,55 @@ export interface LinesPaneProps {
   readonly onDone: (changed: boolean) => void;
 }
 
-const changed = (row: DiffRow | null): row is Extract<DiffRow, { kind: 'line' }> => row?.kind === 'line' && (row.lineKind === 'add' || row.lineKind === 'remove');
+type LineRow = Extract<DiffRow, { kind: 'line' }>;
+
+/** A line that can be picked: not one of the context around it. */
+const changeOf = (row: DiffRow | null): LineRow | null => (row?.kind === 'line' && (row.lineKind === 'add' || row.lineKind === 'remove') ? row : null);
 
 function rowOf(row: DiffRow, picked: Picked): ListRow {
   if (row.kind === 'hunk') return { title: row.text, tone: 'info' };
   if (row.kind === 'meta') return { title: row.text, tone: 'muted' };
-  if (!changed(row)) return { title: row.text, indent: 4 };
-  return { title: row.text, mark: picked.has(row.index) ? '[x]' : '[ ]', tone: row.lineKind === 'add' ? 'ok' : 'danger' };
+  const change = changeOf(row);
+  if (!change) return { title: row.text, indent: 4 };
+  return { title: row.text, mark: picked.has(change.index) ? '[x]' : '[ ]', tone: change.lineKind === 'add' ? 'ok' : 'danger' };
 }
 
 interface Picking {
   readonly parsed: ParsedDiff;
+  readonly rows: readonly DiffRow[];
   readonly diffId: string;
   readonly reason: string | null;
+}
+
+function pickingOf(data: { diff?: string | undefined; diffId?: string | undefined; truncated?: boolean | undefined }): Picking {
+  const parsed = parseUnifiedDiff(data.diff ?? '');
+  return { parsed, rows: diffRows(parsed), diffId: data.diffId ?? '', reason: wholeFileOnlyReason(parsed, data.truncated === true) };
+}
+
+/** What is picked belongs to the diff it was picked in: after a reload the same numbers are other lines. */
+function useInDiff(diffId: string): readonly [Picked, (change: (was: Picked) => Picked) => void] {
+  const [held, setHeld] = useState<{ readonly diffId: string; readonly lines: Picked }>({ diffId: '', lines: NO_PICKS });
+  const linesIn = (was: typeof held): Picked => (was.diffId === diffId ? was.lines : NO_PICKS);
+  return [linesIn(held), (change) => setHeld((was) => ({ diffId, lines: change(linesIn(was)) }))];
 }
 
 /** Picks the lines and stages them. */
 function usePicks({ file, onDone }: LinesPaneProps, picking: Picking | null, row: () => DiffRow | null) {
   const { link, dialogs } = useShell();
-  const [picked, setPicked] = useState<Picked>(NO_PICKS);
+  const [picked, setPicked] = useInDiff(picking?.diffId ?? '');
   const flip = (hunk: boolean): void => {
     const at = row();
     if (!picking || at === null || at.kind === 'meta') return;
+    const change = changeOf(at);
     if (hunk) setPicked((was) => toggleHunk(picking.parsed, at.hunk, was));
-    else if (changed(at)) setPicked((was) => toggleLine(was, at.index));
+    else if (change) setPicked((was) => toggleLine(was, change.index));
   };
   const send = async (): Promise<void> => {
-    const at = row();
     if (!picking || picking.reason !== null) return;
     const chosen = pickedLines(picking.parsed, picked);
-    const lines = chosen.length ? chosen : changed(at) ? [at.index] : [];
+    const change = changeOf(row());
+    const under = change ? [change.index] : [];
+    const lines = chosen.length ? chosen : under;
     if (!lines.length) return;
     const done = await attempt(dialogs, `Could not ${stageVerb(file.side).toLowerCase()}`, async () => {
       const outcome = stageOutcome(await link.request('stage-project-git-lines', file.id, file.folder, file.path, file.side, picking.diffId, lines));
@@ -62,13 +81,9 @@ function usePicks({ file, onDone }: LinesPaneProps, picking: Picking | null, row
 export function LinesPane(props: LinesPaneProps): ReactNode {
   const { file, focused, onDone } = props;
   const loaded = useSideDiff(file);
-  const picking = useMemo<Picking | null>(() => {
-    if (loaded.data === undefined) return null;
-    const parsed = parseUnifiedDiff(loaded.data.diff ?? '');
-    return { parsed, diffId: loaded.data.diffId ?? '', reason: wholeFileOnlyReason(parsed, loaded.data.truncated === true) };
-  }, [loaded.data]);
-  const at = useRef<DiffRow | null>(null);
-  const picks = usePicks(props, picking, () => at.current);
+  const picking = useMemo(() => (loaded.data === undefined ? null : pickingOf(loaded.data)), [loaded.data]);
+  const at = useRef<string | null>(null);
+  const picks = usePicks(props, picking, () => picking?.rows.find((row) => row.key === at.current) ?? null);
   useKeys(focused, [
     { key: 'space', label: 'pick line', run: () => picks.flip(false) },
     { key: 'h', label: 'pick hunk', run: () => picks.flip(true) },
@@ -80,7 +95,7 @@ export function LinesPane(props: LinesPaneProps): ReactNode {
       {() => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {picking?.reason ? <Message text={picking.reason} tone="warning" /> : null}
-          <List items={picking ? diffRows(picking.parsed) : []} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.picked)} focused={focused} onSelect={(row) => (at.current = row)} empty="No changes" />
+          <List items={picking?.rows ?? []} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.picked)} focused={focused} onSelect={(row) => (at.current = row.key)} empty="No changes" />
         </box>
       )}
     </State>

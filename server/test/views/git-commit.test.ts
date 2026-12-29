@@ -3,6 +3,9 @@
 // Committing, staging hunks and lines, and editing a file from the Changes view.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { unsavedOf } from '../../src/ui/unsaved';
+import { COALESCE_MS } from '../../src/views/git/repos';
 import type { Answers } from '../support/fake-link';
 import { change, DIFF, keys, open, repository, type Opened } from './git-fixtures';
 
@@ -93,6 +96,49 @@ test('stages the line under the cursor when none is picked, and says when the fi
   await opened.destroy();
 });
 
+test('what was picked is dropped once the diff is another one', async () => {
+  let reads = 0;
+  const opened = await view({ 'get-project-git-diff': () => ({ ok: true, diff: DIFF, diffId: `d${++reads}` }) });
+  await toFile(opened);
+  assert.match(await keys(opened, 'l', 'down', 'down', 'down', 'down', 'down', 'space'), /\[x\] -two/);
+  await opened.run(async () => {
+    opened.link.emit('git-graph-repo-changed', '/work/app');
+    await sleep(COALESCE_MS + 100);
+  });
+  assert.doesNotMatch(await opened.see(), /\[x\]/);
+  await keys(opened, 'return');
+  assert.deepEqual(last(opened, 'stage-project-git-lines').slice(-2), [`d${reads}`, [5]]);
+  await opened.destroy();
+});
+
+test('the editor stays on its file, and nothing replaces unsaved text without a yes', async () => {
+  const opened = await view();
+  await toFile(opened);
+  await keys(opened, 'e');
+  assert.deepEqual(unsavedOf(opened.hosts.unsaved), []);
+  await opened.type('x');
+  await opened.see();
+  assert.deepEqual(unsavedOf(opened.hosts.unsaved), ['your edits of src/b.ts']);
+  // The cursor of the list moves on: the editor stays.
+  await opened.click('new.txt');
+  assert.match(await opened.see(), /src\/b\.ts · /);
+  // Committing would take the editor's place: it asks first.
+  assert.match(await keys(opened, 'c'), /Leave without saving\?/);
+  await keys(opened, 'n');
+  assert.match(await opened.see(), /src\/b\.ts · /);
+  assert.match(await keys(opened, 'c', 'y'), /1 staged file/);
+  await opened.destroy();
+});
+
+test('each repository has its own commit message', async () => {
+  const opened = await open('git.changes', answers({ 'get-project-git-info': { repositories: [repository({ path: '/work/first', changes: [change('a.ts', 'M ')] }), repository({ path: '/work/second', changes: [change('b.ts', 'M ')] })] } }));
+  await keys(opened, 'c');
+  await opened.type('for the first');
+  await opened.click('b.ts');
+  assert.doesNotMatch(await keys(opened, 'c'), /for the first/);
+  await opened.destroy();
+});
+
 test('a binary file can only be staged whole, and escape goes back', async () => {
   const binary = 'diff --git a/i.png b/i.png\nBinary files a/i.png and b/i.png differ\n';
   const opened = await view({ 'get-project-git-diff': { ok: true, diff: binary } });
@@ -113,6 +159,18 @@ test('edits a file and saves it, asking before a newer change is overwritten', a
   assert.match(await keys(opened, 'ctrl+s'), /The file changed/);
   assert.match(await keys(opened, 'y'), /Saved/);
   assert.equal(last(opened, 'save-project-git-edit-file').length, 2);
+  await opened.destroy();
+});
+
+test('a file whose lines end in CRLF keeps them', async () => {
+  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'one\r\ntwo\r\n', base: '', version: 'v1' } });
+  await toFile(opened);
+  await keys(opened, 'e');
+  await opened.type('x');
+  await keys(opened, 'ctrl+s');
+  const written = String(last(opened, 'save-project-git-edit-file')[1]);
+  assert.match(written, /one\r\n/);
+  assert.doesNotMatch(written, /[^\r]\n/);
   await opened.destroy();
 });
 

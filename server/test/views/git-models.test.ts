@@ -84,8 +84,12 @@ test('the uncommitted changes and their line are grey, a stash has its own mark'
 
 test('the branch line says what there is', () => {
   assert.equal(branchText(repository({ ahead: 0, behind: 0, stats: { insertions: 0, deletions: 0 } })), 'main');
-  assert.equal(branchText(repository({ branch: undefined, detached: true, head: undefined, stats: undefined })), 'detached at ? ↑1 ↓2');
-  assert.equal(branchText(repository({ branch: undefined, ahead: null, behind: null, stats: undefined })), '');
+  const bare = repository();
+  delete bare.branch;
+  delete bare.head;
+  delete bare.stats;
+  assert.equal(branchText({ ...bare, detached: true }), 'detached at ? ↑1 ↓2');
+  assert.equal(branchText({ ...bare, ahead: null, behind: null }), '');
 });
 
 test('the rows of a list and of a tree, with a fold', () => {

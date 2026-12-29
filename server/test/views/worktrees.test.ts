@@ -9,7 +9,7 @@ import { at, sent, view, repositories } from './worktrees-fixtures';
 const FEAT_PATH = '/work/app.worktrees/feat';
 
 test('lists every worktree with its badges, state and running sessions', async () => {
-  const opened = await view();
+  const opened = await view({}, { width: 160 });
   const screen = await opened.see();
   assert.match(screen, /1 repository · 5 worktrees/);
   assert.match(screen, /feat.*↑2 · uncommitted changes · 1 running/);

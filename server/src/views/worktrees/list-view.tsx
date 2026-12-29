@@ -22,7 +22,8 @@ const TONES = { busy: 'warning', ok: 'ok', error: 'danger' } as const;
 
 function StatusLine({ status }: Readonly<{ status: Status | null }>): ReactNode {
   if (!status) return null;
-  const output = (status.output ?? '').trimEnd().split('\n').slice(-6).join('\n');
+  const lines = (status.output ?? '').trimEnd().split('\n');
+  const output = lines.slice(status.whole ? 0 : -6).join('\n');
   return (
     <box flexDirection="column" flexShrink={0}>
       <Message text={status.text} tone={TONES[status.kind]} />

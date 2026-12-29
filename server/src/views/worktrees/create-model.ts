@@ -7,7 +7,7 @@ import type { Vcs } from '@axiboard/shared/vcs-id';
 import type { Field, FormValues } from '../../ui/form-model';
 
 export interface Offered {
-  readonly branches: Branches | null;
+  readonly branches: Branches;
   readonly env: WorktreeEnvFiles;
   readonly settings: WorktreeSettings;
   readonly vcs: Vcs;
@@ -31,7 +31,7 @@ function modeFields(mode: CreateMode, { branches }: Offered, values: FormValues)
     const list = offeredBranches(existingChoices(branches));
     return [{ kind: 'choice', id: 'existing', label: 'Branch', value: firstOpen(list), choices: choices(list) }];
   }
-  const remotes = (branches?.remote ?? []).map((one) => ({ key: one.name, label: one.name }));
+  const remotes = branches.remote.map((one) => ({ key: one.name, label: one.name }));
   const chosen = text(values, 'remoteBranch', firstOpen(remotes));
   return [
     { kind: 'choice', id: 'remoteBranch', label: 'Remote branch', value: firstOpen(remotes), choices: choices(remotes) },

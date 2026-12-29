@@ -24,6 +24,7 @@ export function Split({ left, right, side, ratio = 0.35, onSide }: SplitProps): 
   const box = useRef<BoxRenderable>(null);
   const [width, setWidth] = useState(200);
   const narrow = width < SPLIT_COLUMNS;
+  const divider = side === 'right' ? theme.accent : theme.border;
   const measure = (): void => {
     if (box.current) setWidth(box.current.width);
   };
@@ -35,7 +36,7 @@ export function Split({ left, right, side, ratio = 0.35, onSide }: SplitProps): 
   return (
     <box ref={box} flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onSizeChange={measure}>
       {pane('left', left, narrow ? { flexGrow: 1 } : { width: Math.max(20, Math.floor(width * ratio)), flexShrink: 0 })}
-      {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={side === 'right' ? theme.accent : theme.border} />}
+      {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={divider} />}
       {pane('right', right, { flexGrow: 1, flexShrink: 1, flexBasis: 0 })}
     </box>
   );

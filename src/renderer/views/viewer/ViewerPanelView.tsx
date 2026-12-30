@@ -18,6 +18,7 @@ import { flushSync } from 'react-dom';
 import { JsonReaderTree } from './JsonReaderTree';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
 import { present } from '../../../common/present';
+import { ZoomableImage } from '../../ui/ZoomableImage';
 
 /** What the preview shows (nothing when null). `key` is new for each draw: a new element, as the hand-built panel made. */
 export type ViewerPreviewContent =
@@ -132,7 +133,7 @@ function PreviewImage({ alt, src }: { alt: string; src: string }): ReactElement 
   if (failed) {
     return <div className="viewer-preview-error">This image could not be displayed. The file may be damaged or use an unsupported image format.</div>;
   }
-  return <img alt={alt} src={src} onError={() => flushSync(() => setFailed(true))} />;
+  return <ZoomableImage alt={alt} src={src} onError={() => flushSync(() => setFailed(true))} />;
 }
 
 function JsonError({ message, onJump }: { message: string; onJump: () => void }): ReactElement {

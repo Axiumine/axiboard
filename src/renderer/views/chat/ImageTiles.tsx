@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { ChatImage } from '../../../../shared/src/chat/transcript';
+import { ZoomableImage } from '../../ui/ZoomableImage';
 
 export type OpenImages = (images: ChatImage[], index: number) => void;
 
@@ -69,7 +70,9 @@ export function ImageViewer({ images, index, onIndex, onClose }: { images: ChatI
         else if (event.key === 'ArrowLeft' && images.length > 1) step(-1);
       }}
     >
-      <img src={image.uri} alt="" onClick={(event) => event.stopPropagation()} />
+      <div className="chat-viewer-box">
+        <ZoomableImage key={index} src={image.uri} alt="" onClick={(event) => event.stopPropagation()} />
+      </div>
       {images.length > 1 ? (
         <div className="chat-viewer-count">
           {index + 1} / {images.length}

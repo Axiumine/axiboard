@@ -26,7 +26,7 @@ describe('the files of a pull request as rows', () => {
       fileRows([file('b/two.js'), file('a/'), file('a/one.js')], 'list').map((row) => [row.kind, row.depth, row.name]),
       [
         ['file', 0, 'two.js'],
-        ['file', 0, 'a'],
+        ['file', 0, 'a/'],
         ['file', 0, 'one.js'],
       ],
     );

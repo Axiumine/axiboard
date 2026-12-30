@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const stand = vi.hoisted(() => ({
   showContextMenu: vi.fn(() => 'menu'),
   fileIconHtml: vi.fn((name: string) => `<i>${name}</i>`),
-  openActionsRun: vi.fn(() => 'run'),
+  openActionsRun: vi.fn(),
   projectGitView: vi.fn(() => 'git view'),
   gitGraphLoadRepositories: vi.fn((_project: unknown, holder: { repositories?: unknown[] }) => {
     holder.repositories = [{ path: '/demo/a' }];
@@ -69,7 +69,7 @@ describe('the seams', () => {
     const target = { repoPath: '/demo/a', runId: 7, jobId: null };
     expect(() => pageDeps.openActionsRun({ id: 'p1' }, target)).toThrow(ReferenceError);
     setActionsRunOpener(openActionsRun);
-    expect(pageDeps.openActionsRun({ id: 'p1' }, target)).toBe('run');
+    pageDeps.openActionsRun({ id: 'p1' }, target);
     expect(stand.openActionsRun).toHaveBeenCalledWith({ id: 'p1' }, target);
   });
 

@@ -19,7 +19,8 @@ vi.mock('./shell-state', () => ({ ui: () => ({ files: mocks.files }) }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: mocks.alert }));
 vi.mock('./plan-model', async (original) => ({ ...(await original<object>()), changePlan: mocks.changePlan }));
 
-import { appendTodo, archivedCounts, fileContent, fileKey, loadProjectFiles, rememberPlanFiles, selectFilesFolder, selectProjectFile } from './project-files';
+import { rememberPlanFiles } from './plan-files';
+import { appendTodo, archivedCounts, fileContent, fileKey, loadProjectFiles, selectFilesFolder, selectProjectFile } from './project-files';
 import type { PlanData, PlanPhase } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';

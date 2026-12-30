@@ -37,7 +37,10 @@ wireGit();
 type Repo = { selectedRepo?: string | null; selectedRepos?: string[] };
 /** A view's drawing function, replaced by one that draws nothing: the whole module is given, so it is the one a view is looked up in. */
 function spyView(module: object, name: string): Mock {
-  return vi.spyOn(functionsOf(module), name).mockImplementation(() => undefined);
+  const draw = vi.spyOn(functionsOf(module), name).mockImplementation(() => undefined);
+  // The wiring takes each view's draw as it is when it runs.
+  wireGit();
+  return draw;
 }
 
 let n = 0;

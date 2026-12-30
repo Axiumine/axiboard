@@ -16,8 +16,6 @@ import { wireProjects } from '../../app/wire/projects';
 wireProjectPage();
 wireProjects();
 
-wireGit();
-
 let projects = 0;
 let id = '';
 /** What the History was asked to open each time it was drawn. */
@@ -30,6 +28,8 @@ beforeEach(() => {
   vi.spyOn(GitGraphData, 'renderProjectGitGraphTab').mockImplementation(({ id: project }) => {
     drawn.push(gitGraphState(project).pendingFocusHash);
   });
+  // The wiring takes each view's draw as it is when it runs.
+  wireGit();
 });
 afterEach(() => {
   vi.useRealTimers();

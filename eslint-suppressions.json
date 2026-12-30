@@ -5693,11 +5693,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/project-page/project-files.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/renderer/views/project-page/project-window.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

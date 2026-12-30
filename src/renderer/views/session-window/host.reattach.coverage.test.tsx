@@ -23,9 +23,6 @@ import { callArg } from '../../../../testing/must';
 import { keepOpen } from '../../../../testing/open-session-fake';
 import { unchecked } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
-import { wireSessions } from '../../app/wire/sessions';
-
-wireSessions();
 
 beforeEach(resetHostWorld);
 

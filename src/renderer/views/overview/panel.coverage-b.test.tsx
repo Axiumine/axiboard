@@ -30,9 +30,6 @@ vi.mock('../projects/menus-items', async () => (await import('../../../../testin
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
 import { getOverviewSearch, installOverviewPanel, keepInOverviewSearch, overviewFolderFor, overviewLeaveOutItems, overviewLeftOut, overviewPanel, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewNewSession, showOverviewNewSessionPopover, showOverviewPanelIn } from './panel';
-import { wireSessions } from '../../app/wire/sessions';
-
-wireSessions();
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());

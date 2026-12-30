@@ -6,6 +6,7 @@
 // refetch changed anything the tab draws. Since 1.5 the plan is in Axiboard's database
 // (src/main/plan-store.ts): every phase, item and todo has an id, and the tabs change them by id
 // through apply-plan-ops.
+import { rememberPlanFiles } from './plan-files';
 import { own } from './tabs-calls';
 import { lexical } from './tabs-page';
 import type { PSession } from './tabs-page';
@@ -113,7 +114,7 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : planFailure(result);
   // The tab metas and the project rows count from the same answer.
-  own.rememberPlanFiles(project, state.data);
+  rememberPlanFiles(project, state.data);
   return state;
 }
 

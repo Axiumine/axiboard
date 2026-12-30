@@ -20,7 +20,6 @@ export const own = {
   fileKey: lazy<typeof Files.fileKey>(() => mods.files.fileKey),
   loadProjectFiles: lazy<typeof Files.loadProjectFiles>(() => mods.files.loadProjectFiles),
   appendTodo: lazy<typeof Files.appendTodo>(() => mods.files.appendTodo),
-  rememberPlanFiles: lazy<typeof Files.rememberPlanFiles>(() => mods.files.rememberPlanFiles),
   // plan-model.ts
   planState: lazy<typeof PlanModel.planState>(() => mods.planModel.planState),
   loadProjectPlan: lazy<typeof PlanModel.loadProjectPlan>(() => mods.planModel.loadProjectPlan),

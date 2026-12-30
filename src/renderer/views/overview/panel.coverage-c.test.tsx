@@ -28,9 +28,6 @@ vi.mock('../projects/menus-items', async () => (await import('../../../../testin
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
 import { getOverviewSearch, overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewTab } from './panel';
-import { wireSessions } from '../../app/wire/sessions';
-
-wireSessions();
 
 const state = ovPanelOf(overviewPanelPage.globals());
 const api = { getHarnesses: vi.fn(), searchSessions: vi.fn() };

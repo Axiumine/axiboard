@@ -161,8 +161,9 @@ function feedProcess(t: Tracker, { name, shellInFront }: Reading, now: number): 
   if (t.mode === 'marks' || t.mode === 'off') return null;
   if (!name) return settle(t, now);
   if (!t.baselineLearned) {
-    // Picked up with a command in front: it works, and its name is not the one to learn.
-    if (t.pickedUp && shellInFront === false) {
+    // Picked up with a command in front: it works, and its name is not the one to learn. A shell started in the shell
+    // has the same name, and waits at its prompt.
+    if (t.pickedUp && shellInFront === false && name !== t.shellName) {
       setWorking(t, true, now);
       return settle(t, now);
     }

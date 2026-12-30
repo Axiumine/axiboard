@@ -36,7 +36,7 @@ const require = createRequire(import.meta.url);
 /** @typedef {import('../src/main/harnesses/commands/index').Pages} Pages */
 
 /** @type {typeof import('../src/main/harnesses/commands/index')} */
-const catalog = require(join(root, 'src', 'main', 'harnesses', 'commands'));
+const { SCHEMA, buildCli, catalogClis, commandsOf, parserHash, samePages, serializeSnapshot, sourceUrl, validateSnapshot } = require('../src/main/harnesses/commands');
 const file = join(root, 'src', 'main', 'harnesses', 'commands', 'command-catalog.generated.json');
 
 const args = process.argv.slice(2);
@@ -62,10 +62,10 @@ function fail(message) {
 }
 
 /** @type {Snapshot} */
-const current = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { schema: catalog.SCHEMA, clis: {} };
+const current = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { schema: SCHEMA, clis: {} };
 
 if (check) {
-  const problems = catalog.validateSnapshot(current);
+  const problems = validateSnapshot(current);
   if (problems.length) fail(`${file}:\n  ${problems.join('\n  ')}`);
   for (const [cli, part] of Object.entries(current.clis)) console.log(`${cli}: ${part.entries.length} entries, ${part.generatedAt}`);
   process.exit(0);
@@ -74,8 +74,8 @@ if (check) {
 if (rehash) {
   /** @type {Snapshot} */
   const next = { ...current, clis: {} };
-  for (const [cli, part] of Object.entries(current.clis)) next.clis[cli] = { ...part, parser: catalog.parserHash(cli) };
-  const text = catalog.serializeSnapshot(next);
+  for (const [cli, part] of Object.entries(current.clis)) next.clis[cli] = { ...part, parser: parserHash(cli) };
+  const text = serializeSnapshot(next);
   if (text === readFileSync(file).toString()) console.log('Parser hashes already current.');
   else {
     writeFileSync(file, text);
@@ -118,11 +118,11 @@ async function fetchPage(/** @type {string} */ url) {
 }
 
 /** @type {Snapshot} */
-const next = { schema: catalog.SCHEMA, clis: { ...current.clis } };
-let changed = current.schema !== catalog.SCHEMA;
-for (const cli of catalog.catalogClis()) {
+const next = { schema: SCHEMA, clis: { ...current.clis } };
+let changed = current.schema !== SCHEMA;
+for (const cli of catalogClis()) {
   if (only && cli !== only) continue;
-  const mod = catalog.commandsOf(cli);
+  const mod = commandsOf(cli);
   /** @type {Pages} */
   const pages = {};
   /** @type {Record<string, { lastModified: string | undefined }>} */
@@ -143,7 +143,7 @@ for (const cli of catalog.catalogClis()) {
       } else if (source.run) {
         pages[source.id] = runCommand(source.run);
       } else {
-        const page = await fetchPage(String(catalog.sourceUrl(cli, source, version)));
+        const page = await fetchPage(String(sourceUrl(cli, source, version)));
         pages[source.id] = page.text;
         meta[source.id] = { lastModified: page.lastModified };
       }
@@ -151,12 +151,12 @@ for (const cli of catalog.catalogClis()) {
   } catch (err) {
     fail(`${cli}: ${messageOf(err)}`);
   }
-  if (catalog.samePages(current.clis[cli], cli, pages) && (current.clis[cli].cliVersion || undefined) === version) {
+  if (samePages(current.clis[cli], cli, pages) && (current.clis[cli].cliVersion || undefined) === version) {
     console.log(`${cli}: docs unchanged`);
     continue;
   }
   try {
-    next.clis[cli] = catalog.buildCli(cli, pages, { meta, version });
+    next.clis[cli] = buildCli(cli, pages, { meta, version });
   } catch (err) {
     fail(String(messageOf(err)));
   }
@@ -164,10 +164,10 @@ for (const cli of catalog.catalogClis()) {
   console.log(`${cli}: ${next.clis[cli].entries.length} entries${version ? ` (version ${version})` : ''}`);
 }
 
-const problems = catalog.validateSnapshot(next);
+const problems = validateSnapshot(next);
 if (problems.length) fail(`The new snapshot is not valid:\n  ${problems.join('\n  ')}`);
 if (changed) {
-  writeFileSync(file, catalog.serializeSnapshot(next));
+  writeFileSync(file, serializeSnapshot(next));
   console.log(`Wrote ${file}`);
 } else {
   console.log('No change.');

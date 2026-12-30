@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validFilesFilter, loadFilesFilter, saveFilesFilter, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, pinnedStep, pinnedDropIndex, pinnedShownStep, selectionAfterClick, FILES_FILTERS } = require(srcPaths.file('public/files-list'));
+const { validFilesFilter, loadFilesFilter, saveFilesFilter, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, pinnedStep, pinnedDropIndex, pinnedShownStep, selectionAfterClick, FILES_FILTERS } = require('../src/renderer/views/files/files-list');
 
 const file = (filePath, extra = {}) => ({ filePath, filename: filePath.split('/').pop(), ...extra });
 

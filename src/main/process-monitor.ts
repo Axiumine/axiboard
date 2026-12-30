@@ -166,6 +166,4 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
   };
 }
 
-export type ProcessMonitor = ReturnType<typeof createProcessMonitor>;
-
 export { createProcessMonitor, parseDf, parseMountFlags, macDisks, parseWindowsDisks };

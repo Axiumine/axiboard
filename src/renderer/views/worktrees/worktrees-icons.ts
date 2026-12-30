@@ -5,9 +5,6 @@
 // because PICONS is a lexical global of a classic script that a module cannot
 // reach. The golden test compares every one with the legacy string.
 
-/** An icon: the SVG markup for a size. */
-export type Icon = (size?: number) => string;
-
 function wtSvg(paths: string): (s?: number) => string {
   return (s = 13) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }

@@ -130,12 +130,6 @@ export async function listRecentProjectFiles(projectId: string, limit: unknown =
   return { ok: true, files: files.map(({ addedMs, ...file }) => ({ ...file, added: new Date(addedMs).toISOString() })) };
 }
 
-export function listAddedFiles(projectId: string) {
-  const project = state.db.getProject(projectId);
-  if (!project) return { error: 'Project not found' };
-  return { ok: true, ...addedFilesAtRoot(project.root) };
-}
-
 /** Pick a non-destructive destination such as "brief (2).pdf" on collisions. */
 function uniqueAddedFilePath(dirPath: string, name: string): string {
   const first = path.join(dirPath, name);

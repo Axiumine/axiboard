@@ -31,7 +31,7 @@ import { addBriefSection, defaultBrief, managedBlock, saveBrief, syncAllProjectB
 import { createEnvFile, envFilesFor, envFilesState, excludeEnvFile, phoneEnvFilePath } from './projects-env';
 import { copyEnvFiles, defaultEnvSelection } from './projects-env-copy';
 import { listTemplates, renderTemplateText, templatesRoot } from './projects-templates';
-import { addProjectFileBytes, addProjectFiles, createProjectFile, listAddedFiles, listRecentProjectFiles } from './projects-files';
+import { addProjectFileBytes, addProjectFiles, createProjectFile, listRecentProjectFiles } from './projects-files';
 import { buildProjectTree, projectForCwd } from './projects-tree';
 import { createProject } from './projects-create';
 import { deleteProject, projectIcon, setProjectIcon, setStarredOrder, updateProject } from './projects-manage';
@@ -129,10 +129,10 @@ function changePlanLine(projectId: string, line: PlanLine, change: { done: boole
   return changeLine(projectId, line, change);
 }
 
+export { init, onFolderChange, projectGitFolders, setProjectGitGraphAvatarsSelfHostedGitLabHost, initPlanWatch, listEnvFiles, defaultEnvSelection, importLegacySchedules };
+/** @public Called by name on the module object that main.ts requires and hands to the rest of the app (vcs-router.ts from a list of names), which Knip does not follow. */
 export {
-  init,
   addBriefSection,
-  onFolderChange,
   onProjectCreated,
   onProjectDeleted,
   createProject,
@@ -144,7 +144,6 @@ export {
   attachFolder,
   detachFolder,
   requireAttachedFolder,
-  projectGitFolders,
   initProjectGit,
   folderGitStatus,
   projectGitInfo,
@@ -164,7 +163,6 @@ export {
   projectGitGraphRepoConfig,
   setProjectGitGraphRepoConfig,
   trustProjectGitGraphRepoConfig,
-  setProjectGitGraphAvatarsSelfHostedGitLabHost,
   exportProjectGitGraphRepoConfig,
   projectGitGraphUserDetails,
   projectGitGraphRemotes,
@@ -208,7 +206,6 @@ export {
   createProjectFile,
   addProjectFiles,
   addProjectFileBytes,
-  listAddedFiles,
   listRecentProjectFiles,
   launchContext,
   mergeAddDirs,
@@ -232,11 +229,7 @@ export {
   savePlanFile,
   migrateAllPlans,
   planTools,
-  initPlanWatch,
-  stopPlanWatchers,
   listTemplates,
-  listEnvFiles,
-  defaultEnvSelection,
   registerWorktreeFolder,
   moveFolderPath,
   createTrack,
@@ -250,7 +243,6 @@ export {
   dueSchedules,
   missedSchedules,
   recordScheduleRun,
-  importLegacySchedules,
   assignSession,
   recordLaunchAssignment,
   recordSessionLaunch,
@@ -258,6 +250,27 @@ export {
   buildProjectTree,
 };
 /** @public The tests read these from here, by a path knip does not follow. */
-export { projectsRoot, slugify, uniqueSlug, defaultBrief, managedBlock, requireGitFolder, projectFolderGit, ensureProjectGitignore, folderGitInfo, syncProjectBrief, readProjectPlan, setPlanItem, refreshPlanWatchers, templatesRoot, renderTemplateText, editPlanItem, copyEnvFiles, realOrResolved, isInside };
+export {
+  projectsRoot,
+  slugify,
+  uniqueSlug,
+  defaultBrief,
+  managedBlock,
+  requireGitFolder,
+  projectFolderGit,
+  ensureProjectGitignore,
+  folderGitInfo,
+  syncProjectBrief,
+  readProjectPlan,
+  setPlanItem,
+  refreshPlanWatchers,
+  stopPlanWatchers,
+  templatesRoot,
+  renderTemplateText,
+  editPlanItem,
+  copyEnvFiles,
+  realOrResolved,
+  isInside,
+};
 // What callers ask of the scheduled tasks and this module never calls itself.
 export * from './project-schedules';

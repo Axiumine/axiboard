@@ -16,10 +16,8 @@
 // quoted), which the components set through dangerouslySetInnerHTML.
 import { elementOf } from '../../ui/event-target';
 import { escapeHtml } from '../../ui/utils';
-import { PR_PURIFY_OPTIONS, PR_SAFE_URI, pagePurify, quoteText, safeHtml } from './pr-markdown';
+import { pagePurify, quoteText, safeHtml } from './pr-markdown';
 import type { PurifyLike } from './pr-markdown';
-
-export { PR_PURIFY_OPTIONS, PR_SAFE_URI };
 
 /** The app's escapeHtml (ui/utils). */
 export function prEscape(value: unknown): string {

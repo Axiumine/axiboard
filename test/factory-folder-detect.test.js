@@ -117,7 +117,7 @@ test('a folder is resolved from what is set and, where nothing is, from the repo
 });
 
 test("the folder shows the paths that are protected in it: the built-in ones, and the repository's own files that it has", async () => {
-  const dir = folder({ 'local.sh': '', '.knip-baseline.json': '', 'README.md': '' });
+  const dir = folder({ 'local.sh': '', '.strict-types-baseline.json': '', 'README.md': '' });
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.writeFileSync(path.join(dir, 'scripts', 'hooks.ts'), '');
   fs.writeFileSync(path.join(dir, 'scripts', 'other.ts'), '');

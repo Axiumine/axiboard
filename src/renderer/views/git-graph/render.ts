@@ -396,10 +396,6 @@ export function gitGraphAccessibilityBadge(status: string): string {
   return GG_STATUS_BADGE[status] || 'M';
 }
 
-// Same mapping under the read-only tab's original name: kept as an alias
-// rather than a second copy so the two names can never drift apart.
-export const gitGraphStatusBadge = gitGraphAccessibilityBadge;
-
 // --- Author avatars ---
 //
 // This module only turns an already-resolved avatar URL (or its absence) into

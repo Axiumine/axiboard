@@ -19,12 +19,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { readFrontmatter, boolField, projectDirs, readHead, listDir, describe } from './claude-local-commands';
+import { readFrontmatter, projectDirs, readHead, listDir, describe } from './claude-local-commands';
 import type { FsImpl, LocalEntry } from './claude-local-commands';
 import { slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
-
-export { boolField };
 
 type TomlValue = string | boolean;
 type TomlTable = Record<string, TomlValue>;

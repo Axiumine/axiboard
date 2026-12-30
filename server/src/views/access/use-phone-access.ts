@@ -28,10 +28,12 @@ function usePairing(access: Access) {
   const { link, dialogs } = useShell();
   const [pairing, setPairing] = useState<Pairing | null>(null);
   const paired = pairing && access.devices.data?.find(({ id }) => !pairing.knownIds.has(id));
-  if (paired) {
+  // After the draw: the notice changes another component, which React refuses while this one is drawn.
+  useEffect(() => {
+    if (!paired) return;
     setPairing(null);
     dialogs.notice(`${paired.name} is paired`);
-  }
+  }, [paired, dialogs]);
   const start = async (): Promise<void> => {
     await attempt(dialogs, async () => {
       const known = new Set((access.devices.data ?? []).map(({ id }) => id));

@@ -175,7 +175,10 @@ async function adoptIn(parts: Parts, engine: HcEngine, record: TerminalRecord, o
     engine._forget(pty);
     throw err;
   }
-  pty._paint = { cols: pty.cols, rows: pty.rows };
+  // A plain terminal's paint has gone by once a screen of lines came after it. A CLI draws its screen over and over: a
+  // count of its lines says nothing, and it is always painted again.
+  const left = pty.labels.kind === 'terminal' ? history + 2 * pty.rows : Infinity;
+  pty._paint = { cols: pty.cols, rows: pty.rows, left };
   return pty;
 }
 

@@ -89,6 +89,16 @@ test('a terminal picked up with a command running works until the shell is in fr
   assert.equal(a.tick(6400), true, 'the next command works as usual');
 });
 
+test('a terminal picked up with a shell in its shell is idle at the prompt of the inner one, and of the outer one after it', () => {
+  const a = createTerminalActivity({ ...opts, shellName: 'bash', pickedUp: true });
+  assert.equal(a.feedProcess('bash', 400, false), null);
+  assert.equal(a.state().baseline, 'bash');
+  assert.equal(a.tick(5000), null, 'idle');
+  assert.equal(a.feedProcess('sleep', 6000, false), null);
+  assert.equal(a.tick(6400), true, 'a command of the inner shell works');
+  assert.equal(a.feedProcess('bash', 7000, true), false, 'the outer shell is idle too');
+});
+
 test('a terminal picked up at its prompt, or by an engine that does not say what is in front, learns the name as a new one does', () => {
   for (const shellInFront of [true, undefined]) {
     const a = createTerminalActivity({ ...opts, shellName: 'zsh', pickedUp: true });

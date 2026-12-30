@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.39.1",
+  "version": "1.39.2",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -322,7 +322,8 @@
         "libatspi2.0-0",
         "libuuid1",
         "libsecret-1-0",
-        "libasound2t64 | libasound2"
+        "libasound2t64 | libasound2",
+        "libgbm1"
       ]
     },
     "pacman": {

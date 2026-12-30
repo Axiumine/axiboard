@@ -199,9 +199,9 @@ test('a program is started at the size its view has said by then', async (t) => 
 });
 
 /** A terminal picked up at 200x120, the size the core gives one that nobody views. */
-async function pickedUp(t, plan = {}) {
+async function pickedUp(t, plan = {}, kind = 'terminal') {
   const w = await engineWithErrors(t, [plan]);
-  w.terminals.push({ address: 'kept', state: 'live', labels: { app: 'axiboard' }, pid: 7, cols: 200, rows: 120 });
+  w.terminals.push({ address: 'kept', state: 'live', labels: { app: 'axiboard', kind }, pid: 7, cols: 200, rows: 120 });
   w.connections[0].firstPaint.set('kept', 'painted wide');
   const pty = await w.engine.adopt(w.terminals[0], { history: 1000 });
   const out = [];
@@ -227,6 +227,27 @@ test('a picked up terminal is painted again, once, for the first view of another
     [108, 38, 5000],
   ]);
   w.engine.close();
+});
+
+/** The lines that came after the pick-up, then a view of another size: is the screen painted again? */
+async function paintedAfter(t, lines, kind) {
+  const w = await pickedUp(t, {}, kind);
+  // In two pieces, as they add up.
+  w.connections[0].stream('kept', 'x\n'.repeat(lines - 1));
+  w.connections[0].stream('kept', 'x\n');
+  await soon(() => w.out.length === 3, 'the lines have come');
+  w.pty.resize(108, 38);
+  await soon(() => resizes(w).length === 1, 'the size is sent');
+  await turns();
+  w.engine.close();
+  return attaches(w).length === 2;
+}
+
+test('a plain terminal is painted again only while what it was painted with is in sight: later that would lose lines', async (t) => {
+  // The 1000 lines of history, the 120 of the screen, and a screen more.
+  assert.equal(await paintedAfter(t, 1239, 'terminal'), true);
+  assert.equal(await paintedAfter(t, 1240, 'terminal'), false);
+  assert.equal(await paintedAfter(t, 1240, 'cli'), true, 'a CLI draws over its own lines');
 });
 
 test('a view of the size a picked up terminal was painted at leaves it as it is', async (t) => {

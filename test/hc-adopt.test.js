@@ -21,6 +21,7 @@ async function adopt(records, { active = new Map(), meta = {}, bridgeKeys = new 
   const ideAdopted = [];
   const adopted = [];
   const claimed = new Set(); // as in the app, where claiming an id again changes nothing
+  const removals = [];
   const context = run({
     path,
     fs,
@@ -49,10 +50,13 @@ async function adopt(records, { active = new Map(), meta = {}, bridgeKeys = new 
         adopted.push({ address: record.address, history: opts.history });
         return { address: record.address };
       },
+      removeEnded: async () => {
+        removals.push(adopted.length);
+      },
     },
   });
   await context.adoptHcSessions();
-  return { active, wired, adopted, claimed: [...claimed], ideAdopted };
+  return { active, wired, adopted, claimed: [...claimed], ideAdopted, removals };
 }
 
 test('a kept CLI session is rebuilt from its labels and wired like a new one', async () => {
@@ -81,7 +85,7 @@ test('a kept CLI session is rebuilt from its labels and wired like a new one', a
 });
 
 test('a kept terminal gets its shell back for the activity sweep, and a resumed session its project', async () => {
-  const { active, claimed } = await adopt(
+  const { active, claimed, removals } = await adopt(
     [
       { address: 't1', cwd: '/src/web', labels: { app: 'axiboard', sid: 'term-1', kind: 'terminal', shell: 'fish', projectPath: '/src/web' } },
       { address: 't2', cwd: '/src/api', labels: { app: 'axiboard', sid: 'resumed', kind: 'cli', projectPath: '/src/api', ide: '1' } },
@@ -92,6 +96,8 @@ test('a kept terminal gets its shell back for the activity sweep, and a resumed 
   assert.equal(term.isPlainTerminal, true);
   assert.equal(term.runtime, null);
   assert.equal(term.activity.opts.shellName, 'fish');
+  assert.equal(term.activity.opts.pickedUp, true, 'a command may be running in it already');
+  assert.deepEqual(removals, [0], 'the terminals that ended meanwhile are taken away, once');
   const resumed = active.get('resumed');
   assert.equal(resumed.runtime, 'claude');
   assert.equal(resumed.projectFolder, '-src-api');

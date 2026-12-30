@@ -18,7 +18,7 @@ const AFTER_SHEET_MS = Platform.OS === 'ios' ? 450 : 0;
 
 /** Asks, then forgets a computer; what is paired there stays until it is removed there too. */
 export function confirmForget(desktop: SavedDesktop) {
-  Alert.alert(`Forget ${desktop.name}?`, `This ${DEVICE} deletes its key for that computer. To be sure it can never connect again, also remove it in Axiboard on the computer (right-click the Mobile app access switch, then Phones and port).`, [
+  Alert.alert(`Forget ${desktop.name}?`, `This ${DEVICE} deletes its key for that computer. To be sure it can never connect again, also remove it in Axiboard on the computer (right-click the Mobile app access switch, then Phones and port; in Axiboard Server, Phone access, then x on the device).`, [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Forget',

@@ -189,4 +189,5 @@ test('what it takes from the settings and from the app', (t) => {
   );
   assert.equal(made({}).locateGitMq(), process.env.AXIBOARD_GIT_MQ);
   assert.equal(made({}).bundledGitMq(), null, 'the tests run no packed app');
+  assert.equal(made({}).isServer, false, 'no server has asked for a data folder here');
 });

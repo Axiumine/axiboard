@@ -15,6 +15,7 @@ import path from 'path';
 import { narrowed } from '../common/narrow';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 import { APP_LABEL, dial, type Core, type HcConnection, type TerminalRecord } from './hc-core';
+import { removeEnded } from './hc-ended';
 import { HcLink, attachAgain, openCore } from './hc-link';
 import { HcPty, type HcLog, type PtyEngine } from './hc-pty';
 import { RUN_LABEL, startTerminal } from './hc-start';
@@ -85,6 +86,8 @@ export interface HcEngine extends PtyEngine {
   spawn(file: string, args?: string[] | null, options?: SpawnOptions): HcPty;
   list(): Promise<TerminalRecord[]>;
   mayBeRunning: () => TerminalRecord[] | null;
+  /** Take away the terminals that ended while nobody was there to hear it. */
+  removeEnded: () => Promise<void>;
   adopt(record: TerminalRecord, options?: AdoptOptions): Promise<HcPty>;
   close(): void;
 }
@@ -133,7 +136,8 @@ function spawnIn(parts: Parts, engine: HcEngine, [file, args, options]: [string,
     call: engine._call,
     closing: () => link.isClosing(),
     log: core.log,
-    params: () => ({ argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols, rows }, labels: { ...pty.labels }, no_parent: true, rm: true }),
+    // At the size the view has by now. Kept when it ends (rm: false): what it wrote is not lost with it (hc-ended.ts).
+    params: () => ({ argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols: pty.cols, rows: pty.rows }, labels: { ...pty.labels }, no_parent: true, rm: false }),
     started: (run) => {
       pty.address = run.address;
       pty.pid = run.pid || null;
@@ -155,7 +159,7 @@ function listedPty({ core }: Parts, engine: HcEngine, record: TerminalRecord, { 
     labels: record.labels || {},
     log: core.log,
   });
-  if (record.foreground?.name) pty._foreground = record.foreground.name;
+  pty._see(record.foreground);
   return pty;
 }
 
@@ -171,6 +175,7 @@ async function adoptIn(parts: Parts, engine: HcEngine, record: TerminalRecord, o
     engine._forget(pty);
     throw err;
   }
+  pty._paint = { cols: pty.cols, rows: pty.rows };
   return pty;
 }
 
@@ -217,6 +222,8 @@ function engineOf(parts: Parts): HcEngine {
      * have ended: what they use must stay. Null when there was no list in the answer.
      */
     mayBeRunning: (): TerminalRecord[] | null => (Array.isArray(listed) ? listed.filter((record) => !hasEnded(record)) : null),
+
+    removeEnded: () => removeEnded({ call: engine._call, app: APP_LABEL, live: core.live, log: core.log }),
 
     adopt: (record, options = {}) => adoptIn(parts, engine, record, options),
 

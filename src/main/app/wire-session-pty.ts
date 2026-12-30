@@ -8,6 +8,7 @@
 
 import { wasIntentionalExit } from '../../common/session-exit';
 import { unfinishedEscape } from '../cli-state';
+import { REPAINT } from '../hc-pty';
 import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
 import { launchEngineOf, sessionLaunches } from './session-launches';
 import { watchStartup, type StartupWatch } from './startup-watch';
@@ -258,6 +259,12 @@ function noteMarks(session: WiredSession, id: string, text: string, log: Log): v
 
 /** Buffer output (skip resize-triggered redraws for plain terminals). */
 function keepForReplay(session: WiredSession, data: string, maxSize: number): void {
+  // A screen painted again (hc-pty.ts) takes the place of all that was kept, and is kept even while a resize holds back.
+  if (data === REPAINT) {
+    session.outputBuffer = [];
+    session.outputBufferSize = 0;
+    session._suppressBuffer = false;
+  }
   if (session._suppressBuffer) return;
   session.outputBuffer.push(data);
   session.outputBufferSize += data.length;

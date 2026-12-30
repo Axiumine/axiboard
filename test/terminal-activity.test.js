@@ -71,6 +71,37 @@ test('the poll baseline is learned once the shell goes quiet, not from its rc fi
   assert.equal(a.feedProcess('zsh', 6000), false, 'back at the prompt');
 });
 
+test('a terminal picked up with a command running works until the shell is in front again, and learns its name then', () => {
+  const a = createTerminalActivity({ ...opts, shellName: 'sh', pickedUp: true });
+  // The command is in front: its name is not the shell's, quiet or not.
+  a.feedData('the screen painted again', 100);
+  assert.equal(a.feedProcess('sleep', 150, false), null);
+  assert.equal(a.feedProcess('sleep', 600, false), null);
+  assert.equal(a.state().baseline, null);
+  assert.equal(a.tick(4100), true, 'working, once the grace is over');
+
+  // The command ends and the shell draws its prompt.
+  a.feedData('prompt', 5000);
+  assert.equal(a.feedProcess('bash', 5100, true), null, 'still writing');
+  assert.equal(a.feedProcess('bash', 5400, true), false, 'back at the prompt');
+  assert.equal(a.state().baseline, 'bash');
+  assert.equal(a.feedProcess('sleep', 6000, false), null);
+  assert.equal(a.tick(6400), true, 'the next command works as usual');
+});
+
+test('a terminal picked up at its prompt, or by an engine that does not say what is in front, learns the name as a new one does', () => {
+  for (const shellInFront of [true, undefined]) {
+    const a = createTerminalActivity({ ...opts, shellName: 'zsh', pickedUp: true });
+    assert.equal(a.feedProcess('zsh', 400, shellInFront), null);
+    assert.equal(a.state().baseline, 'zsh');
+    assert.equal(a.tick(5000), null);
+  }
+  // A new terminal learns it whatever is said to be in front: a shell may run behind a program that started it.
+  const fresh = createTerminalActivity({ ...opts, shellName: 'zsh' });
+  assert.equal(fresh.feedProcess('zsh', 400, false), null);
+  assert.equal(fresh.state().baseline, 'zsh');
+});
+
 test('a shell whose real name differs from its path corrects itself', () => {
   // /bin/sh reports "bash" on macOS. The provisional baseline taken from the
   // path must not leave the terminal stuck as permanently working.

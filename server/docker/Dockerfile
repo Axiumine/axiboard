@@ -32,8 +32,10 @@ COPY --from=docker --chmod=755 entrypoint.sh /usr/local/lib/axiboard/entrypoint
 COPY --from=docker --chmod=755 run.sh /usr/local/lib/axiboard/run
 COPY --from=docker --chmod=644 tmux.conf /usr/local/lib/axiboard/tmux.conf
 COPY --from=docker --chmod=755 axiboard.sh /usr/local/bin/axiboard
+COPY --from=docker --chmod=644 profile.sh /etc/profile.d/axiboard.sh
 RUN ln -s /opt/Axiboard-Server/bin/axiboard-server /usr/local/bin/axiboard-server
 
+# A folder that PATH adds here goes in profile.sh too, for the login shells.
 ENV AXIBOARD_SERVER_INSTALL=docker \
     LANG=C.UTF-8 \
     TERM=xterm-256color \

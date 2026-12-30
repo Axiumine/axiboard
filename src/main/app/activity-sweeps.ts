@@ -23,10 +23,10 @@ interface SweptSession {
   realSessionId?: string | null;
   _cliBusy?: boolean;
   _subagentsBusy?: boolean;
-  pty: { process?: string };
+  pty: { process?: string; shellInFront?: boolean };
   activity?: {
     needsPoll: () => boolean;
-    feedProcess: (name: string | null | undefined) => boolean | null;
+    feedProcess: (name: string | null | undefined, now?: number, shellInFront?: boolean) => boolean | null;
     tick: () => boolean | null;
     state: () => unknown;
   } | null;
@@ -65,7 +65,7 @@ function createTerminalSweep<S extends SweptSession>({ activeSessions, log, emit
         } catch {
           /* it has just exited */
         }
-        busy = session.activity.feedProcess(name);
+        busy = session.activity.feedProcess(name, Date.now(), session.pty.shellInFront);
       }
       // Ticked either way: a silent command crosses the busy threshold with no
       // output to settle on.

@@ -57,7 +57,7 @@ test('language servers: on and off, the other languages, the command that instal
   await screen.press('return', 'o');
   await select(screen, 'Go: Off');
   await screen.press('c');
-  assert.match(await screen.frame(), /Copied|cannot copy/);
+  assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
   await screen.press('r', 'o');
   assert.deepEqual(screen.link.callsOf('set-project-lsp-server'), [['p1', 'ts', false]]);
   assert.equal(screen.link.callsOf('lsp-detect').length, 1);

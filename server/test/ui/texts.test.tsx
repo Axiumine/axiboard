@@ -154,7 +154,8 @@ test('copying asks the terminal and says how it went', async () => {
   const { renderer } = screen.setup;
   renderer.copyToClipboardOSC52 = () => true;
   await screen.run(() => state.copy?.('text'));
-  assert.match(await screen.frame(), /Copied/);
+  // The terminal does not answer: what is said does not promise that the text arrived.
+  assert.match(await screen.frame(), /Sent to the clipboard of your terminal/);
   renderer.copyToClipboardOSC52 = () => false;
   await screen.run(() => state.copy?.('text'));
   assert.match(await screen.frame(), /This terminal cannot copy/);

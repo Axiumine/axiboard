@@ -14,6 +14,7 @@ import { elapsedLabel, relativeTime, rowState, sessionSubtitle, sessionTitle, ty
 import { buildSessionGroups, scopeView, type ListContext, type SessionCard, type SessionGroup, type SessionView } from '@axiboard/shared/session-view-model';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 import type { ListRow, Tone } from '../../ui/kit';
+import { STATE_MARKS } from '../../ui/sidebar-model';
 
 export interface ListFacts {
   readonly projects: readonly PlaceProject[];
@@ -108,16 +109,7 @@ export function sessionList(sessions: readonly Session[], view: SessionView, fac
   return { rows, total: all.total, running: all.running };
 }
 
-const MARKS: Readonly<Record<RowState, { mark: string; tone: Tone; words: string }>> = {
-  attention: { mark: '!', tone: 'warning', words: 'waiting for you' },
-  busy: { mark: '◐', tone: 'accent', words: 'working' },
-  subagent: { mark: '◑', tone: 'accent', words: 'a subagent is working' },
-  unread: { mark: '●', tone: 'info', words: 'finished, not read' },
-  running: { mark: '○', tone: 'ok', words: 'running' },
-  idle: { mark: ' ', tone: 'muted', words: '' },
-};
-
-export const markOf = (state: RowState): { mark: string; tone: Tone; words: string } => MARKS[state];
+export const markOf = (state: RowState): { mark: string; tone: Tone; words: string } => STATE_MARKS[state];
 
 /** The marks after the name: quiet, pull request, set aside, who started it, archived. */
 function extrasOf(session: Session, facts: ListFacts, now: number): string[] {

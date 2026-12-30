@@ -57,7 +57,7 @@ test('a running install is cancelled, an entry deleted and its link copied', asy
   await view.press('d', 'y');
   assert.deepEqual(link.callsOf('delete-installer'), [['a']]);
   await view.press('c');
-  assert.match(await view.frame(), /Copied|cannot copy/);
+  assert.match(await view.frame(), /Sent to the clipboard|cannot copy/);
 });
 
 test('the session is picked when the view has none', async (t) => {

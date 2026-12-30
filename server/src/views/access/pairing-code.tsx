@@ -19,7 +19,7 @@ function Words({ pairing }: Readonly<{ pairing: Pairing }>): ReactNode {
   const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0}>
-      <text fg={theme.muted}>Does it not fit? ctrl+] z gives it the whole screen. On another computer, pair with the link instead (c copies it): whoever has it can pair until then.</text>
+      <text fg={theme.muted}>Does it not fit? ctrl+] z gives it the whole screen. On another computer, pair with the link instead: c sends it to your clipboard, and if it does not arrive, select it by hand. Whoever has it can pair until then.</text>
       <text fg={theme.accent}>{pairing.link}</text>
       <text fg={theme.muted}>{`This computer: ${pairing.addresses.join(', ')}, port ${pairing.port}`}</text>
       {pairing.routes.length ? <text fg={theme.muted}>{`From the Internet: ${pairing.routes.join(', ')}`}</text> : null}
@@ -45,7 +45,7 @@ function TooSmall({ lines, room }: Readonly<{ lines: readonly string[]; room: { 
   const rows = lines.length + ABOVE;
   const columns = lines.join('\n').indexOf('\n') + 1;
   if (rows <= room.height && columns <= room.width) return null;
-  return <Message text={`The code does not fit here (${columns} columns, ${rows} rows): make the window larger or the font smaller, or copy the link (c).`} tone="warning" />;
+  return <Message text={`The code does not fit here (${columns} columns, ${rows} rows): press ctrl+] z when the side bar is in sight, make the window larger or the font smaller, or copy the link (c).`} tone="warning" />;
 }
 
 export function PairingCode({ pairing, focused }: Readonly<{ pairing: Pairing; focused: boolean }>): ReactNode {

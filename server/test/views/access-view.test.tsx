@@ -63,6 +63,9 @@ test('a pairing code shows as text until it is used or left', async () => {
   const frame = await screen.frame();
   assert.match(frame, /[▀▄█]/);
   assert.match(frame, /expires in/);
+  // The link stays to be selected by hand, as a terminal may drop what is sent to its clipboard.
+  assert.match(frame, /axiboard:\/\//);
+  assert.match(frame, /select\s+it\s+by\s+hand/);
   assert.match(frame, /From the Internet: n\.example/);
   await screen.press('c');
   await screen.press('escape');
@@ -186,7 +189,10 @@ test('outside apps: off, with none, and no address', async () => {
 test('a window too small for the code says so, above it', async () => {
   const small = await renderView(view('access.phone'), {}, phoneLink(), { width: 100, height: 12 });
   await small.press('a');
-  assert.match(await small.frame(), /does not fit here \(\d+ columns, \d+ rows\)/);
+  const warned = await small.frame();
+  assert.match(warned, /does not fit here \(\d+ columns, \d+ rows\)/);
+  // The key that helps is named where it is seen: what says so under the code is not on the screen.
+  assert.match(warned, /press\s+ctrl\+]\s+z\s+when\s+the\s+side\s+bar\s+is\s+in\s+sight/);
   await small.destroy();
   const large = await renderView(view('access.phone'), {}, phoneLink(), { width: 140, height: 50 });
   await large.press('a');

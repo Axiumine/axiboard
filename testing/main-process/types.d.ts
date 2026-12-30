@@ -84,7 +84,7 @@ export interface ListedContents {
 export interface FakeActivity {
   state(): object;
   needsPoll?(): boolean;
-  feedProcess?(name: string | null): boolean | null;
+  feedProcess?(name: string | null, now?: number, shellInFront?: boolean): boolean | null;
   tick?(): boolean | null;
 }
 
@@ -93,6 +93,7 @@ export interface FakePtyHandle {
   cols?: number;
   rows?: number;
   readonly process?: string;
+  readonly shellInFront?: boolean;
   detach?: unknown;
   write?(data: string): void;
   kill?(): unknown;

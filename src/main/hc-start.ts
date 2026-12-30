@@ -11,9 +11,12 @@
 //     the session ends as lost, as before.
 //   - A terminal whose address is known, and whose first attach was cut, is attached again by the reconnection,
 //     with the terminals that were attached.
+// A program may also end before it is attached: the core then refuses the attach, and what it wrote is read from
+// the core (hc-ended.ts). Until the start is over, an end that the core tells of waits, so that the output comes first.
 // A start that fails in any other way ends as it did.
 
 import { fieldsOf, messageOf } from '../common/unknown-values';
+import { endAsInCore } from './hc-ended';
 import type { HcLog, HcPty, TerminalRecord } from './hc-engine';
 
 /** The label that tells one run from every other: nothing else reads the labels as a whole, they are read by name. */
@@ -75,6 +78,7 @@ function cutAttach(start: Start, err: unknown): boolean {
 /** Start the terminal: run it, then attach it. A failure ends it, or is left to the reconnection (see above). */
 export async function startTerminal(start: Start): Promise<void> {
   const { pty } = start;
+  pty._starting = true;
   try {
     await Promise.resolve();
     start.started(await runOrFind(start));
@@ -84,10 +88,15 @@ export async function startTerminal(start: Start): Promise<void> {
     if (cutAttach(start, err)) {
       start.log.warn?.(`[hc] the attach of ${pty.address} was cut: it is attached again after the reconnection`);
       pty._wasAttached = true;
+      // Over meanwhile or not, the reconnection finds out, and reads what it wrote.
+      pty._heldEnd = null;
       return;
     }
+    if (fieldsOf(err).kind === 'finished' && (await endAsInCore(pty))) return;
     const shown = start.show(err);
     start.log.error?.('[hc] could not start a terminal', shown);
     pty._failStart(shown);
+  } finally {
+    pty._started();
   }
 }

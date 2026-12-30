@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
 
+### Fixed
+
+- On Android, Axiboard Mobile no longer closes at each start after the computer removed the phone.
+- A new Terminal session takes the size of its view at once: it stayed at 120 columns by 30 rows until the window changed size.
+- After a restart of Axiboard, a terminal that went on running keeps every line: one could be lost, and the prompt shown twice.
+- After a restart, a Terminal session is marked as working while a command runs in it and as idle at its prompt, not the other way round.
+- A program that ends as soon as it starts shows what it said, not an error of herdr-core, and a session that cannot be resumed says why.
+- Axiboard Server: in Docker, an agent installed by its own installer, such as OpenCode, is found and starts, and what is copied reaches the clipboard of your terminal.
+- Axiboard Server: Installation no longer lists dictation, the microphone and Axiboard Screen, which a server does not have.
+- Axiboard Server: a session has the same sign in the side bar and in the lists, a scheduled task that ran once says so, and quitting leaves no “is starting…” behind.
+- Axiboard Server: `install-server.sh --uninstall` says what stays and how to end the sessions still running, and the guide says how to pair a phone.
+- The deb for Linux brings the sound library Axiboard needs to start (`libasound2`), which a small Debian 13 lacks.
+- In Axiboard Mobile and Axiboard Remote, a tall terminal whose text is at its top no longer opens blank: the prompt and the cursor are in view when it opens, after a resize and when the keyboard opens.
+- The pairing screens of Axiboard Mobile and Axiboard Remote, and the question asked before a computer is forgotten, also say how to do it on Axiboard Server.
+- “Fit to phone” (“Fit to window” in Axiboard Remote) switches off when the computer takes the terminal's size back, instead of staying on.
+- A terminal open in Axiboard Mobile says when the connection to the computer is lost, or when the computer has removed the phone, instead of staying as it was with no word.
+
 ## [1.39.1] - 2026-12-29
 
 ### Fixed

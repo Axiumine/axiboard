@@ -123,6 +123,21 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   return hosts;
 }
 
+/** Takes away the line that says the program is starting: it must not be what the shell shows after the program. */
+const eraseLine = (proc: Program): void => {
+  proc.stdout.write('\r\u001b[2K');
+};
+
+/**
+ * What was warned as the program's parts were loaded (Node says that FFI is experimental) is told on the next tick. It is
+ * let out here, to Node's own listener, which keeps to what the launcher turned off: the engine takes that listener away,
+ * and the renderer adds its own, and both would write it in their logs.
+ */
+const earlyWarnings = (): Promise<void> =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
 export async function run(deps: RunDeps): Promise<void> {
   const { proc } = deps;
   const code = answered(deps);
@@ -134,10 +149,14 @@ export async function run(deps: RunDeps): Promise<void> {
   lifecycle.listen();
   // A terminal that is gone (its window closed, the connection lost) may say so only by failing to be read.
   for (const event of ['error', 'end'] as const) proc.stdin.on(event, () => void lifecycle.shutdown(0));
-  proc.stdout.write('Axiboard Server is starting…\n');
+  // With no new line: it is erased once there is something else to show, however the start ends.
+  proc.stdout.write('Axiboard Server is starting…');
+  lifecycle.parts.restore = () => eraseLine(proc);
   try {
+    await earlyWarnings();
     const engine = await deps.startEngine();
     lifecycle.parts.stop = () => engine.stop();
+    eraseLine(proc);
     const hosts = await draw(deps, engine, lifecycle);
     lifecycle.parts.report = (error) => {
       // console goes to the log: the guard of stderr takes it.

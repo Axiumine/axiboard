@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Changed files and their diffs, of a pull request or of one of its commits. Every diff starts closed: enter opens one,
-// space marks a file of the pull request as viewed.
+// Changed files and their diffs, of a pull request or of one of its commits. A tree of folders at first, or GitHub's
+// list (`t`), as on the phone. Every diff starts closed: enter opens one, or closes and opens a folder; space marks a
+// file of the pull request as viewed.
 import { useState, type ReactNode } from 'react';
+import type { TreeRow } from '@axiboard/shared/git-tree';
 import type { RepoRef } from '@axiboard/shared/issues-model';
+import { DEFAULT_FILE_VIEW, fileRows, type FileView } from '@axiboard/shared/pulls-detail-model';
 import { needsTextDiff, noPatchText, fileLetter } from '@axiboard/shared/pulls-list-model';
 import type { FileDiffAnswer, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type ListRow, type Tone } from '../../ui/kit';
+import { createStore, useStore } from '../../ui/store';
 import { withRemote } from '../forges/repo';
 import { answered, plural } from '../forges/text';
 
@@ -36,27 +40,96 @@ export interface FilesProps {
   /** The files marked as viewed, of a pull request; space turns one on or off. */
   readonly viewed?: Readonly<Record<string, 'VIEWED' | 'DISMISSED'>> | undefined;
   readonly onViewed?: ((file: PullRequestFile, viewed: boolean) => void) | undefined;
+  /** GitHub gave only part of the files. */
+  readonly truncated?: boolean | undefined;
 }
 
 const VIEWED = { VIEWED: 'viewed', DISMISSED: 'viewed, changed since' };
 
 const TONES: Record<PullRequestFile['status'], Tone> = { added: 'ok', deleted: 'danger', modified: 'warning', renamed: 'warning' };
 
-const rowOf = (file: PullRequestFile, state: 'VIEWED' | 'DISMISSED' | undefined): ListRow => ({
-  mark: fileLetter(file),
-  tone: TONES[file.status],
-  title: file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path,
-  detail: [`+${file.insertions} -${file.deletions}`, state ? VIEWED[state] : ''].filter(Boolean).join(' · '),
-});
+type Row = TreeRow<PullRequestFile>;
 
-export function Files({ files, focused, onOpen, viewed = {}, onViewed }: FilesProps): ReactNode {
-  const [selected, setSelected] = useState<PullRequestFile>();
-  const file = selected ?? files[0];
-  useKeys(focused, onViewed && file ? [{ key: 'space', label: 'viewed', run: () => onViewed(file, viewed[file.path] !== 'VIEWED') }] : []);
+const keyOf = (row: Row): string => `${row.kind} ${row.key}`;
+
+/** What the filter reads: the whole path, whatever the row shows of it. */
+const textOf = (row: Row): string => (row.kind === 'folder' ? row.key : row.item.path);
+
+/** The name a file goes by: its own under its folders, else its whole path; a rename says from where. */
+function nameOf({ name, item }: Extract<Row, { kind: 'file' }>, view: FileView): string {
+  const shown = view === 'tree' ? name : item.path;
+  return item.oldPath && item.oldPath !== item.path ? `${item.oldPath} → ${shown}` : shown;
+}
+
+function rowOf(row: Row, view: FileView, viewed: FilesProps['viewed']): ListRow {
+  const indent = row.depth * 2;
+  if (row.kind === 'folder') return { mark: row.collapsed ? '▸' : '▾', title: row.name, detail: plural(row.count, 'file'), indent };
+  const { item } = row;
+  const state = viewed?.[item.path];
+  return { mark: fileLetter(item), tone: TONES[item.status], title: nameOf(row, view), detail: [`+${item.insertions} -${item.deletions}`, state ? VIEWED[state] : ''].filter(Boolean).join(' · '), indent };
+}
+
+/** "3 files · +10 -2 · 1/3 viewed" */
+function summaryOf(files: readonly PullRequestFile[], viewed: FilesProps['viewed']): string {
+  const insertions = files.reduce((all, file) => all + file.insertions, 0);
+  const deletions = files.reduce((all, file) => all + file.deletions, 0);
+  const seen = viewed ? `${files.filter((file) => viewed[file.path] === 'VIEWED').length}/${files.length} viewed` : '';
+  return [plural(files.length, 'file'), `+${insertions} -${deletions}`, seen].filter(Boolean).join(' · ');
+}
+
+/** The layout chosen, kept while the program runs, as the phone keeps it. */
+const layout = createStore<FileView>(DEFAULT_FILE_VIEW);
+
+/** The rows of the files as the layout draws them, and which folders are closed. */
+function useRows(files: readonly PullRequestFile[]) {
+  const view = useStore(layout);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set<string>());
+  const rows = fileRows(files, view, closed);
+  const toggle = (folder: string): void => {
+    setClosed((was) => {
+      const next = new Set(was);
+      if (!next.delete(folder)) next.add(folder);
+      return next;
+    });
+  };
+  const expandAll = (): void => setClosed(new Set<string>());
+  // Every folder, those inside a closed one too.
+  const collapseAll = (): void => {
+    const everything = fileRows(files, 'tree');
+    setClosed(new Set(everything.filter((row) => row.kind === 'folder').map((row) => row.key)));
+  };
+  const turn = (): void => layout.set((was) => (was === 'tree' ? 'list' : 'tree'));
+  return { view, rows, toggle, expandAll, collapseAll, turn };
+}
+
+function useFileKeys({ focused, viewed = {}, onViewed }: FilesProps, tree: ReturnType<typeof useRows>, row: Row | undefined): void {
+  const file = row?.kind === 'file' ? row.item : null;
+  useKeys(focused, [
+    ...(onViewed && file ? [{ key: 'space', label: 'viewed', run: () => onViewed(file, viewed[file.path] !== 'VIEWED') }] : []),
+    { key: 't', label: tree.view === 'tree' ? 'as list' : 'as tree', run: tree.turn },
+    ...(tree.view === 'tree'
+      ? [
+          { key: 'e', label: 'expand all', run: tree.expandAll },
+          { key: 'c', label: 'collapse all', run: tree.collapseAll },
+        ]
+      : []),
+  ]);
+}
+
+export function Files(props: FilesProps): ReactNode {
+  const { files, focused, onOpen, viewed, truncated } = props;
+  const tree = useRows(files);
+  const [selected, setSelected] = useState<string>();
+  useFileKeys(props, tree, tree.rows.find((row) => keyOf(row) === selected) ?? tree.rows[0]);
+  const open = (row: Row): void => {
+    if (row.kind === 'folder') tree.toggle(row.key);
+    else onOpen(row.item);
+  };
   return (
     <>
-      <Message text={plural(files.length, 'file')} />
-      <List items={files} keyOf={(one) => one.path} row={(one) => rowOf(one, viewed[one.path])} focused={focused} onSelect={setSelected} onOpen={onOpen} filterable empty="No files changed." />
+      <Message text={summaryOf(files, viewed)} />
+      {truncated ? <Message text="GitHub lists the first 3000 files." tone="warning" /> : null}
+      <List items={tree.rows} keyOf={keyOf} textOf={textOf} row={(row) => rowOf(row, tree.view, viewed)} focused={focused} onSelect={(row) => setSelected(keyOf(row))} onOpen={open} filterable empty="No files changed." />
     </>
   );
 }

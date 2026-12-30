@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git tab's Pull Requests view: its rules are @axiboard/shared/pulls-list-model and pulls-detail-model, shared with
-// the terminal interface. Here is what only the phone has: its theme and its file tree.
+// the terminal interface. Here is what only the phone has: its theme.
 
 import { paint } from '@/app-theme/active';
-import { treeRows, type TreeRow } from '@/git/model';
-import type { FileView } from '@axiboard/shared/pulls-detail-model';
 import { labelHex } from '@axiboard/shared/pulls-detail-model';
 import type {
   PullRequestState,
@@ -100,16 +98,6 @@ export type {
   Check,
   ReviewEvent,
 };
-
-/**
- * The files as rows: a tree as the Git tab draws one (folders first, a chain of
- * single folders on one row, a collapsed folder keeping only its own row), or
- * the list in GitHub's order.
- */
-export function fileRows(files: readonly PullRequestFile[], view: FileView, collapsed: ReadonlySet<string> = new Set()): TreeRow<PullRequestFile>[] {
-  if (view === 'tree') return treeRows([...files], { collapsed, compact: true });
-  return files.map((file) => ({ kind: 'file', key: file.path, depth: 0, name: file.path.split('/').pop() || file.path, item: file }));
-}
 
 /** A label's colour as GitHub gives it (six hex digits), or a grey. */
 export function labelColor(color: string): string {

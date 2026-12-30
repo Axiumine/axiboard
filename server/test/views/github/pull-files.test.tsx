@@ -47,21 +47,26 @@ test('files are listed and opened; without marks there is no space key', async (
   const opened: string[] = [];
   const screen = await mount(t, <Files files={FILES} focused onOpen={(file) => opened.push(file.path)} />, harness());
   const frame = await screen.frame();
-  assert.match(frame, /3 files/);
+  assert.match(frame, /3 files · \+6 -3/);
   assert.match(frame, /old\.ts → new\.ts/);
   assert.doesNotMatch(frame, /same\.ts → same\.ts/);
+  assert.doesNotMatch(frame, /viewed|3000/);
   assert.ok(!screen.hints().some((hint) => hint.label === 'viewed'));
+  // The tree is in the order of the names.
   await screen.press('return');
-  assert.deepEqual(opened, ['new.ts']);
+  assert.deepEqual(opened, ['gone.ts']);
 });
 
 test('space turns the viewed mark on or off', async (t) => {
   const marks: unknown[] = [];
   const viewed = { 'new.ts': 'DISMISSED' as const, 'same.ts': 'VIEWED' as const };
   const screen = await mount(t, <Files files={FILES} focused onOpen={() => undefined} viewed={viewed} onViewed={(file, on) => marks.push([file.path, on])} />, harness());
-  assert.match(await screen.frame(), /viewed, changed since/);
-  await screen.press('space', 'down', 'space');
+  const frame = await screen.frame();
+  assert.match(frame, /viewed, changed since/);
+  assert.match(frame, /1\/3 viewed/);
+  await screen.press('space', 'down', 'space', 'down', 'space');
   assert.deepEqual(marks, [
+    ['gone.ts', true],
     ['new.ts', true],
     ['same.ts', false],
   ]);
@@ -71,4 +76,60 @@ test('no file has no mark to turn', async (t) => {
   const screen = await mount(t, <Files files={[]} focused onOpen={() => undefined} onViewed={() => undefined} />, harness());
   assert.match(await screen.frame(), /No files changed\./);
   assert.ok(!screen.hints().some((hint) => hint.label === 'viewed'));
+});
+
+const NESTED = [aFile({ path: 'README.md' }), aFile({ path: 'apps/web/src/b.js' }), aFile({ path: 'apps/api/x.js', oldPath: 'apps/api/old.js', status: 'renamed' })];
+
+test('folders hold their files; enter closes and opens one, e and c all of them', async (t) => {
+  const opened: string[] = [];
+  const screen = await mount(t, <Files files={NESTED} focused onOpen={(file) => opened.push(file.path)} onViewed={() => undefined} truncated />, harness());
+  const tree = await screen.frame();
+  assert.match(tree, /GitHub lists the first 3000 files\./);
+  assert.match(tree, /▾ apps .*2 files/);
+  assert.match(tree, /web \/ src/);
+  assert.match(tree, /apps\/api\/old\.js → x\.js/);
+  // On a folder there is nothing to mark as viewed, and enter closes it.
+  assert.ok(!screen.hints().some((hint) => hint.label === 'viewed'));
+  await screen.press('return');
+  const closed = await screen.frame();
+  assert.match(closed, /▸ apps/);
+  assert.doesNotMatch(closed, /x\.js/);
+  await screen.press('return');
+  assert.match(await screen.frame(), /x\.js/);
+  await screen.press('c');
+  const all = await screen.frame();
+  assert.match(all, /▸ apps/);
+  assert.match(all, /README\.md/);
+  assert.doesNotMatch(all, /api|web/);
+  await screen.press('return');
+  // Collapse all closed the folders inside too.
+  assert.match(await screen.frame(), /▸ api/);
+  await screen.press('e');
+  assert.match(await screen.frame(), /x\.js/);
+  assert.deepEqual(opened, []);
+});
+
+test('t turns the tree into the list and back, and the choice stays', async (t) => {
+  const screen = await mount(t, <Files files={NESTED} focused onOpen={() => undefined} />, harness());
+  assert.ok(screen.hints().some((hint) => hint.label === 'as list'));
+  await screen.press('t');
+  const list = await screen.frame();
+  assert.match(list, /apps\/web\/src\/b\.js/);
+  assert.match(list, /apps\/api\/old\.js → apps\/api\/x\.js/);
+  assert.doesNotMatch(list, /▾/);
+  assert.ok(screen.hints().some((hint) => hint.label === 'as tree'));
+  assert.ok(!screen.hints().some((hint) => hint.label === 'collapse all'));
+  const again = await mount(t, <Files files={NESTED} focused onOpen={() => undefined} />, harness());
+  assert.doesNotMatch(await again.frame(), /▾/);
+  await again.press('t');
+  assert.match(await again.frame(), /▾ apps/);
+});
+
+test('the filter reads the whole path of a file and of a folder', async (t) => {
+  const screen = await mount(t, <Files files={NESTED} focused onOpen={() => undefined} />, harness());
+  await screen.press('/');
+  await screen.type('api/x');
+  const frame = await screen.frame();
+  assert.match(frame, /x\.js/);
+  assert.doesNotMatch(frame, /README|b\.js/);
 });

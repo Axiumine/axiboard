@@ -44,7 +44,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the last one that was published) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
-| release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the last published release |
+| release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding, in the whole repository: no baseline |
 | release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (85) |
 | release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | `thresholds.break` (74) |
@@ -182,4 +182,4 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 ## Semgrep
 
-`npm run semgrep` scans what changed since the previous release tag (`--baseline-commit`), and CI what changed since the last release that was **published** (`.github/actions/published-release`, which the dependency review uses too): the tag of a release that a gate stopped would hide all it brought from the next one. It runs with a local semgrep or the `semgrep/semgrep` image pinned by digest. A finding that is new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`, so a review sees it. A rule update in the registry cannot fail a release on code nobody touched.
+`npm run semgrep` scans the whole repository, with a local semgrep or the `semgrep/semgrep` image pinned by digest. There is no baseline: any finding fails, whatever its age; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`, so a review sees it. A new rule of the registry reads the old code too, and can stop a release on code nobody touched: Integration suite runs Semgrep, so it is found before the tag.

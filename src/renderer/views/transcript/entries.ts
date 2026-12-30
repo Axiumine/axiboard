@@ -5,6 +5,7 @@
 // entry turned into a plain description (EntryView) that Transcript.tsx renders.
 // No DOM here: the strings of `summary` and `html` are markup (tool calls: tool-views.ts).
 import type { JsonlEntry, LocalCommand } from '../../../common/ipc/p3-answers';
+import { present } from '../../../common/present';
 import { isObject } from '../../../common/unknown-values';
 import { renderJsonlText } from './text';
 import { makeCollapsible, makeInlineContent, renderLocalCommand, renderToolUse, textOf, written } from './tool-views';
@@ -82,11 +83,11 @@ export function getEntryText(entry: JsonlEntry | null | undefined): string | nul
 function localCommandOf(combined: string): LocalCommand | null {
   const inputMatch = combined.match(/<bash-input>([\s\S]*?)<\/bash-input>/);
   if (!inputMatch) return null;
-  const cmd = inputMatch[1].trim();
+  const cmd = present(inputMatch[1], 'command').trim();
   const stdoutMatch = combined.match(/<bash-stdout>([\s\S]*?)<\/bash-stdout>/);
   const stderrMatch = combined.match(/<bash-stderr>([\s\S]*?)<\/bash-stderr>/);
-  const stdout = stdoutMatch ? stdoutMatch[1].trim() : '';
-  const stderr = stderrMatch ? stderrMatch[1].trim() : '';
+  const stdout = stdoutMatch ? present(stdoutMatch[1], 'stdout').trim() : '';
+  const stderr = stderrMatch ? present(stderrMatch[1], 'stderr').trim() : '';
   const output = [stdout, stderr].filter(Boolean).join('\n');
   return { cmd, output };
 }
@@ -121,10 +122,10 @@ export function mergeLocalCommandEntries(entries: JsonlEntry[]): JsonlEntry[] {
         result.push({ _localCmd: local, type: 'local-command' });
       } else {
         // Couldn't parse, keep original entries
-        for (let j = start; j < i; j++) result.push(entries[j]);
+        result.push(...entries.slice(start, i));
       }
     } else {
-      result.push(entry);
+      result.push(...entries.slice(i, i + 1));
       i++;
     }
   }
@@ -226,7 +227,7 @@ function systemView(entry: JsonlEntry, timeStr: string): EntryView | null {
   if (entry.subtype === 'local_command') {
     const content = textOf(entry.content || '');
     const cmdMatch = content.match(/<command-name>(.*?)<\/command-name>/);
-    const cmd = cmdMatch ? cmdMatch[1] : content || 'unknown';
+    const cmd = cmdMatch ? present(cmdMatch[1], 'command name') : content || 'unknown';
     return { kind: 'meta', meta: { kind: 'command', cmd, time: timeStr } };
   }
   return null;
@@ -261,7 +262,7 @@ function textItem(block: JsonlBlock, text: string): ItemView {
   if (block._localCmd) return { kind: 'tool', block: renderLocalCommand(block._localCmd) };
   // Render [Image: source: /path] as an inline image if the entire block is just that
   const imgMatch = text.match(/^\[Image:\s*source:\s*([^\]]+)]$/);
-  if (imgMatch) return { kind: 'image', src: 'file://' + imgMatch[1].trim() };
+  if (imgMatch) return { kind: 'image', src: 'file://' + present(imgMatch[1], 'image path').trim() };
   return { kind: 'text', html: renderJsonlText(text) };
 }
 

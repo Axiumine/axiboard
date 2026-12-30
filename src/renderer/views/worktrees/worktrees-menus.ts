@@ -95,8 +95,10 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
   const items: WtMenuItem[] = [{ head: wtLabel(wt) }];
   // The sessions running here: one opens straight away, several from a submenu.
   const running = runningSessionEntries(live);
-  if (running.length === 1) items.push({ ...running[0], label: `Open “${running[0].label}”` });
-  else if (running.length > 1) items.push({ label: 'Open a running session', icon: terminalIcon(13), hint: `${running.length} here`, submenu: running });
+  if (running.length === 1) {
+    const only = present(running[0], 'running session');
+    items.push({ ...only, label: `Open “${only.label}”` });
+  } else if (running.length > 1) items.push({ label: 'Open a running session', icon: terminalIcon(13), hint: `${running.length} here`, submenu: running });
   if (running.length) items.push({ sep: true });
   if (wt.exists) {
     items.push({ label: 'New session', icon: PICONS.plus(13), submenu: wtSessionMenuItems(project, wt) });
@@ -176,7 +178,7 @@ export function wtRepoMenuItems(project: WtMenuProject, repo: WorktreeRepo): WtM
  */
 export function wtPickRepository<R>(state: WorktreesState, anchor: Element | null, fn: (repo: WorktreeRepo) => R, homeDir = ''): R | undefined {
   const repos = wtShownGroups(state).filter((repo) => !repo.error);
-  if (repos.length === 1) return fn(repos[0]);
+  if (repos.length === 1) return fn(present(repos[0], 'repository'));
   pageDeps.showContextMenu([{ head: 'Repository' }, ...repos.map((repo) => ({ label: repo.name, hint: wtShortPath(repo.mainPath, homeDir), icon: PICONS.folder(13), onClick: () => fn(repo) }))], { anchor });
   return undefined;
 }

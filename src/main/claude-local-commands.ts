@@ -30,6 +30,7 @@ import { firstSentences, slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
 import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 import type { ActivePlugin, ClaudeConfig, FrontmatterData, FsImpl, InstalledPlugins, LocalEntry, McpSpec, PluginInstall, PluginManifest, ScanOptions, Settings } from './claude-local-commands-types';
+import { present } from '../common/present';
 
 export type { FsImpl, LocalEntry };
 
@@ -85,7 +86,7 @@ function plainFields(block: string): Record<string, string> {
   for (const line of block.split(/\r?\n/)) {
     const m = /^([A-Za-z_][\w-]*):[ \t]*(.*?)[ \t]*$/.exec(line);
     if (!m || !m[2]) continue;
-    out[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2');
+    out[present(m[1], 'key')] = m[2].replace(/^(["'])(.*)\1$/, '$2');
   }
   return out;
 }
@@ -101,10 +102,11 @@ function plainFields(block: string): Record<string, string> {
 export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: boolean } = {}): { data: FrontmatterData; body: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(String(text || ''));
   if (!m) return { data: {}, body: String(text || '') };
-  const plain = plainFields(m[1]);
+  const front = present(m[1], 'frontmatter');
+  const plain = plainFields(front);
   let data: FrontmatterData | null = null;
   try {
-    const parsed = yaml.load(m[1], { json: true });
+    const parsed = yaml.load(front, { json: true });
     if (isRecord(parsed)) data = parsed;
   } catch {}
   if (!data) return { data: lenient ? plain : {}, body: String(text).slice(m[0].length) };
@@ -157,9 +159,9 @@ export function repoOf(dir: string, fsImpl: FsImpl = fs): { root: string | null;
     if (stat && stat.isDirectory()) return { root: at, mainRoot: null };
     if (stat && stat.isFile()) {
       const m = /gitdir:\s*(.+)/.exec(readHead(dotGit, fsImpl) || '');
-      const gitdir = m ? path.resolve(at, m[1].trim()) : '';
+      const gitdir = m ? path.resolve(at, present(m[1], 'gitdir').trim()) : '';
       const w = gitdir.split(/[\\/]\.git[\\/]worktrees[\\/]/);
-      return { root: at, mainRoot: w.length > 1 ? w[0] : null };
+      return { root: at, mainRoot: w.length > 1 ? present(w[0], 'main root') : null };
     }
     const parent = path.dirname(at);
     if (parent === at) return { root: null, mainRoot: null };
@@ -188,7 +190,7 @@ export function projectDirs(cwd: string | null | undefined, fsImpl: FsImpl, { ma
   return dirs;
 }
 
-function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: { dir: string; name: string; source: string; origin: string; prefix?: string; fsImpl: FsImpl }): LocalEntry | null {
+function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: { dir: string; name: string; source: string; origin: string; prefix?: string | undefined; fsImpl: FsImpl }): LocalEntry | null {
   const file = path.join(dir, folder, 'SKILL.md');
   const text = readHead(file, fsImpl);
   if (text === null) return null;

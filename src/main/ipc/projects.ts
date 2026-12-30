@@ -42,6 +42,9 @@ interface ActiveSession {
   pty: { kill(): void };
 }
 
+/** The folder picker's options: with no folder to start in, Electron takes an undefined one as missing. */
+type PickerOptions = Omit<OpenDialogOptions, 'defaultPath'> & { defaultPath?: string | undefined };
+
 export interface ProjectsDeps {
   activeSessions: Map<string, ActiveSession>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
@@ -56,7 +59,7 @@ export interface ProjectsDeps {
   deleteCachedFolder(folder: string): unknown;
   deleteSearchFolder(folder: string): unknown;
   deleteSetting(key: string): unknown;
-  dialog: { showOpenDialog(window: BrowserWindow | null, options: OpenDialogOptions): Promise<OpenDialogReturnValue> };
+  dialog: { showOpenDialog(window: BrowserWindow | null, options: PickerOptions): Promise<OpenDialogReturnValue> };
   encodeProjectPath(projectPath: string): string;
   fs: Pick<typeof FsModule, 'statSync' | 'existsSync' | 'mkdirSync' | 'readdirSync' | 'writeFileSync'>;
   getSetting(key: 'global'): GlobalSettings | null | undefined;

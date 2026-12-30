@@ -7,7 +7,8 @@
 // scripts/build-command-catalog.mjs, which writes the snapshot packed with the
 // app, and by the refresh at run time. Both use this file, so it has no
 // dependencies and never touches the disk or the network.
-import type { CommandEntry } from './types';
+import type { CommandDraft, CommandEntry } from './types';
+import { present } from '../../../common/present';
 import { isList } from '../../../common/unknown-values';
 
 /** Split a table row on its unescaped pipes; `\|` stays a literal pipe. */
@@ -18,7 +19,7 @@ export function splitRow(line: string): string[] {
   const cells: string[] = [];
   let cell = '';
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+    const ch = text.charAt(i);
     if (ch === '\\' && text[i + 1] === '|') {
       cell += '|';
       i++;
@@ -56,7 +57,7 @@ export function tables(md: string | null | undefined): MarkdownTable[] {
   const headings: { level: number; text: string }[] = [];
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    const line = present(lines[i], 'a line of the page');
     if (/^\s*(```|~~~)/.test(line)) {
       fence = !fence;
       continue;
@@ -64,8 +65,8 @@ export function tables(md: string | null | undefined): MarkdownTable[] {
     if (fence) continue;
     const heading = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (heading) {
-      const level = heading[1].length;
-      while (headings.length && headings[headings.length - 1].level >= level) headings.pop();
+      const level = present(heading[1], 'the marks of a heading').length;
+      while (headings.length && present(headings.at(-1), 'the last heading').level >= level) headings.pop();
       headings.push({ level, text: inlineText(heading[2]) });
       continue;
     }
@@ -73,7 +74,7 @@ export function tables(md: string | null | undefined): MarkdownTable[] {
     const headers = splitRow(line).map(inlineText);
     const rows: string[][] = [];
     let j = i + 2;
-    for (; j < lines.length && isRow(lines[j]); j++) rows.push(splitRow(lines[j]));
+    for (let row = lines[j]; row !== undefined && isRow(row); row = lines[++j]) rows.push(splitRow(row));
     out.push({ headers, rows, headings: headings.map((h) => h.text) });
     i = j - 1;
   }
@@ -90,7 +91,7 @@ export function codeSpans(md: string | null | undefined): string[] {
   const out: string[] = [];
   const re = /(`+)([\s\S]*?[^`])\1(?!`)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(String(md || '')))) out.push(m[2].trim());
+  while ((m = re.exec(String(md || '')))) out.push(present(m[2], 'the text of a code span').trim());
   return out;
 }
 
@@ -148,7 +149,8 @@ export function slug(text: string | null | undefined): string {
 }
 
 /** The entry without its empty fields (undefined, '' or an empty list). */
-export function compact(entry: CommandEntry): CommandEntry {
+export function compact(entry: CommandDraft): CommandEntry;
+export function compact(entry: object): object {
   const isEmpty = (value: unknown): boolean => value === undefined || value === '' || (isList(value) && !value.length);
   const kept = { ...entry };
   for (const [key, value] of Object.entries({ ...entry })) if (isEmpty(value)) Reflect.deleteProperty(kept, key);

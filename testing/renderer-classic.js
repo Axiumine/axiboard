@@ -17,6 +17,8 @@
 // deleted classic script: what a test ran with vm.runInContext(read(name)).
 const path = require('node:path');
 const { buildShimmed, buildWired, buildWiredSync, wholeModule } = require('./wire-classic');
+const { bracedNames } = require('./braced-names');
+const { must } = require('./must.ts');
 
 const RENDERER = path.resolve(__dirname, '../src/renderer');
 
@@ -93,14 +95,7 @@ function importedNames(importerFile, target) {
     if (resolveFile(path.resolve(path.dirname(importerFile), from)) !== target) continue;
     const clause = imports.trim();
     const braces = clause.match(/\{([\s\S]*)}/);
-    if (braces) {
-      for (const part of (braces[1] ?? '').split(',')) {
-        const spec = part.trim();
-        if (!spec || spec.startsWith('type ')) continue;
-        const [imported, local] = spec.split(/\s+as\s+/);
-        names.add(`${imported.trim()}:${(local || imported).trim()}`);
-      }
-    }
+    for (const [imported, local] of bracedNames(braces?.[1] ?? '')) names.add(`${imported}:${local}`);
     const head = clause
       .replace(/\{[\s\S]*}/, '')
       .replace(/,\s*$/, '')
@@ -123,17 +118,12 @@ function exportNames(file, seen = new Set()) {
   const fs = require('node:fs');
   const source = fs.readFileSync(file, 'utf8');
   /** @type {Set<string>} */ const names = new Set();
-  for (const m of source.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
+  for (const m of source.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/gm)) names.add(must(m[1], 'an exported name'));
   for (const m of source.matchAll(/^export\s+(?!type\s)\{([^}]*)}/gm)) {
-    for (const part of m[1].split(',')) {
-      const spec = part.trim();
-      if (!spec || spec.startsWith('type ')) continue;
-      const [, exported] = [spec, (spec.split(/\s+as\s+/)[1] || spec).trim()];
-      names.add(exported);
-    }
+    for (const [, exported] of bracedNames(must(m[1], 'the names of an export'))) names.add(exported);
   }
   for (const m of source.matchAll(/^export\s+\*\s+from\s+['"]([^'"]+)['"]/gm)) {
-    const next = resolveFile(path.resolve(path.dirname(file), m[1]));
+    const next = resolveFile(path.resolve(path.dirname(file), must(m[1], 'a re-exported module')));
     if (next) for (const name of exportNames(next, seen)) names.add(name);
   }
   return [...names];
@@ -178,7 +168,7 @@ function pageGlobalImportsPlugin(modules) {
         const forwarded = names.filter((n) => {
           const [imported, local] = n.split(':');
           if (imported === '*') return listed.has(local) || listed.has(`${local}=`) || exportNames(target).some((member) => listed.has(member));
-          return listed.has(imported) || listed.has(`${imported}=`) || listed.has(`${imported}()`) || listed.has(`${imported}(=)`) || listed.has(`${imported}(wrap)`) || listed.has(`${imported}(object)`) || listed.has(`${imported}{}`) || (target === STATE_MODULE && imported in STATE_DOUBLE);
+          return listed.has(imported) || listed.has(`${imported}=`) || listed.has(`${imported}()`) || listed.has(`${imported}(=)`) || listed.has(`${imported}(wrap)`) || listed.has(`${imported}(object)`) || listed.has(`${imported}{}`) || (target === STATE_MODULE && must(imported, 'an import') in STATE_DOUBLE);
         });
         if (!forwarded.length) return undefined;
         return { path: `${target}?for=${rel}`, namespace: 'page-global-import', pluginData: { target, rel, names } };
@@ -333,7 +323,7 @@ function modulesScript(modules, globalName) {
           maxBuffer: 64 * 1024 * 1024,
         });
     } else {
-      text = result.outputFiles[0].text;
+      text = must(result.outputFiles[0], 'the bundle').text;
     }
   }
   built.set(key, text);
@@ -477,22 +467,22 @@ module.exports = { rendererScript, legacyScript, legacyScriptViaNode, convertedS
 // the modules' IIFE and --build-json <{ options, own }> any build (both with the page global imports' plugin).
 if (require.main === module) {
   if (process.argv[2] === '--build-json') {
-    /** @type {{ options: import('esbuild').BuildOptions, own: string[] }} */ const { options, own } = JSON.parse(process.argv[3]);
+    /** @type {{ options: import('esbuild').BuildOptions, own: string[] }} */ const { options, own } = JSON.parse(must(process.argv[3], 'the build to make'));
     buildWired({ ...options, write: false, plugins: testPlugins(own) })
-      .then((result) => process.stdout.write(result.outputFiles[0].text))
+      .then((result) => process.stdout.write(must(result.outputFiles[0], 'the bundle').text))
       .catch((/** @type {unknown} */ error) => {
         process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));
         process.exit(1);
       });
   } else if (process.argv[2] === '--bundle') {
-    /** @type {string[]} */ const modules = JSON.parse(process.argv[3]);
-    buildWired({ ...bundleOptions(modules, process.argv[4]), plugins: testPlugins(modules) })
-      .then((result) => process.stdout.write(result.outputFiles[0].text))
+    /** @type {string[]} */ const modules = JSON.parse(must(process.argv[3], 'the modules to build'));
+    buildWired({ ...bundleOptions(modules, must(process.argv[4], 'the global name')), plugins: testPlugins(modules) })
+      .then((result) => process.stdout.write(must(result.outputFiles[0], 'the bundle').text))
       .catch((/** @type {unknown} */ error) => {
         process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));
         process.exit(1);
       });
   } else {
-    process.stdout.write(legacyScript(process.argv[2]));
+    process.stdout.write(legacyScript(must(process.argv[2], 'the script to print')));
   }
 }

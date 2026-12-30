@@ -32,6 +32,7 @@ import { ImageAnswer, imageResult, textResult, type ToolResult } from './tool-im
 import { INSTRUCTIONS } from './session-control-tools';
 import type { Asker } from './merge-queue/session-bridge';
 import type { Logger, RpcAnswer, RpcContext, RpcControl, RpcError, RpcMessage } from './session-control-mcp-types';
+import { present } from '../common/present';
 
 export type { RpcAnswer };
 
@@ -153,14 +154,14 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
  * Node (__proto__, constructor), and headers joins or drops repeated ones.
  */
 export function headerValues(req: http.IncomingMessage, name: string): string[] {
-  return req.rawHeaders.filter((_value, i) => i % 2 === 1 && req.rawHeaders[i - 1].toLowerCase() === name);
+  return req.rawHeaders.filter((_value, i) => i % 2 === 1 && present(req.rawHeaders[i - 1], 'header name').toLowerCase() === name);
 }
 
 /** The status that refuses a request before its token is looked at, or null. */
 export function refusalStatus(req: http.IncomingMessage): number | null {
   const hosts = headerValues(req, 'host');
   const port = req.socket.localPort;
-  const isOurHost = hosts.length === 1 && [`${HOST}:${port}`, `localhost:${port}`].includes(hosts[0]);
+  const isOurHost = hosts.length === 1 && [`${HOST}:${port}`, `localhost:${port}`].includes(present(hosts[0], 'host'));
   if (headerValues(req, 'origin').length > 0 || !isOurHost) return 403;
   if (String(req.url).split('?')[0] !== ENDPOINT) return 404;
   return req.method === 'POST' ? null : 405;
@@ -169,7 +170,7 @@ export function refusalStatus(req: http.IncomingMessage): number | null {
 /** Does a request have exactly one Expect, for 100-continue and nothing else? */
 export function expectsContinue(req: http.IncomingMessage): boolean {
   const expected = headerValues(req, 'expect');
-  return expected.length === 1 && expected[0].toLowerCase() === '100-continue';
+  return expected.length === 1 && present(expected[0], 'expect').toLowerCase() === '100-continue';
 }
 
 // Of several Authorization headers, Node keeps only the first. It is read here

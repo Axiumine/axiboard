@@ -30,7 +30,7 @@ export function Avatar({ login, url, size = 20 }: Readonly<{ login: MaybeText; u
 }
 
 /** "3 days ago" with its date as the title; nothing for no or a bad date (prdWhen). */
-export function When({ iso, now }: Readonly<{ iso: MaybeText; now?: Date }>): ReactElement | null {
+export function When({ iso, now }: Readonly<{ iso: MaybeText; now?: Date | undefined }>): ReactElement | null {
   const text = relative(iso, now);
   // `text` is empty for a missing or a bad date, so a date that has text is a string.
   return text && iso ? (

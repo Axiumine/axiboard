@@ -144,12 +144,9 @@ function madeBy(support: LanguageFactory): LanguageSupport {
 }
 
 /** The same languages for Markdown code blocks, each made when a block first needs it. */
-const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ name, alias, extensions, filename, support }) =>
+const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ support, ...language }) =>
   LanguageDescription.of({
-    name,
-    alias,
-    extensions,
-    filename,
+    ...language,
     load: async () => {
       if (support.addon) await loadAddon(support.addon);
       return madeBy(support);
@@ -235,7 +232,7 @@ function highlightCodeLines(code: unknown, filename?: string | null, waits?: (lo
     support.language.parser.parse(source),
     styles,
     (piece, classes) => {
-      lines[lines.length - 1] += classes ? `<span class="${classes}">${escapeCode(piece)}</span>` : escapeCode(piece);
+      lines[lines.length - 1] = present(lines.at(-1), 'the line being written') + (classes ? `<span class="${classes}">${escapeCode(piece)}</span>` : escapeCode(piece));
     },
     () => lines.push(''),
   );

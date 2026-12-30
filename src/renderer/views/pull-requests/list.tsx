@@ -29,7 +29,7 @@ export type ListDeps = {
   whereText?: (where: WhereLike) => string;
 };
 
-export type TitleEdit = { text?: string | null; busy?: boolean; error?: string | null };
+export type TitleEdit = { text?: string | null | undefined; busy?: boolean; error?: string | null };
 
 /** prShownView: what the list shows for the states filter, People and the search. */
 export type ShownView = {

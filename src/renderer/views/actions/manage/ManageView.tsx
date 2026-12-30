@@ -61,7 +61,8 @@ interface RenderOptions {
 /** index.html's helpers the pages call (dialogs, context menu, relative times), then ManageView inside the tab's <section id="act-main">. */
 export async function renderManage<V extends { run(fn: () => void): Promise<unknown> }>(golden: Golden<V>, options: RenderOptions): Promise<V & { go(page: ManagePage): Promise<unknown>; notice(): Notice | null }> {
   const env = await golden.loadLegacy({ page: 'index', scripts: options.scripts, results: options.results, time: options.time, onScriptError: 'collect', beforeScripts: options.beforeScripts });
-  if (env.errors.length) throw env.errors[0];
+  const [failed] = env.errors;
+  if (failed) throw failed;
   let notice: Notice | null = null;
   const host: ManageHost = {
     projectId: options.project.id,

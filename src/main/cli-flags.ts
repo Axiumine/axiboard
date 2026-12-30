@@ -10,6 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { present } from '../common/present';
 
 const HELP_FLAGS: string[] = ['-h', '--help'];
 const VERSION_FLAGS: string[] = ['-v', '--version'];
@@ -38,7 +39,7 @@ Options:
 function flagAnswer(argv: string[], app: Pick<CliApp, 'getName' | 'getVersion'>): string | null {
   const args = argv.slice(1);
   const asks = (flags: string[]): boolean => args.some((arg) => flags.includes(arg));
-  if (asks(HELP_FLAGS)) return helpText(path.basename(argv[0]), app.getName(), app.getVersion());
+  if (asks(HELP_FLAGS)) return helpText(path.basename(present(argv[0], 'program name')), app.getName(), app.getVersion());
   if (asks(VERSION_FLAGS)) return `${app.getVersion()}\n`;
   return null;
 }

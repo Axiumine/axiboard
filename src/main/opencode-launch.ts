@@ -225,8 +225,8 @@ export interface LaunchCommandOptions {
   shell: string;
   binary: string;
   args: string[];
-  customArgs?: string;
-  preLaunchCmd?: string;
+  customArgs?: string | undefined;
+  preLaunchCmd?: string | undefined;
   script: string;
   launchFolder: string;
   mode: string;
@@ -252,7 +252,7 @@ export function runsOwnServer(customArgs?: string | null): boolean {
  * run it, never on Windows or in WSL, where its service and files are not the
  * app's, and not when OpenCode runs its own server.
  */
-export function canUseScript({ shell, platform = process.platform, customArgs = '' }: { shell: string; platform?: NodeJS.Platform | string; customArgs?: string }): boolean {
+export function canUseScript({ shell, platform = process.platform, customArgs = '' }: { shell: string; platform?: NodeJS.Platform | string; customArgs?: string | undefined }): boolean {
   return platform !== 'win32' && isPosixShell(shell) && !runsOwnServer(customArgs);
 }
 

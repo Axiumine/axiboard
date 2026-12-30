@@ -84,7 +84,7 @@ function loadDialogs(): Dialogs {
 let dialogs: Dialogs;
 
 // keydown listeners the dialogs add on the document: what a scenario leaves behind is removed.
-const added: { type: string; listener: EventListenerOrEventListenerObject; options?: boolean | AddEventListenerOptions }[] = [];
+const added: { type: string; listener: EventListenerOrEventListenerObject; options?: boolean | AddEventListenerOptions | undefined }[] = [];
 const realAdd = document.addEventListener.bind(document);
 const realRemove = document.removeEventListener.bind(document);
 document.addEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {

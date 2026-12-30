@@ -21,7 +21,7 @@ interface SessionConfigGlobal {
   CODEX_APPROVAL_POLICIES: ChoiceOption[];
 }
 
-const icons = (): Record<string, IconDraw> => ICONS;
+const icons = (): Record<string, IconDraw> & { claude: IconDraw } => ICONS;
 
 const sessionConfig = (): SessionConfigGlobal => SessionConfig;
 

@@ -140,9 +140,10 @@ export function parseJsonForReader(text: unknown, { comments = false }: JsonPars
   const parser = jsonc();
   const errors: ParseError[] = [];
   const tree = parser.parseTree(body, errors, { disallowComments: !comments, allowTrailingComma: comments, allowEmptyContent: false });
-  if (errors.length) {
-    const code = parser.printParseErrorCode(errors[0].error);
-    return fail(MESSAGES[code] || code, errors[0].offset);
+  const [first] = errors;
+  if (first) {
+    const code = parser.printParseErrorCode(first.error);
+    return fail(MESSAGES[code] || code, first.offset);
   }
   if (!tree) return fail('Expected a value', 0);
   return { ok: true, root: convert(tree, body) };

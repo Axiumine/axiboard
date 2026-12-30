@@ -9,7 +9,7 @@ interface Archivable {
   archivedAt?: string | null;
 }
 interface Entry extends Archivable {
-  id?: string;
+  id?: string | undefined;
 }
 
 interface PlanEntries {

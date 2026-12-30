@@ -175,7 +175,6 @@ test("pre-push runs the static checks side by side, then the two suites with cov
   const [statics, ...rest] = prePushTasks(refs, root);
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
-    { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
     { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     { name: 'prettier', command: 'npm', args: ['run', '--silent', 'format:check'] },
     { name: 'check-knip.ts', command: NODE, args: [TS, 'scripts/check-knip.ts'] },

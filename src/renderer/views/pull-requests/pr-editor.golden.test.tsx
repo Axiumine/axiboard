@@ -49,7 +49,13 @@ interface Cfg {
 }
 
 type Step =
-  { do: 'type'; text: string } | { do: 'tab'; mode: 'write' | 'preview' } | { do: 'key'; key: string; mods?: Record<string, boolean> } | { do: 'click'; sel: string } | { do: 'resolve'; what: 'preview' | 'action'; value?: unknown } | { do: 'reject'; what: 'preview' | 'action'; message: string } | { do: 'repaint' };
+  | { do: 'type'; text: string }
+  | { do: 'tab'; mode: 'write' | 'preview' }
+  | { do: 'key'; key: string; mods?: Record<string, boolean> | undefined }
+  | { do: 'click'; sel: string }
+  | { do: 'resolve'; what: 'preview' | 'action'; value?: unknown }
+  | { do: 'reject'; what: 'preview' | 'action'; message: string }
+  | { do: 'repaint' };
 
 const ONE: EditorButton[] = [{ act: 'comment', label: 'Comment', primary: true }];
 const TWO: EditorButton[] = [
@@ -393,7 +399,7 @@ async function runScenario(cfg: Cfg, steps: Step[]): Promise<unknown[]> {
     }
     capture(describeStep(step), extra);
   }
-  if (env.errors.length) throw env.errors[0];
+  if (env.errors.length) throw must(env.errors[0], 'the first error of the page');
   await driver.end();
   return out;
 }

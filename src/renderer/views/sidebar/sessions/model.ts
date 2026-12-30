@@ -74,7 +74,8 @@ function renderItems(filtered: SidebarSession[], labelOf: LabelOf): Item[] {
     const mostRecentTime = Math.max(...sessions.map((s) => timeOf(s.modified).getTime()));
     const hasRunning = sessions.some((s) => isSessionRunning(s.sessionId));
     const hasPinned = sessions.some((s) => s.starred);
-    const element: ItemElement = sessions.length === 1 ? { id: 'si-' + sessions[0].sessionId, kind: 'session', session: sessions[0], folderLabel: labelOf(sessions[0]) } : { id: slugId(slug), kind: 'slug', slug, sessions, labelOf };
+    const only = sessions.length === 1 ? sessions[0] : undefined;
+    const element: ItemElement = only ? { id: 'si-' + only.sessionId, kind: 'session', session: only, folderLabel: labelOf(only) } : { id: slugId(slug), kind: 'slug', slug, sessions, labelOf };
     allItems.push({ sortTime: mostRecentTime, pinned: hasPinned, running: hasRunning, element });
   }
   return allItems;

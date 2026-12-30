@@ -8,6 +8,7 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import { installFakeServer } from '../lsp-fake.scenarios';
 import type { FakeServer } from '../lsp-fake.scenarios';
 import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 
 type Lsp = typeof import('./lsp');
 
@@ -131,6 +132,12 @@ describe('the sessions of the main process', () => {
     connection.release();
     server.state('s1', { state: 'ready' });
     expect(states).toHaveLength(2);
+  });
+
+  test("make a client wait for an answer as long as the session says, else the client's three seconds", async () => {
+    const waits = (view: EditorView): unknown => Reflect.get(must(LSPPlugin.get(view), 'the plugin of the server').client, 'timeout');
+    expect(waits(joined(await load(), { session: { timeout: 15000 } }).view)).toBe(15000);
+    expect(waits(joined(await load()).view)).toBe(3000);
   });
 
   test('start in "starting" when the session says nothing of its state', async () => {

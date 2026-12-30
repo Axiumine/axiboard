@@ -51,7 +51,7 @@ export interface PlanTabState {
   /** The last deletion, which Undo brings back, and the tab it was made on. */
   undo?: { id: string; text: string; tab: string } | null;
   /** The Add field that is open: a phase's id for an item, 'phase' for a new phase. */
-  adding?: string | null;
+  adding?: string | null | undefined;
   /** A short note for the user (an export), shown until dismissed. */
   notice?: string | null;
   writers?: PlanWriter[];
@@ -147,7 +147,7 @@ export function linkedSessions(data: PlanData | null | undefined, kind: string, 
 }
 
 /** " (id …)" after an entry the database keeps, so the session can name it to update_plan. */
-const idNote = (entry: { id?: string }): string => (entry.id ? ` (id ${entry.id})` : '');
+const idNote = (entry: { id?: string | undefined }): string => (entry.id ? ` (id ${entry.id})` : '');
 
 /** The first prompt of a session started on a phase. */
 export function phasePrompt(data: PlanData, phase: PlanPhase): string {
@@ -178,7 +178,7 @@ export function itemPrompt(data: PlanData, phase: PlanPhase, item: PlanItem): st
 }
 
 /** The first prompt of a session started on a todo. */
-export function todoPrompt(data: Pick<PlanData, 'todosPath' | 'store'> | null | undefined, item: { id?: string; text: string }): string {
+export function todoPrompt(data: Pick<PlanData, 'todosPath' | 'store'> | null | undefined, item: { id?: string | undefined; text: string }): string {
   if (data && planReadOnly(data)) return `Work on this todo from ${data.todosPath}:\n\n${item.text}\n\nWhen it is done, tick it in todos.md.`;
   return `Work on this todo of the project${idNote(item)}. Axiboard keeps the todos: read them with read_plan.\n\n${item.text}\n\nWhen it is done, tick it with update_plan (set_done).`;
 }

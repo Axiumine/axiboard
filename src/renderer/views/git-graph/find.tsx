@@ -130,7 +130,7 @@ export function gitGraphApplyFindHighlight(project: GgProject, state: GgState, b
       gitGraphNotify(state, 'find');
       el.scrollIntoView({ block: 'nearest' });
       if (state.findAlsoOpenDetails) {
-        const row = state.rows[rowIndex];
+        const row = present(state.rows[rowIndex], 'row of the match');
         state.selectedHash = row.hash;
         gitGraphOpenDetails(project, state, body, row);
       }

@@ -14,7 +14,7 @@ const counts = (correct, total) => JSON.stringify({ succeeded: true, correctCoun
 
 /** A root whose type-coverage prints `byProject[project]` (text) for the projects it names and 100% for the others. */
 async function root(t, byProject = {}) {
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const dir = tempDir(t);
   const full = Object.fromEntries(PROJECTS.map((project) => [project, { stdout: counts(10, 10) }]));
   perProjectTool(dir, 'node_modules/.bin/type-coverage', { ...full, ...byProject });
@@ -41,7 +41,7 @@ test('report marks each project ok or BELOW the target, and a count that is not 
 
 test('main measures every project, strictly, in the root, and passes when each is at 100%', async (t) => {
   const { main } = await load();
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const dir = await root(t, { 'tsconfig.common.json': { stdout: counts(0, 0) } });
   const run = collect();
   assert.equal(await main([], run.io, dir), 0);
@@ -56,7 +56,7 @@ test('main measures every project, strictly, in the root, and passes when each i
 
 test('main fails for a project below 100%, however little, and lists every project', async (t) => {
   const { main } = await load();
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const dir = await root(t, { 'tsconfig.json': { stdout: counts(999999, 1000000) }, 'shared/tsconfig.json': { stdout: counts(1, 2) } });
   const run = collect();
   assert.equal(await main([], run.io, dir), 1);
@@ -72,7 +72,7 @@ test('main says where a name has no type, once for a file that two projects hold
   const dir = tempDir(t);
   const at = { filePath: path.join(dir, 'shared/src/a.ts'), line: 4, character: 2, text: 'list' };
   const below = { stdout: JSON.stringify({ correctCount: 1, totalCount: 2, details: [at] }) };
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const full = Object.fromEntries(PROJECTS.map((project) => [project, { stdout: counts(10, 10) }]));
   perProjectTool(dir, 'node_modules/.bin/type-coverage', { ...full, 'tsconfig.json': below, 'shared/tsconfig.json': below });
   const run = collect();
@@ -82,7 +82,7 @@ test('main says where a name has no type, once for a file that two projects hold
 
 test('every project is measured with a heap of 4 GB, whatever the default of the computer is, unless NODE_OPTIONS already sets one', async (t) => {
   const { main } = await load();
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const dir = await root(t);
   const tool = path.join(dir, 'node_modules/.bin/type-coverage');
   const saved = process.env.NODE_OPTIONS;
@@ -136,8 +136,8 @@ test('the command line of the repository exits 2 with a message for an argument 
 });
 
 test('the command line, in a root of its own: a check, then a drop below 100% fails', async (t) => {
-  const dir = copyScripts(t, ['check-type-coverage.ts', 'check-strict-types.ts', 'gates/ratchet.ts']);
-  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const dir = copyScripts(t, ['check-type-coverage.ts', 'typecheck.ts', 'gates/io.ts']);
+  const { PROJECTS } = await loadScript('typecheck.ts');
   const tool = (stdout) => perProjectTool(dir, 'node_modules/.bin/type-coverage', Object.fromEntries(PROJECTS.map((project) => [project, { stdout }])));
   const options = { from: dir, cwd: dir };
 

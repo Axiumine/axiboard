@@ -49,15 +49,18 @@ export type { EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, Ed
  */
 export function editorTabLabels(files: EditorLabelFile[]): string[] {
   const parts = files.map((f) => String(f.filePath).split(/[\\/]/).filter(Boolean));
-  const projectOf = (i: number): string => files[i].project || '';
-  const nameOf = (i: number): string => parts[i][parts[i].length - 1] || String(files[i].filePath);
+  const partsOf = (i: number): string[] => present(parts[i], 'parts of a path');
+  const fileOf = (i: number): EditorLabelFile => present(files[i], 'file');
+  const projectOf = (i: number): string => fileOf(i).project || '';
+  const nameOf = (i: number): string => partsOf(i).at(-1) || String(fileOf(i).filePath);
   // The shortest end of path i that no other path of `among` ends with.
   const ending = (i: number, among: number[]): string => {
-    for (let n = 1; n < parts[i].length; n++) {
-      const tail = parts[i].slice(-n).join('/');
-      if (among.every((j) => j === i || parts[j].slice(-n).join('/') !== tail)) return tail;
+    const own = partsOf(i);
+    for (let n = 1; n < own.length; n++) {
+      const tail = own.slice(-n).join('/');
+      if (among.every((j) => j === i || partsOf(j).slice(-n).join('/') !== tail)) return tail;
     }
-    return parts[i].join('/') || nameOf(i);
+    return own.join('/') || nameOf(i);
   };
   const withProject = (i: number, rest: string): string => (projectOf(i) ? `${projectOf(i)} · ${rest}` : rest);
 
@@ -361,7 +364,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
       this.opts.onActivate?.(null);
       this.opts.onEmpty?.();
     } else if (wasActive && select) {
-      void this.select(this.tabs[Math.min(at, this.tabs.length - 1)]);
+      void this.select(present(this.tabs[Math.min(at, this.tabs.length - 1)], 'tab beside the closed one'));
     }
   }
 
@@ -446,7 +449,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
   render(): void {
     const scrolled = this.bar.scrollLeft || 0;
     const labels = editorTabLabels(this.tabs.map((tab) => ({ filePath: tab.path, project: this.opts.projectName?.(tab) || '' })));
-    this._rows = this.tabs.map((tab, i) => tabRow(this, tab, labels[i]));
+    this._rows = this.tabs.map((tab, i) => tabRow(this, tab, present(labels[i], 'label of a tab')));
     this._draw();
     // As the project's tabs: the open one kept in sight, arrows over the end that has more.
     if (this.bar.parentElement) {

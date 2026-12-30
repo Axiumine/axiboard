@@ -43,21 +43,14 @@ function modulesScript() {
   // R23e: the panel imports what it used to read by bare name (the viewers, the session maps, the Files tab);
   // the page boundary of the tests is the double of file-panel-page (forward-globals.js REPLACED) and the
   // stand-ins of the page modules (the state, the viewers...) that reach the context's globals.
-  const result = {
-    outputFiles: [
-      {
-        text: require('./forward-globals').buildClassic({
-          // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own name.
-          contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
-          resolveDir: VIEWS,
-          globalName: GLOBAL,
-          define: { 'process.env.NODE_ENV': '"production"' },
-          tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
-        }),
-      },
-    ],
-  };
-  built = result.outputFiles[0].text;
+  built = require('./forward-globals').buildClassic({
+    // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own name.
+    contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
+    resolveDir: VIEWS,
+    globalName: GLOBAL,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
+  });
   return built;
 }
 

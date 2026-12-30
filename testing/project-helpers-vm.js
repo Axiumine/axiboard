@@ -192,12 +192,12 @@ function installProjectHelpers(context) {
   /** @type {Record<string, Fn>} */
   const helpers = createProjectHelpers(env, undefined, createHoverPreview(env));
   // The context's own stubs replace the helpers they stand for, for the other helpers too.
-  for (const name of Object.keys(helpers)) {
+  for (const [name, helper] of Object.entries(helpers)) {
     const stub = context[name];
     // A stub that is no function (a test never makes one) is left for the callers to trip on.
     if (name in context) {
       if (isFn(stub)) helpers[name] = stub;
-    } else context[name] = wrapper(context, helpers[name]);
+    } else context[name] = wrapper(context, helper);
   }
   for (const name of ['PROJECT_WORKSPACE_TABS', 'PLAN_TABS', 'GROUP_STATE_ORDER', 'GROUP_STATE_LABEL', 'PROJECT_DOT_STATES']) {
     if (!(name in context)) context[name] = state[name];
@@ -239,9 +239,9 @@ function installSessionLaunches(context) {
   const { createSessionLaunches } = require(srcPaths.file(`${VIEW}/session-launches.ts`));
   /** @type {Record<string, Fn>} */
   const launches = createSessionLaunches(envOf(context));
-  for (const name of Object.keys(launches)) {
+  for (const [name, launch] of Object.entries(launches)) {
     if (name in context) continue;
-    const call = wrapper(context, launches[name]);
+    const call = wrapper(context, launch);
     // The menu items' onClick run later, outside this call: they get the same window and document.
     context[name] = name === 'launchMenuItems' ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
   }

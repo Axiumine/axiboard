@@ -51,6 +51,8 @@ if (!tsxLoaded) require('tsx/cjs/api').register();
 const { createCbmClient } = require(path.join(__dirname, '..', 'src', 'main', 'cbm-client'));
 /** @type {{ locateCbm: () => FoundCbm | null }} */
 const cbmLocator = require(path.join(__dirname, '..', 'src', 'main', 'cbm-locator'));
+/** @type {typeof import('../src/common/present')} */
+const { present } = require(path.join(__dirname, '..', 'src', 'common', 'present'));
 
 const SAMPLE = 5;
 
@@ -79,14 +81,17 @@ function parseTable(text) {
   for (const line of text.slice(start).split('\n')) {
     const m = /^\|\s*`([^`]+)`(.*?)\|\s*(.+?)\s*\|\s*$/.exec(line);
     if (!m) continue;
-    const [, folder, note, where] = m;
+    // Each of the row's three groups takes part in every match.
+    const folder = present(m[1], 'folder of a table row');
+    const note = present(m[2], 'note of a table row');
+    const where = present(m[3], 'graph of a table row');
     if (/\binside `/.test(note)) {
       const inName = /^in `([^`]+)`/.exec(where);
       const own = /^`([^`]+)` \(a graph of its own\)/.exec(where);
-      modules.push({ path: folder, where: inName ? 'in' : own ? 'own' : /not indexed/.test(where) ? 'out' : 'unknown', graph: inName ? inName[1] : own ? own[1] : null });
+      modules.push({ path: folder, where: inName ? 'in' : own ? 'own' : /not indexed/.test(where) ? 'out' : 'unknown', graph: inName ? present(inName[1], 'graph of a repository inside') : own ? present(own[1], 'graph of its own') : null });
     } else {
-      const name = /^`([^`]+)`$/.exec(where);
-      if (name) graphs.push({ folder, name: name[1], note: note.trim() });
+      const name = /^`([^`]+)`$/.exec(where)?.[1];
+      if (name !== undefined) graphs.push({ folder, name, note: note.trim() });
     }
   }
   return { graphs, modules };

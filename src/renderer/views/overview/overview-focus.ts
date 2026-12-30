@@ -32,7 +32,7 @@ function showFocused(card: HTMLElement): void {
 }
 
 /** Make a card, or a docked session's pane, the session in focus without leaving the page. */
-export function selectOverviewCard(id: string | null | undefined, { focusTerminal = true }: { focusTerminal?: boolean } = {}): void {
+export function selectOverviewCard(id: string | null | undefined, { focusTerminal = true }: { focusTerminal?: boolean | undefined } = {}): void {
   const card = id ? own.overviewHolderOf(id) : null;
   if (!id || !card || !ovState.root?.contains(card)) return;
   outer.setActiveSession(id);

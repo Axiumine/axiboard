@@ -22,7 +22,7 @@ export type { MenuEntry, MenuPosition } from './menu-model';
 export interface ContextMenuProps {
   items: readonly MenuEntry[];
   /** At a point, or under an anchor; { x: 20, y: 20 } when left out (as showContextMenu). */
-  position?: MenuPosition | null;
+  position?: MenuPosition | null | undefined;
   onClose(): void;
 }
 

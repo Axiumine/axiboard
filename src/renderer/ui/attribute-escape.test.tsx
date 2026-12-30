@@ -46,7 +46,7 @@ describe('a quote in a value stays in its attribute', () => {
       ['spellcheck', 'false'],
       ['placeholder', 'Name'],
       ['value', 'notes & <draft>.md'],
-    ]) {
+    ] satisfies [string, string][]) {
       expected.setAttribute(name, value);
     }
     expect(input.outerHTML).toBe(expected.outerHTML);

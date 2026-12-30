@@ -16,7 +16,7 @@ import { wtBranchWord, wtIsHg, wtToolName } from './worktrees-vcs';
 
 /** What the tab gives the removal: its state, its notice line, the reload and the running sessions. */
 export interface WtRemoveHost {
-  state: WtPickState & { dialogOpen: boolean; settings?: { preRemoveCmd?: string } | null };
+  state: WtPickState & { dialogOpen: boolean; settings?: { preRemoveCmd?: string } | null | undefined };
   setNotice(notice: WtNotice): void;
   reload(): unknown;
   /** The sessions running in each worktree, by path. */

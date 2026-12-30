@@ -9,6 +9,7 @@ import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type * as SessionViewModelType from '../../../../shared/src/session-view-model';
 import type { SidebarFolder, SidebarSession } from './types';
 import { timeOf } from '../../ui/utils';
+import { present } from '../../../common/present';
 
 /** The status combo's choices ([value, label]); made from SessionViewModel when asked for. */
 export const sessionStatusFilters = (): SessionViewModelType.Choices<SessionViewModelType.StatusFilter> => SessionViewModel.STATUS_FILTERS;
@@ -150,7 +151,7 @@ export interface RenderItem<E extends { id: string } = { id: string }> {
  * rows keep the places they had (`previousIds`) so nothing jumps while you
  * work, and new rows go on top.
  */
-export function orderRenderItems<T extends RenderItem>(items: T[], { order, resort, previousIds }: { order: string; resort?: boolean; previousIds?: string[] | null }): T[] {
+export function orderRenderItems<T extends RenderItem>(items: T[], { order, resort, previousIds }: { order: string; resort?: boolean | undefined; previousIds?: string[] | null | undefined }): T[] {
   if (resort || !previousIds) {
     return [...items].sort(
       compareByOrder<T>(
@@ -208,7 +209,8 @@ export function sessionFolderLabel(projectPath: string | null | undefined, rootL
   if (!projectPath) return '';
   const worktree = projectPath.match(/^(.+?)\/\.claude\/worktrees\/([^/]+)\/?$/);
   if (worktree) {
-    const repo = worktree[1].split(/[\\/]/).filter(Boolean).pop() || worktree[1];
+    const root = present(worktree[1], 'repository of the worktree');
+    const repo = root.split(/[\\/]/).filter(Boolean).pop() || root;
     return `${repo}/${worktree[2]}`;
   }
   if (rootLabel) return rootLabel;

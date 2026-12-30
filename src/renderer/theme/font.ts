@@ -13,6 +13,7 @@
 // the app carries are declared in app-font.css; Visual Studio Code's are the
 // ones of the system, which it draws with by default.
 import type { AppFontApi, FontSetting, ThemeWindow } from './types';
+import { present } from '../../common/present';
 
 const DEFAULT = 'default';
 const KINDS: Record<FontSetting, { variable: string; attribute: string; stacks: Record<string, string> }> = {
@@ -64,7 +65,7 @@ function drawChoice(root: HTMLElement, setting: FontSetting, choice: string): vo
     root.style.removeProperty(variable);
     root.removeAttribute(attribute);
   } else {
-    root.style.setProperty(variable, stacks[choice]);
+    root.style.setProperty(variable, present(stacks[choice], 'the fonts of the choice'));
     root.setAttribute(attribute, choice);
   }
 }

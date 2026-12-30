@@ -31,7 +31,7 @@ function newId(): string {
   let id = '';
   while (id.length < ID_LENGTH) {
     for (const byte of crypto.randomBytes(ID_LENGTH * 2)) {
-      if (byte < 248 && id.length < ID_LENGTH) id += ID_ALPHABET[byte % ID_ALPHABET.length];
+      if (byte < 248 && id.length < ID_LENGTH) id += ID_ALPHABET.charAt(byte % ID_ALPHABET.length);
     }
   }
   return id;

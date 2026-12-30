@@ -88,7 +88,7 @@ export function createRepos(shown: readonly WorktreeRepo[]): WorktreeRepo[] {
 
 /** The repository the dialog starts on: the one asked for if usable, else the first. */
 export function createStartRepo(repo: WorktreeRepo | null | undefined, repos: readonly WorktreeRepo[]): WorktreeRepo {
-  return repo && !repo.error ? repo : repos[0];
+  return repo && !repo.error ? repo : present(repos[0], 'repository');
 }
 
 /** The markup of the dialog body (what wtFormDialog gets as `html`). */
@@ -147,11 +147,12 @@ export function createBranchLists(result: WtBranches): CreateBranchLists {
   const local: WtOption[] = result.local.map((b) => [b.name, result.checkedOut[b.name] ? `${b.name} (in ${pathBasename(result.checkedOut[b.name])})` : b.name, !!result.checkedOut[b.name]]);
   const free = local.find((item) => !item[2]);
   const remote: WtOption[] = result.remote.map((b) => [b.name, b.name]);
+  const [firstRemote] = remote;
   return {
     start: { items: starts, selected: '' },
     detach: { items: starts.map(([v, l]): WtOption => [v, v ? l : l.replace('HEAD of', 'The HEAD of')]), selected: '' },
     existing: local.length ? { items: local, selected: free ? free[0] : '' } : { items: [['', result.hg ? 'No bookmarks' : 'No local branches', true]], selected: '' },
-    remote: remote.length ? { items: remote, selected: remote[0][0] } : { items: [['', 'No remote branches (fetch first)', true]], selected: '' },
+    remote: firstRemote ? { items: remote, selected: firstRemote[0] } : { items: [['', 'No remote branches (fetch first)', true]], selected: '' },
   };
 }
 
@@ -223,7 +224,7 @@ export function buildCreateSpec(repoPath: string, form: CreateFormValues, envFil
   } else {
     spec.startPoint = form.detach;
   }
-  spec.copyEnv = form.envChecked.map((i) => envFiles[i]).filter(Boolean);
+  spec.copyEnv = form.envChecked.map((i) => envFiles[i]).filter((name): name is string => !!name);
   return { spec, runPost: form.post, after: form.after };
 }
 

@@ -13,6 +13,7 @@ import type { GgView } from './state';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
 import { fieldsIn } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 import { gitGraphCompareBase, gitGraphCompareWithSelected, gitGraphSetSelecting, gitGraphToggleChecked } from './table';
 import { gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphViewFileAtRevision } from './details';
 
@@ -109,20 +110,21 @@ export function gitGraphCommitSelections({ project, state, body }: GgCtx, tab: '
     if (field === 'branchSelection') void pageDeps.gitGraphPatchRepoConfigFor(project, state, path, { branchDropdownSelection: next });
   }
   gitGraphSaveUiPrefs(project.id, state);
-  if (changes.length === 1) return pageDeps.gitGraphReloadSlice({ project, state, body }, changes[0].path, {});
+  if (changes.length === 1) return pageDeps.gitGraphReloadSlice({ project, state, body }, present(changes[0], 'repository changed').path, {});
   return pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 export function gitGraphDefaultRemoteName(remotes: { name: string }[] | null | undefined): string | null {
   if (!remotes || !remotes.length) return null;
-  return (remotes.find((r) => r.name === 'origin') || remotes[0]).name;
+  return (remotes.find((r) => r.name === 'origin') || present(remotes[0], 'first remote')).name;
 }
 
 export function gitGraphRemoteBranchesByLocalName(refs: { remotes?: { name: string }[] } | null | undefined): Record<string, { name: string }[]> {
   const map: Record<string, { name: string }[]> = {};
   for (const remote of (refs && refs.remotes) || []) {
-    if (!map[remote.name]) map[remote.name] = [];
-    map[remote.name].push(remote);
+    const named = map[remote.name] ?? [];
+    map[remote.name] = named;
+    named.push(remote);
   }
   return map;
 }

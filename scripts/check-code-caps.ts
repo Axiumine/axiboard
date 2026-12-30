@@ -27,7 +27,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { byCodePoint } from './gates/ratchet.ts';
+import { byCodePoint } from './gates/io.ts';
 
 type Kind = 'file' | 'function' | 'class' | 'params' | 'nesting';
 

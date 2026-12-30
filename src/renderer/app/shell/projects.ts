@@ -27,8 +27,7 @@ const treeTaskPaths = (tree: AppProjectTree): string[] => trees.treeTaskPaths(tr
 export function dedup(projects: AppProject[]): void {
   const map = sessionMap();
   for (const p of projects) {
-    for (let i = 0; i < p.sessions.length; i++) {
-      const s = p.sessions[i];
+    for (const [i, s] of p.sessions.entries()) {
       const known = map.get(s.sessionId);
       if (known) {
         Object.assign(known, s);

@@ -9,6 +9,7 @@
 import { placeOverlay } from '../ui/overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
 import { nodeOf } from '../ui/event-target';
+import { present } from '../../common/present';
 
 interface MenuEntry {
   label: string;
@@ -120,7 +121,7 @@ function menuKeys(rows: HTMLElement[]): (e: KeyboardEvent) => void {
   const setActive = (i: number) => {
     active = (i + rows.length) % rows.length;
     rows.forEach((row, n) => row.classList.toggle('open', n === active));
-    rows[active].scrollIntoView({ block: 'nearest' });
+    present(rows[active], 'the active row').scrollIntoView({ block: 'nearest' });
   };
   return (e) => {
     if (e.key === 'Escape') {
@@ -138,7 +139,7 @@ function menuKeys(rows: HTMLElement[]): (e: KeyboardEvent) => void {
     } else if (e.key === 'Enter' && active >= 0) {
       e.preventDefault();
       e.stopPropagation();
-      rows[active].click();
+      present(rows[active], 'the active row').click();
     }
   };
 }

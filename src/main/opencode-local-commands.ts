@@ -34,7 +34,7 @@ interface CommandInfo {
   description: string;
   source: string;
   origin: string;
-  agent?: string;
+  agent?: string | undefined;
   file?: string;
 }
 interface SkillInfo {

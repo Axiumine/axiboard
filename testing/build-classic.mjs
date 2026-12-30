@@ -94,17 +94,18 @@ const header = (name) => `// Generated from shared/src/${name}.ts by testing/bui
  * @returns {string[][]}
  */
 function exportsOf(name, source) {
-  const lists = [...source.matchAll(/^export\s*\{([^}]*)};?\s*$/gm)];
-  if (lists.length !== 1) throw new Error(`${name}.ts: needs exactly one "export { … };" statement`);
+  const [first, second] = [...source.matchAll(/^export\s*\{([^}]*)};?\s*$/gm)];
+  const list = first?.[1];
+  if (list === undefined || second !== undefined) throw new Error(`${name}.ts: needs exactly one "export { … };" statement`);
   if (/^export\s+(?!type\b|interface\b|\{)/m.test(source)) throw new Error(`${name}.ts: export values through the one "export { … };" statement`);
-  return lists[0][1]
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [local, exported = local] = entry.split(/\s+as\s+/);
-      return [exported, local];
-    });
+  return (
+    list
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      // `local as exported`, or one name for both.
+      .map((entry) => [entry.replace(/^[\w$]+\s+as\s+/, ''), entry.replace(/\s[\s\S]*$/, '')])
+  );
 }
 
 /**

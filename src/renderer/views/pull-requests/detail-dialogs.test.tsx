@@ -12,7 +12,7 @@ import { PrChangeBaseBody, PrDeleteBody, openPrOverlay } from './detail-dialogs'
 import type { BranchesResult } from './detail-dialogs';
 import { closeOpenSidePicker, openPrSidePicker } from './side-picker';
 import type { PickItem } from './side-picker';
-import { first, instance } from '../../../../testing/must';
+import { first, instance, must } from '../../../../testing/must';
 import { queryOf } from '../../../../testing/test-dom';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -132,7 +132,7 @@ describe('the sidebar popover', () => {
     openPrSidePicker({
       side: 'reviewers',
       anchor,
-      current: new Map([['dev-two', PEOPLE[0]]]),
+      current: new Map([['dev-two', must(PEOPLE[0], 'the first candidate')]]),
       author: 'dev-one',
       read: (query) => {
         asked.push(query);

@@ -6,7 +6,7 @@
 
 export type OpenGenUiOptions = {
   /** The id of a saved interface: loaded when there is no source. */
-  id?: string;
+  id?: string | undefined;
   title?: string;
   source?: string;
   /** The session the dialog was opened from; its actions go there. */

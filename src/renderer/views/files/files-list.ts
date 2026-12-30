@@ -21,6 +21,7 @@
 
 import { FILES_FILTER_KEY, validFilesFilter } from '../../../../shared/src/files-sections';
 import type { FileEntry, FilesFilter, OpenedFiles } from '../../../../shared/src/files-sections';
+import { present } from '../../../common/present';
 
 export { FILES_FILTERS, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, validFilesFilter } from '../../../../shared/src/files-sections';
 export type { FileEntry, AgentFiles, OpenedFiles, FilesProject, FilesGroup, FilesSections, FilesFilter } from '../../../../shared/src/files-sections';
@@ -68,7 +69,7 @@ export function pinnedStep(pinnedPaths: string[], filePath: string, step: number
 export function pinnedShownStep(allKeys: string[], shownKeys: string[], key: string, step: number): number | null {
   const to = pinnedStep(shownKeys, key, step);
   if (to === null) return null;
-  const index = allKeys.indexOf(shownKeys[to]);
+  const index = allKeys.indexOf(present(shownKeys[to], 'key of the neighbour'));
   return index < 0 || !allKeys.includes(key) ? null : index;
 }
 

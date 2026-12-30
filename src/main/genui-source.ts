@@ -8,6 +8,7 @@
 import type { Parser } from '@openuidev/lang-core';
 import { messageOf } from '../common/unknown-values';
 import generated from './genui-guide.generated.json';
+import { present } from '../common/present';
 
 /** The guide: syntax, the components' signatures, the actions and examples, for an agent inside Axiboard. */
 export function uiGuide(): string {
@@ -51,7 +52,7 @@ export function checkUiSource(source: string): string[] {
   if (result.meta.orphaned.length) problems.push(`These names are defined but not reachable from root, so they would not be shown: ${result.meta.orphaned.join(', ')}. Use them in a parent's list, or delete them.`);
   if (result.queryStatements.length || result.mutationStatements.length) problems.push('Query() and Mutation() are not available: there is no data source. Put the data in the source.');
   for (const [, url] of source.matchAll(OPEN_URL)) {
-    if (!/^https?:\/\//i.test(url)) problems.push(`@OpenUrl takes an http or https address, not "${url}".`);
+    if (!/^https?:\/\//i.test(present(url, 'url'))) problems.push(`@OpenUrl takes an http or https address, not "${url}".`);
   }
   return problems;
 }

@@ -91,8 +91,8 @@ export interface ViewerPanelOptions {
   storageKey?: string;
   /** A Markdown file opens formatted while `storageKey` holds no choice yet (then the last choice wins). */
   previewByDefault?: boolean;
-  openFile?: (filePath: string, at: { line?: number; column?: number }) => Promise<false | ViewerPanel | null | void> | false | ViewerPanel | null | void;
-  openLinked?: (filePath: string, at: { line?: number; column?: number; anchor?: string }) => Promise<false | ViewerPanel | void> | false | ViewerPanel | void;
+  openFile?: (filePath: string, at: { line?: number | undefined; column?: number | undefined }) => Promise<false | ViewerPanel | null | void> | false | ViewerPanel | null | void;
+  openLinked?: (filePath: string, at: { line?: number | undefined; column?: number | undefined; anchor?: string }) => Promise<false | ViewerPanel | void> | false | ViewerPanel | void;
   history?: ViewerHistory;
   onDirtyChange?: (dirty: boolean) => void;
   onSyntaxChange?: (syntax: ViewerSyntax) => void;
@@ -120,7 +120,7 @@ abstract class ViewerNavigation extends ViewerEditing {
   }
 
   /** Open `filePath` at { line, column }: the host's way when it has one, else in this viewer. */
-  async _openLocation(filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerEditorView | null> {
+  async _openLocation(filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<ViewerEditorView | null> {
     if (filePath === this.filePath) {
       this.goToLocation(line || 1, column || 1);
       this.editorView?.focus();
@@ -141,7 +141,7 @@ abstract class ViewerNavigation extends ViewerEditing {
   }
 
   /** Open `filePath` in this viewer, at { line, column }, after Save / Don't Save for unsaved changes. */
-  async openHere(filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerEditorView | null> {
+  async openHere(filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<ViewerEditorView | null> {
     if (!(await this.confirmLeave())) return null;
     let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
     try {

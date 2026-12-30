@@ -180,7 +180,7 @@ export function gitGraphRepoKey(tag: string, sha: string | undefined): string {
 /** { tag, sha } of a row key; a plain hash (one repository shown) has no tag. */
 export function gitGraphSplitKey<K>(key: K): { tag: string | null; sha: string | K } {
   const match = /^(r\d+):([\s\S]*)$/.exec(String(key == null ? '' : key));
-  return match ? { tag: match[1], sha: match[2] } : { tag: null, sha: key };
+  return match ? { tag: present(match[1], 'tag of the row key'), sha: present(match[2], 'hash of the row key') } : { tag: null, sha: key };
 }
 
 /** The hash git knows, from a row key or a plain hash. */

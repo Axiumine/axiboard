@@ -107,8 +107,9 @@ async function mergedCompletions(context: CompletionContext): Promise<Completion
       ),
     )
   ).filter((result): result is CompletionResult => !!(result && result.options && result.options.length));
-  if (!results.length) return null;
-  const from = results[0].from;
+  const [first] = results;
+  if (!first) return null;
+  const { from } = first;
   const seen = new Set<string>();
   const options: Completion[] = [];
   for (const result of results) {
@@ -127,12 +128,12 @@ type ChangeHandler = (update: ViewUpdate) => void;
 
 /** What editorExtensions is given: see there. */
 interface EditorExtensionOptions {
-  filename?: string;
+  filename?: string | undefined;
   language?: 'auto' | 'markdown';
   doc?: string;
   readOnly?: boolean;
   wrap?: boolean;
-  onChange?: ChangeHandler | null;
+  onChange?: ChangeHandler | null | undefined;
   statusBar?: boolean;
   merge?: boolean;
   compact?: boolean;
@@ -252,6 +253,9 @@ function editorExtensions({ filename = '', language = 'auto', doc = '', readOnly
 
 const COLLAPSE_UNCHANGED = { margin: 3, minSize: 4 };
 
+/** What a diff folds away: nothing with `collapse` false. */
+const collapsing = (merge: MergeOptions): { collapseUnchanged?: typeof COLLAPSE_UNCHANGED } => (merge.collapse === false ? {} : { collapseUnchanged: COLLAPSE_UNCHANGED });
+
 /**
  * An editor in `parent` with `doc`. With `merge: { original, layout,
  * mergeControls, collapse }` it shows the changes from `original`: in one
@@ -274,7 +278,7 @@ function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...opt
       b: { doc: text, extensions: b.extensions },
       gutter: true,
       highlightChanges: true,
-      collapseUnchanged: merge.collapse === false ? undefined : COLLAPSE_UNCHANGED,
+      ...collapsing(merge),
     });
   }
   const { extensions, wrapCompartment } = editorExtensions({ ...options, doc: text, merge: !!merge });
@@ -285,7 +289,7 @@ function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...opt
         gutter: true,
         highlightChanges: true,
         syntaxHighlightDeletions: true,
-        collapseUnchanged: merge.collapse === false ? undefined : COLLAPSE_UNCHANGED,
+        ...collapsing(merge),
         mergeControls: !!merge.mergeControls,
       }),
     );

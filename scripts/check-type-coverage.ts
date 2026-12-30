@@ -12,8 +12,8 @@
 import { spawn } from 'node:child_process';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { STDIO, type Io } from './gates/ratchet.ts';
-import { PROJECTS } from './check-strict-types.ts';
+import { STDIO, type Io } from './gates/io.ts';
+import { PROJECTS } from './typecheck.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGET = 100;

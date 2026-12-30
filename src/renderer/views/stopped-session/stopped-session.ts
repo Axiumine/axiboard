@@ -312,7 +312,7 @@ function paintLoadEarlier(): void {
   if (!shown || !view) return;
   const { press } = view;
   const choices = earlierChoices(view.earlier);
-  const count = press ? press.count : choices[Math.min(view.choice, choices.length - 1)];
+  const count = press ? press.count : present(choices[Math.min(view.choice, choices.length - 1)], 'choice of earlier messages');
   button('load-earlier-btn').disabled = view.loading;
   stoppedEl('load-earlier-label').textContent = view.loading ? 'Loading…' : count === null ? 'Release to cancel' : earlierLabel(count);
   if (!press) return;
@@ -390,7 +390,8 @@ function bindLoadEarlier(target: HTMLElement): void {
   target.addEventListener('click', (event) => {
     if (event.detail !== 0 || !stoppedView) return;
     const choices = earlierChoices(stoppedView.earlier);
-    if (choices.length) void loadEarlierMessages(choices[Math.min(stoppedView.choice, choices.length - 1)]);
+    const chosen = choices[Math.min(stoppedView.choice, choices.length - 1)];
+    if (chosen !== undefined) void loadEarlierMessages(chosen);
   });
   target.addEventListener('keydown', onEarlierKey);
 }

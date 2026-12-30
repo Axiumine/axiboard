@@ -20,6 +20,7 @@
 // page runs; only these test bundles take the shims.
 const fs = require('node:fs');
 const path = require('node:path');
+const { must } = require('./must.ts');
 
 const RENDERER = path.resolve(__dirname, '../src/renderer');
 
@@ -62,7 +63,7 @@ function genericShim(modulePath) {
   }
   // `export { a, b } from './x'`: the same forwarding functions (platformIsMac keeps the platform's own answer).
   for (const m of source.matchAll(/^export \{([^}]+)} from/gm)) {
-    for (const part of m[1].split(',')) {
+    for (const part of must(m[1], 'the names a shim re-exports').split(',')) {
       const name = part
         .trim()
         .split(/\s+as\s+/)

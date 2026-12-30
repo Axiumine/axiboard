@@ -16,8 +16,8 @@ import type { GenUiActionEvent } from './actions';
 
 export interface GenUiRendererProps {
   source: string;
-  onSend?: (text: string) => void;
-  className?: string;
+  onSend?: ((text: string) => void) | undefined;
+  className?: string | undefined;
   /** What a link of the interface opens with: the app's own way, unless the page it is drawn in has another. */
   onOpenUrl?: (url: string) => unknown;
 }

@@ -27,14 +27,14 @@ export interface FormDialogProps {
   bodyHtml?: string;
   primaryLabel?: string;
   cancelLabel?: string;
-  primaryDanger?: boolean;
+  primaryDanger?: boolean | undefined;
   singleButton?: boolean;
   /** Classes added to the dialog after `add-project-dialog gg-dialog` (a view's own: `pr-dialog act-dialog`). */
   className?: string;
-  onSubmit?: () => unknown;
+  onSubmit?: (() => unknown) | undefined;
   /** Cancel or Escape (not while busy): the parent stops rendering the dialog. */
   onCancel(): void;
-  focusSelector?: string;
+  focusSelector?: string | undefined;
   modifierEnterOnly?: boolean;
   canSubmit?: () => boolean;
   onBusyCancel?: () => void;

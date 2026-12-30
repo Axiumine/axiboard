@@ -14,6 +14,7 @@
 import type { CSSProperties } from 'react';
 import type { AppTheme, Recolor } from '../../../shared/src/app-themes';
 import type { AppThemeApi, AppThemesApi } from './types';
+import { present } from '../../common/present';
 
 /** What the blocking head script (theme-boot.js) put on window under `name` (AppTheme, AppThemes, AccentColor, AppFont), read now. */
 export function headScriptValue<T>(name: string): T | undefined;
@@ -51,7 +52,7 @@ const IDENTITY: Painter = Object.freeze({
 const painters = new WeakMap<Recolor, Painter>();
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'" };
-const decode = (text: string) => text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => ENTITIES[entity]);
+const decode = (text: string) => text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => present(ENTITIES[entity], 'the character of an entity'));
 const encode = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 let scratch: HTMLElement | null = null;

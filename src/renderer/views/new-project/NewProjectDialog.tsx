@@ -39,7 +39,7 @@ function PropTextInput({ value, placeholder, onInput }: { value: string; placeho
 interface ChecklistItem {
   value: string;
   label: string;
-  note?: string;
+  note?: string | undefined;
 }
 
 /** A titled list of boxes with Select all / Select none, in a folder row. `selected` is changed in place. */

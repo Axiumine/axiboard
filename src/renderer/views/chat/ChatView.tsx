@@ -147,7 +147,7 @@ type ChatViewProps = Readonly<{
   sessionId: string | null;
   earlier?: number;
   loadingEarlier?: boolean;
-  onLoadEarlier?: (count: number) => void;
+  onLoadEarlier?: ((count: number) => void) | undefined;
 }>;
 
 export function ChatView({ items, error, busy, active, loading = false, sessionId, earlier = 0, loadingEarlier = false, onLoadEarlier }: ChatViewProps) {

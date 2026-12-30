@@ -28,7 +28,7 @@ interface ActiveSession {
 /** A plain terminal for the renderer to restore. */
 interface ActiveTerminal {
   sessionId: string;
-  projectPath?: string;
+  projectPath?: string | undefined;
   projectId: string | null;
   trackId: string | null;
 }

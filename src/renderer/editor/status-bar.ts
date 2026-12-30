@@ -22,6 +22,7 @@ import type { LspStatus } from './lsp-hook';
 import { effectsOf } from './effects';
 import { vimMode } from './vim-hook';
 import { pageProjectOpener } from '../app/page-vendors';
+import { present } from '../../common/present';
 
 const ICON = (body: string) => `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
@@ -93,9 +94,8 @@ function languageMenu(view: EditorView): MenuItem[] {
 /** The language server's label in the bar: its first language, and its state. */
 function lspLabel(status: LspStatus | null | undefined): string {
   if (!status) return '';
-  const name = String(status.label || 'Language server')
-    .split(/,| and /)[0]
-    .trim();
+  const [first] = String(status.label || 'Language server').split(/,| and /);
+  const name = present(first, "the server's first language").trim();
   const suffix =
     (
       {

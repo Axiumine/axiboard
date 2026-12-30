@@ -243,7 +243,7 @@ function entry(scan: Scan, start: number, end: number, lineEnd: number): number 
   const keyword = /^export[ \t]+(?=[^=\s])/.exec(text.slice(start, end));
   if (keyword) k += keyword[0].length;
   let keyEnd = k;
-  while (keyEnd < end && !/[\s=]/.test(text[keyEnd])) keyEnd++;
+  while (keyEnd < end && !/[\s=]/.test(text.charAt(keyEnd))) keyEnd++;
   const eq = skipBlanks(text, keyEnd, end);
   const key = { name: text.slice(k, keyEnd), from: k, to: keyEnd };
 

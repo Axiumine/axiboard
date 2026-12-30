@@ -12,6 +12,7 @@ import { NO_MATCHES } from './find-engine';
 import type { FindEngine, FindOption, FindStatus } from './find-engine';
 import { pushHistory, readHistory } from './find-history';
 import { messageOf } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 
 export interface FindState {
   shown: boolean;
@@ -171,7 +172,7 @@ function browseEntries(bar: Bar, direction: 1 | -1): void {
   let at = bar.historyAt < 0 ? list.length : bar.historyAt;
   at = Math.max(0, Math.min(list.length, at + direction));
   bar.historyAt = at;
-  update(bar, { query: at === list.length ? '' : list[at] });
+  update(bar, { query: at === list.length ? '' : present(list[at], 'the search in the history') });
   run(bar);
 }
 

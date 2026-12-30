@@ -83,7 +83,7 @@ export function tileReplaceLeaf(node: TileNode, match: (leaf: TileNode) => boole
 // Splits the pane `targetId`: the new session goes right of it (row) or below
 // it (col). `rect` is the pane's own rect. A target that is not in the tree, or
 // a new id that already is, changes nothing.
-export function splitTile(tree: MaybeNode, targetId: string, newId: string, { rect, direction = 'auto' }: { rect?: TileRect | null; direction?: string } = {}): MaybeNode {
+export function splitTile(tree: MaybeNode, targetId: string, newId: string, { rect, direction = 'auto' }: { rect?: TileRect | null | undefined; direction?: string } = {}): MaybeNode {
   if (!tree || tileHasSession(tree, newId) || !tileHasSession(tree, targetId)) return tree && tileCopy(tree);
   return tileReplaceLeaf(
     tree,

@@ -21,8 +21,8 @@ export interface EditorEnv {
 }
 
 export interface Location {
-  line?: number;
-  column?: number;
+  line?: number | undefined;
+  column?: number | undefined;
 }
 
 let currentFile: string | null = null;

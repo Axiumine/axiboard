@@ -16,6 +16,7 @@
 import * as pr from './pull-requests';
 import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 import { num } from './gql-read';
+import { present } from '../common/present';
 
 export const MAX_TITLE = 256;
 export const MAX_BODY = 65536; // GitHub's own limit for a body
@@ -245,7 +246,7 @@ export const KINDS: Record<string, Kind> = {
         ? 'mutation($pendingReviewId: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: { pullRequestReviewId: $pendingReviewId, event: $event, body: $body }) { clientMutationId } }'
         : 'mutation($pullRequestId: ID!, $event: PullRequestReviewEvent!, $body: String) { addPullRequestReview(input: { pullRequestId: $pullRequestId, event: $event, body: $body }) { clientMutationId } }',
     variables: (p) => (p.pendingReviewId ? { pendingReviewId: p.pendingReviewId, event: p.event, body: p.body || null } : { pullRequestId: p.pullRequestId, event: p.event, body: p.body || null }),
-    done: (p) => (({ APPROVE: 'Review submitted: approved.', REQUEST_CHANGES: 'Review submitted: changes requested.', COMMENT: 'Review submitted.' }) as Record<string, string>)[p.event],
+    done: (p) => present(({ APPROVE: 'Review submitted: approved.', REQUEST_CHANGES: 'Review submitted: changes requested.', COMMENT: 'Review submitted.' } as Record<string, string>)[p.event], 'review event'),
   },
   'update-branch': {
     fields: { pullRequestId: isNodeId, headOid: isHash, method: oneOf(...UPDATE_METHODS) },
@@ -322,7 +323,7 @@ function readFields(checks: Record<string, (v: unknown) => boolean>, input: Reco
     if (!Object.hasOwn(checks, key)) return { error: `A ${kind} change takes no ${key}` };
     const value = input[key];
     if (value === undefined || value === null) continue;
-    if (!checks[key](value)) return { error: `Not a valid ${key}` };
+    if (!present(checks[key], 'check')(value)) return { error: `Not a valid ${key}` };
     fields[key] = value;
   }
   return { fields };

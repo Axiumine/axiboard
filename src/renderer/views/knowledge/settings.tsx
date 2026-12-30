@@ -6,6 +6,7 @@
 import type { ChangeEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { pageDeps } from './page-deps';
+import { present } from '../../../common/present';
 import { KnBusy, KnIcon, KnOption, KnProjectTag, KnWorktreeTag } from './components';
 import type { KnowledgeViewProps } from './registry';
 import { knAttachedFolders, knCall, knConfirmDelete, knEditIgnore, knFolderLabel, knFolders, knFolderStatus, knIndex, knIndexAll, knPickBinary, knRedraw, knToastError } from './state';
@@ -44,7 +45,7 @@ function agentText({ id, name, how, enabled, isNever }: Readonly<{ id: string; n
  * The Agents card's rows: how Claude Code, Codex and OpenCode get the graph,
  * 'global' (their own config), 'session' (Axiboard adds it) or none (no CBM).
  */
-export function KnAgentRows({ agents, enabled, platform = window.api?.platform }: { agents?: Record<string, string | undefined>; enabled?: boolean; platform?: string }) {
+export function KnAgentRows({ agents, enabled, platform = window.api?.platform }: { agents?: Record<string, string | undefined> | undefined; enabled?: boolean | undefined; platform?: string }) {
   return (
     <>
       {AGENT_NAMES.map(([id, name]) => {
@@ -165,7 +166,7 @@ function SwitchRows({ settings, save }: Readonly<{ settings: KnSettings; save: S
 
 /** How much of a folder an index reads. */
 function ModeRow({ project, settings, save }: Readonly<{ project: KnProject; settings: KnSettings; save: SaveSetting }>) {
-  const modeHint = (KnowledgeModel.INDEX_MODES.find((m) => m.id === settings.mode) || KnowledgeModel.INDEX_MODES[0]).hint;
+  const modeHint = (KnowledgeModel.INDEX_MODES.find((m) => m.id === settings.mode) || present(KnowledgeModel.INDEX_MODES[0], 'the default index mode')).hint;
   return (
     <div className="ws-row">
       <div className="ws-row-k">

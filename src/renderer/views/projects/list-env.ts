@@ -35,8 +35,8 @@ export interface SessionRowProject {
 }
 
 export interface SessionRowOptions {
-  showTrack?: boolean;
-  className?: string;
+  showTrack?: boolean | undefined;
+  className?: string | undefined;
   hoverPreview?: boolean;
 }
 
@@ -45,7 +45,7 @@ export interface SessionRowProps extends SessionRowOptions {
   project: SessionRowProject;
   session: PSession;
   /** Classes after the row's own (the drag marks). */
-  extraClass?: string;
+  extraClass?: string | undefined;
   /** Attributes and handlers after the row's own (id, data-project-id, the drag ones); a click or context menu handler here replaces the row's. */
   rowProps?: Record<string, unknown>;
   /** Without the archive (or dismiss) button: a search result has its own X in its place. */

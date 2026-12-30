@@ -88,10 +88,10 @@ export interface GgRow {
   subject?: string;
   authorName?: string;
   authorEmail?: string;
-  authorDate?: string;
-  commitDate?: string;
+  authorDate?: string | undefined;
+  commitDate?: string | undefined;
   refs?: GgCommitRefs;
-  stashIndex?: number;
+  stashIndex?: number | undefined;
   /** What a stash is asked by when it is not stash@{index}: a Mercurial shelve's name. */
   stashRef?: string;
   repoPath?: string;
@@ -144,7 +144,7 @@ export interface GgSlice {
 export interface GgState {
   repositories: GgRepo[] | null;
   /** The project folder; not a repository yet: the toolbar offers git init there. */
-  projectFolder?: GgProjectFolder | null;
+  projectFolder?: GgProjectFolder | null | undefined;
   /** git init in the project folder running, or what it failed with. */
   projectFolderBusy?: boolean;
   projectFolderError?: string;
@@ -363,7 +363,7 @@ export interface GgKeptFileView {
 /** A running network action (fetch, push, pull): its text and the folder it runs in. */
 export interface GgProgress {
   actionId: string;
-  text?: string;
+  text?: string | undefined;
   folderPath?: string;
 }
 
@@ -474,5 +474,5 @@ export interface GgUiPrefs {
 
 export interface GgPillOptions {
   combineLocalAndRemote?: boolean;
-  headBranchName?: string | null;
+  headBranchName?: string | null | undefined;
 }

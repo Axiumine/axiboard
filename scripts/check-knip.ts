@@ -14,7 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { byCodePoint, STDIO, type Io } from './gates/ratchet.ts';
+import { byCodePoint, STDIO, type Io } from './gates/io.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 

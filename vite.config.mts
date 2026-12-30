@@ -123,7 +123,7 @@ function devFiles(): Plugin {
     configureServer(server) {
       const types: Record<string, string> = { '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
       server.middlewares.use((req, res, next) => {
-        const url = decodeURIComponent((req.url || '').split('?')[0]);
+        const url = decodeURIComponent((req.url || '').split('?', 1).join(''));
         let file: string | null = null;
         if (url.startsWith('/node_modules/')) file = path.join(APP_DIR, url);
         else if (!fs.existsSync(path.join(ROOT, url))) file = path.join(OUT_DIR, url);

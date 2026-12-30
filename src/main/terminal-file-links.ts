@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { isViewableFile } from './project-files';
 import { findFilesByName } from './file-name-search';
 import { isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** A line and column parsed off the end of a path or URI (1-based). */
 interface FileLocation {
@@ -19,7 +20,7 @@ interface FileLocation {
 export interface TerminalFileTarget {
   filePath: string;
   line?: number;
-  column?: number;
+  column?: number | undefined;
 }
 
 export interface TerminalFileChoice extends TerminalFileTarget {
@@ -76,7 +77,7 @@ export function parseTerminalFileReference(reference: unknown, { platform = proc
   const paths = platform === 'win32' ? path.win32 : path.posix;
   let value = reference;
   let uriLocation: Partial<FileLocation> = {};
-  const scheme = value.match(/^([a-z][a-z\d+.-]*:)/i)?.[1].toLowerCase();
+  const scheme = value.match(/^[a-z][a-z\d+.-]*:/i)?.[0].toLowerCase();
   // A drive letter is a path, not a URI scheme.
   if (scheme && !/^[a-z]:[/\\]/i.test(value) && !/^[^:/\\]+:\d+(?::\d+)?$/.test(value)) {
     if (scheme !== 'file:' && !EDITOR_SCHEMES.has(scheme)) return [];
@@ -134,7 +135,7 @@ async function resolveByName(reference: unknown, folders: string[]): Promise<Ter
     const matches = await findFilesByName(candidate.path, folders);
     if (!matches.length) continue;
     const at = candidate.line ? { line: candidate.line, column: candidate.column } : {};
-    if (matches.length === 1) return { filePath: matches[0].filePath, ...at };
+    if (matches.length === 1) return { filePath: present(matches[0], 'match').filePath, ...at };
     return { choices: matches.map((match) => ({ filePath: match.filePath, ...at, label: `${path.basename(match.folder)}/${match.relativePath}` })) };
   }
   return null;
@@ -167,7 +168,7 @@ export async function resolveTerminalFiles(references: unknown, context: Termina
         }
       }
       const targets = choices.map(({ realPath, ...target }) => target);
-      if (targets.length) return targets.length > 1 ? { choices: targets } : targets[0];
+      if (targets.length) return targets.length > 1 ? { choices: targets } : present(targets[0], 'target');
       // Only a name, or the end of a path: look for it in the project's folders.
       if (parseTerminalFileReference(reference).length) return null;
       return resolveByName(reference, folders);

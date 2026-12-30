@@ -72,7 +72,7 @@ function selectMatches(view: EditorView, matches: readonly { from: number; to: n
       matches.map((m) => EditorSelection.range(m.from, m.to)),
       Math.max(0, main),
     ),
-    effects: EditorView.scrollIntoView(matches[Math.max(0, main)].from, { y: 'center' }),
+    effects: EditorView.scrollIntoView(present(matches[Math.max(0, main)], 'the main match').from, { y: 'center' }),
     userEvent: 'select',
   });
   view.focus();

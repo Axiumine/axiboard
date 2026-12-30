@@ -113,7 +113,7 @@ export function wtShownGroups(state: WorktreesState): WorktreeRepo[] {
   if (groups.length <= 1) return groups;
   const paths = [...(state.selectedRepos || []), ...(state.selectedRepo ? [state.selectedRepo] : [])];
   const shown = groups.filter((group) => wtGroupSelected(group, paths));
-  return shown.length ? shown : [groups[0]];
+  return shown.length ? shown : groups.slice(0, 1);
 }
 
 /** The tabs' items: one per repository. */

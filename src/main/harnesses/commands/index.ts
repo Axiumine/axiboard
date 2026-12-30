@@ -25,6 +25,7 @@ import * as opencode from './opencode';
 import PARSER_HASHES from './parser-hash.generated.json';
 import type { CliModule, CliPart, CommandEntry, Pages, SnapshotSource, SourceSpec } from './types';
 import { fieldOf, fieldsIn, isList, isObject } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 
 export type { CliModule, CliPart, Pages, SourceSpec } from './types';
 
@@ -70,7 +71,7 @@ export const sha256 = (text: unknown): string => crypto.createHash('sha256').upd
  * file they are inside the bundle too.
  */
 export function parserHash(cli: string): string {
-  return HASHES[cli];
+  return present(HASHES[cli], `hash of the ${cli} parser`);
 }
 
 /** A source's url for a CLI version (`{tag}` filled in); null when it needs a version not given. */
@@ -100,8 +101,10 @@ export function buildCli(cli: string, pages: Pages, { now = new Date(), meta = {
       continue;
     }
     const url = sourceUrl(cli, source, version);
-    sources[source.id] = { ...(url ? { url } : { run: (source.run || []).join(' ') }), sha256: sha256(pages[source.id]) };
-    if (meta[source.id] && meta[source.id].lastModified) sources[source.id].lastModified = meta[source.id].lastModified;
+    const built: SnapshotSource = { ...(url ? { url } : { run: (source.run || []).join(' ') }), sha256: sha256(pages[source.id]) };
+    sources[source.id] = built;
+    const said = meta[source.id];
+    if (said && said.lastModified) built.lastModified = said.lastModified;
   }
   const entries = mod.parseDocs(pages, { previous });
   const problems = mod.sanity(entries);
@@ -118,7 +121,7 @@ export function samePages(part: CliPart | null | undefined, cli: string, pages: 
   const mod = commandsOf(cli);
   if (!part || !part.sources || !mod || part.parser !== parserHash(cli)) return false;
   const given = mod.SOURCES.filter((s) => typeof pages[s.id] === 'string');
-  return given.length > 0 && given.every((s) => part.sources[s.id] && part.sources[s.id].sha256 === sha256(pages[s.id]));
+  return given.length > 0 && given.every((s) => part.sources[s.id]?.sha256 === sha256(pages[s.id]));
 }
 
 const isEntry = (value: unknown): value is CommandEntry => isObject(value);
@@ -162,7 +165,7 @@ export function serializeSnapshot(snapshot: Snapshot): string {
   const lines: string[] = ['{', `  "schema": ${JSON.stringify(snapshot.schema)},`, '  "clis": {'];
   const clis = Object.keys(snapshot.clis).sort();
   clis.forEach((cli, i) => {
-    const part = snapshot.clis[cli];
+    const part = present(snapshot.clis[cli], `part of ${cli}`);
     lines.push(`    ${JSON.stringify(cli)}: {`);
     lines.push(`      "generatedAt": ${JSON.stringify(part.generatedAt)},`);
     lines.push(`      "parser": ${JSON.stringify(part.parser)},`);

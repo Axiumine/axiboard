@@ -17,6 +17,7 @@
 // comes, in whichever place shows the files by then.
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { present } from '../../../common/present';
 import { flushSync } from 'react-dom';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
@@ -38,7 +39,7 @@ export type FilesLive = {
   /** Tree or List was chosen (stored for every pull request): the other open ones change too. */
   onView(): void;
   /** A Viewed box was ticked or cleared. Without it a file has no Viewed box of its own to act on. */
-  onViewed?(file: PrFile, on: boolean): void;
+  onViewed?: ((file: PrFile, on: boolean) => void) | undefined;
   /** Read a file's diff (a file GitHub gave no patch for). */
   loadDiff?(file: PrFile): Promise<TextDiff & Answer> | (TextDiff & Answer);
 };
@@ -46,14 +47,14 @@ export type FilesLive = {
 export type FilesProps = {
   entry: FilesEntry | null | undefined;
   /** The paths of the files whose diff is open: shared with the view, which keeps them across paints. */
-  open?: Set<string>;
+  open?: Set<string> | undefined;
   view?: string;
   /** The folders closed: shared with the view. */
-  closedFolders?: Set<string>;
+  closedFolders?: Set<string> | undefined;
   /** The files marked viewed, by path; null for files that have no Viewed box (a commit's). */
   viewed?: Record<string, string> | null;
   search?: Search | null;
-  live?: FilesLive;
+  live?: FilesLive | undefined;
 };
 
 const NO_PATHS: Set<string> = new Set();
@@ -63,7 +64,7 @@ const icon = (name: string, size: number): ReactElement | null => <Icon svg={pic
 // --- A file's diff ---
 
 /** A file's diff: GitHub's patch, or the one read for it (file.textDiff), or why there is none. */
-export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: () => void }): ReactElement {
+export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: (() => void) | undefined }): ReactElement {
   const patch = file.patch || file.textDiff?.patch;
   if (patch) {
     // The code in the editors' colours, by the file's language.
@@ -100,7 +101,7 @@ export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: () => void 
 // --- The tools over the files ---
 
 /** Expand all and Collapse all, then Tree and List; icons, named in their tooltips. */
-export function FilesTools({ view, onExpandAll, onCollapseAll, onView }: { view: string; onExpandAll?: () => void; onCollapseAll?: () => void; onView?: (view: string) => void }): ReactElement {
+export function FilesTools({ view, onExpandAll, onCollapseAll, onView }: { view: string; onExpandAll?: (() => void) | undefined; onCollapseAll?: (() => void) | undefined; onView?: ((view: string) => void) | undefined }): ReactElement {
   const tool = (act: string, label: string, name: string, onClick?: () => void): ReactElement => (
     <button type="button" className="git-view-btn" data-act={act} title={label} aria-label={label} onClick={onClick}>
       {icon(name, 13)}
@@ -135,7 +136,7 @@ type RowProps = {
   openPaths: Set<string>;
   viewed: Record<string, string> | null;
   search: Search | null;
-  live?: FilesLive;
+  live?: FilesLive | undefined;
 };
 
 type FileDiff = { open: boolean; painted: boolean; toggle: () => void; retry: () => void };
@@ -398,7 +399,7 @@ export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders =
     if (row.kind === 'folder') return <FolderRow key={`folder:${row.key}`} row={row} name={mark(row.name)} closedFolders={closedFolders} live={live} />;
     const index = row.file.index;
     // A file starts over at a paint (its diff opens as the view keeps it).
-    return <FileRow key={`file:${index}:${stamp}`} index={index} file={files[index]} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
+    return <FileRow key={`file:${index}:${stamp}`} index={index} file={present(files[index], 'file of the row')} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
   });
   return (
     <>

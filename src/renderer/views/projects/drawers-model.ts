@@ -8,6 +8,7 @@
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
 import { NEXT_STEPS, nextStepOf } from '../../../../shared/src/session-next-step';
+import { present } from '../../../common/present';
 import { isSetAside, setAsideIn } from '../../state/session-later';
 import { pullRequestsOf } from '../../state/session-pull-requests';
 import { E } from './list-env';
@@ -110,7 +111,7 @@ export function sessionsWithoutProject(): FolderSessions[] {
     const sessions = (folder.sessions || []).filter((s) => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId)))).sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
     if (sessions.length) groups.push({ folder, sessions });
   }
-  groups.sort((a, b) => E.sessionEventTime(b.sessions[0]) - E.sessionEventTime(a.sessions[0]));
+  groups.sort((a, b) => E.sessionEventTime(present(b.sessions[0], 'session of the folder')) - E.sessionEventTime(present(a.sessions[0], 'session of the folder')));
   if (searching) return groups;
   const aside = setAsideIn(groups.flatMap((group) => group.sessions));
   const listed = groups.map((group) => ({ ...group, sessions: group.sessions.filter((s) => !isSetAside(s)) })).filter((group) => group.sessions.length);

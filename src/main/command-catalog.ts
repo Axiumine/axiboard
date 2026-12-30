@@ -203,7 +203,7 @@ export function createCommandCatalog({ loadSnapshot = () => require('./harnesses
    * `cli` (Claude when not given), aimed at a shell; a CLI without a catalog
    * gives null.
    */
-  function forSession(ctx: SessionContext = {}, { cli }: { cli?: string } = {}) {
+  function forSession(ctx: SessionContext = {}, { cli }: { cli?: string | undefined } = {}) {
     if (ctx.isPlainTerminal) {
       const chosen = cli || 'claude';
       return buildCatalog(sources, { cli: chosen, target: 'terminal', version: versionsFor({ cli: chosen }) }, ctx);

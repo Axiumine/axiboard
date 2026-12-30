@@ -300,7 +300,7 @@ async function loadSessionsPage(golden, opts = {}) {
       };
       w.paintSessionMemory = (el) => {
         const bytes = (opts.memory || {})[el.dataset.sessionId];
-        const shown = Number.isFinite(bytes) && bytes > 0;
+        const shown = bytes !== undefined && Number.isFinite(bytes) && bytes > 0;
         el.hidden = !shown;
         if (el.parentElement) el.parentElement.classList.toggle('has-ram', shown);
         if (!shown) {

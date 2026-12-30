@@ -164,7 +164,7 @@ describe('the tab in the project page', () => {
     });
     await settle();
     expect([...body.querySelectorAll('[data-kn-view]')].map((b) => b.getAttribute('data-kn-view'))).toEqual(['overview', 'search', 'settings']);
-    const props = seen[seen.length - 1];
+    const props = must(seen[seen.length - 1]);
     expect(props.project).toBe(p);
     expect(props.folder).toBe('/work/api');
     expect(props.body).toBe(body);

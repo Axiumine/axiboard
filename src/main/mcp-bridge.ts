@@ -40,7 +40,7 @@ interface McpLog {
 /** What the user answered to a diff. */
 interface DiffResult {
   action: string;
-  content?: string | null;
+  content?: string | null | undefined;
 }
 
 /** The data a diff is shown with. */

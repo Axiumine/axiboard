@@ -78,7 +78,7 @@ export function ChatComposer({
   cli: string;
   running: boolean;
   activity: ChatActivity;
-  working?: string;
+  working?: string | undefined;
   onOpenTerminal: () => void;
 }) {
   // The draft stays with the session until it is sent, whatever the view does meanwhile (chat-drafts.ts).

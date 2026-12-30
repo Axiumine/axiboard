@@ -14,6 +14,7 @@
 // see MenuCtx below. The dialogs (gitGraphShow*Dialog), knGitMenuItems and
 // showContextMenu are the page's, looked up when an item is built or clicked.
 import type { GitGraphActionAnswer as ActionResult } from '../../../../common/ipc/types';
+import { present } from '../../../../common/present';
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
 import { encoded, isMenuIcon } from './menu-values';
@@ -83,7 +84,7 @@ export function gitGraphSuggestNextTagName(existingNames: readonly (string | nul
     const m = /^(\D*)(\d+)(.*)$/.exec(name || '');
     if (!m) continue;
     const lead = Number(m[2]);
-    if (!best || lead > best.lead) best = { prefix: m[1], lead, rest: m[3] };
+    if (!best || lead > best.lead) best = { prefix: present(m[1], 'prefix of the tag name'), lead, rest: present(m[3], 'rest of the tag name') };
   }
   return best ? `${best.prefix}${best.lead + 1}${best.rest}` : '';
 }
@@ -102,7 +103,7 @@ export function gitGraphBuildIssueUrl(issueLinking: IssueLinking | null | undefi
   }
   const m = re.exec(text);
   if (!m) return null;
-  return issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => (m[Number(n)] != null ? m[Number(n)] : ''));
+  return issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => m[Number(n)] ?? '');
 }
 
 export interface RemoteInfo {
@@ -117,8 +118,8 @@ export function gitGraphParseRemoteUrl(url: string | null | undefined): RemoteIn
   let m = /^[a-zA-Z][\w+.-]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(url);
   if (!m) m = /^[^@]+@([^:]+):(.+?)(?:\.git)?\/?$/.exec(url);
   if (!m) return null;
-  const host = m[1];
-  const parts = m[2].split('/').filter(Boolean);
+  const host = present(m[1], 'host of the remote URL');
+  const parts = present(m[2], 'path of the remote URL').split('/').filter(Boolean);
   const repo = parts.pop() || '';
   const owner = parts.join('/');
   return { host, owner, repo };
@@ -152,8 +153,9 @@ export function gitGraphResolvePullRequestUrl(ctx: MenuCtx, branchName: string |
   const provider = ctx.pullRequestProvider;
   if (!provider || !ctx.remotes || !ctx.remotes.length) return null;
   const remotes = ctx.remotes;
-  const sourceRemoteName = provider.sourceRemote || remoteName || remotes[0].name;
-  const sourceRemote = remotes.find((r) => r.name === sourceRemoteName) || remotes[0];
+  const first = present(remotes[0], 'first remote');
+  const sourceRemoteName = provider.sourceRemote || remoteName || first.name;
+  const sourceRemote = remotes.find((r) => r.name === sourceRemoteName) || first;
   const destRemoteName = provider.destRemote || sourceRemoteName;
   const destRemote = remotes.find((r) => r.name === destRemoteName) || sourceRemote;
   return gitGraphBuildPullRequestUrl(provider, {
@@ -429,10 +431,11 @@ export function gitGraphApplyMenuVisibility(items: readonly GgMenuItem[], ctx: M
   const kept = items.filter((item) => !(item.id && visibility[item.id] === false));
   const collapsed: GgMenuItem[] = [];
   for (const item of kept) {
-    if (item.sep && (!collapsed.length || collapsed[collapsed.length - 1].sep)) continue;
+    const last = collapsed.at(-1);
+    if (item.sep && (!last || last.sep)) continue;
     collapsed.push(item);
   }
-  while (collapsed.length && collapsed[collapsed.length - 1].sep) collapsed.pop();
+  while (collapsed.length && present(collapsed.at(-1), 'last item of the menu').sep) collapsed.pop();
   return collapsed;
 }
 

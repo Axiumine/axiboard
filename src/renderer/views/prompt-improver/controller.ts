@@ -246,7 +246,7 @@ export class PromptImproverController {
       engine: d.engine,
       ms: d.ms,
     };
-    let res: { ok?: boolean; error?: string } | null;
+    let res: { ok?: boolean; error?: string | undefined } | null;
     try {
       res = await api().openPromptImproverWindow(state);
     } catch (err) {
@@ -270,7 +270,7 @@ export class PromptImproverController {
       return;
     }
     const request: ApplyRequest = { sessionId: this.sessionId(d), cli: d.cli, how, readText: d.read.text, readConfident: !!d.read.confident, text };
-    let res: { ok: boolean; error?: string } | null;
+    let res: { ok: boolean; error?: string | undefined } | null;
     try {
       res = await this.host.apply(request);
     } catch (err) {

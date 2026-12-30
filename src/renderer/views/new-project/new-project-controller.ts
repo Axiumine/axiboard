@@ -15,6 +15,7 @@ import * as NewProjectModelModule from '../../../common/new-project-model';
 import type { CreateProjectAnswer, FoundReposAnswer } from '../../../common/ipc/types';
 import { narrowed } from '../../../common/narrow';
 import { fieldsIn, messageIn } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 import { loadProjects } from '../../app/shell/projects';
 import { app } from '../../app/shell/state';
 import { showProjectOverview } from '../project-page/routing';
@@ -251,7 +252,7 @@ export class NewProjectController {
     const model = newProjectModel();
     const worktrees = model.projectFolders(this.folders).filter((f) => f.mode === 'worktree');
     const names = model.uniqueNames(worktrees.map((f) => pathBasename(f.path)));
-    return new Map(worktrees.map((f, i) => [f.path, names[i]]));
+    return new Map(worktrees.map((f, i) => [f.path, present(names[i], 'name of the worktree')]));
   }
 
   /** The repositories found inside a folder that are not rows of their own. */
@@ -311,7 +312,8 @@ export class NewProjectController {
       /* the default root stays */
     }
     this.ready = true;
-    if (this.folders.length) void this.findInside(this.folders[0]);
+    const [first] = this.folders;
+    if (first) void this.findInside(first);
     this.renderFolders();
     for (const folder of this.folders) this.readFolder(folder).catch(() => {});
     this.focusRequest = 'name';

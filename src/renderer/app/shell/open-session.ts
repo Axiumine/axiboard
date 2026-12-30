@@ -19,7 +19,6 @@ import { listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { app, el, ideLostSessions, inFolder, openSessions, pendingSessions, sessionMap } from './state';
 import { cleanDisplayName, encodeProjectPath } from '../../ui/utils';
 import { readLaunchSpecs, rememberLaunchSpec } from '../../views/split/launch-specs';
-import type { LaunchSpec } from '../../views/split/launch-specs';
 import { createTerminalEntry, destroySession, fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
 import { launchDialogs } from './seams';
@@ -269,7 +268,7 @@ export async function launchOf(session: AppSession): Promise<PendingLaunch | und
     if (pending) pending.launch = launch;
     return launch;
   }
-  const spec = readLaunchSpecs()[session.sessionId] as LaunchSpec | undefined;
+  const spec = readLaunchSpecs()[session.sessionId];
   return own ?? (spec ? startedLaunch(spec.options) : undefined);
 }
 

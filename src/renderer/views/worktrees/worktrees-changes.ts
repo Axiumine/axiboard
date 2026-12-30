@@ -67,7 +67,7 @@ export interface WtChangesInfo {
   changes?: WtChange[];
   changesTotal?: number | null;
   stats?: WtStats | null;
-  unpushed?: WtUnpushed | null;
+  unpushed?: WtUnpushed | null | undefined;
   lastCommit?: { subject?: string } | null;
 }
 

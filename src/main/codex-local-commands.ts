@@ -23,6 +23,7 @@ import { readFrontmatter, projectDirs, readHead, listDir, describe } from './cla
 import type { FsImpl, LocalEntry } from './claude-local-commands';
 import { slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
+import { present } from '../common/present';
 
 type TomlValue = string | boolean;
 type TomlTable = Record<string, TomlValue>;
@@ -47,9 +48,9 @@ const MAX_ENTRIES = 400;
 function tomlValue(raw: string): TomlValue {
   const v = raw.trim();
   let m = /^"((?:[^"\\]|\\.)*)"/.exec(v);
-  if (m) return m[1].replace(/\\(["\\])/g, '$1');
+  if (m) return present(m[1], 'string').replace(/\\(["\\])/g, '$1');
   m = /^'([^']*)'/.exec(v);
-  if (m) return m[1];
+  if (m) return present(m[1], 'literal string');
   if (/^true\b/.test(v)) return true;
   if (/^false\b/.test(v)) return false;
   return v.replace(/\s+#.*$/, '');
@@ -74,13 +75,13 @@ export function readCodexConfig(text: unknown): CodexConfig {
     }
     const table = /^\[\s*([^\]]+?)\s*]/.exec(trimmed);
     if (table) {
-      const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(table[1]);
-      at = m ? (servers[m[1] || m[2] || m[3]] = {}) : null;
+      const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(present(table[1], 'table name'));
+      at = m ? (servers[present(m[1] || m[2] || m[3], 'server name')] = {}) : null;
       continue;
     }
     if (!at) continue;
     const kv = /^([\w-]+)\s*=\s*(.+)$/.exec(trimmed);
-    if (kv) at[kv[1]] = tomlValue(kv[2]);
+    if (kv) at[present(kv[1], 'key')] = tomlValue(present(kv[2], 'value'));
   }
   return { skills, servers };
 }

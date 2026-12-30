@@ -70,7 +70,8 @@ function waitFor(file: string, plugin: LanguageServerLink) {
 function wakeNext(file: string) {
   const waiting = waitingByFile.get(file);
   if (!waiting || !waiting.size) return;
-  const [next] = waiting;
+  const [first] = waiting;
+  const next = present(first, 'the plugin that waits');
   waiting.delete(next);
   void next.attach();
 }

@@ -11,13 +11,13 @@ export interface RepoTabsProps extends RepoTabsOpts {
   repos: readonly RepoTabRepo[] | null | undefined;
   selection: Partial<RepoSelection> | null | undefined;
   /** A click on a repository's name. */
-  onOnly?: (repo: RepoTabRepo) => void;
+  onOnly?: ((repo: RepoTabRepo) => void) | undefined;
   /**
    * A click on a checkbox. Returns false when nothing changed (the last
    * repository shown cannot be taken away): the checkbox goes back as it was.
    * Without it a click changes nothing.
    */
-  onToggle?: (repo: RepoTabRepo) => boolean | void;
+  onToggle?: ((repo: RepoTabRepo) => boolean | void) | undefined;
   /** With `multi`, whether a repository can be shown beside others (default: each one): one that cannot has no checkbox. */
   checkable?: (repo: RepoTabRepo) => boolean;
 }

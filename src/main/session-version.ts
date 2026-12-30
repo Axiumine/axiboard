@@ -19,6 +19,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fieldsOf } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** The parts of fs these readers use (a test hands in its own). */
 interface VersionFs {
@@ -31,10 +32,10 @@ interface VersionFs {
 }
 
 interface FsOptions {
-  fsImpl?: VersionFs;
+  fsImpl?: VersionFs | undefined;
 }
 interface HomeOptions extends FsOptions {
-  home?: string;
+  home?: string | undefined;
 }
 
 /** The versions of a session: what its transcript says and what is installed. */
@@ -57,7 +58,7 @@ export function lastVersionInFile(file: string, { tailBytes = TAIL_BYTES, fsImpl
     const buffer = Buffer.alloc(length);
     fsImpl.readSync(fd, buffer, 0, length, size - length);
     let last: string | null = null;
-    for (const m of buffer.toString('utf8').matchAll(VERSION)) last = m[1];
+    for (const m of buffer.toString('utf8').matchAll(VERSION)) last = present(m[1], 'version');
     return last;
   } catch {
     return null;
@@ -74,7 +75,7 @@ export function nativeClaudeVersion({ home = os.homedir(), fsImpl = fs as Versio
   try {
     const target = fsImpl.readlinkSync(path.join(home, '.local', 'bin', 'claude'));
     const m = /(?:^|[\\/])versions[\\/](\d+\.\d+\.\d+)$/.exec(target);
-    return m ? m[1] : null;
+    return m ? present(m[1], 'version') : null;
   } catch {
     return null;
   }
@@ -88,8 +89,8 @@ export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: 
     const buffer = Buffer.alloc(TAIL_BYTES);
     const read = fsImpl.readSync(fd, buffer, 0, TAIL_BYTES, 0);
     const first = buffer.toString('utf8', 0, read).split('\n')[0];
-    const m = /"cli_version":"(\d+\.\d+\.\d+)"/.exec(first);
-    return m ? m[1] : null;
+    const m = /"cli_version":"(\d+\.\d+\.\d+)"/.exec(present(first, 'first line'));
+    return m ? present(m[1], 'version') : null;
   } catch {
     return null;
   } finally {
@@ -101,7 +102,7 @@ export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: 
 }
 
 /** The client_version of $CODEX_HOME/models_cache.json: the codex that ran last. */
-export function codexInstalledVersion({ home = os.homedir(), env = process.env, fsImpl = fs as VersionFs }: HomeOptions & { env?: NodeJS.ProcessEnv } = {}): string | null {
+export function codexInstalledVersion({ home = os.homedir(), env = process.env, fsImpl = fs as VersionFs }: HomeOptions & { env?: NodeJS.ProcessEnv | undefined } = {}): string | null {
   const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
   try {
     const v = fieldsOf(JSON.parse(fsImpl.readFileSync(path.join(codexHome, 'models_cache.json'), 'utf8'))).client_version;

@@ -125,11 +125,11 @@ test('layout resolution: fallback without the page global, the global with it', 
   same('gitGraphFallbackLayout', COMMITS);
   same('gitGraphFallbackLayout', null);
   expect(R.gitGraphResolveLayoutFn()).toBe(R.gitGraphFallbackLayout);
-  if (eq.capturing) expect(L.gitGraphResolveLayoutFn()).toBe(L.gitGraphFallbackLayout);
+  if (eq.capturing) expect(invoke(L, 'gitGraphResolveLayoutFn')).toBe(L.gitGraphFallbackLayout);
   G.computeGitGraphLayout = computeGitGraphLayout;
   try {
     expect(R.gitGraphResolveLayoutFn()).toBe(computeGitGraphLayout);
-    if (eq.capturing) expect(L.gitGraphResolveLayoutFn()).toBe(computeGitGraphLayout);
+    if (eq.capturing) expect(invoke(L, 'gitGraphResolveLayoutFn')).toBe(computeGitGraphLayout);
   } finally {
     delete G.computeGitGraphLayout;
   }

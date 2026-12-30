@@ -98,7 +98,7 @@ function DrawerNotes({ host }: { host: Element }) {
 }
 
 /** The parse error right after the Advanced textarea. */
-export function AdvancedError({ host }: { host?: Element }) {
+export function AdvancedError({ host }: { host?: Element | undefined }) {
   const message = useSyncExternalStore(subscribe, () => read(host).advancedError);
   return message === null ? null : (
     <div id="gg-pref-advanced-error" className="gg-dialog-error">

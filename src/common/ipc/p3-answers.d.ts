@@ -95,7 +95,7 @@ export interface RemoteStatus {
   error: string | null;
   clients: { id: string }[];
   paired?: number;
-  tunnels?: Record<string, RemoteTunnel>;
+  tunnels?: Record<string, RemoteTunnel> | undefined;
 }
 
 export interface RemoteDevice {

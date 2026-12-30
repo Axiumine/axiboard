@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { readHead } from './jsonl-scan';
 import { messageOf } from '../common/unknown-values';
+import { present } from '../common/present';
 
 // This file stays CommonJS: main requires it, and the tests read what it exports.
 declare const module: { exports: unknown };
@@ -54,19 +55,19 @@ function parseFrontmatter(content: string): { meta: Frontmatter; body: string } 
   let currentKey: string | null = null;
   const nested: Record<string, Record<string, string>> = {};
 
-  for (const line of match[1].split('\n')) {
+  for (const line of present(match[1], 'frontmatter').split('\n')) {
     if (currentKey && line.match(/^\s+/) && line.includes(':')) {
       const m = line.match(/^\s+([^:]+):\s*(.*)$/);
-      if (m && !m[1].trim().startsWith('#')) {
+      if (m && !present(m[1], 'key').trim().startsWith('#')) {
         const group = (nested[currentKey] ??= {});
-        group[m[1].trim()] = m[2].trim();
+        group[present(m[1], 'key').trim()] = present(m[2], 'value').trim();
       }
       continue;
     }
     const kv = line.match(/^([^:]+):\s*(.*)$/);
     if (kv) {
-      const key = kv[1].trim();
-      const val = kv[2].trim();
+      const key = present(kv[1], 'key').trim();
+      const val = present(kv[2], 'value').trim();
       if (val === '' || val === undefined) {
         currentKey = key;
       } else {
@@ -78,7 +79,7 @@ function parseFrontmatter(content: string): { meta: Frontmatter; body: string } 
   for (const [k, v] of Object.entries(nested)) {
     meta[k] = v;
   }
-  return { meta, body: match[2].trim() };
+  return { meta, body: present(match[2], 'body').trim() };
 }
 
 // Check if a cron field matches a value. Supports *, ranges (1-5), lists (1,3,5), and steps.
@@ -93,7 +94,7 @@ function cronFieldMatches(field: string, value: number): boolean {
   }
   if (field.includes('-')) {
     const [lo, hi] = field.split('-').map(Number);
-    return value >= lo && value <= hi;
+    return value >= present(lo, 'range start') && value <= present(hi, 'range end');
   }
   return parseInt(field, 10) === value;
 }

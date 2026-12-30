@@ -23,7 +23,10 @@ export function publishValues(target: Target, values: Record<string, unknown>): 
 
 /** Defines `name` as a page variable bound to the module's state (`get` and `set`). */
 export function publishAccessor(target: Target, name: string, get: () => unknown, set?: (value: never) => void): void {
-  Reflect.defineProperty(target, name, { configurable: true, enumerable: true, get, set });
+  // A setter that is not given is said all the same: defining a name again takes the old one's setter away.
+  const descriptor: PropertyDescriptor = { configurable: true, enumerable: true, get };
+  Object.assign(descriptor, { set });
+  Reflect.defineProperty(target, name, descriptor);
 }
 
 /**

@@ -17,6 +17,7 @@
 const vm = require('node:vm');
 const path = require('node:path');
 const srcPaths = require('./paths');
+const { must } = require('./must.ts');
 
 const VIEW = 'src/renderer/views/project-flows';
 /** What flows.ts reads from the page (FlowsEnv), looked up in the context when used. */
@@ -159,7 +160,7 @@ function installProjectFlows(context, options = {}) {
     const stub = context[name];
     if (isFn(stub)) flows[name] = stub;
   }
-  for (const name of PROJECT_FLOW_GLOBALS) if (!stubbed.has(name)) context[name] = wrap(flows[name]);
+  for (const name of PROJECT_FLOW_GLOBALS) if (!stubbed.has(name)) context[name] = wrap(must(flows[name], `the flow ${name}`));
   return flows;
 }
 

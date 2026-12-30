@@ -41,6 +41,7 @@ import { cleanGhText, GH_MISSING, ghFailure, thrownFailure } from './pull-reques
 import { parseFileLines } from './pull-requests-files';
 import { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
 import type { ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult, InitContext, Logger, NormalizedPullRequest, ParsedRemote, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget, RunGh, TargetResult, TargetSummary } from './pull-requests-types';
+import { present } from '../common/present';
 
 // find-binary is still CommonJS: a typed require keeps its load order.
 interface FindBinaryApi {
@@ -184,13 +185,13 @@ export function parseGitHubRemote(url: unknown): ParsedRemote | null {
   let m = /^[a-zA-Z][\w+.-]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(text);
   if (!m) m = /^(?:[^@\s/]+@)?([^:\s/]{2,}):(?!\/)(.+?)(?:\.git)?\/?$/.exec(text);
   if (!m) return null;
-  let host = m[1].toLowerCase();
+  let host = present(m[1], 'host').toLowerCase();
   // An ssh alias for a second account (Host github.com-work in ~/.ssh/config)
   // and GitHub's ssh-over-443 host are github.com to gh.
   if (host === 'ssh.github.com' || host.startsWith('github.com-')) host = 'github.com';
-  const parts = m[2].split('/').filter(Boolean);
+  const parts = present(m[2], 'path').split('/').filter(Boolean);
   if (parts.length !== 2) return null;
-  const [owner, repo] = parts;
+  const [owner, repo] = [present(parts[0], 'owner'), present(parts[1], 'repository')];
   if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return null;
   return { host, owner, repo };
 }
@@ -231,12 +232,12 @@ export async function resolveRepo(dir: string, remoteName?: string | null): Prom
       // gh repo set-default can also name another repository on that host.
       const other = /^([\w.-]+)\/([\w.-]+)$/.exec(value);
       if (other) {
-        chosen = { ...remote, owner: other[1], repo: other[2] };
+        chosen = { ...remote, owner: present(other[1], 'owner'), repo: present(other[2], 'repository') };
         break;
       }
     }
   }
-  if (!chosen) chosen = remotes.find((r) => r.name === 'origin') || remotes.find((r) => r.name === 'upstream') || remotes[0];
+  if (!chosen) chosen = remotes.find((r) => r.name === 'origin') || remotes.find((r) => r.name === 'upstream') || present(remotes[0], 'remote');
   return {
     remote: chosen.name,
     host: chosen.host,

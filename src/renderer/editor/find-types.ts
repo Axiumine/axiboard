@@ -8,7 +8,7 @@ import type { DocumentMatch } from '../../../shared/src/text-search';
 /** What is searched for in an editor: the regular expression, and the ranges it is limited to (Find in Selection). */
 export interface SearchQuery {
   regex: RegExp;
-  scope?: DocumentMatch[] | null;
+  scope?: DocumentMatch[] | null | undefined;
 }
 
 /** The query in an editor's state, with the matches of its document. */

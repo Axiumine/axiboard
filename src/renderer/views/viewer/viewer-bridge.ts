@@ -19,15 +19,15 @@ export interface ViewerDraftChange {
 /** What open() takes besides the text: how a file read for the panel is shown, and where. */
 export interface ViewerOpenPreview {
   /** The version of the file as read (a hash of its bytes): a save sends it back to write only over that file. */
-  version?: string;
+  version?: string | undefined;
   fresh?: boolean;
   missing?: boolean;
   previewUrl?: string;
   previewType?: string;
   base64?: string;
   mimeType?: string;
-  line?: number;
-  column?: number;
+  line?: number | undefined;
+  column?: number | undefined;
 }
 
 /** What api().readFileForPanel answers. */

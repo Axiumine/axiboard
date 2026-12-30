@@ -25,7 +25,7 @@ import { OverlayPortal } from '../../ui/overlay-target';
 
 const PROMPT_IMPROVER_TYPE_AFTER_MS = 60;
 
-type Session = { sessionId?: string; runtime?: string; type?: string; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
+type Session = { sessionId?: string; runtime?: string | undefined; type?: string | undefined; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
 type Terminal = Partial<Xterm> & { cols?: number; focus?: () => void };
 type Entry = { session?: Session; terminal?: Terminal; shadow?: boolean; closed?: boolean };
 

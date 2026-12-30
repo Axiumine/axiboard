@@ -103,7 +103,7 @@ function showSplit(layout: TileLayout | null, newId: string): void {
  * layout of `scope` (one is made for a session shown alone), then takes the
  * focus, as any session started from here does.
  */
-export function placeTileSplit(targetId: string, newId: string, { direction = 'auto', scope = tileState.scope }: { direction?: string; scope?: string } = {}): boolean {
+export function placeTileSplit(targetId: string, newId: string, { direction = 'auto', scope = tileState.scope }: { direction?: string | undefined; scope?: string | undefined } = {}): boolean {
   targetId = own.tileCurrentId(targetId);
   newId = own.tileCurrentId(newId);
   if (!isTileId(targetId) || !isTileId(newId) || targetId === newId) return false;

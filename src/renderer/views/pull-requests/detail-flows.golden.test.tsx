@@ -23,7 +23,7 @@ import vm from 'node:vm';
 import * as repoTabsModule from '../worktrees/repo-tabs';
 import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
-import { first } from '../../../../testing/must';
+import { first, must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { NOW, message, CONVERSATION, COMMITS, THREAD_CONVERSATION, answers, clone, shot, type Results, type View } from './detail-flows.scenarios';
 
@@ -97,7 +97,7 @@ function scenario(name: string, opts: { override?: Results; localStorage?: Recor
     snap('list loaded');
     try {
       await drive(view, snap);
-      if (view.errors?.length) throw view.errors[0];
+      if (view.errors?.length) throw must(view.errors[0], 'the first error of the page');
     } finally {
       await view.unmount();
     }

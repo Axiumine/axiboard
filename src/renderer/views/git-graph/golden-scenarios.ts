@@ -41,7 +41,7 @@ interface CommitOpts {
   hours: number;
   author?: string;
   email?: string;
-  refs?: Refs;
+  refs?: Refs | undefined;
   head?: boolean;
   body?: string;
   committer?: string;

@@ -109,7 +109,7 @@ function perProjectTool(/** @type {string} */ root, /** @type {string} */ rel, /
   return file;
 }
 
-/** The `tsc` the strict-types gate runs as `node <tsc> -p <project> ...`: canned output and status per project. */
+/** The `tsc` scripts/typecheck.ts runs as `node <tsc> -p <project> ...`: canned output and status per project. */
 function tscStub(/** @type {string} */ root, /** @type {Record<string, Canned>} */ byProject) {
   const file = put(
     root,

@@ -17,6 +17,7 @@ import type { IconName } from './icons';
 import { Icon } from './Icon';
 import { actionIconSvg } from '../../../shared/src/action-icons';
 import { unchecked } from '../../../testing/stand-in';
+import { must } from '../../../testing/must';
 
 /** The first 16 hex digits of the sha-256 of each entry's markup, for ARGS in order (from the pages' icons.js). */
 const ICONS_HASHES: Record<string, string[]> = {
@@ -66,7 +67,7 @@ describe('icons', () => {
   });
 
   test('PICONS: the same keys and markup as projects-view.js', () => {
-    const { names, markup } = PICONS_GOLDEN.steps[0].extra;
+    const { names, markup } = must(PICONS_GOLDEN.steps[0], 'the step of the golden').extra;
     expect(Object.keys(PICONS)).toEqual(names);
     for (const [name, make] of Object.entries(unchecked<Record<string, (...a: unknown[]) => string>>(PICONS))) {
       expect([make(), make(10), make(18)], name).toEqual(markup[name]);

@@ -31,10 +31,10 @@ export interface LaunchSpec {
   mode?: string;
   sessionId?: string;
   projectPath?: string;
-  projectId?: string;
-  trackId?: string;
+  projectId?: string | undefined;
+  trackId?: string | undefined;
   runtime?: string;
-  initialPrompt?: string;
+  initialPrompt?: string | undefined;
   options?: SessionOptions;
   planItem?: unknown;
   scheduleId?: string;

@@ -151,7 +151,7 @@ test('rows, search results, notifications and the start go through selectSession
   assert.match(app, /else void selectSession\(session\);\n\s+revealActiveSessionInSidebar\(\);/);
   assert.match(app, /onOpenSessionAlert\?\.\(\(sessionId\) => \{\n\s+const session = sessionMap\(\)\.get\(sessionId\);\n\s+if \(session\) void selectSession\(session\);/);
   // The buttons that say Resume still resume.
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0]\)/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /const \[latest] = sessions;[^]+label: 'Resume latest'[^\n]+openSession\(latest\)/);
   // The closed card's Resume is views/overview/closed.ts since R18b.
   for (const name of ['src/renderer/views/overview/closed.ts', 'src/renderer/views/tiles/tile-pane-life.ts']) assert.match(fs.readFileSync(srcPaths.file(name), 'utf8'), /\.then\(\(\) => (?:shell\.)?openSession\(session\)\)/); // the split panes call it through `shell` (R23: the page's openSession is replaced at run time)
 });

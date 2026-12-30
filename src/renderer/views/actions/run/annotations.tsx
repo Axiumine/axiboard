@@ -72,7 +72,7 @@ function AnnotationRow({ a, job, sha, onAct }: Readonly<{ a: Annotation; job: Jo
 interface AnnotationsProps {
   byJob: Record<string, AnnotationEntry> | undefined;
   jobs: JobInfo[] | undefined;
-  sha?: string;
+  sha?: string | undefined;
   title?: string;
   onAct: OnAct;
 }

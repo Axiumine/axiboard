@@ -11,6 +11,7 @@
 // pointFilesEnvAt (files-tab-world.ts) points at the context's globals
 // (PICONS, selectedProject...); `window` and `localStorage` are the context's.
 const path = require('node:path');
+const { must } = require('./must.ts');
 
 const VIEW = path.resolve(__dirname, '../src/renderer/views/project-files');
 const GLOBAL = '__axProjectFilesTab';
@@ -42,7 +43,7 @@ function moduleScript() {
     write: false,
     logLevel: 'silent',
   });
-  built = result.outputFiles[0].text;
+  built = must(result.outputFiles[0], 'the bundle of the Files tab').text;
   return built;
 }
 

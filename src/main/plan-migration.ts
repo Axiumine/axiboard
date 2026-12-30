@@ -43,6 +43,7 @@ import { PLAN_FILES, type MigrationContext, type MigrationResult, type PlanFile,
 import { backUpPlanFiles, fileStamp, isDirectory, lfText, planFilesOf, putAway, readFile, sha256 } from './plan-migration-files';
 import { addToNote, notePending, retireText, type NoteSection } from './plan-migration-note';
 import { backupDir, exportFiles, exportFilesTo, storeOf } from './plan-migration-export';
+import { present } from '../common/present';
 
 export * from './plan-migration-context';
 
@@ -53,7 +54,7 @@ type FilePhase = { text: string; done: boolean | null; items: { text: string; do
 /** The first line with text, when it is a level-1 heading: the file's title, which is not kept. */
 function titleLine(lines: string[]): number {
   const first = lines.findIndex((line) => line.trim());
-  return first >= 0 && /^#\s/.test(lines[first].trim()) ? first : -1;
+  return first >= 0 && /^#\s/.test(present(lines[first], 'title line').trim()) ? first : -1;
 }
 
 /**
@@ -66,7 +67,7 @@ export function readTracker(text: string): { phases: FilePhase[]; notes: string[
   const skip = titleLine(lines);
   const phases: FilePhase[] = [];
   const notes: string[] = [];
-  const headed = lines.some((line) => line.match(planParser.HEADING_RE)?.[1].length === 2);
+  const headed = lines.some((line) => line.match(planParser.HEADING_RE)?.[1] === '##');
   let current: FilePhase | null = null;
   lines.forEach((line, i) => {
     if (i === skip || !line.trim()) return;
@@ -74,7 +75,7 @@ export function readTracker(text: string): { phases: FilePhase[]; notes: string[
     const box = line.match(planParser.CHECKBOX_RE);
     const boxText = box ? serializer.oneLine(box[4]) : '';
     if (headed) {
-      if (heading && heading[1].length === 2) {
+      if (heading && heading[1] === '##') {
         current = { text: serializer.oneLine(heading[4]), done: heading[3] ? heading[3] !== ' ' : null, items: [] };
         if (current.text) phases.push(current);
         else notes.push(line);
@@ -134,15 +135,16 @@ export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] 
   for (const line of toLf(text).split('\n')) {
     const fenceMark = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fenceMark) {
-      if (!fence) fence = fenceMark[1];
-      else if (fenceMark[1].startsWith(fence)) fence = null;
+      const mark = present(fenceMark[1], 'fence mark');
+      if (!fence) fence = mark;
+      else if (mark.startsWith(fence)) fence = null;
       continue;
     }
     if (fence) continue;
     const heading = /^(#{1,6})\s+(?:\[([ xX])]\s+)?(.*?)(?:\s+#+)?\s*$/.exec(line);
     if (heading) {
       const headingText = serializer.oneLine(heading[3]);
-      if (heading[1].length === 1) {
+      if (heading[1] === '#') {
         if (!title) title = headingText;
         current = null;
       } else {

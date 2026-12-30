@@ -56,7 +56,7 @@ const putValue = (value: string) => (el: HTMLInputElement | HTMLTextAreaElement)
 };
 
 /** A control's label, help text and the control itself. */
-export function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
+export function Field({ id, label, hint, children }: { id: string; label: string; hint?: string | undefined; children: ReactNode }) {
   return (
     <div className="gg-settings-field">
       <label className="gg-settings-field-label" htmlFor={id}>
@@ -68,9 +68,9 @@ export function Field({ id, label, hint, children }: { id: string; label: string
   );
 }
 
-export function SelectControl({ id, options, selected, onChange }: { id: string; options: readonly SelectOption[]; selected: string; onChange?: (value: string) => void }) {
+export function SelectControl({ id, options, selected, onChange }: { id: string; options: readonly SelectOption[]; selected: string; onChange?: ((value: string) => void) | undefined }) {
   // A value no option has shows the first option, as a new select does.
-  const shown = options.some((o) => o.value === selected) || !options.length ? selected : options[0].value;
+  const shown = options.some((o) => o.value === selected) || !options.length ? selected : present(options[0], 'first option').value;
   const ref = useControl<HTMLSelectElement>(
     (el) => {
       if (el.value !== shown) el.value = shown;
@@ -88,13 +88,13 @@ export function SelectControl({ id, options, selected, onChange }: { id: string;
   );
 }
 
-export function TextControl({ id, value, placeholder, onChange }: { id: string; value?: string | number | null; placeholder?: string; onChange?: (value: string) => void }) {
+export function TextControl({ id, value, placeholder, onChange }: { id: string; value?: string | number | null | undefined; placeholder?: string | undefined; onChange?: ((value: string) => void) | undefined }) {
   const text = value == null ? '' : String(value);
   const ref = useControl<HTMLInputElement>(putValue(text), onChange && ((el) => onChange(el.value)));
   return <input ref={ref} type="text" id={id} className="gg-field-input" defaultValue={text} placeholder={placeholder || ''} autoComplete="off" spellCheck={false} />;
 }
 
-export function NumberControl({ id, value, min, onChange }: { id: string; value?: unknown; min?: number; onChange?: (value: string) => void }) {
+export function NumberControl({ id, value, min, onChange }: { id: string; value?: unknown; min?: number | undefined; onChange?: ((value: string) => void) | undefined }) {
   const shown = isFiniteNumber(value) ? value : '';
   const ref = useControl<HTMLInputElement>(putValue(String(shown)), onChange && ((el) => onChange(el.value)));
   return <input ref={ref} type="number" id={id} className="gg-field-input gg-field-input-number" defaultValue={shown} min={min || 0} />;
@@ -110,7 +110,7 @@ function useCheckbox(checked: boolean, onChange?: (checked: boolean) => void): R
   );
 }
 
-export function CheckboxRow({ id, label, checked, onChange }: { id: string; label: string; checked?: boolean; onChange?: (checked: boolean) => void }) {
+export function CheckboxRow({ id, label, checked, onChange }: { id: string; label: string; checked?: boolean | undefined; onChange?: ((checked: boolean) => void) | undefined }) {
   const ref = useCheckbox(!!checked, onChange);
   return (
     <label className="gg-checkbox gg-settings-checkbox-row">
@@ -124,7 +124,7 @@ export function CheckboxRow({ id, label, checked, onChange }: { id: string; labe
  * dropped a first line break; React adds one back for a text that starts with
  * one: the text given is the one the parser would have kept.
  */
-export function TextareaControl({ id, value, placeholder, onChange, textareaRef }: { id: string; value?: string | null; placeholder?: string; onChange?: (value: string) => void; textareaRef?: RefObject<HTMLTextAreaElement | null> }) {
+export function TextareaControl({ id, value, placeholder, onChange, textareaRef }: { id: string; value?: string | null | undefined; placeholder?: string | undefined; onChange?: ((value: string) => void) | undefined; textareaRef?: RefObject<HTMLTextAreaElement | null> }) {
   const text = String(value == null ? '' : value);
   const shown = text.startsWith('\n') ? text.slice(1) : text;
   const own = useControl<HTMLTextAreaElement>(putValue(shown), onChange && ((el) => onChange(el.value)));
@@ -447,7 +447,7 @@ function AdvancedSection({ advancedJson, host, act }: Readonly<{ advancedJson: s
 }
 
 /** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
-export function GlobalPreferences({ prefs, advancedJson, host, calls }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element; calls?: SettingsCalls }) {
+export function GlobalPreferences({ prefs, advancedJson, host, calls }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element | undefined; calls?: SettingsCalls }) {
   const ctx = useGgDraw();
   const act: GlobalActions | null = ctx && calls ? calls.gitGraphGlobalActions(ctx.project, ctx.state, ctx.body) : null;
   const row = checkboxRows(act);

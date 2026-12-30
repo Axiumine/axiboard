@@ -319,7 +319,7 @@ function folderTabData(project: Project | null | undefined, filePath: string): E
 }
 
 /** Go to Definition into another file: its tab, at { line, column }. Resolves to the tab's viewer. */
-export async function openProjectEditorLocation(ed: ProjectEditor, filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerPanelClass | null> {
+export async function openProjectEditorLocation(ed: ProjectEditor, filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<ViewerPanelClass | null> {
   const data = folderTabData(env.findTreeProject(ed.id), filePath);
   const tab = ed.tabs.find(filePath) || ed.tabs.add(filePath, data);
   await showProjectEditorTab(ed, tab);

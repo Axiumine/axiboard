@@ -33,7 +33,7 @@ export interface BridgeClientOptions {
   onWelcome?(servers: BridgeServerInfo[]): void;
   /** A session's CLI connected or went. */
   onCli?(key: string, connected: boolean): void;
-  platform?: string;
+  platform?: string | undefined;
   /** How long a bridge just started may take to listen. */
   startTimeoutMs?: number;
   /** How long `open` waits for its port. */

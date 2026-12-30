@@ -18,8 +18,8 @@ interface Log {
 
 interface RestoreEntry {
   kind: string;
-  projectId?: string;
-  tab?: string;
+  projectId?: string | undefined;
+  tab?: string | undefined;
   scope?: string;
   sessionIds?: string[];
   bounds?: object;
@@ -36,8 +36,8 @@ export interface OpenWindowsDeps {
   TOOL_WINDOWS: Record<string, unknown>;
   PROJECT_WINDOW_TABS: Set<string>;
   dbModule: { getProject(id: string): unknown };
-  openProjectWindow(projectId: unknown, tab: string, options: { bounds?: object; inactive: boolean }): unknown;
-  openToolWindow(kind: string, options: { bounds?: object; inactive: boolean }): unknown;
+  openProjectWindow(projectId: unknown, tab: string, options: { bounds?: object | undefined; inactive: boolean }): unknown;
+  openToolWindow(kind: string, options: { bounds?: object | undefined; inactive: boolean }): unknown;
   sessionWindows: { describe(): OpenSessionWindow[]; runs(id: string): boolean; openAgain(entry: RestoreEntry): unknown };
 }
 

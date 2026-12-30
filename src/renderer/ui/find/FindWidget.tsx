@@ -40,8 +40,9 @@ const isFocusKey = (e: KeyboardEvent, mac: boolean) => (mac ? e.metaKey : e.ctrl
 /** A key anywhere on the bar; false when it is not one of the bar's. */
 function runBarKey(e: KeyboardEvent, controller: FindController, mac: boolean): boolean {
   const optKey = isOptionChord(e, mac);
+  const option = OPTION_KEYS[e.code];
   if (e.key === 'Escape') controller.close();
-  else if (optKey && OPTION_KEYS[e.code]) controller.toggle(OPTION_KEYS[e.code]);
+  else if (optKey && option) controller.toggle(option);
   else if (isStepKey(e, mac)) controller.step(e.shiftKey ? -1 : 1);
   else if (isFocusKey(e, mac)) controller.focus();
   else return false;

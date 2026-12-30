@@ -19,7 +19,8 @@ import http from 'http';
 import path from 'path';
 import { codeOf } from '../common/unknown-values';
 
-export const MIN_VERSION = '2.4.1';
+/** The first version with the tools: 2.4.1. */
+const [MIN_MAJOR, MIN_MINOR, MIN_PATCH] = [2, 4, 1];
 // A name the route refuses (400) when it is there; without it, the path is unknown (404).
 const ROUTE_PROBE = '/api/experimental/client-mcp?name=bad%20name!';
 const MAX_REGISTRATION_BYTES = 64 * 1024;
@@ -32,8 +33,8 @@ type Json = Record<string, unknown>;
 interface FetchOptions {
   method?: string;
   headers?: Record<string, string>;
-  body?: string;
-  signal?: AbortSignal;
+  body?: string | undefined;
+  signal?: AbortSignal | undefined;
 }
 interface FetchResponse {
   status: number;
@@ -87,9 +88,8 @@ function parseJson(text: string): unknown {
 export function isRecentVersion(version: unknown): boolean {
   const found = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(version ?? '').trim());
   if (!found) return false;
-  const [major, minor, patch] = found.slice(1).map(Number);
-  const [minMajor, minMinor, minPatch] = MIN_VERSION.split('.').map(Number);
-  return major !== minMajor ? major > minMajor : minor !== minMinor ? minor > minMinor : patch >= minPatch;
+  const [major, minor, patch] = [Number(found[1]), Number(found[2]), Number(found[3])];
+  return major !== MIN_MAJOR ? major > MIN_MAJOR : minor !== MIN_MINOR ? minor > MIN_MINOR : patch >= MIN_PATCH;
 }
 
 /** The origin of a loopback http address, or null for any other one. */
@@ -207,7 +207,7 @@ type Connection = Required<ServiceOptions> & {
 };
 
 /** One request to `service`, which must still run. Its error is never shown: it may quote the request. */
-async function ask({ isAlive, fetch }: Connection, service: Service, { method, apiPath, query = '', body, signal }: { method: string; apiPath: string; query?: string; body?: unknown; signal?: AbortSignal }): Promise<Answer> {
+async function ask({ isAlive, fetch }: Connection, service: Service, { method, apiPath, query = '', body, signal }: { method: string; apiPath: string; query?: string; body?: unknown; signal?: AbortSignal | undefined }): Promise<Answer> {
   if (!isAlive(service.pid)) return { status: 0, body: null };
   try {
     const response = await fetch(new URL(apiPath + query, service.url).href, {
@@ -233,7 +233,7 @@ function lost(connection: Connection, reason: string): DiscoverResult {
   return { ok: false, reason };
 }
 
-async function discover(connection: Connection, { signal }: { signal?: AbortSignal } = {}): Promise<DiscoverResult> {
+async function discover(connection: Connection, { signal }: { signal?: AbortSignal | undefined } = {}): Promise<DiscoverResult> {
   const read = readRegistration(connection.fs, connection.file, connection.uid);
   if (!read.ok) return lost(connection, read.reason);
   const candidate = read.service;
@@ -254,7 +254,7 @@ async function current(connection: Connection, signal?: AbortSignal): Promise<Se
   return connection.found;
 }
 
-async function request(connection: Connection, method: string, apiPath: string, { directory, body, signal }: { directory?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<Answer> {
+async function request(connection: Connection, method: string, apiPath: string, { directory, body, signal }: { directory?: string; body?: unknown; signal?: AbortSignal | undefined } = {}): Promise<Answer> {
   const query = directory === undefined ? '' : `${apiPath.includes('?') ? '&' : '?'}location[directory]=${encodeURIComponent(directory)}`;
   const service = await current(connection, signal);
   if (!service) return { status: 0, body: null };
@@ -304,7 +304,7 @@ export function createOpencodeService({ stateHome, fs = require('fs'), fetch = l
   const connection: Connection = { stateHome, fs, fetch, uid, log, isAlive, file, found: null, route: null, lastReason: null };
   return {
     discover: (options?: { signal?: AbortSignal }) => discover(connection, options),
-    request: (method: string, apiPath: string, options?: { directory?: string; body?: unknown; signal?: AbortSignal }) => request(connection, method, apiPath, options),
+    request: (method: string, apiPath: string, options?: { directory?: string; body?: unknown; signal?: AbortSignal | undefined }) => request(connection, method, apiPath, options),
     supportsClientMcp: () => supportsClientMcp(connection),
     socket: (apiPath: string, params?: Record<string, string | number>) => socket(connection, apiPath, params),
     serviceId: () => connection.found?.id ?? null,

@@ -56,7 +56,8 @@ describe('node knowledge tab, React against the legacy goldens', () => {
       await scenario.run(driver);
       await golden.settle();
       driver.snap('end');
-      if (env.errors.length) throw env.errors[0];
+      const [failed] = env.errors;
+      if (failed) throw failed;
       golden.matchGolden(`knowledge-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       unbind();

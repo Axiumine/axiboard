@@ -30,7 +30,6 @@ type LinkEvent = { clientX: number; clientY: number };
 type LinkCallbacks = {
   getSession(): { sessionId: string };
   openFile(sessionId: string, filePath: string, choice: FileTarget): unknown;
-  // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the provider and the handler pass on the one they were given, or none
   chooseFile?: ((event: LinkEvent, choices: FileTarget[], open: (choice: FileTarget) => unknown) => unknown) | undefined;
 };
 type LinkOptions = LinkCallbacks & {

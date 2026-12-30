@@ -16,7 +16,7 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
     );
   }
   if (!choices.length) return null;
-  const options = choices.length > 1 ? [choices[0], choices[choices.length - 1]] : choices;
+  const options = choices.length > 1 ? [...choices.slice(0, 1), ...choices.slice(-1)] : choices;
   return (
     <div className="chat-earlier">
       <span className="chat-faint">

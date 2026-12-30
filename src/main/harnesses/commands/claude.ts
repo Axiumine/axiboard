@@ -14,6 +14,7 @@
 
 import { findTable, tables, codeSpans, inlineText, sentences, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
+import { present } from '../../../common/present';
 
 const CLI = 'claude';
 const DOCS = 'https://code.claude.com/docs/en';
@@ -93,12 +94,11 @@ export function splitSignature(signature: string | undefined): { command: string
     .split(/\s+/)
     .filter(Boolean);
   const words: string[] = [];
-  let i = 0;
-  for (; i < tokens.length; i++) {
-    if (/^[<["'(]/.test(tokens[i]) || tokens[i].includes('|')) break;
-    words.push(tokens[i]);
+  for (const token of tokens) {
+    if (/^[<["'(]/.test(token) || token.includes('|')) break;
+    words.push(token);
   }
-  return { command: words.join(' '), args: tokens.slice(i).join(' ') };
+  return { command: words.join(' '), args: tokens.slice(words.length).join(' ') };
 }
 
 /** Values listed in the prose: "(options: `a`, `b`)", "Options: `a`, `b`, or `c`", "Accepts `a`, `b`…". */
@@ -114,7 +114,7 @@ export function valuesFromProse(md: string | undefined): string[] | undefined {
 /** Values written in the signature itself: "[on|off]", "[classic|fullscreen]". */
 function valuesFromArgs(args: string | undefined): string[] | undefined {
   const m = /^\[([\w-]+(?:\|[\w-]+)+)]$/.exec(String(args || '').trim());
-  return m ? m[1].split('|') : undefined;
+  return m ? present(m[1], 'the values of the signature').split('|') : undefined;
 }
 
 const MARKER = /^\*\*\[(Skill|Workflow)]\([^)]*\)\.?\*\*\.?\s*/;
@@ -148,7 +148,7 @@ export function parseCommands(md: string | undefined): CommandEntry[] {
       const { command, args } = splitSignature(signature);
       if (!command) continue;
       const name = command.slice(1);
-      const first = name.split(' ')[0];
+      const first = present(name.split(' ')[0], 'the first word of the name');
       const flags = flagsFor([first, ...aliases]);
       if (marker) flags.push('runsTask');
       out.push(
@@ -163,7 +163,7 @@ export function parseCommands(md: string | undefined): CommandEntry[] {
           argsRequired: needsArgs(args) || undefined,
           acceptedValues: valuesFromProse(purpose) || valuesFromArgs(args),
           description: firstSentences(text, 2),
-          bundled: marker ? marker[1].toLowerCase() : undefined,
+          bundled: marker ? present(marker[1], 'the kind of the marker').toLowerCase() : undefined,
           requires: requiresOf(text),
           flags,
           source: 'official-docs',
@@ -212,7 +212,8 @@ function flagRow(row: string[], heading: string | undefined, seen: Set<unknown>)
   if (!spans.length) return null;
   const text = inlineText(descMd);
   if (/^Removed in v/.test(text)) return null;
-  const [flag, ...rest] = spans[0].split(/\s+/);
+  const parts = present(spans[0], 'the signature of the flag').split(/\s+/);
+  const flag = present(parts[0], 'the flag');
   if (seen.has(flag)) return null;
   seen.add(flag);
   return compact({
@@ -221,8 +222,8 @@ function flagRow(row: string[], heading: string | undefined, seen: Set<unknown>)
     kind: 'flag',
     command: flag,
     name: flag,
-    aliases: spans.slice(1).map((s) => s.split(/\s+/)[0]),
-    inputArgs: rest.join(' '),
+    aliases: spans.slice(1).map((s) => present(s.split(/\s+/)[0], 'the alias of the flag')),
+    inputArgs: parts.slice(1).join(' '),
     acceptedValues: valuesFromProse(descMd),
     description: firstSentences(text, 2),
     example: codeSpans(exampleMd)[0],

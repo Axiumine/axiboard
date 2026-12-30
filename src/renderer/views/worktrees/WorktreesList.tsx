@@ -20,7 +20,7 @@ export type WtAction = 'running' | 'session' | 'changes' | 'open' | 'more' | 'to
 
 /** What a click was on: the repository and, for a row, its worktree and running sessions. */
 export interface WtTarget {
-  repo?: WorktreeRepo;
+  repo?: WorktreeRepo | undefined;
   wt?: Worktree;
   live?: LiveSession[];
 }
@@ -43,7 +43,7 @@ export function Badges({ wt }: { wt: Worktree }) {
 }
 
 /** "N running" as a button: it lists the sessions, and a click on one opens it. */
-export function LiveButton({ live, onClick }: { live: readonly LiveSession[]; onClick?: (event: MouseEvent<HTMLButtonElement>) => void }) {
+export function LiveButton({ live, onClick }: { live: readonly LiveSession[]; onClick?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined }) {
   return (
     <button type="button" className="ws-badge wt-live wt-live-btn" data-act="running" aria-haspopup="menu" title={wtLiveTitle(live)} onClick={onClick}>
       {`${live.length} running`}
@@ -94,8 +94,8 @@ export interface WorktreeRowProps {
   repo?: WorktreeRepo | null;
   order?: string;
   env?: WtEnv;
-  onAction?: WtOnAction;
-  onContextMenu?: (target: WtTarget, event: MouseEvent<HTMLElement>) => void;
+  onAction?: WtOnAction | undefined;
+  onContextMenu?: ((target: WtTarget, event: MouseEvent<HTMLElement>) => void) | undefined;
 }
 
 /** The row's icon, or its box while rows are being ticked: none for one that is never removed. */
@@ -206,7 +206,7 @@ export function Notice({ notice, onDismiss }: { notice: WtNotice | null | undefi
 
 // --- The list ---
 
-function Group({ group, order, env, onAction, onContextMenu }: { group: WtListGroup; order: string; env: WtEnv; onAction?: WtOnAction; onContextMenu?: WorktreeRowProps['onContextMenu'] }) {
+function Group({ group, order, env, onAction, onContextMenu }: { group: WtListGroup; order: string; env: WtEnv; onAction?: WtOnAction | undefined; onContextMenu?: WorktreeRowProps['onContextMenu'] }) {
   const painter = usePainter();
   const { repo, closed, color } = group;
   const target: WtTarget = { repo };

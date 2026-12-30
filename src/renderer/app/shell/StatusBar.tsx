@@ -22,7 +22,7 @@ export interface QuotaRow {
   kind?: string;
   label?: string;
   percent: number;
-  reset?: string;
+  reset?: string | undefined;
   runtime?: string;
   short?: string;
   model?: string;
@@ -33,7 +33,7 @@ export interface QuotaGroupView {
   runtime: string;
   rows: QuotaRow[];
   /** The Claude account they are of, with more than one: its folder, and why there are no bars. */
-  account?: { label: string; dir: string; note?: string };
+  account?: { label: string; dir: string; note?: string | undefined };
 }
 
 export interface StatusBarView {
@@ -125,7 +125,7 @@ function QuotaGroup({ group }: { group: QuotaGroupView }) {
 
 export interface StatusBarProps {
   /** The resources' click and Enter/Space (the main window only). */
-  onOpenResources?: () => void;
+  onOpenResources?: (() => void) | undefined;
   /** The gauge's click. */
   onOpenQuota: () => void;
 }

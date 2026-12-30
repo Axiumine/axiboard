@@ -24,6 +24,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { narrowed } from '../common/narrow';
 import { fieldsOf, isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** Prettier options as plain data. */
 type PrettierOptions = Record<string, unknown>;
@@ -35,7 +36,7 @@ interface PrettierPlugin {
 /** The part of a Prettier module the formatter calls. */
 interface Prettier {
   format(text: string, options: PrettierOptions): Promise<string>;
-  getFileInfo(filePath: string, options: { ignorePath?: string }): Promise<{ ignored: boolean; inferredParser: string | null }>;
+  getFileInfo(filePath: string, options: { ignorePath?: string | undefined }): Promise<{ ignored: boolean; inferredParser: string | null }>;
   resolveConfig(filePath: string, options: { editorconfig: boolean }): Promise<PrettierOptions | null>;
 }
 
@@ -150,7 +151,7 @@ function foldersUp(filePath: string, top: string | null | undefined): string[] {
 function globRegex(glob: string): string {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
+    const c = glob.charAt(i);
     if (c === '*' && glob[i + 1] === '*') {
       re += '.*';
       i++;
@@ -230,11 +231,12 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
       if (!line) continue;
       const section = /^\[(.+)]$/.exec(line);
       if (section) {
-        applies = matchesFiles(section[1].startsWith('/') ? section[1].slice(1) : section[1], rel);
+        const glob = present(section[1], 'section');
+        applies = matchesFiles(glob.startsWith('/') ? glob.slice(1) : glob, rel);
         continue;
       }
       const kv = /^([^=]+?)\s*=\s*(.*)$/.exec(line);
-      if (kv && applies) props[kv[1].toLowerCase()] = kv[2].toLowerCase();
+      if (kv && applies) props[present(kv[1], 'key').toLowerCase()] = present(kv[2], 'value').toLowerCase();
     }
   }
   const options: PrettierOptions = {};
@@ -244,7 +246,8 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
   if (Number.isInteger(width) && width > 0) options.tabWidth = width;
   const max = Number(props.max_line_length);
   if (Number.isInteger(max) && max > 0) options.printWidth = max;
-  if (['lf', 'crlf', 'cr'].includes(props.end_of_line)) options.endOfLine = props.end_of_line;
+  const endOfLine = ['lf', 'crlf', 'cr'].find((name) => name === props.end_of_line);
+  if (endOfLine) options.endOfLine = endOfLine;
   return options;
 }
 
@@ -413,7 +416,7 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
         return await format(request);
       } catch (err) {
         log.warn?.(`[format] ${request.filePath}: ${messageOf(err)}`);
-        return { error: 'failed', message: String(fieldsOf(err).message || err).split('\n')[0] };
+        return { error: 'failed', message: present(String(fieldsOf(err).message || err).split('\n')[0], 'first line') };
       }
     },
   };

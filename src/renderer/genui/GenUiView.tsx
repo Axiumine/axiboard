@@ -15,14 +15,14 @@ export interface GenUiViewProps {
   /** OpenUI Lang. */
   source: string;
   /** A `@ToAssistant` action, already turned into the text for the agent (actionToMessage). */
-  onSend?: (text: string) => void;
+  onSend?: ((text: string) => void) | undefined;
   className?: string;
 }
 
 const rootClass = (className?: string) => ['genui-root', className].filter(Boolean).join(' ');
 
 /** What a view shows when the renderer could not load or crashed: the message, and the source behind a toggle. */
-function Failure({ message, source, className }: { message: string; source: string; className?: string }): ReactElement {
+function Failure({ message, source, className }: { message: string; source: string; className?: string | undefined }): ReactElement {
   const [showSource, setShowSource] = useState(false);
   return (
     <div className={rootClass(className)}>
@@ -46,7 +46,7 @@ function Failure({ message, source, className }: { message: string; source: stri
 
 interface BoundaryProps {
   source: string;
-  className?: string;
+  className?: string | undefined;
   children?: ReactNode;
 }
 interface BoundaryState {

@@ -409,9 +409,10 @@ function changeActions(env: WtActionsEnv, run: WtActions['run']): Pick<WtActions
   }
 
   function repair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null> {
+    const [first] = paths;
     return run(
       project,
-      `Repairing ${paths.length ? wtLabel({ path: paths[0], branch: '' }) : repo.name}…`,
+      `Repairing ${first === undefined ? repo.name : wtLabel({ path: first, branch: '' })}…`,
       () => wtApi('repairWorktrees', project.id, repo.mainPath, paths),
       (result) => (result.output ? 'Repaired' : 'Nothing to repair'),
     );

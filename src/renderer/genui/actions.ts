@@ -90,7 +90,7 @@ export function actionUrl(event: GenUiActionEvent): string | null {
 
 export interface GenUiActionHandlers {
   /** A `continue_conversation`, already as the text for the agent. */
-  onSend?: (text: string) => void;
+  onSend?: ((text: string) => void) | undefined;
   /** An http(s) link: the system browser (the app's `window.api.openExternal`). */
   openExternal?: (url: string) => unknown;
 }

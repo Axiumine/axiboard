@@ -102,7 +102,7 @@ export const P = { id: 'p', name: 'Demo' };
 export const Q = { id: 'q', name: 'Other' };
 
 export function sessionOf(id: string): S {
-  const session = SESSIONS[id] as S | undefined;
+  const session = SESSIONS[id];
   if (!session) throw new Error(`no session ${id}`);
   return session;
 }

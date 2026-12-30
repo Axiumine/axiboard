@@ -81,7 +81,7 @@ function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null
 }
 
 /** One tool call: a coloured bullet, the tool's name and what it worked on, a chevron (a spinner while it runs). */
-export function ToolRow({ tool, running, sessionId, inset }: { tool: ToolItem; running?: boolean; sessionId: string | null; inset?: boolean }) {
+export function ToolRow({ tool, running, sessionId, inset }: { tool: ToolItem; running?: boolean | undefined; sessionId: string | null; inset?: boolean }) {
   const [open, toggle] = useFold(tool.id);
   const kind = toolKind(tool.name);
   return (

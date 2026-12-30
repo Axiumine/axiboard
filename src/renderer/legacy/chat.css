@@ -90,6 +90,7 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-shot { align-self: flex-start; }
 .chat-shot img { display: block; max-width: 320px; max-height: 240px; }
 .chat-viewer { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: var(--axc-plain-000000d9); outline: none; cursor: zoom-out; }
+.chat-viewer-box { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: safe center; overflow: auto; }
 .chat-viewer img { max-width: 94%; max-height: 92%; object-fit: contain; cursor: default; }
 .chat-viewer-count { position: absolute; bottom: 12px; color: var(--axc-plain-c0c0d0); font-size: 12px; }
 

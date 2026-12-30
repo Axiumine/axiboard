@@ -28,6 +28,8 @@ test('globs: ? is one character, a brace that never closes is itself, a pattern 
   assert.equal(matchesFiles([5, null], 'x.js'), false);
   assert.equal(matchesFiles(undefined, 'x.js'), false);
   assert.equal(matchesFiles('docs/**/*.md', 'docs/a/b.md'), true);
+  assert.equal(matchesFiles('docs/**', 'docs/a/b.md'), true, 'two stars at the end cross folders too');
+  assert.equal(matchesFiles('docs/*', 'docs/a/b.md'), false);
   const ignored = ignoreMatcher(['file?.log', '# note', '', 'a{b']);
   assert.deepEqual([ignored('x/file1.log'), ignored('x/file12.log'), ignored('a{b'), ignored('ab')], [true, false, true, false]);
 });

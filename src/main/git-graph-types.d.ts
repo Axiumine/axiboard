@@ -16,7 +16,7 @@ export type SendFn = (channel: string, ...args: unknown[]) => void;
 
 /** The settings store (db.js getSetting/setSetting). */
 export interface GraphDb {
-  getSetting(key: string): unknown;
+  getSetting: (key: string) => unknown;
   setSetting(key: string, value: unknown): unknown;
 }
 

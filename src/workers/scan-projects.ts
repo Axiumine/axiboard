@@ -4,9 +4,9 @@ import * as threads from 'worker_threads';
 import { readdirSync } from 'fs';
 import { join } from 'path';
 import { getFolderIndexMtimeMs } from '../main/folder-index-state';
-import { fieldsOf, messageOf } from '../common/unknown-values';
+import { fieldOf, fieldsOf, messageOf } from '../common/unknown-values';
 // @types/node declares workerData as any: it is taken here as a value nothing has declared.
-const workerData: unknown = threads.workerData;
+const workerData = fieldOf(threads, 'workerData');
 const { parentPort } = threads;
 // What this worker uses of the default harness (Claude's reads the folder key too).
 interface ScanHarness {

@@ -43,7 +43,7 @@ interface PromptImproverModel {
   checkPrompt(prompt: unknown): { ok: boolean; error?: string };
   normalizeSettings(raw: unknown): ImproverSettings;
   engineFor(settings: ImproverSettings, runtime: unknown): string;
-  buildImproverInput(input: { template?: string | null; prompt: unknown; cli?: unknown; version?: unknown; project?: unknown; mode?: string; recent?: readonly Turn[]; entries?: unknown }): string;
+  buildImproverInput(input: { template?: string | null; prompt: unknown; cli?: unknown; version?: unknown; project?: unknown; mode?: string; recent?: readonly Turn[]; entries?: unknown } | null | undefined): string;
   extractImproved(text: string | undefined): string | null;
 }
 // What the session gives the model is passed on as it came: the model reads each part with its own checks.

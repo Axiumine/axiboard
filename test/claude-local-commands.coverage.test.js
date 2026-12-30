@@ -71,6 +71,7 @@ test('listDir lists a folder and gives nothing for one that is not there', (t) =
 
 test('frontmatter: nothing in, nothing out; plain lines are read only when asked; a number that is not a flag is no answer', () => {
   for (const nothing of [null, undefined, '']) assert.deepEqual(readFrontmatter(nothing), { data: {}, body: '' });
+  assert.deepEqual(readFrontmatter('---\nonly words\n---\nbody'), { data: {}, body: 'body' });
   const broken = '---\nname: [unclosed\nargument-hint: [FILES=<paths>]\n---\nbody';
   assert.deepEqual(readFrontmatter(broken).data, {});
   assert.deepEqual(readFrontmatter(broken, { lenient: true }).data, { name: '[unclosed', 'argument-hint': '[FILES=<paths>]' });
@@ -168,6 +169,8 @@ test('plugins with odd records: installs that are no list, no manifest, an unsaf
   write(path.join(plugin('strings'), 'cmds', 'go.md'), skill({ description: 'A command folder named as a string' }));
   write(path.join(plugin('numbers'), '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'numbers', skills: 7, commands: [3, null] }));
   write(path.join(plugin('numbers'), 'skills', 'plain', 'SKILL.md'), skill({ description: 'Only the usual folders' }));
+  write(path.join(plugin('hidden'), '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'hidden', skills: './one' }));
+  write(path.join(plugin('hidden'), 'one', 'SKILL.md'), skill({ description: 'Not for the user to call', 'user-invocable': false }));
   write(
     path.join(config, 'plugins', 'installed_plugins.json'),
     JSON.stringify({
@@ -178,6 +181,7 @@ test('plugins with odd records: installs that are no list, no manifest, an unsaf
         '@m': [{ scope: 'user', installPath: plugin('unsafe') }],
         'strings@m': [{ scope: 'user', installPath: plugin('strings') }],
         'numbers@m': [{ scope: 'user', installPath: plugin('numbers') }],
+        'hidden@m': [null, { scope: 'user', installPath: plugin('hidden') }],
       },
     }),
   );

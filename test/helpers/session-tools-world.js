@@ -73,7 +73,8 @@ function createWorld(root, base, coreCode) {
     return main.slice(start, end + close.length);
   };
   const code = [
-    cut('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n'),
+    // As globals of the app, where a test reads them and puts a spy.
+    cut('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n').replace(/^const /, 'var '),
     // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
     registerCall('registerSessionsIpc(ipcMain, {'),
     // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).

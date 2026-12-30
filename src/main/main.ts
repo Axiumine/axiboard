@@ -39,7 +39,9 @@ import { createRemoteBoot } from './app/remote-boot';
 import { createRepoIpc } from './app/repo-wiring';
 import { bootLauncher, bootSessionTools, createStopSessions } from './app/session-boot';
 import { bootSessionPty } from './app/session-pty-boot';
-import { createSettingsReads, createSettingsWiring } from './app/settings-wiring';
+import { asDeclared } from './app/as-declared';
+import { createSettingsReads } from './app/settings-reads';
+import { createSettingsWiring } from './app/settings-wiring';
 import { createVoiceAndScreen } from './app/voice-boot';
 import { bootWatching } from './app/watch-boot';
 import { createAppUpdates, createMainWindow, createWindowSinks } from './app/window-boot';
@@ -101,23 +103,23 @@ import { get as getGenUi, prune as pruneGenUi } from './genui-store';
 import { register as registerGenuiIpc } from './ipc/genui';
 import { register as registerSquadStart } from './app/squad-start';
 import { register as registerTerminalSize } from './app/terminal-size';
-import type { AlertValues, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, WebPagesSetup } from './main-types';
-import type { DbModule, ElectronMain, HarnessesModule, KnowledgeModule, MainDb, MainSession, ScheduleRunnerModule, SessionIndexerModule, TunnelsModule } from './main-types';
+import type { CbmClientModule, CbmLocatorModule, NoticesModule } from './main-types';
+import type { DbModule, HarnessesModule, KnowledgeModule, MainDb, MainSession, ScheduleRunnerModule, SessionIndexerModule } from './main-types';
 
-const { app, BrowserWindow, dialog, ipcMain, protocol, shell, webContents } = electron as ElectronMain;
+const { app, BrowserWindow, dialog, ipcMain, protocol, shell, webContents } = asDeclared(electron);
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 installIpcRegistry(ipcMain);
-// What the parts below are handed, as they declare it (main-types.d.ts), where the module says it more loosely.
-const sessionStates = statesOf as StatesModule['sessionStates'];
+// What the parts below are handed, as they declare it (app/as-declared.ts).
+const sessionStates = asDeclared(statesOf);
 const createSessionNotices = noticesOf as NoticesModule['createSessionNotices'];
-const createSessionLauncher = launcherOf as LauncherModule['createSessionLauncher'];
-const createRemoteTunnels = tunnelsOf as TunnelsModule['createRemoteTunnels'];
+const createSessionLauncher = asDeclared(launcherOf);
+const createRemoteTunnels = asDeclared(tunnelsOf);
 const SessionIndexer = Indexer as SessionIndexerModule['SessionIndexer'];
-const SettingsModel = settingsModel as AlertValues & typeof settingsModel;
-const sessionCache = sessionCacheModule as typeof sessionCacheModule & { buildProjectsFromCache: Parameters<typeof projectsModule.init>[0]['buildProjectsFromCache'] };
-const projects = projectsModule as ScheduleReaders & typeof projectsModule;
-const lifecyclePages = webPage as WebPagesSetup & typeof webPage;
+const SettingsModel = asDeclared(settingsModel);
+const sessionCache = asDeclared(sessionCacheModule);
+const projects = asDeclared(projectsModule);
+const lifecyclePages = asDeclared(webPage);
 const transcripts = createTranscriptReads();
 watchContextUsage(addSink, () => ({ activeSessions, getCachedSession, getSetting, transcripts, emit, log }));
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
@@ -154,12 +156,13 @@ const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !m
 const appUpdates = createAppUpdates({ state, log, emit, activeSessions, stopsWithTheApp, settle: (install) => unsavedClose.thenInstall(install) });
 const dbModule = require('./db') as DbModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
 const ownDb: MainDb = dbModule;
-const { getMeta, toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = ownDb;
+const { getMeta, getSetting } = dbModule; // as every module they are handed to asks for them
+const { toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = ownDb;
 const { deleteCachedFolder, upsertSearchEntries, updateSearchTitle, deleteSearchFolder, deleteSearchType, searchByType } = ownDb;
-const { isSearchIndexPopulated, searchFtsRecreated, getSetting, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = ownDb;
+const { isSearchIndexPopulated, searchFtsRecreated, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = ownDb;
 
 const { getHarness, DEFAULT_HARNESS, transcriptPath, availableHarnesses, allHarnesses, progressBusyState, harnessForFolder: getHarnessForFolder } = require('./harnesses') as HarnessesModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
-// What the settings say of a CLI and of a folder (app/settings-wiring.ts).
+// What the settings say of a CLI and of a folder (app/settings-reads.ts).
 const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads({ getSetting, DEFAULT_HARNESS });
 const claudeHarness = getHarness(DEFAULT_HARNESS);
 const PROJECTS_DIR = claudeHarness.sessionsRoot();
@@ -414,7 +417,7 @@ const { sessionNotices, sessionWindows, phoneNotificationMethods, agentSends, se
 
 // What a phone reaches of the files, and the methods that are a phone's own (app/phone-files.ts,
 // app/phone-methods.ts). The launcher and the dictations are made after them.
-const memoriesHandler = getHandler as RegistryModule['getHandler'];
+const memoriesHandler = asDeclared(getHandler);
 const phoneAccess = createPhoneFileAccess({ dbModule, claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads'), getHandler: memoriesHandler, readOpenedFilesState, projects });
 const { localMethods: remoteLocalMethods, onClientClosed: remoteClientClosed } = createPhoneMethods({
   ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, taskManager, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },

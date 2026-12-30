@@ -27,4 +27,6 @@ test('a Markdown link is read with the brackets its target holds, and a "[" with
   const found = (text) => findFileReferences(text).map((m) => m.reference);
   assert.deepEqual(found('[page](/work/app/[id]/page.tsx) and more'), ['/work/app/[id]/page.tsx']);
   assert.deepEqual(found('[x] y [z](/work/open.md) w'), ['/work/open.md']);
+  assert.deepEqual(found('see] [b](/work/b.md)'), ['/work/b.md'], 'a "]" that nothing opened');
+  assert.deepEqual(found('[page](/work/open.md'), ['page](/work/open.md'], 'a target that nothing closes is words as any other');
 });

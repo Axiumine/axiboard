@@ -46,6 +46,11 @@ test('looks past empty and non-assistant entries, and finds an assistant by the 
   assert.deepEqual(lastAssistantMessage(entries), { text: 'by role', truncated: false });
 });
 
+test('a content that is neither text nor blocks says nothing', () => {
+  const said = { type: 'assistant', message: { content: 'said' } };
+  assert.deepEqual(lastAssistantMessage([said, { type: 'assistant', message: { content: { text: 'no' } } }, { type: 'assistant' }]), { text: 'said', truncated: false });
+});
+
 test('a message longer than the default length is cut at it', () => {
   assert.equal(DEFAULT_MAX_LENGTH, 4000);
   const long = 'a'.repeat(DEFAULT_MAX_LENGTH + 1);

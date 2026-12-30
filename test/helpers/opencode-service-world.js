@@ -6,7 +6,7 @@ const srcPaths = require('../../testing/paths');
 
 const service = require(srcPaths.file('opencode-service'));
 
-const { createOpencodeService, loopbackFetch, isRecentVersion, MIN_VERSION } = service;
+const { createOpencodeService, loopbackFetch, isRecentVersion } = service;
 
 const UID = 501;
 const STATE = '/Users/demo/.local/state';
@@ -91,4 +91,4 @@ function serviceWith({ files = registered(), answer = running(), uid = UID, isAl
   return { service: made, fetch, log, fs: fsFake };
 }
 
-module.exports = { service, createOpencodeService, MIN_VERSION, isRecentVersion, loopbackFetch, UID, FILE, PASSWORD, BASIC, REGISTRATION, fakeFs, registered, fakeFetch, running, serviceWith };
+module.exports = { service, createOpencodeService, isRecentVersion, loopbackFetch, UID, FILE, PASSWORD, BASIC, REGISTRATION, fakeFs, registered, fakeFetch, running, serviceWith };

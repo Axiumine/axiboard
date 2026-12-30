@@ -33,7 +33,7 @@ export interface ShellRun extends Omit<RunSpec, 'env'> {
   cwd?: string;
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
-  launch?: Launch | null;
+  launch?: Launch | null | undefined;
   onKill?: (kill: () => void) => void;
   /** Called with each chunk of stdout, as text, besides it being collected. */
   onStdout?: (chunk: string) => void;

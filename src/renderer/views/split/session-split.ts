@@ -58,13 +58,13 @@ export type SplitSourceSession = PSession;
 export interface SplitOptions {
   direction?: string;
   scope?: string;
-  place?: ((newId: string) => void) | null;
+  place?: ((newId: string) => void) | null | undefined;
   kind?: unknown;
 }
 export interface SplitConfigureOptions {
   direction?: string;
   scope?: string;
-  place?: ((newId: string) => void) | null;
+  place?: ((newId: string) => void) | null | undefined;
   runtime?: string;
 }
 /** A menu item as showContextMenu takes it. */

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import fs from 'node:fs';
 import { isRecord } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** A pty-like session: what node-pty's spawn gives back. */
 interface Disposable {
@@ -49,7 +50,8 @@ function stripTerminal(output: string): string {
 
 function selectedTrustOption(output: string): string | undefined {
   const matches = [...output.matchAll(/[❯›>]\s*(?:\d+\.\s*)?(Yes|No)\b/gi)];
-  return matches.at(-1)?.[1].toLowerCase();
+  const last = matches.at(-1);
+  return last ? present(last[1], 'trust option').toLowerCase() : undefined;
 }
 
 // Keep navigation and confirmation in separate writes. Wait for Claude to

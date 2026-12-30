@@ -26,6 +26,7 @@
 const path = require('node:path');
 
 const { loadPage, sessionIds } = require('./page-helpers');
+const { must } = require('../../must.ts');
 const GOLDENS = path.join(__dirname, '__goldens__');
 const { PAGE, fakeGeometry, mouse, key } = require('./overview-page-dom');
 
@@ -65,10 +66,11 @@ async function loadOverviewPage(golden, opts = {}) {
 
   // Converted: installed before every classic script, as the islands bundle is.
   const converted = [...R17, ...FAMILY.filter((n) => sources[n] === 'converted'), ...(tabSource === 'converted' ? ['sessions-tab.js'] : [])];
+  const specs = converted.map((name) => must(LEGACY[name], `the classic script ${name}`));
   const convertedScript = rendererScript({
-    modules: converted.flatMap((name) => LEGACY[name].modules),
-    install: converted.flatMap((name) => LEGACY[name].install || []),
-    globals: converted.flatMap((name) => LEGACY[name].globals || []),
+    modules: specs.flatMap((spec) => spec.modules),
+    install: specs.flatMap((spec) => spec.install || []),
+    globals: specs.flatMap((spec) => spec.globals || []),
   });
   // Classic scripts, in the tag order of index.html (the model, the panel and the dock came last).
   const order = ['icons.js', 'search-results.js', 'session-view-model.js', 'session-list.js', ...(legacyExists('session-launches.js') ? ['session-launches.js'] : []), ...FAMILY];

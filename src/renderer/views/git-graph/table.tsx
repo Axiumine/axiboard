@@ -16,6 +16,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as Reac
 import type { GgCtx, GgLayoutEntry, GgProject, GgRow, GgState } from './types';
 import { gitGraphApi, gitGraphCheckedCount, gitGraphCompareBase, gitGraphIsMulti, gitGraphIsOpenRecord, gitGraphMixedRepos, gitGraphNoRowsText, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs } from './state';
 import { pageDeps } from './page-deps';
+import { present } from '../../../common/present';
 import { GG_COMPARE_MAX } from './compare/compare';
 import type { CompareSpec } from './compare/compare';
 import { closestFrom } from './view-values';
@@ -220,7 +221,7 @@ export function GitGraphTBody({ project, state }: Readonly<{ project: GgProject;
 
 export interface GitGraphRowProps {
   row: GgRow;
-  layoutEntry?: GgLayoutEntry;
+  layoutEntry?: GgLayoutEntry | undefined;
   state: GgState;
   showCols: GgShowCols;
   index: number;
@@ -363,7 +364,7 @@ export function gitGraphCompareWithSelected(project: GgProject, state: GgState, 
   // Compare works within one repository.
   if (gitGraphMixedRepos(hashes)) return false;
   if (state.detailsData || state.selectedHash) gitGraphCloseDetails(project, state, body);
-  const repo = gitGraphRowRepo(state, hashes[0]);
+  const repo = gitGraphRowRepo(state, present(hashes[0], 'oldest commit compared'));
   pageDeps.gitGraphShowComparePopup(pageDeps.gitGraphCompareSpecFor(project.id, repo ? repo.path : state.selectedRepo, state.rows, hashes));
   return true;
 }
@@ -447,7 +448,7 @@ export function gitGraphCompareSpec(project: GgProject, state: GgState): GgCompa
   if (hashes.length < 2 || hashes.length > GG_COMPARE_MAX) return null;
   // Commits of several repositories cannot be compared.
   if (gitGraphMixedRepos(hashes)) return null;
-  const repo = gitGraphRowRepo(state, hashes[0]);
+  const repo = gitGraphRowRepo(state, present(hashes[0], 'oldest commit compared'));
   return pageDeps.gitGraphCompareSpecFor(project.id, repo ? repo.path : state.selectedRepo, state.rows, hashes);
 }
 

@@ -9,6 +9,7 @@
 
 // common/squad-presets.js is still plain JS: the part used here.
 import { messageOf } from '../common/unknown-values';
+import { present } from '../common/present';
 const { squadLaunchPlan } = require('../common/squad-presets') as {
   squadLaunchPlan: (presetId: unknown, goal: unknown, clis?: unknown) => SquadMember[];
 };
@@ -115,7 +116,7 @@ export async function launchSquad({ launcher, plan, place, newId, db = null }: {
     }
     sessions.push({ name: member.name, sessionId: launched.sessionId });
   }
-  if (db) followLead(db, squadId, sessions[0]);
+  if (db) followLead(db, squadId, present(sessions[0], 'lead of the squad'));
   return error ? { squadId, sessions, error } : { squadId, sessions };
 }
 

@@ -27,9 +27,6 @@ runs:
     - shell: bash
       run: npm run typecheck
     # The checks the pre-push hook runs (scripts/hooks.ts). A hook can be skipped; these cannot.
-    - name: Stricter compiler options, ratcheted (.strict-types-baseline.json)
-      shell: bash
-      run: npm run typecheck:strict
     # Two workers with a 6 GB heap each (package.json): every worker holds TypeScript programs of its own, about 5 GB,
     # so one for every two cores (`--concurrency auto`) took all the memory of a runner.
     - name: ESLint, zero findings outside eslint-suppressions.json

@@ -16,6 +16,7 @@
 
 import { tables, inlineText, codeSpans, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
+import { present } from '../../../common/present';
 
 /** A slash command declared in a TUI file. */
 interface Declaration {
@@ -100,7 +101,7 @@ function opening(text: string, at: number): number {
 
 const str = (text: string, key: string): string | undefined => {
   const m = new RegExp(`(?:^|[\\s,{])${key}:\\s*(["'\`])((?:(?!\\1)[^\\\\]|\\\\.)*)\\1`).exec(text);
-  return m ? m[2].replace(/\\(.)/g, '$1') : undefined;
+  return m ? present(m[2], 'the quoted value').replace(/\\(.)/g, '$1') : undefined;
 };
 
 /** The slash commands declared in a TUI file: { id, title, description, category, name, aliases, args }. */
@@ -117,7 +118,7 @@ export function parseDeclarations(source: string | undefined): Declaration[] {
     const name = str(slash, 'name');
     if (!name) continue;
     const aliasList = /aliases:\s*\[([^\]]*)]/.exec(slash);
-    const aliases = (aliasList ? aliasList[1] : '').match(/["'][^"']+["']/g) || [];
+    const aliases = (aliasList ? present(aliasList[1], 'the list of the aliases') : '').match(/["'][^"']+["']/g) || [];
     const ownerStart = opening(text, m.index);
     const ownerEnd = ownerStart < 0 ? -1 : closing(text, ownerStart);
     // The command's own fields: its object with the slash part and any nested body taken out.
@@ -171,7 +172,7 @@ export function showKeys(keys: string | undefined): string {
         .replace(/<leader>\s*/g, 'leader+')
         .split('+')
         .filter(Boolean)
-        .map((p) => (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
+        .map((p) => (p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1)))
         .join('+'),
     )
     .join(', ');
@@ -182,7 +183,7 @@ const humanize = (id: string | undefined): string => {
     .split('.')
     .filter(Boolean)
     .join(' ');
-  return last ? last[0].toUpperCase() + last.slice(1) : '';
+  return last ? last.charAt(0).toUpperCase() + last.slice(1) : '';
 };
 
 function parseSlashCommands(pages: Pages, keybinds: Map<string, Keybind>): CommandEntry[] {
@@ -242,22 +243,23 @@ function parseShortcuts(keybinds: Map<string, Keybind>): CommandEntry[] {
 export function parseCliCommands(md: string | undefined): CommandEntry[] {
   const out: CommandEntry[] = [];
   const lines = String(md || '').split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const h = /^##\s+([a-z][\w-]*)\s*$/.exec(lines[i]);
+  for (const [i, title] of lines.entries()) {
+    const h = /^##\s+([a-z][\w-]*)\s*$/.exec(title);
     if (!h) continue;
     let text = '';
     let example: string | undefined;
     let fence = false;
-    for (let j = i + 1; j < lines.length && !/^##\s/.test(lines[j]); j++) {
-      if (/^\s*```/.test(lines[j])) {
+    for (const line of lines.slice(i + 1)) {
+      if (/^##\s/.test(line)) break;
+      if (/^\s*```/.test(line)) {
         fence = !fence;
         continue;
       }
       if (fence) {
-        const cmd = /^\$\s+(opencode\s.*)$/.exec(lines[j].trim());
+        const cmd = /^\$\s+(opencode\s.*)$/.exec(line.trim());
         if (cmd && !example) example = cmd[1];
-      } else if (!text && lines[j].trim() && !lines[j].startsWith('#')) {
-        text = inlineText(lines[j]);
+      } else if (!text && line.trim() && !line.startsWith('#')) {
+        text = inlineText(line);
       }
     }
     out.push(

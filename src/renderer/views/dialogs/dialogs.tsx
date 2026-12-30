@@ -91,7 +91,7 @@ export interface NewSessionOptions {
   /** The form opens with these settings changed from the folder's defaults. */
   overrides?: unknown;
   /** Called with the options instead of launching a session. */
-  onStart?: (options: Values) => unknown;
+  onStart?: ((options: Values) => unknown) | undefined;
 }
 
 /** New session in `project` for a CLI, with the form of its settings. */

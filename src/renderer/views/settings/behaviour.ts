@@ -149,7 +149,7 @@ type Ctx = {
 export const isTyping = (el: { type: string } | null): boolean => !!el && (el as unknown) === activeElementInPage() && (el.type === 'text' || el.type === 'number' || el.type === 'textarea');
 
 const harnessToggles = (body: HTMLElement) => [...body.querySelectorAll<HTMLInputElement>('.sv-harness-toggle')];
-const controlOf = (body: HTMLElement, key: string): Control | null => (key === 'disabledHarnesses' ? harnessToggles(body)[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
+const controlOf = (body: HTMLElement, key: string): Control | null => (key === 'disabledHarnesses' ? harnessToggles(body)[0] : body.querySelector<Control>('#' + String(CONTROL_IDS[key]))) || null;
 const drawnControl = (body: HTMLElement, key: string): Control => present(controlOf(body, key), `control of ${key}`);
 
 function readControl(body: HTMLElement, key: string): unknown {

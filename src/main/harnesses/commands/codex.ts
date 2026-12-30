@@ -18,6 +18,7 @@
 
 import { findTable, codeSpans, inlineText, firstSentences, slug, compact, entryProblems } from './markdown';
 import type { CliPart, CommandEntry, CommandFlags, Pages, SourceSpec } from './types';
+import { present } from '../../../common/present';
 
 /** A variant of `enum SlashCommand`: its name as typed and its aliases. */
 interface SlashVariant {
@@ -28,12 +29,12 @@ interface SlashVariant {
 
 /** The options of one `complete …` command of a fish script. */
 interface CompleteSpec {
-  condition?: string;
-  short?: string;
-  long?: string;
-  old?: string;
-  description?: string;
-  args?: string;
+  condition?: string | undefined;
+  short?: string | undefined;
+  long?: string | undefined;
+  old?: string | undefined;
+  description?: string | undefined;
+  args?: string | undefined;
   requiresValue?: boolean;
 }
 
@@ -93,7 +94,7 @@ function fnBody(source: string, name: string): string {
   return at < 0 ? '' : block(source, at);
 }
 
-const variantsIn = (text: string): string[] => [...String(text).matchAll(/SlashCommand::(\w+)/g)].map((m) => m[1]);
+const variantsIn = (text: string): string[] => [...String(text).matchAll(/SlashCommand::(\w+)/g)].map((m) => present(m[1], 'the name of a variant'));
 
 /**
  * The variants of `enum SlashCommand`, in order, each with the name typed
@@ -113,11 +114,11 @@ export function parseEnum(source: string): SlashVariant[] {
       attrs.push(m[1]);
       continue;
     }
-    const variant = m[2];
+    const variant = present(m[2], 'the variant of the enum');
     const text = attrs.join(',');
     const toString = /to_string\s*=\s*"([^"]+)"/.exec(text);
-    const serialize = [...text.matchAll(/serialize\s*=\s*"([^"]+)"/g)].map((s) => s[1]);
-    const name = toString ? toString[1] : serialize[0] || kebab(variant);
+    const serialize = [...text.matchAll(/serialize\s*=\s*"([^"]+)"/g)].map((s) => present(s[1], 'a serialize value'));
+    const name = toString ? present(toString[1], 'the to_string value') : serialize[0] || kebab(variant);
     out.push({ variant, name, aliases: serialize.filter((s) => s !== name) });
     attrs = [];
   }
@@ -130,7 +131,7 @@ function parseDescriptions(source: string): Record<string, string> {
   const out: Record<string, string> = {};
   const re = /((?:SlashCommand::\w+\s*\|\s*)*SlashCommand::\w+)\s*=>\s*\{?\s*"((?:[^"\\]|\\.)*)"/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(body))) for (const v of variantsIn(m[1])) out[v] = m[2].replace(/\\"/g, '"');
+  while ((m = re.exec(body))) for (const v of variantsIn(present(m[1], 'the variants of an arm'))) out[v] = present(m[2], 'the text of an arm').replace(/\\"/g, '"');
   return out;
 }
 
@@ -145,7 +146,7 @@ function boolArms(source: string, name: string): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   const re = /((?:SlashCommand::\w+\s*\|\s*)*SlashCommand::\w+)\s*=>\s*(true|false)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(body))) for (const v of variantsIn(m[1])) out[v] = m[2] === 'true';
+  while ((m = re.exec(body))) for (const v of variantsIn(present(m[1], 'the variants of an arm'))) out[v] = m[2] === 'true';
   return out;
 }
 
@@ -155,7 +156,7 @@ function debugOnly(source: string): Set<string> {
   const out = new Set<string>();
   const re = /((?:SlashCommand::\w+\s*\|\s*)*SlashCommand::\w+)\s*=>\s*cfg!\(debug_assertions\)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(body))) for (const v of variantsIn(m[1])) out.add(v);
+  while ((m = re.exec(body))) for (const v of variantsIn(present(m[1], 'the variants of an arm'))) out.add(v);
   return out;
 }
 
@@ -168,7 +169,7 @@ function docsCommands(md: string): Record<string, { purpose: string; when: strin
   for (const [cell, purpose = '', when = ''] of table ? table.rows : []) {
     for (const span of codeSpans(cell)) {
       if (!span.startsWith('/')) continue;
-      out[span.slice(1).split(/\s+/)[0]] = { purpose: inlineText(purpose), when: inlineText(when) };
+      out[present(span.slice(1).split(/\s+/)[0], 'the name of a command')] = { purpose: inlineText(purpose), when: inlineText(when) };
     }
   }
   return out;
@@ -218,14 +219,15 @@ export function parseShortcuts(md: string | undefined): CommandEntry[] {
   const start = lines.findIndex((l) => /^##\s+Interactive shortcuts\s*$/.test(l));
   if (start < 0) return [];
   const out: CommandEntry[] = [];
-  for (let i = start + 1; i < lines.length && !/^#{1,2}\s/.test(lines[i]); i++) {
-    const m = /^\s*[-*]\s+(.*)$/.exec(lines[i]);
+  for (let i = start + 1, line = lines[i]; line !== undefined && !/^#{1,2}\s/.test(line); line = lines[++i]) {
+    const m = /^\s*[-*]\s+(.*)$/.exec(line);
     if (!m) continue;
-    const kbd = /((?:<kbd>[^<]*<\/kbd>\s*\+?\s*)+)/.exec(m[1]);
-    let keys = kbd ? inlineText(kbd[1].replace(/&nbsp;/g, ' ')).replace(/\s*\+\s*/g, '+') : '';
-    if (!keys) keys = (codeSpans(m[1])[0] || '').trim();
+    const bullet = present(m[1], 'the text of a bullet');
+    const kbd = /((?:<kbd>[^<]*<\/kbd>\s*\+?\s*)+)/.exec(bullet);
+    let keys = kbd ? inlineText(present(kbd[1], 'the keys of a bullet').replace(/&nbsp;/g, ' ')).replace(/\s*\+\s*/g, '+') : '';
+    if (!keys) keys = (codeSpans(bullet)[0] || '').trim();
     if (!keys) continue;
-    const text = inlineText(m[1].replace(/&nbsp;/g, ' ')).replace(/\+\s+/g, '+');
+    const text = inlineText(bullet.replace(/&nbsp;/g, ' ')).replace(/\+\s+/g, '+');
     let id = `${CLI}:shortcut:${slug(keys)}`;
     for (let n = 2; out.some((e) => e.id === id); n++) id = `${CLI}:shortcut:${slug(keys)}-${n}`;
     out.push({ id, cli: CLI, kind: 'shortcut', command: keys, name: keys, description: firstSentences(text, 2), group: 'Interactive shortcuts', source: 'official-docs', docUrl: `${DOCS_PAGE}#interactive-shortcuts` });
@@ -332,10 +334,10 @@ export function conditionPath(condition: string | undefined): string[] | null {
   if (/^__fish_codex_needs_command\b/.test(c)) return [];
   const m = /__fish_codex_using_subcommand\s+([\w-]+)/.exec(c);
   if (!m) return null;
-  const path = [m[1]];
+  const path = [present(m[1], 'the subcommand of the condition')];
   // "; and __fish_seen_subcommand_from add" (not "; and not …", which only rules the others out).
   const seen = /;\s*and\s+__fish_seen_subcommand_from\s+([\w-]+)/.exec(c);
-  if (seen) path.push(seen[1]);
+  if (seen) path.push(present(seen[1], 'the subcommand seen'));
   return path;
 }
 
@@ -345,7 +347,7 @@ function flagValues(args: string | undefined): string[] | undefined {
   // In fish's double quotes `\t` stays a backslash and a t.
   const values = args
     .split('\n')
-    .map((l) => l.split(/\\t|\t/)[0].trim())
+    .map((l) => present(l.split(/\\t|\t/)[0], 'the value of a line').trim())
     .filter((v) => /^[\w.:-]+$/.test(v));
   return values.length ? values : undefined;
 }
@@ -373,7 +375,7 @@ function subcommandName(s: Spec): string | null {
 
 /** `codex help exec` and `codex e resume` repeat what is listed already. */
 function isRepeat(s: Spec, { hidden, aliases }: Subcommands): boolean {
-  return s.path.length === 1 && (hidden.has(s.path[0]) || aliases.has(s.path[0]) || s.path[0] === 'help');
+  return s.path.length === 1 && s.path.some((top) => hidden.has(top) || aliases.has(top) || top === 'help');
 }
 
 function subcommandEntry(s: Spec, full: string[], name: string): CommandEntry {
@@ -470,9 +472,9 @@ export function parseCompletion(script: string | undefined): CommandEntry[] {
  * Every entry from `{ [source id]: text }`. Without the completion script
  * (the refresh while the app runs), the entries it gave `previous` are kept.
  */
-export function parseDocs(pages: Pages, { previous }: { previous?: CliPart } = {}): CommandEntry[] {
+export function parseDocs(pages: Pages, { previous }: { previous?: CliPart | undefined } = {}): CommandEntry[] {
   const completion = typeof pages.completion === 'string' ? parseCompletion(pages.completion) : ((previous && previous.entries) || []).filter((e) => e.source === 'cli-completion');
-  return [...parseSlashCommands(pages['slash-commands'], pages['developer-commands']), ...completion, ...parseShortcuts(pages['developer-commands'])];
+  return [...parseSlashCommands(present(pages['slash-commands'], 'the page of the slash commands'), pages['developer-commands']), ...completion, ...parseShortcuts(pages['developer-commands'])];
 }
 
 export function sanity(entries: CommandEntry[]): string[] {

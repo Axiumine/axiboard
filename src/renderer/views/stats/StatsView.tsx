@@ -50,7 +50,7 @@ export type Panel = {
   version: number;
 };
 
-type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'empty'; statsError?: string } | { kind: 'done'; stats: Stats | null | undefined; statsError?: string; dailyMap: Record<string, number> };
+type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'empty'; statsError?: string | undefined } | { kind: 'done'; stats: Stats | null | undefined; statsError?: string | undefined; dailyMap: Record<string, number> };
 
 /** What a tab shows: one Claude account's, kept while the page lives so that going back to it asks nothing. */
 type Drawn = { view: View; panels: Panel[] };

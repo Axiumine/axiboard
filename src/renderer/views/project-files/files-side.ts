@@ -57,7 +57,7 @@ function relativeUnder(root: string, filePath: string): string | null {
 }
 
 /** A link in the side editor: a file of its folder opens there, any other in a window of its own. */
-export async function openSideEditorLink(side: SideEditor, filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<void> {
+export async function openSideEditorLink(side: SideEditor, filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<void> {
   const project = env.selectedProject();
   const root = side.root;
   const rel = root ? relativeUnder(root, filePath) : null;

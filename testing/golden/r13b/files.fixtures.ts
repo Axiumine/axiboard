@@ -321,7 +321,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
     results: filesApi({
       addOpenedFiles: (paths: string[]) =>
         Promise.resolve({
-          opened: [file(paths[0])],
+          opened: paths.slice(0, 1).map((first) => file(first)),
           pinned: [],
           pinnedProjects: [],
           added: paths.filter((p) => !p.includes('bad')),

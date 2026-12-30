@@ -27,6 +27,7 @@
 // to attribute serialization (disabled="", checked="") and the real icons.
 const vm = require('node:vm');
 const srcPaths = require('./paths');
+const { must } = require('./must.ts');
 
 const VIEWS = 'src/renderer/views/worktrees';
 /** The page's lexical globals the modules still read by bare name (the window mode) and ICONS. */
@@ -206,7 +207,8 @@ function bindPage(context) {
   point('folderOpenIcon', (/** @type {number} */ size) => (icons && icons.folderOpen ? icons.folderOpen(size) : PICONS.folder(size)));
   // The rows and calls a page without the Git Graph, Impact or the Git states leaves out.
   const has = deps.pageHas;
-  for (const [flag, global] of [
+  /** @type {[flag: string, global: string][]} */
+  const pageFlags = [
     ['gitGraph', 'renderProjectGitGraphTab'],
     ['impact', 'knOpenImpact'],
     ['gitTabState', 'gitTabState'],
@@ -214,8 +216,9 @@ function bindPage(context) {
     ['gitGraphSaveUiPrefs', 'gitGraphSaveUiPrefs'],
     ['fileIcons', 'fileIconHtml'],
     ['gitDiffLines', 'gitDiffLines'],
-  ]) {
-    const before = has[flag];
+  ];
+  for (const [flag, global] of pageFlags) {
+    const before = must(has[flag], `the page flag ${flag}`);
     has[flag] = typeof readGlobal(context, global) === 'function';
     restores.push(() => {
       has[flag] = before;
@@ -350,9 +353,9 @@ function installWorktrees(context) {
     wtPickRepository: (/** @type {{ id: unknown }} */ project, /** @type {unknown} */ anchor, /** @type {Fn} */ fn) => menus.wtPickRepository(tabState(project.id), anchor, fn, homeDir()),
   };
 
-  for (const name of Object.keys(wrapped)) {
+  for (const [name, fn] of Object.entries(wrapped)) {
     // wtTabState is not wrapped: it needs no page globals, and the tests call it while stubs run.
-    context[name] = name === 'wtTabState' ? wrapped[name] : wrap(wrapped[name]);
+    context[name] = name === 'wtTabState' ? fn : wrap(fn);
   }
   // The tables the legacy script had at top level.
   context.WT_SORT_ORDERS = list.WT_SORT_ORDERS;

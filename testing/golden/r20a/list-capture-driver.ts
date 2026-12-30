@@ -21,7 +21,7 @@ const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 
 export const GOLDENS = path.join(__dirname, '__goldens__');
-const BLOCKS: Array<[string, string]> = [
+const BLOCKS: [[string, string], [string, string]] = [
   ['// --- Sidebar: the project list ---', '// --- Main area: which project view to show ---'],
   ['// --- Session lists: the drawers in the sidebar ---', '// --- Flows (create, rename, attach, detach, done, remove) ---'],
 ];

@@ -11,7 +11,7 @@ import { useGlobalEvent } from '../sidebar/owner-document';
 
 type RepoMode = 'in-place' | 'worktree';
 
-function RepoModeDialog({ folderPaths, branch, onFinish }: { folderPaths: string[]; branch?: string; onFinish: (value: RepoMode | null) => void }): ReactElement {
+function RepoModeDialog({ folderPaths, branch, onFinish }: { folderPaths: string[]; branch?: string | undefined; onFinish: (value: RepoMode | null) => void }): ReactElement {
   // Escape closes it, as legacy: a listener on the document (heard in the sidebar's window too).
   useGlobalEvent('document', 'keydown', (e) => {
     if ('key' in e && e.key === 'Escape') onFinish(null);

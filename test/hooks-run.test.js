@@ -117,7 +117,7 @@ test('runGroups does not fail a task that exits without reading its input', asyn
 });
 
 const BIN = ['eslint', 'prettier', 'secretlint'];
-const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts', 'check-coverage.ts', 'check-server.ts'];
+const TASK_SCRIPTS = ['check-code-caps.ts', 'check-knip.ts', 'check-coverage.ts', 'check-server.ts'];
 
 /**
  * A repository the hooks run in: stub tools in node_modules/.bin, stub gate scripts, and stubs of npm, shellcheck
@@ -227,7 +227,6 @@ test("pre-push runs the static checks and no test, with git's refs on the standa
     text,
     [
       'ok   typecheck (Ns)',
-      'ok   check-strict-types.ts (Ns)',
       'ok   eslint (Ns)',
       'ok   prettier (Ns)',
       'ok   check-knip.ts (Ns)',
@@ -257,7 +256,6 @@ test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the te
     [
       'pre-push: AXIBOARD_SKIP_SLOW_CHECKS=1, so ESLint and the tests with coverage are left out. The release runs them, and npm run check does now.',
       'ok   typecheck (Ns)',
-      'ok   check-strict-types.ts (Ns)',
       'ok   prettier (Ns)',
       'ok   check-knip.ts (Ns)',
       'ok   dependency-cruiser (Ns)',
@@ -310,7 +308,7 @@ test('check does not run the tests when a static check fails', async (t) => {
   put(stubs, 'failing', 'run --silent typecheck\n');
   const { status, text } = await hook('check', { root, refs: () => '' });
   assert.equal(status, 1);
-  assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
+  assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   eslint (Ns)\n'), text);
   assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   check-server.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
   assert.equal(

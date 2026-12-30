@@ -7,6 +7,7 @@
 // over when the session changes.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
+import { present } from '../../../common/present';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { newFollow, readEarlier, readLatest, startOver } from './transcript-read';
 import type { Left, Show } from './transcript-read';
@@ -75,7 +76,7 @@ export function useChatTranscript(sessionId: string | null): ChatTranscript {
 /** When the user last wrote, as a guess at when the current work began. */
 export function lastUserTime(items: ChatItem[]): number | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i];
+    const item = present(items[i], 'item of the transcript');
     if (item.kind === 'user' && item.time) {
       const time = Date.parse(item.time);
       return Number.isNaN(time) ? undefined : time;

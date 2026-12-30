@@ -39,7 +39,7 @@ export interface FileMenuItem {
   disabled?: boolean;
   danger?: boolean;
   sep?: boolean;
-  onClick?: () => unknown;
+  onClick?: (() => unknown) | undefined;
 }
 
 export function projectEntryPath(root: string, relativePath = ''): string {

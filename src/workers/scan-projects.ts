@@ -53,11 +53,11 @@ try {
     .map((d) => d.name);
 
   const results: FolderResult[] = [];
-  for (let i = 0; i < folders.length; i++) {
+  for (const [i, folder] of folders.entries()) {
     if (i % 5 === 0 || i === folders.length - 1) {
       port.postMessage({ type: 'progress', text: `Scanning projects (${i + 1}/${folders.length})…` });
     }
-    const result = readFolderFromFilesystem(folders[i]);
+    const result = readFolderFromFilesystem(folder);
     if (result) results.push(result);
   }
   port.postMessage({ ok: true, results });

@@ -16,6 +16,7 @@ import type { WtChange, WtChangesInfo, WtCommit, WtMergedResult, WtUnpushed } fr
 import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 import { GOLDENS, hasLegacy, loadLegacyWorktrees } from '../../../../testing/worktrees-legacy';
 import { wireProjectPage } from '../../app/wire/project-page';
 import { wireShell } from '../../app/wire/shell';
@@ -120,7 +121,7 @@ const unpushedCases: Record<string, WtUnpushed | null | undefined> = {
   upstream2: { kind: 'upstream', base: 'origin/feat', total: 4, commits: COMMITS },
   upstreamTruncated: { kind: 'upstream', base: 'origin/feat', total: 250, commits: COMMITS.slice(0, 2), truncated: true },
   remotes0: { kind: 'remotes', total: 0, commits: [] },
-  remotes1: { kind: 'remotes', total: 1, commits: [COMMITS[0]] },
+  remotes1: { kind: 'remotes', total: 1, commits: [must(COMMITS[0])] },
   local0: { kind: 'local', base: 'main', total: 0, commits: [] },
   local3: { kind: 'local', base: 'main', total: 3, commits: COMMITS.slice(0, 3) },
   unknown: { kind: 'strange', total: 0 },
@@ -134,7 +135,7 @@ for (const [name, unpushed] of Object.entries(unpushedCases)) {
   infos[`dirty-${name}`] = { branch: 'feat/cart', head: 'abc1234', changes: CHANGES, changesTotal: 10, stats: { insertions: 40, deletions: 7 }, unpushed, lastCommit: { subject: 'Last <one>' } };
   infos[`detached-${name}`] = { detached: true, head: 'abc1234', changes: CHANGES.slice(0, 1), unpushed, behind: 2 };
 }
-infos['one-file'] = { branch: 'b', changes: [CHANGES[0]], changesTotal: 1, stats: { insertions: 1 }, unpushed: unpushedCases.upstream0 };
+infos['one-file'] = { branch: 'b', changes: [must(CHANGES[0])], changesTotal: 1, stats: { insertions: 1 }, unpushed: unpushedCases.upstream0 };
 infos['truncated-files'] = { branch: 'b', head: null, changes: CHANGES.slice(0, 3), changesTotal: 120, stats: { deletions: 9 }, unpushed: unpushedCases.upstreamTruncated, behind: 1 };
 infos['operation'] = { branch: 'b', operation: 'rebase', changes: [], unpushed: unpushedCases.upstream0 };
 infos['no-changes-key'] = { branch: 'b', unpushed: unpushedCases.upstream0 };
@@ -154,7 +155,7 @@ describe('words', () => {
   });
 
   test('wtChangesVerdict: every case', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesVerdict(clone(infos[name]))]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesVerdict(clone(must(infos[name])))]));
     check('verdict', legacy ? () => run(L()) : null, () => run(twin));
   });
 });
@@ -176,12 +177,12 @@ describe('markup', () => {
   });
 
   test('wtChangesSectionHtml and wtCommitsSectionHtml', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, [h.wtChangesSectionHtml(clone(infos[name])), h.wtCommitsSectionHtml(clone(infos[name]))]]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, [h.wtChangesSectionHtml(clone(must(infos[name]))), h.wtCommitsSectionHtml(clone(must(infos[name])))]]));
     check('sections', legacy ? () => run(L()) : null, () => run(twin));
   });
 
   test('wtChangesBodyHtml', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesBodyHtml(clone(infos[name]))]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesBodyHtml(clone(must(infos[name])))]));
     check('body', legacy ? () => run(L()) : null, () => run(twin));
   });
 

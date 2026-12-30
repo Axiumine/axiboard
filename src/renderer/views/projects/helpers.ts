@@ -44,8 +44,8 @@ export interface TaskPseudoProject {
 }
 
 export interface SessionRowOptions {
-  showTrack?: boolean;
-  className?: string;
+  showTrack?: boolean | undefined;
+  className?: string | undefined;
   hoverPreview?: boolean;
 }
 
@@ -253,7 +253,7 @@ function launchHelpers(env: HelpersEnv, h: () => Pick<Peers, 'launchTargetFor'>)
       const schedules = typeof env.schedulesForProject === 'function' ? env.schedulesForProject(project) : [];
       const on = schedules.filter((s) => s.enabled).length;
       const cls = schedules.length ? (on ? ' has-schedules' : ' has-schedules all-off') : '';
-      return `<button type="button" class="ws-btn${small ? ' ws-btn--sm' : ''} ws-schedule-btn${cls}" id="${id}" title="${schedules.length ? `${schedules.length} scheduled task${schedules.length === 1 ? '' : 's'}` : 'New scheduled task'}">${env.PICONS.clock(small ? 11 : 12)}<span>Schedules</span><span class="ws-badge" ${schedules.length ? '' : 'style="display:none"'}>${schedules.length || ''}</span></button>`;
+      return `<button type="button" class="ws-btn${small ? ' ws-btn--sm' : ''} ws-schedule-btn${cls}" id="${id}" title="${schedules.length ? `${schedules.length} scheduled task${schedules.length === 1 ? '' : 's'}` : 'New scheduled task'}">${present(env.PICONS.clock, 'clock icon')(small ? 11 : 12)}<span>Schedules</span><span class="ws-badge" ${schedules.length ? '' : 'style="display:none"'}>${schedules.length || ''}</span></button>`;
     },
 
     /** A track's +: straight to its CLI when it has one, else the shared Project View menu. */
@@ -287,9 +287,10 @@ function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'p
         .trim()
         .split(/[\s_-]+/)
         .filter((w) => /^[\p{L}\p{N}]/u.test(w));
-      if (!words.length) return '?';
-      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-      return (words[0][0] + words[1][0]).toUpperCase();
+      const [first, second] = words;
+      if (first === undefined) return '?';
+      if (second === undefined) return first.slice(0, 2).toUpperCase();
+      return (first.charAt(0) + second.charAt(0)).toUpperCase();
     },
 
     /** The project's square: its own picture, else its initials on its own colour. */
@@ -308,7 +309,7 @@ function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'p
      * a camera shows in its corner under the pointer.
      */
     markButtonHtml(project: PProject, size = 28): string {
-      return `<button type="button" class="proj-mark-btn" title="Change the project's icon" aria-label="Change the icon of ${escapeAttr(project.name)}">${h().markHtml(project, size)}<span class="proj-mark-camera" aria-hidden="true">${env.PICONS.camera(10)}</span></button>`;
+      return `<button type="button" class="proj-mark-btn" title="Change the project's icon" aria-label="Change the icon of ${escapeAttr(project.name)}">${h().markHtml(project, size)}<span class="proj-mark-camera" aria-hidden="true">${present(env.PICONS.camera, 'camera icon')(10)}</span></button>`;
     },
   };
 }

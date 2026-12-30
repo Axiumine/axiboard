@@ -34,7 +34,7 @@ const require = createRequire(import.meta.url);
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');
 type Fn = (...args: unknown[]) => unknown;
-type Target = Record<string, Fn>;
+type Target = Record<keyof typeof compare, Fn>;
 const html = callable(markup);
 /** A builder of markup.tsx, by name: its HTML. */
 const markupOf = (name: string, ...args: unknown[]): string => String(invoke(html, name, ...args));
@@ -62,7 +62,7 @@ function buildGitChangeTree(changes: Change[]): TreeNode[] {
       }
       level = must(folder.children);
     }
-    level.push({ kind: 'file', name: parts[parts.length - 1], change });
+    level.push({ kind: 'file', name: must(parts.at(-1), 'name of the file'), change });
   }
   // Folders before files, as the real builder sorts each level.
   const sort = (nodes: TreeNode[]): TreeNode[] => {
@@ -387,7 +387,7 @@ describe('Git Graph Compare goldens', () => {
 
   t('view-window-flow', (m) => drive(m, { ...SPEC3, projectId: 'pv2' }, { getGitGraphCompareDetail: detail(STEP_FILES) }, ['[data-cmp-view="list"]', '.gg-cmp-row[data-path="src/cart/price.ts"]', '#gg-cmp-window', '#gg-cmp-close'], { noClose: true }));
 
-  t('view-two-commits', (m) => drive(m, { projectId: 'pv3', repoPath: '/r', hashes: ['a1', '#uncommitted'], labels: ['a1a1a1a', 'Uncommitted'], subjects: ['', 'Uncommitted Changes'] }, { getGitGraphCompareDetail: detail([STEP_FILES[0]]) }, ['.gg-cmp-row']));
+  t('view-two-commits', (m) => drive(m, { projectId: 'pv3', repoPath: '/r', hashes: ['a1', '#uncommitted'], labels: ['a1a1a1a', 'Uncommitted'], subjects: ['', 'Uncommitted Changes'] }, { getGitGraphCompareDetail: detail([must(STEP_FILES[0])]) }, ['.gg-cmp-row']));
 
   t('view-error', (m) => drive(m, { ...SPEC3, projectId: 'pv4' }, { getGitGraphCompareDetail: (_p: unknown, _r: unknown, from: unknown) => (from === 'b2' ? { ok: false, error: 'bad <rev>' } : { ok: true, files: [] }) }, []));
 

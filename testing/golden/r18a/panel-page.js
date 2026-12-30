@@ -16,6 +16,7 @@ const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages'),
   { loadPage } = require('./page-helpers');
+const { must } = require('../../must.ts');
 const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
@@ -131,7 +132,7 @@ async function loadPanelPage(golden, opts = {}) {
         // The panel TypeScript module installs before every classic script, as the islands bundle does.
         if (!legacy) {
           const { rendererScript, LEGACY } = require('../../renderer-classic');
-          w.eval(rendererScript(LEGACY['session-overview-panel.js']));
+          w.eval(rendererScript(must(LEGACY['session-overview-panel.js'], 'the classic script of the panel')));
         }
         const known = SESSIONS.slice(0, sessions);
         w.activeTab = tab;

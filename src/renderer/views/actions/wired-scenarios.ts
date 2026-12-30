@@ -9,6 +9,7 @@
 // view with these steps, before its three scripts were deleted; the React
 // equivalence test (wired.golden.test.tsx) drives the same ones.
 /// <reference types="node" />
+import { must } from '../../../../testing/must';
 import { SCENARIOS as TAB, NOW, PROJECT } from './tab/scenarios';
 import type { Env, Scenario } from './tab/scenarios';
 import { SCENARIOS as RUN } from './run/run-scenarios';
@@ -20,7 +21,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
 const SHA2 = '1234567890abcdef1234567890abcdef12345678';
 
-const runAnswer = (scenario: string) => (RUN[scenario].results as Results).getActionsRun;
+const runAnswer = (scenario: string) => (must(RUN[scenario], `the ${scenario} scenario of a run`).results as Results).getActionsRun;
 
 const deployment = (id: number, environment: string, state: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -53,7 +54,8 @@ const manage: Results = {
   }),
 };
 
-const typical = TAB.typical.results;
+const typical = must(TAB.typical, 'the typical scenario of the tab').results;
+const jobRun = must(RUN.job, 'the job scenario of a run');
 
 export const SCENARIOS: Record<string, Scenario> = {
   flow: {
@@ -62,8 +64,8 @@ export const SCENARIOS: Record<string, Scenario> = {
       ...typical,
       ...manage,
       getActionsRun: runAnswer('job'),
-      getActionsJob: (RUN.job.results as Results).getActionsJob,
-      getActionsStepLog: (RUN.job.results as Results).getActionsStepLog,
+      getActionsJob: (jobRun.results as Results).getActionsJob,
+      getActionsStepLog: (jobRun.results as Results).getActionsStepLog,
     },
   },
   active: {
@@ -72,7 +74,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   error: {
     project: PROJECT,
-    results: { ...typical, getActionsRun: runAnswer('error'), getActionsJob: (RUN.error.results as Results).getActionsJob },
+    results: { ...typical, getActionsRun: runAnswer('error'), getActionsJob: (must(RUN.error, 'the error scenario of a run').results as Results).getActionsJob },
   },
 };
 

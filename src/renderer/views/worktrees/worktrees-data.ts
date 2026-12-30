@@ -59,7 +59,7 @@ export interface WtNotice {
   /** 'busy', 'info', 'error'... */
   kind: string;
   text: string;
-  output?: string | null;
+  output?: string | null | undefined;
 }
 
 /** What the tab keeps (legacy wtTabState), the part the list reads. */
@@ -67,7 +67,7 @@ export interface WorktreesState {
   repositories: WorktreeRepo[] | null;
   selectedRepo?: string | null;
   selectedRepos?: string[] | null;
-  settings?: WorktreeSettings | null;
+  settings?: WorktreeSettings | null | undefined;
   query?: string;
   filter?: string;
   notice?: WtNotice | null;

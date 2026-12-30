@@ -80,7 +80,7 @@ export function PrdTabs({ pr, d }: { pr: PrListItem; d: PrDetailState }): ReactE
 
 const UPDATE_BRANCH_TABS: PrdTab[] = ['conversation', 'commits', 'checks'];
 
-export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversation | null }): ReactElement | null {
+export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversation | null | undefined }): ReactElement | null {
   if (pr.state !== 'OPEN') return null;
   const head: PrHead = conv?.pr || {};
   const rows: [string, string][] = [];
@@ -127,7 +127,7 @@ export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversati
   );
 }
 
-export function PrdComposer({ pr, conv, drafts }: { pr: PrListItem; conv?: PrConversation | null; drafts: PrDrafts }): ReactElement {
+export function PrdComposer({ pr, conv, drafts }: { pr: PrListItem; conv?: PrConversation | null | undefined; drafts: PrDrafts }): ReactElement {
   const key = `composer:${pr.number}`;
   const head: PrHead = conv?.pr || {};
   const buttons: PrEditorButton[] = [];
@@ -141,7 +141,7 @@ export function PrdComposer({ pr, conv, drafts }: { pr: PrListItem; conv?: PrCon
   );
 }
 
-export function PrdReviewerState({ state }: { state?: string }): ReactElement {
+export function PrdReviewerState({ state }: { state?: string | undefined }): ReactElement {
   const table: Record<string, [string, string]> = {
     APPROVED: ['ok', 'Approved'],
     CHANGES_REQUESTED: ['fail', 'Requested changes'],

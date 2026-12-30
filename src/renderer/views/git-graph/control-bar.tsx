@@ -158,7 +158,7 @@ export function GitGraphCommitButton({ state }: { state: GgState }) {
 }
 
 /** A toolbar button that holds one icon. */
-function IconButton({ id, title, icon, size = 14, className = 'gg-icon-btn', ariaLabel, disabled, onClick }: { id: string; title: string; icon: string; size?: number; className?: string; ariaLabel?: string; disabled?: boolean; onClick?: (e: ReactMouseEvent<HTMLButtonElement>) => void }) {
+function IconButton({ id, title, icon, size = 14, className = 'gg-icon-btn', ariaLabel, disabled, onClick }: { id: string; title: string; icon: string; size?: number; className?: string; ariaLabel?: string; disabled?: boolean; onClick?: ((e: ReactMouseEvent<HTMLButtonElement>) => void) | undefined }) {
   return <button type="button" className={className} id={id} title={title} aria-label={ariaLabel} disabled={disabled} onClick={onClick} dangerouslySetInnerHTML={{ __html: gitGraphIcon(icon, size) }} />;
 }
 
@@ -342,7 +342,7 @@ function commitPick({ project, state, body }: GgMenuTarget, tab: 'tags' | 'branc
     return;
   }
   const selKey = selectionKey(tab);
-  const { next } = changes[0];
+  const { next } = present(changes[0], 'pick of the dropdown');
   state[selKey] = next;
   gitGraphSaveUiPrefs(project.id, state);
   if (selKey === 'branchSelection') void pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: next });

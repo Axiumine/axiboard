@@ -150,7 +150,7 @@ export function PrdEventText({ event }: Readonly<{ event: PrEvent }>): ReactElem
   return sentence ? sentence(event, who) : who;
 }
 
-export function PrdEvent({ event, now = new Date() }: Readonly<{ event: PrEvent; now?: Date }>): ReactElement {
+export function PrdEvent({ event, now = new Date() }: Readonly<{ event: PrEvent; now?: Date | undefined }>): ReactElement {
   const iconName = PR_EVENT_ICONS[event.type];
   return (
     <div className={`pr-event pr-event--${event.type}`}>
@@ -163,7 +163,7 @@ export function PrdEvent({ event, now = new Date() }: Readonly<{ event: PrEvent;
   );
 }
 
-export function PrdCommitsGroup({ commits, now = new Date() }: Readonly<{ commits: PrCommit[]; now?: Date }>): ReactElement {
+export function PrdCommitsGroup({ commits, now = new Date() }: Readonly<{ commits: PrCommit[]; now?: Date | undefined }>): ReactElement {
   const author = commits.at(0)?.author;
   const same = commits.every((c) => c.author === author);
   const iconFn = usePrDeps().icons.push;

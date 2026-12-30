@@ -39,10 +39,10 @@ test('the boxes start as the answer says, the button follows them, Remove select
   expect(boxes.map((b) => b.checked)).toEqual([true, false]);
   const confirm = must(document.querySelector<HTMLButtonElement>('.add-project-add-btn'));
   expect(confirm.disabled).toBe(false);
-  boxes[0].click();
+  must(boxes[0]).click();
   await new Promise((r) => setTimeout(r, 20));
   expect(confirm.disabled).toBe(true);
-  boxes[1].click();
+  must(boxes[1]).click();
   await new Promise((r) => setTimeout(r, 20));
   expect(confirm.disabled).toBe(false);
   confirm.click();

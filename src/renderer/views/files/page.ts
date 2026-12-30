@@ -129,7 +129,7 @@ export const page = {
   filePanelIds: (): string[] => [...getFilePanelState().keys()],
   searchValue: (): string => (appEl('searchInput') as HTMLInputElement | null)?.value ?? '',
   inProjectWindow: (): boolean => !!projectWindow(),
-  icons: (): Record<string, (size: number) => string> => ICONS,
+  icons: (): typeof ICONS => ICONS,
   starIconSvg: (on: boolean, size: number): string => starIconSvg(on, size),
   /** The file's icon markup. */
   fileIconHtml: (name: string): string => fileIconHtml(name),

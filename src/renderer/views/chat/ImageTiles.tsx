@@ -5,17 +5,18 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { ChatImage } from '../../../../shared/src/chat/transcript';
 import { ZoomableImage } from '../../ui/ZoomableImage';
+import { present } from '../../../common/present';
 
 export type OpenImages = (images: ChatImage[], index: number) => void;
 
 /** How a tile opens the viewer: ChatView provides it. */
 export const ImageViewerContext = createContext<OpenImages | null>(null);
 
-function Tile({ images, index, more }: { images: ChatImage[]; index: number; more?: number }) {
+function Tile({ images, index, more }: { images: ChatImage[]; index: number; more?: number | undefined }) {
   const open = useContext(ImageViewerContext);
   return (
     <button type="button" className="chat-tile" onClick={() => open?.(images, index)} aria-label={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}>
-      <img src={images[index].uri} alt="" />
+      <img src={present(images[index], 'image of the tile').uri} alt="" />
       {more ? <span className="chat-tile-more">+{more}</span> : null}
     </button>
   );
@@ -40,7 +41,7 @@ export function ResultImage({ images, index }: { images: ChatImage[]; index: num
   const open = useContext(ImageViewerContext);
   return (
     <button type="button" className="chat-shot" onClick={() => open?.(images, index)} aria-label="Screenshot, opens full screen">
-      <img src={images[index].uri} alt="" />
+      <img src={present(images[index], 'image of the result').uri} alt="" />
     </button>
   );
 }

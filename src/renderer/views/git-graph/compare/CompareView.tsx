@@ -47,7 +47,7 @@ export function gitGraphSetCompareSummary(view: CompareViewState, text: string |
   gitGraphNotify(view, 'summary');
 }
 
-function CompareSummary({ view }: { view?: CompareViewState }) {
+function CompareSummary({ view }: { view?: CompareViewState | undefined }) {
   useGitGraphTopic(view || NO_VIEW, 'summary');
   return (
     <div className="gg-cmp-summary" id="gg-cmp-summary">
@@ -56,7 +56,7 @@ function CompareSummary({ view }: { view?: CompareViewState }) {
   );
 }
 
-function ViewToggle({ view, onView }: { view?: CompareViewState; onView?: (fileView: string) => void }) {
+function ViewToggle({ view, onView }: { view?: CompareViewState | undefined; onView?: ((fileView: string) => void) | undefined }) {
   useGitGraphTopic(view || NO_VIEW, 'fileView');
   const button = (name: string, label: string) => (
     <button type="button" className={`gg-toggle-btn${view && view.fileView === name ? ' active' : ''}`} data-cmp-view={name} onClick={onView ? () => onView(name) : undefined}>
@@ -111,8 +111,8 @@ export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasC
 export interface DiffColumn {
   /** The step, as "A → B". */
   label: string;
-  /** The file in that step (null: it did not change there). */
-  file: CompareFile | null;
+  /** The file in that step (null or undefined: it did not change there). */
+  file: CompareFile | null | undefined;
 }
 
 /** One column per step for the picked file: the step and the file's status in it, then a note that it did not change there, or the diff being loaded. */

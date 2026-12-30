@@ -392,8 +392,8 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
   const bodies = diffs.querySelectorAll<HTMLElement>('.gg-cmp-diff-body');
   steps.forEach((step, i) => {
     const cell = row.cells[i];
-    const content = bodies[i];
     if (!cell) return;
+    const content = present(bodies[i], "body of the step's diff");
     const [fromRev, toRev] = gitGraphCompareStepArgs(step);
     gitGraphCompareFileDiff(spec, { fromRev, toRev, path: row.path, oldPath: cell.oldPath }).then((result) => {
       if (!content.isConnected) return;

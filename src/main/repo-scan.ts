@@ -12,6 +12,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { present } from '../common/present';
 
 /** What this module uses of ./git, which is not converted yet. */
 interface GitApi {
@@ -96,7 +97,7 @@ async function readGitEntry(dir: string): Promise<GitEntryInfo | null> {
     if (isFile) {
       const match = /^gitdir:\s*(.+?)\s*$/m.exec(await fs.promises.readFile(entry, 'utf8'));
       if (!match) return null;
-      gitDir = path.resolve(dir, match[1]);
+      gitDir = path.resolve(dir, present(match[1], 'gitdir'));
     }
     await fs.promises.access(path.join(gitDir, 'HEAD'));
     let common: string | null = null;

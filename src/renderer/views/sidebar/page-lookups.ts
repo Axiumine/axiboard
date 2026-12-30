@@ -12,6 +12,7 @@
 //     sidebar window's while it exists, following attach and detach (`once`:
 //     once in all); listenOnThisWindow(): on this window only.
 import { currentSidebarBridge } from './two-windows';
+import type { Optional } from '../../../common/maybe';
 
 export type GlobalTarget = 'window' | 'document';
 
@@ -81,11 +82,11 @@ function targetOf(win: Window, target: GlobalTarget): EventTarget {
  * window's while it is detached; returns the unsubscribe. With `once`, once in
  * all the windows.
  */
-export function listenOnBothWindows(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
+export function listenOnBothWindows(target: GlobalTarget, type: string, listener: AnyEventListener, options: Optional<AddEventListenerOptions> = {}): () => void {
   const bridge = currentSidebarBridge();
   const here = window;
   const capture = !!options.capture;
-  const opts: AddEventListenerOptions = { capture, passive: options.passive };
+  const opts: AddEventListenerOptions = { capture, ...(options.passive === undefined ? {} : { passive: options.passive }) };
   let other: Window | null = null;
   let stopped = false;
   const handler: EventListener = (event) => {

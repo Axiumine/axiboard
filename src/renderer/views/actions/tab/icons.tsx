@@ -4,6 +4,7 @@
 // ACT_ICONS and projects-view.js's PICONS write them, kept as the same markup
 // strings and turned into React elements, so the DOM is the legacy one.
 import * as React from 'react';
+import { present } from '../../../../common/present';
 
 type Attrs = Record<string, string>;
 type Shape = { tag: string; attrs: Attrs };
@@ -15,8 +16,8 @@ function shapes(markup: string): Shape[] {
   const out: Shape[] = [];
   for (const m of markup.matchAll(/<(\w+)\s+([^>]*?)\/>/g)) {
     const attrs: Attrs = {};
-    for (const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a[1]] = a[2];
-    out.push({ tag: m[1], attrs });
+    for (const a of present(m[2], 'attributes of a shape').matchAll(/([\w-]+)="([^"]*)"/g)) attrs[present(a[1], 'name of an attribute')] = present(a[2], 'value of an attribute');
+    out.push({ tag: present(m[1], 'tag of a shape'), attrs });
   }
   return out;
 }

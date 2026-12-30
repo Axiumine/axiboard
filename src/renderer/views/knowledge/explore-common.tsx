@@ -26,7 +26,7 @@ export function knErrorText(error: unknown): string {
  * An option that carries the `selected` attribute when it is the one chosen, as the legacy
  * markup did (components.tsx's KnOption), with the title some of them have.
  */
-export function KnOpt({ value, label, selected, title }: { value: string; label: string; selected: boolean; title?: string }) {
+export function KnOpt({ value, label, selected, title }: { value: string; label: string; selected: boolean; title?: string | undefined }) {
   return (
     <option
       value={value}

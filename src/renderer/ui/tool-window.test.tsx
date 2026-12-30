@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { setupWindowPin } from './tool-window';
+import { must } from '../../../testing/must';
 
 // tool-window.js read the page's ICONS by name when called: the TypeScript twin imports ./icons, pointed here at it.
 vi.mock('./icons', () => ({
@@ -241,7 +242,7 @@ describe('setupWindowPin', () => {
     [true, false],
     [true, true],
   ])('window on top %s, setWindowOnTop resolves %s: same DOM and same api calls', async (initialOnTop, setResult) => {
-    const recorded = RECORDED[`${initialOnTop},${setResult}`];
+    const recorded = must(RECORDED[`${initialOnTop},${setResult}`], 'the recorded run');
     const tsRun = await run(setupWindowPin, initialOnTop, setResult);
     expect(tsRun).toEqual(recorded);
     expect(tsRun.initial.html).toBe(recorded.initial.html);

@@ -26,7 +26,7 @@ export function StateStrip({
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
   /** How long it has worked, when known. */
-  working?: string;
+  working?: string | undefined;
   /** The Send button is Stop now: no second button. */
   stopShown: boolean;
   onStop: () => void;

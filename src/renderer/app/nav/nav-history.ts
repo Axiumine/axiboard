@@ -10,6 +10,8 @@
 //
 // No DOM, no Node: a pure model.
 
+import { present } from '../../../common/present';
+
 export const DEFAULT_DEPTH = 20;
 export const MAX_DEPTH = 200;
 
@@ -81,7 +83,7 @@ async function backOneScreen<E>(screens: Screens<E>, restore: (entry: E) => unkn
   try {
     while (screens.entries.length > 1) {
       screens.entries.pop();
-      const target = screens.entries[screens.entries.length - 1];
+      const target = present(screens.entries.at(-1), 'the screen before the one on show');
       let done = false;
       try {
         done = (await restore(target)) !== false;

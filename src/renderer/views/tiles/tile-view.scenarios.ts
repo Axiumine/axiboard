@@ -24,7 +24,7 @@ export interface FakeEntry {
 
 /** The terminal entry `drawn` made for a session. */
 export function entryOf(all: Record<string, FakeEntry>, id: string): FakeEntry {
-  const found = all[id] as FakeEntry | undefined;
+  const found = all[id];
   if (!found) throw new Error(`no entry ${id}`);
   return found;
 }

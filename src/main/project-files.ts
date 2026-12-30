@@ -29,7 +29,7 @@ export interface PreviewFileResult {
   previewType: PreviewType;
   fileUrl: string;
   previewUrl?: string;
-  mimeType?: string;
+  mimeType?: string | undefined;
   base64?: string;
   content?: string;
   version?: string;

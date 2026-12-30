@@ -241,7 +241,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   const quiet = reset && !!opts.keepScroll && (state.rows || []).length > 0;
   if (!repos.some((r) => r.path === state.selectedRepo)) {
     // The primary is not one that can be shown (not a Git repository): the first one takes over.
-    state.selectedRepo = repos[0].path;
+    state.selectedRepo = present(repos[0], 'repository shown').path;
     gitGraphAdoptPrimary(state);
   }
   gitGraphSyncSlices(state, repos);

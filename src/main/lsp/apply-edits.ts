@@ -37,8 +37,9 @@ const errorMessage = (err: unknown): string => (err instanceof Error ? err.messa
 /** The offset of an LSP position in `text` (a character past a line's end is its end). */
 export function offsetAt(text: string, lineStarts: number[], { line, character }: Position): number {
   if (line >= lineStarts.length) return text.length;
-  const start = lineStarts[line];
-  let end = line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length;
+  // A position a server should not send (a negative line) still gives NaN.
+  const start = Number(lineStarts[line]);
+  let end = line + 1 < lineStarts.length ? Number(lineStarts[line + 1]) - 1 : text.length;
   if (end > start && text[end - 1] === '\r') end--;
   return Math.min(start + character, end);
 }
@@ -69,7 +70,7 @@ export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folder
     } catch (err) {
       return { error: `Could not read ${file}: ${errorMessage(err)}` };
     }
-    next.push([file, applyTextEdits(text, present(fileEdits, 'edits')[file])]);
+    next.push([file, applyTextEdits(text, present(present(fileEdits, 'edits')[file], 'edits of the file'))]);
   }
   for (const [file, text] of next) {
     try {

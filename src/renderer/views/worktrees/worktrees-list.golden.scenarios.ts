@@ -17,7 +17,7 @@ export interface LegacyApi {
   wtSortWorktrees(worktrees: Worktree[], order: string): Worktree[];
   wtFilterMatches(wt: Worktree, filter: string, running: LiveByPath | null): boolean;
   wtMatches(wt: Worktree, query: string): boolean;
-  wtVisibleRepositories(repos: WorktreeRepo[], query: string, order: string, filter: string, running: LiveByPath | null): { repo: WorktreeRepo; worktrees: Worktree[] }[];
+  wtVisibleRepositories(repos: WorktreeRepo[], query: string, order: string | undefined, filter: string, running: LiveByPath | null): { repo: WorktreeRepo; worktrees: Worktree[] }[];
   wtSessionsByWorktree(repos: WorktreeRepo[]): LiveByPath;
   wtBadgesHtml(wt: Worktree): string;
   wtTimeHtml(wt: Worktree, order: string): string;

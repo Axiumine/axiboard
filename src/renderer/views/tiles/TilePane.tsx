@@ -107,9 +107,9 @@ interface TileButtonProps {
   name: string;
   title: string;
   icon: string;
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   active?: boolean;
-  pressed?: boolean;
+  pressed?: boolean | undefined;
   onPress(button: HTMLButtonElement): void;
 }
 

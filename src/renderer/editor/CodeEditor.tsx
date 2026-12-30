@@ -58,8 +58,11 @@ interface CodeEditorProps {
 }
 
 /** The handle of an editor made by the bundle (an EditorView, or a MergeView for a two-column diff). */
+/** The options `defined` keeps: one that may be undefined may be left out, and is never there as undefined. */
+type Defined<T> = { [K in keyof T as undefined extends T[K] ? never : K]: T[K] } & { [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined> };
+
 /** `options` without the ones left undefined, so the factory sees what a legacy caller would pass. */
-function defined<T extends object>(options: T): T;
+function defined<T extends object>(options: T): Defined<T>;
 function defined(options: object): object {
   return Object.fromEntries(Object.entries(options).filter(([, value]: [string, unknown]) => value !== undefined));
 }

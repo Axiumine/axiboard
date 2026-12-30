@@ -14,8 +14,8 @@ import type { CurrentTab, SessionState } from './file-panel-types';
 export type PanelFileData = FileReadAnswer & Partial<Record<'line' | 'column', number | undefined>>;
 
 export interface Location {
-  line?: number;
-  column?: number;
+  line?: number | undefined;
+  column?: number | undefined;
 }
 
 /** window.api; a preload without drafts reads none. */

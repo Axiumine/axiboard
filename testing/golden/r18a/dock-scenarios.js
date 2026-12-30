@@ -13,6 +13,7 @@
 // gives. Goldens: testing/golden/r18a/__goldens__/dock-*.json.
 const { loadDockPage, legacyDock, GOLDENS, openOverview, savedDock, mouse, pointer, key, rect, card, dockPane, sessionOf, menuLabel } = require('./dock-page');
 const { sessionIds } = require('./page-helpers');
+const { must } = require('../../must.ts');
 
 /** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
@@ -38,7 +39,7 @@ for (const count of [1, 2, 3]) {
     for (let i = 0; i < count; i++) {
       // The first by the card's own Split button, the others through the card's menu items.
       if (i === 0) card(page, page.ids[i]).querySelector('.ov-btn-split').click();
-      else page.w.overviewSplitMenuItems(sessionOf(page, page.ids[i]))[0]?.onClick();
+      else page.w.overviewSplitMenuItems(sessionOf(page, must(page.ids[i], 'the session')))[0]?.onClick();
       steps.push({ step: `session ${i + 1} docked`, ...page.snap() });
     }
     await page.env.tick(2100);

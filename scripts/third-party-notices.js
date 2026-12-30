@@ -102,9 +102,10 @@ function decideLicense(name, expression, choices = {}, allowed = []) {
   const offered = license.split(' OR ').map(bare);
   let used = license;
   if (offered.length > 1) {
-    used = choices[name];
-    if (!used) throw new Error(`${name}: choose one of ${license} in third-party-extra.js`);
-    if (!offered.includes(used)) throw new Error(`${name}: ${used} is not one of ${license}`);
+    const choice = choices[name];
+    if (!choice) throw new Error(`${name}: choose one of ${license} in third-party-extra.js`);
+    if (!offered.includes(choice)) throw new Error(`${name}: ${choice} is not one of ${license}`);
+    used = choice;
   }
   const refused = used
     .split(' AND ')

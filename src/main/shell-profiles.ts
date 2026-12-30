@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import childProcess from 'child_process';
 import { fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** One shell the terminal can start: `args` come first (wsl.exe -d <distro>). */
 export interface ShellProfile {
@@ -230,7 +231,7 @@ export function windowsToWslPath<T extends string | null | undefined>(winPath: T
   // C:\Users\foo → /mnt/c/Users/foo
   const normalized = winPath.replace(/\\/g, '/');
   const match = normalized.match(/^([A-Za-z]):(\/.*)/);
-  if (match) return '/mnt/' + match[1].toLowerCase() + match[2];
+  if (match) return '/mnt/' + present(match[1], 'drive').toLowerCase() + present(match[2], 'path');
   return normalized;
 }
 

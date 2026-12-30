@@ -8,18 +8,17 @@ import { overviewPage } from '../../../../src/renderer/views/overview/overview';
 import { defineOwnFunctions, pageWindow, publishAccessor, publishValues } from '../../publish';
 import type { Target } from '../../publish';
 
-function defineVariable(target: Target, name: string): void {
-  const variable = overviewPage.variables[name];
+function defineVariable(target: Target, name: string, variable: (typeof overviewPage.variables)[string]): void {
   publishAccessor(target, name, variable.get, variable.set as (value: never) => void);
 }
 
 export function defineOverviewGlobals(target: Target): void {
   defineOwnFunctions(target, overviewPage.calls);
   Object.assign(target, overviewPage.constants);
-  for (const name of Object.keys(overviewPage.variables)) defineVariable(target, name);
+  for (const [name, variable] of Object.entries(overviewPage.variables)) defineVariable(target, name, variable);
 }
 
 export function installSessionOverview(target: Target = pageWindow()): void {
   publishValues(target, { ...overviewPage.functions, ...overviewPage.constants });
-  for (const name of Object.keys(overviewPage.variables)) defineVariable(target, name);
+  for (const [name, variable] of Object.entries(overviewPage.variables)) defineVariable(target, name, variable);
 }

@@ -125,7 +125,7 @@ test('the command line of the repository exits 2 with a message for an argument 
 });
 
 test('the command line, in a root of its own: a check, then a file that drops fails', (t) => {
-  const dir = copyScripts(t, ['check-coverage.ts', 'gates/ratchet.ts']);
+  const dir = copyScripts(t, ['check-coverage.ts', 'gates/io.ts']);
   const summary = (files) => JSON.stringify({ total: cov([1, 2]), ...Object.fromEntries(Object.entries(files).map(([file, entry]) => [path.join(dir, file), entry])) });
   const write = (files) => {
     put(dir, 'coverage/node/coverage-summary.json', summary(files));

@@ -21,8 +21,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | commit-msg | message format | `.githooks/commit-msg` | as before |
 | pre-commit, pre-push | a Node that `engines.node` accepts, found without a version manager: the PATH, then nvm, fnm, Volta, asdf, mise, nodenv, n and Homebrew | `.githooks/use-node`, `scripts/check-node.mjs` | the first one that fits goes first on the PATH; none found changes nothing |
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
-| pre-push | typecheck | `tsc` over every tsconfig | zero errors |
-| pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
+| pre-push | typecheck, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`tsconfig.base.json`, `shared/tsconfig.json`) | `scripts/typecheck.ts`: `tsc` over every tsconfig, side by side, each error told once | zero errors, no baseline |
 | pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
 | pre-push | format of the whole tree, `companion/`'s too | `npm run format:check` (`npm run format` writes it) | every file as Prettier writes it |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | zero findings, no baseline |
@@ -84,20 +83,15 @@ Qodana is the first of the gates because it is the strictest one (the two quick 
 
 The code was not written against these gates, so some of them start from a baseline of what was there the day they came, and only ever tighten:
 
-- **New code meets the target.** A new file has no cap violation, no strict-option error, no lint finding.
+- **New code meets the target.** A new file has no cap violation and no lint finding.
 - **Old code may not get worse.** A file in a baseline may not grow its count.
 - **Improvements are locked in.** When a number gets better, the gate says so; run the update and commit the smaller baseline with the change:
 
 | Baseline | Update |
 |---|---|
-| `.strict-types-baseline.json` | `npm run typecheck:strict -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
 
-No update ever adds a finding: the strict-types gate refuses to update while something is new or grown. A baseline is never raised by hand to make a change pass.
-
-`scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
-
-When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+No update ever adds a finding. A baseline is never raised by hand to make a change pass.
 
 ## Import rules and cycles
 

@@ -7,6 +7,7 @@ import type { EditorView } from '@codemirror/view';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import type { GitChange, GitRepo } from '../../../common/ipc/git-changes-answers';
 import { splitVcsId } from '../../../../shared/src/vcs-id';
+import { present } from '../../../common/present';
 
 export type { GitChange, GitRepo };
 
@@ -165,7 +166,7 @@ export function gitSelectedItem(state: GitTabState, repo: { path: string }, item
 export function gitWarnings(repo: GitRepo): string {
   const warnings: string[] = [];
   const conflicts = repo.changes.filter((change) => change.status === 'conflicted').length;
-  if (repo.operation) warnings.push(`${repo.operation[0].toUpperCase()}${repo.operation.slice(1)} in progress`);
+  if (repo.operation) warnings.push(`${repo.operation.charAt(0).toUpperCase()}${repo.operation.slice(1)} in progress`);
   if (conflicts) warnings.push(`${conflicts} conflicted file${conflicts === 1 ? '' : 's'}`);
   if (repo.detached) warnings.push(`Detached at ${repo.head || 'HEAD'}`);
   return warnings.join(' · ');
@@ -176,7 +177,7 @@ export function gitDiffNote(parsed: ParsedDiff | null | undefined): string {
   if (!parsed) return '';
   const notes: string[] = [];
   for (const index of parsed.header) {
-    const line = parsed.lines[index];
+    const line = present(parsed.lines[index], 'line of the diff header');
     if (line.startsWith('new file mode')) notes.push('New file');
     else if (line.startsWith('deleted file mode')) notes.push('Deleted file');
     else if (line.startsWith('rename from ')) notes.push(`Renamed from ${line.slice(12)}`);
@@ -207,9 +208,11 @@ function sortTreeLevel<C>(nodes: TreeNode<C>[]): TreeNode<C>[] {
     if (node.kind !== 'folder') return node;
     let name = node.name;
     let children = sortTreeLevel(node.children);
-    while (children.length === 1 && children[0].kind === 'folder') {
-      name = `${name}/${children[0].name}`;
-      children = children[0].children;
+    while (children.length === 1) {
+      const only = present(children[0], 'only child of the folder');
+      if (only.kind !== 'folder') break;
+      name = `${name}/${only.name}`;
+      children = only.children;
     }
     return { kind: 'folder', name, children };
   });
@@ -239,8 +242,7 @@ export function buildGitChangeTree<C extends { path: string } = GitChange>(chang
       .split('/')
       .filter(Boolean);
     let level = root;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
+    for (const part of parts.slice(0, -1)) {
       let node = level.get(part);
       if (!node || node.kind !== 'folder') {
         node = { kind: 'folder', name: part, children: new Map() };

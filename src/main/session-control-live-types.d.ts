@@ -32,9 +32,9 @@ export interface FollowedSession {
 }
 
 export interface WaitOptions {
-  until?: string;
+  until?: string | undefined;
   seconds: number;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 }
 
 export interface WaitResult {
@@ -45,7 +45,7 @@ export interface WaitResult {
 
 export interface LiveSessionsOptions {
   liveState: (id: string) => LiveSessionState | null | undefined;
-  agentState?: (id: string) => Promise<AgentAnswer> | null | undefined;
-  setTimer?: (callback: () => void, ms: number) => Timer;
-  clearTimer?: (timer: Timer | undefined) => void;
+  agentState?: ((id: string) => Promise<AgentAnswer> | null | undefined) | undefined;
+  setTimer?: ((callback: () => void, ms: number) => Timer) | undefined;
+  clearTimer?: ((timer: Timer | undefined) => void) | undefined;
 }

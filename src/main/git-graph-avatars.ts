@@ -38,6 +38,7 @@ import crypto from 'crypto';
 import dns from 'dns';
 import https from 'https';
 import { messageOf } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** The part of the repository's config this module reads. */
 export interface AvatarRepoConfig {
@@ -52,7 +53,7 @@ type ResponseHeaders = Record<string, string | string[] | undefined>;
 
 /** What a request returns, real or test-doubled. */
 export interface AvatarHttpResponse {
-  statusCode?: number;
+  statusCode?: number | undefined;
   headers: ResponseHeaders;
   body: Buffer;
 }
@@ -130,7 +131,7 @@ function ensureDataDir(): string {
 // anywhere in this codebase before) ---
 
 function ipv4ToInt(parts: number[]): number {
-  return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+  return parts.reduce((value, part) => ((value << 8) | part) >>> 0, 0);
 }
 
 function isPrivateIPv4(address: string): boolean {
@@ -169,7 +170,7 @@ function isPrivateIPv6(address: string): boolean {
   if (a.startsWith('ff')) return true; // multicast
   // IPv4-mapped (::ffff:a.b.c.d) — check the embedded v4 address too.
   const mapped = a.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  if (mapped) return isPrivateIPv4(mapped[1]);
+  if (mapped) return isPrivateIPv4(present(mapped[1], 'mapped address'));
   return false;
 }
 
@@ -213,7 +214,7 @@ export async function resolvePinnedAddress(hostname: string): Promise<string> {
   const addresses = await rawDnsLookup(hostname);
   const unsafe = addresses.find((address) => isPrivateOrReservedIp(address));
   if (unsafe) throw new Error(`Refusing to contact ${hostname}: resolves to a private/reserved address (${unsafe})`);
-  return addresses[0];
+  return present(addresses[0], 'address');
 }
 
 // --- Provider selection — never templates the raw origin host directly ---
@@ -222,10 +223,10 @@ export function parseOriginHost(originUrl: unknown): string | null {
   if (!originUrl || typeof originUrl !== 'string') return null;
   // https://host/owner/repo(.git) or http://... or ssh://git@host/owner/repo
   let m = originUrl.match(/^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]+@)?([^/:]+)/i);
-  if (m) return m[1].toLowerCase();
+  if (m) return present(m[1], 'host').toLowerCase();
   // git@host:owner/repo.git (scp-like syntax)
   m = originUrl.match(/^[^@\s]+@([^:\s]+):/);
-  if (m) return m[1].toLowerCase();
+  if (m) return present(m[1], 'host').toLowerCase();
   return null;
 }
 
@@ -336,8 +337,7 @@ export function cacheKeyFor(email: unknown): string {
 }
 
 function extFromContentType(contentType: unknown): string {
-  const type = String(contentType || '')
-    .split(';')[0]
+  const type = present(String(contentType || '').split(';')[0], 'content type')
     .trim()
     .toLowerCase();
   if (type === 'image/png') return '.png';

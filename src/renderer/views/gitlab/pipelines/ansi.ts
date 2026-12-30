@@ -4,7 +4,6 @@
 // vanish, a carriage return overwrites what came before it on the line, and the section marks GitLab's runner writes
 // (`section_start:<time>:<name>[collapsed=true]` … `section_end:<time>:<name>`) become headers a view can fold.
 
-/* eslint-disable sonarjs/no-redundant-optional -- under exactOptionalPropertyTypes (npm run typecheck:strict) a reset assigns undefined, which the type must allow in words */
 export interface Style {
   color?: string | undefined;
   background?: string | undefined;
@@ -13,7 +12,6 @@ export interface Style {
   italic?: boolean | undefined;
   underline?: boolean | undefined;
 }
-/* eslint-enable sonarjs/no-redundant-optional */
 
 export interface Span {
   text: string;

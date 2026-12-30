@@ -8,6 +8,7 @@
 import fs from 'fs';
 import { cleanText } from '../../shared/src/chat/transcript';
 import { parseLines } from './transcript-lines';
+import { present } from '../common/present';
 
 /** A block of a message's content, as far as the reader looks at it. */
 interface ContentBlock {
@@ -193,7 +194,7 @@ export function conversationBefore(entries: TranscriptEntry[], before: number, c
   let start = end;
   for (let found = 0; start > 0 && found < count;) {
     start--;
-    if (isMessageEntry(conversation[start])) found++;
+    if (isMessageEntry(present(conversation[start], 'message'))) found++;
   }
   return conversationPart(conversation, startWithin(conversation, start, end, maxBytes), end);
 }

@@ -27,9 +27,9 @@ export interface GgRepoMeta {
 
 /** Which optional columns the rows draw (and, with several repositories, their names). */
 export interface GgShowCols {
-  date?: boolean;
-  author?: boolean;
-  commit?: boolean;
+  date?: boolean | undefined;
+  author?: boolean | undefined;
+  commit?: boolean | undefined;
   repoMeta?: Record<string, GgRepoMeta>;
 }
 

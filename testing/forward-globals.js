@@ -158,7 +158,7 @@ function wrapForwards(names) {
   return names
     .filter((name) => /^wrap[A-Z]/.test(name))
     .map((name) => {
-      const target = name[4].toLowerCase() + name.slice(5);
+      const target = name.charAt(4).toLowerCase() + name.slice(5);
       return `export function ${name}(wrap) {
   if (typeof G[${JSON.stringify(target)}] === 'function') { G[${JSON.stringify(target)}] = wrap(G[${JSON.stringify(target)}]); return; }
   return REAL.${name}(wrap);

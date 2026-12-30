@@ -3,6 +3,8 @@
 // The shapes the command catalog's modules share (type-only: nothing of this
 // file is in the bundle, so it is not part of the parser hash).
 
+import type { Optional } from '../../../common/maybe';
+
 export type EntryKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'mcp' | 'shortcut';
 export type EntrySource = 'official-docs' | 'cli-source' | 'cli-completion' | 'project' | 'user' | 'plugin' | 'config';
 
@@ -24,9 +26,12 @@ export type CommandEntry = {
   requires?: string;
   bundled?: string;
   flags?: string[];
-  group?: string;
+  group?: string | undefined;
   docUrl?: string;
 };
+
+/** An entry as a parser makes it, before compact(): an optional field may be there with nothing in it. */
+export type CommandDraft = Pick<CommandEntry, 'id' | 'cli' | 'kind' | 'command' | 'name' | 'description' | 'source'> & Optional<CommandEntry>;
 
 /** A page a CLI's module reads: a url (`{tag}` filled in by tagFor), or the output of a command run by the build only. */
 export interface SourceSpec {
@@ -67,6 +72,6 @@ export interface CliModule {
   VERSION_COMMAND?: string[];
   tagFor?: (version: string) => string;
   flaggedNames: () => string[];
-  parseDocs: (pages: Pages, options?: { previous?: CliPart }) => CommandEntry[];
+  parseDocs: (pages: Pages, options?: { previous?: CliPart | undefined }) => CommandEntry[];
   sanity: (entries: CommandEntry[]) => string[];
 }

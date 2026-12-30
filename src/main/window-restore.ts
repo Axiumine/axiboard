@@ -19,8 +19,8 @@ interface Bounds {
 /** A window as kept in the settings: a tool window by kind, a project window by project and tab, a session's by its scope and sessions. */
 export interface SavedWindow {
   kind: string;
-  projectId?: string;
-  tab?: string;
+  projectId?: string | undefined;
+  tab?: string | undefined;
   scope?: string;
   sessionIds?: string[];
   bounds?: Bounds | null;
@@ -35,8 +35,8 @@ type WindowLike = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'getNormal
 /** What `windowsToRestore` returns: the entry as it can be opened again. */
 interface WindowToRestore {
   kind: string;
-  projectId?: string;
-  tab?: string;
+  projectId?: string | undefined;
+  tab?: string | undefined;
   scope?: string;
   sessionIds?: string[];
   bounds?: Bounds;

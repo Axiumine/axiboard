@@ -9,7 +9,7 @@ import { ICONS } from './icons';
 
 const api = () => window.api;
 
-const icons = (): Record<string, (size: number) => string> => ICONS;
+const icons = (): Record<string, (size: number) => string> & { pin: (size: number) => string } => ICONS;
 
 /** Make `pin` (a button, or nothing) the pin of the window this page is in. */
 export function setupWindowPin(pin: HTMLElement | null): void {

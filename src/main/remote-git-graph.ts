@@ -40,6 +40,7 @@ import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
 import { isList } from '../common/unknown-values';
 import { splitVcsId } from '../../shared/src/vcs-id';
+import { present } from '../common/present';
 
 /** A parameter check, as remote-api's allow() takes it. */
 type Params = Record<string, unknown>;
@@ -93,7 +94,7 @@ const oneOf =
 const fields =
   (checks: Record<string, Check>, required: string[] = []) =>
   (v: unknown): boolean =>
-    isPlainObject(v) && required.every((key) => v[key] !== undefined) && Object.keys(v).every((key) => Object.hasOwn(checks, key) && checks[key](v[key]));
+    isPlainObject(v) && required.every((key) => v[key] !== undefined) && Object.keys(v).every((key) => Object.hasOwn(checks, key) && present(checks[key], 'check')(v[key]));
 
 const GRAPH_OPTIONS = fields({
   limit: isInt(1, 5000),

@@ -139,7 +139,7 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
   });
 
   // The Files tab.
-  const filesUiState: { root: string | undefined; roots: Map<string | undefined, { root?: string; selected: string | null }> } = { root: typeof project.root === 'string' ? project.root : undefined, roots: new Map() };
+  const filesUiState: { root: string | undefined; roots: Map<string | undefined, { root?: string | undefined; selected: string | null }> } = { root: typeof project.root === 'string' ? project.root : undefined, roots: new Map() };
   const filesState = (_p: unknown, root: string | undefined = filesUiState.root) => {
     let s = filesUiState.roots.get(root);
     if (!s) {
@@ -201,7 +201,7 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
   Object.assign(win, { gitGraphOpenDialog: openDialog });
 
   // CodeMirror stand-ins: a host with a plain element, an editor with the few members the tab uses.
-  type FakeEditor = { text: string; onChange?: () => void; el: HTMLElement; [key: string]: unknown };
+  type FakeEditor = { text: string; onChange?: (() => void) | undefined; el: HTMLElement; [key: string]: unknown };
   const editorsByHost = new WeakMap<Element, FakeEditor>();
   const makeEditor = (host: HTMLElement, text: string, onChange?: () => void): FakeEditor => {
     host.innerHTML = '<div class="fake-editor"></div>';

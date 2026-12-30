@@ -93,7 +93,7 @@ export function pairingLink({ name, addresses, port, publicKey, code, expiresAt,
  * may be missing, for a phone paired before it existed; a wrong one is never
  * let in. Without a key (no tunnels in play) everyone may try, as before.
  */
-export function admits({ remoteAddress, given, key }: { remoteAddress?: string; given: string | null; key: string | null | undefined }): boolean {
+export function admits({ remoteAddress, given, key }: { remoteAddress?: string | undefined; given: string | null; key: string | null | undefined }): boolean {
   if (!key) return true;
   if (given === null) return !isLoopback(remoteAddress);
   const a = Buffer.from(String(given));

@@ -18,6 +18,8 @@
  * from the OSC 0 title and OSC 9;4 progress that the CLI already sends.
  */
 
+import { present } from '../common/present';
+
 // Marks arrive as ESC ] 133 ; <letter> [; payload] BEL-or-ST. The payload of a
 // C mark carries the command line, so it is matched but thrown away.
 const MARK_RE = /\x1b]133;([A-D])(?:;[^\x07\x1b]*)?(?:\x07|\x1b\\)/g;
@@ -60,7 +62,7 @@ export interface TerminalActivity {
 export function parsePromptMarks(data: unknown): string[] {
   if (typeof data !== 'string' || !data.includes('\x1b]133;')) return [];
   const marks: string[] = [];
-  for (const m of data.matchAll(MARK_RE)) marks.push(m[1]);
+  for (const m of data.matchAll(MARK_RE)) marks.push(present(m[1], 'mark'));
   return marks;
 }
 

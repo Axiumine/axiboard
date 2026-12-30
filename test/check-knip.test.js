@@ -98,7 +98,7 @@ test('the command line of the repository exits 2 with a message for an argument 
 });
 
 test('the command line, in a root of its own: a clean report passes, a finding fails', (t) => {
-  const dir = copyScripts(t, ['check-knip.ts', 'gates/ratchet.ts']);
+  const dir = copyScripts(t, ['check-knip.ts', 'gates/io.ts']);
   cannedTool(dir, 'node_modules/.bin/knip', { stdout: report() });
   const options = { from: dir, cwd: dir };
 

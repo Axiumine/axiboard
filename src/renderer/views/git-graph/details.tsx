@@ -291,7 +291,7 @@ function useLinkMenu(): (e: ReactMouseEvent<HTMLElement>) => void {
 }
 
 /** The commit subject with the repository's Issue Regex matches as links (gitGraphLinkifySubject, as elements). */
-export function GgLinkifiedSubject({ subject, issueLinking }: { subject: string; issueLinking?: GgIssueLinking | null }): ReactElement {
+export function GgLinkifiedSubject({ subject, issueLinking }: { subject: string; issueLinking?: GgIssueLinking | null | undefined }): ReactElement {
   const linkMenu = useLinkMenu();
   const value = subject || '';
   if (!issueLinking || !issueLinking.regex || !issueLinking.url) return <>{value}</>;
@@ -317,7 +317,7 @@ function gitGraphOpenParent(project: GgProject, state: GgState, body: GgBody, ha
   }
 }
 
-export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommitDetail | undefined | null; kind?: string; state?: GgState | null }): ReactElement {
+export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommitDetail | undefined | null; kind?: string | undefined; state?: GgState | null | undefined }): ReactElement {
   const ctx = useGgDraw();
   const linkMenu = useLinkMenu();
   if (kind === 'uncommitted' || !commit) return <div className="gg-details-header">Working tree changes</div>;

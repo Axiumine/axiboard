@@ -7,6 +7,7 @@
 // returns is the root of the same parts (SessionRowParts), so their buttons work wherever it is put.
 import { useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
+import { present } from '../../../common/present';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
@@ -261,7 +262,7 @@ function patchedRowModel({ env, h }: RowDeps, model: SessionRowModel): SessionRo
 
 function makeRowParts({ env, hover }: RowDeps) {
   /** Everything inside the row element: title, meta line, archive (or a terminal's stop), fork, star, memory, then `children`. */
-  return function SessionRowParts({ model, handlers, noArchive, children }: { model: SessionRowModel; handlers: SessionRowHandlers; noArchive?: boolean; children?: ReactNode }): ReactElement {
+  return function SessionRowParts({ model, handlers, noArchive, children }: { model: SessionRowModel; handlers: SessionRowHandlers; noArchive?: boolean | undefined; children?: ReactNode }): ReactElement {
     const painter = usePainter();
     const pin = useRef<HTMLButtonElement>(null);
     // A star painted since by paintPaneStar (a row of buildSessionRow, whose model stays as built) keeps its colour.
@@ -278,7 +279,7 @@ function makeRowParts({ env, hover }: RowDeps) {
         </span>
         {model.archive && !noArchive ? (
           <button type="button" className="pane-row-archive" title={model.archiveTitle} onClick={handlers.onArchive}>
-            {htmlNodes(model.dismissible ? env.PICONS.x(12) : env.PICONS.archive(12))}
+            {htmlNodes(model.dismissible ? present(env.PICONS.x, 'x icon')(12) : present(env.PICONS.archive, 'archive icon')(12))}
           </button>
         ) : null}
         <StopButton
@@ -291,7 +292,7 @@ function makeRowParts({ env, hover }: RowDeps) {
         />
         {model.fork ? (
           <button type="button" className="pane-row-fork" title="Fork session" aria-label="Fork session" onClick={handlers.onFork}>
-            {htmlNodes(env.PICONS.fork(12))}
+            {htmlNodes(present(env.PICONS.fork, 'fork icon')(12))}
           </button>
         ) : null}
         <button type="button" className={'pane-pin' + (model.pinned ? ' pinned' : '')} title={model.pinTitle} aria-label={model.pinTitle} aria-pressed={model.pinned} style={pinColor ? painter.style({ color: pinColor }) : undefined} onClick={handlers.onPin} ref={pin}>
@@ -384,11 +385,11 @@ function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, Sess
             env.refreshProjectViews({ reason: 'sessions' });
           }}
         >
-          {htmlNodes(env.PICONS.chevronRight(9))}
+          {htmlNodes(present(env.PICONS.chevronRight, 'chevron icon')(9))}
           <span>Archived</span>
           <b>{sessions.length}</b>
         </button>
-        {!open ? null : rowModels ? sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={rowModels[i]} />) : sessions.map((s) => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />)}
+        {!open ? null : rowModels ? sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={present(rowModels[i], 'model of the row')} />) : sessions.map((s) => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />)}
       </>
     );
   }

@@ -76,7 +76,7 @@ const NAME_SOUND = soundOf(NAME);
 function firstWords(text: string): { said: string; end: number }[] {
   const all = [...text.matchAll(WORD)].map((word) => ({ said: letters(word[0]), start: word.index, end: word.index + word[0].length }));
   if (GREETINGS.has(all[0]?.said ?? '')) all.shift();
-  const pause = all.findIndex(({ end }, at) => PAUSE.test(text.slice(end, all[at + 1]?.start)));
+  const pause = all.findIndex(({ end }, at) => PAUSE.test(text.slice(end, all[at + 1]?.start ?? text.length)));
   const beforePause = pause < 0 ? all : all.slice(0, pause + 1);
   return beforePause.slice(0, NAME_WORDS);
 }

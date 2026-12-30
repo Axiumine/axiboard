@@ -4,6 +4,7 @@
 // view) and the React equivalence test (tab.golden.test.tsx): the project, the canned window.api answers, and
 // what is driven in the view. Goldens: testing/golden/r8/__goldens__/tab-*.json.
 /// <reference types="node" />
+import { must } from '../../../../../testing/must';
 
 export const NOW = Date.UTC(2026, 0, 10, 12, 0);
 
@@ -85,7 +86,7 @@ const MIX: [string, string | null][] = [
 ];
 
 const run = (i: number, extra: Record<string, unknown> = {}) => {
-  const [status, conclusion] = MIX[i % MIX.length];
+  const [status, conclusion] = must(MIX[i % MIX.length], 'a state of the mix');
   const minutes = 100 + i * 7;
   return {
     id: 9000 + i,

@@ -46,7 +46,7 @@ export async function undoDelete(project: ShellProject, state: PlanTabState): Pr
 }
 
 /** The change that moves list[index] one place up (-1) or down (1), or null at the end of the list. */
-export function moveOp(list: ReadonlyArray<{ id?: string }>, index: number, step: -1 | 1): PlanOp | null {
+export function moveOp(list: ReadonlyArray<{ id?: string | undefined }>, index: number, step: -1 | 1): PlanOp | null {
   const id = list[index]?.id;
   if (!id) return null;
   if (step < 0) {
@@ -61,7 +61,7 @@ interface EntryMenu {
   project: ShellProject;
   state: PlanTabState;
   /** The entry's siblings, in order, and where it is among them. */
-  list: ReadonlyArray<{ id?: string }>;
+  list: ReadonlyArray<{ id?: string | undefined }>;
   index: number;
   text: string;
   /** The tab the Undo bar shows on. */

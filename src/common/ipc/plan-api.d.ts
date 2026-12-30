@@ -4,7 +4,7 @@
 // (views/project-page/plan-model.ts).
 
 export interface PlanItem {
-  id?: string;
+  id?: string | undefined;
   line: number;
   text: string;
   done: boolean;

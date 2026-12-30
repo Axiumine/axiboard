@@ -284,7 +284,7 @@ function diskLevel(disk: { totalBytes: number; freeBytes: number } | null | unde
  * share of the ring (`bytes`) but shows its own size (`display`), which is
  * larger when a folder is shared with a project drawn before it.
  */
-function diskSlices(disk: { totalBytes: number; freeBytes: number } | null | undefined, { projects, maxProjects = 5, previous }: { projects?: ProjectSize[] | null; maxProjects?: number; previous?: Colors | null } = {}): { level: Level; total: number; slices: Slice[]; colors: Colors } {
+function diskSlices(disk: { totalBytes: number; freeBytes: number } | null | undefined, { projects, maxProjects = 5, previous }: { projects?: ProjectSize[] | null | undefined; maxProjects?: number; previous?: Colors | null } = {}): { level: Level; total: number; slices: Slice[]; colors: Colors } {
   const total = disk?.totalBytes || 0;
   const free = Math.min(total, Math.max(0, disk?.freeBytes || 0));
   const used = total - free;

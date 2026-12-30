@@ -31,7 +31,7 @@ function withAgent<T extends { state: SessionStateName }>(answer: AgentAnswer, s
   return null;
 }
 
-export type WaitSources = Required<Pick<LiveSessionsOptions, 'liveState' | 'agentState' | 'setTimer' | 'clearTimer'>>;
+export type WaitSources = { [K in 'liveState' | 'agentState' | 'setTimer' | 'clearTimer']: NonNullable<LiveSessionsOptions[K]> };
 
 /** What the live sessions give a wait. `rechecks`: one function for each wait in progress, given the session an event is about. */
 export interface WaitSessions {

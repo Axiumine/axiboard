@@ -326,7 +326,7 @@ interface Entry {
   rowSource?: string;
   isCompactSummary?: boolean;
   isAuthorKnown?: boolean;
-  isSidechain?: boolean;
+  isSidechain?: boolean | undefined;
   isMeta?: boolean;
   timestamp?: string | number;
   message?: { id?: string; role?: string; content?: unknown };

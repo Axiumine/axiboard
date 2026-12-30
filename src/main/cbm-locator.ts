@@ -25,11 +25,13 @@ import * as jsonc from 'jsonc-parser';
 import { findBinary } from './find-binary';
 import { createCbmLocate as createKeptLocate } from './cbm-locate';
 import { fieldsOf, isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 // This file stays CommonJS: the tests replace functions of the object it exports.
 declare const module: { exports: unknown };
 
 type Version = [number, number, number];
+const VERSION_PARTS: (0 | 1 | 2)[] = [0, 1, 2];
 type ReadFile = (file: string, encoding: 'utf8') => string;
 type ExecFileSyncFn = (file: string, args: string[], options: childProcess.ExecFileSyncOptions) => string | Buffer;
 type FetchFn = typeof fetch;
@@ -82,7 +84,7 @@ function parseVersion(text: unknown): Version | null {
 
 function versionAtLeast(version: Version | null | undefined, min: Version = MIN_VERSION) {
   if (!version) return false;
-  for (let i = 0; i < 3; i++) {
+  for (const i of VERSION_PARTS) {
     if (version[i] !== min[i]) return version[i] > min[i];
   }
   return true;
@@ -93,7 +95,7 @@ function isNewerVersion(a: unknown, b: unknown) {
   const pa = parseVersion(a);
   const pb = parseVersion(b);
   if (!pa || !pb) return false;
-  for (let i = 0; i < 3; i++) {
+  for (const i of VERSION_PARTS) {
     if (pa[i] !== pb[i]) return pa[i] > pb[i];
   }
   return false;
@@ -322,7 +324,7 @@ function assetFor(platform: string = process.platform, arch: string = process.ar
 function checksumFor(text: unknown, asset: string) {
   for (const line of String(text).split('\n')) {
     const m = /^([0-9a-f]{64})\s+\*?(\S+)\s*$/i.exec(line.trim());
-    if (m && m[2] === asset) return m[1].toLowerCase();
+    if (m && m[2] === asset) return present(m[1], 'checksum').toLowerCase();
   }
   return null;
 }

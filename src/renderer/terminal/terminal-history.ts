@@ -4,6 +4,7 @@
 // terminals still open. Both in localStorage.
 import { app } from '../app/shell/state';
 import { isList } from '../../common/unknown-values';
+import { present } from '../../common/present';
 import { isHistoryStore, isSessionRow, type HistoryStore } from './history-guards';
 import { sessions, type TerminalEntry, type TerminalSession } from './terminal-entries';
 
@@ -39,7 +40,7 @@ function logicalRows(buffer: HistoryBuffer, start: number): string[] {
     const line = buffer.getLine(i);
     if (!line || typeof line.translateToString !== 'function') continue;
     const text = line.translateToString(true);
-    if (line.isWrapped && logical.length) logical[logical.length - 1] += text;
+    if (line.isWrapped && logical.length) logical[logical.length - 1] = present(logical.at(-1), 'the row being joined') + text;
     else logical.push(text);
   }
   return logical;

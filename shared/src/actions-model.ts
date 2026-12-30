@@ -188,7 +188,6 @@ const DAY = '\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\
 const CREATED = new RegExp(`^(?:(?:[<>]=?)?${DAY}|${DAY}\\.\\.(?:${DAY}|\\*)|\\*\\.\\.${DAY})$`);
 
 /** A piece of a search: a qualifier with its value, or a word. The groups of a match are typed as if any could be missing. */
-// eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: a group of a match may be undefined, which the type must allow in words
 type Token = { key?: string; value?: string | undefined; quoted?: boolean; text?: string | undefined };
 
 function tokens(text: string | null | undefined): Token[] {

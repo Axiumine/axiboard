@@ -30,17 +30,19 @@ export type KeyType = 'keydown' | 'keyup';
 export interface KeyBinding {
   /** A name, for tests and the README's table. */
   id: string;
-  type?: KeyType;
+  type?: KeyType | undefined;
   target: KeyTarget;
   phase: KeyPhase;
   windows: KeyWindows;
   /** Lower runs first within the group; equal: registration order. */
-  priority?: number;
+  priority?: number | undefined;
   /** Return true when the key was taken: the group's later bindings are skipped. */
   handler: (event: KeyboardEvent) => boolean | void;
 }
 
-interface Registered extends Required<Omit<KeyBinding, 'handler'>> {
+interface Registered extends Required<Omit<KeyBinding, 'handler' | 'type' | 'priority'>> {
+  type: KeyType;
+  priority: number;
   handler: KeyBinding['handler'];
   order: number;
 }

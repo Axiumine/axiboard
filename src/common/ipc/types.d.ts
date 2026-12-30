@@ -484,7 +484,7 @@ export interface EnvFilesAnswer {
 }
 
 export interface CreateProjectAnswer {
-  error?: string;
+  error?: string | undefined;
   project?: { id?: string };
   errors?: string[];
 }

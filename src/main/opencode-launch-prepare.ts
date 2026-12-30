@@ -47,12 +47,12 @@ export interface PrepareOptions {
   launchFolder: string;
   openCodeId: string;
   directory: string;
-  isNew?: boolean;
+  isNew?: boolean | undefined;
   tools?: boolean;
   graph?: boolean;
-  model?: string;
-  variant?: string;
-  asked?: { model?: string; variant?: string } | null;
+  model?: string | undefined;
+  variant?: string | undefined;
+  asked?: { model?: string | undefined; variant?: string | undefined } | null;
   isChecked?: boolean;
   checkedIn?: string | null;
   deadlineMs: number;

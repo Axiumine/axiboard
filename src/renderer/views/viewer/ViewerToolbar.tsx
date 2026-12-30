@@ -129,7 +129,7 @@ const refSetter =
 /** The attributes the viewer set on a button (setButton) over the ones it is drawn with. */
 const buttonProps =
   (state: ViewerToolbarState, refs: ViewerToolbarRefs) =>
-  (key: ButtonKey, drawn: { title?: string; label?: string; style?: React.CSSProperties } = {}) => {
+  (key: ButtonKey, drawn: { title?: string; label?: string; style?: React.CSSProperties | undefined } = {}) => {
     const changed = state.buttons[key] || {};
     const style = changed.hidden === undefined ? drawn.style : { ...drawn.style, display: changed.hidden ? 'none' : '' };
     return {

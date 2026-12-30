@@ -128,7 +128,7 @@ export function serverPath(options?: SearchOptions): string {
 }
 
 /** Where `name` is among `dirs` (with .exe, .cmd, .bat on Windows), or null. */
-export function findExecutable(name: string, dirs: string[], { platform = process.platform, exists = isExecutable }: { platform?: NodeJS.Platform; exists?: (file: string) => boolean } = {}): string | null {
+export function findExecutable(name: string, dirs: string[], { platform = process.platform, exists = isExecutable }: { platform?: NodeJS.Platform | undefined; exists?: ((file: string) => boolean) | undefined } = {}): string | null {
   const names = platform === 'win32' && !path.extname(name) ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`, name] : [name];
   for (const dir of dirs) {
     for (const candidate of names) {
@@ -152,7 +152,7 @@ function isExecutable(file: string): boolean {
 }
 
 /** Run `file args` and say whether it exits 0 within the time. */
-function runsOk(file: string, args: string[], { run = childProcess.execFile as ExecFileFn, env }: { run?: ExecFileFn; env?: NodeJS.ProcessEnv } = {}): Promise<boolean> {
+function runsOk(file: string, args: string[], { run = childProcess.execFile as ExecFileFn, env }: { run?: ExecFileFn | undefined; env?: NodeJS.ProcessEnv | undefined } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     run(file, args, { timeout: VERIFY_TIMEOUT, env, windowsHide: true }, (err) => resolve(!err));
   });

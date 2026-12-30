@@ -11,7 +11,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { spawnEnv } = require('../testing/spawn-env');
-const { registered, serviceWith, running, FILE, REGISTRATION, MIN_VERSION, isRecentVersion, BASIC, loopbackFetch } = require('./helpers/opencode-service-world');
+const { registered, serviceWith, running, FILE, REGISTRATION, isRecentVersion, BASIC, loopbackFetch } = require('./helpers/opencode-service-world');
 
 test('the answer is kept for one service: a new id asks again, an unknown one is never kept', async () => {
   const files = registered();
@@ -31,7 +31,6 @@ test('the answer is kept for one service: a new id asks again, an unknown one is
 });
 
 test('2.4.1 is the first version with the tools: 2.4.0 is not asked about its route', async () => {
-  assert.equal(MIN_VERSION, '2.4.1');
   for (const [version, expected] of [
     ['2.4.0', 'no'],
     ['2.3.9', 'no'],

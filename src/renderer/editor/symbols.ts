@@ -117,8 +117,8 @@ type PushSymbol = (symbol: FoundSymbol, node?: SyntaxNode | null) => void;
 function collector(symbols: DocumentSymbol[]): PushSymbol {
   const stack: { to: number; name: string }[] = []; // [{ to, name }] the symbols the cursor of the walk is inside
   return (symbol, node) => {
-    while (stack.length && stack[stack.length - 1].to <= symbol.from) stack.pop();
-    const container = stack.length ? stack[stack.length - 1].name : '';
+    while (stack.length && present(stack.at(-1), 'the symbol around').to <= symbol.from) stack.pop();
+    const container = stack.length ? present(stack.at(-1), 'the symbol around').name : '';
     symbols.push({ ...symbol, depth: symbol.depth ?? stack.length, container });
     if (node) stack.push({ to: node.to, name: symbol.name });
   };
@@ -329,7 +329,7 @@ function openPicker(picker: Picker): void {
   picker.active = 0;
   // Start on the symbol the cursor is in.
   const head = view.state.selection.main.head;
-  for (let i = 0; i < picker.symbols.length; i++) if (picker.symbols[i].from <= head) picker.active = i;
+  for (const [i, symbol] of picker.symbols.entries()) if (symbol.from <= head) picker.active = i;
   picker.box.style.display = 'flex';
   render(picker);
   input.focus();

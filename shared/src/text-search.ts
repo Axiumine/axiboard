@@ -208,7 +208,7 @@ function expandReplacement(replace: string, m: RegExpExecArray): string {
   let out = '';
   let caseOps: string[] = [];
   for (let i = 0; i < replace.length; i += 1) {
-    const c = replace[i];
+    const c = String(replace[i]);
     if (c === '\\' && i + 1 < replace.length) {
       const next = replace.charAt(i + 1);
       const literal = ESCAPES.get(next);

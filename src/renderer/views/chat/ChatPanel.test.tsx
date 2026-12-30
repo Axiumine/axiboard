@@ -35,6 +35,7 @@ vi.mock('../genui/genui-dialog', () => ({ openGenUiDialog: (...args: unknown[]) 
 const openFileInPanel = vi.fn();
 vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) => openFileInPanel(...args) }));
 
+import { must } from '../../../../testing/must';
 import { ChatPanel } from './ChatPanel';
 import { chatEventHub } from './chat-test-events';
 import { GEN_UI, call, fakeApi, ids, message, result, text } from './chat-panel.scenarios';
@@ -167,7 +168,7 @@ describe('ChatPanel rows', () => {
   test('copies a message', async () => {
     mount();
     await screen.findByText('Fix the bug in src/app.ts');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Copy text' })[0]);
+    fireEvent.click(must(screen.getAllByRole('button', { name: 'Copy text' })[0], 'the first copy button'));
     expect(api.writeClipboard).toHaveBeenCalledWith('Fix the bug in src/app.ts');
   });
 

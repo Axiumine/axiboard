@@ -232,7 +232,7 @@ function clientFor(session: LspSession): ClientEntry {
   if (entry) return entry;
   const client = new LSPClient({
     rootUri: session.rootUri,
-    timeout: session.timeout,
+    ...(session.timeout === undefined ? {} : { timeout: session.timeout }),
     // Hover and suggestion docs are the server's Markdown made HTML: cleaned before they are shown.
     sanitizeHTML: (html: string) => DOMPurify.sanitize(html),
     workspace: (c: LSPClient) => {

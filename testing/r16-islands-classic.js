@@ -8,6 +8,7 @@
 // islands bundle (golden.loadLegacy over index.html): run before the page's
 // scripts, it publishes their globals as islands-index.js does on the real page.
 const path = require('node:path');
+const { must } = require('./must.ts');
 
 const VIEWS = path.resolve(__dirname, '../src/renderer/views');
 
@@ -51,7 +52,7 @@ function r16IslandsScript() {
     logLevel: 'silent',
   });
   // react-dom/server (reached through the project helpers by the New project dialog's page imports) wants MessageChannel at load; a jsdom window has none.
-  built = `if (typeof MessageChannel === 'undefined') globalThis.MessageChannel = class { constructor() { this.port1 = {}; this.port2 = { postMessage() {} }; } };\n${result.outputFiles[0].text}`;
+  built = `if (typeof MessageChannel === 'undefined') globalThis.MessageChannel = class { constructor() { this.port1 = {}; this.port2 = { postMessage() {} }; } };\n${must(result.outputFiles[0], 'the bundle of the islands').text}`;
   return built;
 }
 

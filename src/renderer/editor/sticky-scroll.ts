@@ -212,7 +212,7 @@ class StickyScrollView {
     if (!lines.length) return null;
     // The innermost line slides up as its block's last line reaches it.
     let slide = 0;
-    const end = blockEnd(view.state, lines[lines.length - 1]);
+    const end = blockEnd(view.state, present(lines.at(-1), 'the innermost line'));
     if (end !== null) {
       const endBottom = view.lineBlockAt(doc.line(end).from).bottom - docTopAt;
       const headerBottom = lines.length * lineHeight;
@@ -310,7 +310,8 @@ function highlightedLine(state: EditorState, line: Line): HTMLSpanElement[] {
   for (let i = 1; i <= text.length; i++) {
     if (i === text.length || classes[i] !== classes[start]) {
       const span = document.createElement('span');
-      if (classes[start]) span.className = classes[start];
+      const cls = classes[start];
+      if (cls) span.className = cls;
       span.textContent = text.slice(start, i);
       spans.push(span);
       start = i;

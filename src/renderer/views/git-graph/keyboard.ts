@@ -14,6 +14,7 @@
 // closed, they scroll the table instead.
 import type { GgBody, GgCtx, GgEdge, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
+import { present } from '../../../common/present';
 import { GG_ROW_HEIGHT } from './render';
 import { gitGraphHandleEscapePriority, gitGraphIsEditableTarget } from './helpers';
 import { gitGraphPaint } from './paint';
@@ -166,7 +167,7 @@ export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: nu
   }
   for (let i = index - 1; i >= 0; i--) {
     const hasEdge = edgesAt(state, i).some((e) => e.style === 'same-lane' && e.parentHash === hash);
-    if (hasEdge) return state.rows[i].hash;
+    if (hasEdge) return present(state.rows[i], 'row above').hash;
   }
   return null;
 }
@@ -187,7 +188,7 @@ export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, di
   }
   for (let i = index - 1; i >= 0; i--) {
     const hasEdge = edgesAt(state, i).some((e) => e.style !== 'same-lane' && e.parentHash === hash);
-    if (hasEdge) return state.rows[i].hash;
+    if (hasEdge) return present(state.rows[i], 'row above').hash;
   }
   return null;
 }

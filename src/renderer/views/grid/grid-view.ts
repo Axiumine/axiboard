@@ -29,6 +29,7 @@ import { sessionStep } from '../../app/shortcuts/bindings';
 import { replaceable } from '../../app/shell/replaceable';
 import { fitAndScroll, platformIsMac, showSession } from '../../terminal/terminal-manager';
 import { fieldsIn } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName, formatDate, shortProjectPath } from '../../ui/utils';
 import { commandPaletteOpenAt, closeCommandPalette, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
@@ -424,7 +425,7 @@ export function handleSessionNavKey(e: KeyboardEvent): boolean {
     if (e.type === 'keydown') {
       if (app.gridViewActive) {
         const dirMap: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-        own.navigateGrid(dirMap[e.key]);
+        own.navigateGrid(present(dirMap[e.key], 'direction of the arrow'));
       } else {
         const dir = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
         own.navigateSession(dir);

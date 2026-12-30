@@ -31,24 +31,24 @@ export type PrEditorProps = {
   /** Names the editor: its draft and its place on the page. */
   editorKey: string;
   /** The text to start with, when the drafts have none for the key. */
-  text?: string;
+  text?: string | undefined;
   /** Keeps the text under `editorKey` as it is typed, and gives it back when the editor is painted again. */
   drafts?: PrEditorDrafts;
-  placeholder?: string;
+  placeholder?: string | undefined;
   /** Its actions, the last primary one taking Cmd/Ctrl+Enter. */
-  buttons?: EditorButton[];
+  buttons?: EditorButton[] | undefined;
   /** A Cancel button (and Escape) that closes it. */
-  cancel?: boolean;
-  hint?: string;
+  cancel?: boolean | undefined;
+  hint?: string | undefined;
   /** GitHub's rendering of the text, for the Preview tab. */
-  preview?: (text: string) => Promise<PrEditorPreviewResult> | PrEditorPreviewResult;
+  preview?: ((text: string) => Promise<PrEditorPreviewResult> | PrEditorPreviewResult) | undefined;
   /** Runs a button: its act, the text, and `ui.setError`. A throw is shown as the error. */
   onAction?: (act: string, text: string, ui: PrEditorUi) => unknown;
   /** Cancel (button or Escape). */
   onCancel?: () => void;
   onTextChange?: (text: string) => void;
   /** Put the cursor at the end of the text once painted. */
-  focus?: boolean;
+  focus?: boolean | undefined;
 };
 
 type Mode = 'write' | 'preview';

@@ -5,7 +5,7 @@
 /** A folder of the project as the project keeps it, or as the status lists it. */
 export interface KnFolderRow {
   path: string;
-  mode?: string;
+  mode?: string | undefined;
   sourcePath?: string;
   branch?: string;
   [key: string]: unknown;
@@ -91,7 +91,7 @@ export interface KnSettings {
 export interface KnStatus {
   binary?: KnBinary;
   client?: { running?: boolean; error?: string; halted?: boolean; [key: string]: unknown };
-  settings?: KnSettings;
+  settings?: KnSettings | undefined;
   folders?: KnFolderStatus[];
   agents?: Record<string, string | undefined>;
   error?: string;

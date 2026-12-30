@@ -31,6 +31,7 @@
 // A row here is `{ chars, dim, bold, inverse, fg }`, one array entry per
 // character on screen (rowsFromXterm builds them from a terminal). The
 // prompt's lines are joined back where the TUI wrapped them for width.
+import { present } from '../../../common/present';
 
 /** A row of the screen: one entry per character, with its marks. */
 export type Row = { chars: string[]; dim: boolean[]; bold: boolean[]; inverse: boolean[]; fg: (number | null)[] };
@@ -41,6 +42,9 @@ type Cell = { getWidth(): number; getChars(): string; isDim(): number | boolean;
 type Xterm = { rows: number; buffer?: { active?: { baseY: number; getLine(y: number): { length: number; getCell(x: number, cell?: unknown): Cell | undefined } | undefined; getNullCell?: () => unknown } } };
 
 const RULE = '─';
+
+/** The row of the screen at `y`, where the reader has found there is one. */
+const rowAt = (rows: Row[], y: number): Row => present(rows[y], 'row of the screen');
 
 function rowText(row: Row | undefined): string {
   return row ? row.chars.join('') : '';
@@ -95,8 +99,7 @@ function rowFromText(text: string, style: RowStyle | ((i: number, ch: string | u
 
 // The characters of `row` from `from`, without those `skip(i)` leaves out.
 function textFrom(row: Row, from: number, skip: (i: number, row: Row) => boolean | null | undefined): string {
-  let out = '';
-  for (let i = from; i < row.chars.length; i++) if (!skip(i, row)) out += row.chars[i];
+  const out = row.chars.filter((_, i) => i >= from && !skip(i, row)).join('');
   return out.replace(/\u00a0/g, ' ').replace(/\s+$/, '');
 }
 
@@ -115,13 +118,14 @@ function lastFilled(rows: Row[]): number {
  */
 function joinLines(lines: string[], width: number): string {
   const out: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const prev = i > 0 ? lines[i - 1] : null;
-    if (prev !== null && prev.length && line.length && width > 0) {
-      const word = line.split(' ')[0];
+  let above = '';
+  for (const line of lines) {
+    const prev = above;
+    above = line;
+    if (prev.length && line.length && width > 0) {
+      const word = present(line.split(' ')[0], 'first word of the line');
       if (prev.length + 1 + word.length > width && prev.length > width * 0.5) {
-        out[out.length - 1] += ` ${line}`;
+        out.push(`${present(out.pop(), 'line it was wrapped from')} ${line}`);
         continue;
       }
     }
@@ -148,22 +152,21 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
     if ((t.match(new RegExp(RULE, 'g')) || []).length >= 10 && t.trim().startsWith(RULE)) rules.push(i);
   });
   if (rules.length < 2) return null;
-  const bottom = rules[rules.length - 1];
-  const top = rules[rules.length - 2];
+  const bottom = present(rules.at(-1), 'rule under the box');
+  const top = present(rules.at(-2), 'rule over the box');
   if (bottom - top < 2 || lastFilled(rows) - bottom > 12) return null;
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- arrows and one-character tests: the arrow pattern's repetitions cannot match the same text
-  const first = rows[top + 1];
+  const first = rowAt(rows, top + 1);
   const start = firstNonSpace(first);
   // Scrolled: the first rows (and the ❯) are above the box's top.
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- starts at an arrow, and its spaces, digits and word cannot match one another
   const partial = /[↑↓]\s*\d+\s*more/.test(rowText(rows[top])) || /[↑↓]\s*\d+\s*more/.test(rowText(rows[bottom]));
-  const prompted = start >= 0 && /[❯>]/.test(first.chars[start]);
+  const prompted = start >= 0 && /[❯>]/.test(present(first.chars[start], 'first mark of the box'));
   if (!prompted && !partial) return null;
   const lines: string[] = [];
-  for (let y = top + 1; y < bottom; y++) {
-    const row = rows[y];
-    const lead = y === top + 1 && prompted;
-    let line = textFrom(row, lead ? start + 1 : 0, (i, its) => row.dim[i] || isUnderCursor(its, i));
+  for (const [i, row] of rows.slice(top + 1, bottom).entries()) {
+    const lead = i === 0 && prompted;
+    let line = textFrom(row, lead ? start + 1 : 0, (at, its) => row.dim[at] || isUnderCursor(its, at));
     line = lead ? line.replace(/^ /, '') : line.replace(/^ {2}/, '');
     lines.push(line);
   }
@@ -181,9 +184,9 @@ function inCodexMenu(rows: Row[], at: number): boolean {
 function readCodex(rows: Row[], cols: number): ReadResult | null {
   let at = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
-    const s = firstNonSpace(rows[i]);
-    if (s === 0 && rows[i].chars[0] === '›') {
-      if (rows[i].inverse[0] || inCodexMenu(rows, i)) return { text: '', confident: false, reason: 'Codex is showing a menu.' };
+    const row = rowAt(rows, i);
+    if (firstNonSpace(row) === 0 && row.chars[0] === '›') {
+      if (row.inverse[0] || inCodexMenu(rows, i)) return { text: '', confident: false, reason: 'Codex is showing a menu.' };
       at = i;
       break;
     }
@@ -201,13 +204,12 @@ function readCodex(rows: Row[], cols: number): ReadResult | null {
     }
   }
   const lines: string[] = [];
-  for (let y = at; y < end; y++) {
-    const row = rows[y];
-    let line = textFrom(row, y === at ? 1 : 0, (i) => row.dim[i]);
-    line = y === at ? line.replace(/^ /, '') : line.replace(/^ {2}/, '');
+  for (const [i, row] of rows.slice(at, end).entries()) {
+    let line = textFrom(row, i === 0 ? 1 : 0, (x) => row.dim[x]);
+    line = i === 0 ? line.replace(/^ /, '') : line.replace(/^ {2}/, '');
     lines.push(line);
   }
-  return result(lines, (cols || rows[at].chars.length) - 2, true, null);
+  return result(lines, (cols || rowAt(rows, at).chars.length) - 2, true, null);
 }
 
 function readOpencode(rows: Row[], cols: number): ReadResult | null {
@@ -225,24 +227,23 @@ function readOpencode(rows: Row[], cols: number): ReadResult | null {
     const s = firstNonSpace(row);
     return s >= 0 && row.chars[s] === '┃' ? s : -1;
   };
-  if (bar(rows[top]) < 0) return null;
-  while (top - 1 >= 0 && bar(rows[top - 1]) >= 0) top--;
-  const status = rows[bottom - 1];
+  if (bar(rowAt(rows, top)) < 0) return null;
+  while (top - 1 >= 0 && bar(rowAt(rows, top - 1)) >= 0) top--;
+  const status = rowAt(rows, bottom - 1);
   // The grey of the status row's "·" is the placeholder's.
-  let muted: number | null = null;
+  let muted: number | null | undefined = null;
   const dot = status.chars.indexOf('·');
   if (dot >= 0) muted = status.fg[dot];
   const lines: string[] = [];
-  for (let y = top; y < bottom - 1; y++) {
-    const row = rows[y];
+  for (const row of rows.slice(top, bottom - 1)) {
     const from = bar(row) + 1;
     let line = textFrom(row, from, (i) => row.dim[i] || (muted !== null && row.fg[i] === muted));
     line = line.replace(/^ {2}/, '');
     lines.push(line);
   }
   // One empty row of padding above and below the text.
-  if (lines.length && !lines[0].trim()) lines.shift();
-  if (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (lines.length && !present(lines.at(0), 'first line').trim()) lines.shift();
+  if (lines.length && !present(lines.at(-1), 'last line').trim()) lines.pop();
   const width = (cols || status.chars.length) - (bar(status) + 1) - 4;
   const res = result(lines, width, true, null);
   if (muted === null && /^Ask anything/.test(res.text)) return { text: '', confident: true, reason: null };
@@ -256,7 +257,7 @@ const READERS: Record<string, (rows: Row[], cols: number) => ReadResult | null> 
  * Not confident (and maybe empty) when the box was not found, shows only
  * part of the prompt, or is a menu.
  */
-function readTuiPrompt(rows: Row[], cli: string, options: { cols?: number } = {}): ReadResult {
+function readTuiPrompt(rows: Row[], cli: string, options: { cols?: number | undefined } = {}): ReadResult {
   const read = READERS[cli];
   if (!read || !Array.isArray(rows) || !rows.length) return { text: '', confident: false, reason: 'The input box was not found.' };
   let res: ReadResult | null = null;

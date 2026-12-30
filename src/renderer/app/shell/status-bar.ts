@@ -108,10 +108,11 @@ export async function refreshResourceStatus(): Promise<void> {
     const status = UsageChart.resourceStatus(usage);
     setTabFigure('tasks', ramShare(usage));
     // Each part in amber or red when it gets close to its limit.
-    const parts = [
+    const measured: [text: string, level: string][] = [
       [status.ram, status.ramLevel],
       [status.disk, status.diskLevel],
-    ].filter(([text]) => text);
+    ];
+    const parts = measured.filter(([text]) => text);
     updateStatusBar({
       resources: {
         parts: parts.map(([text, level]) => ({ text, level })),

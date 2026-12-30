@@ -390,7 +390,7 @@ function twinState(s: Scenario) {
       ? s.repos
       : (() => {
           const hit = s.repos.filter((r) => s.selected.includes(r.id) || (r.attachedFolders ?? []).some((p) => s.selected.includes(p)));
-          return hit.length ? hit : [s.repos[0]];
+          return hit.length ? hit : s.repos.slice(0, 1);
         })();
   const repos = twin.createRepos(shown);
   const from = s.from ? (repos.find((r) => r.id === s.from?.id) ?? null) : null;
@@ -400,7 +400,7 @@ function twinState(s: Scenario) {
 // --- The same dialog over the React shell (worktrees-create-dialog.tsx) ---
 
 describe('wtCreateDialog over the React shell', () => {
-  const s = scenarios[0];
+  const s = must(scenarios[0]);
   const NAME = 'worktrees-create-react-flow';
 
   /** Open, wait for the lists, name a branch, press Create; what was asked and said. */

@@ -22,6 +22,7 @@ import { readHg } from './hg-exec';
 import { hgRootOf } from './hg-status';
 import { outsideToolFolders } from './search-ignored';
 import { isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** A file found by name: its path, the folder it was found in, and its path from that folder. */
 export interface FileNameMatch {
@@ -155,10 +156,12 @@ export async function findFilesByName(reference: unknown, folders: unknown): Pro
   const listed = await Promise.all(usable.map((folder) => folderFiles(folder)));
   const seen = new Set();
   const found: FileNameMatch[] = [];
-  for (let i = 0; i < usable.length; i++) {
-    const matches = listed[i].filter((rel) => rel === wanted || rel.endsWith(`/${wanted}`)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+  for (const [i, folder] of usable.entries()) {
+    const matches = present(listed[i], 'file list')
+      .filter((rel) => rel === wanted || rel.endsWith(`/${wanted}`))
+      .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
     for (const rel of matches) {
-      const filePath = path.join(usable[i], ...rel.split('/'));
+      const filePath = path.join(folder, ...rel.split('/'));
       let real: string;
       try {
         if (!(await fs.promises.stat(filePath)).isFile()) continue;
@@ -168,7 +171,7 @@ export async function findFilesByName(reference: unknown, folders: unknown): Pro
       }
       if (seen.has(real)) continue;
       seen.add(real);
-      found.push({ filePath, folder: usable[i], relativePath: rel });
+      found.push({ filePath, folder, relativePath: rel });
       if (found.length >= MAX_MATCHES) return found;
     }
   }

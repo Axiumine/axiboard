@@ -10,7 +10,7 @@ export interface CompareHistoryRow {
   hash: string;
   shortHash?: string;
   kind?: string;
-  stashIndex?: number | null;
+  stashIndex?: number | null | undefined;
   stashRef?: string;
   subject?: string;
 }

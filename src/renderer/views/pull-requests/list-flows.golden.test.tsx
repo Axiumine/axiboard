@@ -23,6 +23,7 @@ import * as repoTabsModule from '../worktrees/repo-tabs';
 import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
 import { Fragment, createElement } from 'react';
+import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { NOW, OPEN_ITEMS, REPO_INFO, answers, listAnswer, pr, type Results } from './list-flows.golden.scenarios';
 
@@ -154,7 +155,7 @@ function scenario(name: string, opts: { override?: Results; localStorage?: Recor
     snap('loaded');
     try {
       await drive(view, snap, menus);
-      if (view.errors.length) throw view.errors[0];
+      if (view.errors.length) throw must(view.errors[0], 'the first error of the page');
     } finally {
       await unchecked<{ unmount(): Promise<void> }>(view).unmount();
     }

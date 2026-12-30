@@ -19,6 +19,7 @@ import { createRequire } from 'node:module';
 import { SCENARIOS } from './worktrees-tab.fixtures';
 import { LEGACY_SCRIPTS, TIME, beforeScripts, createAnswers, createDriver, pageHtml, results } from './worktrees-tab.page';
 import type { Golden } from '../types';
+import { must } from '../../must';
 
 const require = createRequire(__filename);
 const golden: Golden = require('../index.js');
@@ -42,7 +43,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     await scenario.run(driver);
     await golden.settle();
     driver.snap('end');
-    if (legacy.errors.length) throw legacy.errors[0];
+    if (legacy.errors.length) throw must(legacy.errors[0], 'the first error of the page');
     golden.expectGolden(`worktrees-tab-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

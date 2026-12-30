@@ -22,6 +22,7 @@ import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
 import { parseTitleState, isOwnTitle, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
 import { buildLaunchArgs } from './claude-launch';
+import { present } from '../../common/present';
 import type { Harness, PendingLaunch, SessionRow } from './types';
 import type { ContentBlock, LaunchSignals, ParseState, Reading, TranscriptEntry } from './claude-transcript-types';
 
@@ -333,7 +334,7 @@ function applyLine(line: string, st: ParseState): void {
     if (text && !/^\s*<(bash-input|bash-stdout|local-command-caveat)>/.test(text)) {
       // Use scheduled task name if present
       const taskMatch = text.match(/<scheduled-task\s+name="([^"]+)"/);
-      st.summary = taskMatch ? 'Scheduled: ' + taskMatch[1] : text.slice(0, 120);
+      st.summary = taskMatch ? 'Scheduled: ' + present(taskMatch[1], 'the name of the scheduled task') : text.slice(0, 120);
     }
   }
 

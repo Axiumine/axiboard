@@ -85,19 +85,19 @@ interface ChoiceOptions {
 }
 
 /** checkChoice's answer for plan, when a model or effort was chosen and nobody refused it. */
-export type PlanChoice = { model?: string; variant?: string; isChecked: false } | { model?: string; variant?: string; isChecked: true; stateHome?: string | null };
+export type PlanChoice = { model?: string | undefined; variant?: string | undefined; isChecked: false } | { model?: string | undefined; variant?: string | undefined; isChecked: true; stateHome?: string | null };
 
 /** How a start is decided (plan): what command and started go on. */
 export interface Decided {
   openCodeId: string;
-  isNew?: boolean;
+  isNew?: boolean | undefined;
   tools: boolean;
   graph: unknown;
   canHaveTools: boolean;
   mode: 'required' | 'optional';
-  model?: string;
-  variant?: string;
-  asked: { model?: string; variant?: string };
+  model?: string | undefined;
+  variant?: string | undefined;
+  asked: { model?: string | undefined; variant?: string | undefined };
   isChecked: boolean;
   checkedIn: string | null;
   script: string | null;
@@ -137,7 +137,7 @@ export function instructionsFor(name: string): string {
 
 // --- The launch ---
 
-const chosenIn = (options?: ChoiceOptions | null): { model?: string; variant?: string } => ({ model: options?.opencodeModel || undefined, variant: options?.opencodeEffort || undefined });
+const chosenIn = (options?: ChoiceOptions | null): { model?: string | undefined; variant?: string | undefined } => ({ model: options?.opencodeModel || undefined, variant: options?.opencodeEffort || undefined });
 
 /**
  * The model and effort chosen for a start, checked with the service before

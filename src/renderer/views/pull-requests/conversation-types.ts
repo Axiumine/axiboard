@@ -12,7 +12,7 @@ export type PrDeps = {
   /** prSafeHtml: GitHub's HTML through DOMPurify (or the plain fallback). */
   safeHtml: (html: string | null | undefined, fallbackText: string | null | undefined) => string;
   /** gitDiffLines: the HTML of a hunk's lines; without it the hunk shows as text. */
-  diffLinesHtml?: (text: string, filename: string) => string;
+  diffLinesHtml?: ((text: string, filename: string) => string) | undefined;
   /** prRelative: "3 days ago"; '' when the date is not one. */
   relative: (iso: string | null | undefined, now: Date) => string;
 };
@@ -55,19 +55,19 @@ export type PrReaction = { content: string; count: number; mine?: boolean };
 
 export type PrMessage = {
   kind?: string;
-  id?: string | null;
+  id?: string | null | undefined;
   url?: string;
   author?: string | null;
   avatar?: string | null;
   association?: string | null;
-  body?: string | null;
+  body?: string | null | undefined;
   bodyHtml?: string | null;
-  state?: string | null;
+  state?: string | null | undefined;
   createdAt?: string | null;
   submittedAt?: string | null;
   editedAt?: string | null;
   minimized?: string | null;
-  can?: { update?: boolean; delete?: boolean; minimize?: boolean; react?: boolean };
+  can?: { update?: boolean; delete?: boolean; minimize?: boolean; react?: boolean } | undefined;
   reactions?: PrReaction[] | null;
 };
 
@@ -100,7 +100,7 @@ export type PrCommit = { kind?: string; author: string; headline: string; short:
 
 export type PrListItem = {
   number: number;
-  state?: string;
+  state?: string | undefined;
   isDraft?: boolean;
   author?: string;
   base?: string;
@@ -123,7 +123,7 @@ export type PrHead = {
   id?: string;
   headOid?: string;
   author?: string;
-  state?: string;
+  state?: string | undefined;
   comments?: number;
   commitCount?: number;
   checks?: string | null;
@@ -167,17 +167,17 @@ export type PrDrafts = Map<string, string>;
 
 export type PrdMessageProps = {
   message: PrMessage;
-  prAuthor?: string;
+  prAuthor?: string | undefined;
   now?: Date;
   editing?: boolean;
-  draft?: string | null;
+  draft?: string | null | undefined;
   shownHidden?: boolean;
   compact?: boolean;
 };
 
 export type PrdThreadProps = {
   thread: PrThread;
-  prAuthor?: string;
+  prAuthor?: string | undefined;
   now?: Date;
   d: Pick<PrDetailState, 'openThreads' | 'shownHidden' | 'editors'>;
   drafts: PrDrafts;

@@ -64,19 +64,22 @@ function alignLines(before: string[], after: string[]): number[] {
     for (let j = 0; j < Math.min(n, m); j++) pairs[j] = j;
     return pairs;
   }
-  const score = (i: number, j: number): number => (before[i] === after[j] ? 10 : 1 + similarity(before[i], after[j]));
-  const best = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const score = (i: number, j: number): number => (before[i] === after[j] ? 10 : 1 + similarity(present(before[i], 'an old line'), present(after[j], 'a new line')));
+  // The table of n + 1 rows of m + 1 cells, row after row.
+  const table = new Float64Array((n + 1) * (m + 1));
+  const cell = (i: number, j: number): number => i * (m + 1) + j;
+  const best = (i: number, j: number): number => present(table[cell(i, j)], 'a cell of the table');
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], score(i, j) + best[i + 1][j + 1]);
+      table[cell(i, j)] = Math.max(best(i + 1, j), best(i, j + 1), score(i, j) + best(i + 1, j + 1));
     }
   }
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (best[i][j] === score(i, j) + best[i + 1][j + 1]) pairs[j++] = i++;
+    if (best(i, j) === score(i, j) + best(i + 1, j + 1)) pairs[j++] = i++;
     // On a tie the new line is the added one, so the old line pairs further down.
-    else if (best[i][j] === best[i][j + 1]) j++;
+    else if (best(i, j) === best(i, j + 1)) j++;
     else i++;
   }
   return pairs;
@@ -118,8 +121,8 @@ function lineMarks(base: Text, doc: Text, chunks: readonly Chunk[]): Map<number,
     const { first, lines: after } = chunkLines(doc, chunk.fromB, chunk.toB);
     const pairs = alignLines(before, after);
     let next = 0; // the first old line not yet accounted for
-    for (let j = 0; j < after.length; j++) {
-      const i = pairs[j];
+    // One pair for each new line.
+    for (const [j, i] of pairs.entries()) {
       if (i < 0) {
         mark(first + j).kind = 'added';
         continue;

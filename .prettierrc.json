@@ -5,7 +5,7 @@
   "singleQuote": true,
   "overrides": [
     {
-      "files": ["app.json", "eslint-suppressions.json", ".strict-types-baseline.json"],
+      "files": ["app.json", "eslint-suppressions.json"],
       "options": {
         "parser": "json-stringify"
       }

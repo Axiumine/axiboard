@@ -33,7 +33,7 @@ function planOf(state: PlanTabState): PlanData {
 }
 
 /** Tick an entry through main; on an error the box goes back and the field is usable again. Resolves true when it was saved. */
-async function tick({ project, kind, entry }: { project: ShellProject; kind: string; entry: { id?: string; line: number } }, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<boolean> {
+async function tick({ project, kind, entry }: { project: ShellProject; kind: string; entry: { id?: string | undefined; line: number } }, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<boolean> {
   setBusy(true);
   const error = entry.id ? await changePlan(project, [{ op: 'set_done', id: entry.id, done: box.checked }]) : (await window.api.setPlanItem(project.id, kind, entry.line, box.checked))?.error;
   if (error) {

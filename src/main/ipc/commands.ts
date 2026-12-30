@@ -18,7 +18,7 @@ interface CommandCatalogOptions {
 export interface CommandsDeps {
   commandCatalog: {
     clis: () => string[];
-    forSession: (context: SessionContext, options: { cli?: string }) => { cli: string } | null | undefined;
+    forSession: (context: SessionContext, options: { cli?: string | undefined }) => { cli: string } | null | undefined;
     ownEntries: (context: SessionContext) => CatalogEntry[];
   };
   harnessEnabled: (id: string) => boolean;

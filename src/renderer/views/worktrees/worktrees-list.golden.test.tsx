@@ -25,6 +25,7 @@ import { EXPORTS, NOW, HOME, SHOP, API, PKG, shopWorktrees, repoShop, repoApi, p
 import type { LegacyApi, FixtureSession } from './worktrees-list.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 import { GOLDENS, hasLegacy, loadLegacyList, readLegacy as read } from '../../../../testing/worktrees-legacy';
 import { wireProjectPage } from '../../app/wire/project-page';
 import { wireProjects } from '../../app/wire/projects';
@@ -136,8 +137,8 @@ describe('constants', () => {
     const mine = Object.fromEntries([...icons(PICONS, 'PICONS'), ...icons(WT_ICONS, 'WT_ICONS')]);
     if (legacy) {
       for (const size of [9, 10, 11, 12, 14]) {
-        for (const [name, icon] of Object.entries(PICONS)) expect(icon(size), name).toBe(L().PICONS[name](size));
-        for (const [name, icon] of Object.entries(WT_ICONS)) expect(icon(size), name).toBe(L().WT_ICONS[name](size));
+        for (const [name, icon] of Object.entries(PICONS)) expect(icon(size), name).toBe(must(L().PICONS[name])(size));
+        for (const [name, icon] of Object.entries(WT_ICONS)) expect(icon(size), name).toBe(must(L().WT_ICONS[name])(size));
       }
       golden.expectGolden('worktrees-icons', Object.fromEntries([...icons(L().PICONS, 'PICONS').filter(([n]) => n in mine), ...icons(L().WT_ICONS, 'WT_ICONS')]), { dir: GOLDENS });
     }
@@ -162,7 +163,7 @@ describe('pure helpers', () => {
     const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map((repo) => [repo.name, Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map((order) => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map((w) => w.path)]))]));
     check('worktrees-sort', legacy ? () => run(L()) : null, () => run(twin));
     // the main worktree first, whatever the order
-    for (const order of ORDERS) expect(twin.wtSortWorktrees(shopWorktrees, order)[0].isMain).toBe(true);
+    for (const order of ORDERS) expect(must(twin.wtSortWorktrees(shopWorktrees, order)[0]).isMain).toBe(true);
   });
 
   test('wtFilterMatches and wtMatches', () => {
@@ -318,7 +319,7 @@ describe('rows', () => {
     for (const [envName, env, machine] of ENVS) {
       for (const repo of allRepos) {
         (repo.worktrees ?? []).forEach((w, i) => {
-          const order = ORDERS[(i + envName.length) % ORDERS.length];
+          const order = must(ORDERS[(i + envName.length) % ORDERS.length]);
           const live = i % 3 === 0 ? [] : liveOf(w);
           const name = `${envName} ${repo.name} ${i} ${order} live${live.length}`;
           const element = <WorktreeRow wt={clone(w)} rowKey={`w${i}`} live={live} repo={clone(repo)} order={order} env={env} />;
@@ -334,8 +335,9 @@ describe('rows', () => {
       }
     }
     // without a repository (the legacy default) and the default order
-    const bare = renderedHtml(<WorktreeRow wt={clone(shopWorktrees[1])} rowKey="w0" />);
-    if (legacy) expect(bare).toBe(normalizedString(L().wtRowHtml(clone(shopWorktrees[1]), 'w0', unchecked<LiveSession[]>(undefined), null, 'default')));
+    const cart = must(shopWorktrees[1]);
+    const bare = renderedHtml(<WorktreeRow wt={clone(cart)} rowKey="w0" />);
+    if (legacy) expect(bare).toBe(normalizedString(L().wtRowHtml(clone(cart), 'w0', unchecked<LiveSession[]>(undefined), null, 'default')));
     if (legacy) golden.expectGolden('worktrees-rows', { rows: out }, { dir: GOLDENS });
   });
 
@@ -345,7 +347,7 @@ describe('rows', () => {
     for (const [envName, env, machine] of ENVS) {
       for (const repo of allRepos) {
         (repo.worktrees ?? []).forEach((w, i) => {
-          const order = ORDERS[(i + envName.length) % ORDERS.length];
+          const order = must(ORDERS[(i + envName.length) % ORDERS.length]);
           const live = i % 3 === 0 ? [] : liveOf(w);
           const name = `${envName} ${repo.name} ${i} ${order} live${live.length}`;
           out[name] = { html: inMachine(machine, () => renderedHtml(<WorktreeRow wt={clone(w)} rowKey={`w${i}`} live={live} repo={clone(repo)} order={order} env={env} />)) };
@@ -361,7 +363,7 @@ describe('rows', () => {
     const liveByPath = twin.wtSessionsByWorktree(allRepos);
     allWorktrees.forEach((w, i) => {
       const live = [...(liveByPath.get(w.path) ?? [])];
-      const order = ORDERS[i % ORDERS.length];
+      const order = must(ORDERS[i % ORDERS.length]);
       const cases: [string, React.ReactElement, (() => string) | null][] = [
         ['badges', <Badges wt={clone(w)} />, legacy ? () => L().wtBadgesHtml(clone(w)) : null],
         ['status', <Status wt={clone(w)} live={live} order={order} />, legacy ? () => L().wtStatusHtml(clone(w), clone(live), order) : null],
@@ -469,7 +471,7 @@ describe('the whole list', () => {
       <WorktreesList
         project={project}
         state={{ repositories: [repoShop], query: '', filter: 'all' }}
-        env={{ live: new Map([[SHOP, [SESSIONS.s2]]]) }}
+        env={{ live: new Map([[SHOP, [must(SESSIONS.s2)]]]) }}
         onAction={(action, target) => {
           calls.push([action, target.repo?.name, target.wt?.path]);
         }}

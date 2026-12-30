@@ -25,6 +25,7 @@ import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runOr, s
 import { stageFiles, stagingTarget, workingChanges } from './git-changes';
 import { parseCommits } from './git-history';
 import type { Commit } from './git-history';
+import { present } from '../common/present';
 
 type DiffSide = 'unstaged' | 'staged';
 
@@ -84,12 +85,13 @@ async function listBranches(repo: string): Promise<{ local: LocalBranch[]; remot
   const remote: RemoteBranch[] = [];
   for (const line of output.split('\n')) {
     if (!line) continue;
-    const [ref, head, upstream, symref] = line.split('\0');
+    const [first, head, upstream, symref] = line.split('\0');
     if (symref) continue; // origin/HEAD only points at another branch
-    if (ref.startsWith('refs/heads/')) local.push({ name: ref.slice('refs/heads/'.length), head, upstream: upstream || '' });
+    const ref = present(first, 'ref');
+    if (ref.startsWith('refs/heads/')) local.push({ name: ref.slice('refs/heads/'.length), head: present(head, 'head'), upstream: upstream || '' });
     else if (ref.startsWith('refs/remotes/')) {
       const name = ref.slice('refs/remotes/'.length);
-      remote.push({ name, remote: remotes.find((r) => name.startsWith(r + '/')) || name.split('/')[0], head });
+      remote.push({ name, remote: remotes.find((r) => name.startsWith(r + '/')) || present(name.split('/')[0], 'remote name'), head: present(head, 'head') });
     }
   }
   return { local, remote };
@@ -136,8 +138,8 @@ async function status(dir: string, { withPaths = false }: { withPaths?: boolean 
     const counts = await run(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], dir);
     const [b, a] = counts.split(/\s+/).map(Number);
     if (Number.isFinite(a) && Number.isFinite(b)) {
-      ahead = a;
-      behind = b;
+      ahead = present(a, 'ahead count');
+      behind = present(b, 'behind count');
     }
   } catch {}
   const result: GitStatus = { branch, dirty: porcelain.length > 0, ahead, behind };

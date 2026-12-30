@@ -13,7 +13,7 @@ const REFRESH_ICON = (
   </svg>
 );
 
-type Item = { label?: string; pct: number | null | undefined; reset?: string };
+type Item = { label?: string | undefined; pct: number | null | undefined; reset?: string | undefined };
 
 /** The API's self-describing `limits` rows, or the flat keys of an older answer. */
 export function usageItems(usage: Usage): Item[] {

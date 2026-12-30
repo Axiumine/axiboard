@@ -39,9 +39,10 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
   const { rendererScript, LEGACY } = require('../../renderer-classic');
   const legacy = legacyTileView();
   const modules = ['tile-layout-model.js', 'session-split.js', ...(legacy ? [] : ['tile-view.js'])];
+  const specs = modules.map((name) => must(LEGACY[name], `the classic script ${name}`));
   const converted = rendererScript({
-    modules: modules.flatMap((name) => LEGACY[name].modules),
-    install: modules.flatMap((name) => LEGACY[name].install || []),
+    modules: specs.flatMap((spec) => spec.modules),
+    install: specs.flatMap((spec) => spec.install || []),
   });
   const scripts = ['icons.js', ...(legacy ? ['tile-view.js'] : [])];
   const html = PAGE.replace('SCRIPTS', scripts.map((src) => `<script src="${src}"></script>`).join('\n'));

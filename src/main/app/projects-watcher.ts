@@ -52,8 +52,7 @@ function changedFolder(filename: string, separator: string): string | null {
   const parts = filename.split(separator);
   const folder = parts[0];
   if (!folder || folder === '.git') return null;
-  const basename = parts[parts.length - 1];
-  return parts.length === 1 || basename.endsWith('.jsonl') ? folder : null;
+  return parts.length === 1 || filename.endsWith('.jsonl') ? folder : null;
 }
 
 /** Index the folders that changed, and tell the window. */

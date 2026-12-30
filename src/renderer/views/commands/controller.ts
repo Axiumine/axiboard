@@ -24,7 +24,7 @@ import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
-export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
+export type Session = { sessionId?: string; runtime?: string | undefined; type?: string | undefined; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
 /** `shadow`: the session is in a window of its own, and its terminal here is not the one the user sees. */
 export type TerminalEntry = { session?: Session; terminal?: { focus(): void }; shadow?: boolean };
 

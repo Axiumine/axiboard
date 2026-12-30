@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { PAGE_BODY, SCENARIOS, makeHost } from './new-project.fixtures';
 import type { Driver, PageSetup } from './new-project.fixtures';
 import type { Golden } from '../types';
+import { must } from '../../must';
 
 const require = createRequire(__filename);
 const golden: Golden = require('../index.js');
@@ -129,7 +130,7 @@ for (const [name, build] of Object.entries(SCENARIOS)) {
     await run(driver);
     await golden.settle();
     steps.push({ label: 'end', calls: legacy.fake.take(), effects: effects.splice(0), dialogs: legacy.dialogs.splice(0), overlays: legacy.document.querySelectorAll('.add-project-overlay').length });
-    if (legacy.errors.length) throw legacy.errors[0];
+    if (legacy.errors.length) throw must(legacy.errors[0], 'the first error of the page');
     golden.expectGolden(`new-project-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

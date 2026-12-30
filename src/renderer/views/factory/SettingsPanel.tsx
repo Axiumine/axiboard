@@ -30,7 +30,6 @@ interface SettingsProps {
   /** What the engine found in each folder: its base branch and check command. */
   folderViews?: readonly FolderView[];
   /** What this computer has of Codex and OpenCode (state.providers); undefined until the engine says. */
-  // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the tab passes state.providers, which may be undefined
   providers?: ProviderStatus | undefined;
   /** What the quota of Codex and OpenCode reads (state.providerQuota), for the providers section. */
   // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the tab passes state.providerQuota, which may be undefined

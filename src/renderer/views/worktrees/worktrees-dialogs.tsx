@@ -21,7 +21,7 @@ export type WtDialogProject = WtActionProject;
 /** The part of the tab's state (legacy wtTabState) the dialogs read and set. */
 export interface WtDialogTabState {
   repositories: WorktreeRepo[] | null;
-  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string; startAfterCreate?: string }) | null;
+  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string; startAfterCreate?: string }) | null | undefined;
   dialogOpen: boolean;
 }
 

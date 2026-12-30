@@ -23,7 +23,6 @@
     "format:check": "prettier --check --ignore-unknown .",
     "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js . --max-warnings 0 --concurrency 2 --cache --cache-location node_modules/.cache/eslint/",
     "lint:prune": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js . --prune-suppressions --concurrency 2",
-    "typecheck:strict": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-strict-types.ts",
     "type-coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-type-coverage.ts",
     "knip": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-knip.ts",
     "code-caps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-code-caps.ts",

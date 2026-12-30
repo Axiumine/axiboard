@@ -6,6 +6,7 @@
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
+import { present } from '../../../common/present';
 import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
 import { LAUNCH_CLIS, cliCanFork, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
@@ -113,10 +114,11 @@ export async function attachFolderAsk(project: PProject): Promise<void> {
     }),
   );
   const repos = folders.filter((folder) => folder.info?.git);
-  const repoMode = repos.length
+  const [firstRepo] = repos;
+  const repoMode = firstRepo
     ? await askRepoMode(
         repos.map((repo) => repo.path),
-        repos[0].info,
+        firstRepo.info,
       )
     : 'in-place';
   if (!repoMode) return;
@@ -148,7 +150,7 @@ export function stopAllMenuItems(project: PProject): MenuItem[] {
  * the tab in a window of its own instead, as beside the tab itself.
  */
 export function projectTabMenuItem(project: PProject, tab: string, icon: string): MenuItem {
-  const label = E.PROJECT_WINDOW_TAB_LABELS[tab];
+  const label = present(E.PROJECT_WINDOW_TAB_LABELS[tab], 'label of the project tab');
   return {
     label,
     icon,
@@ -207,8 +209,9 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
     if (r?.error) alertOnTarget(r.error);
     else E.loadProjects();
   };
+  const [latest] = sessions;
   const items: MenuEntry[] = [
-    sessions.length ? { label: 'Resume latest', icon: PICONS.play(13), onClick: () => E.openSession(sessions[0]) } : null,
+    latest ? { label: 'Resume latest', icon: PICONS.play(13), onClick: () => E.openSession(latest) } : null,
     { label: 'New session', icon: PICONS.plus(14), submenu: standIn('newSessionItems', newSessionItems)(project, track) },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: track.id, project }) },
     { label: 'Show all sessions', icon: PICONS.list(14), onClick: () => E.showTrackInDrawer(project, track.id) },

@@ -6,6 +6,7 @@
 // reads the shapes' markup without a DOM). HtmlElement does the same
 // for any markup that is one element (the file icon of the Git tab, an <img>).
 import { createElement } from 'react';
+import { present } from '../../../common/present';
 import { Html } from '../project-files/HtmlNodes';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -22,7 +23,7 @@ function propName(name: string): string {
 }
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" };
-const decode = (value: string): string => value.replace(/&(?:amp|quot|lt|gt|#39);/g, (entity) => ENTITIES[entity]);
+const decode = (value: string): string => value.replace(/&(?:amp|quot|lt|gt|#39);/g, (entity) => present(ENTITIES[entity], 'entity'));
 
 interface Parsed {
   tag: string;
@@ -38,9 +39,9 @@ function parse(html: string): Parsed | null {
   const match = ELEMENT.exec(html);
   let parsed: Parsed | null = null;
   if (match) {
-    const tag = match[1];
+    const tag = present(match[1], 'tag of the element');
     const props: Record<string, string | boolean> = {};
-    for (const [, name, value] of match[2].matchAll(ATTRIBUTE)) props[propName(name)] = value === undefined ? true : decode(value);
+    for (const [, name, value] of present(match[2], 'attributes').matchAll(ATTRIBUTE)) props[propName(present(name, 'attribute name'))] = value === undefined ? true : decode(value);
     const selfClosed = match[3] === '/';
     const inner = match[4];
     if (inner !== undefined) {

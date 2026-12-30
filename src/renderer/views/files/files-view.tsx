@@ -39,6 +39,7 @@ import type { OpenEditorFile } from './open-files';
 import { draftsSignature, fileBaseName, lookAgain, unsavedFile, type Draft } from './not-answering';
 import type { AddedFilesAnswer } from '../../../common/ipc/files-answers';
 import type { FileActionChange } from '../viewer/file-actions';
+import { present } from '../../../common/present';
 
 /** The bits of window.api this file calls whose answers it reads. */
 /** What the list shows, drawn again when the selection, the marked file or a fold changes. */
@@ -307,7 +308,7 @@ async function loadDrafts(): Promise<void> {
   if (changed && page.activeTab() === 'memory') renderFiles(filesMatchIds);
 }
 
-async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: { opened: boolean; pinned: boolean; listed?: boolean }): Promise<void> {
+async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: { opened: boolean; pinned: boolean; listed?: boolean | undefined }): Promise<void> {
   if (!opened && !pinned) return;
   const what = !opened ? 'Unpin it?' : pinned ? 'It is pinned. Are you sure you want to remove it from the list?' : 'Remove it from the list?';
   if (!confirmOnTarget(`${file.filename} is no longer at\n${file.filePath}\n\n${what}`)) return;
@@ -394,7 +395,7 @@ async function openSeveral(paths: string[], target: string): Promise<void> {
     return;
   }
   for (const filePath of paths) await openFileHere(filePath);
-  if (paths.length > 1) await openFileHere(paths[0]);
+  if (paths.length > 1) await openFileHere(present(paths[0], 'first of the files'));
 }
 
 function isPinnedFilePath(filePath: string): boolean {

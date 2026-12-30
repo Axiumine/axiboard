@@ -71,7 +71,7 @@ export function createProjectWindows(addSink: (sink: (channel: string, args: unk
     for (const win of projectWindows.values()) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
   });
 
-  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: WindowSettings | null; inactive?: boolean } = {}): boolean {
+  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: WindowSettings | null | undefined; inactive?: boolean } = {}): boolean {
     const { bringForward, createPageWindow, appPaths, rememberOpenWindows } = get();
     if (typeof projectId !== 'string' || !projectId || projectId.length > 200 || !PROJECT_WINDOW_TABS.has(tab)) return false;
     const key = `${projectId}\n${tab}`;

@@ -8,7 +8,7 @@
  *
  *   pre-commit  what the staged files can break, in seconds: secrets, Prettier, ESLint on the staged files
  *               (companion/ and server/ have their own), licence headers, code caps, shellcheck and actionlint (when installed).
- *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
+ *   pre-push    the static checks of the whole tree side by side (typecheck, ESLint,
  *               Prettier, Knip, dependency-cruiser, code caps, secrets, companion/'s own when it or shared/ changed, and
  *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
  *               CI runs the same checks again, plus type coverage.
@@ -172,7 +172,6 @@ function staticTasks(apps: readonly Task[], caps: Task, root: string): Task[] {
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0').filter(Boolean);
   return [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
-    script('check-strict-types.ts'),
     { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     { name: 'prettier', command: 'npm', args: ['run', '--silent', 'format:check'] },
     script('check-knip.ts'),

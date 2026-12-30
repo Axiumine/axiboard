@@ -11,7 +11,7 @@ type Screen = NonNullable<Parameters<typeof rowsFromXterm>[0]>;
 const isScreen = (terminal: object | undefined): terminal is Screen => typeof fieldsIn(terminal).rows === 'number';
 
 interface Entry {
-  session?: { type?: string };
+  session?: { type?: string | undefined };
   terminal?: object;
   shadow?: boolean;
 }

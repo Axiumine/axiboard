@@ -36,7 +36,7 @@ const MESSAGE_ID = /^msg_[0-9A-Za-z]{1,64}$/;
 
 /** What the sessions use of createOpencodeService's service. */
 interface SessionService {
-  request(method: string, path: string, options?: { directory?: string; body?: unknown; signal?: AbortSignal }): Promise<{ status: number; body: unknown }>;
+  request(method: string, path: string, options?: { directory?: string; body?: unknown; signal?: AbortSignal | undefined }): Promise<{ status: number; body: unknown }>;
 }
 
 interface Timers {
@@ -148,7 +148,7 @@ async function setInstructions({ service }: Sessions, { id, directory, text, sig
 // --- Model and effort ---
 
 /** The folder's models, as [{ id: "provider/model", variants: [effort] }], or null when the service does not say. */
-async function models({ service }: Sessions, directory: string, { signal }: { signal?: AbortSignal } = {}): Promise<ListedModel[] | null> {
+async function models({ service }: Sessions, directory: string, { signal }: { signal?: AbortSignal | undefined } = {}): Promise<ListedModel[] | null> {
   const { status, body } = await service.request('GET', '/api/model', { directory, signal });
   const data = dataOf(body);
   return status === 200 && isList(data) ? listedModels(data) : null;
@@ -242,7 +242,7 @@ async function activeIds({ service }: Sessions, signal?: AbortSignal): Promise<S
  * Unreadable when a parent cannot be read, or the chain is longer than any.
  * Each parent is asked once: it never changes.
  */
-function familyWalk({ service }: Sessions, id: unknown, { spare = () => false, signal, isLate }: { spare?: (sessionId: string) => boolean; signal?: AbortSignal; isLate: () => boolean }): Walk {
+function familyWalk({ service }: Sessions, id: unknown, { spare = () => false, signal, isLate }: { spare?: ((sessionId: string) => boolean) | undefined; signal?: AbortSignal | undefined; isLate: () => boolean }): Walk {
   const parents = new Map<string, string | null | undefined>(); // session → its parent, null for a main one, undefined when it is gone
   async function parentOf(sessionId: string): Promise<string | null | undefined> {
     if (parents.has(sessionId)) return parents.get(sessionId);

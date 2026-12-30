@@ -86,7 +86,7 @@ const CHAR_WIDTH = 1;
 const MIN_EDITOR_WIDTH = 420;
 const MAX_COLUMNS = Math.floor((WIDTH - 6) / CHAR_WIDTH);
 
-const COLORS: Record<string, string> = {
+const COLORS = {
   added: '#50fa7b',
   changed: '#8be9fd',
   deleted: '#ff5555',
@@ -111,9 +111,10 @@ const THEME_VARIABLES: Record<string, string> = {
   selection: '--cm-minimap-selection',
 };
 
-function canvasColors(): Record<string, string> {
+function canvasColors(): typeof COLORS {
   const style = getComputedStyle(document.documentElement);
-  return Object.fromEntries(Object.entries(THEME_VARIABLES).map(([name, variable]) => [name, style.getPropertyValue(variable).trim() || COLORS[name]]));
+  const themed = Object.entries(THEME_VARIABLES).map(([name, variable]): [string, string] => [name, style.getPropertyValue(variable).trim()]);
+  return { ...COLORS, ...Object.fromEntries(themed.filter(([, value]) => value)) };
 }
 
 // ── Where things are: pure, so the tests can check them ────────────
@@ -225,7 +226,7 @@ class MinimapView {
   declare slider: HTMLDivElement;
   declare probe: HTMLSpanElement;
   declare colors: Map<string, string>;
-  declare palette: Record<string, string> | null;
+  declare palette: typeof COLORS | null;
   declare layout: MinimapLayout | null;
   declare onTheme: () => void;
   declare onScroll: () => void;

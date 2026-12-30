@@ -25,6 +25,7 @@ import { projectHelpers } from '../../views/projects/helpers-island';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
 import { runningPage } from './seams';
+import { present } from '../../../common/present';
 
 // --- Stop session helper ---
 /**
@@ -160,7 +161,7 @@ export function updateRunningIndicators(): void {
     const dot = card.querySelector('.grid-card-dot');
     if (dot) dot.className = 'grid-card-dot ' + (busy ? 'busy' : running ? 'running' : 'stopped');
     const footer = card.querySelector('.grid-card-footer');
-    if (footer) footer.children[0].textContent = running ? 'Running' : 'Stopped';
+    if (footer) present(footer.children[0], 'the status of the card').textContent = running ? 'Running' : 'Stopped';
     const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
     if (stopBtn) stopBtn.style.display = running ? '' : 'none';
   }

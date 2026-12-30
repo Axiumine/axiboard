@@ -27,7 +27,7 @@ export function GitGraphLoading() {
 }
 
 /** The progress bar's content: the text of the running action and its Cancel. */
-export function GitGraphProgress({ text, onCancel }: Readonly<{ text?: string; onCancel?: () => void }>) {
+export function GitGraphProgress({ text, onCancel }: Readonly<{ text?: string | undefined; onCancel?: (() => void) | undefined }>) {
   return (
     <>
       <span className="gg-progress-text">{text}</span>

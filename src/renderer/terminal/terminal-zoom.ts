@@ -183,7 +183,7 @@ export function setTerminalFontSize(value: unknown): void {
  * the steps of the zoom wheel and leaves every other wheel event alone.
  * `onWheel` hears the wheel events the zoom takes.
  */
-export function createZoomWheelListener({ mac = false, onStep, onWheel }: { mac?: boolean; onStep: (step: number) => void; onWheel?: () => void }): (event: ZoomWheelEvent) => void {
+export function createZoomWheelListener({ mac = false, onStep, onWheel }: { mac?: boolean; onStep: (step: number) => void; onWheel?: (() => void) | undefined }): (event: ZoomWheelEvent) => void {
   const steps = createTerminalZoomSteps();
   let scrollTime = -Infinity; // the last event of a scroll that is not a zoom
   return (event) => {

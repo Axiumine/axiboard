@@ -67,6 +67,8 @@
 //    "update 7 files" for every staged file. A subject over 72 characters
 //    gives up the names, then the scope, then is cut with "…".
 
+import { present } from '../common/present';
+
 export type FileStatus = 'added' | 'modified' | 'deleted' | 'renamed';
 export type FileCategory = 'ci' | 'test' | 'docs' | 'build' | 'style' | 'config' | 'asset' | 'source';
 export type CommitType = 'feat' | 'fix' | 'refactor' | 'style' | 'chore' | 'ci' | 'test' | 'docs' | 'build';
@@ -133,13 +135,13 @@ function parseNameStatus(output: string | null | undefined): Pick<StagedFile, 's
   const fields = String(output || '').split('\0');
   const files: Pick<StagedFile, 'status' | 'path' | 'oldPath'>[] = [];
   for (let i = 0; i < fields.length;) {
-    const letter = fields[i++].trim().charAt(0);
+    const letter = present(fields[i++], 'status').trim().charAt(0);
     const status = STATUS_BY_LETTER[letter];
     if (!status) continue;
     const twoPaths = letter === 'R' || letter === 'C';
     const oldPath = twoPaths ? fields[i++] : null;
     const path = fields[i++];
-    if (path) files.push({ status, path, oldPath: letter === 'R' ? oldPath : null });
+    if (path) files.push({ status, path, oldPath: letter === 'R' ? present(oldPath, 'old path') : null });
   }
   return files;
 }
@@ -149,7 +151,7 @@ function parseNumstat(output: string | null | undefined): Map<string, LineCounts
   const fields = String(output || '').split('\0');
   const counts = new Map<string, LineCounts>();
   for (let i = 0; i < fields.length; i += 1) {
-    const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(fields[i]);
+    const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(present(fields[i], 'numstat field'));
     if (!match) continue;
     let path: string | undefined = match[3];
     if (!path) {
@@ -256,7 +258,7 @@ export function categorize(path: string, binary = false): FileCategory {
 // --- Type ------------------------------------------------------------------
 
 const TYPE_OF_CATEGORY: Record<Exclude<FileCategory, 'source'>, CommitType> = { ci: 'ci', test: 'test', docs: 'docs', build: 'build', style: 'style', config: 'chore', asset: 'chore' };
-const WITHOUT_SOURCE: Exclude<FileCategory, 'source'>[][] = [['build'], ['ci'], ['style'], ['test'], ['config', 'asset'], ['docs']];
+const WITHOUT_SOURCE: [Exclude<FileCategory, 'source'>, ...Exclude<FileCategory, 'source'>[]][] = [['build'], ['ci'], ['style'], ['test'], ['config', 'asset'], ['docs']];
 // A change of indentation changes what these mean.
 const INDENTED_RE = /\.(py|pyi|yml|yaml|haml|pug|jade|coffee|nim|fs|sass|styl|md|mdx|mk)$|(^|\/)(makefile|gnumakefile)$/i;
 
@@ -376,9 +378,9 @@ function cleanScope(name: string | null | undefined): string | null {
 
 function scopeOf(files: CategorizedFile[]): string | null {
   if (files.length === 1) {
-    const stem = baseName(files[0].path).split('.')[0];
+    const stem = baseName(present(files[0], 'file').path).split('.')[0];
     if (stem && !GENERIC_NAMES.has(stem.toLowerCase())) return cleanScope(stem);
-    return cleanScope(workspaceOf(files[0].path));
+    return cleanScope(workspaceOf(present(files[0], 'file').path));
   }
   const others = files.filter((file) => file.category !== 'docs');
   const paths = (others.length ? others : files).flatMap((file) => (file.oldPath ? [file.oldPath, file.path] : [file.path]));
@@ -420,8 +422,8 @@ function renamePhrase(file: CategorizedFile): string {
 function namedSummary(deciding: CategorizedFile[]): string | null {
   const names = shortNames(deciding.map((file) => file.path));
   const phrase = (file: CategorizedFile, i: number): string => (file.oldPath ? renamePhrase(file) : `${VERBS[file.status]} ${names[i]}`);
-  if (deciding.length === 1) return phrase(deciding[0], 0);
-  const [first, second] = deciding;
+  if (deciding.length === 1) return phrase(present(deciding[0], 'first file'), 0);
+  const [first, second] = [present(deciding[0], 'first file'), present(deciding[1], 'second file')];
   if (first.status === 'renamed' && second.status === 'renamed') return null;
   if (first.status === second.status) return `${VERBS[first.status]} ${names[0]} and ${names[1]}`;
   return `${phrase(first, 0)} and ${phrase(second, 1)}`;
@@ -430,7 +432,7 @@ function namedSummary(deciding: CategorizedFile[]): string | null {
 /** "add 3 files" for those that were all added (removed, renamed), else "update N files" for all of them. */
 function countedSummary(deciding: CategorizedFile[], files: CategorizedFile[], scope: string | null): { long: string; short: string } {
   const statuses = new Set(deciding.map((file) => file.status));
-  const verb = statuses.size === 1 ? VERBS[deciding[0].status] : 'update';
+  const verb = statuses.size === 1 ? VERBS[present(deciding[0], 'deciding file').status] : 'update';
   const counted = verb === 'update' ? files : deciding;
   const count = `${verb} ${counted.length} files`;
   let dir = commonDir(counted.map((file) => file.path));
@@ -452,7 +454,7 @@ function subjectOf(type: CommitType, scope: string | null, deciding: Categorized
   else if (named) candidates = [scoped + named, scoped + counted.long, scoped + counted.short];
   else candidates = [scoped + counted.long, scoped + counted.short, bare + counted.short];
   const fitting = candidates.find((subject) => [...subject].length <= MAX_SUBJECT);
-  const subject = fitting || [...candidates[candidates.length - 1]].slice(0, MAX_SUBJECT - 1).join('') + '…';
+  const subject = fitting || [...present(candidates.at(-1), 'candidate')].slice(0, MAX_SUBJECT - 1).join('') + '…';
   return { subject, scope: subject.startsWith(scoped) ? shownScope : null };
 }
 

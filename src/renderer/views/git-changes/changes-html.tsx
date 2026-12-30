@@ -5,12 +5,13 @@
 // fileIconHtml in file-icons.js). `htmlNodes` turns such a string into React
 // elements, with no wrapper element, so the DOM stays what the legacy view made.
 import * as React from 'react';
+import { present } from '../../../common/present';
 
 const ATTRIBUTES: Record<string, string> = { class: 'className', for: 'htmlFor', viewbox: 'viewBox' };
 
 /** The React prop name of an HTML or SVG attribute. */
 function propName(name: string): string {
-  if (name in ATTRIBUTES) return ATTRIBUTES[name];
+  if (name in ATTRIBUTES) return present(ATTRIBUTES[name], 'React name of the attribute');
   if (name.startsWith('data-') || name.startsWith('aria-')) return name;
   return name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 }

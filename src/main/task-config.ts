@@ -7,6 +7,7 @@ import { parse, printParseErrorCode } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import dotenv from 'dotenv';
 import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 export const TASKS_RELATIVE_PATH = path.join('.vscode', 'tasks.json');
 
@@ -16,10 +17,10 @@ type Json = Record<string, unknown>;
 /** The editor-style variable context a task string is expanded in. */
 export interface TaskContext {
   workspaceFolder: string;
-  userHome?: string;
+  userHome?: string | undefined;
   env?: Record<string, string | null | undefined>;
   readFile?: (file: string, encoding: 'utf8') => string;
-  fallbackWorkspaceFolder?: string;
+  fallbackWorkspaceFolder?: string | undefined;
 }
 
 export interface TaskPresentation {
@@ -61,10 +62,10 @@ export interface TaskGraphNode {
 export interface LoadTasksOptions {
   workspaceFolder: string;
   filePath?: string;
-  userHome?: string;
+  userHome?: string | undefined;
   env?: TaskContext['env'];
   readFile?: TaskContext['readFile'];
-  fallbackWorkspaceFolder?: string;
+  fallbackWorkspaceFolder?: string | undefined;
   platform?: NodeJS.Platform;
 }
 
@@ -127,7 +128,7 @@ export function expandString<T>(value: T, context: TaskContext): T | string {
   };
 
   return value.replace(/\$\{([^}]+)}/g, (match: string, name: string) => {
-    if (Object.hasOwn(variables, name)) return variables[name];
+    if (Object.hasOwn(variables, name)) return present(variables[name], 'task variable');
     if (name.startsWith('env:')) return context.env?.[name.slice(4)] ?? '';
     const error: TaskError = new Error(`Unsupported task variable ${match}`);
     error.unsupportedVariable = true;
@@ -153,7 +154,7 @@ export function parseJsonc(text: string, filePath = 'tasks.json'): Json {
   const errors: ParseError[] = [];
   const document: unknown = parse(text, errors, { allowTrailingComma: true, disallowComments: false });
   if (errors.length) {
-    const first = errors[0];
+    const first = present(errors[0], 'parse error');
     throw new Error(`${filePath}: ${printParseErrorCode(first.error)} at offset ${first.offset}`);
   }
   if (!isRecord(document)) {

@@ -7,12 +7,12 @@
  *
  *   node scripts/typecheck.ts    (npm run typecheck, which writes testing/classic first)
  *
- * Exit 0: no error. 1: an error, or a tsc that failed.
+ * Exit 0: no error. 1: an error, or a tsc that failed. 2: an argument was given.
  */
 import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { STDIO, type Io } from './gates/ratchet.ts';
+import { STDIO, type Io } from './gates/io.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECTS = ['tsconfig.json', 'tsconfig.common.json', 'tsconfig.preload.json', 'tsconfig.renderer.json', 'tsconfig.scripts.json', 'shared/tsconfig.json', 'e2e/tsconfig.json'];
@@ -44,7 +44,12 @@ function messagesIn(output: string): string[] {
     .filter((message) => message !== '');
 }
 
-async function main(io: Io = STDIO, root: string = ROOT): Promise<number> {
+async function main(argv: readonly string[], io: Io = STDIO, root: string = ROOT): Promise<number> {
+  const unknown = argv.at(0);
+  if (unknown !== undefined) {
+    io.err(`typecheck: unknown argument: ${unknown}`);
+    return 2;
+  }
   const results = await Promise.all(PROJECTS.map((project) => compile(root, project)));
   const failed = results.filter(({ status }) => status !== 0);
   if (failed.length === 0) {
@@ -61,5 +66,5 @@ export { main, messagesIn, PROJECTS };
 
 const entry = process.argv.at(1);
 if (entry !== undefined && import.meta.url === pathToFileURL(resolve(entry)).href) {
-  process.exitCode = await main();
+  process.exitCode = await main(process.argv.slice(2));
 }

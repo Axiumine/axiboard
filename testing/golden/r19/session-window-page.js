@@ -30,6 +30,7 @@ const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages'),
   { loadPage } = require('../r18a/page-helpers');
 const { plain } = require('./common');
+const { must } = require('../../must.ts');
 const { fakeTerminalFor } = require('./session-window-terminal');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -73,13 +74,14 @@ async function loadSessionWindowPage(golden, opts = {}) {
   const names = [...(opts.hostOnly ? [] : ['session-window.js']), ...(opts.host || opts.hostOnly ? ['session-window-host.js'] : [])];
   const sources = Object.fromEntries(names.map((n) => [n, sourceOf(n)]));
   const converted = names.filter((n) => sources[n] === 'converted');
+  const specs = converted.map((n) => must(LEGACY[n], `the classic script ${n}`));
   const convertedScript =
     converted.length === 0
       ? ''
       : rendererScript({
-          modules: converted.flatMap((n) => LEGACY[n].modules),
-          install: converted.flatMap((n) => LEGACY[n].install || []),
-          globals: converted.flatMap((n) => LEGACY[n].globals || []),
+          modules: specs.flatMap((spec) => spec.modules),
+          install: specs.flatMap((spec) => spec.install || []),
+          globals: specs.flatMap((spec) => spec.globals || []),
         });
   const tags = names.filter((n) => sources[n] === 'legacy').map((n) => `<script src="${n}"></script>`);
   const html = PAGE.replace('SCRIPTS', tags.join('\n'));

@@ -112,10 +112,11 @@ async function packedPackages(archive, wait) {
   const found = [];
   // The library types ask for a second argument (its options), which it does not need.
   for (const entry of asar.listPackage(archive, { isPack: false })) {
-    const m = /^\/(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\/package\.json$/.exec(entry.split(path.sep).join('/'));
-    if (!m) continue;
+    // The pattern's one group, the package's folder, is there whenever the entry matches.
+    const folder = /^\/(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\/package\.json$/.exec(entry.split(path.sep).join('/'))?.[1];
+    if (folder === undefined) continue;
     /** @type {{ name: string, version: string }} */
-    const manifest = JSON.parse(asar.extractFile(archive, path.join(...m[1].split('/'), 'package.json')).toString('utf8'));
+    const manifest = JSON.parse(asar.extractFile(archive, path.join(...folder.split('/'), 'package.json')).toString('utf8'));
     found.push(`${manifest.name}@${manifest.version}`);
   }
   return [...new Set(found)];

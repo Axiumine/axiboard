@@ -12,6 +12,7 @@ import * as git from './git';
 import { getHgFileAtCommit, getHgFileTimeline, getHgFileTimelineDiff } from './hg-file-timeline';
 import { resolveProjectEntry } from './project-files';
 import { messageOf } from '../common/unknown-values';
+import { present } from '../common/present';
 
 interface Location {
   repoRoot: string;
@@ -55,8 +56,9 @@ export function parseLog(output: string): TimelineEntry[] {
   for (const record of output.split('\x1e')) {
     if (!record.trim()) continue;
     const [head, ...rest] = record.split('\n');
-    const [hash, parents, authorName, authorEmail, at, ...subject] = head.split('\x00');
-    if (!HASH.test(hash || '')) continue;
+    const [first, parents, authorName, authorEmail, at, ...subject] = present(head, 'first line').split('\x00');
+    const hash = present(first, 'hash');
+    if (!HASH.test(hash)) continue;
     // With --follow and --name-status a commit lists the file once, under its name
     // there: "M\tpath", "A\tpath" or "R100\told\tnew".
     let status = 'M';
@@ -65,10 +67,10 @@ export function parseLog(output: string): TimelineEntry[] {
     for (const line of rest) {
       if (!line.trim()) continue;
       const fields = line.split('\t');
-      status = fields[0][0] || 'M';
+      status = present(fields[0], 'status field')[0] || 'M';
       if ((status === 'R' || status === 'C') && fields.length >= 3) {
-        oldPath = fields[1];
-        filePath = fields[2];
+        oldPath = present(fields[1], 'old path');
+        filePath = present(fields[2], 'new path');
       } else filePath = fields[1] || null;
       break;
     }
@@ -159,7 +161,7 @@ export async function getFileTimelineDiff(projectPath: string, relativePath: str
   const parents = (await git.run(['--no-optional-locks', 'rev-list', '--parents', '-n', '1', hash], repoRoot)).split(' ').slice(1);
   return {
     ok: true,
-    oldContent: parents.length ? await show(parents[0], before) : '',
+    oldContent: parents.length ? await show(present(parents[0], 'parent'), before) : '',
     newContent: await show(hash, current),
     path: git.toGitPath(current),
   };

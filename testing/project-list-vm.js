@@ -290,14 +290,14 @@ function installProjectList(context) {
   const rows = require(srcPaths.file(`${VIEW}/list-rows.ts`));
   /** @type {Record<string, Fn>} */
   const functions = { ...PROJECT_LIST_FUNCTIONS };
-  for (const name of Object.keys(functions)) {
+  for (const [name, real] of Object.entries(functions)) {
     const stub = context[name];
     if (name in context) {
       // A stub that is no function (a test never makes one) is left for the callers to trip on.
       if (isFn(stub)) functions[name] = stub;
       continue;
     }
-    const call = wrapper(context, functions[name]);
+    const call = wrapper(context, real);
     context[name] = name === 'projectTabMenuItem' ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0] : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
   }
   for (const [name, value] of Object.entries({ GROUP_MODES: model.GROUP_MODES, PANE_GROUP_LIMIT: model.PANE_GROUP_LIMIT, NO_PROJECT: model.NO_PROJECT, PROJECT_ROW_DOT_STATES: rows.PROJECT_ROW_DOT_STATES })) {

@@ -116,8 +116,8 @@ scenario('sidebar-session-pin', {
 scenario('projects-session-row', {
   async mount(container) {
     const project = kit.project('p1');
-    const starred = partly<PSession>({ ...(must(project.tracks)[0].sessions[0] as Json), starred: 1, starTint: 5 });
-    const plain = project.sessions[0];
+    const starred = partly<PSession>({ ...(must(must(project.tracks)[0]).sessions[0] as Json), starred: 1, starTint: 5 });
+    const plain = must(project.sessions[0]);
     const former = partly<PSession>({ ...(project.sessions[0] as Json), sessionId: 's1b', starred: 1, starTint: 2, formerTrackName: 'Old track' });
     const { SessionRow } = kit.views;
     await render(
@@ -323,8 +323,8 @@ const repoColours = repoColorMap(REPOS);
 
 scenario('worktrees-repo-tabs', {
   async mount(container) {
-    const repos = REPOS.map((p) => ({ path: p, label: p.split('/').pop(), title: p }));
-    await render(container, <RepoTabs repos={repos} selection={{ primary: REPOS[0], paths: REPOS }} multi colors={repoColours} />);
+    const repos = REPOS.map((p) => ({ path: p, label: must(p.split('/').pop()), title: p }));
+    await render(container, <RepoTabs repos={repos} selection={{ primary: must(REPOS[0]), paths: REPOS }} multi colors={repoColours} />);
   },
 });
 
@@ -333,7 +333,7 @@ scenario('worktrees-list-groups', {
     const wt = (p: string, branch: string): Worktree => ({ path: p, branch, isMain: true, kind: 'main', exists: true, attached: true, dirty: false, ahead: 0, behind: 0, modified: NOW - 60_000, created: NOW - 3_600_000 });
     const repositories: WorktreeRepo[] = REPOS.map((p) => ({ id: `${p}/.git`, name: must(p.split('/').pop()), mainPath: p, attachedFolders: [p], worktrees: [wt(p, 'main')] }));
     const project: WorktreesProject = { folders: REPOS.map((path) => ({ path })), root: '/work/demo' };
-    const state: WorktreesState = { repositories, selectedRepo: REPOS[0], selectedRepos: REPOS, settings: {}, query: '', filter: 'all' };
+    const state: WorktreesState = { repositories, selectedRepo: must(REPOS[0]), selectedRepos: REPOS, settings: {}, query: '', filter: 'all' };
     await render(container, <WorktreesList project={project} state={state} env={{ homeDir: '/home/demo', platform: 'darwin', hasChangesApi: true, live: new Map(), colors: repoColours }} />);
   },
 });

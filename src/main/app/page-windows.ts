@@ -170,7 +170,7 @@ function openPage(get: GetDeps, kind: string, spec: PageWindowSpec, { offset = 0
 }
 
 /** Open the tool window of `kind`, or bring forward the one that is open (`toolWindows`, kind → window). */
-function openTool(get: GetDeps, toolWindows: Map<string, BrowserWindow>, kind: string, { bounds, inactive = false }: { bounds?: WindowSettings | null; inactive?: boolean } = {}): void {
+function openTool(get: GetDeps, toolWindows: Map<string, BrowserWindow>, kind: string, { bounds, inactive = false }: { bounds?: WindowSettings | null | undefined; inactive?: boolean } = {}): void {
   const { appPaths, rememberOpenWindows } = get();
   const spec = TOOL_WINDOWS[kind];
   if (!spec) return;
@@ -196,7 +196,7 @@ export function createPageWindows(get: GetDeps) {
     toolWindows,
     toolWindowSettings: (kind: string): WindowSettings => savedSettings(get, kind),
     saveToolWindowSettings: (kind: string, patch: WindowSettings): void => saveSettings(get, kind, patch),
-    openToolWindow: (kind: string, options?: { bounds?: WindowSettings | null; inactive?: boolean }): void => openTool(get, toolWindows, kind, options),
+    openToolWindow: (kind: string, options?: { bounds?: WindowSettings | null | undefined; inactive?: boolean }): void => openTool(get, toolWindows, kind, options),
     bringForward,
     createPageWindow: (kind: string, spec: PageWindowSpec, options?: Partial<{ offset: number; bounds: WindowSettings | null | undefined; inactive: boolean }>): BrowserWindow => openPage(get, kind, spec, options),
     pageWindowPlace: (kind: string, spec: PageWindowSpec, options?: { offset?: number; place?: WindowSettings | null }) => placeOf(get, kind, spec, options),

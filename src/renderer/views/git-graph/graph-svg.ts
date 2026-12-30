@@ -18,8 +18,8 @@ export interface GgSvgOptions {
   rowHeight?: number;
   laneWidth?: number;
   rowY?: number[] | null;
-  height?: number;
-  bendHeight?: number;
+  height?: number | undefined;
+  bendHeight?: number | undefined;
 }
 
 /** A row's place in the graph, as far as the drawing reads it. */

@@ -5,6 +5,7 @@
 // The publishers of testing/page-names (README.md there): which one mirrors a module's install function.
 const fs = require('node:fs');
 const path = require('node:path');
+const { must } = require('../must.ts');
 
 const RENDERER = path.resolve(__dirname, '../../src/renderer');
 
@@ -42,8 +43,8 @@ function publishersOf(source, baseDir) {
   /** @type {Map<string, string>} */
   const from = new Map();
   for (const m of source.matchAll(/^import\s*\{([^}]*)}\s*from\s*['"]([^'"]+)['"];/gm)) {
-    const rel = path.relative(RENDERER, path.resolve(baseDir, m[2]));
-    for (const part of m[1].split(',')) {
+    const rel = path.relative(RENDERER, path.resolve(baseDir, must(m[2], 'the module of an import')));
+    for (const part of must(m[1], 'the names of an import').split(',')) {
       const name = part
         .trim()
         .split(/\s+as\s+/)
@@ -56,9 +57,10 @@ function publishersOf(source, baseDir) {
   // An install is a line of its own, or the whole body of a step (app/step.ts): `step('installX', () => {\n  installX();\n});`.
   const calls = source.replace(/^step\('[^']*',\s*\(\)\s*=>\s*\{\s*([A-Za-z_$][\w$]*\(\);)\s*}\);/gm, '$1');
   for (const m of calls.matchAll(/^([A-Za-z_$][\w$]*)\(\);/gm)) {
-    const rel = from.get(m[1]);
+    const install = must(m[1], 'the name of a call');
+    const rel = from.get(install);
     const mirror = rel ? mirrorOf(rel) : null;
-    if (mirror && exportsName(mirror, m[1])) out.push({ name: m[1], mirror });
+    if (mirror && exportsName(mirror, install)) out.push({ name: install, mirror });
   }
   return out;
 }

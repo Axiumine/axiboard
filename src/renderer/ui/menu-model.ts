@@ -30,7 +30,7 @@ export interface MenuItem {
   submenu?: MenuEntry[] | null;
   side?: MenuSideAction;
   /** null as none: a row that does nothing. */
-  onClick?: (() => unknown) | null;
+  onClick?: (() => unknown) | null | undefined;
 }
 
 export type MenuEntry = MenuItem | null | undefined | false | 0 | '';
@@ -71,7 +71,7 @@ export const chevronRight = (s = 11): string => PICONS.chevronRight(s);
  * Where a menu of size w×h goes (placeMenu): at the point, or under the
  * anchor (over it when there is no room below), kept 8px inside the window.
  */
-export function menuPlacement(size: { w: number; h: number }, position: { x?: number; y?: number; anchorRect?: Rect | null }, view: Viewport): { left: number; top: number } {
+export function menuPlacement(size: { w: number; h: number }, position: { x?: number | undefined; y?: number | undefined; anchorRect?: Rect | null }, view: Viewport): { left: number; top: number } {
   const { w, h } = size;
   let left = Number(position.x);
   let top = Number(position.y);

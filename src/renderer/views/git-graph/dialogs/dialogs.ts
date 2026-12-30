@@ -138,9 +138,9 @@ export interface CustomProvider {
 export interface PullRequestProviderConfig {
   kind?: string;
   name?: string;
-  templateUrl?: string;
-  sourceRemote?: string;
-  destRemote?: string;
+  templateUrl?: string | undefined;
+  sourceRemote?: string | undefined;
+  destRemote?: string | undefined;
   destBranch?: string;
 }
 export interface PullRequestConfigContext extends DialogContext {

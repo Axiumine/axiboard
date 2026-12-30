@@ -47,7 +47,7 @@ export function prGlobRegExp(pattern: unknown): RegExp {
   let out = '';
   const text = String(pattern || '');
   for (let i = 0; i < text.length; i++) {
-    const c = text[i];
+    const c = text.charAt(i);
     if (c === '*') {
       if (text[i + 1] === '*') {
         if (text[i + 2] === '/') {
@@ -73,7 +73,7 @@ export function prParseSearch(text: unknown): Search {
   let m: RegExpExecArray | null;
   while ((m = re.exec(raw))) {
     const quoted = m[1] !== undefined;
-    const value = (quoted ? m[1] : m[2]).trim();
+    const value = present(quoted ? m[1] : m[2], 'word of the search').trim();
     const key = `${quoted ? 'q' : 'w'}:${value.toLowerCase()}`;
     if (!value || seen.has(key)) continue;
     seen.add(key);

@@ -11,6 +11,7 @@
 process.env.TZ = 'UTC';
 
 import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 // The twin's menus call the tab's actions, the dialogs and the page through imports: the dialogs are
@@ -203,7 +204,7 @@ function wt(fields: Partial<Worktree> & { path: string }): Worktree {
   return { exists: true, attached: false, kind: 'classic', ...fields };
 }
 
-const WTS: Record<string, Worktree> = {
+const WTS = {
   main: wt({ path: SHOP, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: false }),
   feat: wt({ path: `${SHOP}.worktrees/feat-cart`, attachedPath: `${HOME}/links/shop-feat`, branch: 'feat/cart', dirty: true, attached: true }),
   plain: wt({ path: `${SHOP}.worktrees/review-9`, branch: 'review-9', dirty: false }),
@@ -211,7 +212,7 @@ const WTS: Record<string, Worktree> = {
   gone: wt({ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', exists: false, prunableReason: 'gone' }),
   detached: wt({ path: `${HOME}/.codex/worktrees/ab12/shop`, branch: null, head: 'abcdef1234567890', detached: true, kind: 'codex' }),
   bare: wt({ path: `${HOME}/projects/shop.git`, bare: true, branch: null, kind: 'other' }),
-};
+} satisfies Record<string, Worktree>;
 
 const repoShop: WorktreeRepo = { id: `${SHOP}/.git`, name: 'shop', mainPath: SHOP, attachedFolders: [SHOP], worktrees: Object.values(WTS) };
 const repoApi: WorktreeRepo = { id: `${API}/.git`, name: 'api', mainPath: API, attachedFolders: [API], worktrees: [] };
@@ -291,7 +292,7 @@ beforeAll(() => {
   // The twin finds the CLI helpers the way the page gives them (functions of utils.js).
   if (!hasLegacy) {
     Reflect.set(window, 'harnessLabel', (id: string) => (({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' }) as Record<string, string>)[id || 'claude'] || String(id));
-    Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => pageIcons()[id in pageIcons() ? id : 'claude'](size, cls));
+    Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => must(pageIcons()[id in pageIcons() ? id : 'claude'])(size, cls));
     Reflect.set(window, 'cliIconClass', (id: string) => (id && id !== 'claude' ? `${id}-icon` : ''));
   }
   installActions();

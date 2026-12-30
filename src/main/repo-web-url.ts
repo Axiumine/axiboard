@@ -9,6 +9,7 @@ import path from 'path';
 import { readHg } from './hg-exec';
 import { hgRootOf } from './hg-status';
 import { hasGitEntry } from './repo-nested';
+import { present } from '../common/present';
 
 /** A configured remote, as ./git's remoteList gives it. */
 export interface RemoteEntry {
@@ -66,7 +67,7 @@ function sshPageUrl(sshHost: string, remotePath: string): string | null {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, with one repetition to the end of the host's name
   const lower = sshHost.toLowerCase();
   const alias = SSH_ALIAS_RE.exec(lower);
-  const host: string = alias ? alias[1] : SSH_HOSTS.get(lower) || lower;
+  const host: string = alias ? present(alias[1], 'host') : SSH_HOSTS.get(lower) || lower;
   // A name without a dot is an alias of ~/.ssh/config: no page can be told from it.
   if (!/^[\w-]+(\.[\w-]+)+$/.test(host)) return null;
   const segments = pathSegments(remotePath);
@@ -74,7 +75,7 @@ function sshPageUrl(sshHost: string, remotePath: string): string | null {
   if (segments[0]?.startsWith('~')) return null;
   if (AZURE_SSH_HOSTS.has(host)) {
     if (segments.length !== 4 || segments[0] !== 'v3') return null;
-    const [, org, project, repo] = segments;
+    const [org, project, repo] = [present(segments[1], 'organisation'), present(segments[2], 'project'), present(segments[3], 'repository')];
     return pageUrl('https:', 'dev.azure.com', [org, project, '_git', repo]);
   }
   return pageUrl('https:', host, segments);
@@ -104,7 +105,7 @@ export function remoteWebUrl(url: unknown): string | null {
   }
   // [user@]host:path. A "host" of one letter is a Windows drive.
   const scp = /^(?:[^@/\\\s]+@)?([^/\\:@\s]{2,}):(.+)$/.exec(text);
-  return scp ? sshPageUrl(scp[1], scp[2]) : null;
+  return scp ? sshPageUrl(present(scp[1], 'host'), present(scp[2], 'path')) : null;
 }
 
 const remoteRank = (name: string): number => (name === 'origin' ? 0 : name === 'upstream' ? 1 : 2);

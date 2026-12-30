@@ -44,8 +44,8 @@ function startupImports(P) {
   const sessionTransitions = load('session-transitions');
   /** @type {typeof import('../src/main/app/start-theme')} */
   const startTheme = load('app/start-theme');
-  /** @type {typeof import('../src/main/app/settings-wiring')} */
-  const settingsWiring = load('app/settings-wiring');
+  /** @type {typeof import('../src/main/app/settings-reads')} */
+  const settingsReads = load('app/settings-reads');
   /** @type {typeof import('../src/main/app/setting-defaults')} */
   const settingDefaults = load('app/setting-defaults');
   // What main.ts registers on its own lines, and hands to those registrations.
@@ -79,7 +79,7 @@ function startupImports(P) {
     sessionTransitions,
     applyStartTheme: startTheme.applyStartTheme,
     sessionConfig,
-    createSettingsReads: settingsWiring.createSettingsReads,
+    createSettingsReads: settingsReads.createSettingsReads,
     SETTING_DEFAULTS: settingDefaults.SETTING_DEFAULTS,
     registerSessionsIpc: sessionsIpc.register,
     registerTerminalsIpc: terminalsIpc.register,

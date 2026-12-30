@@ -40,3 +40,13 @@ test('the clock of the system is the default one: a cache through yesterday is c
   const missing = cacheFile(t);
   assert.deepEqual(await refreshStatsCache(missing, async () => ({ error: null })), { stats: null, statsError: null });
 });
+
+test('a cache that the command wrote is new, however old its last day is', async (t) => {
+  const file = cacheFile(t);
+  const write = async () => {
+    fs.writeFileSync(file, JSON.stringify({ lastComputedDate: '2020-01-01', totalSessions: 2 }));
+    return { error: null };
+  };
+  const { stats, statsError } = await refreshStatsCache(file, write);
+  assert.deepEqual([stats.totalSessions, statsError], [2, null]);
+});

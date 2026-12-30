@@ -47,11 +47,7 @@ import { present } from '../common/present';
 /** A parameter check, as remote-api's allow() takes it. */
 type Params = Record<string, unknown>;
 /** The window's handler of an IPC channel (ipc-registry.js). */
-type GetHandler = {
-  // The one handler whose answer this module reads; what the others give back is passed on as it comes.
-  (channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> };
-  (channel: string): RegisteredHandler;
-};
+type GetHandler = typeof getHandler;
 
 interface ArchiveSpec {
   ref: string;
@@ -301,8 +297,13 @@ allow('export-git-graph-repo-config', [isId, isPath]);
 allow('get-git-graph-avatar-url', [isId, isPath, isString(320)]);
 allow('clear-git-graph-avatar-cache');
 // Checked here first, then handed to the window's own handler (ipc-registry.js).
-// A channel asked for here is one the app registers: the window's own.
-const getHandler = registeredHandler as GetHandler;
+// The one handler whose answer this module reads; what the others give back is passed on as it comes.
+function getHandler(channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> } & RegisteredHandler;
+function getHandler(channel: string): RegisteredHandler;
+/** The window's own handler of a channel: one asked for here is one the app registers. */
+function getHandler(channel: string): RegisteredHandler | null {
+  return registeredHandler(channel);
+}
 const remoteNames = async (projectId: string, folderPath: string): Promise<string[]> => {
   const result = await getHandler('get-git-graph-remotes').fn(null, projectId, folderPath);
   return (result?.remotes || []).map((remote) => remote.name);

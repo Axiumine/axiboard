@@ -214,7 +214,7 @@ export function withoutToken(text: unknown, token?: string | null): string {
  * a part of it. After a restart the app does not know the older ones, so
  * anything that looks like one goes too.
  */
-export function withoutSecrets(text: unknown, tokens: Iterable<string> = []): string {
+export function withoutSecrets(text: unknown, tokens: Iterable<string, unknown, unknown> = []): string {
   // The longest first: one could be a part of another.
   const known = [...tokens].sort((a, b) => b.length - a.length);
   return (

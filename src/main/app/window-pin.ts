@@ -32,19 +32,19 @@ export interface WindowPinDeps {
 const runs = (win: PinWindow, webContents: unknown): boolean => !win.isDestroyed() && win.webContents === webContents;
 
 /** The key of the window the page runs in, among windows kept by a key; undefined when it is none of them. */
-function keyOf(windows: Iterable<[string, PinWindow]>, webContents: unknown): string | undefined {
+function keyOf(windows: Iterable<[string, PinWindow], unknown, unknown>, webContents: unknown): string | undefined {
   for (const [key, win] of windows) if (runs(win, webContents)) return key;
   return undefined;
 }
 
-function holds(windows: Iterable<PinWindow>, webContents: unknown): boolean {
+function holds(windows: Iterable<PinWindow, unknown, unknown>, webContents: unknown): boolean {
   for (const win of windows) if (runs(win, webContents)) return true;
   return false;
 }
 
 /** The kind of the window the page runs in, among those listed with no kind of their own; null when it is none of them. */
 function listedKind({ compareWindows, fileWindows, changesWindows, viewerFileWindows, webWindows }: WindowPinDeps, webContents: unknown): string | null {
-  const listed: [Iterable<PinWindow>, string][] = [
+  const listed: [Iterable<PinWindow, unknown, unknown>, string][] = [
     [compareWindows, 'git-compare'],
     [fileWindows, 'git-file'],
     [changesWindows?.values() ?? [], 'git-changes'],

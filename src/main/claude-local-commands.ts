@@ -183,10 +183,13 @@ export function enabledPlugins({ configDir, projectDir, fsImpl }: { configDir: s
   return merged;
 }
 
+/** A record of an install, whatever it holds: its fields are looked at one by one. */
+const isInstall = (record: unknown): record is PluginInstall => !!record;
+
 /** The install of a plugin that counts here: a user-wide one, else this project's own (it counts only there). */
 function installFor(installs: unknown, projectDir: string | null): PluginInstall | null | undefined {
-  const list = (isList(installs) ? installs : []) as (PluginInstall | null)[];
-  return list.find((i) => i && i.scope !== 'project') || list.find((i) => i && i.projectPath && projectDir && path.resolve(i.projectPath) === path.resolve(projectDir));
+  const list = (isList(installs) ? installs : []).filter(isInstall);
+  return list.find((i) => i.scope !== 'project') || list.find((i) => i.projectPath && projectDir && path.resolve(i.projectPath) === path.resolve(projectDir));
 }
 
 /** What the manifest of the plugin in `dir` holds, whatever that is. */

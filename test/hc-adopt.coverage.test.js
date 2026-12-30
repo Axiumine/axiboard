@@ -244,7 +244,7 @@ test('an OpenCode session gets its tools and code graph, a terminal its activity
   assert.deepEqual(calls.graph, [{ id: 'oc1', graph: { url: 'http://graph' } }]);
   assert.deepEqual(context.activeSessions.get('oc1').mcpServer, { key: 'k', port: 4000 });
   assert.equal(context.activeSessions.get('oc1').ideLost, false);
-  assert.deepEqual(calls.activity, [{ shellName: 'zsh', canPollProcess: false }]);
+  assert.deepEqual(calls.activity, [{ shellName: 'zsh', canPollProcess: false, pickedUp: true }]);
   assert.equal(context.activeSessions.get('term1').tools, null);
 });
 

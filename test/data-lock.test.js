@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { claimDataFolder, dataFolder, heldMessage, holdDataFolder } = require(srcPaths.file('src/main/data-lock.ts'));
+const { claimDataFolder, dataFolder, heldMessage, holdDataFolder, runsInServer } = require(srcPaths.file('src/main/data-lock.ts'));
 
 function folder(t) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-lock-'));
@@ -139,12 +139,19 @@ test('holding says who has the folder, or lets go when the process ends', (t) =>
   });
   const { pid } = other(t);
   claimDataFolder(data, 'server', pid);
+  assert.equal(runsInServer(), false, 'nothing has asked for the folder yet');
   assert.equal(holdDataFolder('desktop'), heldMessage({ pid, app: 'server' }, data));
+  assert.equal(runsInServer(), false);
   forget(data);
   const on = t.mock.method(process, 'on', () => process);
   assert.equal(holdDataFolder('desktop'), null);
   assert.equal(on.mock.calls[0].arguments[0], 'exit');
   on.mock.calls[0].arguments[1]();
+  assert.deepEqual(files(data), []);
+  // The server says it is one as it takes the folder: the parts of main.ts that it has not ask (installation/parts.ts).
+  assert.equal(holdDataFolder('server'), null);
+  assert.equal(runsInServer(), true);
+  on.mock.calls[1].arguments[1]();
   assert.deepEqual(files(data), []);
   assert.match(heldMessage({ pid: 4, app: 'desktop' }, '/data'), /^The Axiboard app \(process 4\) is using the data folder \/data\./);
   assert.match(heldMessage({ pid: 4, app: 'server' }, '/data'), /^Axiboard Server \(process 4\)/);

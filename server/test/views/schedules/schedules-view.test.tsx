@@ -174,3 +174,10 @@ test('a task for a folder outside a project, one that is gone, and settings that
   assert.match(await bare.frame(), /New schedule · In/);
   await bare.destroy();
 });
+
+test('the editor of a one-time task that ran says so, and when', async () => {
+  const ran = { ...SCHEDULE, every: 'once' as const, runAt: new Date(2020, 0, 1, 9, 0).toISOString(), lastRunAt: new Date(2020, 0, 1, 9, 1).toISOString() };
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, fake({ 'list-schedules': [ran] }), { width: 120, height: 60 });
+  assert.match(await screen.frame(), /Done: this one-time task ran on 2020-01-01 09:01\./);
+  await screen.destroy();
+});

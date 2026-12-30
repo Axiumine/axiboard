@@ -107,7 +107,7 @@ test('fork starts a new id from the source, on the source CLI', async () => {
 test('errors come back as errors', async () => {
   const { launcher } = setup({ openResult: { ok: false, error: 'Session is archived. Unarchive it before resuming.' } });
   assert.deepEqual(await launcher.launch({ mode: 'resume', sessionId: 'claude-1' }), { error: 'Session is archived. Unarchive it before resuming.' });
-  assert.deepEqual(await launcher.launch({ mode: 'resume', sessionId: 'missing' }), { error: 'Session not found' });
+  assert.deepEqual(await launcher.launch({ mode: 'resume', sessionId: 'missing' }), { error: 'This session has no saved conversation to go on from. Start a new session.' });
   assert.deepEqual(await launcher.launch({ mode: 'new' }), { error: 'A new session needs a folder' });
   assert.deepEqual(await launcher.launch({ mode: 'other' }), { error: 'Unknown launch mode: other' });
 });

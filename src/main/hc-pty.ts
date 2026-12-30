@@ -23,7 +23,19 @@ export interface ExitInfo {
 
 interface AttachResult {
   channel: number;
-  terminal?: { pid?: number; foreground?: { name?: string } };
+  terminal?: { pid?: number; foreground?: Foreground };
+}
+
+/** What runs in front in a terminal, as the core says it. */
+interface Foreground {
+  name?: string;
+  pid?: number;
+}
+
+/** A size in cells. */
+interface Size {
+  cols: number;
+  rows: number;
 }
 
 /** What a terminal asks of the engine that has it. */
@@ -35,6 +47,12 @@ export interface PtyEngine {
 
 /** How much typed text a terminal keeps while it is not attached; the rest is dropped. */
 const QUEUE_LIMIT = 256 * 1024;
+
+/** A terminal's reset: what is shown, and its history, give way to a screen that is painted again. */
+export const REPAINT = '\x1bc';
+
+/** The lines of history a screen painted again asks for: it takes the place of all that came since the pick-up too. */
+const REPAINT_HISTORY = 5000;
 
 const asText = (value: unknown): string => String(value);
 
@@ -67,6 +85,14 @@ export class HcPty {
   labels: Record<string, string>;
   channel: number | null;
   _foreground: string;
+  _foregroundPid: number | null;
+  /** The size a pick-up was painted at, until a view of another size has had it painted again. */
+  _paint: Size | null;
+  /** Has an attach shown anything of it? */
+  _shown: boolean;
+  /** While it is started, its end waits (hc-start.ts). */
+  _starting: boolean;
+  _heldEnd: ExitInfoIn | null;
   _dataListeners: Set<(text: string) => void>;
   _early: string[];
   _exitListeners: Set<(info: ExitInfo) => void>;
@@ -107,6 +133,11 @@ export class HcPty {
     this.labels = { ...labels };
     this.channel = null;
     this._foreground = '';
+    this._foregroundPid = null;
+    this._paint = null;
+    this._shown = false;
+    this._starting = false;
+    this._heldEnd = null;
     this._dataListeners = new Set();
     // Output before anyone listens (the first paint of an adopted terminal) waits here.
     this._early = [];
@@ -124,6 +155,18 @@ export class HcPty {
   /** The foreground process's name, as node-pty's `process`. */
   get process(): string {
     return this._foreground;
+  }
+
+  /** Is the program the terminal started in front itself, not one it runs? Taken to be so while the core has not said. */
+  get shellInFront(): boolean {
+    return !this.pid || !this._foregroundPid || this._foregroundPid === this.pid;
+  }
+
+  /** What a record or an answer of the core says is in front. */
+  _see(foreground: Foreground | undefined): void {
+    if (!foreground?.name) return;
+    this._foreground = foreground.name;
+    this._foregroundPid = foreground.pid ?? null;
   }
 
   onData(fn: (text: string) => void): { dispose: () => boolean } {
@@ -172,7 +215,20 @@ export class HcPty {
     if (!cols || !rows) return;
     this.cols = cols;
     this.rows = rows;
-    if (this.channel !== null && !this._exited) this._engine._wire().resize(this.channel, cols, rows);
+    if (this.channel === null || this._exited) return;
+    this._engine._wire().resize(this.channel, cols, rows);
+    this._paintAgain();
+  }
+
+  /**
+   * A pick-up is painted before any view says its size, at the size the core has then. Replayed at another size, its
+   * lines wrap elsewhere and the cursor lands on the wrong one: the first view of another size has it painted again.
+   */
+  _paintAgain(): void {
+    const paint = this._paint;
+    if (!paint || (paint.cols === this.cols && paint.rows === this.rows)) return;
+    this._paint = null;
+    this._attach({ history: REPAINT_HISTORY }).catch((err: unknown) => this._log.warn?.(`[hc] could not paint ${this.address} again: ${messageOf(err)}`));
   }
 
   /** End the program (hc hangs up, then escalates). Resolves once hc has the request. */
@@ -210,32 +266,37 @@ export class HcPty {
 
   /** `resumed`: by a reconnection, after a drop. It is part of it, so it cannot wait for it to end. */
   async _attach({ history = 0, resumed = false }: { history?: number; resumed?: boolean } = {}): Promise<void> {
-    const result = await this._engine._call<AttachResult>(
-      'terminal.attach',
-      {
-        terminal: this.address,
-        cols: this.cols,
-        rows: this.rows,
-        history,
-        resumed,
-      },
-      { wait: !resumed },
-    );
+    const size = { cols: this.cols, rows: this.rows };
+    const result = await this._engine._call<AttachResult>('terminal.attach', { terminal: this.address, ...size, history, resumed }, { wait: !resumed });
     // A terminal that ended while it was being attached has no use for its channel.
     if (this._detached || this._exited) {
       this._engine._wire().closeChannel(result.channel);
       return;
     }
-    this._follow(result);
+    this._follow(result, size);
   }
 
-  /** Attached: its frames are read, and what was typed meanwhile goes. */
-  _follow(result: AttachResult): void {
+  /** Stop reading the channel there is, for the screen that another one paints. */
+  _replaceScreen(wire: Wire, channel: number): void {
+    wire.closeChannel(channel);
+    wire.unlisten(channel);
+    this._decoder = new StringDecoder('utf8');
+    this._emitData(REPAINT);
+  }
+
+  /** Attached, at the size `asked`: its frames are read, and what was typed meanwhile goes. */
+  _follow(result: AttachResult, asked: Size): void {
+    const wire = this._engine._wire();
+    // Attached while attached: it is painted again.
+    if (this.channel !== null) this._replaceScreen(wire, this.channel);
     this._wasAttached = true;
+    this._shown = true;
     this.channel = result.channel;
     if (result.terminal?.pid) this.pid = result.terminal.pid;
-    if (result.terminal?.foreground?.name) this._foreground = result.terminal.foreground.name;
-    this._engine._wire().listen(this.channel, (frame: Frame) => this._onFrame(frame));
+    this._see(result.terminal?.foreground);
+    wire.listen(this.channel, (frame: Frame) => this._onFrame(frame));
+    // A size that came while the attach was on its way was not sent.
+    if (this.cols !== asked.cols || this.rows !== asked.rows) wire.resize(result.channel, this.cols, this.rows);
     const queued = this._queue;
     this._queue = [];
     this._held = 0;
@@ -261,10 +322,11 @@ export class HcPty {
    * The end, for Axiboard. `lost` when the program may go on in hc, out of
    * reach until the next start: what it uses must stay.
    */
-  _finish({ exit_code: exitCode = null, signal = null, lost = false }: ExitInfoIn = {}): void {
-    if (this._exited) return;
+  _finish(end: ExitInfoIn = {}): void {
+    if (this._notNow(end)) return;
+    const { exit_code: exitCode = null, signal = null, lost = false } = end;
     this._exited = true;
-    this._engine._forget(this);
+    this._leave(end.reason);
     const tail = this._decoder.end();
     if (tail) this._emitData(tail);
     // node-pty reports a signal kill as exitCode 0 plus the signal.
@@ -273,11 +335,35 @@ export class HcPty {
     callAll(this._exitListeners, info, this._log, 'exit');
   }
 
+  /** Is this no end to say now? One that is over has said it; while it is started, it waits: the output comes first. */
+  _notNow(end: ExitInfoIn): boolean {
+    if (this._exited) return true;
+    if (!this._starting || end.lost) return false;
+    this._heldEnd = end;
+    return true;
+  }
+
+  /** Forget it. The core keeps one whose program it says is over (rm: false, hc-engine.ts) until told to take it away. */
+  _leave(reason: unknown): void {
+    this._engine._forget(this);
+    if (reason) this._engine._call('terminal.rm', { terminal: this.address }).catch(() => {});
+  }
+
+  /** The start is over: an end that waited for it is said now. */
+  _started(): void {
+    this._starting = false;
+    const held = this._heldEnd;
+    this._heldEnd = null;
+    if (held) this._finish(held);
+  }
+
   _failStart(err: unknown): void {
+    this._starting = false;
     const message = `\r\n\x1b[31mAxiboard could not start this terminal in herdr-core: ${messageOf(err)}\x1b[0m\r\n`;
     this._emitData(message);
-    // With an address, the program was started. Then it is over only if hc no longer has it.
-    const lost = this.address ? fieldsOf(err).kind !== 'not_found' : !!fieldsOf(err).sent;
+    // With an address, the program was started. Then it is over only if hc no longer has it, or says it is.
+    const { kind, sent } = fieldsOf(err);
+    const lost = this.address ? kind !== 'not_found' && kind !== 'finished' : !!sent;
     this._finish({ exit_code: 1, lost });
   }
 }

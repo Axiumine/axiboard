@@ -40,13 +40,14 @@ function setUp(t) {
   const home = temp(t);
   const from = temp(t);
   const base = join(home, '.local', 'share', 'axiboard-server');
-  const install = (...args) => spawnSync('sh', [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, HOME: home } }); // eslint-disable-line sonarjs/no-os-command-from-path -- sh from the PATH: every Linux has it
+  const sh = (env, args) => spawnSync('sh', [SCRIPT, ...args], { encoding: 'utf8', env }); // eslint-disable-line sonarjs/no-os-command-from-path -- sh from the PATH: every Linux has it
+  const install = (...args) => sh({ ...process.env, HOME: home }, args);
   const installed = (version) => {
     const run = install('--from', archive(from, version));
     assert.equal(run.status, 0, run.stderr);
   };
   const run = (file) => execFileSync(file, [], { encoding: 'utf8' }).trim();
-  return { home, from, base, install, installed, run };
+  return { home, from, base, install, installed, run, sh };
 }
 
 test('three versions in a row: the paths of the first still answer, as the sessions opened under it ask', (t) => {
@@ -93,4 +94,48 @@ test('the removal takes the versions, their links and the command, and nothing o
   assert.equal(existsSync(base), false);
   assert.equal(existsSync(join(home, '.local', 'bin', 'axiboard-server')), false);
   assert.equal(readFileSync(join(home, '.axiboard', 'axiboard.db'), 'utf8'), 'data');
+});
+
+test('the removal names the folders that stay, and how to end the sessions that go on running', (t) => {
+  const { home, installed, sh } = setUp(t);
+  const data = join(home, '.axiboard');
+  const state = join(home, '.local', 'state', 'herdr-core');
+  // Of this test's home alone, whatever the computer has: no herdr-core in the PATH, and no other data folder.
+  const uninstall = (more = {}) => {
+    installed('1.0.0');
+    const removal = sh({ HOME: home, PATH: '/usr/bin:/bin', ...more }, ['--uninstall']);
+    assert.equal(removal.status, 0, removal.stderr);
+    return removal.stdout;
+  };
+  const program = (file) => {
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, '#!/bin/sh\n', { mode: 0o755 });
+    return file;
+  };
+
+  const never = uninstall();
+  assert.ok(never.includes(`These folders stay: ${data} (your data) and ${join(home, 'Axiboard')} (your projects)`), never);
+  assert.doesNotMatch(never, /server stop|still running/);
+
+  mkdirSync(join(state, 'axiboard'), { recursive: true });
+  const without = uninstall();
+  assert.ok(without.includes(`${state} stays too`), without);
+  assert.match(without, /still running go on: end their programs/);
+
+  program(join(data, 'server', 'hc', '0.1.9', 'herdr-core'));
+  const newest = program(join(data, 'server', 'hc', '0.1.23', 'herdr-core'));
+  assert.ok(uninstall().includes(`  HC_SESSION=axiboard "${newest}" server stop\n`));
+
+  assert.match(uninstall(), /Not while the Axiboard app is in use on this computer with the same data/);
+
+  // One installed on the computer comes first: where its own installer puts it, in the PATH or not. Another data folder
+  // has a session of its own.
+  const local = program(join(home, '.local', 'bin', 'herdr-core'));
+  assert.ok(uninstall().includes(`  HC_SESSION=axiboard "${local}" server stop\n`));
+  const own = program(join(home, 'bin', 'herdr-core'));
+  const other = join(home, 'elsewhere');
+  const session = `axiboard-${createHash('sha1').update(other).digest('hex').slice(0, 8)}`;
+  mkdirSync(join(state, session), { recursive: true });
+  const elsewhere = uninstall({ PATH: `${join(home, 'bin')}:/usr/bin:/bin`, AXIBOARD_DATA_DIR: `${other}/` });
+  assert.ok(elsewhere.includes(`  HC_SESSION=${session} "${own}" server stop\n`), elsewhere);
 });

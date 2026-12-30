@@ -174,7 +174,8 @@ export function OverviewPage({
             <Text style={styles.restoreText}>Restore</Text>
           </Pressable>
         </View>
-        <TerminalView sessionId={maximized.sessionId} cwd={maximized.projectPath} />
+        {/* The Sessions tab has the connection's banner above its page. */}
+        <TerminalView sessionId={maximized.sessionId} cwd={maximized.projectPath} underBanner={!projectId} />
       </View>
     );
   }

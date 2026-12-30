@@ -19,12 +19,15 @@ export interface SidebarRow {
   readonly viewId?: string | undefined;
 }
 
-/** A session's state in one character, each its own shape: the colour only adds to it. */
+/**
+ * A session's state in one character, each its own shape: the colour only adds to it. The side bar, the Sessions list and
+ * the projects all read it here, so that a sign means one thing wherever it is.
+ */
 export const STATE_MARKS: Readonly<Record<RowState, { mark: string; tone: Tone; words: string }>> = {
   attention: { mark: '!', tone: 'warning', words: 'waiting for you' },
   busy: { mark: '●', tone: 'ok', words: 'working' },
-  subagent: { mark: '◐', tone: 'ok', words: 'a subagent works' },
-  unread: { mark: '◆', tone: 'info', words: 'finished' },
+  subagent: { mark: '◐', tone: 'ok', words: 'a subagent is working' },
+  unread: { mark: '◆', tone: 'info', words: 'finished, not read' },
   running: { mark: '○', tone: 'ok', words: 'running' },
   idle: { mark: '·', tone: 'muted', words: '' },
 };

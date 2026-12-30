@@ -123,10 +123,14 @@ function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessio
 /** What the terminal is opened with, or the answer when nothing is. */
 type Planned = { sessionId: string; projectPath: string; isNew: boolean; options: SessionOptions } | { result: LaunchResult };
 
+/** Said of a session that cannot be resumed or forked. */
+const NOTHING_SAVED = 'This session has no saved conversation to go on from. Start a new session.';
+
 /** A session gone on with: resumed under its own id, or forked under a new one. */
 function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   const row = deps.getCachedSession(spec.sessionId);
-  if (!row || spec.sessionId === undefined) return { result: { error: 'Session not found' } };
+  // As after a program that never started, or a plain terminal: there is no transcript to go on from.
+  if (!row || spec.sessionId === undefined) return { result: { error: NOTHING_SAVED } };
   const projectPath = row.projectPath;
   const options = { ...(spec.options || folderDefaults(deps, projectPath)) };
   if (row.runtime) options.runtime = row.runtime;

@@ -44,7 +44,7 @@ test('the commands of the running session, and what is typed there', async (t) =
   await view.run(() => delay(150));
   assert.deepEqual(typed(link).slice(1), ['/compact', '\r']);
   await view.press('y');
-  assert.match(await view.frame(), /Copied|cannot copy/);
+  assert.match(await view.frame(), /Sent to the clipboard|cannot copy/);
   await view.press('d', 'tab', 'tab');
   assert.equal(typed(link).length, 3);
 });
@@ -69,7 +69,7 @@ test('the other tabs: skills with their use, flags copied, keys only read', asyn
   const unused = await view.frame();
   assert.ok(unused.includes('/lint') && !unused.includes('/deploy'));
   await view.press('u', 'right', 'return');
-  assert.match(await view.frame(), /Copied|cannot copy/);
+  assert.match(await view.frame(), /Sent to the clipboard|cannot copy/);
   await view.press('right', 'return');
   assert.ok((await view.frame()).includes('A key to press in the terminal.'));
   assert.deepEqual(typed(link), []);

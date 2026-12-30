@@ -392,13 +392,16 @@ test('one sweep watches every terminal, and stops itself when the last one is go
   const activity = (/** @type {Partial<import('./types').FakeActivity>} */ over = {}) => ({ needsPoll: () => false, feedProcess: () => null, tick: () => null, state: () => ({}), ...over });
   /** @type {(string | null)[]} */
   const calls = [];
+  /** @type {(boolean | undefined)[]} */
+  const fronts = [];
   sessions.set('polled', {
     exited: false,
-    pty: { process: 'node' },
+    pty: { process: 'node', shellInFront: false },
     activity: activity({
       needsPoll: () => true,
-      feedProcess: (/** @type {string | null} */ name) => {
+      feedProcess: (/** @type {string | null} */ name, /** @type {number | undefined} */ _now, /** @type {boolean | undefined} */ shellInFront) => {
         calls.push(name);
+        fronts.push(shellInFront);
         return true;
       },
     }),
@@ -424,6 +427,7 @@ test('one sweep watches every terminal, and stops itself when the last one is go
   sessions.set('over', { exited: true, pty: {}, activity: activity({ tick: () => true }) });
   sweep.fn();
   assert.deepEqual(calls, ['node', null]);
+  assert.deepEqual(fronts, [false], 'whether the shell is in front goes with its name');
   assert.deepEqual(
     events.filter(([channel]) => channel === 'cli-busy-state'),
     [

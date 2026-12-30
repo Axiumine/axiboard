@@ -97,7 +97,7 @@ test('About leads to the licences, and copies what it shows', async (t) => {
   await screen.press('left');
   await screen.click('Source code');
   await screen.press('return');
-  assert.match(await screen.frame(), /Copied|cannot copy/);
+  assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
   await screen.click('Licenses');
   await screen.press('return');
   assert.equal(screen.place().viewId, 'settings.licences');

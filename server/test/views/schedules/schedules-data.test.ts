@@ -10,7 +10,7 @@ import { conditionFields, conditionOf, initialCondition, NOTHING_TICKED } from '
 import { draftFields, initialValues, scheduleInput, templateValues } from '../../../src/views/schedules/draft';
 import { placeChoices } from '../../../src/views/schedules/editor-data';
 import { saveSchedule, testCheck } from '../../../src/views/schedules/save-schedule';
-import { chooseAction, doAction, pickPlace, readSchedules, scheduleItems, scheduleRow } from '../../../src/views/schedules/schedules-data';
+import { chooseAction, doAction, onceNote, onceOutcome, pickPlace, readSchedules, scheduleItems, scheduleRow } from '../../../src/views/schedules/schedules-data';
 import { configsOf, readSession, sessionFields } from '../../../src/views/schedules/session-settings';
 import { isRecord } from '../../../src/ui/record';
 import { createFakeLink } from '../../support/fake-link';
@@ -37,6 +37,33 @@ test('tasks stand by project, and those of none by folder', async () => {
   assert.deepEqual((await readSchedules(link)).schedules, []);
   link.answer('list-schedules', { error: 'The database is closed' });
   await assert.rejects(readSchedules(link), /database is closed/);
+});
+
+test('a one-time task whose time is over says whether it ran', () => {
+  const runAt = new Date(2026, 11, 30, 8, 53).toISOString();
+  const once = other({ every: 'once', atHour: null, atMinute: null, runAt });
+  const at = Date.parse(runAt);
+  // Still to run, and in its own minute, when it may not have started yet.
+  assert.equal(onceOutcome(once, at - 60_000), null);
+  assert.equal(onceOutcome(once, at + 30_000), null);
+  assert.equal(onceOutcome(once, at + 60_000), 'missed');
+  assert.equal(onceOutcome(other({ every: 'once', runAt: null }), at), null);
+  assert.equal(onceOutcome(SCHEDULE, at), null);
+
+  const done = { ...once, lastRunAt: new Date(2026, 11, 30, 8, 54).toISOString() };
+  const row = (schedule: Schedule) => scheduleRow({ key: schedule.id, schedule });
+  assert.deepEqual(row(done), { title: 'Morning triage', detail: 'Once on 2026-12-30 08:53 · done', indent: 2, mark: '✓', tone: 'muted' });
+  assert.equal(onceNote(done), 'Done: this one-time task ran on 2026-12-30 08:54.');
+
+  // The time of this test is after that of the task.
+  const gone = { ...once, runAt: new Date(2020, 0, 1, 9, 0).toISOString() };
+  assert.deepEqual(row(gone), { title: 'Morning triage', detail: 'Once on 2020-01-01 09:00 · missed', indent: 2, mark: '○', tone: 'muted' });
+  assert.equal(onceNote(gone), 'Missed: the time of this one-time task went by and it did not run.');
+
+  const planned = { ...once, runAt: new Date(2100, 0, 1, 9, 0).toISOString() };
+  assert.equal(row(planned).mark, '●');
+  assert.equal(onceNote(planned), null);
+  assert.equal(row({ ...planned, enabled: false }).mark, '○');
 });
 
 test('what the sheet of a task offers', async () => {

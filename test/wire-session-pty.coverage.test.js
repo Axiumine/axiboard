@@ -209,6 +209,21 @@ test('the replay buffer keeps the newest output within its size, and a window re
   assert.deepEqual(s.dataEvents.at(-1), ['terminal-data', 's1', 'ignored']);
 });
 
+test('a screen painted again takes the place of the replay buffer, and is kept even while a resize holds output back', () => {
+  const { REPAINT } = require(srcPaths.file('src/main/hc-pty.ts'));
+  const s = wire({ session: { isPlainTerminal: true } });
+  s.feed('painted at another size');
+  s.session._suppressBuffer = true;
+  s.feed(REPAINT);
+  s.feed('painted again');
+  assert.deepEqual(s.session.outputBuffer, [REPAINT, 'painted again']);
+  assert.equal(s.session.outputBufferSize, REPAINT.length + 'painted again'.length);
+  assert.deepEqual(s.dataEvents.slice(1), [
+    ['terminal-data', 's1', REPAINT],
+    ['terminal-data', 's1', 'painted again'],
+  ]);
+});
+
 test('a terminal reports its prompt marks through its activity', () => {
   const answers = [true, false, null];
   const s = wire({ session: { activity: { feedData: () => answers.shift() } } });

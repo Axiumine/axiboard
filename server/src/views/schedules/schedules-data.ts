@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The scheduled tasks of one project, or all of them with those of no project by folder, and what can be done to one.
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
-import { scheduleSummary } from '@axiboard/shared/schedule-form';
+import { dateText, scheduleSummary } from '@axiboard/shared/schedule-form';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
+import { onceStatus } from '../../../../src/common/schedule-timing';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import type { Dialogs, ViewTarget } from '../../ui/contract';
@@ -42,11 +43,36 @@ export function scheduleItems({ schedules, projects }: Schedules, projectId?: st
   return [...groups.values()].flat();
 }
 
+/**
+ * What became of a one-time task whose minute is over: it ran ('done') or nothing ran it ('missed'), in the desktop's
+ * words. null for a task that is still to run, and for one that repeats.
+ */
+export function onceOutcome(schedule: Schedule, now = Date.now()): 'done' | 'missed' | null {
+  if (schedule.every !== 'once' || !schedule.runAt) return null;
+  // A minute late: in its own minute the task may not have started yet.
+  const status = onceStatus(schedule, now - 60_000);
+  return status === 'planned' ? null : status;
+}
+
+/** The same in a sentence, with when it ran. */
+export function onceNote(schedule: Schedule): string | null {
+  const outcome = onceOutcome(schedule);
+  if (outcome === 'done') return `Done: this one-time task ran on ${dateText(schedule.lastRunAt)}.`;
+  return outcome === 'missed' ? 'Missed: the time of this one-time task went by and it did not run.' : null;
+}
+
+/** A dot while it can still start something; what became of it, for a one-time task that is over. */
+function markOf(schedule: Schedule, outcome: 'done' | 'missed' | null): Pick<ListRow, 'mark' | 'tone'> {
+  if (outcome === 'done') return { mark: '✓', tone: 'muted' };
+  return schedule.enabled && !outcome ? { mark: '●', tone: 'ok' } : { mark: '○', tone: 'muted' };
+}
+
 export function scheduleRow(item: ScheduleItem): ListRow {
   if (!('schedule' in item)) return { title: item.title, tone: 'accent' };
   const { schedule } = item;
-  const detail = [scheduleSummary(schedule), schedule.lastCheck?.text].filter(Boolean).join(' · ');
-  return { title: schedule.name, detail, indent: 2, mark: schedule.enabled ? '●' : '○', tone: schedule.enabled ? 'ok' : 'muted' };
+  const outcome = onceOutcome(schedule);
+  const detail = [scheduleSummary(schedule), outcome, schedule.lastCheck?.text].filter(Boolean).join(' · ');
+  return { title: schedule.name, detail, indent: 2, ...markOf(schedule, outcome) };
 }
 
 export type ScheduleAction = 'run' | 'edit' | 'pause' | 'delete';

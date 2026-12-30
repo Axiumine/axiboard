@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { VIEWS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
+import { STATE_MARKS } from '../../src/ui/sidebar-model';
 import { isRunning, listRow, markOf, sessionList, type ListFacts } from '../../src/views/sessions/list-model';
 import { forgetViews, keepView, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
@@ -66,7 +67,9 @@ test('a row says its state in words and marks, never by colour alone', () => {
   const list = sessionList(sessions, all, facts, { inProject: false, searchIds: null, now: NOW });
   const rows = Object.fromEntries(list.rows.map((row) => [row.key, listRow(row, facts, NOW)]));
   assert.equal(rows['a']?.title, '★ Alpha');
-  assert.equal(rows['a'].mark, '◐');
+  assert.equal(rows['a'].mark, '●');
+  // One sign for one state, the side bar's.
+  for (const state of ['attention', 'busy', 'subagent', 'unread', 'running', 'idle'] as const) assert.equal(markOf(state), STATE_MARKS[state]);
   assert.match(rows['a'].detail ?? '', /#7 · .*working 44s/);
   assert.match(rows['b']?.detail ?? '', /quiet|10m/i);
   assert.match(rows['b']?.detail ?? '', /not read/);

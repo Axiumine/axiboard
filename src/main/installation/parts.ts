@@ -10,6 +10,15 @@ import { screenParts, type ScreenDeps } from './screen';
 import type { PartCheck } from './service';
 import { voiceParts, type VoiceDeps } from './voice';
 
-export type PartsDeps = AgentDeps & HostingDeps & ProgramDeps & VoiceDeps & ScreenDeps & PlaceDeps;
+/** Which of the two apps asks. */
+interface AppDeps {
+  /** Axiboard Server: it has no dictation, no voice and no use of the screen, so their parts are not listed. */
+  isServer?: boolean;
+}
 
-export const installationParts = (deps: PartsDeps): PartCheck[] => [...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...voiceParts(deps), ...screenParts(deps), ...placeParts(deps)];
+export type PartsDeps = AgentDeps & HostingDeps & ProgramDeps & VoiceDeps & ScreenDeps & PlaceDeps & AppDeps;
+
+/** What only the desktop app has: the voice (with the dictation engine and the microphone) and the screen. */
+const desktopParts = (deps: PartsDeps): PartCheck[] => (deps.isServer ? [] : [...voiceParts(deps), ...screenParts(deps)]);
+
+export const installationParts = (deps: PartsDeps): PartCheck[] => [...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...desktopParts(deps), ...placeParts(deps)];

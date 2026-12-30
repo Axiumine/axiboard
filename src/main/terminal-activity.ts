@@ -43,11 +43,14 @@ export interface TerminalActivityOptions {
   markGraceMs?: number;
   baselineQuietMs?: number;
   startedAt?: number;
+  /** A terminal picked up again may be running a command already: its name is not the shell's. */
+  pickedUp?: boolean;
 }
 
 export interface TerminalActivity {
   feedData(data: unknown, now?: number): boolean | null;
-  feedProcess(name: string | null | undefined, now?: number): boolean | null;
+  /** `shellInFront`: false when what is in front is known to be another process than the shell. */
+  feedProcess(name: string | null | undefined, now?: number, shellInFront?: boolean): boolean | null;
   tick(now?: number): boolean | null;
   needsPoll(): boolean;
   state(): { mode: ActivityMode; baseline: string | null; busy: boolean };
@@ -69,6 +72,7 @@ interface Tracking {
   markGraceMs: number;
   baselineQuietMs: number;
   startedAt: number;
+  pickedUp: boolean;
 }
 
 interface Tracker extends Tracking {
@@ -91,6 +95,7 @@ function trackingOf(opts: TerminalActivityOptions): Tracking {
     markGraceMs: opts.markGraceMs ?? DEFAULTS.markGraceMs,
     baselineQuietMs: opts.baselineQuietMs ?? DEFAULTS.baselineQuietMs,
     startedAt: opts.startedAt ?? Date.now(),
+    pickedUp: !!opts.pickedUp,
   };
 }
 
@@ -145,11 +150,23 @@ function feedData(t: Tracker, data: unknown, now: number): boolean | null {
   return settle(t, now);
 }
 
-/** Feed one reading of the PTY's foreground process name. */
-function feedProcess(t: Tracker, name: string | null | undefined, now: number): boolean | null {
+/** One reading of what is in front in the PTY. */
+interface Reading {
+  name: string | null | undefined;
+  shellInFront: boolean | undefined;
+}
+
+/** Feed one reading of the PTY's foreground process. */
+function feedProcess(t: Tracker, { name, shellInFront }: Reading, now: number): boolean | null {
   if (t.mode === 'marks' || t.mode === 'off') return null;
   if (!name) return settle(t, now);
   if (!t.baselineLearned) {
+    // Picked up with a command in front: it works, and its name is not the one to learn. A shell started in the shell
+    // has the same name, and waits at its prompt.
+    if (t.pickedUp && shellInFront === false && name !== t.shellName) {
+      setWorking(t, true, now);
+      return settle(t, now);
+    }
     // Wait for quiet: during rc-file execution the name is whatever the rc
     // file is running. Learned rather than taken from the shell path
     // because /bin/sh reports "bash" and a wrapper reports its target.
@@ -191,7 +208,7 @@ export function createTerminalActivity(opts: TerminalActivityOptions = {}): Term
   return {
     feedData: (data: unknown, now: number = Date.now()): boolean | null => feedData(t, data, now),
 
-    feedProcess: (name: string | null | undefined, now: number = Date.now()): boolean | null => feedProcess(t, name, now),
+    feedProcess: (name: string | null | undefined, now: number = Date.now(), shellInFront?: boolean): boolean | null => feedProcess(t, { name, shellInFront }, now),
 
     /** Let time pass, so a long-running command can cross minBusyMs. Must be
      *  called on every sweep, marks included: a silent command (`sleep 5`)

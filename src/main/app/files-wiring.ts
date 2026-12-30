@@ -13,7 +13,7 @@ import path from 'path';
 import * as FileSelection from '../../../shared/src/file-selection';
 import { createDraftStore } from '../file-drafts';
 import { createProjectEntry, duplicateProjectEntry, manageProjectEntry, pasteProjectEntry, revealFile, shareFile, trashProjectEntries } from '../file-management';
-import * as fileTimeline from '../file-timeline';
+import { getFileAtCommit, getFileTimeline, getFileTimelineDiff } from '../file-timeline';
 import { stagedVersion } from '../git';
 import { register as registerDrafts } from '../ipc/drafts';
 import type { DraftsDeps } from '../ipc/drafts';
@@ -70,7 +70,7 @@ export function createFilesIpc({ ipcMain, dataDir, log, emit, dialog, mainWindow
     createProjectEntry,
     duplicateProjectEntry,
     pasteProjectEntry,
-    fileTimeline,
+    fileTimeline: { getFileTimeline, getFileTimelineDiff, getFileAtCommit },
     resolveProjectEntry,
     fs,
     execFile,

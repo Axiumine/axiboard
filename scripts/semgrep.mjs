@@ -44,6 +44,9 @@ export const IMAGE = 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace2
 const FLAGS = { '--report': 'report', '--docker': 'docker' };
 /** @type {Record<string, 'output'>} */
 const VALUES = { '--output': 'output' };
+/** The seconds one rule may take on one file: with Semgrep's own 5, a rule gives up on main.ts, and the scan still passes. */
+const RULE_TIMEOUT = '30';
+
 const USAGE = 'usage: semgrep.mjs [--report] [--docker] [--output FILE]';
 
 /**
@@ -81,7 +84,7 @@ export function chooseEngine({ run: runProgram, docker }) {
 export function semgrepArguments({ report, jsonOutput, target }) {
   const rulesets = RULESETS.flatMap((ruleset) => ['--config', ruleset]);
   // Not --quiet: it hides why a scan stopped (exit status 2, no result), and the log of a runner is all there is to read.
-  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--json-output', jsonOutput];
+  const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--timeout', RULE_TIMEOUT, '--json-output', jsonOutput];
 
   if (!report) args.push('--error');
   return [...args, target];

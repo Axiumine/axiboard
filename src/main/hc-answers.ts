@@ -14,6 +14,8 @@ export interface ExitInfoIn {
   exit_code?: number | null;
   signal?: string | null;
   lost?: boolean;
+  /** Of a `foreground` event: the process in front. */
+  pid?: number;
 }
 
 /** A message of the JSON-RPC stream: an answer or a notification. */

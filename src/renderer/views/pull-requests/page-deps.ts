@@ -68,4 +68,3 @@ export const pageDeps: PrPageDeps = {
 };
 
 export { pageHas } from './page-has';
-export type { PrPageHas } from './page-has';

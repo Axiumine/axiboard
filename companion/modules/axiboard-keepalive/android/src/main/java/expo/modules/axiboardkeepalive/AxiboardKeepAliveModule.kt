@@ -20,7 +20,7 @@ class AxiboardKeepAliveModule : Module() {
     }
 
     Function("stop") {
-      appContext.reactContext?.let { it.stopService(Intent(it, KeepAliveService::class.java)) }
+      appContext.reactContext?.let { KeepAliveService.stop(it) }
       Unit
     }
   }
@@ -29,12 +29,14 @@ class AxiboardKeepAliveModule : Module() {
   private fun start(text: String): Boolean {
     val context = appContext.reactContext ?: return false
     KeepAliveService.update(context, text)
+    KeepAliveService.expect()
     val intent = Intent(context, KeepAliveService::class.java)
     return try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
       true
     } catch (e: Exception) {
       Log.w("AxiboardKeepAlive", "Could not start", e)
+      KeepAliveService.refused()
       false
     }
   }

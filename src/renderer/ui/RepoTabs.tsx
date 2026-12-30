@@ -7,5 +7,4 @@
 // here when git-repo-tabs.js is deleted.
 export { RepoTabs } from '../views/worktrees/RepoTabs';
 export type { RepoTabsProps } from '../views/worktrees/RepoTabs';
-export { gitRepoColors, gitRepoSelectionOf, gitRepoTabLabel, gitSetRepoSelection, gitShownRepos } from '../views/worktrees/repo-tabs';
-export type { RepoSelection, RepoTabRepo, RepoTabsOpts } from '../views/worktrees/repo-tabs';
+export type { RepoSelection, RepoTabRepo } from '../views/worktrees/repo-tabs';

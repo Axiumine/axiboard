@@ -9,6 +9,7 @@ import { Form, Message, State, type FormValues } from '../../ui/kit';
 import { draftFields } from './draft';
 import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-data';
 import { saveSchedule, testCheck, type Place } from './save-schedule';
+import { onceNote } from './schedules-data';
 import { configsOf, readSession, sessionFields, type SessionContext } from './session-settings';
 import { useDraft, type Draft } from './use-draft';
 import { projectOf } from '../../ui/target';
@@ -74,11 +75,13 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
   const check = useCheck(data, draft, place);
   const templates = useTemplates(focused && !existing, draft);
   useKeys(focused, [...templates, ...check.keys]);
+  const over = existing ? onceNote(existing) : null;
   const session = sessionFields(read.data, existing?.sessionConfig ?? {}, draft.values);
   const fields = draftFields(draft.values, { existing, canTest, places: placeChoices(data), clis: cliChoices(data), session });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={titleOf(data)} tone="accent" />
+      {over ? <Message text={over} tone="info" /> : null}
       {read.error ? <Message text={read.error} tone="warning" /> : null}
       {check.checked ? <Message text={check.checked} tone="info" /> : null}
       <Form key={draft.version} fields={fields} focused={focused} onChange={draft.change} onSubmit={(values) => void save(values)} onCancel={() => navigation.close()} submitLabel="Save" />

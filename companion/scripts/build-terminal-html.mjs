@@ -36,6 +36,8 @@ const pageFunctions = (fileName) => {
 const { quietReplies, isFocusReport } = pageFunctions('terminal-replies.ts');
 // A drag scrolls a full-screen program.
 const { programScroll } = pageFunctions('terminal-scroll.ts');
+// Where the view rests on a terminal taller than the phone.
+const { restingTop } = pageFunctions('terminal-follow.ts');
 // The file paths in the terminal's lines, as the desktop's terminal finds them
 // (@axiboard/shared/terminal-links): a tap on one opens the file. The page
 // gets it as a classic script that sets TerminalFileLinks.
@@ -142,6 +144,7 @@ const bridge = `
   ${quietReplies.toString()}
   ${isFocusReport.toString()}
   ${programScroll.toString()}
+  ${restingTop.toString()}
   var family = '"${TERMINAL_FONT_FAMILY}", monospace';
   // The page's own colours (xterm's ANSI ones), without an app theme.
   var OWN_THEME = { background: '#111118', foreground: '#d0d0e0', cursor: '#8088ff', selectionBackground: 'rgba(128,136,255,0.35)' };
@@ -209,7 +212,7 @@ const bridge = `
 
     // The terminal has the phone's size (Fit to phone), not the computer's.
     var fitted = false;
-    // Keep the newest line in view: true until the user scrolls away from it.
+    // Keep the cursor and the newest line in view: true until the user scrolls away from them.
     var follow = true;
 
     var screen = function () { return el.querySelector('.xterm-screen'); };
@@ -217,6 +220,8 @@ const bridge = `
     var cellHeight = function () { var s = screen(); return s && term.rows ? s.clientHeight / term.rows : 14; };
     var maxTop = function () { return Math.max(0, wrap.scrollHeight - wrap.clientHeight); };
     var maxLeft = function () { return Math.max(0, wrap.scrollWidth - wrap.clientWidth); };
+    // How far down the page rests while it follows (terminal-follow.ts).
+    var newestTop = function () { return restingTop(term, { rowHeight: cellHeight(), height: wrap.clientHeight, maxTop: maxTop() }); };
 
     // The thin bar under the terminal that shows where the view is sideways.
     function showBar() {
@@ -243,7 +248,7 @@ const bridge = `
         term.scrollToBottom();
         wrap.scrollTop = px - scrollback;
       }
-      follow = px >= limit() - 2;
+      follow = px >= scrollback + newestTop() - 2;
       return px;
     }
     function setLeft(px) {
@@ -252,8 +257,16 @@ const bridge = `
       return wrap.scrollLeft;
     }
     function keepNewestInView() {
-      if (follow) { term.scrollToBottom(); wrap.scrollTop = maxTop(); }
+      if (follow) { term.scrollToBottom(); wrap.scrollTop = newestTop(); }
       showBar();
+    }
+    // After new output, while the view follows: down to the newest, and up only when the cursor left the view above
+    // (a program that redraws walks its cursor up, and the view must not jump with it). Scrollback being read stays.
+    function followOutput() {
+      var buffer = term.buffer.active;
+      if (!follow || buffer.viewportY !== buffer.baseY) return;
+      var top = newestTop();
+      if (top > wrap.scrollTop || buffer.cursorY * cellHeight() < wrap.scrollTop) wrap.scrollTop = top;
     }
     // After a replay: the prompt and the cursor in view (the left edge, unless
     // the cursor is further right than the phone is wide).
@@ -399,7 +412,7 @@ const bridge = `
     term.onResize(function () { postSize(); keepNewestInView(); });
 
     // The page got shorter or taller (the keyboard, a rotation): keep the
-    // newest line in view; a fitted terminal takes the new size.
+    // cursor in view; a fitted terminal takes the new size.
     var refit = 0;
     window.addEventListener('resize', function () {
       keepNewestInView();
@@ -427,7 +440,7 @@ const bridge = `
         term.write(data, function () { revealCursor(); post({ type: 'loaded' }); });
         postSize();
       },
-      write: function (data) { term.write(data); },
+      write: function (data) { term.write(data, followOutput); },
       resize: function (cols, rows) { if (cols && rows) term.resize(cols, rows); },
       fontSize: function (size) {
         term.options.fontSize = size;

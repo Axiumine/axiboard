@@ -9,9 +9,8 @@
 import * as React from 'react';
 import * as AM from '../../../../../shared/src/actions-model';
 import { pageDeps } from '../page-deps';
-import { actWorkflow } from './controller';
 import type { ActionsTabController } from './controller';
-import type { Entry, Page, RepoData, Run, Workflow } from './types';
+import type { RepoData, Run, Workflow } from './types';
 import { optionalApi } from '../../../state/optional-api';
 import { present } from '../../../../common/present';
 import { actConfirm, actEditNow } from './edits';
@@ -200,7 +199,3 @@ export function actWorkflowMenu(controller: ActionsTabController, button: HTMLEl
   items.push({ sep: true }, { label: 'Open on GitHub here', onClick: () => actOpenWeb(workflow.url && data.repo ? `https://${data.repo.host}/${data.repo.owner}/${data.repo.repo}/actions/workflows/${encodeURIComponent(workflow.file)}` : workflow.url, workflow.name) });
   showMenu(items, button);
 }
-
-// Used by the tab: a workflow's entry in the dispatch map.
-export type { Entry, Page };
-export { actWorkflow };

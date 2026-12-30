@@ -111,7 +111,7 @@ test('artifacts are deleted and a job erased only after a yes, and its link is c
     { kind: 'erase-job', jobId: 31 },
   ]);
   await action(screen, 5);
-  assert.match(await screen.frame(), /Copied|cannot copy/);
+  assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
 });
 
 test('a running job can be cancelled, and says it has no output yet', async (t) => {

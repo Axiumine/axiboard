@@ -2,7 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { layoutClass } from '../size';
+import { isLowWindow, layoutClass } from '../size';
+
+describe('isLowWindow', () => {
+  it('is a phone on its side, not one held upright', () => {
+    expect(isLowWindow(411)).toBe(true);
+    expect(isLowWindow(479)).toBe(true);
+    expect(isLowWindow(480)).toBe(false);
+    expect(isLowWindow(914)).toBe(false);
+  });
+});
 
 describe('layoutClass', () => {
   it('is compact below 600', () => {

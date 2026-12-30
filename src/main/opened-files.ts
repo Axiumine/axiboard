@@ -316,5 +316,7 @@ function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked, realpa
   });
 }
 
-export { OPENED_FILES_SETTING, MAX_OPENED_FILES, MAX_PINNED_FILES, MAX_PINNED_PROJECTS, isFilePath, isProjectKey, normalizeOpenedFiles, addOpened, removeOpened, setPinned, movePinned, setProjectPinned, movePinnedProject, displayFolder, describeFile, describeOpenedFiles, existingFilePath, checkDroppedPaths };
+export { OPENED_FILES_SETTING, MAX_OPENED_FILES, MAX_PINNED_FILES, MAX_PINNED_PROJECTS, isFilePath, isProjectKey, normalizeOpenedFiles, displayFolder, describeFile, describeOpenedFiles };
+/** @public The handlers of the opened files, of a dropped file and of the file window call these on the module object they are handed, which Knip does not follow. */
+export { addOpened, removeOpened, setPinned, movePinned, setProjectPinned, movePinnedProject, existingFilePath, checkDroppedPaths };
 export type { OpenedEntry, OpenedFilesState, DescribeOptions, DescribedFile, DescribedOpenedFiles, DroppedPaths, StatLike, StatSync, StatFile };

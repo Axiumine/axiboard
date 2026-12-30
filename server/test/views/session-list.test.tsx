@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { VIEWS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
+import { STATE_MARKS } from '../../src/ui/sidebar-model';
 import { isRunning, listRow, markOf, sessionList, type ListFacts } from '../../src/views/sessions/list-model';
 import { forgetViews, keepView, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
@@ -66,7 +67,9 @@ test('a row says its state in words and marks, never by colour alone', () => {
   const list = sessionList(sessions, all, facts, { inProject: false, searchIds: null, now: NOW });
   const rows = Object.fromEntries(list.rows.map((row) => [row.key, listRow(row, facts, NOW)]));
   assert.equal(rows['a']?.title, '★ Alpha');
-  assert.equal(rows['a'].mark, '◐');
+  assert.equal(rows['a'].mark, '●');
+  // One sign for one state, the side bar's.
+  for (const state of ['attention', 'busy', 'subagent', 'unread', 'running', 'idle'] as const) assert.equal(markOf(state), STATE_MARKS[state]);
   assert.match(rows['a'].detail ?? '', /#7 · .*working 44s/);
   assert.match(rows['b']?.detail ?? '', /quiet|10m/i);
   assert.match(rows['b']?.detail ?? '', /not read/);
@@ -138,6 +141,20 @@ test('the view is chosen with v and kept, and a project has its own list', async
   await screen.press('v', 'escape');
   await screen.press('n');
   assert.deepEqual(screen.place().target, { projectId: 'p1' });
+  await screen.destroy();
+});
+
+test('a long last message shows its first rows, and the list stays in view', async () => {
+  forgetViews();
+  const long = Array.from({ length: 40 }, (_, at) => `row ${at + 1} of the answer`).join('\n\n');
+  const closed = sessions.slice(0, 2);
+  const link = engine({ 'get-session-states': [], 'get-session-previews': { a: long, b: long }, 'get-projects': [{ folder: 'f', projectPath: '/code/web', sessions: closed }] });
+  const screen = await renderView(view('sessions.list'), {}, link, { width: 100, height: 16 });
+  const frame = await screen.frame();
+  assert.match(frame, /2 sessions · 0 running/);
+  assert.match(frame, /Alpha[\s\S]*Beta/);
+  assert.match(frame, /row 1 of the answer[\s\S]*row 2 of the answer[\s\S]*row 3 of the answer/);
+  assert.doesNotMatch(frame, /row 4 of the answer/);
   await screen.destroy();
 });
 

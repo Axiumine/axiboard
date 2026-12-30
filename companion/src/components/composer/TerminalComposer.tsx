@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isLowWindow, useWindowHeight } from '@/layout/size';
 import { terminalSend, uploadHint } from '@/sessions/attachments';
 import type { Session, SessionState } from '@/sessions/model';
 import { appendToLine, applyToDraft } from '@axiboard/shared/command-catalog-model';
@@ -17,6 +18,7 @@ import { useCommandsPanel } from './CommandsButton';
 import { CommandSuggestions } from './CommandSuggestions';
 import { ComposerField } from './ComposerField';
 import { useImproveButton } from './ImproveButton';
+import { KeysButton } from './KeysButton';
 import { SendButton } from './SendButton';
 import { TerminalKeys } from './TerminalKeys';
 import { useAttachments } from './useAttachments';
@@ -29,7 +31,9 @@ import { useAttachments } from './useAttachments';
  * Ctrl+C) instead of into the field. "/" beside Attach lists the CLI's
  * commands: a pick fills the field (at the end of a shell's line); in a CLI's
  * session a command being typed shows the ones that complete it, and the
- * button after it improves the field's prompt (ImproveButton).
+ * button after it improves the field's prompt (ImproveButton). In a low window
+ * (a phone on its side) the key bar would leave the terminal no room: a button
+ * shows it.
  */
 export function TerminalComposer({
   sessionId,
@@ -54,6 +58,9 @@ export function TerminalComposer({
   const [held, setHeld] = useState<Modifiers>({});
   // A computer's keyboard has them all.
   const touchKeys = useTouchKeys();
+  const low = isLowWindow(useWindowHeight());
+  const [keysOpen, setKeysOpen] = useState(false);
+  const keysShown = touchKeys && (!low || keysOpen);
   const attachments = useAttachments(sessionId);
   // An older computer cannot take files from the phone.
   const canAttach = useCapability('save-session-attachment');
@@ -81,6 +88,12 @@ export function TerminalComposer({
     if (canAttach) attachments.clear();
   };
 
+  // A modifier lit in a bar that is gone would change the next letter with no word.
+  const toggleKeys = () => {
+    setKeysOpen(!keysOpen);
+    setHeld({});
+  };
+
   const onChangeText = (next: string) => {
     const typed = holdsAny(held) ? insertedText(text, next) : null;
     if (typed) {
@@ -93,15 +106,16 @@ export function TerminalComposer({
 
   return (
     <View style={styles.container}>
-      {touchKeys ? <TerminalKeys sessionId={sessionId} send={send} held={held} onHeldChange={setHeld} /> : null}
+      {keysShown ? <TerminalKeys sessionId={sessionId} send={send} held={held} onHeldChange={setHeld} /> : null}
       {canAttach ? <AttachmentStrip attachments={attachments} hint={uploadHint(attachments.items, computer)} /> : null}
       <CommandSuggestions sessionId={sessionId} session={session} text={text} onPick={setText} />
       {/* The Commands panel pinned in the page, over the row it types into. */}
       {commands.dock}
-      <View style={[styles.row, !touchKeys && styles.rowAlone]}>
+      <View style={[styles.row, !keysShown && styles.rowAlone]}>
         {canAttach ? <AttachButton attachments={attachments} /> : null}
         {commands.button}
         {improve}
+        {touchKeys && low ? <KeysButton shown={keysOpen} onPress={toggleKeys} /> : null}
         <ComposerField value={text} onChangeText={onChangeText} placeholder={placeholder} minHeight={48} onSend={submit} />
         <SendButton onPress={submit} disabled={!canSend} busy={uploading} />
       </View>

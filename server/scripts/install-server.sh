@@ -12,7 +12,8 @@
 #   sh install-server.sh --version 1.2.3       that release
 #   sh install-server.sh --from FILE.tar.gz    an archive already downloaded, with FILE.tar.gz.sha256 beside it
 #   sh install-server.sh --back                back to the version installed before
-#   sh install-server.sh --uninstall           removes the program; your data (~/.axiboard) and projects stay
+#   sh install-server.sh --uninstall           removes the program, not your data (~/.axiboard) and projects, and says
+#                                              how to end the sessions still running
 set -eu
 
 repository=https://github.com/Axiumine/axiboard
@@ -189,8 +190,43 @@ uninstall() {
   done
   rm -f -- "$base/current" "$base/previous"
   rmdir -- "$base" 2>/dev/null || true
-  say "Axiboard Server is removed. Your data (~/.axiboard) and your projects are where they were."
-  say "Sessions still open call its files: close them, or install it again."
+  say "Axiboard Server is removed."
+  left_behind
+}
+
+# What stays after the removal, and how to end the sessions that herdr-core goes on running: the program that could end
+# them is gone, but herdr-core is not, as it runs from a copy in the data folder.
+left_behind() {
+  data=${AXIBOARD_DATA_DIR:-$HOME/.axiboard}
+  # The name of the herdr-core session, as the program makes it (src/main/hc-engine.ts).
+  session=axiboard
+  if [ -n "${AXIBOARD_DATA_DIR:-}" ]; then
+    data=$(realpath -ms -- "$data")
+    session=axiboard-$(printf '%s' "$data" | sha1sum | cut -c 1-8)
+  fi
+  state=${XDG_STATE_HOME:-$HOME/.local/state}/herdr-core
+  projects=$HOME/Axiboard
+  if [ -d "$data" ] && [ -d "$projects" ]; then
+    say "These folders stay: $data (your data) and $projects (your projects)."
+  elif [ -d "$data" ]; then
+    say "This folder stays: $data (your data)."
+  elif [ -d "$projects" ]; then
+    say "This folder stays: $projects (your projects)."
+  fi
+  [ -d "$state/$session" ] || return 0
+  say "The folder $state stays: it holds the sessions."
+  # One installed on the computer comes first, as for the program: its own installer puts it in ~/.local/bin, which may
+  # not be in the PATH.
+  core=$(command -v herdr-core || true)
+  if [ -z "$core" ] && [ -x "$HOME/.local/bin/herdr-core" ]; then core=$HOME/.local/bin/herdr-core; fi
+  if [ -z "$core" ]; then core=$(printf '%s\n' "$data"/server/hc/*/herdr-core | sort -V | tail -n 1); fi
+  if [ ! -x "$core" ]; then
+    say "Sessions that are still running go on: end their programs, or install Axiboard Server again."
+    return 0
+  fi
+  say "Sessions that are still running go on, and their hooks call files that are gone. This ends them all:"
+  say "  HC_SESSION=$session \"$core\" server stop"
+  say "Not while the Axiboard app is in use on this computer with the same data: its sessions are the same, and would end too."
 }
 
 # What to say about what the system does not have.

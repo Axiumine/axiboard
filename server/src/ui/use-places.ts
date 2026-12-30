@@ -46,7 +46,9 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
   const view = views.find((one) => one.id === place.viewId);
   const tabs = tabsFor(views, place.viewId, target);
   const last = useRef(new Map<string, string>());
-  if (view) last.current.set(scopeOf(target), view.id);
+  // Only a view of what the target is: a project's tab opened from a session keeps the session in its target, and a
+  // session chosen later must not lead back to that tab.
+  if (view && view.scope === scopeOf(target)) last.current.set(view.scope, view.id);
   const goTab = (id: string | undefined): void => {
     if (id) host.jump(id, plainTarget(target));
   };

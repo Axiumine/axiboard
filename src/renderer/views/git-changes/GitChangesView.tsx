@@ -32,8 +32,6 @@ import { elementOf } from '../../ui/event-target';
 import { present } from '../../../common/present';
 import { saidOr } from '../git-graph/view-values';
 
-export { gitChangesRefreshAfterCommit } from './changes-store';
-
 const ico = (html: string): React.ReactNode => htmlNodes(html);
 
 function fileIcon(name: string, opts?: { dir: boolean; open: boolean }): string {

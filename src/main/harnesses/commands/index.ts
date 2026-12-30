@@ -26,7 +26,7 @@ import PARSER_HASHES from './parser-hash.generated.json';
 import type { CliModule, CliPart, CommandEntry, Pages, SnapshotSource, SourceSpec } from './types';
 import { fieldOf, fieldsIn, isList, isObject } from '../../../common/unknown-values';
 
-export type { CliModule, CliPart, CommandEntry, CommandFlags, EntryKind, EntrySource, Pages, SnapshotSource, SourceSpec } from './types';
+export type { CliModule, CliPart, Pages, SourceSpec } from './types';
 
 /** The packed snapshot: each CLI's part. */
 export interface Snapshot {
@@ -40,7 +40,9 @@ interface SnapshotLike {
   clis?: Record<string, { entries?: unknown } | null | undefined>;
 }
 
-const MODULES: Record<string, CliModule> = { [claude.id]: claude, [codex.id]: codex, [opencode.id]: opencode };
+// A list of whole modules, which Knip reads as a use of everything each one exports.
+const CLIS: CliModule[] = [claude, codex, opencode];
+const MODULES: Record<string, CliModule> = Object.fromEntries(CLIS.map((mod) => [mod.id, mod]));
 const HASHES: Record<string, string> = PARSER_HASHES;
 
 export const SCHEMA = 1;

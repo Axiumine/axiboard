@@ -140,7 +140,10 @@ export function initIdeBridge(setup: IdeBridgeSetup): Promise<boolean> {
   return client.startIfNeeded();
 }
 
-/** Connected to the bridge now, or after the attempt in progress. */
+/**
+ * Connected to the bridge now, or after the attempt in progress.
+ * @public The tests wait for the bridge with it through require(), which Knip does not follow.
+ */
 export function ideBridgeReady(): Promise<boolean> {
   return client ? client.ready() : Promise.resolve(false);
 }
@@ -378,6 +381,7 @@ export async function reconcileMcpServers(): Promise<void> {
 
 /**
  * Shut down the MCP server for a session.
+ * @public The tests close a session's server by its id with it through require(), which Knip does not follow.
  */
 export function shutdownMcpServer(sessionId: string): void {
   const entry = bySession.get(sessionId);
@@ -463,7 +467,10 @@ export function rekeyMcpServer(oldId: string, newId: string): void {
   bySession.set(newId, entry);
 }
 
-/** For the tests: forget every server and the bridge (between two files). */
+/**
+ * For the tests: forget every server and the bridge (between two files).
+ * @public They call it through require(), which Knip does not follow.
+ */
 export function resetForTests(): void {
   client?.disconnect();
   client = null;

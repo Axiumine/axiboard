@@ -82,7 +82,8 @@ graph.loadGitActions = loadGitActions;
 
 function loadAvatars(): GraphAvatars {
   if (avatarsOverride) return avatarsOverride;
-  return require('./git-graph-avatars') as typeof import('./git-graph-avatars');
+  const { getAvatarUrl } = require('./git-graph-avatars') as typeof import('./git-graph-avatars');
+  return { getAvatarUrl };
 }
 
 export async function getGitGraphAvatarUrl(dir: string, email: string) {
@@ -100,11 +101,6 @@ export async function getGitGraphAvatarUrl(dir: string, email: string) {
     graph.log.info?.('[git-graph] avatar lookup failed', messageOf(err));
     return { ok: true, url: null };
   }
-}
-
-export async function clearAvatarCache() {
-  const avatars = loadAvatars();
-  return avatars.clearCache();
 }
 
 // --- Mutating action dispatcher ---
@@ -363,6 +359,7 @@ export function stopRepoWatch(dir: string): void {
   watches.delete(dir);
 }
 
+/** @public The tests stop every watch with it between cases, through require(), which Knip does not follow. */
 export function stopAllRepoWatches(): void {
   for (const folderPath of [...watches.keys()]) stopRepoWatch(folderPath);
   if (idleSweepTimer) {
@@ -373,14 +370,11 @@ export function stopAllRepoWatches(): void {
 
 /** @public The tests read these from here, by a path knip does not follow. */
 export { DEFAULT_GLOBAL_PREFS, DEFAULT_REPO_CONFIG } from './git-graph-defaults';
-export { interleavePseudoCommits } from './git-graph-pseudo';
 /** @public The tests read these from here, by a path knip does not follow. */
-export { synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
+export { interleavePseudoCommits, synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
 export { getGitGraphCommitDetail, getGitGraphCompareDetail, getGitGraphFileAtRevision, getGitGraphFileDiffBetween, getGitGraphRemotes, getGitGraphTagDetails, getGitGraphUserDetails, getProjectGitGraph } from './git-graph-reads';
 export { exportGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig } from './git-graph-config';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { getGitGraphRepoConfig } from './git-graph-config';
-export { setGitGraphGlobalPreferences } from './git-graph-preferences';
-/** @public The tests read these from here, by a path knip does not follow. */
-export { getGitGraphGlobalPreferences } from './git-graph-preferences';
+export { getGitGraphGlobalPreferences, setGitGraphGlobalPreferences } from './git-graph-preferences';
 export type * from './git-graph-types';

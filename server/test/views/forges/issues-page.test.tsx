@@ -68,7 +68,7 @@ test('a closed issue with no text says so, and only its address can be taken', a
   assert.match(menu, /Copy the address/);
   assert.doesNotMatch(menu, /Edit title/);
   await screen.press('return');
-  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Copied|cannot copy/);
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Sent to the clipboard|cannot copy/);
 });
 
 test('m loads more of the timeline, and r reads again', async (t) => {
@@ -114,5 +114,5 @@ test('the menu of the page offers what the account may do', async (t) => {
 
   await screen.press('.');
   await screen.click('Copy the address');
-  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Copied|cannot copy/);
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Sent to the clipboard|cannot copy/);
 });

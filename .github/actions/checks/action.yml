@@ -38,7 +38,7 @@ runs:
     - name: Formatted as Prettier writes it (.prettierrc.json, .prettierignore)
       shell: bash
       run: npm run format:check
-    - name: Knip, ratcheted (.knip-baseline.json)
+    - name: Knip, zero findings
       shell: bash
       run: npm run knip
     - name: Import rules (dependency-cruiser)

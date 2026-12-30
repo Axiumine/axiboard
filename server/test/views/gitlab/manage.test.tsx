@@ -102,7 +102,7 @@ test('an environment is opened by its address, or stopped after a yes', async (t
   assert.match(frame, /available · production · main/);
   assert.match(frame, /retired/);
   await action(screen, 0);
-  assert.match(await screen.frame(), /Copied|cannot copy/);
+  assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
   await action(screen, 1);
   assert.match(await screen.frame(), /Stop the environment "production"\?/);
   await screen.press('n');

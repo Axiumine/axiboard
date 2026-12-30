@@ -2,26 +2,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
- * Knip (unused files, exports, types and dependencies; dependencies imported but not listed), ratcheted against
- * .knip-baseline.json: what Knip found when this gate came is tolerated, anything new fails. Knip has no baseline
- * of its own, and many of the exports it flags are reached by name (the IPC table, the tests), so they are not
- * deleted blindly: remove one when you know it is dead, then lock the drop in with --update-baseline.
+ * Knip (unused files, exports, types and dependencies; dependencies imported but not listed): any finding fails,
+ * whatever its age. There is no baseline. Many exports Knip would flag are reached by name (the IPC table, the
+ * tests), so look before you delete one: an export reached by a path Knip does not follow says who reaches it in a
+ * @public JSDoc comment, and a dependency used where Knip cannot see it is named in knip.json.
  *
- *   node scripts/check-knip.ts                    check (npm run knip)
- *   node scripts/check-knip.ts --update-baseline  ratchet down
- *   node scripts/check-knip.ts --init [--force]   write the baseline from today's findings
+ *   node scripts/check-knip.ts   (npm run knip)
  *
- * A key is `<file>::<kind>::<name>`. Exit 0: nothing new. 1: something new. 2: Knip or the baseline failed.
+ * A finding is printed as `<file>::<kind>::<name>`. Exit 0: none. 1: some. 2: Knip failed.
  */
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { countBy, parseFlags, runRatchet, STDIO, type Io } from './gates/ratchet.ts';
+import { byCodePoint, STDIO, type Io } from './gates/ratchet.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The issue lists of Knip's JSON report that name one finding per entry. */
-const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'subpaths'] as const;
+const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'catalogReferences', 'subpaths'] as const;
+
+/** What to do with a finding. */
+const HINT = 'Delete what nothing uses, take `export` off what only its own file uses, or mark an export Knip cannot follow `/** @public <who reaches it and how>. */`.';
 
 interface Named {
   readonly name: string;
@@ -51,15 +52,24 @@ function runKnip(root: string): { readonly issues: readonly Issue[] } {
   }
 }
 
+/** Prints every finding and what to do with them; the exit code. */
+function judge(found: readonly string[], io: Io): number {
+  if (found.length === 0) {
+    io.out('knip ok');
+    return 0;
+  }
+  for (const key of [...found].sort(byCodePoint)) io.err(key);
+  io.err(`knip FAILED: ${String(found.length)} finding(s). ${HINT}`);
+  return 1;
+}
+
 function main(argv: readonly string[], io: Io = STDIO, root: string = ROOT): number {
-  const { flags, unknown } = parseFlags(argv);
-  if (flags === undefined) {
-    io.err(`knip: unknown argument: ${unknown}`);
+  if (argv.length > 0) {
+    io.err(`knip: unknown argument: ${argv.join(' ')}`);
     return 2;
   }
   try {
-    const gate = { label: 'knip', baseline: join(root, '.knip-baseline.json'), hint: 'Run npx knip to see them.' };
-    return runRatchet(gate, countBy(keysOf(runKnip(root))), flags, io);
+    return judge(keysOf(runKnip(root)), io);
   } catch (error) {
     io.err(`knip: ${error instanceof Error ? error.message : String(error)}`);
     return 2;

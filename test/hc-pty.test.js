@@ -170,3 +170,127 @@ test('a terminal that ends while it is picked up has no channel, and tells its e
   assert.deepEqual(heard, [{ exitCode: 3, signal: undefined }]);
   w.engine.close();
 });
+
+/** The sizes the engine sent for a terminal's channel, as [cols, rows]. */
+const resizes = (w) => w.connections[0].frames.filter((frame) => frame.kind === KIND.RESIZE).map(({ payload }) => [payload.readUInt16LE(0), payload.readUInt16LE(2)]);
+const attaches = (w) => w.connections[0].calls.filter((call) => call.method === 'terminal.attach').map(({ params }) => [params.cols, params.rows, params.history]);
+
+test('a size that comes while the terminal is being attached is sent once it is', async (t) => {
+  const held = [];
+  const w = await engineWithErrors(t, [{ onCall: (msg, { go }) => msg.method === 'terminal.attach' && held.push(go) > 0 }]);
+  const pty = w.engine.spawn('/bin/sh', [], { cwd: '/' });
+  await soon(() => held.length === 1, 'the attach waits');
+  pty.resize(88, 38);
+  held[0]();
+  await soon(() => resizes(w).length === 1, 'the size is sent after the attach');
+  assert.deepEqual([attaches(w), resizes(w)], [[[120, 30, 0]], [[88, 38]]]);
+  w.engine.close();
+});
+
+test('a program is started at the size its view has said by then', async (t) => {
+  const w = await engineWithErrors(t);
+  const pty = w.engine.spawn('/bin/sh', [], { cwd: '/' });
+  pty.resize(88, 38);
+  await soon(() => pty.channel !== null, 'the terminal is attached');
+  assert.deepEqual(w.connections[0].calls.find((call) => call.method === 'terminal.run').params.size, { cols: 88, rows: 38 });
+  await turns();
+  assert.deepEqual(resizes(w), [], 'nothing changed during the attach');
+  w.engine.close();
+});
+
+/** A terminal picked up at 200x120, the size the core gives one that nobody views. */
+async function pickedUp(t, plan = {}, kind = 'terminal') {
+  const w = await engineWithErrors(t, [plan]);
+  w.terminals.push({ address: 'kept', state: 'live', labels: { app: 'axiboard', kind }, pid: 7, cols: 200, rows: 120 });
+  w.connections[0].firstPaint.set('kept', 'painted wide');
+  const pty = await w.engine.adopt(w.terminals[0], { history: 1000 });
+  const out = [];
+  pty.onData((text) => out.push(text));
+  await soon(() => out.length === 1, 'the first paint');
+  return Object.assign(w, { pty, out, channel: pty.channel });
+}
+
+test('a picked up terminal is painted again, once, for the first view of another size', async (t) => {
+  const w = await pickedUp(t);
+  w.connections[0].firstPaint.set('kept', 'painted again');
+  w.pty.resize(108, 38);
+  await soon(() => w.out.length === 3, 'the screen is painted again');
+  assert.deepEqual(w.out, ['painted wide', '\x1bc', 'painted again'], 'what was shown gives way to it');
+  assert.notEqual(w.pty.channel, w.channel);
+  const closed = w.connections[0].frames.filter((frame) => frame.kind === KIND.CLOSE).map((frame) => frame.channel);
+  assert.deepEqual(closed, [w.channel], 'the stream it had is closed');
+  w.pty.resize(100, 30);
+  await soon(() => resizes(w).length === 2, 'a later size is only sent');
+  await turns();
+  assert.deepEqual(attaches(w), [
+    [200, 120, 1000],
+    [108, 38, 5000],
+  ]);
+  w.engine.close();
+});
+
+/** The lines that came after the pick-up, then a view of another size: is the screen painted again? */
+async function paintedAfter(t, lines, kind) {
+  const w = await pickedUp(t, {}, kind);
+  // In two pieces, as they add up.
+  w.connections[0].stream('kept', 'x\n'.repeat(lines - 1));
+  w.connections[0].stream('kept', 'x\n');
+  await soon(() => w.out.length === 3, 'the lines have come');
+  w.pty.resize(108, 38);
+  await soon(() => resizes(w).length === 1, 'the size is sent');
+  await turns();
+  w.engine.close();
+  return attaches(w).length === 2;
+}
+
+test('a plain terminal is painted again only while what it was painted with is in sight: later that would lose lines', async (t) => {
+  // The 1000 lines of history, the 120 of the screen, and a screen more.
+  assert.equal(await paintedAfter(t, 1239, 'terminal'), true);
+  assert.equal(await paintedAfter(t, 1240, 'terminal'), false);
+  assert.equal(await paintedAfter(t, 1240, 'cli'), true, 'a CLI draws over its own lines');
+});
+
+test('a view of the size a picked up terminal was painted at leaves it as it is', async (t) => {
+  const w = await pickedUp(t);
+  w.pty.resize(200, 120);
+  await soon(() => resizes(w).length === 1, 'the size is sent');
+  await turns();
+  assert.deepEqual([attaches(w), w.out], [[[200, 120, 1000]], ['painted wide']]);
+  w.engine.close();
+});
+
+test('a picked up terminal that cannot be painted again says so, and keeps its stream', async (t) => {
+  let attached = 0;
+  const w = await pickedUp(t, {
+    onCall: (msg, { fail }) => {
+      if (msg.method !== 'terminal.attach' || ++attached === 1) return false;
+      fail('busy', 'try later');
+      return true;
+    },
+  });
+  w.pty.resize(108, 38);
+  await soon(() => w.warnings.length === 1, 'the failure is said');
+  assert.match(w.warnings[0], /could not paint kept again/);
+  w.connections[0].stream('kept', 'still here');
+  await soon(() => w.out.length === 2, 'the stream it had goes on');
+  assert.equal(w.pty.channel, w.channel);
+  w.engine.close();
+});
+
+test('whether the shell is in front is known by the process the core says is there', async (t) => {
+  const w = await engineWithErrors(t);
+  w.terminals.push({ address: 'kept', state: 'live', labels: { app: 'axiboard' }, pid: 7, foreground: { name: 'sleep', pid: 9 } });
+  const pty = await w.engine.adopt(w.terminals[0]);
+  assert.deepEqual([pty.process, pty.shellInFront], ['sleep', false]);
+  const said = (data) => w.connections[0].toEngine.write(eventLine('foreground', 'kept', data));
+  said({ name: 'bash', pid: 7 });
+  await soon(() => pty.process === 'bash', 'the shell is back');
+  assert.equal(pty.shellInFront, true);
+  said({ name: 'vim' });
+  await soon(() => pty.process === 'vim', 'a core that names no process');
+  assert.equal(pty.shellInFront, true);
+  said(undefined);
+  await soon(() => pty.process === '', 'nothing is in front');
+  assert.equal(pty.shellInFront, true);
+  w.engine.close();
+});

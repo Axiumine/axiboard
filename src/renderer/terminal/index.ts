@@ -10,6 +10,3 @@ export function installTerminals(): void {
   installTerminalGpu();
   installTerminalManager();
 }
-
-export { terminalRegistry } from './registry';
-export type { TerminalEntry, TerminalSession } from './terminal-manager';

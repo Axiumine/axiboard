@@ -1458,7 +1458,7 @@ In your home folder, without root (in `~/.local/share/axiboard-server`, with a l
 curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh
 ```
 
-The script checks the SHA-256 of what it downloads and keeps the version it replaces. `sh install-server.sh --version X.Y.Z` installs that release, `--back` returns to the version before, `--from <file>.tar.gz` installs an archive you downloaded (with its `.sha256` beside it), and `--uninstall` removes the program. It never touches your data.
+The script checks the SHA-256 of what it downloads and keeps the version it replaces. `sh install-server.sh --version X.Y.Z` installs that release, `--back` returns to the version before, `--from <file>.tar.gz` installs an archive you downloaded (with its `.sha256` beside it), and `--uninstall` removes the program. It never touches your data. Sessions still running go on after the removal: it names the folders that stay and prints the command that ends them.
 
 With the deb of a release, in `/opt/Axiboard-Server`, beside the desktop app if it is there:
 
@@ -1479,7 +1479,7 @@ No agent is in the image. Install the ones you use in the home folder, which is 
 
 #### The access from a phone, in Docker
 
-The container has a network of its own: the port of the phone access is not reachable from outside, and the pairing code would hold the container's address. Run it on the host's network instead, which puts what it listens on (port 47200 by default) on the host's own addresses ([what that exposes](../SECURITY.md#axiboard-server)):
+Turn it on as [Access from a phone](#access-from-a-phone) says, once the container can be reached. The container has a network of its own: the port of the phone access is not reachable from outside, and the pairing code would hold the container's address. Run it on the host's network instead, which puts what it listens on (port 47200 by default) on the host's own addresses ([what that exposes](../SECURITY.md#axiboard-server)):
 
 ```bash
 docker run -d --name axiboard --stop-timeout 30 --network host -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server
@@ -1510,6 +1510,20 @@ If the network goes without the SSH connection closing, `sshd` keeps the program
 ### Keys
 
 A terminal of a session gets every key but `ctrl+]`, which opens the command palette and takes the keyboard back.
+
+### Access from a phone
+
+1. Press `ctrl+]`, then `space`, type `Phone access` and press `enter`.
+2. Press `t` to turn it on. `p` changes the port (47200 by default).
+3. Press `a` to add a device: a QR code appears, with the link under it. The code works once, and expires.
+4. Scan the code with the Axiboard app on your phone or tablet. When it does not fit in the window, press `ctrl+]`, then `z`: the view gets the whole screen.
+5. On another computer, pair with the link instead: `c` sends it to your clipboard. `esc` cancels the code.
+
+In the list of the paired devices, `x` removes the one selected.
+
+### Copying
+
+What you copy (`c`, `y`, the menus, a selection with the mouse) goes to the clipboard of the computer you sit at, through the terminal (OSC 52), over SSH too. The terminal does not answer, so the program cannot know whether it arrived: a terminal without OSC 52 ignores it, and the text is then selected by hand (in most terminals with `shift` held). A `tmux` of your own between the program and your terminal needs `set -g allow-passthrough on` and `set -s set-clipboard on`; the one in the Docker image has both.
 
 ### Where it keeps things
 

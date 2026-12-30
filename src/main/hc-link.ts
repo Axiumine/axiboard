@@ -9,6 +9,7 @@
 import childProcess from 'child_process';
 import { clearTimeout as stopTimer, setTimeout as startTimer } from 'timers';
 import { fieldsOf, messageOf } from '../common/unknown-values';
+import { endAsInCore } from './hc-ended';
 import type { HcConnection, HcLog, HcPty, Wire } from './hc-engine';
 
 /** The waits before each try of a reconnection. */
@@ -74,9 +75,11 @@ async function attachEach(ptys: HcPty[], log: HcLog): Promise<HcPty[]> {
     try {
       await pty._attach({ resumed: true });
     } catch (err) {
+      const { kind } = fieldsOf(err);
       // The core no longer has it: its program is over.
-      if (fieldsOf(err).kind === 'not_found') pty._finish({});
-      else {
+      if (kind === 'not_found') pty._finish({});
+      // It ended while the connection was down: the core still has how.
+      else if (kind !== 'finished' || !(await endAsInCore(pty))) {
         log.warn?.(`[hc] could not attach ${pty.address} again: ${messageOf(err)}`);
         failed.push(pty);
       }

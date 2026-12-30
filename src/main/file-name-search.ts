@@ -175,7 +175,10 @@ export async function findFilesByName(reference: unknown, folders: unknown): Pro
   return found;
 }
 
-/** Forget the cached lists (tests, or after files were created). */
+/**
+ * Forget the cached lists (tests, or after files were created).
+ * @public The tests empty the cache with it through require(), which Knip does not follow.
+ */
 export function clearFileNameCache(): void {
   lists.clear();
 }

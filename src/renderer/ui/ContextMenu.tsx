@@ -17,7 +17,7 @@ import type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 import { useOverlayTarget } from './overlay-target';
 import { nodeOf } from './event-target';
 
-export type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
+export type { MenuEntry, MenuPosition } from './menu-model';
 
 export interface ContextMenuProps {
   items: readonly MenuEntry[];

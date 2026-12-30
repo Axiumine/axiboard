@@ -21,7 +21,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { optionalApi } from '../../state/optional-api';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-import { escapeHtml, formatDate } from '../../ui/utils';
+import { escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { maybe } from '../../../common/maybe';
 import { describeNextRun, nextDueAt } from './schedule-time-globals';
@@ -228,9 +228,9 @@ export function scheduleChipHtml(session: ScheduledSession | null | undefined, {
   const name = schedule ? schedule.name : 'Scheduled';
   const { when, said } = startedAt(session.scheduledAt);
   const title = `Started by the scheduled task “${name}”${said}`;
-  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeHtml(title)}">${PICONS.clock(11)}</span>`;
+  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeAttr(title)}">${PICONS.clock(11)}</span>`;
   const suffix = when ? ` · ${escapeHtml(when)}` : '';
-  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${PICONS.clock(9)}${escapeHtml(name)}${suffix}</span>`;
+  return `<span class="pane-tag pane-tag--schedule" title="${escapeAttr(title)}">${PICONS.clock(9)}${escapeHtml(name)}${suffix}</span>`;
 }
 
 // --- Wiring ---

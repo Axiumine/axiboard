@@ -9,7 +9,7 @@ import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { projectSnoozed, projectWokeAt, snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { compareByRank } from '../../../../shared/src/pinned-order';
-import { escapeHtml, formatDate } from '../../ui/utils';
+import { escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import { projectDrawerOpen, projectDrawerStats } from './drawers-model';
 import { E, standIn } from './list-env';
 import { listActions } from './list-actions';
@@ -147,7 +147,7 @@ export function updateProjectTaskIndicators(projectPath: string): void {
 export function projectStarHtml(project: PProject): string {
   const starred = !!project.starred;
   const label = starred ? 'Unstar project' : 'Star project';
-  return `<button type="button" class="proj-star${starred ? ' starred' : ''}" title="${label}" aria-label="${starred ? 'Unstar' : 'Star'} ${escapeHtml(project.name)}" aria-pressed="${starred}">${E.starIconSvg(starred, 12)}</button>`;
+  return `<button type="button" class="proj-star${starred ? ' starred' : ''}" title="${label}" aria-label="${starred ? 'Unstar' : 'Star'} ${escapeAttr(project.name)}" aria-pressed="${starred}">${E.starIconSvg(starred, 12)}</button>`;
 }
 
 export interface ProjectListGroups {

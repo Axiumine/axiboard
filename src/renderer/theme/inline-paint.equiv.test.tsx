@@ -116,9 +116,9 @@ scenario('sidebar-session-pin', {
 scenario('projects-session-row', {
   async mount(container) {
     const project = kit.project('p1');
-    const starred = partly<PSession>({ ...(must(must(project.tracks)[0]).sessions[0] as Json), starred: 1, starTint: 5 });
+    const starred = partly<PSession>({ ...must(must(must(project.tracks)[0]).sessions[0]), starred: 1, starTint: 5 });
     const plain = must(project.sessions[0]);
-    const former = partly<PSession>({ ...(project.sessions[0] as Json), sessionId: 's1b', starred: 1, starTint: 2, formerTrackName: 'Old track' });
+    const former = partly<PSession>({ ...must(project.sessions[0]), sessionId: 's1b', starred: 1, starTint: 2, formerTrackName: 'Old track' });
     const { SessionRow } = kit.views;
     await render(
       container,
@@ -448,7 +448,7 @@ scenario('writer-pane-star', {
   async mount(container) {
     // Rows as buildSessionRow builds them (a track card's): islands whose star paintPaneStar paints afterwards.
     const project = kit.project('p1');
-    const rows = [0, 1, 2].map((i) => partly<PSession>({ ...(project.sessions[0] as Json), sessionId: `w${i}`, starred: 0 }));
+    const rows = [0, 1, 2].map((i) => partly<PSession>({ ...must(project.sessions[0]), sessionId: `w${i}`, starred: 0 }));
     await act(async () => {
       for (const session of rows) container.appendChild(kit.helpers.buildSessionRow(project, session));
     });

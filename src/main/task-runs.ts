@@ -84,8 +84,10 @@ export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function serialize(run: Run, includeOutput: boolean): SerializedRun {
-  const fields = {
+/** What a run tells of itself. One that is serialized has started, so what may be undefined by its type never is. */
+function told(run: Run): SerializedRun;
+function told(run: Run): object {
+  return {
     projectPath: run.projectPath,
     label: run.label,
     type: run.type,
@@ -99,8 +101,10 @@ function serialize(run: Run, includeOutput: boolean): SerializedRun {
     stopRequested: !!run.stopRequested,
     virtual: !!run.virtual,
   };
-  // A run that is serialized has started, so what may be undefined by its type never is.
-  const result = fields as SerializedRun;
+}
+
+function serialize(run: Run, includeOutput: boolean): SerializedRun {
+  const result = told(run);
   if (includeOutput) result.output = run.outputBuffer.join('');
   return result;
 }

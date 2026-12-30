@@ -184,7 +184,7 @@ test("pre-push runs the static checks side by side, then the two suites with cov
     { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts'], input: refs },
     { name: 'check-server.ts', command: NODE, args: [TS, 'scripts/check-server.ts'], input: refs },
   ]);
-  const gate = [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }];
+  const gate = ['check-coverage.ts', 'check-type-coverage.ts'].map((name) => ({ name, command: NODE, args: [TS, `scripts/${name}`] }));
   const measured = [
     { name: 'tests with coverage (node)', command: 'npm', args: ['run', '--silent', 'test:coverage:node'] },
     { name: 'tests with coverage (vitest)', command: 'npm', args: ['run', '--silent', 'test:coverage:vitest'] },

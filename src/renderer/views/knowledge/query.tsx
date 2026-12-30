@@ -38,7 +38,7 @@ export interface QueryView {
 
 export function knQueryState(s: KnTabState, folder: string): QueryView {
   const d = knViewData<QueryView>(s, 'query', folder);
-  if (!d.init) Object.assign(d, { init: true, text: (KnowledgeModel.CYPHER_EXAMPLES[0] as { query: string }).query, graph: 'code', result: null, loading: false, error: null, saving: false });
+  if (!d.init) Object.assign(d, { init: true, text: present(KnowledgeModel.CYPHER_EXAMPLES[0], 'first example').query, graph: 'code', result: null, loading: false, error: null, saving: false });
   return d;
 }
 

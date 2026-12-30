@@ -116,7 +116,7 @@ test('the Task Manager lists a process owner for each live session and each runn
   sessions.set('cli-b', { exited: false, pty: { pid: 304 } });
   const { measureProcessUsage } = ctx.first('register', 'ipc/process-usage').args[1]();
   const answer = h.record(await measureProcessUsage());
-  const [{ owners, options }] = seen;
+  const { owners, options } = h.need(seen[0]);
   assert.deepEqual(options.hostNames, ['herdr-core', 'herdr-core.exe']);
   assert.deepEqual(
     owners.map((owner) => [owner.kind, owner.id, owner.pid, owner.type, owner.runtime]),

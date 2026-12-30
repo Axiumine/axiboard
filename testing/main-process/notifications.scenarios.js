@@ -67,7 +67,7 @@ const unread = async (/** @type {Ctx} */ ctx) => h.list(h.record(await ctx.invok
 test('the installers run with the settings, the archive and the news main gives them', async () => {
   const { made, boot } = capturing('installers/runner', 'InstallerRunner');
   const ctx = await boot();
-  const [options] = made[0];
+  const [options] = h.need(made[0]);
   /** @type {typeof import('../../src/common/installers/prompt')} */
   const prompt = require(path.join(h.ROOT, 'src', 'common', 'installers', 'prompt.ts'));
   assert.deepEqual(options.settings(), prompt.settingsFrom(undefined));

@@ -296,7 +296,7 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
         <h3>New squad — {project.name}</h3>
         {presetRow(presets, presetId, pickPreset)}
         {goalRows(project, d.goalRef, d.trackRef)}
-        {membersRow(presets[presetId] as SquadMember[], presetId, members, d.membersRef)}
+        {membersRow(present(presets[presetId], 'squad preset'), presetId, members, d.membersRef)}
         <div className="sd-error" id="sq-error" hidden={d.error === null}>
           {d.error ?? ''}
         </div>

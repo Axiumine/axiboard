@@ -123,7 +123,7 @@ const RENAMED: Record<string, string> = {
 };
 
 test('before the wiring, an entry of a module that imports the seam says it is not wired', () => {
-  expect(() => pageDeps.gitGraphPaint()).toThrow(ReferenceError);
+  expect(() => callLoosely(pageDeps.gitGraphPaint)).toThrow(ReferenceError);
   wireGitGraph();
 });
 

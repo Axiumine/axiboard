@@ -27,8 +27,6 @@ import { settingsMain } from '../../views/settings/SettingsPanel';
 import { processViewerMain } from '../../views/task-manager/island';
 import { restoreTerminalArea } from '../shell/terminal-area';
 import { setNoteScreen } from './note-screen';
-
-export { noteScreen } from './note-screen';
 import { showSession } from '../../terminal/terminal-manager';
 import { showProjectHome } from '../../views/project-page/routing';
 import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';

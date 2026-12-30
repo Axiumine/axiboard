@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An open pull request as GitHub's page shows it: its tabs, conversation, review, checks, files and sidebar, on the
 // phone and on the terminal. Pure: no screen, no call.
+import { treeRows, type TreeRow } from './git-tree';
 import type {
+  PullRequestFile,
   PullRequest,
   TimelineCommit,
   TimelineEvent,
@@ -379,7 +381,17 @@ function labelHex(color: string): string | null {
   return /^[0-9a-f]{6}$/i.test(color || '') ? `#${color}` : null;
 }
 
+/**
+ * The files as rows: a tree as the Git tab draws one (folders first, a chain of single folders on one row, a collapsed
+ * folder keeping only its own row), or the list in GitHub's order.
+ */
+function fileRows(files: readonly PullRequestFile[], view: FileView, collapsed: ReadonlySet<string> = new Set()): TreeRow<PullRequestFile>[] {
+  if (view === 'tree') return treeRows(files, { collapsed, compact: true });
+  return files.map((file) => ({ kind: 'file', key: file.path, depth: 0, name: file.path.split('/').pop() || file.path, item: file }));
+}
+
 export {
+  fileRows,
   type FileView,
   DEFAULT_FILE_VIEW,
   FILE_TOOLS,

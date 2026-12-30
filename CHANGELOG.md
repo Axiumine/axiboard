@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
+
 ## [1.39.1] - 2026-12-29
 
 ### Fixed

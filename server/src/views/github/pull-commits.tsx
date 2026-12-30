@@ -30,5 +30,5 @@ export function PullCommits({ repo, number, focused, onOpen }: Readonly<{ repo: 
 
 export function CommitFiles({ repo, sha, focused, onOpen }: Readonly<{ repo: RepoRef; sha: string; focused: boolean; onOpen: (file: PullRequestFile) => void }>): ReactNode {
   const read = useLoaded(`commit ${sha}`, async (link) => answered(await link.request('get-pull-request-commit-files', repo.projectId, repo.folder, withRemote(repo, { sha })), "The commit's files could not be read."));
-  return <State of={read}>{(answer) => <Files files={answer.files ?? []} focused={focused} onOpen={onOpen} />}</State>;
+  return <State of={read}>{(answer) => <Files files={answer.files ?? []} truncated={answer.truncated} focused={focused} onOpen={onOpen} />}</State>;
 }

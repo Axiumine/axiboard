@@ -192,7 +192,7 @@ function modulesScript(modules, globalName) {
   if (shims.length) {
     const options = bundleOptions(modules, globalName);
     Reflect.deleteProperty(options, 'write');
-    text = buildShimmed(options, shims, modules);
+    text = buildShimmed({ ...options }, shims, modules);
   } else {
     const result = buildWiredSync(bundleOptions(modules, globalName));
     const inputs = Object.keys(result.metafile.inputs).map((input) => path.resolve(process.cwd(), input));

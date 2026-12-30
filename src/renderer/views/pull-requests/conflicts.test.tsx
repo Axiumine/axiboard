@@ -71,6 +71,17 @@ describe('the button', () => {
     expect(again.container.querySelector('summary')).toBeNull();
   });
 
+  test('stays open when the request gets a new head commit, and reads it anew', async () => {
+    const fake = api(() => Promise.resolve({ ok: true, files: [file('src/a.ts')], more: 0 }));
+    const ask = fresh();
+    const { container, rerender } = draw(ask);
+    await press(container);
+    rerender(<PullConflicts projectId="p1" folder="/repo" head="def" branch="feat" start={start} ask={ask} />);
+    await flush();
+    expect(container.querySelector('summary')?.textContent).toBe('src/a.ts');
+    expect(fake.getPullConflicts).toHaveBeenCalledTimes(2);
+  });
+
   test('says why a file has no lines, what is left out, and keeps many files closed', async () => {
     const files = [
       file('bin', { blocks: [], note: 'binary' }),

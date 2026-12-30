@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The conflicts of an open pull request (GitLab: merge request) that has some: see them, resolve them by hand, or start a
 // session that resolves them. Nothing is read before a button asks for it; what was read and chosen is kept while the
-// head commit stays the same, so a page painted again shows it as it was left.
+// head commit stays the same, so a page painted again shows it as it was left. With a new head commit the panel stays
+// open and reads the conflicts anew.
 import { useEffect, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { ConflictsAnswer, ConflictsAsk, FileChoice, ResolveAnswer, ResolveAsk } from '../../../common/pull-conflicts';
@@ -42,12 +43,19 @@ async function send(projectId: string, folder: string, ask: ResolveAsk): Promise
   }
 }
 
+/** The entry of this request: a new one for a new head commit, open or closed as the one before was. */
+function entryOf(request: string, head: string | null | undefined): Kept {
+  const last = entries.get(request);
+  if (last && last.head === head) return last;
+  const kept = { ...emptyKept(head), open: last?.open ?? false, hand: last?.hand ?? false };
+  entries.set(request, kept);
+  return kept;
+}
+
 /** The entry of this request, drawn at each of its changes, and read when it is open and has nothing yet. */
 function useKept({ projectId, folder, ask, head }: Props): Kept {
   const { forge, remote, number, base } = ask;
-  const key = [projectId, folder, forge, remote, number, base, head].join('\n');
-  const kept = entries.get(key) ?? emptyKept();
-  entries.set(key, kept);
+  const kept = entryOf([projectId, folder, forge, remote, number, base].join('\n'), head);
   const version = useSyncExternalStore(
     (paint) => {
       kept.pages.add(paint);

@@ -6,6 +6,8 @@ import type { BlockChoice, ConflictFile, ConflictsAnswer, FileChoice, ResolveAns
 
 /** What is known and chosen about one request's conflicts, kept while its head commit stays the same. */
 export interface Kept {
+  /** The head commit it is about. */
+  head: string | null | undefined;
   open: boolean;
   /** Resolving by hand: the choices are drawn. */
   hand: boolean;
@@ -21,7 +23,7 @@ export interface Kept {
   pages: Set<() => void>;
 }
 
-export const emptyKept = (): Kept => ({ open: false, hand: false, reading: false, found: null, drafts: new Map(), confirming: false, pushing: false, sent: null, version: 0, pages: new Set() });
+export const emptyKept = (head: string | null | undefined): Kept => ({ head, open: false, hand: false, reading: false, found: null, drafts: new Map(), confirming: false, pushing: false, sent: null, version: 0, pages: new Set() });
 
 export function changed(kept: Kept): void {
   kept.version += 1;

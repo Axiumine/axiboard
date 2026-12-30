@@ -327,8 +327,12 @@ test('Ctrl + wheel over the editor or the Markdown preview sizes the text, a pla
   assert.equal(wheel(panel.previewEl, {}), false);
   assert.equal(panel.container.style.getPropertyValue('--viewer-font-step'), '1');
   assert.equal(stored.get('viewerFontStep'), '1');
-  // A preview that does not follow the text size keeps its wheel.
+  // An image takes the zoom wheel to zoom itself: the text size stays.
   panel.open('Image', '/image.png', undefined, { previewType: 'image', mimeType: 'image/png', base64: 'AAEC' });
+  assert.equal(wheel(panel.previewEl, { ctrlKey: true }), true);
+  assert.equal(panel.container.style.getPropertyValue('--viewer-font-step'), '1');
+  // A preview that does not follow the text size keeps its wheel.
+  panel.open('Paper', '/paper.pdf', undefined, { previewType: 'pdf', mimeType: 'application/pdf', base64: 'AAEC' });
   assert.equal(wheel(panel.previewEl, { ctrlKey: true }), false);
   assert.equal(panel.container.style.getPropertyValue('--viewer-font-step'), '1');
 });

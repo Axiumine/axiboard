@@ -154,9 +154,10 @@ const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !m
 const appUpdates = createAppUpdates({ state, log, emit, activeSessions, stopsWithTheApp, settle: (install) => unsavedClose.thenInstall(install) });
 const dbModule = require('./db') as DbModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
 const ownDb: MainDb = dbModule;
-const { getMeta, toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = ownDb;
+const { getMeta, getSetting } = dbModule; // as every module they are handed to asks for them
+const { toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = ownDb;
 const { deleteCachedFolder, upsertSearchEntries, updateSearchTitle, deleteSearchFolder, deleteSearchType, searchByType } = ownDb;
-const { isSearchIndexPopulated, searchFtsRecreated, getSetting, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = ownDb;
+const { isSearchIndexPopulated, searchFtsRecreated, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = ownDb;
 
 const { getHarness, DEFAULT_HARNESS, transcriptPath, availableHarnesses, allHarnesses, progressBusyState, harnessForFolder: getHarnessForFolder } = require('./harnesses') as HarnessesModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
 // What the settings say of a CLI and of a folder (app/settings-wiring.ts).

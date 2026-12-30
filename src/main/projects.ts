@@ -130,9 +130,11 @@ function changePlanLine(projectId: string, line: PlanLine, change: { done: boole
   return changeLine(projectId, line, change);
 }
 
-export { init, onFolderChange, projectGitFolders, setProjectGitGraphAvatarsSelfHostedGitLabHost, initPlanWatch, listEnvFiles, defaultEnvSelection, importLegacySchedules };
+export { init, onFolderChange, projectGitFolders, listEnvFiles, defaultEnvSelection, importLegacySchedules };
 /** @public Called by name on the module object that main.ts requires and hands to the rest of the app (vcs-router.ts from a list of names), which Knip does not follow. */
 export {
+  setProjectGitGraphAvatarsSelfHostedGitLabHost,
+  initPlanWatch,
   addBriefSection,
   onProjectCreated,
   onProjectDeleted,

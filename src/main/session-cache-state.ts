@@ -132,9 +132,9 @@ export interface SessionCacheDb {
   getAllFolderMeta(): Map<string, FolderMeta>;
   getAllMeta(): Map<string, SessionMeta>;
   getAllCached(): CachedRow[];
-  getSetting(key: string): unknown;
+  getSetting: (key: string) => unknown;
   setSetting(key: string, value: unknown): void;
-  getMeta(sessionId: string): SessionMeta | null | undefined;
+  getMeta: (sessionId: string) => SessionMeta | null | undefined;
   setName(sessionId: string, name: string): void;
   updateCachedAiTitle?(sessionId: string, title: string | null, harnessId: string): number;
   updateSearchTitle?(id: string, type: string, text: string): void;

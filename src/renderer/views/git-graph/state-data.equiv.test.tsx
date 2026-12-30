@@ -21,6 +21,14 @@ import { callLoosely } from '../../../../testing/git-graph/kit';
 import { equivSuite, REPOS, multiSetup, skip } from '../../../../testing/git-graph/state-data-equiv';
 import { dataCases } from '../../../../testing/git-graph/data-cases';
 import { menuCtxCases } from '../../../../testing/git-graph/menu-ctx-cases';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 vi.mock('./paint', async () => (await import('../../../../testing/git-graph/equiv-recorder')).paintStandIns());
 vi.mock('./table', async () => (await import('../../../../testing/git-graph/equiv-recorder')).tableStandIns());

@@ -11,6 +11,9 @@ import { newBody, project, status, knowledgeHarness } from './knowledge.scenario
 import * as Overlay from '../../ui/overlay-target';
 import type { FormDialogHandle } from '../../ui/form-dialog';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const p = (folders?: string[]): KnProject => project(folders);

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the project page shell (R20b, first half) calls and reads of the rest of the page, typed here,
 // in one place. Since R23e each one is an import of the module that defines it, called when it is
-// used (a lambda: never read at module load, the modules import each other in a cycle). The project
+// used (a lambda: never read at module load); the views that import this one are given to it
+// (page-seams.ts). The project
 // helpers and the project flows are the objects their island modules build when the page installs
 // them (projectHelpers(), projectFlows()). The old version, which looked every name up on window, is
 // the double testing/page-doubles/project-page-shell-page.ts, used by the classic test bundles.
@@ -20,27 +21,20 @@ import { refreshProjectDrawer, refreshProjectDrawers, setSessionGroupMode } from
 import { renderProjectList } from '../projects/list-render';
 import { attachFolderAsk, projectMenuItems, showNewSessionMenu, trackMenuItems } from '../projects/menus-items';
 import { openProjectNote, renderNoteWindow } from '../files/note-panel';
-import { showProjectScheduleMenu } from '../schedules/schedules-model';
-import { showTaskPopover, taskViewOnScreen } from '../task-runner/task-runner';
+import { showProjectScheduleMenu } from '../schedules/schedule-menus';
 import { drawWithFilesViewFromMain, leaveFilesViewForWindow, renderFilesTab } from '../project-files/files-tab';
 import { renderProjectGitWorkspace, projectGitView } from '../git-workspace/workspace';
-import { renderKnowledgeTab } from '../knowledge/state';
-import { renderEnvTab } from '../project-env/env-island';
 import { renderFactoryTab } from '../factory/factory-island';
-import { renderMergeQueueTab } from '../merge-queue/merge-queue-island';
 import { renderActivityTab } from '../activity/activity-island';
 import { repoWebLinks } from '../project-env/island';
 import { gitGraphRenderCompareView } from '../git-graph/compare/compare';
 import { gitGraphRenderFileWindow } from '../git-graph/file-view';
 import { renderProjectGitTab } from '../git-changes/GitChangesView';
-import { hideAllViewers } from '../plans/controller';
-import { applyWorktreeSessionCounts } from '../worktrees/worktrees-tab';
-import { projectHasOpenSessions, setSessionsTabMode, sessionsTabMode, showProjectCards, showProjectChat, showProjectTerminal, syncSessionsBar } from '../sessions-tab/sessions-tab';
 import { closeSessionOverview, isSessionOverviewOpen, overviewProjectScope } from '../overview/overview';
 import { archivedCounts, loadProjectFiles, fileContent } from './project-files';
-import { renderPlanTab } from './plan-tab';
-import { renderSettings } from './settings';
 import { lazy } from './lazy';
+import { shellPageViews as views } from './page-seams';
+import type * as TaskRunner from '../task-runner/task-runner';
 import type { SplitGroup } from '../projects/split-groups';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../projects/types';
 import type { MenuEntry } from '../../ui/menu-model';
@@ -56,7 +50,7 @@ export const state = {
   /** The shell: how many sessions a list shows before "+ N more". */
   visibleSessionCount: (): number => app.visibleSessionCount,
   /** task-runner.js: the task log on screen, or none. */
-  activeTaskView: (): unknown => taskViewOnScreen(),
+  activeTaskView: (): unknown => views.taskRunner.taskViewOnScreen(),
   /** The tabs that draw the plan data (Plan, Todos). */
   planTabs: (): ReadonlySet<string> => PLAN_TABS,
 };
@@ -111,18 +105,18 @@ export const call = {
   detachFolderFlow: lazy<(project: PProject, folder: PFolder) => unknown>(() => projectFlows().detachFolderFlow),
   promptNewTrack: lazy<(project: PProject) => unknown>(() => projectFlows().promptNewTrack),
   openProjectNote: lazy<(project: PProject) => unknown>(() => openProjectNote),
-  showTaskPopover: lazy<typeof showTaskPopover>(() => showTaskPopover),
+  showTaskPopover: lazy<typeof TaskRunner.showTaskPopover>(() => views.taskRunner.showTaskPopover),
   showProjectScheduleMenu: lazy<(project: PProject, anchor: Element) => unknown>(() => showProjectScheduleMenu),
   // The tabs of the page (other converted modules and the second half of this one)
   renderNoteWindow: lazy<(project: PProject, body: HTMLElement) => void>(() => renderNoteWindow),
-  renderSettings: lazy<(project: PProject, body: HTMLElement) => void>(() => renderSettings),
+  renderSettings: lazy<(project: PProject, body: HTMLElement) => void>(() => views.settings.renderSettings),
   renderFilesTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFilesTab),
-  renderPlanTab: lazy<(project: PProject, body: HTMLElement, tab: string) => void>(() => renderPlanTab),
+  renderPlanTab: lazy<(project: PProject, body: HTMLElement, tab: string) => void>(() => views.planTab.renderPlanTab),
   renderProjectGitWorkspace: lazy<(project: PProject, body: HTMLElement) => void>(() => renderProjectGitWorkspace),
-  renderKnowledgeTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderKnowledgeTab),
-  renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderEnvTab),
+  renderKnowledgeTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.knowledge.renderKnowledgeTab),
+  renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.env.renderEnvTab),
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),
-  renderMergeQueueTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderMergeQueueTab),
+  renderMergeQueueTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.mergeQueue.renderMergeQueueTab),
   renderActivityTab: lazy<(project: PProject, body: HTMLElement, onLeave: () => void) => void>(() => renderActivityTab),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),
@@ -135,7 +129,7 @@ export const call = {
   drawWithFilesViewFromMain: lazy<(project: PProject, draw: () => unknown) => void>(() => drawWithFilesViewFromMain),
   setupWindowPin: lazy<(pin: HTMLElement | null) => void>(() => setupWindowPin),
   // The terminals and the page (the app shell, terminal-manager)
-  hideAllViewers: lazy<() => void>(() => hideAllViewers),
+  hideAllViewers: lazy<() => void>(() => views.plans.hideAllViewers),
   fitAndScroll: lazy<typeof fitAndScroll>(() => fitAndScroll),
 };
 
@@ -152,18 +146,18 @@ export const maybe = {
   bindRepoWebLinks: (root: Element | null): void => repoWebLinks().bindRepoWebLinks(root),
   leaveFilesViewForWindow: (project: PProject): void => leaveFilesViewForWindow(project),
   // sessions-tab.js
-  sessionsTabMode: (project: PProject): string => sessionsTabMode(project),
-  setSessionsTabMode: (project: PProject, mode: string): void => setSessionsTabMode(project, mode),
-  projectHasOpenSessions: (project: PProject): boolean => projectHasOpenSessions(project),
-  showProjectCards: (project: PProject): void => showProjectCards(project),
-  showProjectChat: (project: PProject): void => showProjectChat(project),
-  showProjectTerminal: (project: PProject): void => showProjectTerminal(project),
-  syncSessionsBar: (): void => syncSessionsBar(),
+  sessionsTabMode: (project: PProject): string => views.sessionsTab.sessionsTabMode(project),
+  setSessionsTabMode: (project: PProject, mode: string): void => views.sessionsTab.setSessionsTabMode(project, mode),
+  projectHasOpenSessions: (project: PProject): boolean => views.sessionsTab.projectHasOpenSessions(project),
+  showProjectCards: (project: PProject): void => views.sessionsTab.showProjectCards(project),
+  showProjectChat: (project: PProject): void => views.sessionsTab.showProjectChat(project),
+  showProjectTerminal: (project: PProject): void => views.sessionsTab.showProjectTerminal(project),
+  syncSessionsBar: (): void => views.sessionsTab.syncSessionsBar(),
   // The Session Overview (views/overview, R18a)
   closeSessionOverview: (reason: string): void => closeSessionOverview(reason),
   overviewProjectScope: (): unknown => overviewProjectScope(),
   isSessionOverviewOpen: (): boolean => isSessionOverviewOpen(),
   // The Git tab
   projectGitView: (project: PProject): string => projectGitView(project),
-  applyWorktreeSessionCounts: (project: PProject): void => applyWorktreeSessionCounts(project),
+  applyWorktreeSessionCounts: (project: PProject): void => views.worktrees.applyWorktreeSessionCounts(project),
 };

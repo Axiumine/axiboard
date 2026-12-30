@@ -39,6 +39,9 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const { view, log, project } = await openPage(golden, {
       ...scenario.page,
       install: async () => {
+        (await import('../../app/wire/project-page')).wireProjectPage();
+        (await import('../../app/wire/shell')).wireShell();
+        (await import('../../app/wire/terminal')).wireTerminal();
         const { installProjectFilesTab } = await import('./island');
         installProjectFilesTab();
         (await import('../../../../testing/page-names/views/project-files/island')).installProjectFilesTab();

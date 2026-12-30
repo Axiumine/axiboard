@@ -9,6 +9,7 @@
 /// <reference types="node" />
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import type * as Workspace from './workspace';
 
 const require = createRequire(import.meta.url);
 const { installGitWorkspace } = require('../../../../testing/git-workspace-vm.js') as {
@@ -20,7 +21,11 @@ let instance = 0;
 
 /** A loadLegacy `beforeScripts` hook that installs the helpers in the page. */
 export async function gitWorkspaceBeforeScripts(): Promise<(env: { window: unknown }) => void> {
-  const workspace: unknown = await import(/* @vite-ignore */ `${WORKSPACE}?page=${++instance}`);
+  const workspace = (await import(/* @vite-ignore */ `${WORKSPACE}?page=${++instance}`)) as typeof Workspace;
+  // The page of a test is wired as the app's is, and this instance of the workspace with it.
+  const { gitViews, wireGit } = await import('../../app/wire/git');
+  wireGit();
+  workspace.setGitViews(gitViews());
   return (env) => {
     installGitWorkspace(env.window, workspace);
   };

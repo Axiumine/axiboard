@@ -20,8 +20,15 @@ import { wtTabState, wtHomeDir } from './worktrees-actions';
 import { defaultChangesEnv, wtChangesDialog } from './worktrees-changes-dialog';
 import type { WtChangesDialogEnv, WtChangesProject } from './worktrees-changes-dialog';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import { reactHandler } from '../../../../testing/must';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const wt: Worktree = { path: '/w/shop.worktrees/fix', exists: true, branch: 'fix' };
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', worktrees: [wt] };

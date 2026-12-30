@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tree of a root: its folders' listings, and the rows drawn from them. What a row's right
 // click and keys do (files-menu.ts, files-keys.ts) acts on the tree, so it is bound to it
-// (`bindTreeRows`, by files-tab.tsx) instead of imported.
+// (`bindTreeRows`, by files-tab-env.ts) instead of imported.
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { DirListingAnswer } from '../../../common/ipc/types';
 import { elementOf, isInput } from '../../ui/event-target';

@@ -4,6 +4,7 @@
 // a diff, or none), the slot it is mounted in, keeping and placing it across a draw of the panel, Expand, the window of
 // its own and the overlay over the page.
 // Run: npx vitest run src/renderer/views/git-graph/file-view.coverage.test.tsx
+import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -14,16 +15,16 @@ const mocks = vi.hoisted(() => ({
     return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
   },
 }));
-vi.mock('./paint', () => ({ gitGraphDetailsKey: mocks.keyOf }));
+vi.mock('./inline-scrolls', async (original) => ({ ...(await original<object>()), gitGraphDetailsKey: mocks.keyOf }));
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
-vi.mock('./details', async () => {
+vi.mock('./details', () => ({ gitGraphRenderDetailsPanel: mocks.renderPanel }));
+vi.mock('./details-parts', async (original) => {
   const { createElement: h } = await import('react');
   return {
+    ...(await original<object>()),
     GgDetailsDiffNone: ({ message }: { message: string }) => h('p', { className: 'none' }, message),
-    GgDiffHost: () => h('div', null, h('button', { className: 'host-close' }), h('div', { className: 'gg-diff-host-content' })),
     GgFileWindow: ({ file }: { file: { path: string } }) => h('div', { className: 'file-window' }, h('div', { id: 'gg-file-window-body' }, file.path)),
     GgLoading: () => h('i', { className: 'loading' }),
-    gitGraphRenderDetailsPanel: mocks.renderPanel,
     gitGraphOpenFileFor: (state: Parameters<typeof mocks.keyOf>[0]) => (state.openFile && (state.openFile.detailsKey ?? null) === mocks.keyOf(state) ? state.openFile : null),
   };
 });
@@ -50,6 +51,14 @@ import type { GgOpenFile, GgProject, GgState } from './types';
 import { first, must } from '../../../../testing/must';
 import { callLoosely } from '../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../testing/git-graph/state-with';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 /** The editor's factories as the page holds them (the viewers are the editor's own). */
@@ -318,6 +327,14 @@ test('the overlay is made once, and its content element is the one to fill', () 
   expect(content.className).toBe('gg-diff-host-content');
   expect(gitGraphEnsureDiffHost()).toBe(content);
   gitGraphCloseDiffHost();
+});
+
+test('the close button of the expanded file takes its overlay away', () => {
+  gitGraphEnsureDiffHost();
+  act(() => {
+    fireEvent.click(first(document.body, '#gg-diff-host .gg-details-close'));
+  });
+  expect(document.getElementById('gg-diff-host')).toBeNull();
 });
 
 test("what a window of its own needs: the file, the revisions, and the commit's name and title from the row, the record or the hash", () => {

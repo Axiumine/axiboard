@@ -40,6 +40,14 @@ vi.mock('../../views/projects/project-trees', () => ({
 import * as projects from './projects';
 import { app, ELEMENT_IDS, openSessions, pendingSessions, sessionMap } from './state';
 import type { AppProject, AppSession } from './state';
+import * as sessionLaunch from '../../views/dialogs/session-launch';
+import * as schedules from '../../views/schedules/schedules-model';
+import * as taskRunner from '../../views/task-runner/task-runner';
+import * as sidebar from './sidebar-controls';
+import * as statusBar from './status-bar';
+import { setListsPage } from './seams';
+
+setListsPage({ sessionLaunch, schedules, taskRunner, sidebar, statusBar });
 
 const api = {
   getProjects: vi.fn(),

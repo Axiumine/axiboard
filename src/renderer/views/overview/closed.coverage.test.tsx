@@ -11,6 +11,11 @@ import { sessionMap } from '../../app/shell/state';
 import { formatDate } from '../../ui/utils';
 import * as closed from './closed';
 import * as ov from './overview';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const PREFS = { group: { by: 'none' } };
 const flush = async (): Promise<void> => {

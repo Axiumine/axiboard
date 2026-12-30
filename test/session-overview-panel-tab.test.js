@@ -248,8 +248,8 @@ test('refreshSidebar draws the page and the panel again', () => {
   const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/sidebar-controls.ts'), 'utf8');
   const refresh = body(app, 'export function refreshSidebar(');
   const lines = refresh.trim().split('\n');
-  // (R23c: refreshOverviewTab is imported from views/overview/panel.ts, called plainly.)
-  assert.equal(lines[lines.length - 2].trim(), 'refreshOverviewTab();');
+  // (The panel's refreshOverviewTab, given to the sidebar's controls: app/shell/seams.ts.)
+  assert.equal(lines[lines.length - 2].trim(), 'sidebarPage.overviewPanel.refreshOverviewTab();');
 
   const shown = overviewTab();
   shown.overviewPanel.hidden = false;

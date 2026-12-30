@@ -22,6 +22,10 @@ vi.mock('../../views/projects/helpers-island', () => ({
 import { bumpSessionEvent, clearNotifications, clearUnread, forEachSessionItem, globals, isSessionSeen, markUnread, rekeySessionActivity, saveSessionNotices, sessionEventTime, sessionNotices, setActivity, setSubagentActivity, startActivity } from './activity';
 import { app, attentionSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState, setProjectWindowInfo, setSessionWindowInfo } from './state';
 import type { AppSession } from './state';
+import * as routing from '../../views/project-page/routing';
+import { setActivityPage } from './seams';
+
+setActivityPage({ routing });
 
 const publishSessionNotices = vi.fn();
 const NOW = Date.parse('2026-06-01T10:00:00.000Z');

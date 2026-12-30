@@ -20,7 +20,7 @@ vi.mock('../views/session-window/session-window', async () => (await import('../
 vi.mock('../views/task-runner/task-runner', async () => (await import('../../../testing/terminal-neighbours')).taskRunner());
 vi.mock('../views/tiles/tile-view', async () => (await import('../../../testing/terminal-neighbours')).tiles());
 vi.mock('../views/project-page/routing', async () => (await import('../../../testing/terminal-neighbours')).routing());
-vi.mock('../app/nav/nav-back', async () => (await import('../../../testing/terminal-neighbours')).navBack());
+vi.mock('../app/nav/note-screen', async () => (await import('../../../testing/terminal-neighbours')).navBack());
 vi.mock('../views/commands/CommandPalette', async () => (await import('../../../testing/terminal-neighbours')).palette());
 vi.mock('../views/prompt-improver/PromptImproverMain', async () => (await import('../../../testing/terminal-neighbours')).improver());
 vi.mock('../views/projects/helpers-island', async () => (await import('../../../testing/terminal-neighbours')).helpers());
@@ -32,6 +32,9 @@ import { setPageGpu } from './terminal-gpu';
 import { DEFAULT_TERMINAL_THEME, setTerminalTheme } from './terminal-themes';
 import type { GpuBudget } from './terminal-gpu';
 import type { FakeLink } from '../../../testing/terminal-world';
+import { wireTerminal } from '../app/wire/terminal';
+
+wireTerminal();
 
 /** The test's window, kept: some tests stub the global away. */
 const win: object = window;

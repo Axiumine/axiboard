@@ -26,6 +26,13 @@ import { partly } from '../../../../testing/stand-in';
 import { createProjectFlows } from './flows';
 import type { FlowDialogs } from './flows-dialogs';
 import type { FlowProject, FlowSession, FlowsEnv } from './flows-env';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 type Spy = ReturnType<typeof vi.fn>;
 interface Api {

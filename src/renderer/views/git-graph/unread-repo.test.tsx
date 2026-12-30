@@ -12,6 +12,14 @@ vi.mock('./watcher', () => ({ gitGraphEnsureWatcherBound: vi.fn() }));
 import { gitGraphLoadGraph, renderProjectGitGraphTab } from './data';
 import { pageDeps } from './page-deps';
 import { gitGraphState } from './state';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const UNREAD = { path: '/work/drive', git: true, error: 'git did not answer within 15 s' };
 const SOUND = { path: '/work/shop', git: true };

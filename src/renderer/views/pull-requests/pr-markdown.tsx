@@ -87,5 +87,4 @@ export function SafeHtml({ html, fallbackText, purify, className }: { html: unkn
 
 // --- The editor ---
 // One stateful component, in pr-editor.tsx; re-exported so the phase A imports keep working.
-export { PrEditor } from './pr-editor';
 export type { EditorButton } from './pr-editor';

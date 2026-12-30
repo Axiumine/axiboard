@@ -12,7 +12,7 @@ import { gitGraphState } from '../git-graph/state';
 import { gitTabState, projectGitView, setProjectGitView, shownGitRepo } from '../git-workspace/workspace';
 import { tabWithRepo } from '../project-page/vcs-presence';
 import { wtTabState } from '../worktrees/worktrees-actions';
-import { wtActionDialogs, wtActions } from '../worktrees/worktrees-tab';
+import { wtActionDialogs, wtActions } from '../worktrees/wt-actions';
 import { Gone, hereNow, showTab, whileHere, type Handlers, type Run } from './action-run';
 import { readSourcesAgain } from './use-sources';
 

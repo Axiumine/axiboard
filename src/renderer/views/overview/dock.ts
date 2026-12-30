@@ -31,7 +31,7 @@
 // tile view, session-split.ts, the overview (overview.ts), the overview's model,
 // the app's state and the terminal manager. The module's own functions call each
 // other through `own`, so one a test replaced is the one called.
-import type { TileNode, TileRect } from '../tiles/tile-layout-model';
+import type { TileRect } from '../tiles/tile-layout-model';
 import { dockBesideCards, parseTileDock, rekeyTileTree, removeTile, setTileRatio, splitTile, TILE_CARDS, tileIds, tileNeighbor } from '../tiles/tile-layout-model';
 import type { TilePaneElement } from '../tiles/tile-view';
 import { createTilePane, disposeTilePane, isTileFocusKey, paintTilePaneHeader, runTileAction, TILE_DOTS_MS, TILE_ICONS, TILE_KEY_DIRECTIONS, tileRectOf, tileSplitKindItems } from '../tiles/tile-view';
@@ -40,20 +40,20 @@ import { mountTileTree } from '../tiles/tile-tree';
 import { splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
 import { ovDock } from './dock-state';
+import { overviewDock, overviewDockValue, saveOverviewDock } from './dock-store';
 import type { DockPage } from './dock-state';
 import { overviewPanel } from './panel';
-import { saveOverviewPrefs } from './session-overview-model';
-import { ensureOverviewPrefs, isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, overviewPrefsKey, overviewProjectScope, ovState, refreshSessionOverview, scheduleOverviewRefresh, selectOverviewCard, sessionOverviewUnavailable, toggleOverviewMaximize } from './overview';
+import { isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, ovState, refreshSessionOverview, scheduleOverviewRefresh, selectOverviewCard, sessionOverviewUnavailable, toggleOverviewMaximize } from './overview';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { fitAndScroll } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { present } from '../../../common/present';
-import { isObject } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
 import type { MenuEntry } from '../../ui/menu-model';
 
 export { ovDock };
+export { overviewDock, overviewDockValue, saveOverviewDock } from './dock-store';
 
 /** openSessions, read when called. */
 const dockOpen = () => openSessions;
@@ -67,51 +67,10 @@ function paneMenu(items: MenuEntry[]): MenuEntry[] {
 /** Stops the dock's key listener (on this window and the sidebar's), while the page is open. */
 let stopDockKeys: (() => void) | null = null;
 
-/** The dock's value in the page's prefs: a tree, or { projects: { id: tree } } in a project's Cards. */
-
 export const isOverviewDockId = (id: unknown): id is string => typeof id === 'string' && id !== '';
-
-/**
- * The dock saved for the page in sight: the page's own, or, in a project's
- * Cards (sessions-tab.js), that project's. The project prefs keep one dock per
- * project, as { projects: { id: tree } }: a session docked in one project's
- * Cards is never drawn in another's.
- */
-export function overviewDockValue(): unknown {
-  const prefs = ensureOverviewPrefs();
-  const projectId = overviewProjectScope();
-  if (!projectId) return prefs.dock;
-  const projects = isObject(prefs.dock) ? prefs.dock.projects : null;
-  return isObject(projects) ? (projects[projectId] ?? null) : null;
-}
-
-/** The saved dock as it can be drawn; null when nothing is docked. */
-export function overviewDock(): TileNode | null {
-  return parseTileDock(own.overviewDockValue());
-}
 
 export function isOverviewDocked(id: unknown): boolean {
   return own.isOverviewDockId(id) && tileIds(own.overviewDock()).includes(id);
-}
-
-/** Keeps `tree` as the dock, with the page's other choices: none when no session is left in it. */
-export function saveOverviewDock(tree: unknown): TileNode | null {
-  const prefs = ensureOverviewPrefs();
-  const dock = parseTileDock(tree);
-  if (JSON.stringify(dock) !== JSON.stringify(own.overviewDockValue() ?? null)) {
-    const projectId = overviewProjectScope();
-    if (projectId) {
-      const saved = isObject(prefs.dock) ? prefs.dock.projects : null;
-      const projects: Record<string, unknown> = { ...(isObject(saved) ? saved : {}) };
-      if (dock) projects[projectId] = dock;
-      else delete projects[projectId];
-      prefs.dock = Object.keys(projects).length ? { projects } : null;
-    } else {
-      prefs.dock = dock;
-    }
-    saveOverviewPrefs(localStorage, prefs, overviewPrefsKey());
-  }
-  return dock;
 }
 
 // ---- Dock, undock, split ----

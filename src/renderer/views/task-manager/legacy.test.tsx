@@ -19,7 +19,7 @@ vi.mock('../stopped-session/stopped-session', () => ({ selectSession: calls.sele
 vi.mock('../../terminal/terminal-manager', () => ({ showSession: calls.showSession }));
 vi.mock('../task-runner/task-runner', () => ({ showTaskLog: calls.showTaskLog }));
 vi.mock('../project-page/routing', () => ({ hideProjectChrome: calls.hideProjectChrome }));
-vi.mock('../../app/nav/nav-back', () => ({ noteScreen: calls.noteScreen }));
+vi.mock('../../app/nav/note-screen', () => ({ noteScreen: calls.noteScreen }));
 vi.mock('../overview/overview', () => ({ reopenCoveredOverview: calls.reopenCoveredOverview }));
 
 import * as UsageChart from '../../../../shared/src/usage-chart';

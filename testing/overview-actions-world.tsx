@@ -131,7 +131,7 @@ vi.mock('../src/renderer/views/git-graph/state', () => ({ gitGraphState: graphOf
 vi.mock('../src/renderer/views/git-workspace/workspace', () => ({ gitTabState: gitOf, projectGitView: page.projectGitView, setProjectGitView: page.setProjectGitView, shownGitRepo: page.shownGitRepo }));
 vi.mock('../src/renderer/views/git-workspace/chosen-remotes', () => ({ chosenRemote: page.chosenRemote, chooseRemote: vi.fn(), prRemotesKey: vi.fn() }));
 vi.mock('../src/renderer/views/worktrees/worktrees-actions', () => ({ wtTabState: () => ({ repositories: at.worktrees }) }));
-vi.mock('../src/renderer/views/worktrees/worktrees-tab', () => ({ wtActions: () => ({ reload: page.reload }), wtActionDialogs: () => ({ merged: page.merged }) }));
+vi.mock('../src/renderer/views/worktrees/wt-actions', () => ({ wtActions: () => ({ reload: page.reload }), wtActionDialogs: () => ({ merged: page.merged }) }));
 vi.mock('../src/renderer/views/pull-requests/tab', () => ({ prTabState: pullsOf }));
 vi.mock('../src/renderer/views/pull-requests/new-pr-dialog', () => ({ openNewPullRequest: page.openNewPullRequest }));
 vi.mock('../src/renderer/views/pull-requests/pr-api', () => ({ prApi: page.prApi }));

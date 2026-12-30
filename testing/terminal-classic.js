@@ -24,6 +24,7 @@ const SHIMMED = [
   'app/shell/open-session',
   'app/shell/running',
   'app/nav/nav-back',
+  'app/nav/note-screen',
   'terminal/platform',
   'views/grid/grid-view',
   'views/plans/controller',
@@ -53,6 +54,9 @@ function modulesScript() {
     {
       stdin: {
         contents: [
+          // The terminals are given what they call of the modules above them, the shims here, as the page gives it.
+          "import { wireTerminal } from '../app/wire/terminal';",
+          'wireTerminal();',
           "export * from './index';",
           "export * from './terminal-manager';",
           "export * from './terminal-zoom';",

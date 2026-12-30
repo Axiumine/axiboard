@@ -26,6 +26,13 @@ import type { LegacyApi, FixtureSession } from './worktrees-list.golden.scenario
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, hasLegacy, loadLegacyList, readLegacy as read } from '../../../../testing/worktrees-legacy';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 // Slow, not racy: the file renders every worktree in every env and order, on both sides,
 // synchronously (~0.4 s for the rows alone on an idle machine). With the whole suite running

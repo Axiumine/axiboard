@@ -6,7 +6,7 @@
 // viewers. The page's globals are read when called (page.ts), never at load.
 import { planKey } from './plan-key';
 import { mountIsland } from '../../app/mount';
-import { noteScreen } from '../../app/nav/nav-back';
+import { noteScreen } from '../../app/nav/note-screen';
 import { showContextMenu } from '../../ui/context-menu';
 import { closeSessionOverview } from '../overview/overview';
 import { hideProjectChrome } from '../project-page/routing';

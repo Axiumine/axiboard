@@ -49,6 +49,13 @@ import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import * as running from './running';
 import { app, attentionSessions, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
 import type { AppProject, AppSession } from './state';
+import * as grid from '../../views/grid/grid-view';
+import * as stoppedSessions from '../../views/stopped-session/stopped-session';
+import * as taskRunner from '../../views/task-runner/task-runner';
+import * as sidebar from './sidebar-controls';
+import { setRunningPage } from './seams';
+
+setRunningPage({ grid, stoppedSessions, taskRunner, sidebar });
 
 const api = { stopSession: vi.fn(), getActiveSessions: vi.fn(), forgetSessionLaunch: vi.fn() };
 

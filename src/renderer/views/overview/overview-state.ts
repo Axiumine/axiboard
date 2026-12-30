@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Session Overview page (overview.ts) and its parts (overview-*.ts) share: constants, the page's state, the
 // table the calls between their functions go through, and what they ask of areas that import the page themselves
-// (overview.ts alone imports those, and fills `outer`).
-import type { OverviewCalls, OverviewOuter } from './overview';
+// (overview-outer.ts alone imports those, and fills `outer`).
+import type { OverviewCalls } from './overview';
+import type { OverviewOuter } from './overview-outer';
 import type { OverviewSession, OverviewState, OverviewVariables, SavedScope, TerminalEntry } from './overview-types';
 import { present } from '../../../common/present';
 
@@ -71,10 +72,10 @@ export const ovState: OverviewState = {
 
 /** The functions the calls between them go through (overview.ts fills it): a test's world replaces one by assigning its name (testing/page-names). */
 export let own: OverviewCalls;
-/** What overview.ts imports from the rest of the page, read when used (overview.ts fills it). */
+/** What the page reads of the rest of the page, read when used (overview-outer.ts fills it). */
 export let outer: OverviewOuter;
 
-/** overview.ts hands over `outer`, and then `own`, as it loads: nothing calls through them before. */
+/** overview-outer.ts hands over `outer` (app/wire), overview.ts `own` as it loads: nothing calls through them before. */
 export function bindOverviewOuter(page: OverviewOuter): void {
   outer = page;
 }

@@ -12,6 +12,13 @@ import { APP, FEATURE, NOW, ROOT, Recorder, SESSIONS, apiResults, fakeClasses, m
 import type { Project, View } from './files-tab.drive';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { fieldsIn, isList } from '../../../common/unknown-values';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireShell();
+wireTerminal();
 
 type Fn = (...args: unknown[]) => unknown;
 /** The entries a listing or a Timeline answered. */

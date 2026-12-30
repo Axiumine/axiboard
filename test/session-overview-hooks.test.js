@@ -35,14 +35,14 @@ test('the overview hooks are in place', () => {
   assert.ok(!scripts.includes('session-overview.js'));
   const islands = fs.readFileSync(srcPaths.file('src/renderer/islands/index.tsx'), 'utf8');
   assert.ok(islands.includes('installSessionOverview();'));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8'), /from '\.\.\/grid\/grid-view';/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8'), /from '\.\.\/grid\/grid-view';/);
   assert.ok(scripts.indexOf('session-view-model.js') !== -1);
   // session-list.js is TypeScript now (R21, views/sidebar/session-list.ts), installed by the islands bundle: no tag.
   assert.ok(!scripts.includes('session-list.js'));
   assert.ok(islands.includes('installSidebarSessions();'));
   // The overview model is TypeScript now (R18a, views/overview/session-overview-model.ts), installed by the islands bundle.
   assert.ok(!scripts.includes('session-overview-model.js'));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8'), /from '\.\/session-overview-model';/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8'), /from '\.\/session-overview-model';/);
   const head = html.slice(0, html.indexOf('</head>'));
   assert.ok(head.includes('<link rel="stylesheet" href="session-overview.css">'));
 

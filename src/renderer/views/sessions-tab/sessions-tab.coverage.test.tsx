@@ -22,6 +22,9 @@ import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/wind
 import { partly } from '../../../../testing/stand-in';
 import { must } from '../../../../testing/must';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => resetWorld(tab.sessionsTab));
 

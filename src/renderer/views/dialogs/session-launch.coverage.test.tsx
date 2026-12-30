@@ -5,6 +5,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getOpenRawTerminalSession, openRawTerminalSession, wrapOpenRawTerminalSession } from './session-launch';
 import type { OpenRawTerminalSessionFn } from './session-launch';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireShell();
+wireTerminal();
 
 const original = getOpenRawTerminalSession();
 afterEach(() => {

@@ -8,6 +8,10 @@ import type { clearNotifications } from '../../app/shell/activity';
 import type { showTerminalHeader } from '../../app/shell/open-session';
 import type { getFilePanelState } from '../files/file-panel';
 import type { SplitSourceSession, rekeyLaunchSpec } from '../split/session-split';
+import { seam } from '../../state/seam';
+import type * as Split from '../split/session-split';
+import type * as Windows from '../session-window/host';
+import type * as SessionsTab from '../sessions-tab/sessions-tab';
 import type {
   createTilePane,
   disposeTilePane,
@@ -92,6 +96,15 @@ export interface TileShell {
 }
 
 export let shell: TileShell;
+
+/** The views above the tile view that it calls: they import it, so they are given here by app/wire/sessions.ts. */
+export interface TileNeighbours {
+  split: typeof Split;
+  windows: typeof Windows;
+  sessionsTab: typeof SessionsTab;
+}
+
+export const [neighbours, setTileNeighbours] = seam<TileNeighbours>('the neighbours of the tile view');
 
 /**
  * This module's own functions: every call between them goes through `own`

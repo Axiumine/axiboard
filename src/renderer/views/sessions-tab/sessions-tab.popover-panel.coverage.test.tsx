@@ -23,6 +23,9 @@ vi.mock('./SessionsBar', async (importOriginal) => ({
 
 import * as tab from './sessions-tab';
 import { app } from '../../app/shell/state';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => {
   resetWorld(tab.sessionsTab);

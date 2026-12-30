@@ -11,6 +11,9 @@ import { gitCommitReadTarget } from './commit-dialog';
 import { pageDeps } from './page-deps';
 import type { GitRepo } from './changes-model';
 import { first, must } from '../../../../testing/must';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const tick = async () => {
   for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));

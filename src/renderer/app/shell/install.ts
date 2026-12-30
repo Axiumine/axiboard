@@ -4,8 +4,8 @@
 // last but one <script> of the old index.html). Installed by the islands bundle,
 // the page's one module script:
 //
-// - at install: nothing (since R23g the shell publishes nothing on window: its modules import each other and state.ts,
-//   and the page's other modules import them; the names app.js declared, as page globals, are the tests':
+// - at install: nothing (since R23g the shell publishes nothing on window: its modules import what
+//   they use, state.ts too, and the page's other modules import them; the names app.js declared, as page globals, are the tests':
 //   testing/page-names/app/shell/install.ts). openSession, launchNewSession and showSession are chains their modules
 //   keep (replaceable.ts): the DOMContentLoaded wrappers of the session window, the overview and the project window
 //   wrap them with wrapOpenSession and the like;

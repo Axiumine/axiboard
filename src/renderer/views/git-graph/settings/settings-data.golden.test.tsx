@@ -16,6 +16,14 @@ import { plain, flush, norm, normHtml, CONFIG, PREFS, REPOS, makeState, withDraw
 import { installSettingsPage, settingsCase as t, call, rec, setPage } from './settings-page.scenarios';
 import { narrowed } from '../../../../common/narrow';
 import { fieldsIn, isList } from '../../../../common/unknown-values';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 type Json = Record<string, unknown>;
 

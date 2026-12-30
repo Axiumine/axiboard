@@ -8,6 +8,14 @@ import { expect, test } from 'vitest';
 import { pageDeps } from '../page-deps';
 import { gitGraphBuildFileMenu, gitGraphBuildPullRequestUrl, gitGraphCommitDropVisible, gitGraphParseRemoteUrl } from './menus';
 import type { GgFile, MenuCtx } from './menus';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 test('a commit can be dropped only with one parent and exactly one child that is not a merge', () => {
   expect(gitGraphCommitDropVisible(null)).toBe(false);

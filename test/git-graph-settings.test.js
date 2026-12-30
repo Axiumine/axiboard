@@ -40,6 +40,7 @@ const settings = require(srcPaths.file('src/renderer/views/git-graph/settings/se
 
 // What the Git Graph asks of the page goes through page-deps.ts: the stubs a test puts on `global` are heard.
 require('../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps);
+require(srcPaths.file('src/renderer/app/wire/git-graph.ts')).wireGitGraph();
 // The HTML of the components the drawer and the details draw, under the legacy builders' names.
 const { gitGraphCodeReviewControlsHtml } = require('../testing/git-graph/settings-markup.tsx');
 

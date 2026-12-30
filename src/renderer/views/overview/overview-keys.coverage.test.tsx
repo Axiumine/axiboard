@@ -8,6 +8,11 @@ import { app } from '../../app/shell/state';
 import * as ov from './overview';
 import { first, instance, must } from '../../../../testing/must';
 import { setActiveSession } from '../../app/shell/core';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const lastFocus = (): string | null | undefined => vi.mocked(setActiveSession).mock.calls.at(-1)?.[0];
 /** The key as the page hears it: on the window, in the capture phase. */

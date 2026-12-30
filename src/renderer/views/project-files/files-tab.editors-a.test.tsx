@@ -364,7 +364,7 @@ describe('saveProjectEditorFile', () => {
     expect(await world.tab.saveProjectEditorFile(ed, `${ROOT}/CLAUDE.md`, 'brief')).toEqual({ ok: true });
     expect(api.saveProjectBrief).toHaveBeenCalledWith('p1', 'brief');
     expect(ed.panel.open).toHaveBeenCalledWith('CLAUDE.md', `${ROOT}/CLAUDE.md`, 'brief + block', { fresh: true });
-    expect(world.tab.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief + block' });
+    expect(world.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief + block' });
     expect(world.log).toContainEqual(['renderPlanMeta', world.project]);
   });
 
@@ -373,7 +373,7 @@ describe('saveProjectEditorFile', () => {
     const ed = target('CLAUDE.md');
     await world.tab.saveProjectEditorFile(ed, `${ROOT}/CLAUDE.md`, 'brief');
     expect(ed.panel.open).not.toHaveBeenCalled();
-    expect(world.tab.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief' });
+    expect(world.filesEnv.projectsUi.files.get('p1:CLAUDE.md')).toMatchObject({ content: 'brief' });
     const agents = target('AGENTS.md');
     world.log.length = 0;
     expect(await world.tab.saveProjectEditorFile(agents, `${ROOT}/AGENTS.md`, 'agents')).toEqual({ ok: true });

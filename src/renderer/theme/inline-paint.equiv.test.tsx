@@ -77,6 +77,15 @@ import type { GgProject, GgSlice, GgState } from '../views/git-graph/types';
 // knowledge
 import { must } from '../../../testing/must';
 import { partly, unchecked } from '../../../testing/stand-in';
+import { wireProjectPage } from '../app/wire/project-page';
+import { wireProjects } from '../app/wire/projects';
+import { wireSessions } from '../app/wire/sessions';
+import { wireShell } from '../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireSessions();
+wireShell();
 installPage();
 
 // ---- a. the Sessions tab's row: a starred session's pin ----

@@ -10,6 +10,9 @@ import { knState } from './state';
 import type { KnStatus } from './state';
 import { knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
 import { pick, pickOf } from '../../../../testing/dom-query';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const TWO: KnStatus = { folders: [ready('/work/api', 'api'), ready('/work/web', 'web')] };

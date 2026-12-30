@@ -13,6 +13,13 @@ import { WorktreesList } from './WorktreesList';
 import { WT_KIND_HELP, wtBadges, wtFileManager, wtGroupSelected, wtListModel, wtRunningSessionItems, wtSelectionForGroup, wtSummaryText, wtTabRepos, wtTime } from './worktrees-list';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 afterEach(() => {
   vi.restoreAllMocks();

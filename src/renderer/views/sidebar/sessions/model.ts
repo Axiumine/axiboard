@@ -7,6 +7,7 @@
 // elements it left on screen did.
 import { cleanDisplayName, cliCanFork, formatDate, harnessIcon, harnessLabel, shortProjectPath, timeOf } from '../../../ui/utils';
 import { ICONS } from '../../../ui/icons';
+import { starIconSvg } from '../../../ui/star-icon';
 import { propsOf } from '../../projects/html-nodes';
 import { filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFiltersActive, sessionFolderLabel, sortSessionsByOrder, truncateRenderItems } from '../session-list';
 import type { RenderItem } from '../session-list';
@@ -33,6 +34,7 @@ export function folderId(projectPath: string): string {
 }
 
 export { WORKTREE_PATTERN } from './model-folders';
+export { starIconSvg } from '../../../ui/star-icon';
 export type { FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model-types';
 
 type Item = RenderItem<ItemElement>;
@@ -286,11 +288,6 @@ export function rowsOf(item: ItemData): SessionRowData[] {
 }
 
 // ---- stars ----
-
-/** The star of a session row, outlined, or filled when pinned. */
-export function starIconSvg(filled: boolean, size = 14): string {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.78 5.63L21 9.54l-4.5 4.39 1.06 6.2L12 17.2l-5.56 2.93 1.06-6.2L3 9.54l6.22-.91L12 3z"/></svg>`;
-}
 
 /** A pinned session's own star color (star-tints.js), so several pinned ones tell apart; '' when not pinned. */
 export function sessionStarColor(session: SidebarSession | null | undefined): string {

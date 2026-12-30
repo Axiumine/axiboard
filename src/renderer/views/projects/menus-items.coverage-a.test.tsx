@@ -19,6 +19,9 @@ import { attachFolderAsk, lastAttachedFolder, newSessionItems, projectMenuItems,
 import type { PProject, PTrack } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
 const target = { projectId: 'p1', projectPath: '/demo/shop' };

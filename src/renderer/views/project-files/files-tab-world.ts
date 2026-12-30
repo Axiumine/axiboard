@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A test world for the Files tab: its calls into the rest of the page (filesEnv in files-tab.tsx) pointed at a scope's
+// A test world for the Files tab: its calls into the rest of the page (filesEnv in files-tab-env.ts) pointed at a scope's
 // own stand-ins, read when used, as the tab read them when they were page globals. The scope is the vm context
 // (testing/project-files-classic.js, which finds a lexical const too) or the page's window (files-tab.drive.ts). A function the scope has not is
 // undefined when called, as a `typeof x === 'function'` guard gave.
-import { filesEnv } from './files-tab';
+import { bindFilesTabEnv, filesEnv } from './files-tab-env';
 import { filesPathsCalls } from '../files-common/paths';
 
 /** A name's value in the scope (a global of the page, lexical or not), undefined when it has none. */
@@ -61,6 +61,7 @@ const WITHOUT: Record<string, unknown> = { canManageBrowserEntry: true };
 
 /** Make the tab's calls into the page the scope's. */
 export function pointFilesEnvAt(scope: Scope): void {
+  bindFilesTabEnv();
   // Reflect and defineProperty: the scope's stand-ins are whatever its page declared, which no type of the seam says.
   for (const name of VALUES) Object.defineProperty(filesEnv, name, { configurable: true, enumerable: true, get: () => scope(name) });
   for (const name of FUNCTIONS) {

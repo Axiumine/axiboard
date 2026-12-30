@@ -17,6 +17,11 @@ import type { PendingSession } from '../../app/shell/state';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import { queryOf } from '../../../../testing/test-dom';
 import { formatDate } from '../../ui/utils';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const sessionsTab = (name: string): HTMLButtonElement => queryOf(document, `.sidebar-tab[data-tab="${name}"]`, HTMLButtonElement);
 const saved = (key = 'overview.prefs.v1'): Record<string, unknown> => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;

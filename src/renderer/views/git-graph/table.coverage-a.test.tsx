@@ -24,11 +24,19 @@ import { REPOS, makeState, project, row, wrap } from './table.scenarios';
 import { callArg, first as firstMatch, must } from '../../../../testing/must';
 import { rectWith, stringsOf } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 beforeEach(() => {
   vi.useFakeTimers();
   Reflect.set(window, 'api', {});
-  // details.tsx and data.ts import this module in a cycle: spies on them, not module mocks, reach its calls.
+  // Spies on details.tsx and data.ts, not module mocks: the rest of the two modules stays real.
   vi.spyOn(Details, 'GgInlineDetails').mockImplementation(() => (
     <div id="gg-details-inline">
       <span data-gg-kind="file" id="inline-file">

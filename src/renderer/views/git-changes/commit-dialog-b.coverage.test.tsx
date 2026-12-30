@@ -9,6 +9,9 @@ import type { CommitInputContext, CommitResult } from './commit-dialog';
 import { pageDeps } from './page-deps';
 import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 interface Config {
   title: string;

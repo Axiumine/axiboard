@@ -20,7 +20,8 @@ vi.mock('./paint', () => ({
     return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
   },
 }));
-vi.mock('./table', () => ({ gitGraphAvatarsEnabled: () => false, gitGraphAvatarUrlFor: () => null, gitGraphQueueAvatarFetch: mocks.queueAvatar }));
+vi.mock('./table-holds', async (original) => ({ ...(await original<object>()), gitGraphAvatarsEnabled: () => false, gitGraphAvatarUrlFor: () => null }));
+vi.mock('./avatar-fetch', () => ({ gitGraphQueueAvatarFetch: mocks.queueAvatar }));
 vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu }));
 vi.mock('./file-view', () => ({
   gitGraphPlaceFileView: mocks.placeFileView,
@@ -57,6 +58,14 @@ import type { GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
 import { callLoosely, rectWith } from '../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../testing/git-graph/state-with';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 const flush = async () => {

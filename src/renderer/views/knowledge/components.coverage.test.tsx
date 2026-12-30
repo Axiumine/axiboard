@@ -15,6 +15,9 @@ import { pick } from '../../../../testing/dom-query';
 import type { FormDialogHandle } from '../../ui/form-dialog';
 import { fieldsOf } from '../../../common/unknown-values';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 

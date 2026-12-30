@@ -28,6 +28,12 @@ import { installGitGraph } from '../island';
 import { installGitGraphParts } from '../parts-island';
 import { callLoosely } from '../../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../../testing/git-graph/state-with';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 const drawers: HTMLElement[] = [];
 

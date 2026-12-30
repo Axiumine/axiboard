@@ -41,7 +41,8 @@ import {
 } from '../../../../src/renderer/views/projects/list-rows';
 import { askRepoMode } from '../../../../src/renderer/views/projects/menus-ask';
 import { attachFolderAsk, forkSessionInPlace, lastAttachedFolder, newSessionItems, projectMenuItems, projectTabMenuItem, sessionMenuItems, sessionMoveItems, showNewSessionMenu, stopAllMenuItems, terminalLaunchItems, trackMenuItems } from '../../../../src/renderer/views/projects/menus-items';
-import { bindOrderDrag, clearOrderDropMarks, markOrderRow, setPinnedOrder, setStarredOrder, treeCopiesOf } from '../../../../src/renderer/views/projects/order-drag';
+import { bindOrderDrag, markOrderRow, setPinnedOrder, setStarredOrder, treeCopiesOf } from '../../../../src/renderer/views/projects/order-drag';
+import { clearOrderDropMarks } from '../../../../src/renderer/views/projects/order-row';
 import { pageWindow } from '../../publish';
 import { keysOf } from '../../../must';
 

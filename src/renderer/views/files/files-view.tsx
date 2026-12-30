@@ -404,7 +404,7 @@ function isPinnedFilePath(filePath: string): boolean {
 // --- Opening a file (files-editor.ts) ---
 
 const editorEnv: EditorEnv = {
-  // Read when asked for: page.ts is in an import cycle with this module, which may load first.
+  // Read when asked for, not when this module loads.
   get page() {
     return page;
   },

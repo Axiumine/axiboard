@@ -14,9 +14,10 @@ import { selectSession } from '../stopped-session/stopped-session';
 import { pageDeps, pageHas } from './page-deps';
 import { wtHomeDir } from './worktrees-actions';
 import type { WtActionProject } from './worktrees-actions';
-import { wtActionDialogs, wtActions } from './worktrees-tab';
+import { wtActionDialogs, wtActions } from './wt-actions';
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
 import { wtChangesDialog } from './worktrees-changes-dialog';
+import { wtFolderFor } from './worktrees-pick';
 import { wtLockDialog, wtMoveDialog, wtRemoveDialog } from './worktrees-dialogs';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import { wtCanShowChanges, wtLabel, wtOpenIcon, wtOpenLabel, wtRunningSessionItems, wtShortPath, wtShownGroups } from './worktrees-list';
@@ -87,17 +88,6 @@ export function wtSessionMenuItems(project: WtMenuProject, wt: Worktree): WtMenu
       onClick: () => pageDeps.showNewSessionDialog(wtActions().launchTarget(project, wt), cli),
     })),
   ];
-}
-
-/**
- * The attached folder of the project that is this worktree (by git's path or
- * the path it was attached under); the project folder, as the Git tab lists it,
- * when the worktree is that.
- */
-export function wtFolderFor(project: WtMenuProject, wt: Worktree): WtFolder | null {
-  const attached = (project.folders || []).find((f) => f.path === wt.path || (!!wt.attachedPath && f.path === wt.attachedPath)) || null;
-  if (attached || !wt.projectFolder) return attached;
-  return typeof project.root === 'string' && project.root ? { path: project.root } : { path: wt.path };
 }
 
 /** The menu of a worktree's row. */
@@ -190,3 +180,5 @@ export function wtPickRepository<R>(state: WorktreesState, anchor: Element | nul
   pageDeps.showContextMenu([{ head: 'Repository' }, ...repos.map((repo) => ({ label: repo.name, hint: wtShortPath(repo.mainPath, homeDir), icon: PICONS.folder(13), onClick: () => fn(repo) }))], { anchor });
   return undefined;
 }
+
+export { wtFolderFor } from './worktrees-pick';

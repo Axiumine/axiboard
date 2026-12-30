@@ -22,6 +22,9 @@ import { setSessionWindowInfo } from '../../app/shell/window-mode';
 import { must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => {
   resetWorld(tab.sessionsTab);

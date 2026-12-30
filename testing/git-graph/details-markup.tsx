@@ -10,7 +10,8 @@
 // so a jsdom document is the global one while a component renders.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GgDetailsBody, GgDetailsDiffNone, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLoading, GgOpenFilePane, GgSingleCommitHeader } from '../../src/renderer/views/git-graph/details';
+import { GgDetailsBody, GgFileList, GgFileRow, GgFolderRow, GgInlineDetails, GgLoading, GgOpenFilePane, GgSingleCommitHeader } from '../../src/renderer/views/git-graph/details';
+import { GgDetailsDiffNone, GgFileWindow } from '../../src/renderer/views/git-graph/details-parts';
 
 type Props<T> = T extends (props: infer P) => unknown ? P : never;
 
@@ -70,6 +71,6 @@ export function gitGraphLoadingHtml(): string {
 }
 
 /** The error of a file that could not be loaded, in the viewer's slot. */
-export function gitGraphFileErrorHtml(message: unknown): string {
+export function gitGraphFileErrorHtml(message: string | null): string {
   return markup(<GgDetailsDiffNone message={message} />);
 }

@@ -254,6 +254,8 @@ function installWorktrees(context) {
   const actionsModule = require(srcPaths.file(`${VIEWS}/worktrees-actions.ts`));
   /** @type {{ wtSyncSelection: Fn }} */
   const tab = require(srcPaths.file(`${VIEWS}/worktrees-tab.tsx`));
+  // The tab's actions paint through it, as app/wire gives them.
+  require(srcPaths.file(`${VIEWS}/wt-painters.ts`)).setWtPainters(tab);
   /** @type {import('./vm').RepoTabsModule} */
   const repoTabs = require(srcPaths.file(`${VIEWS}/repo-tabs.ts`));
   const { installRepoTabs } = require('./repo-tabs-vm');

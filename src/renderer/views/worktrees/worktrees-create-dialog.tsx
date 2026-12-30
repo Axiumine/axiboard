@@ -14,7 +14,7 @@ import { defaultDialogHost, wtApi, wtWithDialog } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogProject } from './worktrees-dialogs';
 import { wtFormDialog } from './WtFormDialog';
 import { wtShownGroups } from './worktrees-list';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import { wtIsHg } from './worktrees-vcs';
 import type { WorktreeRepo } from './worktrees-list';
 
@@ -24,7 +24,7 @@ export interface WtCreateHost extends WtDialogHost {
 }
 
 let createHost: WtCreateHost | null = null;
-/** Made at first use: worktrees-dialogs.tsx may load after this module (an import cycle), so its host is read then, not at load. */
+/** Made at first use, not when this module loads: it takes what the dialogs' default host holds then. */
 const madeCreateHost = (): WtCreateHost =>
   (createHost ??= {
     ...defaultDialogHost,

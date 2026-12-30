@@ -13,6 +13,9 @@ import type { ActionsTabController } from './controller';
 import { resetActionsTabState } from './controller';
 import { actOpenFilterMenu, actRunMenu, actWorkflowMenu } from './dialogs';
 import type { Run } from './types';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
 
 let kit: Kit;
 const RUN: Run = { id: 900, number: 42, title: 'Fix', workflow: 'CI', event: 'push', status: 'completed', conclusion: 'failure', actor: 'ada', triggeringActor: 'bob', url: 'https://github.com/acme/widgets/actions/runs/900' };

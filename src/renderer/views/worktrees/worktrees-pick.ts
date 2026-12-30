@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Ticking several worktrees in the Worktrees tab: which rows can be ticked and which are.
+// Ticking several worktrees in the Worktrees tab: which rows can be ticked and which are. And which folder of the
+// project a worktree is.
 import { createContext } from 'react';
 import { wtListModel } from './worktrees-list';
 import type { Worktree, WorktreeRepo, WorktreesProject, WorktreesState } from './worktrees-list';
+import type { WtActionProject, WtFolder } from './worktrees-actions';
 
 /** The tab's state with its selection: the worktrees ticked, by path; null when rows are not being picked. */
 export interface WtPickState extends WorktreesState {
@@ -53,3 +55,14 @@ export interface WtPicking {
 }
 
 export const WtPickingContext = createContext<WtPicking | null>(null);
+
+/**
+ * The attached folder of the project that is this worktree (by git's path or
+ * the path it was attached under); the project folder, as the Git tab lists it,
+ * when the worktree is that.
+ */
+export function wtFolderFor(project: WtActionProject, wt: Worktree): WtFolder | null {
+  const attached = (project.folders || []).find((f) => f.path === wt.path || (!!wt.attachedPath && f.path === wt.attachedPath)) || null;
+  if (attached || !wt.projectFolder) return attached;
+  return typeof project.root === 'string' && project.root ? { path: project.root } : { path: wt.path };
+}

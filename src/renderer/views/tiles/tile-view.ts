@@ -43,7 +43,7 @@
 import { present } from '../../../common/present';
 import { createTileStore, graftTile, watchTileStore } from './tile-layout-model';
 import type { TileStore } from './tile-layout-model';
-import { rekeyLaunchSpec, splitKindItems, splitSession } from '../split/session-split';
+import { rekeyLaunchSpec } from '../split/launch-specs';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
 import { clearNotifications } from '../../app/shell/activity';
 import { setActiveSession } from '../../app/shell/core';
@@ -61,8 +61,6 @@ import { projectHelpers } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { refreshProjectDrawers } from '../projects/drawers-render';
 import { isSessionOverviewOpen } from '../overview/overview';
-import { popOutSession, showSessionWindow } from '../session-window/host';
-import { refreshSessionsBar, sessionsTabUnavailable, startSessionDrag } from '../sessions-tab/sessions-tab';
 import { currentPanel, getFilePanelState, toggleProjectBrowser } from '../files/file-panel';
 import { activeTaskView } from '../task-runner/task-runner';
 import { pageGpu } from '../../terminal/terminal-gpu';
@@ -70,7 +68,7 @@ import { activeElementInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
 import { mountTileTree, tileHasLeaf } from './tile-tree';
 import { renderTilePane } from './TilePane';
-import { own, bindTileCalls, bindTileShell } from './tile-own';
+import { own, neighbours, bindTileCalls, bindTileShell } from './tile-own';
 import type { PaneHelpers, TilePage, TileShell } from './tile-own';
 import { TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, inProjectWindow, isTileId as isPaneId, tileCurrentId, tileOpen, tileSessions, tileState as state, tileSvg as svg } from './tile-state';
 import type { TilePaneElement, TileState } from './tile-state';
@@ -197,7 +195,7 @@ export function runTileAction(label: string, action: () => unknown): void {
 export function tileSplitKindItems(id: string, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
   const session = own.tileSessionOf(id);
   if (!session) return [];
-  return splitKindItems(session, (kind) => own.runTileAction('Split', () => start(kind)));
+  return neighbours.split.splitKindItems(session, (kind) => own.runTileAction('Split', () => start(kind)));
 }
 
 /** A pane's menu (⋯ and right click on its header): Maximize, Remove from split, then the session's own. */
@@ -211,8 +209,8 @@ export function tilePaneFor(id: string): TilePaneElement {
   const existing = tileState.panes.get(id);
   if (existing) return existing;
   const pane = own.createTilePane(id, {
-    split: (paneId) => own.runTileAction('Split', () => splitSession(paneId, { scope: tileState.scope })),
-    splitMenu: (paneId) => own.tileSplitKindItems(paneId, (kind) => splitSession(paneId, { scope: tileState.scope, kind })),
+    split: (paneId) => own.runTileAction('Split', () => neighbours.split.splitSession(paneId, { scope: tileState.scope })),
+    splitMenu: (paneId) => own.tileSplitKindItems(paneId, (kind) => neighbours.split.splitSession(paneId, { scope: tileState.scope, kind })),
     maximize: (paneId) => own.toggleTileZoom(paneId),
     remove: (paneId) => own.removeFromSplit(paneId),
     menu: (paneId) => own.tilePaneMenuItems(paneId),
@@ -222,9 +220,9 @@ export function tilePaneFor(id: string): TilePaneElement {
   });
   // A pane's header drags its session to another place in the split (sessions-tab.js).
   const header = present(pane.querySelector<HTMLElement>('.tile-pane-header'), 'pane header');
-  header.draggable = !sessionsTabUnavailable();
+  header.draggable = !neighbours.sessionsTab.sessionsTabUnavailable();
   header.addEventListener('dragstart', (e) => {
-    startSessionDrag(e, pane.dataset.sessionId);
+    neighbours.sessionsTab.startSessionDrag(e, pane.dataset.sessionId);
   });
   tileState.panes.set(id, pane);
   return pane;
@@ -254,8 +252,8 @@ export function tilePaneButtons(id: string, session: SplitSourceSession | null |
 
 /** A pane's Open in new window: Show window for a session in a window of its own already, as the menus say. */
 export function popOutTilePane(id: string): void {
-  if (tileOpen().get(id)?.shadow) void showSessionWindow(id);
-  else popOutSession(id);
+  if (tileOpen().get(id)?.shadow) void neighbours.windows.showSessionWindow(id);
+  else neighbours.windows.popOutSession(id);
 }
 
 /** A pane's dot (busy, running, stopped), its state, id, IDE Emulation, the buttons it has, and its Maximize's state (`zoomed`). */
@@ -345,9 +343,9 @@ export function installTileHeaderButtons(): void {
   tileState.headerSplit = button('terminal-split-btn', 'Split', TILE_ICONS.split(15), (e) => {
     if (!own.tileHeaderSession()) return;
     const id = String(app.activeSessionId);
-    const items = own.tileSplitKindItems(id, (kind) => splitSession(id, { scope: tileState.scope, kind }));
+    const items = own.tileSplitKindItems(id, (kind) => neighbours.split.splitSession(id, { scope: tileState.scope, kind }));
     if (items.length) showContextMenu(items, { anchor: elementOf(e.currentTarget) });
-    else own.runTileAction('Split', () => splitSession(id, { scope: tileState.scope }));
+    else own.runTileAction('Split', () => neighbours.split.splitSession(id, { scope: tileState.scope }));
   });
   tileState.headerPopOut = button('terminal-popout-btn', 'Open in new window', ICONS.popOut(15), () => own.popOutFromHeader());
   // ⋯ last: the session's menu, with Split, Split right, Split down and the rest.
@@ -373,7 +371,7 @@ export function tileHeaderSession(): SplitSourceSession | null {
 
 export function refreshTileHeaderButtons(): void {
   // A project's Sessions tab: Add to split follows what the split holds (sessions-tab.js).
-  refreshSessionsBar();
+  neighbours.sessionsTab.refreshSessionsBar();
   if (!tileState.headerSplit) return;
   const session = own.tileHeaderSession();
   tileState.headerSplit.hidden = !session || !!session.archived;
@@ -394,8 +392,8 @@ export function tileHeaderSessionAway(): boolean {
 /** #terminal-header's Open in new window, or Show window for a session in a window of its own already, as the menus say. */
 export function popOutFromHeader(): void {
   if (!own.tileHeaderSession()) return;
-  if (own.tileHeaderSessionAway()) void showSessionWindow(String(app.activeSessionId));
-  else popOutSession(String(app.activeSessionId));
+  if (own.tileHeaderSessionAway()) void neighbours.windows.showSessionWindow(String(app.activeSessionId));
+  else neighbours.windows.popOutSession(String(app.activeSessionId));
 }
 
 // ---- Events: re-keys, exits, busy ----

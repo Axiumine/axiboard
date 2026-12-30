@@ -12,6 +12,7 @@ const GG_VIEW = srcPaths.file('src/renderer/views/git-graph/index.ts');
 const compareModule = require(srcPaths.file('src/renderer/views/git-graph/compare/compare.ts'));
 
 const view = require(GG_VIEW);
+require(srcPaths.file('src/renderer/app/wire/git-graph.ts')).wireGitGraph();
 
 // What these tests ran with when they shared one file: no project on screen, so no load paints by itself.
 global.selectedProject = () => null;

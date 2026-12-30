@@ -3,8 +3,7 @@
 // What the project flows (promptNewTrack ... removeProjectFlow)
 // read from the rest of the page: functions and state they call. The flows are built over a
 // FlowsEnv; the page's one is `pageFlowsEnv`, made of the modules that define each name (every
-// use is at call time, never at module load: the modules import each other in cycles). The
-// golden and unit tests give a stand-in.
+// use is at call time, never at module load). The golden and unit tests give a stand-in.
 import { loadProjects } from '../../app/shell/projects';
 import { pollActiveSessions } from '../../app/shell/running';
 import { app, el, sessionBusyState, sessionMap } from '../../app/shell/state';

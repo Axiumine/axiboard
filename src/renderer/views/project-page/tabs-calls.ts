@@ -2,45 +2,47 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The second half's calls to its own functions. They were page globals a script or a test could
 // replace, reached by the classic script's bare calls; now each goes through `lazy` (lazy.ts): the
-// module's function, looked up when the call is made. The thunks keep the modules' import cycle
-// harmless. (The tests' worlds still publish them by name: testing/page-names/views/project-page.)
+// module's function, looked up when the call is made. Those modules import this one, so it is given
+// them (app/wire/project-page.ts). (The tests' worlds still publish them by name:
+// testing/page-names/views/project-page.)
 import { lazy } from './lazy';
-import * as files from './project-files';
-import * as planModel from './plan-model';
-import * as planTab from './plan-tab';
-import * as inline from './InlineEdit';
-import * as startMenu from './start-menu';
-import * as settings from './settings';
-import * as movePopover from './move-popover';
+import { tabsCallModules as mods } from './page-seams';
+import type * as Files from './project-files';
+import type * as PlanModel from './plan-model';
+import type * as PlanTab from './plan-tab';
+import type * as Inline from './InlineEdit';
+import type * as StartMenu from './start-menu';
+import type * as Settings from './settings';
+import type * as MovePopover from './move-popover';
 
 export const own = {
   // project-files.ts
-  fileKey: lazy<typeof files.fileKey>(() => files.fileKey),
-  loadProjectFiles: lazy<typeof files.loadProjectFiles>(() => files.loadProjectFiles),
-  appendTodo: lazy<typeof files.appendTodo>(() => files.appendTodo),
+  fileKey: lazy<typeof Files.fileKey>(() => mods.files.fileKey),
+  loadProjectFiles: lazy<typeof Files.loadProjectFiles>(() => mods.files.loadProjectFiles),
+  appendTodo: lazy<typeof Files.appendTodo>(() => mods.files.appendTodo),
   // plan-model.ts
-  planState: lazy<typeof planModel.planState>(() => planModel.planState),
-  loadProjectPlan: lazy<typeof planModel.loadProjectPlan>(() => planModel.loadProjectPlan),
-  linksFor: lazy<typeof planModel.linksFor>(() => planModel.linksFor),
-  linkedSessions: lazy<typeof planModel.linkedSessions>(() => planModel.linkedSessions),
-  phasePrompt: lazy<typeof planModel.phasePrompt>(() => planModel.phasePrompt),
-  todoPrompt: lazy<typeof planModel.todoPrompt>(() => planModel.todoPrompt),
-  planSignature: lazy<typeof planModel.planSignature>(() => planModel.planSignature),
+  planState: lazy<typeof PlanModel.planState>(() => mods.planModel.planState),
+  loadProjectPlan: lazy<typeof PlanModel.loadProjectPlan>(() => mods.planModel.loadProjectPlan),
+  linksFor: lazy<typeof PlanModel.linksFor>(() => mods.planModel.linksFor),
+  linkedSessions: lazy<typeof PlanModel.linkedSessions>(() => mods.planModel.linkedSessions),
+  phasePrompt: lazy<typeof PlanModel.phasePrompt>(() => mods.planModel.phasePrompt),
+  todoPrompt: lazy<typeof PlanModel.todoPrompt>(() => mods.planModel.todoPrompt),
+  planSignature: lazy<typeof PlanModel.planSignature>(() => mods.planModel.planSignature),
   // plan-tab.tsx
-  renderPlanBody: lazy<typeof planTab.renderPlanBody>(() => planTab.renderPlanBody),
-  renderTodosBody: lazy<typeof planTab.renderTodosBody>(() => planTab.renderTodosBody),
-  reloadPlanAndRender: lazy<typeof planTab.reloadPlanAndRender>(() => planTab.reloadPlanAndRender),
+  renderPlanBody: lazy<typeof PlanTab.renderPlanBody>(() => mods.planTab.renderPlanBody),
+  renderTodosBody: lazy<typeof PlanTab.renderTodosBody>(() => mods.planTab.renderTodosBody),
+  reloadPlanAndRender: lazy<typeof PlanTab.reloadPlanAndRender>(() => mods.planTab.reloadPlanAndRender),
   // InlineEdit.tsx
-  editItemInline: lazy<typeof inline.editItemInline>(() => inline.editItemInline),
+  editItemInline: lazy<typeof Inline.editItemInline>(() => mods.inline.editItemInline),
   // start-menu.ts
-  startItemRows: lazy<typeof startMenu.startItemRows>(() => startMenu.startItemRows),
-  showStartItemMenu: lazy<typeof startMenu.showStartItemMenu>(() => startMenu.showStartItemMenu),
+  startItemRows: lazy<typeof StartMenu.startItemRows>(() => mods.startMenu.startItemRows),
+  showStartItemMenu: lazy<typeof StartMenu.showStartItemMenu>(() => mods.startMenu.showStartItemMenu),
   // settings.tsx
-  saveProjectIcon: lazy<typeof settings.saveProjectIcon>(() => settings.saveProjectIcon),
-  chooseProjectIcon: lazy<typeof settings.chooseProjectIcon>(() => settings.chooseProjectIcon),
-  flashSaved: lazy<typeof settings.flashSaved>(() => settings.flashSaved),
-  showSavedFlash: lazy<typeof settings.showSavedFlash>(() => settings.showSavedFlash),
-  shortPathLabel: lazy<typeof settings.shortPathLabel>(() => settings.shortPathLabel),
+  saveProjectIcon: lazy<typeof Settings.saveProjectIcon>(() => mods.settings.saveProjectIcon),
+  chooseProjectIcon: lazy<typeof Settings.chooseProjectIcon>(() => mods.settings.chooseProjectIcon),
+  flashSaved: lazy<typeof Settings.flashSaved>(() => mods.settings.flashSaved),
+  showSavedFlash: lazy<typeof Settings.showSavedFlash>(() => mods.settings.showSavedFlash),
+  shortPathLabel: lazy<typeof Settings.shortPathLabel>(() => mods.settings.shortPathLabel),
   // move-popover.ts
-  closeProjectPopover: lazy<typeof movePopover.closeProjectPopover>(() => movePopover.closeProjectPopover),
+  closeProjectPopover: lazy<typeof MovePopover.closeProjectPopover>(() => mods.movePopover.closeProjectPopover),
 } as const;

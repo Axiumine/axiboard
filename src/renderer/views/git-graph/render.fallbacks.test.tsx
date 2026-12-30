@@ -5,6 +5,12 @@
 import { expect, test } from 'vitest';
 import type { GgLayoutEntry, GgRow } from './types';
 import { gitGraphAvatarHtml, gitGraphBuildLayoutInput, gitGraphEdgePath, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphNodeCircle, gitGraphRenderGraphSvg, gitGraphRenderRefPills } from './render';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 const row = (hash: string, over: Record<string, unknown> = {}): GgRow => ({ hash, ...over });
 const entry = (over: Record<string, unknown>): GgLayoutEntry => ({ lane: 0, colorIndex: 0, edges: [], ...over });

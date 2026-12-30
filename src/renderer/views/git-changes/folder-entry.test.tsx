@@ -16,6 +16,9 @@ import { canDiscardFolder, discardableFolders } from './folder-entry';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import { first } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const tick = async () => {
   for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));

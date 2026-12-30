@@ -11,6 +11,9 @@ import { knState, knViewData } from './state';
 import type { KnStatus } from './state';
 import { knowledgeHarness, project, ready, renderKnowledgeView, settle } from './knowledge.scenarios';
 import { pick, pickOf } from '../../../../testing/dom-query';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

@@ -40,9 +40,15 @@ vi.mock('./changes-store', () => ({ gitChangesRefreshAfterCommit: mocks.gitChang
 vi.mock('./commit-dialog', () => ({ gitCommitToast: mocks.gitCommitToast, openCommitDialog: mocks.openCommitDialog }));
 
 import { pageDeps } from './page-deps';
+import { wireGitChanges } from '../../app/wire/git-changes';
 import { unchecked } from '../../../../testing/stand-in';
 
 const project = unchecked<never>({ id: 'p' });
+
+test('before the wiring, an entry of a module above the Changes says it is not wired', () => {
+  expect(() => pageDeps.gitGraphRefreshAfterCommit('p1')).toThrow(ReferenceError);
+  wireGitChanges();
+});
 
 test('the project page entries answer what the project helpers and the workspace answer', () => {
   expect(pageDeps.selectedProject()).toEqual({ id: 'p' });

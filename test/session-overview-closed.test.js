@@ -43,9 +43,9 @@ test('the page loads the closed cards after the overview', () => {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   // The overview is TypeScript now (R18a), installed by the islands bundle, which the page loads before every classic script.
   assert.ok(scripts.indexOf('islands-index.js') !== -1);
-  // The closed cards too (R18b): no tag of their own; the overview page imports them (R23g: no module publishes page globals).
+  // The closed cards too (R18b): no tag of their own; what the overview page reads of the rest imports them (overview-outer.ts).
   assert.ok(!scripts.includes('session-overview-closed.js'));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8'), /from '\.\/closed';/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8'), /from '\.\/closed';/);
   assert.ok(!scripts.includes('session-overview.js'));
   const head = html.slice(0, html.indexOf('</head>'));
   assert.ok(head.indexOf('<link rel="stylesheet" href="session-overview-closed.css">') > head.indexOf('href="session-overview.css"'));

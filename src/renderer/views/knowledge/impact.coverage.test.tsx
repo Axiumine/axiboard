@@ -15,6 +15,9 @@ import { pick, pickOf } from '../../../../testing/dom-query';
 import type { TestImpact } from '../../../../shared/src/knowledge-model';
 import { fieldsOf } from '../../../common/unknown-values';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

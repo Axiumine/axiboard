@@ -12,6 +12,14 @@ import type { TableRow } from './CompareTable';
 import { CompareView, gitGraphSetCompareSummary } from './CompareView';
 import type { CompareViewState } from './compare';
 import { first } from '../../../../../testing/must';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 let icon: (name: string, size: number) => string;

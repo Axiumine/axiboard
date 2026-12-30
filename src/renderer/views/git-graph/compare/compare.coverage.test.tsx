@@ -22,6 +22,12 @@ import {
 import type { CompareFile, MatrixRow } from './compare';
 import { first } from '../../../../../testing/must';
 import { answerWith, callLoosely } from '../../../../../testing/git-graph/kit';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 const flush = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();

@@ -35,6 +35,9 @@ vi.mock('./reveal', () => modules.tables.reveal);
 
 import { own } from './shell-calls';
 import { forwardEntries } from '../../../../testing/project-page-forwards';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const entries = forwardEntries(own);
 

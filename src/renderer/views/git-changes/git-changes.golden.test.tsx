@@ -16,6 +16,9 @@ import { createRequire } from 'node:module';
 import { unchecked } from '../../../../testing/stand-in';
 import { golden } from '../../../../testing/golden-api';
 import { must } from '../../../../testing/must';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const require = createRequire(import.meta.url);
 

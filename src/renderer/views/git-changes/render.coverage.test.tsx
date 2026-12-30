@@ -6,6 +6,14 @@
 import { expect, test } from 'vitest';
 import { renderGitChanges } from './render';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjectPage();
+wireProjects();
+
+wireGitChanges();
 
 type View = Record<string, unknown>;
 

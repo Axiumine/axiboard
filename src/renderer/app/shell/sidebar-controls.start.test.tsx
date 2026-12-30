@@ -41,6 +41,16 @@ import * as controls from './sidebar-controls';
 import { searchActionsView } from './search-actions-view';
 import { app, ELEMENT_IDS, searchExcluded, sessionBusyState } from './state';
 import type { AppProject, AppSession } from './state';
+import * as overviewPanel from '../../views/overview/panel';
+import * as plans from '../../views/plans/controller';
+import * as routing from '../../views/project-page/routing';
+import * as settings from '../../views/settings/SettingsPanel';
+import * as sessionsModel from '../../views/sidebar/sessions/model';
+import * as sessionsRender from '../../views/sidebar/sessions/render';
+import * as taskManager from '../../views/task-manager/island';
+import { setSidebarPage } from './seams';
+
+setSidebarPage({ overviewPanel, plans, routing, settings, sessionsModel, sessionsRender, taskManager });
 
 const api = { getSetting: vi.fn(), setSetting: vi.fn(), search: vi.fn() };
 

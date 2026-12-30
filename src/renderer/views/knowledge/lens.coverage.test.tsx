@@ -10,6 +10,9 @@ import { knLensState, knState, knTabHooks } from './state';
 import { knowledgeHarness, renderKnowledgeView, settle } from './knowledge.scenarios';
 import { pick, pickOf } from '../../../../testing/dom-query';
 import { must } from '../../../../testing/dom-query';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 

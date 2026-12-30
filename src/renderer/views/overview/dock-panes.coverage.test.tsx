@@ -13,6 +13,13 @@ import { menuRow } from '../../../../testing/overview-stand-ins';
 import { partly } from '../../../../testing/stand-in';
 import { showContextMenu } from '../../ui/context-menu';
 import { popOutSession, sessionWindowsHere } from '../session-window/host';
+import { wireProjects } from '../../app/wire/projects';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjects();
+wireSessions();
+wireShell();
 
 const flush = async (): Promise<void> => {
   await Promise.resolve();

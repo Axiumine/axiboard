@@ -30,8 +30,7 @@ import { gitRepoColors, gitRepoSelectionOf, gitSetRepoSelection } from '../workt
 import { mountIsland, unmountIsland } from '../../app/mount';
 import type { RepoSelection } from '../../ui/RepoTabs';
 import type { GgRepo } from '../git-graph/types';
-import { buildGitChangeTree, gitTabState, gitTreeRows } from '../git-workspace/workspace';
-import type { Icons } from './commits-checks-helpers';
+import { gitTabState } from '../git-workspace/workspace';
 import {
   PR_DEFAULT_FILTER,
   PR_FILTERS,
@@ -73,7 +72,7 @@ import { makeActions } from './tab-actions';
 import { bindTabHost } from './tab-host';
 import { prRepaintDetail, prRepaintItem, prPaintList, prRepaint, prToggle } from './tab-paint';
 import { prEnsureLoaded } from './tab-reading';
-import { prRepoState, prSelectedRepo, prShownRepos, prSummaryText, prTabState, type Notice, type Pr, type PrEntry, type PrFile, type PrFileRow, type PrTabState, type Project, type Repository } from './tab-model';
+import { prRepoState, prSelectedRepo, prShownRepos, prSummaryText, prTabState, picons, type Notice, type Pr, type PrEntry, type PrTabState, type Project, type Repository } from './tab-model';
 import { prMultiEntries } from './tab-views';
 
 export {
@@ -106,6 +105,7 @@ export {
   prSaveRemote,
 };
 export type { PrAction };
+export { picons, prAttr, prFileRows } from './tab-model';
 
 export { makeActions, prSetRemote, rowLiveFor, prFocusTitle, prSaveTitle } from './tab-actions';
 export { prConfirmDialog, prMergeDialog, prMergeParams, prOpenActionDialog, prRunAction } from './tab-dialogs';
@@ -153,11 +153,6 @@ export type { Answer };
 
 const asMulti = (entries: PrEntry[]): MultiEntry[] => entries;
 
-/** PICONS of projects-view.js, read now. */
-export function picons(): Icons {
-  return (pageDeps.PICONS() ?? {}) as Icons;
-}
-
 /** What the list's components take from the page: the icons, and the search's marks. */
 export function listDeps(): ListDeps {
   return {
@@ -167,35 +162,12 @@ export function listDeps(): ListDeps {
   };
 }
 
-/** escapeHtml leaves quotes alone; attribute values need them escaped too. */
-export function prAttr(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
 /**
  * The row's "…" menu: Convert to draft or Ready for review, Change base, then
  * Close; a closed one has Reopen; a merged one has none.
  */
 export function prRowMenuItems(pr: Pr, repo: PrRepo | null | undefined, actions: RowMenuActions = {}): RowMenuItem[] {
   return rowMenuItems(pr, repo, picons(), actions);
-}
-
-/**
- * A pull request's files as rows: a tree, as the Changes tab draws one
- * (buildGitChangeTree and gitTreeRows: folders first, a chain of single folders
- * on one row, a closed folder keeping only its own row), or a list. Each file
- * row carries the file's index in `files`.
- */
-export function prFileRows(files: PrFile[] | null | undefined, view = 'tree', closedFolders: Set<string> = new Set()): PrFileRow[] {
-  const indexed = (files || []).map((file, index) => ({ ...file, index }));
-  // As the legacy view: a tree only when the page has the Changes tab's helpers (pageHas.changeTree, false only in tests).
-  if (view !== 'tree' || !pageHas.changeTree) return indexed.map((file) => ({ kind: 'file', depth: 0, file }));
-  return gitTreeRows(buildGitChangeTree(indexed), closedFolders, '').map((row): PrFileRow => (row.kind === 'folder' ? { kind: 'folder', depth: row.depth, name: row.name, key: row.key, count: row.count, collapsed: row.collapsed } : { kind: 'file', depth: row.depth, file: row.change as PrFile & { index: number } }));
 }
 
 // --- Painting ---

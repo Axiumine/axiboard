@@ -37,6 +37,9 @@ vi.mock('./move-popover', () => modules.tables.movePopover);
 
 import { own } from './tabs-calls';
 import { forwardEntries } from '../../../../testing/project-page-forwards';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const entries = forwardEntries(own);
 

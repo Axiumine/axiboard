@@ -7,6 +7,9 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { gitCommitBranchLabel, gitCommitCountLabel, gitCommitDoneText, gitCommitErrorText, gitCommitReadTarget, gitCommitToast, registerCommitInputAction } from './commit-dialog';
 import type { CommitInputBuild } from './commit-dialog';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 function setInfo(answer: unknown): void {
   Object.assign(window, { api: { getProjectGitInfo: () => Promise.resolve(answer) } });

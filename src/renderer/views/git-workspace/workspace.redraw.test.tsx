@@ -9,6 +9,12 @@ import * as GitGraphData from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
 import { resetGitBars } from './bar-state';
 import { redrawGitWorkspace, renderProjectGitWorkspace } from './workspace';
+import { wireGit } from '../../app/wire/git';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjectPage();
+wireProjects();
 
 let projects = 0;
 let id = '';
@@ -22,6 +28,8 @@ beforeEach(() => {
   vi.spyOn(GitGraphData, 'renderProjectGitGraphTab').mockImplementation(({ id: project }) => {
     drawn.push(gitGraphState(project).pendingFocusHash);
   });
+  // The wiring takes each view's draw as it is when it runs.
+  wireGit();
 });
 afterEach(() => {
   vi.useRealTimers();

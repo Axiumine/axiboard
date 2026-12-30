@@ -391,9 +391,9 @@ test('the split hooks are in place', () => {
   assert.ok(head.includes('<link rel="stylesheet" href="tiles.css">'));
 
   // showSession, in the single view, once the terminal is visible and fitted.
-  // (R23c: showSessionNow, the base of showSession's chain; syncTileLayout is imported.)
+  // (R23c: showSessionNow, the base of showSession's chain; syncTileLayout is the tiles', given to the terminals.)
   const show = body(read('terminal-manager.js'), 'function showSessionNow(');
-  assert.ok(show.includes('      fitAndScroll(entry);\n      syncTileLayout(sessionId);\n'), show);
+  assert.ok(show.includes('      fitAndScroll(entry);\n      terminalHost.tiles.syncTileLayout(sessionId);\n'), show);
   // launchNewSession remembers what each session was launched with.
   // (app/shell/open-session.ts since R22a; `const options: Rec = ` is typed there.)
   // (R23c: launchNewSessionNow, the base of launchNewSession's chain; rememberLaunchSpec is imported.)

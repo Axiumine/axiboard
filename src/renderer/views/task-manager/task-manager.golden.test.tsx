@@ -19,6 +19,13 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import { mainWindowCalls } from './legacy';
 import { must } from '../../../../testing/must';
 import { golden } from '../../../../testing/golden-api';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireSessions();
+wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();

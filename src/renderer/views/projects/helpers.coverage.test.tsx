@@ -21,7 +21,7 @@ vi.mock('./session-row', () => ({
   isReactOwned: mocks.isReactOwned,
   paneStarColors: mocks.stars,
 }));
-vi.mock('./list-render', () => ({ batchListUpdates: mocks.batchListUpdates }));
+vi.mock('./list-model', () => ({ batchListUpdates: mocks.batchListUpdates }));
 vi.mock('./archive-session', () => ({ toggleSessionArchive: vi.fn() }));
 vi.mock('../../theme/paint', () => ({ currentPainter: () => ({ style: (style: object) => style }) }));
 vi.mock('../../app/mount', () => ({ mountIsland: vi.fn() }));

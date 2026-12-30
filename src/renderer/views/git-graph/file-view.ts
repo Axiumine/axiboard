@@ -14,11 +14,11 @@ import { editor, editorGlobal } from '../../editor/factories';
 import { pageDeps } from './page-deps';
 import { present } from '../../../common/present';
 import { gitGraphApi, gitGraphDetailsView } from './state';
-import { gitGraphDetailsKey } from './paint';
+import { gitGraphDetailsKey } from './inline-scrolls';
 import { gitGraphPlainHash } from './render';
 import { gitGraphDraw, gitGraphDrawInBody, gitGraphUndraw, gitGraphUndrawInBody } from './root';
 import { dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer } from './file-viewers';
-import { GgDetailsDiffNone, GgDiffHost, GgFileWindow, GgLoading, gitGraphOpenFileFor, gitGraphRenderDetailsPanel } from './details';
+import { GgDetailsDiffNone, GgDiffHostView, GgFileWindow, GgLoading, gitGraphOpenFileFor } from './details-parts';
 
 type Viewer = unknown;
 
@@ -78,7 +78,7 @@ export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgB
   };
   state.openFile = file;
   gitGraphNoteFileViewed(project, state, body, filePath);
-  gitGraphRenderDetailsPanel(project, state, body);
+  pageDeps.gitGraphRenderDetailsPanel(project, state, body);
   gitGraphFetchFileView(project.id, file).then((result) => {
     file.loading = false;
     if (result && result.ok) file.result = result;
@@ -242,7 +242,7 @@ export function gitGraphOpenFileWindow(project: GgProject, state: GgState): Retu
 export function gitGraphCloseOpenFile(project: GgProject, state: GgState, body: GgBody): void {
   state.openFile = null;
   dropKeptFileView(state);
-  gitGraphRenderDetailsPanel(project, state, body);
+  pageDeps.gitGraphRenderDetailsPanel(project, state, body);
 }
 
 /** A file in a window of its own (main.js openGitFileWindow, then projects-view.js
@@ -306,7 +306,7 @@ export function gitGraphEnsureDiffHost(): HTMLElement {
   let host = document.getElementById('gg-diff-host');
   if (!host) {
     // Its close button is a handler of the component.
-    host = gitGraphDrawInBody(createElement('div', { id: 'gg-diff-host', className: 'gg-diff-host' }, createElement(GgDiffHost)));
+    host = gitGraphDrawInBody(createElement('div', { id: 'gg-diff-host', className: 'gg-diff-host' }, createElement(GgDiffHostView, { onClose: () => gitGraphCloseDiffHost() })));
   }
   return present(host.querySelector<HTMLElement>('.gg-diff-host-content'), 'content of the expanded file');
 }

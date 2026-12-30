@@ -84,7 +84,8 @@ export const gpu = { budget: { touch: fns.gpuTouch } as { touch(id: string): voi
 
 /** The module of each path tile-view.ts imports from, as the tests mock it. */
 export const modules: Record<string, Record<string, unknown>> = {
-  '../split/session-split': { rekeyLaunchSpec: fns.rekeyLaunchSpec, splitKindItems: fns.splitKindItems, splitSession: fns.splitSession },
+  '../split/launch-specs': { rekeyLaunchSpec: fns.rekeyLaunchSpec },
+  '../split/session-split': { splitKindItems: fns.splitKindItems, splitSession: fns.splitSession },
   '../../app/shell/activity': { clearNotifications: fns.clearNotifications },
   '../../app/shell/core': { setActiveSession: fns.setActiveSession },
   '../../app/shell/open-session': { openSession: fns.openSession, showTerminalHeader: fns.showTerminalHeader },

@@ -4,7 +4,7 @@
 // go away, and what a drop asks for.
 import { act, createEvent, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { currentOrderDrag, setCurrentOrderDrag } from './order-drag';
+import { currentOrderDrag, setCurrentOrderDrag } from './order-row';
 import { clearOrderRowMarks, resetOrderRowMarks, useOrderRow } from './order-row';
 import { partly } from '../../../../testing/stand-in';
 

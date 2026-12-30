@@ -6,6 +6,9 @@ import * as React from 'react';
 import { render } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { GICONS, htmlNodes, PICONS } from './changes-html';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const html = (nodes: React.ReactNode): string => render(<div>{nodes}</div>).container.innerHTML;
 

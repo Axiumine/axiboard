@@ -77,6 +77,7 @@ async function openTab({ changes = [], repos = null, results = {}, setup = null,
   };
   // The tab asks the page through page-deps.ts: the stubs a test puts on the window are heard.
   bindPageDeps(require(srcPaths.file('src/renderer/views/git-changes/page-deps.ts')).pageDeps, () => env.window);
+  require(srcPaths.file('src/renderer/app/wire/git-changes.ts')).wireGitChanges();
   const project = { id: `p${++projectSeq}` };
   const win = env.window;
   win.selectedProject = () => project;

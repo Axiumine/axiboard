@@ -23,6 +23,9 @@ import { knLensReset } from './lens';
 import { pageDeps } from './page-deps';
 import { clearKnowledgeViews } from './registry';
 import * as state from './state';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const require = createRequire(import.meta.url);
 const { bindPageDeps } = require('../../../../testing/page-deps.js') as { bindPageDeps(deps: object, source?: () => unknown): () => void };

@@ -29,6 +29,7 @@ const FORWARDED = [
   'app/shell/projects',
   'app/shell/open-session',
   'app/shell/tabs',
+  'app/shell/terminal-area',
   'app/shell/init',
   'app/shell/status-bar',
   'views/projects/helpers-island',
@@ -36,6 +37,7 @@ const FORWARDED = [
   'views/session-window/session-window',
   'ui/context-menu',
   'views/schedules/schedules-model',
+  'views/schedules/schedule-menus',
   'views/task-runner/task-runner',
   'views/dialogs/dialogs',
   'views/dialogs/new-session-popover',
@@ -317,9 +319,9 @@ if (typeof TextEncoder === 'undefined') globalThis.TextEncoder = class { encode(
  */
 function buildClassic({ contents, resolveDir, globalName, keep = [], forwarded, values, optional, define, tsconfig }) {
   const script = `
-const esbuild = require('esbuild');
 const { forwardGlobalsPlugin } = require(${JSON.stringify(__filename)});
-esbuild.build({
+const { buildWired } = require(${JSON.stringify(path.join(__dirname, 'wire-classic.js'))});
+buildWired({
   stdin: { contents: ${JSON.stringify(contents)}, resolveDir: ${JSON.stringify(resolveDir)}, loader: 'ts', sourcefile: 'classic-entry.ts' },
   bundle: true,
   format: 'iife',

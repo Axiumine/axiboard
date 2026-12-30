@@ -25,7 +25,8 @@ import { app, openSessions, projectWindow, sessionWindow } from '../shell/state'
 import { projectHelpers, projectsUi } from '../../views/projects/helpers-island';
 import { settingsMain } from '../../views/settings/SettingsPanel';
 import { processViewerMain } from '../../views/task-manager/island';
-import { restoreTerminalArea } from '../shell/tabs';
+import { restoreTerminalArea } from '../shell/terminal-area';
+import { setNoteScreen } from './note-screen';
 import { showSession } from '../../terminal/terminal-manager';
 import { showProjectHome } from '../../views/project-page/routing';
 import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
@@ -74,9 +75,6 @@ function processViewer(): NonNullable<ReturnType<typeof processViewerMain>> {
   return viewer;
 }
 
-// The mouse's back button's noteScreen, once installNavBack has run (never in a
-// project or a session window): the screen may have changed, record it.
-let installedNoteScreen: (() => void) | null = null;
 let installedNavBack: { noteScreen(): void; goBack(): Promise<boolean>; history: unknown } | null = null;
 
 /** The element with this id when it is on show (it has a display of its own, not none). */
@@ -90,11 +88,6 @@ const isMouse = (event: Event): event is MouseEvent => 'button' in event;
 /** The mouse's back button's functions and history, once installNavBack has run (never in a project or a session window), else null. */
 export function currentNavBack(): { noteScreen(): void; goBack(): Promise<boolean>; history: unknown } | null {
   return installedNavBack;
-}
-
-/** The main area may have changed: nav-back records what it shows, once it settles (nothing before it installs). */
-export function noteScreen(): void {
-  installedNoteScreen?.();
 }
 
 // After a click the screen may need a moment to settle (a page opens after
@@ -317,6 +310,6 @@ export function installNavBack(): void {
 
   followDepthSetting(history, noteScreen);
 
-  installedNoteScreen = noteScreen;
+  setNoteScreen(noteScreen);
   installedNavBack = { noteScreen, goBack, history };
 }

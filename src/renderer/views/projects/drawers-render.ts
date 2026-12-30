@@ -11,7 +11,8 @@ import type { ReactElement } from 'react';
 import { projectWokeAt } from '../../../../shared/src/snooze';
 import { GROUP_MODES, groupSessions, otherSessionsOpen, paneGroupMode, projectDrawerOpen } from './drawers-model';
 import { E, standIn } from './list-env';
-import { commitListModel, listModel, renderDetached, renderProjectList } from './list-render';
+import { listActions } from './list-actions';
+import { commitListModel, listModel, renderDetached } from './list-model';
 import { applyProjectSubline } from './list-rows';
 import { resetOrderRowMarks } from './order-row';
 import { OtherSessionsList, SessionPaneList } from './ProjectList';
@@ -27,7 +28,7 @@ export function toggleProjectDrawer(projectId: string): void {
   else E.projectsUi.expandedProjects[projectId] = true;
   if (E.searchMatchIds !== null) E.projectsUi.searchDrawerOverride.set(projectId, !open);
   E.saveProjectsUi();
-  standIn('renderProjectList', renderProjectList)();
+  standIn('renderProjectList', listActions.list.renderProjectList)();
 }
 
 /**
@@ -139,7 +140,7 @@ export function toggleOtherSessions(): void {
   E.projectsUi.otherOpen = !open;
   if (E.searchMatchIds !== null) E.projectsUi.searchDrawerOverride.set('other', !open);
   E.saveProjectsUi();
-  standIn('renderProjectList', renderProjectList)();
+  standIn('renderProjectList', listActions.list.renderProjectList)();
 }
 
 export function buildOtherSessionsDrawer({ rawColors = false }: { rawColors?: boolean } = {}): HTMLElement {

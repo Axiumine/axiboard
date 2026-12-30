@@ -59,7 +59,7 @@ vi.mock('../projects/drawers-render', () => spies.table('refreshProjectDrawer', 
 vi.mock('../projects/list-render', () => spies.table('renderProjectList'));
 vi.mock('../projects/menus-items', () => spies.table('attachFolderAsk', 'projectMenuItems', 'showNewSessionMenu', 'trackMenuItems'));
 vi.mock('../files/note-panel', () => spies.table('openProjectNote', 'renderNoteWindow'));
-vi.mock('../schedules/schedules-model', () => spies.table('showProjectScheduleMenu'));
+vi.mock('../schedules/schedule-menus', () => spies.table('showProjectScheduleMenu'));
 vi.mock('../task-runner/task-runner', () => spies.table('showTaskPopover', 'taskViewOnScreen'));
 vi.mock('../project-files/files-tab', () => spies.table('drawWithFilesViewFromMain', 'leaveFilesViewForWindow', 'renderFilesTab'));
 vi.mock('../git-workspace/workspace', () => spies.table('renderProjectGitWorkspace', 'projectGitView'));
@@ -83,6 +83,11 @@ vi.mock('./settings', () => spies.table('renderSettings'));
 import { PLAN_TABS } from '../projects/ui-state';
 import { call, maybe, state } from './shell-page';
 import { forwardEntries } from '../../../../testing/project-page-forwards';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireProjectPage();
+wireSessions();
 
 describe('shell-page: the page state', () => {
   test('reads each value when it is asked for', () => {

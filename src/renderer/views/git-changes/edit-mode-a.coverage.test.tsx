@@ -11,6 +11,9 @@ import { callsOf } from '../../../../testing/must';
 import type { EditorView } from '@codemirror/view';
 import type { EditorState, Text } from '@codemirror/state';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 type Api = Record<string, unknown>;
 const shared = vi.fn();

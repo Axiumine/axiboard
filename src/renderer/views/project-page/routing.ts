@@ -5,7 +5,7 @@
 // to showProjectOverview). Calls between these functions, and to the rest of the page, are looked up
 // when they run (shell-calls.ts, and shell-page.ts for the rest of the page), so a mocked or wrapped
 // function is the one called.
-import { commitListModel } from '../projects/list-render';
+import { commitListModel } from '../projects/list-model';
 import { call, maybe, state } from './shell-page';
 import { own } from './shell-calls';
 import { asSession, mainEl, projectViewerEl, ui } from './shell-state';

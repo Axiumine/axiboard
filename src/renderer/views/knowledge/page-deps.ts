@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Node Knowledge tab calls outside its own folder: the project page's selection, tabs and
 // Files tab, the launch helpers and the form dialog, imported from the modules that define them.
-// The modules of this folder call them as pageDeps.X(...), looked up when used (the views import
-// each other in a cycle), so a test can stand in for one (testing/golden/r9 and the unit tests
-// point a key at the stub they have, and put it back).
+// The modules of this folder call them as pageDeps.X(...), looked up when used, so a test can
+// stand in for one (testing/golden/r9 and the unit tests point a key at the stub they have, and
+// put it back).
 //
 // launchNewSession is app/shell/open-session.ts's, through the chain of its wrappers (a project
 // window or a session window wraps it: app/shell/replaceable.ts).
@@ -12,7 +12,8 @@ import { launchNewSession } from '../../app/shell/open-session';
 import type { LaunchProject } from '../../app/shell/launch-record';
 import { openFormDialog } from '../../ui/form-dialog';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
-import { projectEditors, filesEnv, filesState, filesUi, openFileInProjectEditor } from '../project-files/files-tab';
+import { projectEditors, filesState, filesUi, openFileInProjectEditor } from '../project-files/files-tab';
+import { filesEnv } from '../project-files/files-tab-env';
 import { showProjectTab } from '../project-page/routing';
 import { flashSaved } from '../project-page/settings';
 import { projectViewerEl } from '../project-page/shell-state';

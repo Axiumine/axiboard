@@ -12,7 +12,7 @@ import { sessionInFront } from '../../state/claude-accounts';
 import { ViewerPanel } from '../../views/viewer/viewer-panel';
 import { openFileHere } from '../../views/files/files-view';
 import { switchPanel } from '../../views/files/file-panel';
-import { taskLogViews } from '../../views/task-runner/task-runner';
+import { taskLogViews } from '../../views/task-runner/task-log-view';
 import { withReveal } from '../../views/sidebar/reveal';
 import { getTerminalTheme, setTerminalTheme, terminalContrast } from '../../terminal/terminal-themes';
 import { ACTIVE_SESSION_KEY, LAST_TAB_KEY, REMEMBERED_TABS, app, el, openSessions, projectWindow, sessionWindow } from './state';

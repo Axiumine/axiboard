@@ -12,6 +12,9 @@ import { closeContextMenu, openContextMenu, showContextMenu } from '../../ui/con
 import { rememberLaunchSpec } from '../../views/split/session-split';
 import type { Place } from '../nav/current-place';
 import { newHere, newTerminal, openNewMenu, startCli } from './new-here';
+import { wireShell } from '../wire/shell';
+
+wireShell();
 
 const world = vi.hoisted(() => ({ place: null as Place | null, other: null as Window | null, newFile: vi.fn() }));
 vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place }));

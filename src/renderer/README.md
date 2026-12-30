@@ -26,6 +26,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `app/` | `mount.tsx` (`mountIsland`, `unmountIsland`, `isMounted`), `page-vendors.ts` / `install-page-vendors.ts` (the editor, marked and DOMPurify a page has), `dev-bridge.ts` (`window.__ax.dev`) |
 | `app/shell/` | The main window's state (`state.ts`), session events (`ipc.ts`), session lifecycle (`open-session.ts`, `running.ts`), tabs and global shortcuts (`tabs.ts`), boot (`init.ts`, `install.ts`), status bar (`StatusBar.tsx`), page containers (`Containers.tsx`), polling (`scheduler.ts`) |
 | `app/nav/` | The screen history and the mouse's back button (not in a project's or session's window) |
+| `app/wire/` | What fills the seams of the main window: one file per area, all run by `wirePage()` (see Rules) |
 | `app/keymap/` | The KeymapService |
 | `islands/` | One entry per page |
 | `ui/` | The primitives every view uses (below) |
@@ -46,6 +47,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 - **Shortcuts** through the KeymapService, never a raw `keydown` listener on window or document (dialogs' own Escape excepted, see Keyboard).
 - **Overlays** (menus, popovers, dialogs, `confirm`/`alert`) through the overlay target helpers (see Overlays).
 - **Same CSS class names and ids** as the stylesheets in `legacy/` expect; colours from the palette's CSS variables (`legacy/palette.css`).
+- **Imports go one way.** No two modules import each other, however long the way round (dependency-cruiser, no baseline; `import type` does not count). Nothing else is layered: a folder may import any other, as long as no cycle closes. A module that must call one that imports it, directly or through others, declares what it calls, a **seam** (`seam<T>('what')` of `state/seam.ts`, or a `set…` function of its own, typed with `import type`), and `app/wire/` fills it (`wirePage()`, which `islands/index.tsx` runs before any install): used before that, it throws. In the app only `islands/index.tsx` imports `app/wire/`; a test that runs a real module through a seam calls the wire function of its area.
 - **Imports, not globals.** Modules import what they use; no module under `src/renderer` publishes a function or a value on `window` by name or reads one by name (`test/renderer-no-page-globals.test.js` keeps it so). What is on `window`: the preload's `window.api`, `window.__ax`, what the head script theme-boot.js sets (`AppTheme`, `AppThemes`, `AccentColor`, `AppFont`, read through `theme/react.tsx` and `theme/paint.ts`), and `sidebarBridge` in the main window (`views/sidebar/two-windows.ts`). xterm and the JSONC parser are imported as packages; the editor, marked and DOMPurify are looked up at call time through `app/page-vendors.ts` (`pageEditor()`, `pageMarked()`, `pageDomPurify()`), which the entry fills once.
 
 ## State

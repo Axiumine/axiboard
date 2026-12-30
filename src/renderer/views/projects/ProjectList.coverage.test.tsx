@@ -54,6 +54,9 @@ import type { ListModel } from './ProjectList';
 import type { RowData } from './list-rows';
 import type { PProject, PSession } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const { env, model, menus } = bags;
 const project = partly<PProject>({ id: 'p1', name: 'Alpha' });

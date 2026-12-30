@@ -4,7 +4,7 @@
 // hints, the apps Open With remembers, and the roots of a project's tabs with the path helpers.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 // The label of a folder's chip reads the project page's git state, which this test has not set up.
-vi.mock('../project-page/folder-git', () => ({
+vi.mock('../project-page/folder-branch', () => ({
   folderChipLabel: (_project: unknown, folder: { path: string; branch?: string }) => (folder.branch ? `${folder.path.split('/').pop()} · ${folder.branch}` : folder.path.split('/').pop()),
 }));
 

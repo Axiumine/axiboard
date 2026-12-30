@@ -211,7 +211,7 @@ test('the page loads the group headers after the other overview scripts', () => 
   // R18b: the group headers have no tag either; the overview page imports them with the closed cards (R23g: no module publishes page globals).
   assert.ok(!scripts.includes('session-overview-groups.js'));
   assert.ok(scripts.includes('islands-index.js'));
-  const overviewPage = fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8');
+  const overviewPage = fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8');
   assert.match(overviewPage, /from '\.\/closed';[\s\S]*from '\.\/groups';/);
   // (the panel is no script of the page any more: the islands bundle installs it)
   assert.ok(!scripts.includes('session-overview.js')); // TypeScript now, installed by the islands bundle

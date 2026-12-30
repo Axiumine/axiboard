@@ -64,7 +64,7 @@ vi.mock('../worktrees/worktrees-create-dialog', () => ({
   },
 }));
 vi.mock('../worktrees/worktrees-actions', () => ({ wtHomeDir: () => '/home' }));
-vi.mock('../worktrees/worktrees-tab', () => ({
+vi.mock('../worktrees/wt-actions', () => ({
   wtActions: () => ({
     reload: () => {
       h.calls.push(['reload']);

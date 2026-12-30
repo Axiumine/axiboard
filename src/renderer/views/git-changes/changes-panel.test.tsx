@@ -12,6 +12,9 @@ import { storeFor, tabState } from './changes-store';
 import type { DiffEntry, GitRepo, Item } from './changes-model';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const tick = async () => {
   for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));

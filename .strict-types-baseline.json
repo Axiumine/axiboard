@@ -284,7 +284,6 @@
     "src/renderer/views/pull-requests/search.ts::TS2532": 1,
     "src/renderer/views/pull-requests/tab-parts.tsx::TS2375": 1,
     "src/renderer/views/remote-access/RemoteAccess.tsx::TS2375": 1,
-    "src/renderer/views/schedules/schedules-model.ts::TS2379": 4,
     "src/renderer/views/sidebar/owner-document.tsx::TS2379": 1,
     "src/renderer/views/sidebar/page-lookups.ts::TS2375": 1,
     "src/renderer/views/sidebar/session-list.ts::TS2532": 1,

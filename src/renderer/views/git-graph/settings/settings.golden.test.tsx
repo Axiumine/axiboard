@@ -18,6 +18,14 @@ import { golden } from '../../../../../testing/git-graph/kit';
 import { plain, flush, norm, CONFIG, PREFS, makeState, withDrawer } from './settings.scenarios';
 import { installSettingsPage, settingsCase as t, call, rec } from './settings-page.scenarios';
 import { fieldsIn } from '../../../../common/unknown-values';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 type Json = Record<string, unknown>;
 

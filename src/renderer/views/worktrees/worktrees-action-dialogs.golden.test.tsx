@@ -26,6 +26,13 @@ import { golden } from '../../../../testing/golden-api';
 import { fieldsIn } from '../../../common/unknown-values';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, block, hasLegacy, readLegacy as read } from '../../../../testing/worktrees-legacy';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const clone = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true, formState: true }) as string;

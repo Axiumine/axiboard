@@ -6,6 +6,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knProjectById } from './links';
 import { knImpactState, knSearchState, knState, knTabHooks } from './state';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

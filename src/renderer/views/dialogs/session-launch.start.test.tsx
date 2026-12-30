@@ -29,6 +29,10 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import { unchecked } from '../../../../testing/stand-in';
 import { keepOpen } from '../../../../testing/open-session-fake';
 import { callsOf } from '../../../../testing/must';
+import * as sessionWindow from '../session-window/session-window';
+import { setReplayHooks } from '../../terminal/replay-hooks';
+
+setReplayHooks(sessionWindow);
 
 const api = { openTerminal: vi.fn(), stopSession: vi.fn() };
 const session = { sessionId: 't1', projectPath: '/work', type: 'terminal' };

@@ -26,10 +26,10 @@ import type { WtApiResult } from './worktrees-actions';
 import { wtChangeLetter, wtChangeRowInnerHtml, wtChangeRowParts, wtChangeState, wtChangesSectionParts, wtChangesVerdict, wtChangesWhere, wtCommitRowParts, wtCommitsSectionParts } from './worktrees-changes';
 import type { WtChange, WtChangesInfo, WtCommit } from './worktrees-changes';
 import { HtmlElement, isPlainElement, SvgIcon } from './SvgIcon';
-import { wtFolderFor } from './worktrees-menus';
+import { wtFolderFor } from './worktrees-pick';
 import { pageDeps, pageHas } from './page-deps';
 import { wtRemoveDialog } from './worktrees-dialogs';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import type { WtFolder, WtMenuProject } from './worktrees-menus';
 
 /** The refresh icon of legacy PICONS, which worktrees-icons.ts does not carry. */

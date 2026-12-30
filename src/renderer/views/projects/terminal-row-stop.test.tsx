@@ -13,6 +13,13 @@ import type { SessionLaunches } from './session-launches';
 import type { PProject, PSession } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import type { LaunchIndex } from './types';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireShell();
+wireTerminal();
 
 const stopped = vi.fn();
 const selected = vi.fn();

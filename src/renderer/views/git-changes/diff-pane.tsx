@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The diff pane of the Changes view: its head with what can be done to the file, the editor in edit mode, and the
-// diff itself. It imports neither the store nor the page, which are in import cycles: GitChangesView.tsx hands it
+// diff itself. It imports neither the store nor the page: GitChangesView.tsx hands it
 // what it asks of them (DiffActions).
 import * as React from 'react';
 import { useCallback, useSyncExternalStore } from 'react';

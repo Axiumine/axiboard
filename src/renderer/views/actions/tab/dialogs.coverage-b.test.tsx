@@ -15,6 +15,9 @@ import { resetActionsTabState } from './controller';
 import { DispatchField, DispatchFields, actDispatchDialog } from './dialogs';
 import type { DispatchField as Field } from '../../../../../shared/src/actions-model';
 import type { DispatchForm } from './types';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
 
 let kit: Kit;
 const field = (extra: Partial<Field> = {}): Field => ({ name: 'note', type: 'string', description: '', required: false, default: '', options: [], ...extra });

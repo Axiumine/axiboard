@@ -19,7 +19,7 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { createTerminalEntry, persistTerminalSession, showSession } from '../../terminal/terminal-manager';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { encodeProjectPath, harnessLabel } from '../../ui/utils';
-import { endTerminalReplay } from '../session-window/session-window';
+import { replayHooks } from '../../terminal/replay-hooks';
 import { reportError } from '../../app/report-error';
 import { projectHelpers } from '../projects/helpers-island';
 import type { OpenTerminalAnswer } from '../../../common/ipc/types';
@@ -115,7 +115,7 @@ async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): P
       trackId: session.trackId || null,
     }),
   );
-  endTerminalReplay(entry, result);
+  replayHooks.endTerminalReplay(entry, result);
   if (held && openSessions.get(sessionId) !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
     sayStartFailed(entry, result);

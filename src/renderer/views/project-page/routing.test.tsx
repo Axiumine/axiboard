@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('./shell-page', () => ({ call: bags.call, maybe: bags.maybe, state: bags.state }));
 vi.mock('./shell-calls', () => ({ own: bags.own }));
-vi.mock('../projects/list-render', () => ({ commitListModel: mocks.commit }));
+vi.mock('../projects/list-model', () => ({ commitListModel: mocks.commit }));
 vi.mock('./TrackCard', () => ({ redrawTrackCard: mocks.redraw }));
 vi.mock('./project-visit', () => ({ followVisit: mocks.followVisit }));
 vi.mock('./shell-state', async (original) => ({ ...(await original<object>()), ui: () => mocks.ui }));

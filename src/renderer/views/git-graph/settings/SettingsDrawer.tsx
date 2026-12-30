@@ -6,7 +6,7 @@
 // Drawn by settings.ts's gitGraphRenderSettingsDrawer as the live React root of
 // the drawer.
 import { GlobalPreferences, RepositorySettings, SettingsHeader } from './SettingsPanels';
-import type { RepositorySettingsProps } from './SettingsPanels';
+import type { RepositorySettingsProps, SettingsCalls } from './SettingsPanels';
 import type { GlobalPrefsView } from '../types';
 
 export type DrawerPanel = { kind: 'repository'; props: RepositorySettingsProps } | { kind: 'global'; prefs: GlobalPrefsView; advancedJson: string } | { kind: 'none' };
@@ -17,13 +17,14 @@ export interface SettingsDrawerProps {
   title: string;
   tab: string;
   panel: DrawerPanel;
+  calls: SettingsCalls;
 }
 
-export function SettingsDrawerContent({ host, title, tab, panel }: SettingsDrawerProps) {
+export function SettingsDrawerContent({ host, title, tab, panel, calls }: SettingsDrawerProps) {
   return (
     <>
-      <SettingsHeader title={title} tab={tab} />
-      {panel.kind === 'global' ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} /> : panel.kind === 'repository' ? <RepositorySettings {...panel.props} /> : <div className="gg-empty-row">No repository selected.</div>}
+      <SettingsHeader title={title} tab={tab} calls={calls} />
+      {panel.kind === 'global' ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} calls={calls} /> : panel.kind === 'repository' ? <RepositorySettings {...panel.props} calls={calls} /> : <div className="gg-empty-row">No repository selected.</div>}
     </>
   );
 }

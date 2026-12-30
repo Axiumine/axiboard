@@ -12,6 +12,9 @@ import { createRequire } from 'node:module';
 import type * as React from 'react';
 import type { DiskEntry } from '../../../../shared/src/disk-tree';
 import { renderTaskManagerWindow } from './TaskManager';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 type View = {
   document: Document;

@@ -9,6 +9,11 @@ import { app } from '../../app/shell/state';
 import type { MenuItem } from '../../ui/menu-model';
 import * as groups from './groups';
 import { queryOf } from '../../../../testing/test-dom';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 beforeAll(installBrowserParts);
 beforeEach(() => resetWorld());

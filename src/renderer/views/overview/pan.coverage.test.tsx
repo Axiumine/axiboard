@@ -11,6 +11,11 @@ import { first } from '../../../../testing/must';
 import { overviewEntry } from '../../../../testing/overview-stand-ins';
 import { partly } from '../../../../testing/stand-in';
 import { queryOf } from '../../../../testing/test-dom';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 beforeAll(installBrowserParts);
 

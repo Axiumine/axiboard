@@ -21,8 +21,7 @@ let built = null;
 /** The IIFE that sets `__axProjectFilesTab` to the module's exports (built once). */
 function moduleScript() {
   if (built) return built;
-  const esbuild = require('esbuild');
-  const result = esbuild.buildSync({
+  const result = require('./wire-classic').buildWiredSync({
     stdin: {
       contents: "export * from './files-tab'; export { pointFilesEnvAt } from './files-tab-world';\n" + require('./page-vendors-window').bindSource(),
       resolveDir: VIEW,

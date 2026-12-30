@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('./tabs-calls', () => ({ own: mocks.own }));
 vi.mock('./tabs-page', () => ({ lexical: { sessionMap: () => mocks.sessions } }));
-vi.mock('./project-files', () => ({ rememberPlanFiles: mocks.remember }));
+vi.mock('./plan-files', () => ({ rememberPlanFiles: mocks.remember }));
 
 import { active, changePlan, itemPrompt, keepShowsArchived, linkedSessions, linksFor, loadProjectPlan, phaseKey, phasePrompt, planReadOnly, planSignature, planState, planTabState, showsArchived, todoPrompt } from './plan-model';
 import type { PlanData, PlanLink, PlanPhase } from './plan-model';

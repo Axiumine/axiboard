@@ -50,7 +50,7 @@ import { unmountIsland } from '../../app/mount';
 import { sessionEventTime } from '../../app/shell/activity';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, el, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
-import { restoreTerminalArea } from '../../app/shell/tabs';
+import { restoreTerminalArea } from '../../app/shell/terminal-area';
 import { showContextMenu } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
 import { encodeProjectPath } from '../../ui/utils';

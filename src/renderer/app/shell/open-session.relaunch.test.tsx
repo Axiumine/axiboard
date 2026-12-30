@@ -47,7 +47,7 @@ vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay:
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions, updateTerminalHeader: doubles.updateTerminalHeader }));
 vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
-vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
+vi.mock('../../views/split/launch-specs', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
 vi.mock('../../views/sidebar/page-lookups', async (importOriginal) => ({
@@ -58,6 +58,13 @@ vi.mock('../../views/sidebar/page-lookups', async (importOriginal) => ({
 import * as open from './open-session';
 import { app, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, sessionMap } from './state';
 import type { AppSession, PendingSession } from './state';
+import * as sessionLaunch from '../../views/dialogs/session-launch';
+import * as sessionWindow from '../../views/session-window/session-window';
+import { setReplayHooks } from '../../terminal/replay-hooks';
+import { setLaunchDialogs } from './seams';
+
+setLaunchDialogs({ sessionLaunch });
+setReplayHooks(sessionWindow);
 
 const api = {
   openTerminal: vi.fn(),

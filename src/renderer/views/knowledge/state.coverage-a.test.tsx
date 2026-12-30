@@ -29,6 +29,9 @@ import {
 } from './state';
 import type { KnProject } from './state';
 import { newBody, project, ready, status, knowledgeHarness } from './knowledge.scenarios';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const p = (folders?: string[]): KnProject => project(folders);

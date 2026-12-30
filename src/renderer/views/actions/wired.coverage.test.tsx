@@ -18,6 +18,9 @@ import type { Page } from './tab/types';
 import { ACTIONS_HOOKS, WiredActionsTab, activeBody, renderActionsPage } from './wired';
 import { PROJECT, SCENARIOS } from './wired-scenarios';
 import { kept } from './kept';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const REPO = must(PROJECT.folders[0]).path;
 let kit: Kit;

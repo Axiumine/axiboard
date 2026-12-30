@@ -11,15 +11,11 @@ import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'rea
 import { PICONS } from '../../ui/icons';
 import { shortProjectPath } from '../../ui/utils';
 import { LATER_FOLDER, NO_PROJECT, PANE_GROUP_LIMIT, groupSessions, otherFolderOpen, paneGroupMode, sessionsWithoutProject } from './drawers-model';
-import { refreshProjectDrawer, refreshProjectDrawers, selectProject, toggleOtherSessions, toggleProjectDrawer } from './drawers-render';
 import { HtmlElement, htmlNodes } from './html-nodes';
+import { listActions } from './list-actions';
 import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
 import type { RowData } from './list-rows';
-import { toggleProjectStar } from './list-rows';
-import { renderProjectList } from './list-render';
-import { projectMenuItems, sessionMenuItems, showNewSessionMenu, trackMenuItems } from './menus-items';
-import { setPinnedOrder, setStarredOrder } from './order-drag';
 import { useOrderRow } from './order-row';
 import { SplitRows } from './SplitRows';
 import { foldSplit, splitFolded } from './split-folds';
@@ -86,7 +82,7 @@ function ProjectSide({ data }: Readonly<{ data: RowData }>): ReactElement {
   const taskTitle = `${data.taskCount} task${data.taskCount === 1 ? '' : 's'} running`;
   return (
     <span className={'proj-side' + (data.hasStatus ? ' has-status' : '')}>
-      <button type="button" className="proj-new" title="New session in the project" aria-label={`New session in ${data.name}`} onClick={bound ? stop((e) => standIn('showNewSessionMenu', showNewSessionMenu)(E.findTreeProject(bound.id) || bound, null, e.currentTarget)) : undefined}>
+      <button type="button" className="proj-new" title="New session in the project" aria-label={`New session in ${data.name}`} onClick={bound ? stop((e) => standIn('showNewSessionMenu', listActions.menus.showNewSessionMenu)(E.findTreeProject(bound.id) || bound, null, e.currentTarget)) : undefined}>
         {htmlNodes(PICONS.plus(12))}
       </button>
       <span className="proj-status">
@@ -115,7 +111,7 @@ function ProjectStar({ data }: Readonly<{ data: RowData }>): ReactElement {
       onClick={
         bound
           ? stop(() => {
-              void standIn('toggleProjectStar', toggleProjectStar)(bound);
+              void standIn('toggleProjectStar', listActions.rows.toggleProjectStar)(bound);
             })
           : undefined
       }
@@ -127,7 +123,7 @@ function ProjectStar({ data }: Readonly<{ data: RowData }>): ReactElement {
 
 /** A project row: chevron, square, name and star, second line, the + and the status at the right. */
 export function ProjectRowView({ data, selected }: { data: RowData; selected: boolean }): ReactElement {
-  const order = useOrderRow(data.ordered ? 'starred' : null, data.id, setStarredOrder);
+  const order = useOrderRow(data.ordered ? 'starred' : null, data.id, listActions.order.setStarredOrder);
   const bound = data.bound;
   const toggleLabel = data.expanded ? 'Hide sessions' : 'Show sessions';
   const className = 'proj-row' + (selected ? ' selected' : '') + (data.done ? ' done' : '') + (data.snoozed ? ' snoozed' : '') + (data.expanded ? ' expanded' : '') + (order.marks ? ' ' + order.marks : '');
@@ -137,18 +133,18 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
       id={'proj-' + data.id}
       data-project-id={data.id}
       title={data.title}
-      onClick={bound ? () => withReveal('selectProject', standIn('selectProject', selectProject))(bound.id) : undefined}
+      onClick={bound ? () => withReveal('selectProject', standIn('selectProject', listActions.drawers.selectProject))(bound.id) : undefined}
       onContextMenu={
         bound
           ? (e) => {
               e.preventDefault();
-              E.showContextMenu(standIn('projectMenuItems', projectMenuItems)(bound), at(e));
+              E.showContextMenu(standIn('projectMenuItems', listActions.menus.projectMenuItems)(bound), at(e));
             }
           : undefined
       }
       {...order.props}
     >
-      <button type="button" className="proj-expand" aria-expanded={data.expanded} aria-controls={'proj-drawer-' + data.id} aria-label={toggleLabel} title={toggleLabel} onClick={bound ? stop(() => standIn('toggleProjectDrawer', toggleProjectDrawer)(bound.id)) : undefined}>
+      <button type="button" className="proj-expand" aria-expanded={data.expanded} aria-controls={'proj-drawer-' + data.id} aria-label={toggleLabel} title={toggleLabel} onClick={bound ? stop(() => standIn('toggleProjectDrawer', listActions.drawers.toggleProjectDrawer)(bound.id)) : undefined}>
         {htmlNodes(PICONS.chevronRight(11))}
       </button>
       <HtmlElement html={data.markHtml} onClick={bound ? stop(() => E.chooseProjectIcon(E.findTreeProject(bound.id) || bound)) : undefined} />
@@ -183,7 +179,7 @@ export function SearchSessionRow({ project, session }: { project: PProject; sess
         onContextMenu: (e: ReactMouseEvent<HTMLElement>) => {
           e.preventDefault();
           e.stopPropagation();
-          E.showContextMenu(standIn('sessionMenuItems', sessionMenuItems)(found), at(e));
+          E.showContextMenu(standIn('sessionMenuItems', listActions.menus.sessionMenuItems)(found), at(e));
         },
       }
     : {};
@@ -199,7 +195,7 @@ export function SearchSessionRow({ project, session }: { project: PProject; sess
 /** A session row of a drawer: in the Pinned group, dragged among the group's rows. */
 function PaneRow({ project, session, showTrack, className, orderGroup }: { project: PProject | typeof NO_PROJECT; session: PSession; showTrack: boolean; className: string; orderGroup: string | null }): ReactElement {
   const { SessionRow } = E;
-  const order = useOrderRow(orderGroup, session.sessionId, setPinnedOrder);
+  const order = useOrderRow(orderGroup, session.sessionId, listActions.order.setPinnedOrder);
   return <SessionRow project={project} session={session} showTrack={showTrack} className={className} extraClass={order.marks || undefined} rowProps={order.props} />;
 }
 
@@ -209,7 +205,7 @@ function PageSplit({ split, children }: Readonly<{ split: SplitGroup; children: 
   const state = folded ? E.groupState(split.sessions) : '';
   const onFold = (): void => {
     foldSplit(split.id, !folded);
-    standIn('refreshProjectDrawers', refreshProjectDrawers)();
+    standIn('refreshProjectDrawers', listActions.drawers.refreshProjectDrawers)();
   };
   return (
     <SplitRows
@@ -258,7 +254,7 @@ function groupHead(project: PProject, group: PaneGroup, painter: ReturnType<type
         group.plus && track
           ? (e) => {
               e.preventDefault();
-              E.showContextMenu(standIn('trackMenuItems', trackMenuItems)(project, track), at(e));
+              E.showContextMenu(standIn('trackMenuItems', listActions.menus.trackMenuItems)(project, track), at(e));
             }
           : undefined
       }
@@ -311,7 +307,7 @@ function paneGroup(project: PProject, mode: ReturnType<typeof paneGroupMode>, gr
           className="pane-more"
           onClick={() => {
             expanded[id] = true;
-            standIn('refreshProjectDrawer', refreshProjectDrawer)(project.id);
+            standIn('refreshProjectDrawer', listActions.drawers.refreshProjectDrawer)(project.id);
           }}
         >{`+ ${left} ${mode === 'time' ? 'older' : 'more'}`}</button>
       ),
@@ -351,7 +347,7 @@ function folderHead(folder: ReturnType<typeof sessionsWithoutProject>[number]['f
       title={isLater ? 'Set aside until later' : folder.projectPath}
       onClick={() => {
         E.projectsUi.otherFolders[folder.projectPath] = !open;
-        standIn('refreshProjectDrawers', refreshProjectDrawers)();
+        standIn('refreshProjectDrawers', listActions.drawers.refreshProjectDrawers)();
       }}
     >
       {htmlNodes(PICONS.chevronRight(9))}
@@ -393,7 +389,7 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
                 className="pane-more"
                 onClick={() => {
                   E.projectsUi.expandedLists[key] = true;
-                  standIn('refreshProjectDrawers', refreshProjectDrawers)();
+                  standIn('refreshProjectDrawers', listActions.drawers.refreshProjectDrawers)();
                 }}
               >{`+ ${left} older`}</button>
             ),
@@ -413,12 +409,12 @@ function Section({ entry }: { entry: Extract<ListEntry, { kind: 'section' }> }):
     );
   const onClick = (): void => {
     if (entry.other) {
-      standIn('toggleOtherSessions', toggleOtherSessions)();
+      standIn('toggleOtherSessions', listActions.drawers.toggleOtherSessions)();
       return;
     }
     if (entry.id === 'proj-sec-done') E.projectsUi.doneOpen = !E.projectsUi.doneOpen;
     else E.projectsUi.snoozedOpen = !E.projectsUi.snoozedOpen;
-    standIn('renderProjectList', renderProjectList)();
+    standIn('renderProjectList', listActions.list.renderProjectList)();
   };
   const other = entry.other ? { title: 'Sessions that belong to no project, by folder', role: 'button', 'aria-expanded': !!entry.open } : {};
   return (

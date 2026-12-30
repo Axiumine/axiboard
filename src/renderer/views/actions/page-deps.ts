@@ -3,8 +3,8 @@
 // What the Actions view calls outside its own folder: the context menu, the project page's
 // selection, the Git workspace's helpers, the web panel, and the Pull Requests view's helpers (its
 // relative time, its saved remote and repository list, its menus), imported from the modules that
-// define them. The modules of this folder call them as pageDeps.X(...), looked up when used (the
-// views import each other in a cycle), so a test can stand in for one (testing/actions-page.ts
+// define them. The modules of this folder call them as pageDeps.X(...), looked up when used,
+// so a test can stand in for one (testing/actions-page.ts
 // and the Actions golden tests point a key at their stub, and put it back).
 import { showContextMenu } from '../../ui/context-menu';
 import { gitGraphState } from '../git-graph/state';

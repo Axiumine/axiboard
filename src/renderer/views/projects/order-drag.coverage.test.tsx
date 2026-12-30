@@ -10,9 +10,15 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn() }));
 import { alertOnTarget } from '../../ui/overlay-target';
 import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
-import { ORDER_DRAG_TYPE, bindOrderDrag, clearOrderDropMarks, currentOrderDrag, markOrderRow, setCurrentOrderDrag, setPinnedOrder, setStarredOrder, treeCopiesOf } from './order-drag';
+import { bindOrderDrag, markOrderRow, setPinnedOrder, setStarredOrder, treeCopiesOf } from './order-drag';
+import { ORDER_DRAG_TYPE, clearOrderDropMarks, currentOrderDrag, setCurrentOrderDrag } from './order-row';
 import type { PProject } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjects();
+wireShell();
 
 /** A drag event the handlers read: its data transfer, where the pointer is, where it came from. */
 function dragEvent(type: string, options: { clientY?: number; related?: Element | null } = {}): { event: Event; transfer: { setData: ReturnType<typeof vi.fn>; effectAllowed: string; dropEffect: string } } {

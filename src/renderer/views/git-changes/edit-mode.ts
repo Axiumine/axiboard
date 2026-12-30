@@ -16,8 +16,8 @@
 import { editor, editorGlobal } from '../../editor/factories';
 import { pageDeps } from './page-deps';
 import { gitDiffKey, gitEditKey, pathBasename } from './changes-model';
+import { api, gitAddEditSession, gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditSessions, gitEditText, gitStopDraftTimer, shareViewerDraft } from './edit-sessions';
 import type { GitEditSession, GitRepo, GitTabState, Item } from './changes-model';
-import type { EditorView } from '@codemirror/view';
 import type { GitEditFileAnswer } from '../../../common/ipc/git-changes-answers';
 import { prepareChanges, refreshRepositories, requestDiff, tabState } from './changes-store';
 import type { GitTabStore } from './changes-store';
@@ -25,29 +25,10 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { fieldsIn, messageOf } from '../../../common/unknown-values';
 
 export type { GitEditSession };
+export { gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditSessions, gitEditText, gitStopDraftTimer } from './edit-sessions';
 
 export const GIT_DRAFT_DELAY_MS = 300;
 
-interface Draft {
-  content: string;
-  base: string;
-}
-interface EditApi {
-  platform?: string;
-  readProjectGitEditFile(projectId: string, repoPath: string, path: string): Promise<GitEditFileAnswer | null | undefined>;
-  saveProjectGitEditFile(projectId: string, repoPath: string, path: string, text: string, version: unknown): Promise<GitEditFileAnswer | null | undefined>;
-  setDraft?(filePath: string, draft: Draft): { ok?: boolean } | undefined;
-  getDraft?(filePath: string): Draft | null | undefined;
-  removeDraft?(filePath: string, change: unknown): unknown;
-}
-/** window.api as the edit mode reads it: what a page may lack is optional (the overload says so). */
-function api(): EditApi;
-function api(): object {
-  return window.api;
-}
-
-/** Every file in edit mode in this window. */
-export const gitEditSessions = new Set<GitEditSession>();
 // The window the listeners are on (one per window: a page has one).
 let boundWindow: Window | null = null;
 
@@ -55,34 +36,6 @@ let boundWindow: Window | null = null;
 export function gitEditFilePath(repo: { path: string }, path: string): string {
   const sep = api().platform === 'win32' ? '\\' : '/';
   return `${String(repo.path).replace(/[\\/]$/, '')}${sep}${path.split('/').join(sep)}`;
-}
-
-export function gitStopDraftTimer(session: GitEditSession): void {
-  if (session.draftTimer) clearTimeout(session.draftTimer);
-  session.draftTimer = null;
-}
-
-/** The text of a file in edit mode, with the file's line breaks (CRLF stays CRLF). */
-export function gitEditText(view: EditorView): string {
-  const get = editorGlobal('cmGetText');
-  return get ? get(view) : view.state.doc.toString();
-}
-
-/** Whether a file in edit mode has text that is not saved. */
-export function gitEditDirty(session: GitEditSession): boolean {
-  return gitEditText(session.view) !== session.saved;
-}
-
-function shareViewerDraft(change: Parameters<typeof pageDeps.shareViewerDraft>[0]): void {
-  pageDeps.shareViewerDraft(change);
-}
-
-export function gitDropEditDraft(session: GitEditSession): void {
-  if (session.kept === null || session.kept === undefined) return;
-  session.kept = null;
-  const change = { filePath: session.filePath, state: 'clean', content: session.saved };
-  api().removeDraft?.(session.filePath, change);
-  shareViewerDraft(change);
 }
 
 /** Write a session's unsaved text to the draft, or drop the draft. False when it could not be written. */
@@ -130,14 +83,6 @@ export function bindGitEditEvents(): void {
     event.preventDefault();
     Reflect.set(event, 'returnValue', false);
   });
-}
-
-/** A file leaves edit mode: its editor goes. */
-export function gitDropEditSession(session: GitEditSession): void {
-  gitStopDraftTimer(session);
-  gitEditSessions.delete(session);
-  session.view.destroy();
-  session.host.remove();
 }
 
 // Who draws a file in edit mode (its Save button), by session: an edit outlives
@@ -226,7 +171,7 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   const session: GitEditSession = { host, view, version: result.version, saved: content, busy: false, filePath, kept: null, draftTimer: null };
   // What an edit differs from: the text as the editor gives it back, its line breaks made one kind.
   session.saved = gitEditText(session.view);
-  gitEditSessions.add(session);
+  gitAddEditSession(session);
   bindGitEditEvents();
   gitRestoreDraft(session, filePath);
   // ⌘S in the editor.

@@ -8,27 +8,29 @@
 // renderProjectGitWorkspace, gitDiffLines, buildGitChangeTree, gitTreeRows,
 // gitChangesConfirm: modules the other Git views import (testing/page-names/views/git-workspace/workspace.ts
 // puts them on a test page under their old names); the views they hand a body to and the states they
-// read are imported, called through pageDeps (the tests' seam,
-// testing/git-workspace-vm.js) when used.
+// read are given by app/wire/git.ts (setGitViews), as those views import this module, and called through pageDeps
+// (the tests' seam, testing/git-workspace-vm.js) when used.
 import { present } from '../../../common/present';
 import { editorGlobal } from '../../editor/factories';
 import { escapeHtml } from '../../ui/utils';
 import { isGitView } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
-import { actTabState } from '../actions/tab/controller';
-import { renderProjectActionsTab } from '../actions/tab/mount';
+import { lateBound } from '../../state/late-bound';
+import type { actTabState } from '../actions/tab/controller';
+import type { renderProjectActionsTab } from '../actions/tab/mount';
 import { gitGraphDropOldAsk } from '../git-graph/asked';
-import { renderProjectGitGraphTab } from '../git-graph/data';
-import { gitGraphState } from '../git-graph/state';
+import type { renderProjectGitGraphTab } from '../git-graph/data';
+import type { gitGraphState } from '../git-graph/state';
 import { gitlabTabState } from '../gitlab/model';
 import type { GitlabView } from '../gitlab/model';
 import { renderGitlabView } from '../gitlab/mount';
 import { issuesTabState } from '../issues/model';
 import { renderProjectIssuesTab } from '../issues/mount';
-import { prTabState, renderProjectPullRequestsTab } from '../pull-requests/tab';
-import { renderProjectWorktreesTab } from '../worktrees/worktrees-tab';
-import { wtTabState } from '../worktrees/worktrees-actions';
+import type { renderProjectPullRequestsTab } from '../pull-requests/tab';
+import type { prTabState } from '../pull-requests/tab-model';
+import type { renderProjectWorktreesTab } from '../worktrees/worktrees-tab';
+import type { wtTabState } from '../worktrees/worktrees-actions';
 import { forgesOfRepo, openGitBar, refreshForges } from './bar-state';
 import { mountGitWorkspaceShell, openGitChangesConfirmDialog } from './GitWorkspaceParts';
 import { listenOnBothWindows } from '../sidebar/owner-document';
@@ -105,25 +107,48 @@ interface RepoState {
 /** A view of the workspace drawn into its body (each view keeps its own project and body types). */
 type DrawView = (project: Project, body: HTMLElement) => void;
 
+/** What the views above this module give it: their repository state and their draw. */
+export interface GitViews {
+  gitGraphState: typeof gitGraphState;
+  prTabState: typeof prTabState;
+  wtTabState: typeof wtTabState;
+  actTabState: typeof actTabState;
+  renderProjectWorktreesTab: typeof renderProjectWorktreesTab;
+  renderProjectPullRequestsTab: typeof renderProjectPullRequestsTab;
+  renderProjectActionsTab: typeof renderProjectActionsTab;
+  renderProjectGitGraphTab: typeof renderProjectGitGraphTab;
+}
+
+let givenViews: GitViews | null = null;
+
+export function setGitViews(given: GitViews): void {
+  givenViews = given;
+}
+
+const views = lateBound<GitViews>(() => {
+  if (!givenViews) throw new ReferenceError('the views of the Git tab are not wired');
+  return givenViews;
+});
+
 /**
  * What the workspace asks of the views it holds: each one's repository state and its draw. Called as
- * pageDeps.X(...) so a test can stand in for one (testing/git-workspace-vm.js), and so the import cycles between the views stay harmless.
+ * pageDeps.X(...) so a test can stand in for one (testing/git-workspace-vm.js).
  */
 export const pageDeps = {
-  gitGraphState: (projectId: string): RepoState => gitGraphState(projectId),
-  prTabState: (projectId: string): RepoState => prTabState(projectId),
-  wtTabState: (projectId: string): RepoState => wtTabState(projectId),
-  actTabState: (projectId: string): RepoState => actTabState(projectId),
+  gitGraphState: (projectId: string): RepoState => views.gitGraphState(projectId),
+  prTabState: (projectId: string): RepoState => views.prTabState(projectId),
+  wtTabState: (projectId: string): RepoState => views.wtTabState(projectId),
+  actTabState: (projectId: string): RepoState => views.actTabState(projectId),
   issuesTabState: (projectId: string): RepoState => issuesTabState(projectId),
   gitlabTabState: (projectId: string): RepoState => gitlabTabState(projectId),
-  renderProjectWorktreesTab: (project: Project, body: HTMLElement): void => renderProjectWorktreesTab(project, body),
-  renderProjectPullRequestsTab: (project: Project, body: HTMLElement): void => renderProjectPullRequestsTab(project, body),
-  renderProjectActionsTab: (project: Project, body: HTMLElement): void => renderProjectActionsTab(project, body),
+  renderProjectWorktreesTab: (project: Project, body: HTMLElement): void => views.renderProjectWorktreesTab(project, body),
+  renderProjectPullRequestsTab: (project: Project, body: HTMLElement): void => views.renderProjectPullRequestsTab(project, body),
+  renderProjectActionsTab: (project: Project, body: HTMLElement): void => views.renderProjectActionsTab(project, body),
   renderProjectIssuesTab: (project: Project, body: HTMLElement): void => renderProjectIssuesTab(project, body),
   renderGitlabView: (project: Project, body: HTMLElement, view: GitlabView): void => renderGitlabView(project, body, view),
   renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => {
-    gitGraphDropOldAsk(gitGraphState(project.id));
-    renderProjectGitGraphTab(project, body);
+    gitGraphDropOldAsk(views.gitGraphState(project.id));
+    views.renderProjectGitGraphTab(project, body);
   },
 };
 

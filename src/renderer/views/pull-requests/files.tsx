@@ -26,7 +26,7 @@ import { gitDiffLines } from '../git-workspace/workspace';
 import { Marked } from './search-marked';
 import { prFileHit, prGlobMatches } from './search';
 import type { Search } from './search';
-import { PR_STATUS_LETTERS, picons, prFileRows, prNeedsTextDiff, prPlural, setPrFileView, prFileView } from './tab';
+import { PR_STATUS_LETTERS, picons, prFileRows, prNeedsTextDiff, prPlural, setPrFileView, prFileView } from './tab-model';
 import type { Answer, FilesEntry, PrFile, PrFileRow, TextDiff } from './tab';
 
 /** What the view gives the files besides the files. */

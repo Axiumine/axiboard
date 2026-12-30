@@ -40,9 +40,16 @@ import { SCENARIOS } from '../../../../testing/golden/r7/worktrees-tab.fixtures'
 import { TIME, beforeScripts, createAnswers, createDriver, pageHtml, results } from '../../../../testing/golden/r7/worktrees-tab.page';
 import { installRepoTabs, installWorktreesTab } from './island';
 import { installWorktreesTab as publishWorktreesNames } from '../../../../testing/page-names/views/worktrees/island';
-import { wtActionDialogs } from './worktrees-tab';
+import { wtActionDialogs } from './wt-actions';
 import { pointWorktreesPageFrom, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import { golden } from '../../../../testing/golden-api';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const skip = !!golden.missingDeps();

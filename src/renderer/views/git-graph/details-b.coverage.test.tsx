@@ -25,7 +25,8 @@ vi.mock('./paint', () => ({
     return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
   },
 }));
-vi.mock('./table', () => ({ gitGraphAvatarsEnabled: () => mocks.avatars.value, gitGraphAvatarUrlFor: () => 'https://img.example/a.png', gitGraphQueueAvatarFetch: vi.fn() }));
+vi.mock('./table-holds', async (original) => ({ ...(await original<object>()), gitGraphAvatarsEnabled: () => mocks.avatars.value, gitGraphAvatarUrlFor: () => 'https://img.example/a.png' }));
+vi.mock('./avatar-fetch', () => ({ gitGraphQueueAvatarFetch: vi.fn() }));
 vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu }));
 vi.mock('./file-view', () => ({
   gitGraphPlaceFileView: mocks.placeFileView,
@@ -44,11 +45,20 @@ vi.mock('../git-changes/GitChangesView', async () => {
 });
 
 import { pageDeps } from './page-deps';
-import { GgDetailsBody, GgDetailsDiffNone, GgDiffHost, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLinkifiedSubject, GgLoading, GgOpenFilePane, GgSingleCommitHeader, gitGraphDetailsDrawn, gitGraphOpenFileFor } from './details';
+import { GgDetailsBody, GgFileList, GgFileRow, GgFolderRow, GgInlineDetails, GgLinkifiedSubject, GgLoading, GgOpenFilePane, GgSingleCommitHeader, gitGraphDetailsDrawn } from './details';
+import { GgDetailsDiffNone, GgDiffHostView, GgFileWindow, gitGraphOpenFileFor } from './details-parts';
 import { GgDrawContext } from './root';
 import type { GgOpenFile, GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
 import { stateWith } from '../../../../testing/git-graph/state-with';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 const project: GgProject = { id: 'p1' };
@@ -105,8 +115,8 @@ test('the small placeholders say what they say, with a missing message as nothin
   expect(render(<GgLoading />).container.textContent).toBe('Loading…');
   expect(render(<GgDetailsDiffNone message={null} />).container.textContent).toBe('');
   expect(render(<GgDetailsDiffNone message="No diff" />).container.textContent).toBe('No diff');
-  expect(render(<GgDiffHost />).container.querySelector('.gg-diff-host-content')).not.toBeNull();
-  fireEvent.click(first(render(<GgDiffHost />).container, '.gg-details-close'));
+  expect(render(<GgDiffHostView onClose={mocks.closeHost} />).container.querySelector('.gg-diff-host-content')).not.toBeNull();
+  fireEvent.click(first(render(<GgDiffHostView onClose={mocks.closeHost} />).container, '.gg-details-close'));
   expect(mocks.closeHost).toHaveBeenCalledTimes(1);
 });
 

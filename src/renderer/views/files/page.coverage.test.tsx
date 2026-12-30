@@ -63,7 +63,7 @@ vi.mock('../../app/shell/state', () => ({
   projectWindow: mocks.projectWindow,
 }));
 vi.mock('../../ui/context-menu', () => ({ showContextMenu: mocks.showContextMenu }));
-vi.mock('../sidebar/sessions/model', () => ({ starIconSvg: mocks.starIconSvg }));
+vi.mock('../../ui/star-icon', () => ({ starIconSvg: mocks.starIconSvg }));
 vi.mock('../project-files/files-tab', () => ({ projectEditorStorageKey: mocks.projectEditorStorageKey }));
 vi.mock('../project-page/routing', () => ({ hideProjectChrome: mocks.hideProjectChrome }));
 vi.mock('../sidebar/page-lookups', () => ({ byIdInPage: mocks.byIdInPage }));
@@ -80,6 +80,10 @@ vi.mock('./file-panel', () => ({ fileTabsKey: mocks.fileTabsKey, getFilePanelSta
 import { ICONS } from '../../ui/icons';
 import { page } from './page';
 import { unchecked } from '../../../../testing/stand-in';
+import * as routing from '../project-page/routing';
+import { setProjectChrome } from './project-chrome';
+
+setProjectChrome(routing);
 
 afterEach(() => {
   mocks.app.cachedProjectTreeAll = undefined;

@@ -21,6 +21,9 @@ import * as tab from './sessions-tab';
 import { app } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
 import { must, instance } from '../../../../testing/must';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => {
   resetWorld(tab.sessionsTab);

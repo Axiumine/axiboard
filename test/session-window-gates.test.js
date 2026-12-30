@@ -134,24 +134,24 @@ test('a session window keeps its active session to itself, and its panel and but
 test('a reattach and a shadow terminal stay quiet through one-line hooks', () => {
   // A terminal made for a live session holds its replies from the start…
   const entry = body(read('terminal-manager.js'), 'function createTerminalEntry(');
-  // (R23c: beginTerminalReplay is imported from views/session-window/session-window.ts, called plainly.)
-  const begin = entry.indexOf('  beginTerminalReplay(entry);\n');
+  // (beginTerminalReplay is the session window's, given to the terminals: terminal/replay-hooks.ts.)
+  const begin = entry.indexOf('  replayHooks.beginTerminalReplay(entry);\n');
   assert.ok(begin !== -1, entry);
   assert.ok(begin < entry.indexOf('  openSessions.set(sessionId, entry);'), entry);
   // …and a shadow (a session shown in another window) does not size the PTY.
   assert.ok(entry.includes(['  terminal.onResize(({ cols, rows }) => {', '    if (entry.shadow) return;', '    window.api.resizeTerminal(entry.session.sessionId, cols, rows);'].join('\n')), entry);
 
   // Each reattach lets the terminal answer again once xterm has read the replay.
-  // (R23c: endTerminalReplay is imported; openSessionNow is the base of openSession's chain.)
-  const hook = 'endTerminalReplay(entry, result);';
+  // (endTerminalReplay is given: terminal/replay-hooks.ts; openSessionNow is the base of openSession's chain.)
+  const hook = 'replayHooks.endTerminalReplay(entry, result);';
   const open = body(shellText, 'async function openSessionNow(');
   // (The call is made inside answerOfStart, which answers a start that throws as one that failed: the hook still follows it at once.)
   assert.ok(open.includes(`  const result = await answerOfStart(async () => openTerminalOf(session, await launchOf(session), customOptions));\n  ${hook}\n`), open);
   // openRawTerminalSession is TypeScript now (views/dialogs/session-launch.ts, a chain the windows wrap over
-  // startRawTerminal): the same hook, imported from the session window's module (R23e).
+  // startRawTerminal): the same hook, given by the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
   const raw = body(launchSource, 'async function startRawTerminal(');
-  assert.match(raw, /\n {2}const result = await answerOfStart\(\(\) =>\s*window\.api\.openTerminal\(sessionId, projectPath, true, \{[^{}]*}\),?\s*\);\n {2}endTerminalReplay\(entry, result\);\n/);
+  assert.match(raw, /\n {2}const result = await answerOfStart\(\(\) =>\s*window\.api\.openTerminal\(sessionId, projectPath, true, \{[^{}]*}\),?\s*\);\n {2}replayHooks\.endTerminalReplay\(entry, result\);\n/);
 });
 
 test("a session window's pin is its own, while a tool window's is remembered for the next", () => {

@@ -11,6 +11,13 @@ import { app, openSessions } from '../../app/shell/state';
 import { splitSession } from '../split/session-split';
 import * as dock from './dock';
 import * as ov from './overview';
+import { wireProjects } from '../../app/wire/projects';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjects();
+wireSessions();
+wireShell();
 
 const flush = async (): Promise<void> => {
   await Promise.resolve();

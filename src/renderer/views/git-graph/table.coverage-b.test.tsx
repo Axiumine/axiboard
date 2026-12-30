@@ -40,6 +40,14 @@ import { callLoosely, invoke } from '../../../../testing/git-graph/kit';
 import { must } from '../../../../testing/must';
 import { fieldsIn } from '../../../common/unknown-values';
 import { makeState, project, row } from './table.coverage-b.scenarios';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 beforeEach(() => {
   Reflect.set(window, 'api', {});

@@ -3,6 +3,7 @@
 // Putting sessions in the split: a Split beside a pane, a session dropped on a side, where a drag would drop, and the
 // keys that move the focus between panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../split/launch-specs', async () => (await import('./tile-view.scenarios')).modules['../split/launch-specs']);
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
 vi.mock('../../app/shell/core', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/core']);
@@ -28,6 +29,9 @@ import { TILE_ICONS, isTileFocusKey, moveTileFocus, onTileKeydown, placeTileDrop
 import * as view from './tile-view';
 import type { TileNode } from './tile-layout-model';
 import { must } from '../../../../testing/must';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5, a, b });

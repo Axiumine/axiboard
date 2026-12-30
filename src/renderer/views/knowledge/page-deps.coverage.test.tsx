@@ -29,11 +29,11 @@ vi.mock('../../ui/form-dialog', () => ({ openFormDialog: mocks.openFormDialog })
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: mocks.resolveDefaultSessionOptions }));
 vi.mock('../project-files/files-tab', () => ({
   projectEditors: new Map([['p', 'editor']]),
-  filesEnv: { openFilesSearch: mocks.openFilesSearch },
   filesState: mocks.filesState,
   filesUi: mocks.filesUi,
   openFileInProjectEditor: mocks.openFileInProjectEditor,
 }));
+vi.mock('../project-files/files-tab-env', () => ({ filesEnv: { openFilesSearch: mocks.openFilesSearch } }));
 vi.mock('../project-page/routing', () => ({ showProjectTab: mocks.showProjectTab }));
 vi.mock('../project-page/settings', () => ({ flashSaved: mocks.flashSaved }));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: mocks.projectViewerEl }));

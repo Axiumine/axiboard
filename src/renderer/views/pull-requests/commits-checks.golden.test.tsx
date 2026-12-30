@@ -21,7 +21,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Checks, CheckDot, CheckIcon, Commits, When, LogText } from './commits-checks';
 import { checksSummaryText, duration, formatRelative, labelStyle, logHtml, type Icons, type JobLog } from './commits-checks-helpers';
 import { LOG_TEXTS, checksEntries, commitsEntries, logSets, openSets } from './commits-checks.golden.scenarios';
-import { PR_PURIFY_OPTIONS, PR_SAFE_URI, PrEditor, quoteText, safeHtml, type PurifyLike, type EditorButton } from './pr-markdown';
+import { PR_PURIFY_OPTIONS, PR_SAFE_URI, quoteText, safeHtml, type PurifyLike, type EditorButton } from './pr-markdown';
+import { PrEditor } from './pr-editor';
 import { must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 

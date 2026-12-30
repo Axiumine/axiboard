@@ -23,6 +23,9 @@ import { forkSession, launchTerminalSession, openRawTerminalSession, resolveDefa
 import type { LaunchSession } from './session-launch';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireTerminal();
 
 // R23e: the launch helpers import the modules they call; the world's stubs on window stand for them.
 vi.mock('../../app/shell/state', async (actual) => (await import('../../../../testing/window-forward')).stateFromWindow(await actual()));

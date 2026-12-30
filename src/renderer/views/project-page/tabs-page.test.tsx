@@ -34,6 +34,11 @@ vi.mock('../../app/shell/open-session', () => spies.table('launchNewSession'));
 
 import { lexical, maybeMore, more } from './tabs-page';
 import { forwardEntries } from '../../../../testing/project-page-forwards';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireProjectPage();
+wireSessions();
 
 describe('tabs-page: lexical', () => {
   test('reads each value of the shell when it is asked for', () => {

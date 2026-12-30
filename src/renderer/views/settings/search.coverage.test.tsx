@@ -16,6 +16,9 @@ import { SettingsController } from './SettingsPanel';
 import { settingsSearchMark, settingsSearchResultsHtml } from './search';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 let api: Api;
 let controller: SettingsController | undefined;

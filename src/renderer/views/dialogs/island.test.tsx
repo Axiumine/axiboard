@@ -6,6 +6,13 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { installDialogs } from '../../../../testing/page-names/views/dialogs/island';
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireShell();
+wireTerminal();
 
 const NAMES = ['resolveDefaultSessionOptions', 'forkSession', 'showNewSessionPopover', 'openRawTerminalSession', 'launchTerminalSession', 'runtimeLabel', 'showNewSessionDialog', 'showResumeSessionDialog', 'showAddProjectDialog'];
 

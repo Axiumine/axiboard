@@ -6,18 +6,17 @@
 // longer read from the folder but drawn from get-project-plan, as the Markdown they used to hold
 // (shared plan-serializer, the inverse of plan-parser), so the tab metas and the project rows count
 // it as before. parsePlan and parseTodos (plan-parser.js) are shared with main.
-import { renderTodos, renderTracker } from '../../../../shared/src/plan-serializer';
 import { own } from './tabs-calls';
 import { more } from './tabs-page';
 import { ui } from './shell-state';
 import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { active, changePlan } from './plan-model';
-import type { PlanArchive, PlanData } from './plan-model';
+import { CHECKLISTS } from './plan-files';
+import { changePlan } from './plan-model';
+import type { PlanArchive } from './plan-model';
 
 /** The files that hold the plan in a 1.4 project folder, drawn from the database now. */
 const PLAN_FILES = ['plan-tracker.md', 'todos.md'];
-const CHECKLISTS = ['plan-tracker.md', 'todos.md'];
 
 export function fileKey(project: { id: string }, name: string): string {
   return `${project.id}:${name}`;
@@ -48,33 +47,6 @@ export async function loadProjectFiles(project: ShellProject, { force = false, n
     // The phases and the todos: one get-project-plan, which rememberPlanFiles draws as their files.
     wanted.some((name) => CHECKLISTS.includes(name)) ? own.loadProjectPlan(project) : null,
   ]);
-}
-
-/**
- * The active phases and todos of get-project-plan's answer as plan-tracker.md and todos.md held
- * them (archivedCounts has what the archive holds). Without an answer, a file never read becomes an
- * empty one, so the project rows stop waiting for it; one already read stays as it is.
- */
-export function rememberPlanFiles(project: ShellProject, data: PlanData | null | undefined): void {
-  const at = Date.now();
-  if (!data) {
-    for (const name of CHECKLISTS) {
-      const key = own.fileKey(project, name);
-      if (!ui().files.has(key)) ui().files.set(key, { content: '', at });
-    }
-    return;
-  }
-  const tracker = renderTracker(
-    active(data.plan?.phases).map((phase) => ({
-      id: phase.id ?? null,
-      text: phase.title,
-      done: phase.headingDone ?? null,
-      items: (phase.items || []).map((item) => ({ id: item.id ?? null, text: item.text, done: item.done })),
-    })),
-  );
-  const todos = renderTodos(active(data.todos).map((todo) => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
-  ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ...(data.archive && { archive: data.archive }) });
-  ui().files.set(own.fileKey(project, 'todos.md'), { content: todos.text, at });
 }
 
 /** What the archive of the project's plan holds, to add to what is counted from the two files. */

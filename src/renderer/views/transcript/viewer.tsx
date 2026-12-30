@@ -15,16 +15,19 @@ import { app, el } from '../../app/shell/state';
 import { elementOf } from '../../ui/event-target';
 import { hideAllViewers } from '../plans/controller';
 import { onMessagesShown } from '../project-page/routing';
-import { hideStoppedSession } from '../stopped-session/stopped-session';
 import { leaveTaskLogView } from '../task-runner/task-runner';
 import { createMessageSearch } from './message-search';
 import type { MessageSearch } from './message-search';
+import { getJsonlSearch, setJsonlSearch } from './jsonl-search';
 import { describeEntries } from './entries';
 import type { JsonlEntry } from './entries';
 import { Transcript } from './Transcript';
 import { findCall } from './wanted-call';
 import type { WantedCall } from './wanted-call';
+import { stoppedPanel } from '../stopped-session/stopped-seam';
 import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
+
+export { getJsonlSearch } from './jsonl-search';
 
 /** The part of a session row the viewer reads. */
 export interface TranscriptSession {
@@ -34,8 +37,6 @@ export interface TranscriptSession {
   summary?: string | null;
   [key: string]: unknown;
 }
-
-let search: MessageSearch | null = null;
 
 /**
  * Test seam: stand-ins for the viewer's own steps (a test's world sets them; null in the app, where the page globals
@@ -50,14 +51,9 @@ let viewRequest = 0;
 /** While a call is kept in view: ended by the user's own scrolling, or by another conversation. */
 let keeping: AbortController | null = null;
 
-/** The message search of the viewer, null until it was opened once (the legacy `jsonlSearch`). */
-export function getJsonlSearch(): MessageSearch | null {
-  return search;
-}
-
 /** A fresh viewer: no search, no request (the page has just loaded, or a test starts over). */
 export function resetTranscript(): void {
-  search = null;
+  setJsonlSearch(null);
   viewRequest = 0;
 }
 
@@ -93,16 +89,17 @@ export function onJsonlFindKey(event: KeyboardEvent): void {
   event.stopImmediatePropagation();
   // A factory the page replaced (a test) is the one used.
   const create = viewerSeams.createSearch ?? createMessageSearch;
-  if (!search) search = create(el('jsonlViewer'), el('jsonlViewerBody'));
+  const search = getJsonlSearch() ?? create(el('jsonlViewer'), el('jsonlViewerBody'));
+  setJsonlSearch(search);
   search.open();
 }
 
 /** Bring up the viewer for a session, with nothing in it yet; returns the request for isJsonlViewCurrent. */
 export function openJsonlViewer(session: TranscriptSession): number {
-  search?.close(false);
+  getJsonlSearch()?.close(false);
   keeping?.abort();
   const request = ++viewRequest;
-  hideStoppedSession();
+  stoppedPanel.hideStoppedSession();
   leaveTaskLogView();
   // Viewing a transcript is another way of navigating to a session. Keep the
   // sidebar highlight and persisted selection in sync even though the action
@@ -155,7 +152,7 @@ export async function showJsonlViewer(session: TranscriptSession, call?: WantedC
 
   if (result.error) {
     showLoadError(result.error);
-    search?.refresh();
+    getJsonlSearch()?.refresh();
     return;
   }
 
@@ -166,7 +163,7 @@ export async function showJsonlViewer(session: TranscriptSession, call?: WantedC
   const found = call && el('jsonlViewerBody').querySelector('.jsonl-tool-found');
   if (found) keepInView(found);
   else el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
-  search?.refresh();
+  getJsonlSearch()?.refresh();
 }
 
 /** renderJsonlEntries as the page has it now (a wrapper or a stand-in is the one used). */

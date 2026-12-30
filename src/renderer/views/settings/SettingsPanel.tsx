@@ -16,7 +16,7 @@ import { FieldState } from './field-state';
 import { LicensesStore } from './LicensesDialog';
 import { bindPanel, createChangeFollower } from './behaviour';
 import type { FormData, Harness, Settings, ShellProfile } from './SettingsForm';
-import { noteScreen } from '../../app/nav/nav-back';
+import { noteScreen } from '../../app/nav/note-screen';
 import { openSessions } from '../../app/shell/state';
 import { shortProjectPath } from '../../ui/utils';
 import { reopenCoveredOverview } from '../overview/overview';

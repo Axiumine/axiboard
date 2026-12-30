@@ -33,7 +33,7 @@ vi.mock('../../views/viewer/viewer-panel', () => ({
 }));
 vi.mock('../../views/files/files-view', () => ({ openFileHere: mocks.openFileHere, openDroppedFiles: vi.fn() }));
 vi.mock('../../views/files/file-panel', () => ({ switchPanel: mocks.switchPanel }));
-vi.mock('../../views/task-runner/task-runner', () => ({ taskLogViews: mocks.taskLogViews }));
+vi.mock('../../views/task-runner/task-log-view', () => ({ taskLogViews: mocks.taskLogViews }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: mocks.withReveal }));
 vi.mock('../../terminal/terminal-themes', () => ({
   getTerminalTheme: () => 'dark',

@@ -11,8 +11,8 @@
 // setNotice draws in it, a full paint fills it from state.notice, a list paint
 // leaves it alone.
 // The dialogs, the menus and the actions are imported (the menus of
-// worktrees-menus.ts reach the actions through wtActions); island.ts still
-// publishes them for the pages that call them by name.
+// worktrees-menus.ts reach the actions through wtActions, wt-actions.ts); island.ts
+// still publishes them for the pages that call them by name.
 import type { ChangeEvent, MouseEvent, ReactElement } from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
@@ -23,15 +23,13 @@ import { wtGroupColors, wtListModel, wtListRows, wtSessionsByWorktree, wtShownGr
 import type { WorktreeRepo, WorktreesProject, WorktreesState, WtEnv } from './worktrees-list';
 import { WorktreesList } from './WorktreesList';
 import type { WtAction, WtTarget } from './WorktreesList';
-import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtPaintNotice, wtTabState } from './worktrees-actions';
-import type { WtActionProject, WtActions, WtTabState } from './worktrees-actions';
+import { wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtPaintNotice, wtTabState } from './worktrees-actions';
+import type { WtActionProject, WtTabState } from './worktrees-actions';
 import { wtPickRepository, wtRepoMenuItems, wtRowMenuItems, wtRunningMenuItems, wtSessionMenuItems } from './worktrees-menus';
 import type { WtMenuItem } from './worktrees-menus';
 import type { MenuPosition } from '../../ui/menu-model';
-import { wtFormDialog } from './WtFormDialog';
 import { pageDeps } from './page-deps';
-import { createWorktreeActionDialogs } from './worktrees-action-dialogs';
-import type { WtActionDialogs } from './worktrees-action-dialogs';
+import { wtActionDialogs, wtActions } from './wt-actions';
 import { wtChangesDialog } from './worktrees-changes-dialog';
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
 import { wtBranchWord, wtFiltersFor, wtSortsFor } from './worktrees-vcs';
@@ -42,29 +40,6 @@ import { WtSelectionBar, WtTopActions } from './WtTopBar';
 
 /** The project the tab is drawn for. */
 export type WtProject = WtActionProject & WorktreesProject;
-
-let actions: WtActions | null = null;
-/**
- * The tab's actions, painting through this module. Made when first wanted, not when the module
- * loads: the import cycles between the views reach this module before worktrees-actions is ready.
- */
-export function wtActions(): WtActions {
-  if (!actions) {
-    actions = createWorktreeActions({
-      paintTab: (project, state, body) => paintWorktreesTab(project as WtProject, state, body),
-      paintList: (project, state, body) => paintWorktreeList(project as WtProject, state, body),
-      formDialog: (options) => wtFormDialog(options),
-    });
-  }
-  return actions;
-}
-
-let actionDialogs: WtActionDialogs | null = null;
-/** The prune, merged and settings dialogs, over wtActions (made when first wanted). */
-export function wtActionDialogs(): WtActionDialogs {
-  if (!actionDialogs) actionDialogs = createWorktreeActionDialogs(wtActions());
-  return actionDialogs;
-}
 
 // --- Selection and tabs ---
 

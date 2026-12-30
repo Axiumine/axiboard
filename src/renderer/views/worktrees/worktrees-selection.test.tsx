@@ -16,6 +16,13 @@ import type { WtRemoveHost } from './worktrees-selection';
 import type { Worktree } from './worktrees-list';
 import { WtSelectionBar, WtTopActions } from './WtTopBar';
 import { WorktreeRow } from './WorktreesList';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const wt = (name: string, extra: Partial<Worktree> = {}): Worktree => ({ path: `/work/app.worktrees/${name}`, branch: name, exists: true, ...extra });
 

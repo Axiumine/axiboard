@@ -7,7 +7,8 @@
 //
 // Was legacy app.js lines 562-833 (R22a). Its state and elements (showArchived,
 // sessionListPrefs, searchMatchIds, searchTitlesOnly, activeTab, searchInput,
-// ...) are state.ts's; the other modules' functions are imported (R23c).
+// ...) are state.ts's; the other modules' functions are imported (R23c), or
+// given (SidebarPage).
 // confirmStopWork and stopRunningWork are the project flows' (projectFlows()),
 // openSettingsViewer the Settings page's (settingsMain()), openProcessViewer the
 // Task Manager's (processViewerMain()), projectsUi the Projects view's state.
@@ -16,22 +17,16 @@ import { mountIsland } from '../mount';
 import { Icon } from '../../ui/Icon';
 import type { FlowSession } from '../../views/project-flows/flows-env';
 import { app, el, pageElement, searchExcluded, sessionBusyState } from './state';
-import { getSidebarSearchShown, renderProjects } from '../../views/sidebar/sessions/render';
-import { refreshProjectViews } from '../../views/project-page/routing';
 import { filterFoldersForSearch, runningAmong, searchMatchesWithTitles, uniqueSessions } from '../../views/sidebar/search-results';
-import { isSessionRunning } from '../../views/sidebar/sessions/model';
 import { saveSessionListPrefs } from '../../views/sidebar/session-list';
-import { setPlansSearchMatch } from '../../views/plans/controller';
 import { renderFiles } from '../../views/files/files-view';
 import { shortProjectPath } from '../../ui/utils';
 import { loadProjects } from './projects';
 import { ICONS } from '../../ui/icons';
-import { refreshOverviewTab } from '../../views/overview/panel';
 import { projectFlows } from '../../views/project-flows/island';
 import { projectsUi } from '../../views/projects/helpers-island';
-import { settingsMain } from '../../views/settings/SettingsPanel';
-import { processViewerMain } from '../../views/task-manager/island';
 import { searchActionsView } from './search-actions-view';
+import { sidebarPage } from './seams';
 
 /** The icon a button of the sidebar shows (icons.js's markup, as React). */
 function mountButtonIcon(button: HTMLElement, svg: string): void {
@@ -58,10 +53,10 @@ export function refreshSidebar({ resort = false, reason = 'project' }: { resort?
     });
   }
 
-  renderProjects(projects, resort);
-  refreshProjectViews({ reason });
+  sidebarPage.sessionsRender.renderProjects(projects, resort);
+  sidebarPage.routing.refreshProjectViews({ reason });
   updateSearchActions();
-  refreshOverviewTab();
+  sidebarPage.overviewPanel.refreshOverviewTab();
 }
 
 // --- Search results: leave some out, stop the rest ---
@@ -85,7 +80,7 @@ export function leaveOutOfSearch({ sessionId, projectId }: { sessionId?: string;
 export function searchShownSessions(): FlowSession[] {
   if (app.searchMatchIds === null) return [];
   if (app.activeTab === 'projects') return uniqueSessions<FlowSession>(projectsUi().searchShown || []);
-  if (app.activeTab === 'sessions') return uniqueSessions<FlowSession>(getSidebarSearchShown());
+  if (app.activeTab === 'sessions') return uniqueSessions<FlowSession>(sidebarPage.sessionsRender.getSidebarSearchShown());
   return [];
 }
 
@@ -99,7 +94,7 @@ export function updateSearchActions(): void {
     return;
   }
   const shown = searchShownSessions();
-  const running = runningAmong(shown, isSessionRunning);
+  const running = runningAmong(shown, sidebarPage.sessionsModel.isSessionRunning);
   const leftOut = searchExcluded.sessions.size + searchExcluded.projects.size;
   searchActionsView.set({
     barHidden: false,
@@ -117,7 +112,7 @@ export function updateSearchActions(): void {
 
 /** Stop every running session the search shows, after one confirmation. */
 export async function stopSearchResults(): Promise<void> {
-  const sessions = runningAmong(searchShownSessions(), isSessionRunning);
+  const sessions = runningAmong(searchShownSessions(), sidebarPage.sessionsModel.isSessionRunning);
   if (!sessions.length) return;
   const busy = sessions.filter((s) => sessionBusyState.get(s.sessionId) === true);
   const running = { sessions, tasks: [], busy };
@@ -175,7 +170,7 @@ export function clearSearch(): void {
     resetSearchExclusions();
     refreshSidebar({ resort: true });
   } else if (app.activeTab === 'plans') {
-    setPlansSearchMatch(null);
+    sidebarPage.plans.setPlansSearchMatch(null);
   } else if (app.activeTab === 'memory') {
     renderFiles();
   }
@@ -225,14 +220,14 @@ function wirePageTabs(): void {
   // --- Global settings gear button ---
   mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(15));
   el('globalSettingsBtn').addEventListener('click', () => {
-    const settings = settingsMain();
+    const settings = sidebarPage.settings.settingsMain();
     if (!settings) throw new TypeError('openSettingsViewer is not a function');
     void settings.openSettingsViewer('global');
   });
 
   mountButtonIcon(el('taskManagerTab'), ICONS.memory(15));
   el('taskManagerTab').addEventListener('click', () => {
-    const viewer = processViewerMain();
+    const viewer = sidebarPage.taskManager.processViewerMain();
     if (!viewer) throw new TypeError('openProcessViewer is not a function');
     viewer.open();
   });
@@ -301,7 +296,7 @@ async function searchSessions(query: string): Promise<void> {
 /** The plan's Group, Filter and Sort apply to what the search found. */
 async function searchPlans(query: string): Promise<void> {
   const results = await window.api.search('plan', query, app.searchTitlesOnly);
-  setPlansSearchMatch(new Set(results.map((r) => r.id)));
+  sidebarPage.plans.setPlansSearchMatch(new Set(results.map((r) => r.id)));
 }
 
 /** The Files tab: agent files and the files opened in the app. */

@@ -11,6 +11,11 @@ import { setOverviewSearch } from './panel';
 import { first, instance, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 import type { OverviewMenuItem, OverviewSession } from './overview';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const card = (id: string): HTMLElement => {
   const found = document.querySelector<HTMLElement>(`#session-overview .ov-card[data-session-id="${id}"]`);

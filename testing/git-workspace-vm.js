@@ -89,6 +89,12 @@ function windowOf(context) {
   });
 }
 
+/** The module, given the views it draws as the app gives them. */
+function wiredWorkspace() {
+  require(srcPaths.file('src/renderer/app/wire/git.ts')).wireGit();
+  return require(srcPaths.file('src/renderer/views/git-workspace/workspace.ts'));
+}
+
 /**
  * Assigns the workspace helpers into `context`, each run against the context's
  * window and document. Call it where project-git-view.js used to be loaded.
@@ -96,7 +102,7 @@ function windowOf(context) {
  * @param {import('./vm').WorkspaceModule} [workspace] the module, when the caller loads it (vitest gives each page a fresh one)
  * @returns {Record<string, Fn>} the wrapped functions
  */
-function installGitWorkspace(context, workspace = require(srcPaths.file('src/renderer/views/git-workspace/workspace.ts'))) {
+function installGitWorkspace(context, workspace = wiredWorkspace()) {
   const win = windowOf(context);
   /** @type {Record<string, Fn>} */
   const wrapped = {};

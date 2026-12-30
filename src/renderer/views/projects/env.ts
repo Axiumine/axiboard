@@ -3,9 +3,9 @@
 // What the project helpers (legacy projects-view.js, the top of the file up to the sidebar's
 // project list) read from the rest of the page: state and functions. The helpers are built over
 // a HelpersEnv; the page's one is `pageHelpersEnv`, made of the modules that define each name
-// (every use is at call time, never at module load: the modules import each other in cycles).
+// (every use is at call time, never at module load).
 // The tests give a stand-in.
-import { noteScreen } from '../../app/nav/nav-back';
+import { noteScreen } from '../../app/nav/note-screen';
 import { loadProjects } from '../../app/shell/projects';
 import { confirmAndStopSession, dismissSession, isDismissibleSession, pollActiveSessions } from '../../app/shell/running';
 import { app, attentionSessions, openSessions, responseReadySessions, sessionBusyState, sessionMap, sessionSubagentState, projectWindow, sessionWindow } from '../../app/shell/state';

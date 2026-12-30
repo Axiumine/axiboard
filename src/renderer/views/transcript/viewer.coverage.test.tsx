@@ -32,6 +32,10 @@ import { partly } from '../../../../testing/stand-in';
 import { renderToolUse } from './entries';
 import { installTranscript } from './install';
 import { getJsonlSearch, onJsonlFindKey, openJsonlViewer, showJsonlViewer, viewerSeams } from './viewer';
+import * as stoppedSessions from '../stopped-session/stopped-session';
+import { setStoppedPanel } from '../stopped-session/stopped-seam';
+
+setStoppedPanel(stoppedSessions);
 
 const IDS = ['placeholder', 'terminal-area', 'jsonl-viewer', 'jsonl-viewer-title', 'jsonl-viewer-session-id', 'jsonl-viewer-body'];
 const byId = (id: string): HTMLElement => must(document.getElementById(id));

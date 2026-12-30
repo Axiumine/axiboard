@@ -44,7 +44,7 @@ vi.mock('../../views/projects/helpers-island', () => ({
 }));
 vi.mock('../../views/settings/SettingsPanel', () => ({ settingsMain: () => (mocks.settingsOn.value ? mocks.settings : null) }));
 vi.mock('../../views/task-manager/island', () => ({ processViewerMain: () => (mocks.viewerOn.value ? mocks.viewer : null) }));
-vi.mock('../shell/tabs', () => ({ restoreTerminalArea: mocks.restoreTerminalArea }));
+vi.mock('../shell/terminal-area', () => ({ restoreTerminalArea: mocks.restoreTerminalArea }));
 vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.showSession }));
 vi.mock('../../views/project-page/routing', () => ({ showProjectHome: mocks.showProjectHome }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: mocks.selectProject }));
@@ -89,8 +89,9 @@ let getSetting: () => Promise<Settings>;
 async function load() {
   vi.resetModules();
   const nav = await import('./nav-back');
+  const { noteScreen } = await import('./note-screen');
   const state = await import('../shell/state');
-  return { nav, state };
+  return { nav, noteScreen, state };
 }
 
 /** The page: the elements the module looks at, the sidebar with its width, and a button for each tab. */
@@ -158,7 +159,7 @@ async function installed() {
 
 describe('windows that have no back button', () => {
   test('a project window and a session window have one page and no sidebar: nothing is installed', async () => {
-    const { nav, state } = await load();
+    const { nav, noteScreen, state } = await load();
     state.setProjectWindowInfo({ projectId: 'p1' });
     nav.installNavBack();
     expect(nav.currentNavBack()).toBeNull();
@@ -167,7 +168,7 @@ describe('windows that have no back button', () => {
     nav.installNavBack();
     expect(nav.currentNavBack()).toBeNull();
     state.setSessionWindowInfo(null);
-    expect(() => nav.noteScreen()).not.toThrow();
+    expect(() => noteScreen()).not.toThrow();
   });
 });
 

@@ -11,6 +11,9 @@ import { knState } from './state';
 import { knowledgeHarness, newBody, project, ready, settle } from './knowledge.scenarios';
 import { pickOf } from '../../../../testing/dom-query';
 import { must } from '../../../../testing/dom-query';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 

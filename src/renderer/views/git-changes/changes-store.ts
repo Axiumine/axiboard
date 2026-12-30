@@ -11,7 +11,7 @@ import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
 import type { DiffEntry, GitChange, GitRepo, GitTabState, Item } from './changes-model';
-import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
+import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-sessions';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';

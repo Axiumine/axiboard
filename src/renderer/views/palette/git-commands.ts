@@ -14,7 +14,7 @@ import { showPageTab } from '../project-page/routing';
 import { pathBasename } from '../projects/helpers';
 import { defaultCreateHost, wtCreateDialog } from '../worktrees/worktrees-create-dialog';
 import { wtHomeDir } from '../worktrees/worktrees-actions';
-import { wtActions } from '../worktrees/worktrees-tab';
+import { wtActions } from '../worktrees/wt-actions';
 import type { PaletteCommand } from './palette-commands';
 
 /** The project as these commands need it. */

@@ -51,12 +51,19 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { cleanDisplayName } from '../../ui/utils';
 import * as menus from './worktrees-menus';
-import { wtActionDialogs, wtActions } from './worktrees-tab';
+import { wtActionDialogs, wtActions } from './wt-actions';
 import { pagePart, pointPage, resetWorktreesPage, setPageSessions } from '../../../../testing/worktrees-page';
 import type { WtMenuItem, WtMenuProject } from './worktrees-menus';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { fieldOf } from '../../../common/unknown-values';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');

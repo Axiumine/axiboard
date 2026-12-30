@@ -9,40 +9,16 @@ import { dropIndex, moveId } from '../../../../shared/src/pinned-order';
 import { refreshProjectDrawer } from './drawers-render';
 import { renderProjectList } from './list-render';
 import { E, standIn } from './list-env';
-import { clearOrderRowMarks } from './order-row';
+import { ORDER_DRAG_TYPE, clearOrderDropMarks, dragOf, setCurrentOrderDrag } from './order-row';
 import type { PProject } from './types';
 import { queryAllInPage } from '../sidebar/owner-document';
 import { alertOnTarget } from '../../ui/overlay-target';
-
-/** The row being dragged, so only the rows of its own group take it. */
-interface OrderDrag {
-  group: string;
-  id: string;
-}
-
-let orderDrag: OrderDrag | null = null;
-export const ORDER_DRAG_TYPE = 'application/x-axiboard-order';
-
-/** The row being dragged (one of the list's React rows or a row bound here), shared by both. */
-export function currentOrderDrag(): OrderDrag | null {
-  return orderDrag;
-}
-export function setCurrentOrderDrag(drag: OrderDrag | null): void {
-  orderDrag = drag;
-}
 
 /** Make a row one of `group`'s, dragged among them by its `id` (bindOrderDrag). */
 export function markOrderRow(row: HTMLElement, group: string, id: string): void {
   row.dataset.orderGroup = group;
   row.dataset.orderId = id;
   row.setAttribute('draggable', 'true');
-}
-
-export function clearOrderDropMarks(except?: Element | null): void {
-  clearOrderRowMarks(except);
-  queryAllInPage('[data-order-group].drop-before, [data-order-group].drop-after').forEach((el) => {
-    if (el !== except) el.classList.remove('drop-before', 'drop-after');
-  });
 }
 
 /**
@@ -61,16 +37,17 @@ export function bindOrderDrag(row: HTMLElement, onOrder: (ids: string[], group: 
     return e.clientY > rect.top + rect.height / 2;
   };
   /** The drag in progress when it is of this row's group, else null. */
-  const accepted = (): OrderDrag | null => (orderDrag && orderDrag.group === row.dataset.orderGroup ? orderDrag : null);
+  const accepted = () => dragOf(row.dataset.orderGroup);
   row.ondragstart = (e) => {
-    orderDrag = { group: present(row.dataset.orderGroup, 'order group'), id: present(row.dataset.orderId, 'order id') };
+    const drag = { group: present(row.dataset.orderGroup, 'order group'), id: present(row.dataset.orderId, 'order id') };
+    setCurrentOrderDrag(drag);
     const transfer = present(e.dataTransfer, 'drag data');
-    transfer.setData(ORDER_DRAG_TYPE, orderDrag.id);
+    transfer.setData(ORDER_DRAG_TYPE, drag.id);
     transfer.effectAllowed = 'move';
     row.classList.add('is-dragging');
   };
   row.ondragend = () => {
-    orderDrag = null;
+    setCurrentOrderDrag(null);
     row.classList.remove('is-dragging');
     clearOrderDropMarks();
   };

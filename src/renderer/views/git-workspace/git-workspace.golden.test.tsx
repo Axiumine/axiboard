@@ -158,6 +158,8 @@ test('git workspace TypeScript equals legacy', { skip, timeout: TIMEOUT }, async
   const legacy = await legacyPage();
   const view = await golden.renderReact(React.createElement(React.Fragment), { env: legacy });
   const { pageDeps } = await import('./workspace');
+  const { wireGit } = await import('../../app/wire/git');
+  wireGit();
   const { installGitWorkspace } = await import('../../../../testing/page-names/views/git-workspace/workspace');
   installGitWorkspace();
   // The workspace asks the views through pageDeps: the stand-ins the scenario puts on the window are heard.

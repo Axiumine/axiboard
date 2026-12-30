@@ -5,10 +5,10 @@
 //
 // The app's state (openSessions, activeSessionId, gridViewActive, sessionMap,
 // activePtyIds, the elements) is app/shell/state.ts's; the grid, the shell, the
-// plans, the files panel, the tiles, the task runner and the project page are
-// imported (R23c), and so are gridCards (the grid), the app's shortcuts
-// (app/shortcuts/bindings.ts) and the project helpers'
-// projectForSession and forgetProjectSessionState (R23g). xterm and its add-ons
+// plans, the tiles, the task runner and the project page, which import this
+// module, are reached through terminal-host.ts (gridCards is the grid's). The
+// files panel, the app's shortcuts (app/shortcuts/bindings.ts) and the project
+// helpers' projectForSession and forgetProjectSessionState are imported (R23g). xterm and its add-ons
 // are imported from their packages. Nothing is published on window: the other
 // modules import isMac, terminalWriteBuffers, createTerminalEntry, showSession...
 // (the tests' page globals are testing/page-names/terminal/terminal-manager.ts).
@@ -31,22 +31,13 @@ import { pageGpu } from './terminal-gpu';
 import { armFlush, writeWithinBudget } from './write-buffer';
 import { queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
-import { focusGridCard, gridCards, handleSessionNavKey, isLineJumpKey, isSessionNavKey, showGridView, toggleGridView, wrapInGridCard } from '../views/grid/grid-view';
-import { setActiveSession } from '../app/shell/core';
 import { clearNotifications } from '../app/shell/activity';
-import { hidePlanViewer } from '../views/plans/controller';
-import { showTerminalHeader } from '../app/shell/open-session';
-import { updatePtyTitle } from '../app/shell/running';
 import { genUiIdOfUri } from './genui-links';
 import { mountTerminalFind } from './terminal-find';
 import type { SearchDecorations, TerminalFind } from './terminal-find';
 import { openGenUiDialog } from '../views/genui/open';
 import { openFileInPanel } from '../views/files/file-panel';
-import { beginTerminalReplay } from '../views/session-window/session-window';
-import { leaveTaskLogView } from '../views/task-runner/task-runner';
-import { syncTileLayout } from '../views/tiles/tile-view';
-import { onSessionShown } from '../views/project-page/routing';
-import { noteScreen } from '../app/nav/nav-back';
+import { noteScreen } from '../app/nav/note-screen';
 import { projectHelpers } from '../views/projects/helpers-island';
 import { present } from '../../common/present';
 import { sessions, type TerminalEntry, type TerminalSession } from './terminal-entries';
@@ -55,6 +46,8 @@ import { guardNewlineKeys, typingKey } from './terminal-typing-keys';
 import { chooseTerminalFile } from './terminal-file-choices';
 import { registerTerminalLinks } from './terminal-link-providers';
 import { setupDragAndDrop } from './terminal-dnd';
+import { replayHooks } from './replay-hooks';
+import { terminalHost } from './terminal-host';
 import { forgetPersistedTerminalSession, forgetTerminalHistory, persistTerminalSession, restoreTerminalHistory, saveTerminalHistory, scheduleTerminalHistorySave } from './terminal-history';
 
 export type { TerminalEntry, TerminalSession } from './terminal-entries';
@@ -86,7 +79,7 @@ function findKey(e: TerminalKeyEvent, onFind: (() => void) | undefined): boolean
 // terminals (Ctrl+A / Ctrl+E). Off the Mac, Ctrl+Left/Right stays xterm's
 // word jump. Only the grid keeps them for moving between cards.
 function lineJumpKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null {
-  if (!isLineJumpKey(e) || app.gridViewActive) return null;
+  if (!terminalHost.grid.isLineJumpKey(e) || app.gridViewActive) return null;
   e._handled = true;
   if (!isMac()) return true;
   if (e.type === 'keydown') window.api.sendInput(getSessionId(), e.key === 'ArrowLeft' ? '\x01' : '\x05');
@@ -99,7 +92,7 @@ function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null
   if (isShortcut('session-overview', e)) {
     if (e.type === 'keydown') {
       e._handled = true;
-      toggleGridView();
+      terminalHost.grid.toggleGridView();
     }
     return false;
   }
@@ -108,10 +101,10 @@ function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null
   if (lineJump !== null) return lineJump;
 
   // Session navigation: Previous and Next session, Cmd+Up/Down (and Cmd+Arrow in the grid)
-  if (isSessionNavKey(e)) {
+  if (terminalHost.grid.isSessionNavKey(e)) {
     if (e.type === 'keydown') {
       e._handled = true;
-      handleSessionNavKey(e);
+      terminalHost.grid.handleSessionNavKey(e);
     }
     return false;
   }
@@ -338,7 +331,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
 
   const entry: TerminalEntry = { terminal, element: container, fitAddon, searchAddon, openSearchBar, closeSearchBar, session, closed: false };
   const cwdRegistration = trackWorkingDirectory(terminal, entry);
-  beginTerminalReplay(entry);
+  replayHooks.beginTerminalReplay(entry);
   openSessions.set(sessionId, entry);
   terminal.loadAddon(createTerminalZoomAddon(entry, { mac: isMac(), onWheel: linkHandler.leave }));
   registerTerminalLinks(terminal, container, entry, { ...links, cwdRegistration, find });
@@ -357,7 +350,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   });
   terminal.onTitleChange((title) => {
     entry.ptyTitle = title;
-    if (app.activeSessionId === entry.session.sessionId) updatePtyTitle();
+    if (app.activeSessionId === entry.session.sessionId) terminalHost.running.updatePtyTitle();
   });
   return entry;
 }
@@ -382,10 +375,10 @@ export function destroySession(sessionId: string, { forgetPersisted = true, pres
   entry.element.remove();
   openSessions.delete(sessionId);
   projectHelpers().forgetProjectSessionState?.(sessionId);
-  const card = gridCards().get(sessionId);
+  const card = terminalHost.grid.gridCards().get(sessionId);
   if (card) {
     card.remove();
-    gridCards().delete(sessionId);
+    terminalHost.grid.gridCards().delete(sessionId);
   }
 }
 
@@ -405,45 +398,45 @@ export type ShowSessionFn = (sessionId: string, ...rest: unknown[]) => unknown;
 function showSessionNow(sessionId: string): void {
   const entry = sessions().get(sessionId);
   const session = sessionMap().get(sessionId) || (entry && entry.session);
-  leaveTaskLogView();
+  terminalHost.taskRunner.leaveTaskLogView();
 
   // Update sidebar active state
   queryAllInPage('.session-item.active').forEach((el) => el.classList.remove('active'));
   const item = queryInPage(`[data-session-id="${sessionId}"]`);
   if (item) item.classList.add('active');
-  setActiveSession(sessionId);
+  terminalHost.core.setActiveSession(sessionId);
   clearNotifications(sessionId);
 
   if (app.gridViewActive) {
     // Ensure grid layout is set up (e.g. on first session after startup restore)
     if (!el('terminalsEl').classList.contains('grid-layout')) {
-      showGridView();
+      terminalHost.grid.showGridView();
     }
-    if (entry && gridCards().has(sessionId)) {
+    if (entry && terminalHost.grid.gridCards().has(sessionId)) {
       // Already in grid — just focus it
-      focusGridCard(sessionId);
+      terminalHost.grid.focusGridCard(sessionId);
     } else if (entry) {
       // New entry not yet in grid — wrap and focus
-      wrapInGridCard(sessionId);
+      terminalHost.grid.wrapInGridCard(sessionId);
       fitAndScroll(entry);
-      requestAnimationFrame(() => focusGridCard(sessionId));
-      el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
+      requestAnimationFrame(() => terminalHost.grid.focusGridCard(sessionId));
+      el('gridViewerCount').textContent = terminalHost.grid.gridCards().size + ' session' + (terminalHost.grid.gridCards().size !== 1 ? 's' : '');
     }
   } else {
     // Single terminal view
     document.querySelectorAll('.terminal-container').forEach((el) => el.classList.remove('visible'));
     el('placeholder').style.display = 'none';
-    hidePlanViewer();
-    if (session) void showTerminalHeader(session);
+    terminalHost.plans.hidePlanViewer();
+    if (session) void terminalHost.openSession.showTerminalHeader(session);
     if (entry) {
       entry.element.classList.add('visible');
       entry.terminal.focus();
       fitAndScroll(entry);
-      syncTileLayout(sessionId);
+      terminalHost.tiles.syncTileLayout(sessionId);
     }
   }
   // The Projects and Sessions tabs keep a project's session under its project's header and tabs (projects-view.js).
-  onSessionShown(sessionId);
+  terminalHost.routing.onSessionShown(sessionId);
   noteScreen(); // the mouse's back button (nav-back.ts)
 }
 

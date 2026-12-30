@@ -2,18 +2,35 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Order by dragging for the list's React rows (the Starred section, a drawer's Pinned group): the
 // same handlers as bindOrderDrag (order-drag.ts), as props, and the row's marks (is-dragging,
-// drop-before, drop-after) as state the row renders, so a later render keeps them.
+// drop-before, drop-after) as state the row renders, so a later render keeps them. The drag in progress is kept here,
+// below both.
 import { useSyncExternalStore } from 'react';
 import type { DragEvent as ReactDragEvent } from 'react';
 import { present } from '../../../common/present';
 import { dropIndex, moveId } from '../../../../shared/src/pinned-order';
 import { nodeOf } from '../../ui/event-target';
-import { ORDER_DRAG_TYPE, clearOrderDropMarks, currentOrderDrag, setCurrentOrderDrag } from './order-drag';
 import { queryAllInPage } from '../sidebar/owner-document';
 
 interface RowKey {
   group: string;
   id: string;
+}
+
+/** The row being dragged, so only the rows of its own group take it. */
+interface OrderDrag {
+  group: string;
+  id: string;
+}
+
+let orderDrag: OrderDrag | null = null;
+export const ORDER_DRAG_TYPE = 'application/x-axiboard-order';
+
+/** The row being dragged (one of the list's React rows or a row bound here), shared by both. */
+export function currentOrderDrag(): OrderDrag | null {
+  return orderDrag;
+}
+export function setCurrentOrderDrag(drag: OrderDrag | null): void {
+  orderDrag = drag;
 }
 
 let dragging: RowKey | null = null;
@@ -39,6 +56,13 @@ export function clearOrderRowMarks(except?: Element | null): void {
   if (keep) return;
   mark = null;
   emit();
+}
+
+export function clearOrderDropMarks(except?: Element | null): void {
+  clearOrderRowMarks(except);
+  queryAllInPage('[data-order-group].drop-before, [data-order-group].drop-after').forEach((el) => {
+    if (el !== except) el.classList.remove('drop-before', 'drop-after');
+  });
 }
 
 /**
@@ -68,7 +92,7 @@ function marksOf(group: string, id: string): string {
 }
 
 /** The drag in progress when it is of `group`, else null. */
-function dragOf(group: string) {
+export function dragOf(group: string | undefined) {
   const drag = currentOrderDrag();
   return drag && drag.group === group ? drag : null;
 }

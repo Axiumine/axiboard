@@ -222,6 +222,21 @@ test('a read that fails after the tab left the page changes nothing on screen', 
   expect(store.mode).toBe('loading');
 });
 
+test('repositories read after the tab left the page are kept for the next time, and nothing is drawn', async () => {
+  const gate: { answer: (value: unknown) => void } = { answer: () => undefined };
+  const { body, state, store } = await mount(
+    () =>
+      new Promise((resolve) => {
+        gate.answer = resolve;
+      }),
+  );
+  body.remove();
+  gate.answer(ok(repoOf()));
+  await tick();
+  expect(state.repositories).toHaveLength(1);
+  expect(store.mode).toBe('loading');
+});
+
 test("git's report of a change in the repository of a window reads it again, and only that one", async () => {
   const { body, store } = await mount(ok(repoOf()), { repoPath: '/work/shop' });
   const reads = (): number => calls.filter((call) => call[0] === 'info').length;

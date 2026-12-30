@@ -13,7 +13,7 @@ const madeBy =
     wt.kind === kind;
 
 /** The combo's choices that leave some worktrees out, each with what it keeps (the sort orders and labels are in worktrees-data.ts). */
-const FILTER_KEEPS: ReadonlyMap<string, Keeps> = new Map<string, Keeps>([
+const FILTER_KEEPS: ReadonlyMap<string | undefined, Keeps> = new Map<string | undefined, Keeps>([
   ['changes', (wt) => !!wt.dirty],
   ['unpushed', (wt) => (wt.ahead || 0) > 0],
   ['running', (wt, running) => (running?.get(wt.path) || []).length > 0],
@@ -28,7 +28,7 @@ const FILTER_KEEPS: ReadonlyMap<string, Keeps> = new Map<string, Keeps>([
 
 /** Whether the filter combo's choice keeps `wt`. `running` maps a worktree's path to its running sessions. */
 export function wtFilterMatches(wt: Worktree, filter: string | undefined, running: LiveByPath | null = null): boolean {
-  const keeps = filter === undefined ? undefined : FILTER_KEEPS.get(filter);
+  const keeps = FILTER_KEEPS.get(filter);
   return keeps ? keeps(wt, running) : true;
 }
 

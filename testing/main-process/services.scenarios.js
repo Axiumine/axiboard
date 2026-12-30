@@ -100,7 +100,7 @@ test('a session with untrusted attached folders asks once, in the window that st
   const win = mainOf(ctx);
   await confirm(win, dirs);
   assert.equal(ctx.dialog.calls.length, 1);
-  const [, parent, options] = ctx.dialog.calls[0];
+  const [, parent, options] = h.need(ctx.dialog.calls[0]);
   assert.equal(parent, win);
   assert.equal(h.record(options).message, 'Trust these 2 attached folders for Claude Code?');
   assert.ok(String(h.record(options).detail).includes(`• ${dirs[0]}`));

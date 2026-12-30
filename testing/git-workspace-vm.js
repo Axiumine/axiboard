@@ -91,7 +91,9 @@ function windowOf(context) {
 
 /** The module, given the views it draws as the app gives them. */
 function wiredWorkspace() {
-  require(srcPaths.file('src/renderer/app/wire/git.ts')).wireGit();
+  /** @type {{ wireGit(): void }} */
+  const { wireGit } = require(srcPaths.file('src/renderer/app/wire/git.ts'));
+  wireGit();
   return require(srcPaths.file('src/renderer/views/git-workspace/workspace.ts'));
 }
 

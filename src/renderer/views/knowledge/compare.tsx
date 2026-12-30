@@ -112,15 +112,16 @@ async function runCompare(projectId: string, d: CompareView, hostRef: KnowledgeV
 const ComparePageView = memo(function ComparePageView({ project, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knCompareState(s);
   const indexed = (s.status?.folders || []).filter((f) => f.indexed);
-  if (indexed.length < 2) {
+  const [first, second] = indexed;
+  if (!first || !second) {
     return (
       <div className="kn-page">
         <KnNotice title="Compare needs two indexed folders" text="Compare puts two code graphs of this project side by side, such as a worktree and its main checkout: the symbols and calls one has and the other lacks. Index a second folder first. To see what a branch or uncommitted work changes, use Impact." />
       </div>
     );
   }
-  if (!indexed.some((f) => f.path === d.base)) d.base = (indexed[0] as { path: string }).path;
-  if (!indexed.some((f) => f.path === d.target) || d.target === d.base) d.target = ((indexed.find((f) => f.path !== d.base) || indexed[1]) as { path: string }).path;
+  if (!indexed.some((f) => f.path === d.base)) d.base = first.path;
+  if (!indexed.some((f) => f.path === d.target) || d.target === d.base) d.target = (indexed.find((f) => f.path !== d.base) || second).path;
   const options = (sel: string | null) => indexed.map((f) => <KnOpt key={f.path} value={f.path} label={pathBasename(f.path)} selected={f.path === sel} />);
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();

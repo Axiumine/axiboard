@@ -40,7 +40,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | every method a phone has is in the terminal interface or has its reason not to be, and none is pending | `server/test/parity/`, with `AXIBOARD_RELEASE=1` | `pending.ts` is empty |
 | the same | one version in the nine files that carry it | `scripts/version.mjs --check` | all the same |
 | the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | every file at 100% lines, branches and functions |
-| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
+| the same; pre-push, after the tests | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the last one that was published) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding, in the whole repository: no baseline |

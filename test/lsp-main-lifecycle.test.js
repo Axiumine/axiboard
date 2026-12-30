@@ -102,7 +102,7 @@ test("completeInitialize keeps what the client sent and adds the server's option
 
 // ── edits to files not open, Go to Definition through the graph ─────
 
-const { applyTextEdits, editsByFile, writeFileEdits } = require(srcPaths.file('lsp/apply-edits'));
+const { applyTextEdits, writeFileEdits } = require(srcPaths.file('lsp/apply-edits'));
 const { rankDefinitions, findDefinitionInGraph } = require(srcPaths.file('lsp/graph-definition'));
 
 test('text edits apply from the end, LSP positions as lines and UTF-16 characters, CRLF kept', () => {
@@ -113,17 +113,6 @@ test('text edits apply from the end, LSP positions as lines and UTF-16 character
   ]);
   assert.equal(out, 'int sum(int a);\r\nint x = sum(1);\n');
   assert.equal(applyTextEdits('é x', [{ range: { start: { line: 0, character: 2 }, end: { line: 0, character: 3 } }, newText: 'y' }]), 'é y');
-});
-
-test("a WorkspaceEdit's changes and documentChanges both become edits by file", () => {
-  const edits = editsByFile({
-    changes: { 'file:///w/a.c': [{ range: {}, newText: '1' }] },
-    documentChanges: [
-      { textDocument: { uri: 'file:///w/b%20c.h', version: 1 }, edits: [{ range: {}, newText: '2' }] },
-      { kind: 'create', uri: 'file:///w/new' },
-    ],
-  });
-  assert.deepEqual(Object.keys(edits).sort(), ['/w/a.c', '/w/b c.h']);
 });
 
 test('edits are written only when every file is in a project', () => {

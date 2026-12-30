@@ -12,7 +12,6 @@ const iso = (ago: number) => new Date(NOW - ago).toISOString();
 export type Results = Record<string, unknown>;
 const ok = (value: unknown) => () => Promise.resolve(value);
 
-export const PROJECT = { id: 'p1', name: 'demo-shop', root: '/home/user/demo-shop', folders: [] as unknown[], sessions: [] as unknown[], tracks: [] as unknown[] };
 export const REPO_PATH = '/home/user/demo-shop';
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 

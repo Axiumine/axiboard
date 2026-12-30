@@ -110,24 +110,7 @@ function setup({ panel = false, project = false, stored = new Map(), drafts = ne
   );
   vm.runInContext(
     require('../../testing/viewer-classic').viewerScript({
-      names: [
-        'editorTabLabels',
-        'editorRelativePath',
-        'editorProjectRoot',
-        'editorProjectName',
-        'editorTabsToClose',
-        'editorPinnedFirst',
-        'editorTabsAfterPin',
-        'editorFileName',
-        'storedEditorTabs',
-        'announceEditorTabs',
-        'closeFileInEditors',
-        'editorTabSyntax',
-        'editorTabsInstances',
-        'bindEditorTabsDrafts',
-        'EDITOR_TAB_VALID_ICON',
-        'EDITOR_TAB_INVALID_ICON',
-      ],
+      names: ['editorTabLabels', 'editorRelativePath', 'editorProjectRoot', 'editorProjectName', 'editorTabsToClose', 'editorPinnedFirst', 'editorTabsAfterPin', 'editorFileName', 'storedEditorTabs', 'announceEditorTabs', 'closeFileInEditors', 'editorTabSyntax', 'editorTabsInstances', 'bindEditorTabsDrafts'],
       windowNames: ['EditorTabs', 'editorTabLabels', 'editorTabsToClose', 'editorTabsAfterPin', 'editorRelativePath', 'editorProjectRoot', 'storedEditorTabs', 'closeFileInEditors'],
     }),
     context,

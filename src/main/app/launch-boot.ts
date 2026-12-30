@@ -77,7 +77,8 @@ function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunc
     ...{ CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, accounts: claudeAccounts, accountWatch },
     // The computer, its shells and the files of a session.
     ...{ fs, os, path, process, BrowserWindow, shouldBlockArchivedSession, shouldStartFresh, resolveShell, isWslShell, windowsToWslPath, encodeProjectPath, readHead, findOpenSession },
-    ...{ shellArgs, shellEnv, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, claudeAccountPrefix, claudeConversationPrefix },
+    ...{ shellArgs, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, claudeAccountPrefix, claudeConversationPrefix },
+    shellEnv: { ensureAccountFile: shellEnv.ensureAccountFile, terminalEnvLaunch: shellEnv.terminalEnvLaunch },
   }));
 }
 

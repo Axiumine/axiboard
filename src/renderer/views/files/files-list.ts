@@ -23,7 +23,7 @@ import { FILES_FILTER_KEY, validFilesFilter } from '../../../../shared/src/files
 import type { FileEntry, FilesFilter, OpenedFiles } from '../../../../shared/src/files-sections';
 
 export { FILES_FILTERS, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, validFilesFilter } from '../../../../shared/src/files-sections';
-export type { FileEntry, AgentGroup, AgentFiles, OpenedFiles, FilesProject, OpenFile, FilesGroup, FilesSections, FilesFilter, FilesSectionsInput } from '../../../../shared/src/files-sections';
+export type { FileEntry, AgentFiles, OpenedFiles, FilesProject, FilesGroup, FilesSections, FilesFilter } from '../../../../shared/src/files-sections';
 
 /** The opened and pinned files main answers, with the order of the pinned projects always there. */
 export function knownOpened(state: { opened: FileEntry[]; pinned: FileEntry[]; pinnedProjects?: string[] }): OpenedFiles & { pinnedProjects: string[] } {

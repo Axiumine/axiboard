@@ -147,7 +147,10 @@ interface WebPageSetup {
   log?: { warn?: (...args: unknown[]) => void };
 }
 
-/** Watch every <webview> the app's pages make, and set up the web pages' session. */
+/**
+ * Watch every <webview> the app's pages make, and set up the web pages' session.
+ * @public app/lifecycle-boot.ts calls it on the module object that main.ts hands it, which Knip does not follow.
+ */
 export function setupWebPages({ app, session, shell, clipboard, Menu, log }: WebPageSetup): void {
   const openExternal = (url: string) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});

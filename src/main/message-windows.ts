@@ -179,7 +179,10 @@ export function searchMessageWindows(query: unknown, options: MessageWindowOptio
   return matches;
 }
 
-/** The last text of a conversation, trimmed and cut at `max` characters; '' without one. */
+/**
+ * The last text of a conversation, trimmed and cut at `max` characters; '' without one.
+ * @public ipc/sessions.ts calls it on the module object that main.ts hands it, which Knip does not follow.
+ */
 export function lastMessageText(windows: MessageWindows, max = 300): string {
   const last = windows.tail[windows.tail.length - 1] ?? windows.head[windows.head.length - 1] ?? '';
   return cut(last.trim(), max);

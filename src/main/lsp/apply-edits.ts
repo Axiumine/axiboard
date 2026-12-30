@@ -7,7 +7,6 @@
 // JavaScript strings count.
 
 import fs from 'fs';
-import { fileURLToPath } from 'url';
 import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
 
@@ -23,11 +22,6 @@ export interface Range {
 export interface TextEdit {
   range: Range;
   newText: string;
-}
-/** The parts of a WorkspaceEdit read here. */
-export interface WorkspaceEdit {
-  changes?: Record<string, TextEdit[]>;
-  documentChanges?: Array<{ textDocument?: { uri: string }; edits?: TextEdit[] } | null>;
 }
 export type FileEdits = Record<string, TextEdit[]>;
 
@@ -56,26 +50,6 @@ export function applyTextEdits(text: string, edits: TextEdit[]): string {
   const spans = edits.map((e) => ({ from: offsetAt(text, lineStarts, e.range.start), to: offsetAt(text, lineStarts, e.range.end), insert: e.newText })).sort((a, b) => b.from - a.from || b.to - a.to);
   let out = text;
   for (const span of spans) out = out.slice(0, span.from) + span.insert + out.slice(span.to);
-  return out;
-}
-
-/** A WorkspaceEdit's edits by file path: { [path]: TextEdit[] } (changes and documentChanges both). */
-export function editsByFile(workspaceEdit: WorkspaceEdit | null | undefined): FileEdits {
-  const out: FileEdits = {};
-  const add = (uri: string | undefined, edits: TextEdit[] | undefined): void => {
-    if (!uri || !Array.isArray(edits) || !edits.length) return;
-    let file: string;
-    try {
-      file = fileURLToPath(uri);
-    } catch {
-      return;
-    }
-    (out[file] = out[file] || []).push(...edits);
-  };
-  for (const [uri, edits] of Object.entries((workspaceEdit && workspaceEdit.changes) || {})) add(uri, edits);
-  for (const change of (workspaceEdit && workspaceEdit.documentChanges) || []) {
-    if (change && change.textDocument) add(change.textDocument.uri, change.edits);
-  }
   return out;
 }
 

@@ -106,7 +106,7 @@ test("the built-in protected paths always apply: the folder's own list is added 
 
 test('the files only some repositories have are protected where the repository has them, and nowhere else', () => {
   assert.deepEqual(repositoryProtectedDirs().sort(), ['', 'scripts', 'shared/src']);
-  const axiboard = ['README.md', 'local.sh', '.code-caps-baseline.json', '.knip-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts'];
+  const axiboard = ['README.md', 'local.sh', '.code-caps-baseline.json', '.strict-types-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts'];
   assert.deepEqual(repositoryProtectedPaths(axiboard).sort(), ['.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
   assert.deepEqual(repositoryProtectedPaths(['README.md', 'src/local.sh', 'scripts/build.ts', 'baseline.json', 'shared/src/other.ts']), []);
   assert.deepEqual(repositoryProtectedPaths(['.code-caps-baseline.json']), ['.*-baseline.json']);

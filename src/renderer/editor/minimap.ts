@@ -479,4 +479,4 @@ function minimap(): Extension[] {
   return [minimapPlugin, minimapTheme];
 }
 
-export { minimap, MinimapView, minimapLayout, lineAtY, searchMarks, diffMarks, diagnosticMarks, WIDTH as MINIMAP_WIDTH, LINE_HEIGHT as MINIMAP_LINE_HEIGHT, MIN_EDITOR_WIDTH };
+export { minimap, MinimapView, minimapLayout, lineAtY, searchMarks, diffMarks, diagnosticMarks, WIDTH as MINIMAP_WIDTH, MIN_EDITOR_WIDTH };

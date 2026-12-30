@@ -27,7 +27,8 @@
         "src/renderer/test-setup.ts",
         ".claude/skills/run-desktop/driver.mjs"
       ],
-      "project": ["src/**/*.{ts,tsx}", "shared/src/**/*.ts", "scripts/**/*.{js,mjs,ts}", "testing/**/*.{js,mjs,mts,ts,tsx}", "test/**/*.js", "e2e/**/*.ts", "*.{js,mjs,mts}"]
+      "project": ["src/**/*.{ts,tsx}", "shared/src/**/*.ts", "scripts/**/*.{js,mjs,ts}", "testing/**/*.{js,mjs,mts,ts,tsx}", "test/**/*.js", "e2e/**/*.ts", "*.{js,mjs,mts}"],
+      "ignoreDependencies": ["@fontsource-variable/fira-code", "@fontsource-variable/inconsolata", "@fontsource-variable/inter", "@fontsource-variable/jetbrains-mono", "@fontsource-variable/source-code-pro", "material-icon-theme", "secretlint", "@secretlint/secretlint-rule-preset-recommend", "type-coverage"]
     },
     "server": {
       "entry": ["src/index.tsx", "src/electron/**/*.ts", "src/link/{link,computer-methods}.ts", "src/ui/{contract,hooks}.ts", "src/views/index.ts", "scripts/*.mjs", "test/**/*.test.{ts,tsx,mjs}", "test/**/fixtures/**"],

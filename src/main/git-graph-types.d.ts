@@ -82,7 +82,6 @@ export interface GraphGitActions {
 
 export interface GraphAvatars {
   getAvatarUrl(email: string, opts: { originUrl: string | null; repoConfig: GraphRepoConfig }): Promise<string | null>;
-  clearCache(): unknown;
 }
 
 export interface GraphServiceInitContext {

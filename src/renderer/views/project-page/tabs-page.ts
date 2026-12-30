@@ -20,7 +20,7 @@ import { projectFlows } from '../project-flows/island';
 import { shortProjectPath } from '../../ui/utils';
 import { snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { lazy } from './lazy';
-import type { LaunchTarget, PFolder, PProject, PSession, PTrack } from '../projects/types';
+import type { LaunchTarget, PProject, PSession, PTrack } from '../projects/types';
 import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-session';
 import type { MenuItem } from '../../ui/menu-model';
 
@@ -101,4 +101,4 @@ export const maybeMore = {
   shortProjectPath: (path: string): string => shortProjectPath(path),
 };
 
-export type { PFolder, PProject, PSession, PTrack };
+export type { PProject, PSession, PTrack };

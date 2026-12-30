@@ -132,4 +132,3 @@ export const PICONS = {
 };
 
 export type IconName = keyof typeof ICONS;
-export type ProjectIconName = keyof typeof PICONS;

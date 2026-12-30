@@ -12,8 +12,8 @@ import { holdDataFolder } from './data-lock';
 
 // A test package keeps its own data folder (test-package.ts): set before anything reads AXIBOARD_DATA_DIR.
 {
-  const testPackage = require('./test-package') as typeof import('./test-package');
-  testPackage.applyTestPackage(process.env, process.execPath, (require('node:os') as typeof import('node:os')).homedir());
+  const { applyTestPackage } = require('./test-package') as typeof import('./test-package');
+  applyTestPackage(process.env, process.execPath, (require('node:os') as typeof import('node:os')).homedir());
 }
 runEntry({
   app,

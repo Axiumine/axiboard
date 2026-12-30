@@ -9,7 +9,7 @@ import { BrowserWindow, shell } from 'electron';
 import type { BrowserWindow as BrowserWindowType } from 'electron';
 import path from 'path';
 import { forgeIpc } from '../forge-answers';
-import * as gitGraphAvatars from '../git-graph-avatars';
+import { clearCache } from '../git-graph-avatars';
 import * as gitGraphService from '../git-graph-service';
 import { worktreesByVcs as worktrees } from '../hg-share-wiring';
 import { register as registerGit } from '../ipc/git';
@@ -21,8 +21,8 @@ import type { SchedulesDeps } from '../ipc/schedules';
 import { register as registerWorktrees } from '../ipc/worktrees';
 import type { Wrappers } from '../ipc/handler-types';
 import { startingFromTarget } from '../merge-queue/start-point';
-import * as repoScan from '../repo-scan';
-import * as repoWebUrl from '../repo-web-url';
+import { findRepositories } from '../repo-scan';
+import { folderWebUrl } from '../repo-web-url';
 import { wireVcs } from '../vcs-wiring';
 import type { DbModule, ElectronMain } from '../main-types';
 
@@ -45,7 +45,17 @@ export function createRepoIpc(deps: RepoWiringDeps) {
   registerSchedules(ipcMain, { guarded }, () => ({ projects: late().scheduling, testCheck: late().testCheck }));
   const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
   // The Git tab and the Git Graph tab, Mercurial's too.
-  registerGit(ipcMain, wrappers, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow: late().mainWindow, path }));
+  registerGit(ipcMain, wrappers, () => ({
+    projects: vcs.projects,
+    repoWebUrl: { folderWebUrl },
+    repoScan: { findRepositories },
+    gitGraphService: { getGitGraphGlobalPreferences: gitGraphService.getGitGraphGlobalPreferences, setGitGraphGlobalPreferences: gitGraphService.setGitGraphGlobalPreferences },
+    gitGraphAvatars: { clearCache },
+    shell,
+    dialog,
+    mainWindow: late().mainWindow,
+    path,
+  }));
   // The Pull Requests tab (pull-requests.ts, through the GitHub CLI).
   registerGithub(forgeIpc(ipcMain), wrappers, () => ({
     projects,

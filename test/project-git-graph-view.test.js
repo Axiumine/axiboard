@@ -199,12 +199,10 @@ test('gitGraphRowClasses: merge commits are muted by default, stashes/uncommitte
   assert.equal(off.includes('gg-muted'), false);
 });
 
-test('gitGraphDiffStatHtml / gitGraphStatusBadge / gitGraphAccessibilityBadge', () => {
+test('gitGraphDiffStatHtml / gitGraphAccessibilityBadge', () => {
   assert.match(render.gitGraphDiffStatHtml({ insertions: 3, deletions: 1 }), /\+3/);
   assert.match(render.gitGraphDiffStatHtml({ insertions: 3, deletions: 1 }), /-1/);
   assert.equal(render.gitGraphDiffStatHtml({ insertions: 0, deletions: 0 }), '');
-  assert.equal(render.gitGraphStatusBadge('renamed'), 'R');
-  assert.equal(render.gitGraphStatusBadge('untracked'), 'U');
   assert.equal(render.gitGraphAccessibilityBadge('renamed'), 'R');
   assert.equal(render.gitGraphAccessibilityBadge('untracked'), 'U');
 });

@@ -100,7 +100,5 @@ const editor = {
   prefs: (): EditorGlobals['cmEditorPrefs'] => requireEditorGlobal('cmEditorPrefs'),
 };
 
-type EditorFactories = typeof editor;
-
 export { editor, editorAvailable, editorGlobal, requireEditorGlobal };
-export type { EditorFactories, EditorGlobalName, EditorGlobals };
+export type { EditorGlobalName, EditorGlobals };

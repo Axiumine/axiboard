@@ -1352,9 +1352,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
     "complexity": {
       "count": 2
     },
@@ -1740,14 +1737,6 @@
   },
   "src/main/launched-settings.ts": {
     "no-empty": {
-      "count": 1
-    }
-  },
-  "src/main/lsp/apply-edits.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
       "count": 1
     }
   },

@@ -9,8 +9,8 @@ import { flushSync } from 'react-dom';
 import * as DiffModel from '../../../../shared/src/git-diff-model';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
-import { GIT_SIDES, gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
-import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
+import { gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
+import type { DiffEntry, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -416,6 +416,3 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }
     });
   return items;
 }
-
-export { GIT_SIDES };
-export type { EditSession };

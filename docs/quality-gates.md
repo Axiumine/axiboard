@@ -25,7 +25,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
 | pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
 | pre-push | format of the whole tree, `companion/`'s too | `npm run format:check` (`npm run format` writes it) | every file as Prettier writes it |
-| pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
+| pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | zero findings, no baseline |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
@@ -82,24 +82,32 @@ Qodana is the first of the gates because it is the strictest one (the two quick 
 
 ## Ratchets: 100% as the target, never less than today
 
-The code was not written against these gates, so most of them start from a baseline of what was there the day they came, and only ever tighten:
+The code was not written against these gates, so some of them start from a baseline of what was there the day they came, and only ever tighten:
 
-- **New code meets the target.** A new file has no cap violation, no strict-option error, no Knip finding, no lint finding.
+- **New code meets the target.** A new file has no cap violation, no strict-option error, no lint finding.
 - **Old code may not get worse.** A file in a baseline may not grow its count.
 - **Improvements are locked in.** When a number gets better, the gate says so; run the update and commit the smaller baseline with the change:
 
 | Baseline | Update |
 |---|---|
 | `.strict-types-baseline.json` | `npm run typecheck:strict -- --update-baseline` |
-| `.knip-baseline.json` | `npm run knip -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
 | `.dependency-cruiser-known-violations.json` | `npm run deps:baseline`, only after fixing a cycle: it also records new ones |
 
-No update ever adds a finding: the count gates refuse to update while something is new or grown. A baseline is never raised by hand to make a change pass.
+No update ever adds a finding: the strict-types gate refuses to update while something is new or grown. A baseline is never raised by hand to make a change pass.
 
 `scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
 
 When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+
+## Knip
+
+Knip has no baseline: any finding fails, whatever its age (`scripts/check-knip.ts`). For each one:
+
+- what nothing uses is deleted, with the tests that were for it alone;
+- what only its own file uses loses its `export`;
+- an export reached by a path Knip does not follow (a module passed as an object, a `require()` of a path built at run time) is made visible by naming it in an import, or says who reaches it: `/** @public <who and how>. */` on the export statement or the declaration;
+- a dependency used where Knip cannot see it (a stylesheet, an address in a page, a config file, a program run by its path) is named in `ignoreDependencies` of `knip.json`.
 
 ## Coverage and type coverage
 

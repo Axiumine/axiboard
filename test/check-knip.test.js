@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/check-knip.ts: the Knip ratchet. Knip is a stub that prints a canned JSON report.
+// scripts/check-knip.ts: the Knip gate, which fails on any finding. Knip is a stub that prints a canned JSON report.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { cannedTool, cli, collect, collectThrowing, copyScripts, loadScript, put, read, tempDir } = require('../testing/gate-fixtures');
+const { cannedTool, cli, collect, collectThrowing, copyScripts, loadScript, put, tempDir } = require('../testing/gate-fixtures');
 
 const load = () => loadScript('check-knip.ts');
-const BASELINE = '.knip-baseline.json';
-const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'subpaths'];
+const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'catalogReferences', 'subpaths'];
 
 const names = (...list) => list.map((name) => ({ name }));
 const report = (...issues) => JSON.stringify({ issues });
@@ -38,60 +37,33 @@ test('keysOf names a group of duplicates by its members, and has no key for a ki
   assert.deepEqual(keysOf({ issues: [] }), []);
 });
 
-test('main --init writes the findings as counts, and needs --force to replace the baseline', async (t) => {
+test('main passes when Knip finds nothing', async (t) => {
   const { main } = await load();
-  const dir = root(t, report({ file: 'a.ts', exports: names('x', 'x') }, { file: 'b.ts', files: names('b.ts'), duplicates: [names('p', 'q')] }));
-  const first = collect();
-  assert.equal(main(['--init'], first.io, dir), 0);
-  assert.deepEqual(first.out, ['knip: wrote the baseline with 4 tolerated finding(s)']);
-  assert.deepEqual(JSON.parse(read(dir, BASELINE)).counts, {
-    'a.ts::exports::x': 2,
-    'b.ts::duplicates::p|q': 1,
-    'b.ts::files::b.ts': 1,
-  });
-
-  const refused = collect();
-  assert.equal(main(['--init'], refused.io, dir), 2);
-  assert.equal(refused.err.length, 1);
-  assert.match(refused.err[0], /^knip: .*\.knip-baseline\.json exists: use --force to overwrite$/);
-
-  const forced = collect();
-  assert.equal(main(['--init', '--force'], forced.io, dir), 0);
-});
-
-test('main checks Knip against the baseline: ok with a finding it tolerates', async (t) => {
-  const { main } = await load();
-  const dir = root(t, report({ file: 'a.ts', exports: names('x') }));
-  put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'a.ts::exports::x': 2 } }));
   const run = collect();
-  assert.equal(main([], run.io, dir), 0);
+  assert.equal(main([], run.io, root(t, report(), { status: 0 })), 0);
+  assert.deepEqual(run.out, ['knip ok']);
   assert.deepEqual(run.err, []);
-  assert.deepEqual(run.out, ['better: a.ts::exports::x 2 -> 1 (run --update-baseline to lock it in)', 'knip ok (1 tolerated finding(s) in the baseline)']);
 });
 
-test('main fails on a finding that is not in the baseline, and says how to see it', async (t) => {
+test('main fails on any finding, lists them all and says what to do with one', async (t) => {
   const { main } = await load();
-  const dir = root(t, report({ file: 'a.ts', exports: names('x'), unlisted: names('left-pad') }));
-  put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'a.ts::exports::x': 1 } }));
+  const dir = root(t, report({ file: 'b.ts', files: names('b.ts') }, { file: 'a.ts', exports: names('x'), unlisted: names('left-pad') }));
+  // No file tolerates a finding: what the gate once kept beside it changes nothing.
+  put(dir, '.knip-baseline.json', JSON.stringify({ version: 1, counts: { 'a.ts::exports::x': 1 } }));
   const run = collect();
   assert.equal(main([], run.io, dir), 1);
-  assert.deepEqual(run.err, ['NEW   a.ts::unlisted::left-pad (1)', 'knip FAILED: new or grown findings (see above). Run npx knip to see them.']);
+  assert.deepEqual(run.out, []);
+  assert.deepEqual(run.err.slice(0, -1), ['a.ts::exports::x', 'a.ts::unlisted::left-pad', 'b.ts::files::b.ts']);
+  assert.match(run.err.at(-1), /^knip FAILED: 3 finding\(s\)\. Delete what nothing uses, take `export` off .* `\/\*\* @public <who reaches it and how>\. \*\/`\.$/);
 });
 
-test('main --update-baseline lowers the baseline to what Knip finds now', async (t) => {
+test('main takes no argument: there is no baseline to write or to update', async () => {
   const { main } = await load();
-  const dir = root(t, report({ file: 'a.ts', exports: names('x') }));
-  put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'a.ts::exports::x': 2, 'gone.ts::files::gone.ts': 1 } }));
-  const run = collect();
-  assert.equal(main(['--update-baseline'], run.io, dir), 0);
-  assert.deepEqual(JSON.parse(read(dir, BASELINE)).counts, { 'a.ts::exports::x': 1 });
-});
-
-test('main exits 2 for an argument it does not know', async () => {
-  const { main } = await load();
-  const run = collect();
-  assert.equal(main(['--init', '--bogus'], run.io, '/nonexistent'), 2);
-  assert.deepEqual(run.err, ['knip: unknown argument: --bogus']);
+  for (const flag of ['--init', '--update-baseline', '--bogus']) {
+    const run = collect();
+    assert.equal(main([flag], run.io, '/nonexistent'), 2);
+    assert.deepEqual(run.err, [`knip: unknown argument: ${flag}`]);
+  }
 });
 
 test('main exits 2 when Knip does not report, and says what it printed', async (t) => {
@@ -111,17 +83,10 @@ test('main exits 2 when Knip is not installed', async (t) => {
   assert.match(run.err[0], /^knip: spawnSync .*node_modules\/\.bin\/knip ENOENT$/);
 });
 
-test('main exits 2 when the baseline is not one, or when something throws a value that is not an Error', async (t) => {
+test('main exits 2 when something throws a value that is not an Error', async (t) => {
   const { main } = await load();
-  const dir = root(t, report());
-  put(dir, BASELINE, '{"counts":{"a":0}}');
-  const bad = collect();
-  assert.equal(main([], bad.io, dir), 2);
-  assert.match(bad.err[0], /^knip: .*knip-baseline\.json is not a valid baseline$/);
-
   const { io, err } = collectThrowing('plain text');
-  put(dir, BASELINE, '{"counts":{}}');
-  assert.equal(main([], io, dir), 2);
+  assert.equal(main([], io, root(t, report(), { status: 0 })), 2);
   assert.deepEqual(err, ['knip: plain text']);
 });
 
@@ -132,20 +97,17 @@ test('the command line of the repository exits 2 with a message for an argument 
   assert.equal(run.stderr, 'knip: unknown argument: --nope\n');
 });
 
-test('the command line, in a root of its own: --init, then a check, then a new finding fails', (t) => {
+test('the command line, in a root of its own: a clean report passes, a finding fails', (t) => {
   const dir = copyScripts(t, ['check-knip.ts', 'gates/ratchet.ts']);
-  cannedTool(dir, 'node_modules/.bin/knip', { stdout: report({ file: 'a.ts', exports: names('x') }), status: 1 });
+  cannedTool(dir, 'node_modules/.bin/knip', { stdout: report() });
   const options = { from: dir, cwd: dir };
 
-  const init = cli('check-knip.ts', ['--init'], options);
-  assert.equal(init.status, 0, init.stderr);
-  assert.equal(init.stdout, 'knip: wrote the baseline with 1 tolerated finding(s)\n');
   const ok = cli('check-knip.ts', [], options);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.stdout, 'knip ok (1 tolerated finding(s) in the baseline)\n');
+  assert.equal(ok.stdout, 'knip ok\n');
 
-  cannedTool(dir, 'node_modules/.bin/knip', { stdout: report({ file: 'a.ts', exports: names('x', 'y') }), status: 1 });
+  cannedTool(dir, 'node_modules/.bin/knip', { stdout: report({ file: 'a.ts', exports: names('y') }), status: 1 });
   const bad = cli('check-knip.ts', [], options);
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /^NEW {3}a\.ts::exports::y \(1\)\nknip FAILED: /);
+  assert.match(bad.stderr, /^a\.ts::exports::y\nknip FAILED: 1 finding/);
 });

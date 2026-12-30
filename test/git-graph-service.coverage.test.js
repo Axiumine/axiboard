@@ -107,10 +107,6 @@ function avatarsWorld({ remotes, throws = false } = {}) {
         if (throws) throw new Error('offline');
         return `https://avatar.example/${email}`;
       },
-      clearCache: () => {
-        calls.push(['cleared']);
-        return { ok: true };
-      },
     },
   });
   return { calls, infos };
@@ -157,25 +153,27 @@ test('avatars follow the repository setting over the global one, and a lookup th
     await service.setGitGraphRepoConfig(repo, { fetchAvatars: true });
     assert.deepEqual(await service.getGitGraphAvatarUrl(repo, 'a@b'), { ok: true, url: null });
     assert.deepEqual(failing.infos, [['[git-graph] avatar lookup failed', 'offline']]);
-    assert.deepEqual(await service.clearAvatarCache(), { ok: true });
-    assert.deepEqual(failing.calls.at(-1), ['cleared']);
   } finally {
     rm(repo);
   }
 });
 
-test('without a stand-in, the avatar cache is the one of git-graph-avatars', async () => {
+test('without a stand-in, the avatar of an author is the one git-graph-avatars keeps', { skip }, async () => {
   setup({ avatars: null });
+  const repo = makeRepo();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-avatars-'));
   const real = require(srcPaths.file('git-graph-avatars'));
   real.init({ dataDir });
   try {
-    fs.writeFileSync(path.join(dataDir, 'abc.png'), 'png');
-    assert.deepEqual(await service.clearAvatarCache(), { ok: true });
-    assert.deepEqual(fs.readdirSync(dataDir), []);
+    const kept = `${real.cacheKeyFor('a@b')}.png`;
+    fs.writeFileSync(path.join(dataDir, kept), 'png');
+    service.setGitGraphGlobalPreferences({ fetchAvatars: true });
+    const { url } = await service.getGitGraphAvatarUrl(repo, 'a@b');
+    assert.ok(url.startsWith('axiboard-preview://') && url.endsWith(`/${kept}`), url);
   } finally {
     real.init({});
     rm(dataDir);
+    rm(repo);
   }
 });
 

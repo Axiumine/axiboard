@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
- * The baseline ratchet of the count gates (scripts/check-knip.ts, scripts/check-strict-types.ts): a JSON file of
- * counts per key. Today's findings are tolerated; a new key or a higher count fails; a lower count or a key that
- * is gone is locked in with --update-baseline, which never adds anything. docs/quality-gates.md has the gates.
+ * The baseline ratchet of the strict-types gate (scripts/check-strict-types.ts): a JSON file of counts per key.
+ * Today's findings are tolerated; a new key or a higher count fails; a lower count or a key that is gone is locked
+ * in with --update-baseline, which never adds anything. The other gates take `Io` and `byCodePoint` from here.
+ * docs/quality-gates.md has the gates.
  *
  *   { "version": 1, "counts": { "<key>": <count>, ... } }
  */
@@ -30,7 +31,7 @@ interface Flags {
 }
 
 interface Gate {
-  /** What the messages call the gate, e.g. "knip". */
+  /** What the messages call the gate, e.g. "strict types". */
   readonly label: string;
   /** The baseline file, absolute. */
   readonly baseline: string;

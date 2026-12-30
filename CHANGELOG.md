@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A schedule file of a project (`.claude/commands/schedule-*.md`) written on purpose can no longer change objects that all of Axiboard uses.
 - The name of a scheduled task, of a project or of a session's CLI can no longer put an attribute of its own in Axiboard's window. A schedule file of a project, written on purpose, could.
+- Packages with a known weakness are raised: `js-yaml` 4.3.3 (GHSA-2xrw-5p2q-h55j) in Axiboard's updater, and it, `ws` (GHSA-rx28-c24h-x234) and `ua-parser-js` in Axiboard Mobile.
 
 ## [1.39.2] - 2026-12-30
 

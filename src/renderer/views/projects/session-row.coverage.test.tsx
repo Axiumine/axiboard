@@ -146,6 +146,15 @@ describe('what a row shows', () => {
     expect(plain.querySelector('.sched-chip')).toBeNull();
   });
 
+  test('the mark of the CLI holds whatever the session says its CLI is, and makes no attribute of it', () => {
+    const s = setup();
+    s.helpers.cliLabel.mockReturnValue('My "CLI"');
+    const { container } = render(<s.views.SessionRow project={project()} session={session({ runtime: 'x" data-planted="1' })} />);
+    const mark = container.querySelector('.pane-cli-icon');
+    expect(mark?.getAttributeNames()).toEqual(['class', 'title']);
+    expect(mark?.getAttribute('title')).toBe('My "CLI"');
+  });
+
   test('another CLI, a terminal, the message count and the time of its first event', () => {
     const s = setup();
     const unstarted = session({ runtime: 'codex', messageCount: 7 });

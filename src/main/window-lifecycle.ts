@@ -13,7 +13,7 @@ import type { BrowserWindow, PowerSaveBlocker } from 'electron';
 const backOnScreen = new WeakMap<BrowserWindow, () => void>();
 
 interface KeepWindowOptions {
-  platform: NodeJS.Platform | string;
+  platform: string;
   keepAlive: () => boolean;
   isQuitting: () => boolean;
   onVisibility: (onScreen: boolean) => void;
@@ -31,7 +31,9 @@ export function keepWindowOnClose(win: BrowserWindow, { platform, keepAlive, isQ
   let reported = true;
   const report = (): void => {
     const onScreen = !hidden && !win.isMinimized();
-    if (onScreen !== reported) onVisibility((reported = onScreen));
+    if (onScreen === reported) return;
+    reported = onScreen;
+    onVisibility(onScreen);
   };
   const hide = () => {
     win.hide();

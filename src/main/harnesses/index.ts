@@ -22,8 +22,11 @@ import { present } from '../../common/present';
 
 // require(), not import: each harness module is a plain CommonJS object whose
 // functions the tests reassign, and its type comes from the interface.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports: an import has no type for it, nor the object whose functions the tests reassign
 const claude = require('./claude') as Harness;
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports: an import has no type for it, nor the object whose functions the tests reassign
 const codex = require('./codex') as Harness;
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports: an import has no type for it, nor the object whose functions the tests reassign
 const opencode = require('./opencode') as Harness;
 
 // Registration order is display order: every list of CLIs is built from it.

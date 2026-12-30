@@ -90,15 +90,19 @@ export function parseMessageWindows(row: MessageWindowRow | null | undefined): M
   return { head: parseTexts(row?.headTexts), tail: parseTexts(row?.tailTexts) };
 }
 
+/** `query` as text, whatever was sent: '' for none. */
+function queryText(query: unknown): string {
+  const sent: unknown = query ?? '';
+  return String(sent);
+}
+
 /**
  * Does `query` appear in the first (`which: 'first'`) or last (`'last'`) `n`
  * texts? Literal and case-insensitive; a query under MESSAGE_SEARCH_MIN
  * characters, once trimmed, matches nothing.
  */
 export function matchesMessageWindow(windows: MessageWindows, query: unknown, { which, n }: MessageWindowOptions = {}): boolean {
-  const q = String(query ?? '')
-    .trim()
-    .toLowerCase();
+  const q = queryText(query).trim().toLowerCase();
   if (q.length < MESSAGE_SEARCH_MIN) return false;
   const count = Math.min(MESSAGE_WINDOW, Math.max(1, Math.floor(Number(n)) || 1));
   const texts = which === 'last' ? windows.tail.slice(-count) : windows.head.slice(0, count);
@@ -107,7 +111,7 @@ export function matchesMessageWindow(windows: MessageWindows, query: unknown, { 
 
 /** The ids of the cached rows ({ sessionId, headTexts, tailTexts }) whose first or last `n` texts hold `query`. */
 export function sessionsMatchingMessages(rows: MessageWindowRow[], query: unknown, options: MessageWindowOptions = {}): Array<string | undefined> {
-  const q = String(query ?? '').trim();
+  const q = queryText(query).trim();
   if (q.length < MESSAGE_SEARCH_MIN) return [];
   // Only the window searched is parsed: every row is read on each search.
   const last = options.which === 'last';
@@ -148,13 +152,14 @@ function trustedInIndex(char: string): boolean {
  * one: it is left out of the lookup. Trigrams need 3 characters.
  */
 export function indexQueryFor(query: unknown): string | null {
-  const q = String(query ?? '').trim();
-  const lower = [...q.toLowerCase()];
+  const q = queryText(query).trim();
+  // By code point, as the index folds them: not by grapheme.
+  const lower = Array.from(q.toLowerCase());
   if (!lower.every(trustedInIndex)) return null;
-  const chars = [...q];
+  const chars = Array.from(q);
   if (lower[lower.length - 1] === 'i') chars.pop();
   const lookup = chars.join('').trim();
-  return [...lookup].length < 3 ? null : lookup;
+  return Array.from(lookup).length < 3 ? null : lookup;
 }
 
 /**
@@ -166,7 +171,7 @@ export function indexQueryFor(query: unknown): string | null {
  * `db` is db.js.
  */
 export function searchMessageWindows(query: unknown, options: MessageWindowOptions, db: MessageWindowDb): Array<string | undefined> {
-  const q = String(query ?? '').trim();
+  const q = queryText(query).trim();
   if (q.length < MESSAGE_SEARCH_MIN) return [];
   const lookup = indexQueryFor(q);
   const found = lookup === null ? null : db.matchSessionBodyIds(lookup);

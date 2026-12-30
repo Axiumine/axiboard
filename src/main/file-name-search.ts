@@ -49,7 +49,7 @@ function gitFiles(folder: string, which: string[]): Promise<string[] | null> {
       ['ls-files', '-z', ...which, '--exclude-standard'],
       folder,
       (err, stdout) => {
-        if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
+        if (!err) resolve([...new Set(stdout.split('\0').filter(Boolean))]);
         else resolve(didNotAnswer(err) ? [] : null);
       },
       { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS },
@@ -77,19 +77,22 @@ async function listedFiles(folder: string, ignored: boolean): Promise<string[] |
   return git ?? (await hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']));
 }
 
+/** The entries of a folder; none for one that cannot be read. */
+async function entriesOf(folder: string): Promise<fs.Dirent[]> {
+  try {
+    return await fs.promises.readdir(folder, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+}
+
 async function walkFiles(folder: string): Promise<string[]> {
   const out: string[] = [];
   const queue = [''];
   const deadline = Date.now() + WALK_BUDGET_MS;
   while (queue.length && out.length < MAX_FILES && Date.now() < deadline) {
     const rel = String(queue.shift());
-    let entries: fs.Dirent[];
-    try {
-      entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
+    for (const entry of await entriesOf(path.join(folder, rel))) {
       if (SKIPPED_NAMES.has(entry.name)) continue;
       const child = rel ? `${rel}/${entry.name}` : entry.name;
       // Links to folders are not followed (a link to a parent would never end).
@@ -119,6 +122,13 @@ function folderFiles(folder: string, now: number = Date.now()): Promise<string[]
   return promise;
 }
 
+/** A path without the "./" and "../" it starts with. */
+function withoutLeadingDots(value: string): string {
+  let rest = value;
+  while (/^\.\.?\//.test(rest)) rest = rest.replace(/^\.\.?\//, '');
+  return rest;
+}
+
 /**
  * What a reference asks for, as a relative path with '/' separators: no
  * leading ./ or ../, nothing absolute, no ~. Null when it cannot name a file
@@ -127,12 +137,42 @@ function folderFiles(folder: string, now: number = Date.now()): Promise<string[]
 export function wantedSuffix(reference: unknown): string | null {
   if (typeof reference !== 'string') return null;
   let value = reference.trim().replace(/\\/g, '/');
+  // eslint-disable-next-line no-control-regex -- the control characters no file name is written with are what is looked for
   if (!value || value.length > 1024 || /[\x00-\x1f\x7f]/.test(value)) return null;
   if (value.startsWith('/') || value.startsWith('~') || /^[a-z][a-z\d+.-]*:/i.test(value)) return null;
-  value = value.replace(/^(?:\.\.?\/)+/, '');
+  value = withoutLeadingDots(value);
   const parts = value.split('/');
   if (!value || parts.some((part) => !part || part === '.' || part === '..')) return null;
   return value;
+}
+
+/** The folders worth listing: absolute, each once, and none the home folder or a disk. */
+function searchable(folders: unknown[]): string[] {
+  const home = os.homedir();
+  const usable: string[] = [];
+  for (const folder of folders) {
+    if (typeof folder !== 'string' || !path.isAbsolute(folder) || usable.includes(folder)) continue;
+    // The home folder or the disk would take ages to list, and is no project.
+    const resolved = path.resolve(folder);
+    if (resolved === home || resolved === path.parse(resolved).root) continue;
+    usable.push(folder);
+  }
+  return usable;
+}
+
+/** The files of a list whose path ends with `wanted`, the shallower ones first. */
+function endingWith(files: string[], wanted: string): string[] {
+  return files.filter((rel) => rel === wanted || rel.endsWith(`/${wanted}`)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+}
+
+/** The real path of a file; null for what is none: gone, or a folder. */
+async function realFile(filePath: string): Promise<string | null> {
+  try {
+    if (!(await fs.promises.stat(filePath)).isFile()) return null;
+    return await fs.promises.realpath(filePath);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -144,32 +184,15 @@ export function wantedSuffix(reference: unknown): string | null {
 export async function findFilesByName(reference: unknown, folders: unknown): Promise<FileNameMatch[]> {
   const wanted = wantedSuffix(reference);
   if (!wanted || !isList(folders)) return [];
-  const home = os.homedir();
-  const usable: string[] = [];
-  for (const folder of folders) {
-    if (typeof folder !== 'string' || !path.isAbsolute(folder) || usable.includes(folder)) continue;
-    // The home folder or the disk would take ages to list, and is no project.
-    const resolved = path.resolve(folder);
-    if (resolved === home || resolved === path.parse(resolved).root) continue;
-    usable.push(folder);
-  }
+  const usable = searchable(folders);
   const listed = await Promise.all(usable.map((folder) => folderFiles(folder)));
   const seen = new Set();
   const found: FileNameMatch[] = [];
   for (const [i, folder] of usable.entries()) {
-    const matches = present(listed[i], 'file list')
-      .filter((rel) => rel === wanted || rel.endsWith(`/${wanted}`))
-      .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
-    for (const rel of matches) {
+    for (const rel of endingWith(present(listed[i], 'file list'), wanted)) {
       const filePath = path.join(folder, ...rel.split('/'));
-      let real: string;
-      try {
-        if (!(await fs.promises.stat(filePath)).isFile()) continue;
-        real = await fs.promises.realpath(filePath);
-      } catch {
-        continue;
-      }
-      if (seen.has(real)) continue;
+      const real = await realFile(filePath);
+      if (real === null || seen.has(real)) continue;
       seen.add(real);
       found.push({ filePath, folder, relativePath: rel });
       if (found.length >= MAX_MATCHES) return found;

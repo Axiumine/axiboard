@@ -12,14 +12,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { present } from '../common/present';
-
-/** What this module uses of ./git, which is not converted yet. */
-interface GitApi {
-  runRaw(args: string[], cwd: string): Promise<string>;
-}
-
-const git = require('./git') as GitApi;
+import * as git from './git';
+import { withoutTrailing } from './knowledge-text';
 
 export type RepositoryKind = 'submodule' | 'checkout' | 'clone';
 
@@ -84,6 +78,23 @@ async function realPath(p: string): Promise<string> {
   }
 }
 
+/** What ends a line of a `.git` file. */
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+/**
+ * The folder a `.git` file names after a "gitdir:" that starts a line, without the blanks around it; null without one.
+ * Of a name that is all blanks, the last one that ends no line is left, which leads nowhere.
+ */
+function namedGitDir(text: string): string | null {
+  const mark = /^gitdir:/m.exec(text);
+  if (!mark) return null;
+  const rest = text.slice(mark.index + mark[0].length);
+  const named = rest.trimStart();
+  if (!named) return rest.replace(/[\n\r\u2028\u2029]/g, '').slice(-1) || null;
+  const end = named.search(LINE_END);
+  return (end < 0 ? named : named.slice(0, end)).trimEnd();
+}
+
 /**
  * The git directory of the checkout in `dir`, or null when its .git entry is not
  * one (empty, or pointing nowhere). `common` is set for a linked worktree: the
@@ -95,9 +106,9 @@ async function readGitEntry(dir: string): Promise<GitEntryInfo | null> {
     const isFile = (await fs.promises.lstat(entry)).isFile();
     let gitDir = entry;
     if (isFile) {
-      const match = /^gitdir:\s*(.+?)\s*$/m.exec(await fs.promises.readFile(entry, 'utf8'));
-      if (!match) return null;
-      gitDir = path.resolve(dir, present(match[1], 'gitdir'));
+      const named = namedGitDir(await fs.promises.readFile(entry, 'utf8'));
+      if (named === null) return null;
+      gitDir = path.resolve(dir, named);
     }
     await fs.promises.access(path.join(gitDir, 'HEAD'));
     let common: string | null = null;
@@ -139,13 +150,7 @@ async function submodulePaths(dir: string): Promise<string[]> {
   const paths: string[] = [];
   for (const entry of out.split('\0')) {
     const nl = entry.indexOf('\n');
-    const rel =
-      nl >= 0
-        ? entry
-            .slice(nl + 1)
-            .trim()
-            .replace(/\/+$/, '')
-        : '';
+    const rel = nl >= 0 ? withoutTrailing(entry.slice(nl + 1).trim(), '/') : '';
     if (rel && !path.isAbsolute(rel) && !rel.split('/').includes('..')) paths.push(path.join(dir, ...rel.split('/')));
   }
   return paths;
@@ -221,6 +226,11 @@ async function runWalk(walk: Walk, maxDirs: number, deadline: number): Promise<b
   return false;
 }
 
+function kindOf({ isSubmodule, isFile }: FoundRepository): RepositoryKind {
+  if (isSubmodule) return 'submodule';
+  return isFile ? 'checkout' : 'clone';
+}
+
 /** What the walk found, but the worktrees of repositories it already has, sorted by `rel`. */
 function repositoriesOf({ root, rootGit, found }: Walk): RepositoryEntry[] {
   const own = new Set(found.filter((r) => !r.common).map((r) => r.gitDir));
@@ -230,7 +240,7 @@ function repositoriesOf({ root, rootGit, found }: Walk): RepositoryEntry[] {
     .map((r): RepositoryEntry => ({
       path: r.dir,
       rel: path.relative(root, r.dir).split(path.sep).join('/'),
-      kind: r.isSubmodule ? 'submodule' : r.isFile ? 'checkout' : 'clone',
+      kind: kindOf(r),
     }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 }

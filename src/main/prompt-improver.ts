@@ -19,31 +19,35 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import * as R from './prompt-improver-runners';
+import * as Model from '../../shared/src/prompt-improver-model';
 import type { RunSpec, Parsed } from './prompt-improver-runners';
 import { runThroughShell } from './shell-run';
 import type { Launch, ShellRun, ShellResult } from './shell-run';
-import { fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { fieldOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { present } from '../common/present';
 
 /** The settings as the shared model normalizes them (only what is read here). */
 interface ImproverSettings {
   enabled: boolean;
+  engine: Model.ImproverEngine;
   context: string;
   recentTurns: number;
-  template: string;
+  template: string | null;
   models: Record<string, string>;
   timeoutSec: number;
 }
 
 /** What is used of the shared model (shared's prompt-improver-model). */
 interface PromptImproverModel {
-  MODES: string[];
-  checkPrompt(prompt: unknown): { ok: true; error?: undefined } | { ok: false; error: string };
+  MODES: readonly string[];
+  checkPrompt(prompt: unknown): { ok: boolean; error?: string };
   normalizeSettings(raw: unknown): ImproverSettings;
   engineFor(settings: ImproverSettings, runtime: unknown): string;
-  buildImproverInput(input: { template: string; prompt: unknown; cli: unknown; version: unknown; project: unknown; mode: string; recent: Turn[]; entries: unknown }): string;
-  extractImproved(text: string | undefined): string;
+  buildImproverInput(input: { template?: string | null; prompt: unknown; cli?: unknown; version?: unknown; project?: unknown; mode?: string; recent?: readonly Turn[]; entries?: unknown } | null | undefined): string;
+  extractImproved(text: string | undefined): string | null;
 }
-const M = require('../../shared/src/prompt-improver-model') as PromptImproverModel;
+// What the session gives the model is passed on as it came: the model reads each part with its own checks.
+const M: PromptImproverModel = Model;
 
 /** One turn of the conversation, text only. */
 export interface Turn {
@@ -123,7 +127,8 @@ function textBlocks(content: unknown): string[] {
  * Tool results, Claude's command wrappers and side chains are left out.
  */
 function turnsFromEntries(entries: unknown, count: number): Turn[] {
-  if (!(count > 0)) return [];
+  // No count, or none to give: a number that is no number asks for none either.
+  if (!count || count <= 0) return [];
   const turns: Turn[] = [];
   for (const e of isList(entries) ? entries : []) {
     const turn = turnOf(e);
@@ -164,6 +169,9 @@ interface Attempt {
 }
 
 const cancelled = (): ImproveResult => ({ ok: false, cancelled: true, error: 'Cancelled.' });
+
+/** Read when asked: `cancel` may have come while something was waited for. */
+const wasCancelled = (control: Control): boolean => control.cancelled;
 
 function specFor(engine: string, { model, outFile, helperId }: { model: string; outFile: string; helperId: string | null }): RunSpec {
   if (engine === 'codex') return R.codexSpec({ model, outFile });
@@ -255,9 +263,9 @@ async function rewrite(deps: Improver, attempt: Attempt): Promise<ImproveResult>
     entries: ctx.entries,
   });
   prepare(deps, attempt, engine);
-  if (control.cancelled) return cancelled();
+  if (wasCancelled(control)) return cancelled();
   const result = await runCli(deps, attempt, ctx, { engine, input });
-  if (control.cancelled || result.cancelled) return cancelled();
+  if (wasCancelled(control) || result.cancelled) return cancelled();
   return outcome(deps, attempt, { engine, mode, result });
 }
 
@@ -274,10 +282,10 @@ function deleteHelper({ run, log }: Improver, id: string, ctx: ImproverContext |
         timeoutMs: CLEANUP_TIMEOUT_MS,
       }),
     )
-    .then((r) => {
+    .then((r: ShellResult | undefined) => {
       if (r && r.code !== 0) log.warn?.(`[prompt-improver] opencode session delete ${id}: ${R.errorLine(r.stderr)}`);
     })
-    .catch((err: Error) => log.warn?.('[prompt-improver] cleanup', err.message));
+    .catch((err: unknown) => log.warn?.('[prompt-improver] cleanup', fieldOf(err, 'message')));
 }
 
 function cleanUp(deps: Improver, { outFile, helperId, ctx }: Attempt): void {
@@ -295,7 +303,7 @@ function cleanUp(deps: Improver, { outFile, helperId, ctx }: Attempt): void {
 function admit(deps: Improver, running: Map<string, Control>, { sessionId, prompt, options }: { sessionId: unknown; prompt: unknown; options: ImproveOptions }): { error: string } | Attempt {
   if (typeof sessionId !== 'string' || !sessionId) return { error: 'No session.' };
   const check = M.checkPrompt(prompt);
-  if (!check.ok) return { error: check.error };
+  if (!check.ok) return { error: present(check.error, 'reason to refuse the prompt') };
   if (running.has(sessionId)) return { error: 'This prompt is already being improved.' };
   const settings = M.normalizeSettings(deps.getSettings());
   if (!settings.enabled) return { error: 'The prompt improver is off in Settings.' };

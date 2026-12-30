@@ -22,6 +22,7 @@
 import type WebSocketClass from 'ws';
 import type { ClientOptions } from 'ws';
 import { fieldsOf, isList } from '../common/unknown-values';
+import { cancelledRequest } from './session-control-mcp';
 
 const ROUTE = '/api/experimental/client-mcp';
 const MAX_FRAME_BYTES = 1024 * 1024;
@@ -37,9 +38,6 @@ const CONFIG_CLASH = '_app'; // after our name, where the user's configuration h
 
 const PARSE_ERROR = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } };
 const INVALID_REQUEST = { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
-
-// session-control-mcp is not typed yet: only what is used of it.
-const { cancelledRequest } = require('./session-control-mcp') as { cancelledRequest(message: unknown): Id | undefined };
 
 type Json = Record<string, unknown>;
 type Id = string | number;
@@ -202,32 +200,18 @@ function retry(host: Host, entry: Entry, { slow = false }: { slow?: boolean } = 
     delay = Math.min(SLOWEST_RETRY_MS, Math.max(2 * FAST_RETRY_MS, 2 * entry.delay));
     entry.delay = delay;
   }
-  entry.retryTimer = host.timers.setTimeout(() => connect(host, entry), delay);
+  entry.retryTimer = host.timers.setTimeout(() => void connect(host, entry), delay);
 }
 
-async function connect(host: Host, entry: Entry): Promise<void> {
-  entry.state = 'connecting';
-  entry.retryTimer = null;
-  const found = await host.service.discover();
-  if (isGone(host, entry)) return;
-  if (!found.ok) return retry(host, entry);
-  const support = await host.service.supportsClientMcp();
-  if (isGone(host, entry)) return;
-  if (support === 'no') {
-    entry.state = 'unsupported';
-    settle(entry, false);
-    return;
-  }
-  if (support !== 'yes') return retry(host, entry);
-  const serverName = await nameIn(host, entry.folder);
-  if (isGone(host, entry)) return;
+/** Opens the folder's connection under `serverName` and follows it; false when there is none to open. */
+function openSocket(host: Host, entry: Entry, serverName: string | null): boolean {
   const target = serverName && host.service.socket(ROUTE, { 'location[directory]': entry.folder, name: serverName });
-  if (!target) return retry(host, entry);
+  if (!target) return false;
   let socket: WebSocketClass;
   try {
     socket = new host.WebSocket(target.url, socketOptions(target.headers));
   } catch {
-    return retry(host, entry);
+    return false;
   }
   const link: Link = { socket, calls: new Map(), isOpen: false, servedAt: null };
   entry.link = link;
@@ -237,9 +221,37 @@ async function connect(host: Host, entry: Entry): Promise<void> {
     link.isOpen = true;
     entry.state = 'open';
   });
-  socket.on('message', (data: unknown, isBinary: boolean) => onMessage(host, entry, link, { data, isBinary }));
+  socket.on('message', (data: unknown, isBinary: boolean) => {
+    void onMessage(host, entry, link, { data, isBinary });
+  });
   socket.on('close', (code: number) => onClose(host, entry, { link, code }));
   socket.on('error', () => {}); // its close follows, and its text may quote the request
+  return true;
+}
+
+async function connect(host: Host, entry: Entry): Promise<void> {
+  entry.state = 'connecting';
+  entry.retryTimer = null;
+  const found = await host.service.discover();
+  if (isGone(host, entry)) return;
+  if (!found.ok) {
+    retry(host, entry);
+    return;
+  }
+  const support = await host.service.supportsClientMcp();
+  if (isGone(host, entry)) return;
+  if (support === 'no') {
+    entry.state = 'unsupported';
+    settle(entry, false);
+    return;
+  }
+  if (support !== 'yes') {
+    retry(host, entry);
+    return;
+  }
+  const serverName = await nameIn(host, entry.folder);
+  if (isGone(host, entry)) return;
+  if (!openSocket(host, entry, serverName)) retry(host, entry);
 }
 
 function stopCalls(link: Link): void {
@@ -275,12 +287,16 @@ function send(link: Link, message: unknown): void {
 function onMessage(host: Host, entry: Entry, link: Link, { data, isBinary }: { data: unknown; isBinary: boolean }): Promise<void> | void {
   if (entry.link !== link) return;
   const text = isBinary ? null : String(data);
-  if (text === null || Buffer.byteLength(text) > MAX_FRAME_BYTES) return send(link, INVALID_REQUEST);
+  if (text === null || Buffer.byteLength(text) > MAX_FRAME_BYTES) {
+    send(link, INVALID_REQUEST);
+    return;
+  }
   let message: unknown;
   try {
     message = JSON.parse(text);
   } catch {
-    return send(link, PARSE_ERROR);
+    send(link, PARSE_ERROR);
+    return;
   }
   const cancelled = cancelledRequest(message);
   if (cancelled !== undefined) {
@@ -290,23 +306,30 @@ function onMessage(host: Host, entry: Entry, link: Link, { data, isBinary }: { d
   return answer(host, entry, { link, message });
 }
 
+/** Keeps what stops a call, under its id: a cancel that names it, or the close of its connection. */
+function keepCall(link: Link, id: unknown, controller: AbortController): void {
+  const running = link.calls.get(id) ?? new Set<AbortController>();
+  link.calls.set(id, running.add(controller));
+}
+
+function dropCall(link: Link, id: unknown, controller: AbortController): void {
+  const controllers = link.calls.get(id);
+  controllers?.delete(controller);
+  if (controllers?.size === 0) link.calls.delete(id);
+}
+
 /** Each call is this connection's: only a cancel on it, or its close, stops it. */
 async function answer(host: Host, entry: Entry, { link, message }: { link: Link; message: unknown }): Promise<void> {
   const msg = fieldsOf(message);
   const id = msg.id;
   const controller = new AbortController();
   const isCall = msg.method === 'tools/call' && isId(id);
-  if (isCall) {
-    const running = link.calls.get(id) ?? new Set<AbortController>();
-    link.calls.set(id, running.add(controller));
-  }
+  if (isCall) keepCall(link, id, controller);
   let reply: RpcReply | null | undefined;
   try {
     reply = await replyOf(host.handleRpc, message, { resolveCaller: () => host.callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal, folder: entry.folder });
   } finally {
-    const controllers = link.calls.get(id);
-    controllers?.delete(controller);
-    if (controllers?.size === 0) link.calls.delete(id);
+    dropCall(link, id, controller);
   }
   // MCP: a cancelled request gets no answer.
   if (!reply || controller.signal.aborted) return;
@@ -385,7 +408,9 @@ function shut(host: Host, entry: Entry): void {
   stopCalls(link);
   try {
     link.socket.close(1000);
-  } catch {}
+  } catch {
+    // Closed already, or never open: its calls are stopped either way.
+  }
 }
 
 function release(host: Host, folder: string, launchId: unknown): void {

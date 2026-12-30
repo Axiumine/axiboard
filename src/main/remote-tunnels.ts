@@ -25,9 +25,26 @@ import { cloudflareApi, deleteTunnel, isText, provisionTunnel, type Fetch } from
 import type { SecretBox } from './secret-box';
 
 const RESTART_DELAYS_MS = [1000, 2000, 5000, 10_000, 30_000, 60_000];
-// One label, as Cloudflare's free certificate covers *.domain but not deeper.
-const NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
+/** One label of a DNS name: 1 to 63 letters, digits and dashes, with no dash at either end. */
+const isLabel = (text: string): boolean => /^[a-z0-9-]{1,63}$/.test(text) && !text.startsWith('-') && !text.endsWith('-');
+
+/** A domain: one label or more, then a top-level one of letters. */
+function isDomain(text: string): boolean {
+  const labels = text.split('.');
+  const top = present(labels.pop(), 'top-level domain');
+  return labels.length > 0 && labels.every(isLabel) && /^[a-z]{2,}$/.test(top);
+}
+
+/** What a line of a text does not hold. */
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+/** An address without the path written after it; one with a line end there is left as it is, to be refused. */
+function withoutPath(address: string): string {
+  const slash = address.indexOf('/');
+  return slash < 0 || LINE_END.test(address.slice(slash)) ? address : address.slice(0, slash);
+}
+
+const asText = (value: unknown): string => String(value);
 
 /** What setting a tunnel up stores. What is read back is not trusted to have this shape: it is read field by field. */
 interface CloudflareSettings {
@@ -146,11 +163,20 @@ function binaryOf({ findBinary: find }: Tunnels, name: string): string {
   return found;
 }
 
+/** What a line of cloudflared's says after "ERR", the first one with no line end after it; null without one. */
+function errorSaid(line: string): string | null {
+  for (const found of line.matchAll(/\sERR(?=\s)/g)) {
+    const said = line.slice(found.index + found[0].length).trimStart();
+    if (!LINE_END.test(said)) return said.trim();
+  }
+  return null;
+}
+
 function cloudflaredLine(tunnels: Tunnels, line: string): ParseResult | null {
   if (/Registered tunnel connection/.test(line)) return { url: `wss://${String(fieldsOf(tunnels.config().cloudflare).hostname)}`, error: null };
-  const error = /\sERR\s+(.*)$/.exec(line);
-  if (!error) return null;
-  return { error: present(error[1], 'what an error says').trim(), refused: /Unauthorized|token is not valid|Invalid tunnel secret/i.test(line) };
+  const error = errorSaid(line);
+  if (error === null) return null;
+  return { error, refused: /Unauthorized|token is not valid|Invalid tunnel secret/i.test(line) };
 }
 
 function cloudflaredAgent(tunnels: Tunnels): Supervisor {
@@ -226,24 +252,31 @@ function ngrokAgent(tunnels: Tunnels): Supervisor {
   });
 }
 
+/** What a window asks a setup with: what was typed in its fields, or anything else. */
 interface CloudflareParams {
   apiToken?: string;
-  domain?: string;
-  name?: string;
+  domain?: unknown;
+  name?: unknown;
+}
+
+interface NgrokParams {
+  authtoken?: unknown;
+  domain?: unknown;
 }
 
 /** The domain and the host name a setup asks for, as Cloudflare takes them. */
 function hostOf({ apiToken, domain, name }: CloudflareParams): { apiToken: string; zoneName: string; hostname: string } {
-  const zoneName = String(domain || '')
+  const zoneName = asText(domain || '')
     .trim()
     .toLowerCase()
     .replace(/\.$/, '');
-  const label = String(name || '')
+  const label = asText(name || '')
     .trim()
     .toLowerCase();
   if (!apiToken) throw new Error('Paste a Cloudflare API token.');
-  if (!DOMAIN_RE.test(zoneName)) throw new Error('Write the domain, like example.com.');
-  if (!NAME_RE.test(label)) throw new Error('The name must be one word of letters, digits and dashes, like axiboard (no dots).');
+  if (!isDomain(zoneName)) throw new Error('Write the domain, like example.com.');
+  // One label, as Cloudflare's free certificate covers *.domain but not deeper.
+  if (!isLabel(label)) throw new Error('The name must be one word of letters, digits and dashes, like axiboard (no dots).');
   return { apiToken, zoneName, hostname: `${label}.${zoneName}` };
 }
 
@@ -262,16 +295,16 @@ async function setUpCloudflare(tunnels: Tunnels, agent: Supervisor, params: Clou
 }
 
 /** ngrok with the account's authtoken, on its own free domain unless one is given. */
-async function setUpNgrok(tunnels: Tunnels, agent: Supervisor, { authtoken, domain }: { authtoken?: string; domain?: string }): Promise<void> {
+async function setUpNgrok(tunnels: Tunnels, agent: Supervisor, { authtoken, domain }: NgrokParams): Promise<void> {
   const { save, secrets } = tunnels;
-  const token = String(authtoken || '').trim();
+  const token = asText(authtoken || '').trim();
   if (!token) throw new Error('Paste your ngrok authtoken.');
-  const own = String(domain || '')
+  const written = asText(domain || '')
     .trim()
     .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/.*$/, '');
-  if (own && !DOMAIN_RE.test(own)) throw new Error('Write the domain alone, like name.ngrok-free.app, or leave it empty.');
+    .replace(/^https?:\/\//, '');
+  const own = withoutPath(written);
+  if (own && !isDomain(own)) throw new Error('Write the domain alone, like name.ngrok-free.app, or leave it empty.');
   save({ ngrok: { domain: own || null, token: await secrets().seal(token) } });
   agent.reset();
   if (tunnels.isActive()) agent.restart();
@@ -305,7 +338,7 @@ function settingUp(tunnels: Tunnels, agents: Record<keyof TunnelSettings, Superv
       onChange();
       return status();
     },
-    async setupNgrok(params: { authtoken?: string; domain?: string }) {
+    async setupNgrok(params: NgrokParams) {
       await setUpNgrok(tunnels, agents.ngrok, params);
       return status();
     },

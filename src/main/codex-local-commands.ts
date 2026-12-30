@@ -24,6 +24,7 @@ import type { FsImpl, LocalEntry } from './claude-local-commands';
 import { slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
 import { present } from '../common/present';
+import { textOr } from '../common/unknown-values';
 
 type TomlValue = string | boolean;
 type TomlTable = Record<string, TomlValue>;
@@ -44,16 +45,48 @@ export interface CodexConfig {
 
 const MAX_ENTRIES = 400;
 
-/** A TOML value as written: a basic or literal string, a boolean, or the raw text. */
-function tomlValue(raw: string): TomlValue {
-  const v = raw.trim();
+/** A TOML value that is no boolean: a basic or literal string, or the raw text without its comment. */
+function tomlText(v: string): string {
   let m = /^"((?:[^"\\]|\\.)*)"/.exec(v);
   if (m) return present(m[1], 'string').replace(/\\(["\\])/g, '$1');
   m = /^'([^']*)'/.exec(v);
   if (m) return present(m[1], 'literal string');
-  if (/^true\b/.test(v)) return true;
-  if (/^false\b/.test(v)) return false;
-  return v.replace(/\s+#.*$/, '');
+  // The lookbehind tries a run of blanks from its start only, which is where the first match begins anyway.
+  return v.replace(/(?<!\s)\s+#.*$/, '');
+}
+
+/** A TOML value as written: a string, a boolean, or the raw text. */
+function tomlValue(raw: string): TomlValue {
+  const v = raw.trim();
+  return /^(?:true|false)\b/.test(v) ? v.startsWith('true') : tomlText(v);
+}
+
+type OpenTable = Record<string, TomlValue | undefined>;
+
+/** A new table for the server a `[mcp_servers.<id>]` header names; null for any other table. */
+function serverTable(header: string, servers: Record<string, TomlTable>): TomlTable | null {
+  const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(header);
+  if (!m) return null;
+  const table: TomlTable = {};
+  servers[present(m[1] || m[2] || m[3], 'server name')] = table;
+  return table;
+}
+
+/** The table a header line opens, null for one that is not read; undefined for a line that is no header. */
+function tableOpened(line: string, { skills, servers }: CodexConfig): OpenTable | null | undefined {
+  if (/^\[\[\s*skills\.config\s*]]/.test(line)) {
+    const rule: SkillRule = {};
+    skills.push(rule);
+    return rule;
+  }
+  const header = /^\[([^\]]+)]/.exec(line);
+  return header ? serverTable(present(header[1], 'table name').trim(), servers) : undefined;
+}
+
+/** Puts the value of a `key = value` line in the table; any other line changes nothing. */
+function readPair(table: OpenTable, line: string): void {
+  const kv = /^([\w-]+)\s*=\s*(\S.*)$/.exec(line);
+  if (kv) table[present(kv[1], 'key')] = tomlValue(present(kv[2], 'value'));
 }
 
 /**
@@ -61,29 +94,16 @@ function tomlValue(raw: string): TomlValue {
  * and the `[mcp_servers.<id>]` tables (their sub-tables, like `.env`, skipped).
  */
 export function readCodexConfig(text: unknown): CodexConfig {
-  const skills: SkillRule[] = [];
-  const servers: Record<string, TomlTable> = {};
-  let at: Record<string, TomlValue | undefined> | null = null;
-  for (const line of String(text || '').split(/\r?\n/)) {
+  const config: CodexConfig = { skills: [], servers: {} };
+  let at: OpenTable | null = null;
+  for (const line of textOr(text).split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) {
-      const rule: SkillRule = {};
-      skills.push(rule);
-      at = rule;
-      continue;
-    }
-    const table = /^\[\s*([^\]]+?)\s*]/.exec(trimmed);
-    if (table) {
-      const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(present(table[1], 'table name'));
-      at = m ? (servers[present(m[1] || m[2] || m[3], 'server name')] = {}) : null;
-      continue;
-    }
-    if (!at) continue;
-    const kv = /^([\w-]+)\s*=\s*(.+)$/.exec(trimmed);
-    if (kv) at[present(kv[1], 'key')] = tomlValue(present(kv[2], 'value'));
+    const opened = tableOpened(trimmed, config);
+    if (opened !== undefined) at = opened;
+    else if (at) readPair(at, trimmed);
   }
-  return { skills, servers };
+  return config;
 }
 
 /** Is a skill switched off by `[[skills.config]]`: the last entry that matches it wins. */
@@ -148,17 +168,28 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
   return out;
 }
 
-/** Every command of the user's own for a Codex session in `cwd`. */
-export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fsImpl = fs, etc = '/etc/codex/skills' }: { cwd?: string | null; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl; etc?: string } = {}): LocalEntry[] {
-  const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
-  let config: CodexConfig = { skills: [], servers: {} };
+/** What config.toml holds for the catalog; nothing when it cannot be read. */
+function configIn(codexHome: string, fsImpl: FsImpl): CodexConfig {
   try {
-    config = readCodexConfig(fsImpl.readFileSync(path.join(codexHome, 'config.toml'), 'utf8'));
-  } catch {}
-  const rules = config.skills;
-  const dirs = projectDirs(cwd, fsImpl, { mainFallback: false });
-  const projectDir = dirs[0] || null;
+    return readCodexConfig(fsImpl.readFileSync(path.join(codexHome, 'config.toml'), 'utf8'));
+  } catch {
+    return { skills: [], servers: {} };
+  }
+}
 
+/** Where one scan reads the skills and prompts from. */
+interface ScanPlace {
+  dirs: string[];
+  home: string;
+  codexHome: string;
+  etc: string;
+  rules: SkillRule[];
+  fsImpl: FsImpl;
+}
+
+/** The skills of every folder Codex reads them from, then the prompts: the most specific first. */
+function ownEntries({ dirs, home, codexHome, etc, rules, fsImpl }: ScanPlace): LocalEntry[] {
+  const projectDir = dirs[0] || null;
   const found: LocalEntry[] = [];
   for (const dir of dirs) {
     const skills = path.join(dir, '.agents', 'skills');
@@ -168,9 +199,14 @@ export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fs
   found.push(...skillsIn(path.join(codexHome, 'skills'), { source: 'user', origin: (n) => `~/.codex/skills/${n}`, rules, fsImpl }));
   if (etc) found.push(...skillsIn(etc, { source: 'config', origin: (n) => `${etc}/${n}`, rules, fsImpl }));
   found.push(...promptsIn(path.join(codexHome, 'prompts'), fsImpl));
+  return found;
+}
 
-  // Codex lists two skills of the same name side by side; the catalog keeps
-  // the first (the most specific folder), as `$name` picks one anyway.
+/**
+ * Codex lists two skills of the same name side by side; the catalog keeps the
+ * first (the most specific folder), as `$name` picks one anyway.
+ */
+function firstOfEach(found: LocalEntry[]): LocalEntry[] {
   const out: LocalEntry[] = [];
   const taken = new Set<string>();
   for (const entry of found) {
@@ -178,21 +214,42 @@ export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fs
     taken.add(entry.command);
     out.push(entry);
   }
+  return out;
+}
+
+/** How a server is reached, as its description says it; empty when its table does not say. */
+function serverTarget(spec: TomlTable): string {
+  if (spec.url) return `http ${spec.url}`;
+  return spec.command ? `stdio: ${spec.command}` : '';
+}
+
+/** An MCP server of config.toml, as the catalog lists it. */
+function serverEntry(name: string, spec: TomlTable): LocalEntry {
+  const off = spec.enabled === false ? ', switched off' : '';
+  const what = serverTarget(spec);
+  const reached = what ? `: ${what.slice(0, 160)}` : '';
+  return {
+    id: `codex:mcp:${slug(name)}`,
+    cli: 'codex',
+    kind: 'mcp',
+    command: '/mcp',
+    name,
+    description: `MCP server${off}${reached}.`,
+    outputBehavior: `/mcp lists the tools of every server; /mcp login ${name} signs in to one that uses OAuth.`,
+    source: 'config',
+    origin: '~/.codex/config.toml',
+  };
+}
+
+/** Every command of the user's own for a Codex session in `cwd`. */
+export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fsImpl = fs, etc = '/etc/codex/skills' }: { cwd?: string | null; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl; etc?: string } = {}): LocalEntry[] {
+  const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
+  const config = configIn(codexHome, fsImpl);
+  const dirs = projectDirs(cwd, fsImpl, { mainFallback: false });
+  const out = firstOfEach(ownEntries({ dirs, home, codexHome, etc, rules: config.skills, fsImpl }));
   for (const [id, spec] of Object.entries(config.servers)) {
     const name = safeName(id);
-    if (!name || out.length >= MAX_ENTRIES) continue;
-    const what = spec.url ? `http ${spec.url}` : spec.command ? `stdio: ${spec.command}` : '';
-    out.push({
-      id: `codex:mcp:${slug(name)}`,
-      cli: 'codex',
-      kind: 'mcp',
-      command: '/mcp',
-      name,
-      description: `MCP server${spec.enabled === false ? ', switched off' : ''}${what ? `: ${String(what).slice(0, 160)}` : ''}.`,
-      outputBehavior: `/mcp lists the tools of every server; /mcp login ${name} signs in to one that uses OAuth.`,
-      source: 'config',
-      origin: '~/.codex/config.toml',
-    });
+    if (name && out.length < MAX_ENTRIES) out.push(serverEntry(name, spec));
   }
   return out;
 }

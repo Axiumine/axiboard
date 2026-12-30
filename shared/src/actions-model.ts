@@ -11,21 +11,26 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
 import { STATUSES, CONCLUSIONS, STATUS_FILTERS, STATE_WORDS, ACTIVE, BUCKET_WEIGHT, EVENTS, QUALIFIERS, GITHUB_PAGES } from './actions-tables';
+import { parseQuery, queryString, setQualifier, runFilters } from './actions-search';
 import { logLineKind, logLineText, logLines, missingStepLog, logTime } from './actions-logs';
 import { INPUT_TYPES, MAX_INPUTS, dispatchFields, validateDispatch } from './actions-dispatch';
 import { placeJobs, depthReader, addToColumn, graphEdges } from './actions-graph';
 import { fileName, sortWorkflows, workflowStateText, badgeUrl, badgeMarkdown, parseActionsUrl, githubPage } from './actions-pages';
+import { textOf } from './text-of';
 import type { GraphDef } from './actions-graph';
-import type { RunStateInfo, RunLike, JobLike, ParsedQuery, YamlJob, GraphNode, Graph } from './actions-types';
+import type { RunStateInfo, RunLike, JobLike, YamlJob, GraphNode, Graph } from './actions-types';
 
 export type { StateBucket, RunStateInfo, RunLike, JobLike, ParsedQuery, DispatchField, YamlJob, GraphNode, Graph, LogLine } from './actions-types';
+
+/** Whether an entry of a list is there: a list that came from outside may have gaps. */
+const isThere = <T>(value: T | null | undefined): value is T => Boolean(value);
 
 // --- States ---
 
 /** { key, bucket, label, a11y, verb } of a run, a job or a step: the conclusion once it is completed, else the status. */
 function runState(status: string | null | undefined, conclusion: string | null | undefined): RunStateInfo {
-  const s = String(status || '').toLowerCase();
-  const c = String(conclusion || '').toLowerCase();
+  const s = textOf(status || '').toLowerCase();
+  const c = textOf(conclusion || '').toLowerCase();
   if (s === 'completed') {
     // Completed without a conclusion yet: GitHub is still wrapping it up.
     if (!c) return { key: 'in_progress', ...STATE_WORDS.in_progress };
@@ -37,11 +42,11 @@ function runState(status: string | null | undefined, conclusion: string | null |
 }
 
 function isActive(status: string | null | undefined): boolean {
-  return ACTIVE.includes(String(status || '').toLowerCase());
+  return ACTIVE.includes(textOf(status || '').toLowerCase());
 }
 
-function groupState(items: { status?: string | null; conclusion?: string | null }[]): RunStateInfo {
-  const list = (items || []).filter(Boolean);
+function groupState(items: readonly ({ status?: string | null; conclusion?: string | null } | null | undefined)[] | null | undefined): RunStateInfo {
+  const list = (items || []).filter(isThere);
   if (!list.length) return runState('pending', null);
   // Skipped weighs least: it speaks for the group only when nothing else is in it.
   let best = runState('completed', 'skipped');
@@ -65,7 +70,8 @@ function parseTime(value: string | null | undefined): number | null {
 function durationMs(start: string | null | undefined, end: string | null | undefined, now?: number): number | null {
   const a = parseTime(start);
   if (a === null) return null;
-  const b = end ? parseTime(end) : isFiniteNumber(now) ? now : null;
+  const still = isFiniteNumber(now) ? now : null;
+  const b = end ? parseTime(end) : still;
   if (b === null || b < a) return null;
   return b - a;
 }
@@ -82,8 +88,14 @@ function formatDuration(ms: number | null | undefined): string {
   return `${h}h ${m % 60}m`;
 }
 
+/** The order sort() gives by default: by the text of each, code unit by code unit. */
+const byText = (a: unknown, b: unknown): number => {
+  const [x, y] = [textOf(a), textOf(b)];
+  return Number(x > y) - Number(x < y);
+};
+
 /** How long a run took: from its start to its last update once it has finished, to `now` while it runs. */
-function runDuration(run: RunLike | null | undefined, now?: number, jobs?: Pick<JobLike, 'completedAt'>[]): number | null {
+function runDuration(run: RunLike | null | undefined, now?: number, jobs?: readonly (Pick<JobLike, 'completedAt'> | null | undefined)[]): number | null {
   if (!run) return null;
   const start = run.startedAt || run.createdAt;
   if (isActive(run.status)) return durationMs(start, null, now);
@@ -91,7 +103,7 @@ function runDuration(run: RunLike | null | undefined, now?: number, jobs?: Pick<
   const ends = (jobs || [])
     .map((j) => j && j.completedAt)
     .filter(Boolean)
-    .sort();
+    .sort(byText);
   return durationMs(start, ends.length ? ends[ends.length - 1] : run.updatedAt, now);
 }
 
@@ -101,7 +113,7 @@ function runDuration(run: RunLike | null | undefined, now?: number, jobs?: Pick<
  * going (the run and its jobs are read together, and GitHub's copies catch
  * up a moment apart).
  */
-function runStillGoing(run: RunLike | null | undefined, jobs?: Pick<JobLike, 'status'>[], now?: number): boolean {
+function runStillGoing(run: RunLike | null | undefined, jobs?: readonly (Pick<JobLike, 'status'> | null | undefined)[], now?: number): boolean {
   if (!run) return false;
   if (isActive(run.status)) return true;
   const ended = Date.parse(run.updatedAt || '');
@@ -110,7 +122,7 @@ function runStillGoing(run: RunLike | null | undefined, jobs?: Pick<JobLike, 'st
 }
 
 /** "512 B", "3.4 KB", "12.3 MB", "1.2 GB". */
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: unknown): string {
   const n = Number(bytes);
   if (!Number.isFinite(n) || n < 0) return '';
   if (n < 1024) return `${n} B`;
@@ -125,14 +137,48 @@ function formatBytes(bytes: number): string {
 }
 
 function shortSha(sha: string | null | undefined): string {
-  return String(sha || '').slice(0, 7);
+  return textOf(sha || '').slice(0, 7);
 }
 
 // --- What started a run ---
 
 /** "pull request" for pull_request: how the run summary says "Triggered via …". */
 function eventWords(event: string | null | undefined): string {
-  return String(event || '').replace(/_/g, ' ');
+  return textOf(event || '').replace(/_/g, ' ');
+}
+
+/** What a line is written from: the run, who started it, and " by <who>" (both empty when nobody is named). */
+type Told = { run: RunLike; who: string; by: string };
+
+/** The line of an event about a pull request, with its number when the run names one. */
+function pullLine({ run, by }: Told, numbered: string, bare: string): string {
+  const pr = (run.pullRequests || [])[0];
+  return pr ? `${numbered} #${pr.number}${by}` : `${bare}${by}`;
+}
+
+const pullRequestLine = (told: Told): string => pullLine(told, 'Pull request', 'Pull request');
+
+const TRIGGERS: ReadonlyMap<unknown, (told: Told) => string> = new Map<unknown, (told: Told) => string>([
+  ['push', ({ run, by }) => `Commit ${shortSha(run.sha)} pushed${by}`],
+  ['pull_request', pullRequestLine],
+  ['pull_request_target', pullRequestLine],
+  ['pull_request_review', (told) => pullLine(told, 'Pull request review on', 'Pull request review')],
+  ['pull_request_review_comment', (told) => pullLine(told, 'Review comment on', 'Review comment')],
+  ['schedule', () => 'Scheduled'],
+  ['workflow_dispatch', ({ by }) => `Manually run${by}`],
+  ['merge_group', () => 'Merge group checks requested'],
+  ['release', ({ run, by }) => (run.branch ? `Release ${run.branch}${by}` : `Release${by}`)],
+  ['issue_comment', ({ by }) => `Issue comment${by}`],
+  ['issues', ({ by }) => `Issue${by}`],
+  ['workflow_run', ({ by }) => `Workflow run${by}`],
+  ['repository_dispatch', ({ by }) => `Repository dispatch${by}`],
+  ['dynamic', ({ who }) => (who ? `by ${who}` : 'Dynamic')],
+]);
+
+/** The line of an event with no words of its own: its name, capitalised. */
+function namedLine({ run, by }: Told): string {
+  const words = eventWords(run.event);
+  return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}${by}` : by.trim();
 }
 
 /**
@@ -145,142 +191,15 @@ function triggerText(run: RunLike | null | undefined): string {
   if (!run) return '';
   const who = run.triggeringActor || run.actor || '';
   const by = who ? ` by ${who}` : '';
-  const pr = (run.pullRequests || [])[0];
-  switch (run.event) {
-    case 'push':
-      return `Commit ${shortSha(run.sha)} pushed${by}`;
-    case 'pull_request':
-    case 'pull_request_target':
-      return pr ? `Pull request #${pr.number}${by}` : `Pull request${by}`;
-    case 'pull_request_review':
-      return pr ? `Pull request review on #${pr.number}${by}` : `Pull request review${by}`;
-    case 'pull_request_review_comment':
-      return pr ? `Review comment on #${pr.number}${by}` : `Review comment${by}`;
-    case 'schedule':
-      return 'Scheduled';
-    case 'workflow_dispatch':
-      return `Manually run${by}`;
-    case 'merge_group':
-      return 'Merge group checks requested';
-    case 'release':
-      return run.branch ? `Release ${run.branch}${by}` : `Release${by}`;
-    case 'issue_comment':
-      return `Issue comment${by}`;
-    case 'issues':
-      return `Issue${by}`;
-    case 'workflow_run':
-      return `Workflow run${by}`;
-    case 'repository_dispatch':
-      return `Repository dispatch${by}`;
-    case 'dynamic':
-      return who ? `by ${who}` : 'Dynamic';
-    default: {
-      const words = eventWords(run.event);
-      return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}${by}` : by.trim();
-    }
-  }
+  const line = TRIGGERS.get(run.event) ?? namedLine;
+  return line({ run, who, by });
 }
 
 // --- The run search ---
 
-const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/;
-const DAY = '\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})?)?';
-const CREATED = new RegExp(`^(?:(?:[<>]=?)?${DAY}|${DAY}\\.\\.(?:${DAY}|\\*)|\\*\\.\\.${DAY})$`);
-
-/** A piece of a search: a qualifier with its value, or a word. The groups of a match are typed as if any could be missing. */
-type Token = { key?: string; value?: string | undefined; quoted?: boolean; text?: string | undefined };
-
-function tokens(text: string | null | undefined): Token[] {
-  const out: Token[] = [];
-  const re = /(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(String(text || ''))) !== null) {
-    if (m[1] !== undefined) out.push({ key: m[1].toLowerCase(), value: m[2], quoted: true });
-    else if (m[3] !== undefined) out.push({ key: m[3].toLowerCase(), value: m[4] });
-    else out.push({ text: m[5] !== undefined ? m[5] : m[6] });
-  }
-  return out;
-}
-
-/**
- * The search box's text as { workflow, event, is, branch, actor, created,
- * text }: GitHub's qualifiers (`workflow:"Deploy site"`, `is:failure`,
- * `created:>=2026-11-01`…) and the words left over. The last of a repeated
- * qualifier counts; an unknown `key:value` stays in the words.
- */
-function parseQuery(text: string | null | undefined): ParsedQuery {
-  const parsed: ParsedQuery = { text: '' };
-  const words: string[] = [];
-  for (const token of tokens(text)) {
-    if (token.key && QUALIFIERS.includes(token.key)) (parsed as Record<string, string | undefined>)[token.key] = token.value;
-    else if (token.key) words.push(`${token.key}:${token.quoted ? `"${token.value}"` : token.value}`);
-    else words.push(String(token.text));
-  }
-  parsed.text = words.join(' ');
-  return parsed;
-}
-
-function quote(value: string): string {
-  return /[\s"]/.test(value) ? `"${String(value).replace(/"/g, '')}"` : value;
-}
-
-/** The search box's text for parsed filters, qualifiers first in GitHub's order. */
-function queryString(parsed: Partial<ParsedQuery> | null | undefined): string {
-  const parts: string[] = [];
-  for (const key of QUALIFIERS) {
-    const value = parsed && (parsed as Record<string, unknown>)[key];
-    if (value !== undefined && value !== null && value !== '') parts.push(`${key}:${quote(String(value))}`);
-  }
-  if (parsed && parsed.text) parts.push(parsed.text);
-  return parts.join(' ');
-}
-
-/** `text` with one qualifier set to `value`, or taken out when `value` is empty. */
-function setQualifier(text: string, key: string, value: string | null | undefined): string {
-  const parsed = parseQuery(text);
-  if (value === undefined || value === null || value === '') delete (parsed as Record<string, unknown>)[key];
-  else (parsed as Record<string, unknown>)[key] = String(value);
-  return queryString(parsed);
-}
-
-/**
- * What the REST API's run list takes from parsed filters: { params } (actor,
- * branch, event, status, created) and the workflow's name, or { error } for a
- * value GitHub would not take.
- */
-function runFilters(parsed: Partial<ParsedQuery>): { params: Record<string, string>; workflow: string | null; error?: undefined } | { error: string; params?: undefined; workflow?: undefined } {
-  const p = (parsed || {}) as Partial<ParsedQuery>;
-  const params: Record<string, string> = {};
-  if (p.is) {
-    const value = String(p.is).toLowerCase();
-    if (!STATUS_FILTERS.some((s) => s.value === value)) return { error: `"is:${p.is}" is not a state GitHub knows` };
-    params.status = value;
-  }
-  if (p.event) {
-    const value = String(p.event).toLowerCase();
-    if (!/^[a-z_]{1,40}$/.test(value)) return { error: `"event:${p.event}" is not an event` };
-    params.event = value;
-  }
-  if (p.branch) {
-    const value = String(p.branch);
-    if (value.length > 255 || /[\x00-\x20\x7f~^:?*[\\]/.test(value) || value.startsWith('-')) return { error: `"branch:${p.branch}" is not a branch name` };
-    params.branch = value;
-  }
-  if (p.actor) {
-    if (!LOGIN.test(String(p.actor))) return { error: `"actor:${p.actor}" is not a GitHub login` };
-    params.actor = String(p.actor);
-  }
-  if (p.created) {
-    if (!CREATED.test(String(p.created))) return { error: `"created:${p.created}" is not a date GitHub takes (2026-11-01, >=2026-11-01, 2026-11-01..2026-11-15)` };
-    params.created = String(p.created);
-  }
-  const workflow = p.workflow ? String(p.workflow) : null;
-  return { params, workflow };
-}
-
 /** Whether a run matches the free words of the search (GitHub's API has no text search: this looks through a loaded page). */
 function matchesText(run: RunLike & { number?: number }, text: string): boolean {
-  const words = String(text || '')
+  const words = textOf(text || '')
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean);
@@ -291,21 +210,21 @@ function matchesText(run: RunLike & { number?: number }, text: string): boolean 
 
 // --- The job graph ---
 
+/** The times among `values` that can be read. */
+const readTimes = (values: (string | null | undefined)[]): number[] => values.map(parseTime).filter((time) => time !== null);
+
+/** From the earliest of `starts` to the latest of `ends`, or null where one is missing or the end comes first. */
+function spanBetween(starts: number[], ends: number[]): number | null {
+  if (!starts.length || !ends.length) return null;
+  const length = Math.max(...ends) - Math.min(...starts);
+  return length < 0 ? null : length;
+}
+
 /** From the first start to the last end of some jobs (to `now` while one runs), in milliseconds, or null. */
 function spanMs(jobs: JobLike[], now?: number): number | null {
-  let start: number | null = null;
-  let end: number | null = null;
-  let running = false;
-  for (const job of jobs) {
-    const a = parseTime(job.startedAt);
-    const b = parseTime(job.completedAt);
-    if (a !== null && (start === null || a < start)) start = a;
-    if (b !== null && (end === null || b > end)) end = b;
-    if (isActive(job.status)) running = true;
-  }
-  if (running) end = isFiniteNumber(now) ? now : null;
-  if (start === null || end === null || end < start) return null;
-  return end - start;
+  const starts = readTimes(jobs.map((job) => job.startedAt));
+  if (!jobs.some((job) => isActive(job.status))) return spanBetween(starts, readTimes(jobs.map((job) => job.completedAt)));
+  return spanBetween(starts, isFiniteNumber(now) ? [now] : []);
 }
 
 /**
@@ -330,8 +249,9 @@ function escapeRegExp(text: unknown): string {
 
 /** A job's `name:` with `${{ … }}` in it as a pattern for the names GitHub gives it once evaluated. */
 function namePattern(name: string): RegExp | null {
-  const parts = String(name).split(/\$\{\{[\s\S]*?}}/);
+  const parts = textOf(name).split(/\$\{\{[\s\S]*?}}/);
   if (parts.length < 2) return null;
+  // eslint-disable-next-line security/detect-non-literal-regexp -- each part of the job's name is escaped, and only `.+?` stands between them
   return new RegExp(`^${parts.map(escapeRegExp).join('.+?')}$`);
 }
 
@@ -348,9 +268,14 @@ function graphDefs(defs: YamlJob[]): GraphDef[] {
   }));
 }
 
+/** The state of a job of the file that no job of the run belongs to: skipped once the run is over, else still waiting. */
+function idleState(finished?: boolean): RunStateInfo {
+  return finished ? runState('completed', 'skipped') : runState('pending', null);
+}
+
 /** The node of a job of the workflow file, with the jobs of the run that belong to it. */
 function defNode(node: GraphDef, column: number, now?: number, finished?: boolean): GraphNode {
-  const state = node.jobs.length ? groupState(node.jobs) : runState(finished ? 'completed' : 'pending', finished ? 'skipped' : null);
+  const state = node.jobs.length ? groupState(node.jobs) : idleState(finished);
   const single = node.jobs.length <= 1 && !node.matrix && !node.reusable;
   let name = node.name;
   // A name with expressions shows as GitHub evaluated it for a lone job, as its key for a group.
@@ -390,9 +315,9 @@ function otherNode(job: JobLike, place: { column: number; other: boolean }, now?
   };
 }
 
-function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, finished?: boolean): Graph {
-  const defs = (yamlJobs || []).filter((j) => j && j.key);
-  const jobs = (apiJobs || []).filter(Boolean);
+function graphLayout(yamlJobs: readonly (YamlJob | null | undefined)[] | null | undefined, apiJobs: readonly (JobLike | null | undefined)[] | null | undefined, now?: number, finished?: boolean): Graph {
+  const defs = (yamlJobs || []).filter((j): j is YamlJob => !!(j && j.key));
+  const jobs = (apiJobs || []).filter(isThere);
   const nodes = graphDefs(defs);
   const taken = placeJobs(nodes, jobs);
   const depthOf = depthReader(nodes);
@@ -414,8 +339,8 @@ function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, fini
 // --- Usage ---
 
 /** The run time of each job and their sum, as a run's Usage page shows them. */
-function usageRows(jobs: JobLike[], now?: number): { rows: { id: number; name: string; state: RunStateInfo; ms: number | null }[]; total: number } {
-  const rows = (jobs || []).filter(Boolean).map((job) => ({
+function usageRows(jobs: readonly (JobLike | null | undefined)[] | null | undefined, now?: number): { rows: { id: number; name: string; state: RunStateInfo; ms: number | null }[]; total: number } {
+  const rows = (jobs || []).filter(isThere).map((job) => ({
     id: job.id,
     name: job.name,
     state: runState(job.status, job.conclusion),

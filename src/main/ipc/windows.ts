@@ -17,17 +17,18 @@ import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { TabRequests } from './tab-requests';
+import type { Checked } from './handler-types';
 
 export interface WindowsDeps {
-  bringForward(win: BrowserWindow): void;
+  bringForward: Checked<(win: BrowserWindow) => void>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   mainWindow: BrowserWindow | null;
   openProjectWindow(projectId: unknown, tab: unknown): unknown;
-  openToolWindow(kind: string): void;
+  openToolWindow: Checked<(kind: string) => void>;
   PROJECT_WINDOW_RUN: ReadonlySet<unknown>;
   PROJECT_WINDOW_TABS: ReadonlySet<unknown>;
   projectWindows: Map<string, BrowserWindow>;
-  rememberOpenWindows(): void;
+  rememberOpenWindows: () => void;
   sessionWindows: ReturnType<typeof createSessionWindows>;
   webContents: Pick<typeof electronWebContents, 'fromId'>;
   windowPin: ReturnType<typeof createWindowPin>;
@@ -136,7 +137,7 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
   ipcMain.handle('focus-project-window', (_event: unknown, projectId: unknown, tab: unknown) => {
     const { PROJECT_WINDOW_TABS, bringForward, projectWindows } = ctx;
     if (typeof projectId !== 'string' || !PROJECT_WINDOW_TABS.has(tab)) return false;
-    const win = projectWindows.get(`${projectId}\n${tab}`);
+    const win = projectWindows.get(`${projectId}\n${String(tab)}`);
     if (!win || win.isDestroyed()) return false;
     bringForward(win);
     return true;

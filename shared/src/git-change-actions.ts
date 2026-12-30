@@ -16,6 +16,7 @@
 //
 // Shared with the phone app (@axiboard/shared) and required by
 // git.js in main: no DOM, no Node.
+import { textOf } from './text-of';
 import type { Vcs } from './vcs-id';
 
 /** One entry of the desktop's parsePorcelain(), as get-project-git-info sends it. */
@@ -33,10 +34,15 @@ const NAMES: Record<Vcs, { tool: string; ignore: string; restored: string }> = {
 // Git's for anything else, so a caller that passes on an argument of its own (map's index) is asked as before.
 const namesOf = (vcs: unknown) => NAMES[vcs === 'hg' ? 'hg' : 'git'];
 
-const norm = (p: string | null | undefined): string =>
-  String(p || '')
-    .replace(/\\/g, '/')
-    .replace(/^\/+|\/+$/g, '');
+/** A path with / between its parts and none at its ends (cut by hand: a pattern anchored at the end takes quadratic time). */
+function norm(p: string | null | undefined): string {
+  const path = textOf(p || '').replace(/\\/g, '/');
+  let start = 0;
+  while (path[start] === '/') start++;
+  let end = path.length;
+  while (end > start && path[end - 1] === '/') end--;
+  return path.slice(start, end);
+}
 const baseName = (p: string): string => norm(p).split('/').pop() || norm(p);
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -120,6 +126,40 @@ function ignorePattern(path: string, isDir: boolean): string {
   return `/${line}${isDir ? '/' : ''}`;
 }
 
+/** What a Discard's question is worded with: the version control, the Trash and what is said of the folders left. */
+type Told = { tool: string; restored: string; trash: string; note: string[] };
+
+/** The question of a Discard of one file, `fresh` when it is not tracked yet. */
+function oneFileQuestion(path: string, fresh: boolean, { tool, restored, trash, note }: Told): Question {
+  const file = baseName(path);
+  if (fresh) {
+    return {
+      title: `Move “${file}” to the ${trash}?`,
+      detail: [`It is not tracked by ${tool}, so discarding it moves it to the ${trash}.`, ...note].join(' '),
+      confirm: `Move to ${trash}`,
+    };
+  }
+  return {
+    title: `Discard the changes in “${file}”?`,
+    detail: [`It goes back to its last ${restored} version. This cannot be undone.`, ...note].join(' '),
+    confirm: 'Discard Changes',
+  };
+}
+
+/** The question of a Discard of `count` files, `fresh` of them not tracked yet. */
+function manyFilesQuestion(count: number, fresh: number, name: string | null | undefined, { restored, trash, note }: Told): Question {
+  const tracked = count - fresh;
+  const parts: string[] = [];
+  if (tracked) parts.push(`${plural(tracked, 'file')} ${tracked === 1 ? 'goes' : 'go'} back to the last ${restored} version; this cannot be undone.`);
+  if (fresh) parts.push(`${plural(fresh, 'untracked file')} ${fresh === 1 ? 'goes' : 'go'} to the ${trash}.`);
+  const where = name ? ` in “${name}”` : '';
+  return {
+    title: `Discard the changes in ${plural(count, 'file')}${where}?`,
+    detail: [...parts, ...note].join(' '),
+    confirm: `Discard ${plural(count, 'File')}`,
+  };
+}
+
 /**
  * The question before a Discard: `targets` from discardTargets(), `name` the
  * folder's name for a folder row (none for one file or for everything), `left`
@@ -129,32 +169,9 @@ function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: s
   const { tool, restored } = namesOf(vcs);
   const list = targets || [];
   const fresh = list.filter(isUntracked).length;
-  const tracked = list.length - fresh;
   const only = list.length === 1 && !name ? list[0] : undefined;
-  const note = left ? [leftNote(left)] : [];
-  if (only) {
-    const file = baseName(only.path);
-    if (fresh) {
-      return {
-        title: `Move “${file}” to the ${trash}?`,
-        detail: [`It is not tracked by ${tool}, so discarding it moves it to the ${trash}.`, ...note].join(' '),
-        confirm: `Move to ${trash}`,
-      };
-    }
-    return {
-      title: `Discard the changes in “${file}”?`,
-      detail: [`It goes back to its last ${restored} version. This cannot be undone.`, ...note].join(' '),
-      confirm: 'Discard Changes',
-    };
-  }
-  const parts: string[] = [];
-  if (tracked) parts.push(`${plural(tracked, 'file')} ${tracked === 1 ? 'goes' : 'go'} back to the last ${restored} version; this cannot be undone.`);
-  if (fresh) parts.push(`${plural(fresh, 'untracked file')} ${fresh === 1 ? 'goes' : 'go'} to the ${trash}.`);
-  return {
-    title: `Discard the changes in ${plural(list.length, 'file')}${name ? ` in “${name}”` : ''}?`,
-    detail: [...parts, ...note].join(' '),
-    confirm: `Discard ${plural(list.length, 'File')}`,
-  };
+  const told: Told = { tool, restored, trash, note: left ? [leftNote(left)] : [] };
+  return only ? oneFileQuestion(only.path, fresh > 0, told) : manyFilesQuestion(list.length, fresh, name, told);
 }
 
 /** What a Discard of `target` (null: all) does and asks, as the desktop's window and the phone run it. */

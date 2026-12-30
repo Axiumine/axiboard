@@ -171,11 +171,11 @@ export default defineConfig({
     sourcemap: true,
     reportCompressedSize: false,
     chunkSizeWarningLimit: 8192,
-    rollupOptions: {
+    rolldownOptions: {
       // "use client" at the top of the Generative UI's packages (Radix, OpenUI): meaningless in a bundle, one warning each.
-      onwarn(warning, warn) {
-        if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && /[\\/]node_modules[\\/]/.test(warning.id ?? '')) return;
-        warn(warning);
+      onLog(level, message, tell) {
+        if (message.code === 'MODULE_LEVEL_DIRECTIVE' && /[\\/]node_modules[\\/]/.test(message.id ?? '')) return;
+        tell(level, message);
       },
       input: Object.fromEntries(PAGES.map((page) => [page, path.join(ROOT, `${page}.html`)])),
       output: {

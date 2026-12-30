@@ -16,6 +16,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { fieldsIn } from '../common/unknown-values';
 
 // A subagent writes a record for every step; one quiet for this long is not working.
 export const STALE_MS = 30 * 60 * 1000;
@@ -39,6 +40,30 @@ export function subagentsDirFor(transcriptFile: string | null | undefined): stri
   return path.join(path.dirname(transcriptFile), path.basename(transcriptFile, '.jsonl'), 'subagents');
 }
 
+/** Whether a meta file is of a subagent that has not finished; not one that cannot be read. */
+function isUnfinished(fsImpl: SubagentFs, metaFile: string): boolean {
+  let meta: unknown;
+  try {
+    meta = JSON.parse(fsImpl.readFileSync(metaFile, 'utf8'));
+  } catch {
+    return false;
+  }
+  return !!meta && fieldsIn(meta).finished !== true;
+}
+
+/** When the last of these files changed; 0 when none can be looked at. */
+function lastWritten(fsImpl: SubagentFs, files: string[]): number {
+  let written = 0;
+  for (const file of files) {
+    try {
+      written = Math.max(written, fsImpl.statSync(file).mtimeMs);
+    } catch {
+      // Not there: the other one says when.
+    }
+  }
+  return written;
+}
+
 /** True when a subagent in `dir` is still working. */
 export function subagentsRunning(dir: string | null | undefined, { now = Date.now(), staleMs = STALE_MS, fsImpl = fs }: SubagentsRunningOptions = {}): boolean {
   if (!dir) return false;
@@ -48,24 +73,13 @@ export function subagentsRunning(dir: string | null | undefined, { now = Date.no
   } catch {
     return false;
   }
-  for (const name of names) {
-    if (!name.endsWith('.meta.json')) continue;
-    const metaFile = path.join(dir, name);
-    let meta: { finished?: unknown } | null;
-    try {
-      meta = JSON.parse(fsImpl.readFileSync(metaFile, 'utf8'));
-    } catch {
-      continue;
-    }
-    if (!meta || meta.finished === true) continue;
-    // The transcript moves with every step; the meta file only when it starts and ends.
-    let written = 0;
-    for (const file of [path.join(dir, name.replace(/\.meta\.json$/, '.jsonl')), metaFile]) {
-      try {
-        written = Math.max(written, fsImpl.statSync(file).mtimeMs);
-      } catch {}
-    }
-    if (written && now - written <= staleMs) return true;
-  }
-  return false;
+  return names
+    .filter((name) => name.endsWith('.meta.json'))
+    .some((name) => {
+      const metaFile = path.join(dir, name);
+      if (!isUnfinished(fsImpl, metaFile)) return false;
+      // The transcript moves with every step; the meta file only when it starts and ends.
+      const written = lastWritten(fsImpl, [path.join(dir, name.replace(/\.meta\.json$/, '.jsonl')), metaFile]);
+      return !!written && now - written <= staleMs;
+    });
 }

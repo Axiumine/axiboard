@@ -10,6 +10,8 @@
 import path from 'path';
 import { fieldOf, saidBy } from '../../common/unknown-values';
 import { indexOfWord } from '../../common/whole-word';
+import { searchResults, snippetModel } from '../../../shared/src/knowledge-model';
+import { textOf } from '../knowledge-text';
 
 /** A symbol of the code graph, as knowledge-model.js reads it. */
 export interface GraphSymbol {
@@ -20,11 +22,6 @@ export interface GraphSymbol {
   start: number | null;
   end: number | null;
 }
-interface KnowledgeModelApi {
-  searchResults(result: unknown): { items: GraphSymbol[] };
-  snippetModel(result: unknown): GraphSymbol;
-}
-const KnowledgeModel = require('../../../shared/src/knowledge-model') as KnowledgeModelApi;
 
 export interface DefinitionLocation {
   file: string;
@@ -79,7 +76,7 @@ export async function onNames<P extends { file: string; line: number; name: stri
 export async function findDefinitionInGraph({ folderOf, query, readText }: GraphDefinitionDeps, filePath: string, word: unknown): Promise<DefinitionResult> {
   const place = folderOf(filePath);
   if (!place) return { error: 'outside-project', message: 'The file is not in a project' };
-  const name = String(word || '').trim();
+  const name = textOf(word || '').trim();
   if (!/^[\p{L}\p{N}_$]+$/u.test(name)) return { error: 'no-symbol', message: 'No name under the cursor' };
   let result: unknown;
   try {
@@ -88,7 +85,7 @@ export async function findDefinitionInGraph({ folderOf, query, readText }: Graph
     const code: unknown = fieldOf(err, 'code') || 'error';
     return { error: String(code), message: saidBy(err) };
   }
-  const found = KnowledgeModel.searchResults(result).items;
+  const found = searchResults(result).items;
   // The graph's search ignores case: the names written the same way, when there are any.
   const same = found.filter((i) => i.name === name);
   const items = same.length ? same : found;
@@ -99,12 +96,14 @@ export async function findDefinitionInGraph({ folderOf, query, readText }: Graph
       .slice(0, 5)
       .map(async (item) => {
         try {
-          const snippet = KnowledgeModel.snippetModel(await query(place.projectId, place.folder, 'get_code_snippet', { qualified_name: item.qn, source_mode: 'outline', max_lines: 1 }));
+          const snippet = snippetModel(await query(place.projectId, place.folder, 'get_code_snippet', { qualified_name: item.qn, source_mode: 'outline', max_lines: 1 }));
           if (snippet.start != null) {
             item.start = snippet.start;
             item.file = item.file || snippet.file;
           }
-        } catch {}
+        } catch {
+          // Without its lines the symbol is shown at the top of its file.
+        }
       }),
   );
   const locations = rankDefinitions(items, { folder: place.folder, filePath });

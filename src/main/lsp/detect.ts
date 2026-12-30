@@ -31,7 +31,7 @@ const DIRS_PER_SLICE = 50;
 export const SKIP_DIRS = new Set(['.git', '.hg', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', 'Pods', '.next', '.nuxt', '.gradle', '.idea', '.vscode', 'bin', 'obj', '.dart_tool', '_build', 'deps', '.terraform']);
 
 /** The files git tracks in `folder` (relative paths), or null when it is not a repository. */
-export function gitFiles(folder: string, { run = childProcess.execFile as ExecFileFn }: DetectOptions = {}): Promise<string[] | null> {
+export function gitFiles(folder: string, { run = childProcess.execFile }: DetectOptions = {}): Promise<string[] | null> {
   return new Promise((resolve) => {
     run(
       'git',
@@ -42,7 +42,10 @@ export function gitFiles(folder: string, { run = childProcess.execFile as ExecFi
         windowsHide: true,
       },
       (err, stdout) => {
-        if (err) return resolve(null);
+        if (err) {
+          resolve(null);
+          return;
+        }
         resolve(
           String(stdout)
             .split('\0')
@@ -117,7 +120,7 @@ export async function detectLanguages(folder: string, options: DetectOptions = {
 
 /** Two detections as one: the counts added up. */
 export function mergeFound(a: Found = {}, b: Found = {}): Found {
-  const out: Found = JSON.parse(JSON.stringify(a));
+  const out = structuredClone(a);
   for (const [id, entry] of Object.entries(b)) {
     const into = out[id] || (out[id] = { files: 0, extensions: {} });
     into.files += entry.files;

@@ -6,7 +6,8 @@
 
 export type ErrorCode = 'gh-missing' | 'gh-auth' | 'no-github-remote' | 'not-found' | 'rate-limited' | 'bad-request' | 'gh-failed' | 'git-failed' | 'not-admin' | 'conflict' | 'forbidden';
 
-export type Failure = { ok?: false; error?: string; code?: ErrorCode | string };
+/** `code` is an ErrorCode, or one that a newer desktop sends. */
+export type Failure = { ok?: false; error?: string; code?: string };
 export type Remotes = { remote?: string; remotes?: { name: string; host: string; slug: string }[] };
 export type Rate = { limit: number; remaining: number; resetAt: number | null };
 

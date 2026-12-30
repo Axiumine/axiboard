@@ -102,22 +102,18 @@ const EXTENSIONS = new Set([
 const NAMES = new Set(['Makefile', 'Dockerfile', 'Gemfile', 'Procfile', 'LICENSE']);
 
 // "file.ts:12", "file.ts:12-30", "file.ts:12:5", "file.ts#L12-L30".
-const LOCATION = /(?::\d+(?:[-:]\d+)?|#L\d+(?:-L?\d+)?)$/;
+const LOCATION = /(?::\d+|:\d+[-:]\d+|#L\d+|#L\d+-L?\d+)$/;
 
 /** The path without the line it points at. */
 function stripLocation(ref: string): string {
   return ref.replace(LOCATION, '');
 }
 
-/** Whether `code` in a message reads as a path to a file: `src/app.ts:12`, `~/.zshrc`, `package.json`. */
-function looksLikePath(text: string): boolean {
-  const ref = stripLocation(text.trim());
-  if (!ref || ref.length > 400 || !/^[\w@.~+\-/]+$/.test(ref) || ref.includes('//')) return false;
-  const name = ref.split('/').pop() || '';
-  if (!name || name === '.' || name === '..') return false;
-  // Spelled as a path: home, relative to here, or absolute with a folder in it.
-  if (/^(?:~|\.{1,2})\//.test(ref)) return true;
-  if (ref.startsWith('/') && ref.indexOf('/', 1) > 0) return true;
+/** Whether `ref`, a text without its line, holds only what a path may, and is no longer than one. */
+const mayBePath = (ref: string): boolean => !!ref && ref.length <= 400 && /^[\w@.~+\-/]+$/.test(ref) && !ref.includes('//');
+
+/** Whether `name` is a file's: a known name, a dotfile, or one with a known extension. */
+function isFileName(name: string): boolean {
   if (NAMES.has(name)) return true;
   // A dotfile: .env, .gitignore.
   if (/^\.\w[\w.-]*$/.test(name)) return true;
@@ -125,8 +121,29 @@ function looksLikePath(text: string): boolean {
   return !!ext && EXTENSIONS.has(ext.toLowerCase()) && /^[\w@+-]/.test(name);
 }
 
+/** Whether `code` in a message reads as a path to a file: `src/app.ts:12`, `~/.zshrc`, `package.json`. */
+function looksLikePath(text: string): boolean {
+  const ref = stripLocation(text.trim());
+  if (!mayBePath(ref)) return false;
+  const name = ref.split('/').pop() || '';
+  if (!name || name === '.' || name === '..') return false;
+  // Spelled as a path: home, relative to here, or absolute with a folder in it.
+  if (/^(?:~|\.{1,2})\//.test(ref)) return true;
+  return (ref.startsWith('/') && ref.indexOf('/', 1) > 0) || isFileName(name);
+}
+
 /** A path among the words of a text (see pathsInText). */
 export type TextPath = { path: string };
+
+// The punctuation that may close around a path in a sentence.
+const CLOSING = new Set(`)]"'»”’>.,;:!?`);
+
+/** `word` without the punctuation it ends in, looked at from its end so that the time grows with its length only. */
+function withoutClosing(word: string): string {
+  let end = word.length;
+  while (end > 0 && CLOSING.has(word.charAt(end - 1))) end--;
+  return word.slice(0, end);
+}
 
 /**
  * Plain text cut into the paths to files it names (as looksLikePath reads
@@ -139,7 +156,7 @@ function pathsInText(text: string): (string | TextPath)[] {
   for (const match of text.matchAll(/\S+/g)) {
     const word = match[0];
     const opened = word.replace(/^[(["'«“‘<]*/, '');
-    const path = opened.replace(/[)\]"'»”’>.,;:!?]*$/, '');
+    const path = withoutClosing(opened);
     if (!path || !looksLikePath(path)) continue;
     const start = match.index + word.length - opened.length;
     if (start > from) parts.push(text.slice(from, start));
@@ -183,12 +200,18 @@ function planTitle(text: string): string {
   return title.length > 200 ? `${title.slice(0, 200)}…` : title;
 }
 
+/** A field of a tool's input as text, '' when it holds none. */
+function textField(value: Record<string, unknown> | null, name: string): string {
+  const field = value?.[name];
+  return typeof field === 'string' ? field : '';
+}
+
 /** The plan an ExitPlanMode call put up for approval, or null for any other item. */
 function planOf(item: ChatItem): PlanRef | null {
   if (item.kind !== 'tool' || item.name !== 'ExitPlanMode') return null;
   const value = inputObject(item.input);
-  const text = typeof value?.plan === 'string' ? value.plan : '';
-  const file = typeof value?.planFilePath === 'string' && value.planFilePath ? value.planFilePath : null;
+  const text = textField(value, 'plan');
+  const file = textField(value, 'planFilePath') || null;
   if (!text.trim() && !file) return null;
   const name = file?.split('/').pop()?.replace(/\.md$/i, '');
   return { text, file, title: planTitle(text) || name || 'Plan' };

@@ -12,7 +12,8 @@
 
 import type { BrowserWindow } from 'electron';
 import type { IpcMainLike, Method, Dialogs } from './handler-types';
-import { fieldOf, isList, isObject, messageIn } from '../../common/unknown-values';
+import { fieldOf, isList, isObject, messageIn, textOr } from '../../common/unknown-values';
+import { textOf } from '../knowledge-text';
 
 export interface KnowledgeDeps {
   knowledge: Record<
@@ -61,7 +62,7 @@ const guardedWith =
     }
   };
 type KnowledgeGuarded = ReturnType<typeof guardedWith>;
-const knPath = (value: unknown) => String(value || '');
+const knPath = (value: unknown) => textOr(value);
 const knObject = (value: unknown): { [key: string]: unknown } => (isObject(value) && !isList(value) ? value : {});
 
 export function register(ipcMain: IpcMainLike, get: () => KnowledgeDeps): void {
@@ -88,7 +89,7 @@ function registerGraphReads(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGua
   );
   ipcMain.handle(
     'knowledge-query',
-    knowledgeGuarded((id: unknown, folder: unknown, tool: unknown, args: unknown) => get().knowledge.query(id, knPath(folder), String(tool || ''), args)),
+    knowledgeGuarded((id: unknown, folder: unknown, tool: unknown, args: unknown) => get().knowledge.query(id, knPath(folder), textOr(tool), args)),
   );
   ipcMain.handle(
     'knowledge-compare',
@@ -96,7 +97,7 @@ function registerGraphReads(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGua
   );
   ipcMain.handle(
     'knowledge-prompt',
-    knowledgeGuarded((id: unknown, folder: unknown, name: unknown, args: unknown) => get().knowledge.prompt(id, knPath(folder), String(name || ''), knObject(args))),
+    knowledgeGuarded((id: unknown, folder: unknown, name: unknown, args: unknown) => get().knowledge.prompt(id, knPath(folder), textOr(name), knObject(args))),
   );
 }
 
@@ -124,7 +125,7 @@ function registerIndexing(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGuard
   );
   ipcMain.handle(
     'knowledge-delete-inner-graph',
-    knowledgeGuarded((id: unknown, folder: unknown, name: unknown) => get().knowledge.deleteInnerGraph(id, knPath(folder), String(name || ''))),
+    knowledgeGuarded((id: unknown, folder: unknown, name: unknown) => get().knowledge.deleteInnerGraph(id, knPath(folder), textOr(name))),
   );
   ipcMain.handle(
     'knowledge-adr',
@@ -149,7 +150,7 @@ function registerTraces(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGuarded
         filters: [{ name: 'JSON', extensions: ['json'] }],
       });
       if (picked.canceled || !picked.filePaths.length) return { ok: false, canceled: true };
-      return knowledge.ingestTracesFile(id, knPath(folder), picked.filePaths[0], label == null ? null : String(label));
+      return knowledge.ingestTracesFile(id, knPath(folder), picked.filePaths[0], label == null ? null : textOf(label));
     }),
   );
 }
@@ -162,7 +163,7 @@ function registerCbm(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGuarded, g
   );
   ipcMain.handle(
     'set-knowledge-config',
-    knowledgeGuarded((key: unknown, value: unknown) => get().knowledge.setConfig(String(key || ''), value == null ? '' : String(value))),
+    knowledgeGuarded((key: unknown, value: unknown) => get().knowledge.setConfig(textOr(key), value == null ? '' : textOf(value))),
   );
   ipcMain.handle(
     'get-knowledge-global',
@@ -183,7 +184,7 @@ function registerCbm(ipcMain: IpcMainLike, knowledgeGuarded: KnowledgeGuarded, g
   );
   ipcMain.handle(
     'knowledge-lens',
-    knowledgeGuarded((id: unknown, folder: unknown, workspace: unknown) => get().knowledge.lens(id, knPath(folder), String(workspace || ''))),
+    knowledgeGuarded((id: unknown, folder: unknown, workspace: unknown) => get().knowledge.lens(id, knPath(folder), textOr(workspace))),
   );
   ipcMain.handle(
     'knowledge-download-binary',

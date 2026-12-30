@@ -70,10 +70,24 @@ const GLOBALS = {
 /** @type {Record<string, string[]>} */
 const PARTS = {
   'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare', 'knowledge-text'],
-  'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
+  'actions-model': ['text-of', 'actions-tables', 'actions-search', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
   'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-builtin-colors', 'app-theme-data-community', 'app-theme-data-community-catppuccin', 'app-theme-data-community-more', 'app-theme-data-community-ayu', 'app-theme-licenses'],
-  'settings-model': ['text-of', 'settings-search'],
-  'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
+  'settings-model': ['text-of', 'settings-search', 'settings-checks'],
+  'command-catalog-model': ['text-of'],
+  donate: ['text-of'],
+  'file-icons': ['text-of'],
+  'file-selection': ['text-of'],
+  'git-change-actions': ['text-of'],
+  'git-diff-model': ['text-of'],
+  'git-graph-layout': ['text-of'],
+  'markdown-links': ['text-of'],
+  'plan-parser': ['text-of'],
+  'prompt-improver-model': ['text-of'],
+  'repo-colors': ['text-of'],
+  'star-tints': ['text-of'],
+  'text-search': ['text-of'],
+  'usage-chart': ['text-of', 'usage-ring'],
+  'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes', 'app-themes-scan'],
 };
 // The page's global object, as each module has always looked for it.
 const WINDOW = "typeof window !== 'undefined' ? window : globalThis";

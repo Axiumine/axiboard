@@ -29,13 +29,13 @@ export interface AccountWatchDeps {
   accounts: ClaudeAccounts;
   DEFAULT_HARNESS: string;
   activeSessions: Map<string, AccountSession>;
-  claudeConfigDir(pid: number | null | undefined): Promise<string | null | undefined>;
-  encodeProjectPath(projectPath: string): string;
+  claudeConfigDir: (pid: number | null | undefined) => Promise<string | null | undefined>;
+  encodeProjectPath: (projectPath: string) => string;
   /** The transcripts in a project folder, by its key. */
-  transcriptsIn(folder: string): Set<string>;
-  emit(channel: string, ...args: unknown[]): void;
+  transcriptsIn: (folder: string) => Set<string>;
+  emit: (channel: string, ...args: unknown[]) => void;
   /** An account the app did not know. */
-  accountAdded(id: string): void;
+  accountAdded: (id: string) => void;
   setTimeout(fn: () => void, ms: number): { unref?(): void } | null | undefined;
   /** Windows does not let a process's environment be read. */
   platform: string;
@@ -81,12 +81,14 @@ export function createAccountWatch(get: () => AccountWatchDeps) {
     const { DEFAULT_HARNESS, platform } = get();
     if (session.isPlainTerminal || (session.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return;
     let tries = 0;
+    // Asked by a call: it may have ended while its folder was read.
+    const gone = (): boolean => !!session.exited;
     const look = async (): Promise<void> => {
-      if (session.exited) return;
+      if (gone()) return;
       const { accounts, claudeConfigDir, log } = get();
       try {
         const dir = await claudeConfigDir(session.pty?.pid);
-        if (session.exited) return;
+        if (gone()) return;
         if (dir !== undefined) {
           const { id, added } = accounts.remember(dir);
           settle(get, session, id, added);

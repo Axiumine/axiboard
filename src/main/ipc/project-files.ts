@@ -9,6 +9,7 @@
 // state is read through `get` when a page asks.
 
 import type { IpcMainLike, Method, Wrappers } from './handler-types';
+import { textOr } from '../../common/unknown-values';
 
 interface PlanResult {
   ok?: boolean;
@@ -41,8 +42,8 @@ function registerFolderFiles(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, '
     'list-env-files',
     guarded((folderPath: unknown) => ({
       ok: true,
-      files: get().projects.listEnvFiles(String(folderPath || '')),
-      defaults: get().projects.defaultEnvSelection(String(folderPath || '')),
+      files: get().projects.listEnvFiles(textOr(folderPath)),
+      defaults: get().projects.defaultEnvSelection(textOr(folderPath)),
     })),
   );
   ipcMain.handle(

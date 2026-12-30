@@ -25,7 +25,7 @@ export interface HandshakeState {
 }
 export interface Channel {
   seal(value: unknown): Uint8Array;
-  open(frame: unknown): { id?: unknown; method?: unknown; params?: unknown } | null | undefined;
+  open(frame: unknown): unknown;
 }
 export interface RemoteProtocol {
   desktopChallenge(hello: unknown, identity: KeyPair): { message: unknown; state: HandshakeState };

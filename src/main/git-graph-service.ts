@@ -28,7 +28,7 @@ import { cancelRunning } from './cancel-running';
 import { getGitGraphRepoConfig } from './git-graph-config';
 import { getGitGraphGlobalPreferences } from './git-graph-preferences';
 import { graph } from './git-graph-state';
-import type { Dict, GraphAvatars, GraphGit, GraphGitActions, GraphRemote, GraphServiceInitContext } from './git-graph-types';
+import type { Dict, GraphActionEntry, GraphAvatars, GraphGit, GraphGitActions, GraphRemote, GraphServiceInitContext } from './git-graph-types';
 
 const NETWORK_ACTION_IDS = new Set(['fetchRemote', 'fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pullCurrentBranch', 'pushBranch']);
 const REFS_WALK_MAX_ENTRIES = 20_000;
@@ -55,9 +55,15 @@ export function init(ctx: GraphServiceInitContext = {}): void {
   graph.db = ctx.db || null;
   graph.log = ctx.log || console;
   graph.send = typeof ctx.send === 'function' ? ctx.send : () => {};
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: an init() given a git of its own never loads the real one
   graph.git = ctx.git || (require('./git') as GraphGit);
   gitActionsOverride = ctx.gitActions || null;
   avatarsOverride = ctx.avatars || null;
+  setTimings(ctx);
+}
+
+/** The timing knobs init() was handed; what it was not handed stays. */
+function setTimings(ctx: GraphServiceInitContext): void {
   if (ctx.actionTimeoutMs) DEFAULT_ACTION_TIMEOUT_MS = ctx.actionTimeoutMs;
   if (ctx.networkActionTimeoutMs) NETWORK_ACTION_TIMEOUT_MS = ctx.networkActionTimeoutMs;
   if (ctx.commitActionTimeoutMs) COMMIT_ACTION_TIMEOUT_MS = ctx.commitActionTimeoutMs;
@@ -74,6 +80,7 @@ export function init(ctx: GraphServiceInitContext = {}): void {
 // a fake table via init({ gitActions }).
 function loadGitActions(): GraphGitActions {
   if (gitActionsOverride) return gitActionsOverride;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: loaded at the first use, and never where init() was handed the table
   return require('./git-actions') as GraphGitActions;
 }
 graph.loadGitActions = loadGitActions;
@@ -82,6 +89,7 @@ graph.loadGitActions = loadGitActions;
 
 function loadAvatars(): GraphAvatars {
   if (avatarsOverride) return avatarsOverride;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: loaded when a picture is first asked for, and never where init() was handed a stand-in
   const { getAvatarUrl } = require('./git-graph-avatars') as typeof import('./git-graph-avatars');
   return { getAvatarUrl };
 }
@@ -89,7 +97,7 @@ function loadAvatars(): GraphAvatars {
 export async function getGitGraphAvatarUrl(dir: string, email: string) {
   const { config } = await getGitGraphRepoConfig(dir);
   const { preferences } = getGitGraphGlobalPreferences();
-  const enabled = config.fetchAvatars === null || config.fetchAvatars === undefined ? preferences.fetchAvatars : config.fetchAvatars;
+  const enabled = config.fetchAvatars ?? preferences.fetchAvatars;
   if (!enabled) return { ok: true, url: null };
   const avatars = loadAvatars();
   try {
@@ -114,7 +122,10 @@ interface InFlightRecord {
 
 const inFlight = new Map<string, InFlightRecord>(); // folderPath -> the running action
 
-export async function runGitGraphAction(dir: string, actionId: string, params?: Dict) {
+const isRunnable = (entry: GraphActionEntry | undefined): entry is Required<GraphActionEntry> => !!entry && typeof entry.run === 'function';
+
+/** The action of the table by its id, or why there is none to run. */
+function findAction(actionId: string): { entry: Required<GraphActionEntry> } | { error: string } {
   let actions: GraphGitActions['ACTIONS'];
   try {
     actions = loadGitActions().ACTIONS;
@@ -122,36 +133,52 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
     return { error: `Git actions are unavailable: ${messageOf(err)}` };
   }
   const entry = actions && actions[actionId];
-  if (!entry || typeof entry.run !== 'function') {
+  if (!isRunnable(entry)) {
     return { error: `Unknown git graph action: ${actionId}` };
   }
+  return { entry };
+}
+
+function timeoutOf(actionId: string): number {
+  if (actionId === 'commitStaged') return COMMIT_ACTION_TIMEOUT_MS;
+  return NETWORK_ACTION_IDS.has(actionId) ? NETWORK_ACTION_TIMEOUT_MS : DEFAULT_ACTION_TIMEOUT_MS;
+}
+
+/** What an action that failed is answered with: that it took too long, was cancelled, or what it said. */
+function failureAnswer(err: unknown, { actionId, timedOut, cancelled }: InFlightRecord): { error: string } {
+  if (timedOut) return { error: `git-graph: "${actionId}" timed out` };
+  if (cancelled) return { error: `git-graph: "${actionId}" was cancelled` };
+  return { error: fieldsOf(err).message ? messageOf(err) : String(err) };
+}
+
+export async function runGitGraphAction(dir: string, actionId: string, params?: Dict) {
+  const found = findAction(actionId);
+  if ('error' in found) return found;
   if (inFlight.has(dir)) {
     return { error: 'An operation is already running for this repository' };
   }
 
   const controller = new AbortController();
-  let timeoutMs = NETWORK_ACTION_IDS.has(actionId) ? NETWORK_ACTION_TIMEOUT_MS : DEFAULT_ACTION_TIMEOUT_MS;
-  if (actionId === 'commitStaged') timeoutMs = COMMIT_ACTION_TIMEOUT_MS;
   const record: InFlightRecord = { actionId, controller, cancelled: false, timedOut: false };
   inFlight.set(dir, record);
   const timer = setTimeout(() => {
     record.timedOut = true;
     controller.abort();
-  }, timeoutMs);
+  }, timeoutOf(actionId));
 
   const onProgress = (text: string): void => {
     try {
       graph.send('git-graph-action-progress', { folderPath: dir, actionId, text });
-    } catch {}
+    } catch {
+      // A window that cannot be told hears nothing: the action goes on.
+    }
   };
 
   try {
-    const result = await entry.run(dir, params || {}, { signal: controller.signal, onProgress });
+    const result = await found.entry.run(dir, params || {}, { signal: controller.signal, onProgress });
     return result && typeof result === 'object' ? { ok: true, ...result } : { ok: true };
   } catch (err) {
-    if (record.timedOut) return { error: `git-graph: "${actionId}" timed out` };
-    if (record.cancelled) return { error: `git-graph: "${actionId}" was cancelled` };
-    return { error: fieldsOf(err).message ? messageOf(err) : String(err) };
+    return failureAnswer(err, record);
   } finally {
     clearTimeout(timer);
     inFlight.delete(dir);
@@ -220,7 +247,7 @@ function computeFingerprint(commonDir: string, gitDir: string = commonDir): stri
     }
   }
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells whether the refs' files changed, by their paths and times: not a security use
-  return crypto.createHash('sha1').update(parts.join('|')).digest('hex');
+  return crypto.createHash('sha1').update(parts.join('|')).digest('hex'); // eslint-disable-line sonarjs/hashing -- a fingerprint that tells whether the refs changed, not a security use
 }
 
 // Editing a file never touches .git, so the fingerprint above misses it and
@@ -233,16 +260,18 @@ function watchWorkingTree(dir: string, state: WatchState): void {
   if (process.platform !== 'darwin' && process.platform !== 'win32') return;
   try {
     const watcher = fs.watch(dir, { recursive: true, persistent: false }, (_event, filename) => {
-      const name = String(filename || '');
+      const name = filename || '';
       if (name === '.git' || name.startsWith('.git/') || name.startsWith('.git\\')) return;
       clearTimeout(state.statusTimer);
-      state.statusTimer = setTimeout(() => checkWorkingTree(dir), REPO_WATCH_STATUS_DEBOUNCE_MS);
+      state.statusTimer = setTimeout(() => void checkWorkingTree(dir), REPO_WATCH_STATUS_DEBOUNCE_MS);
     });
     state.treeWatcher = watcher;
     watcher.on('error', () => {
       try {
         watcher.close();
-      } catch {}
+      } catch {
+        // Closed already: there is nothing left to stop.
+      }
       state.treeWatcher = null;
     });
   } catch {
@@ -254,7 +283,7 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   let signature: string;
   try {
     // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells whether the status of the working tree changed, not a security use
-    signature = crypto
+    signature = crypto // eslint-disable-line sonarjs/hashing -- a fingerprint that tells whether the status changed, not a security use
       .createHash('sha1')
       .update(await workingTreeStatus(graph.git, folderPath))
       .digest('hex');
@@ -268,7 +297,9 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   if (first) return; // the baseline, read when the watch starts
   try {
     graph.send('git-graph-repo-changed', folderPath, { workingTree: true });
-  } catch {}
+  } catch {
+    // A window that cannot be told hears nothing; it reads the status when it asks again.
+  }
 }
 
 const checkWorkingTree = (folderPath: string): Promise<void> => statusOnce(watches, folderPath, readWorkingTree);
@@ -288,7 +319,9 @@ function pollOnce(folderPath: string): void {
   state.debounceTimer = setTimeout(() => {
     try {
       graph.send('git-graph-repo-changed', folderPath);
-    } catch {}
+    } catch {
+      // A window that cannot be told hears nothing: the watch goes on.
+    }
   }, REPO_WATCH_DEBOUNCE_MS);
 }
 
@@ -354,7 +387,9 @@ export function stopRepoWatch(dir: string): void {
   if (state.treeWatcher) {
     try {
       state.treeWatcher.close();
-    } catch {}
+    } catch {
+      // Closed already: there is nothing left to stop.
+    }
   }
   watches.delete(dir);
 }

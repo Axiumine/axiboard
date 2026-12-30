@@ -28,3 +28,18 @@ test('the sentences kept stop before the one that would pass the limit', () => {
   assert.equal(md.firstSentences(text, 3, 40), 'The first one is short.');
   assert.equal(md.firstSentences(text, 2, 200), 'The first one is short. The second one carries on and on and on past the limit.');
 });
+
+test('a heading may close with "#"s, and a line with a line break left in it is no heading', () => {
+  const table = '| a |\n|-|\n| 1 |';
+  assert.deepEqual(md.tables(`## Keys ##\n${table}`)[0].headings, ['Keys']);
+  assert.deepEqual(md.tables(`## Ke\u2028ys\n${table}`)[0].headings, []);
+});
+
+test('backticks that nothing closes and brackets that open no link stay as they are', () => {
+  assert.deepEqual(md.codeSpans('`b` and `` c'), ['b']);
+  assert.equal(md.inlineText('see [note] and [a](b(c)) [open'), 'see [note] and a [open');
+});
+
+test('a sentence that is one long word is cut inside it', () => {
+  assert.equal(md.firstSentences('abcdefghij', 1, 5), 'abcd\u2026');
+});

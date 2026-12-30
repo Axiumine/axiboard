@@ -15,6 +15,7 @@
 import { allow } from './remote-api';
 import { isInt, optional } from './remote-checks';
 import { isList } from '../common/unknown-values';
+import { byCodeUnit } from './knowledge-text';
 
 const isString =
   (max: number) =>
@@ -29,7 +30,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeo
  */
 function isOwner(v: unknown): boolean {
   if (!isPlainObject(v)) return false;
-  const keys = Object.keys(v).sort().join(',');
+  const keys = Object.keys(v).sort(byCodeUnit).join(',');
   if (v.kind === 'session') return keys === 'id,kind' && isString(500)(v.id);
   if (v.kind === 'task') return keys === 'kind,label,projectPath' && isString(4096)(v.projectPath) && isString(500)(v.label);
   return false;

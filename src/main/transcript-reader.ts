@@ -157,7 +157,8 @@ function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean
  */
 export function isMessageEntry(entry: TranscriptEntry): boolean {
   const content = entry.message?.content;
-  const blocks: ContentBlock[] | null | undefined = typeof content === 'string' ? [{ type: 'text', text: content }] : content;
+  // A transcript is a file: a block of it may be nothing.
+  const blocks: (ContentBlock | null | undefined)[] | null | undefined = typeof content === 'string' ? [{ type: 'text', text: content }] : content;
   if (!Array.isArray(blocks)) return false;
   return blocks.some((block) => {
     if (block?.type === 'image') return true;

@@ -33,6 +33,16 @@ import * as path from 'node:path';
 const posix = (p) => p.split(path.sep).join('/');
 
 /**
+ * `id` without its query: from the first "?" of its last line on.
+ * @param {string} id
+ */
+function withoutQuery(id) {
+  const lastLine = Math.max(...['\n', '\r', '\u2028', '\u2029'].map((end) => id.lastIndexOf(end))) + 1;
+  const at = id.indexOf('?', lastLine);
+  return at < 0 ? id : id.slice(0, at);
+}
+
+/**
  * The input's key: its path from the app folder, with forward slashes; a
  * virtual module of Vite's or Rolldown's goes under its package.
  * @param {string} id
@@ -41,7 +51,7 @@ const posix = (p) => p.split(path.sep).join('/');
  */
 export function inputKey(id, appDir) {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a module id of the build, one line: no pattern here has more than one repetition to the end
-  const clean = id.replace(/^\0/, '').replace(/\?.*$/, '');
+  const clean = withoutQuery(id.replace(/^\0/, ''));
   const virtual = /^(vite|rolldown)\/(.+)$/.exec(clean);
   if (virtual) return `node_modules/${virtual[1]}/${virtual[2]}`;
   if (!path.isAbsolute(clean)) return posix(clean);

@@ -22,7 +22,8 @@ import { present } from '../common/present';
 
 // Marks arrive as ESC ] 133 ; <letter> [; payload] BEL-or-ST. The payload of a
 // C mark carries the command line, so it is matched but thrown away.
-const MARK_RE = /\x1b]133;([A-D])(?:;[^\x07\x1b]*)?(?:\x07|\x1b\\)/g;
+// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- ESC and BEL are what a mark is made of
+const MARK_RE = /\x1b]133;([A-D])(?=[;\x07\x1b])[^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
 const DEFAULTS = {
   // How long a command must run before it counts as "working". Below this,

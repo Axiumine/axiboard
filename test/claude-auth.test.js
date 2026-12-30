@@ -116,7 +116,7 @@ test('on macOS the keychain comes first, under a service name hashed from CLAUDE
   const [cmd, args, opts] = execCalls[0];
   const hash = crypto.createHash('sha256').update(tmp).digest('hex').substring(0, 8);
   const user = process.env.USER || os.userInfo().username;
-  assert.equal(cmd, 'security');
+  assert.equal(cmd, '/usr/bin/security');
   assert.deepEqual(args, ['find-generic-password', '-a', user, '-w', '-s', `Claude Code-credentials-${hash}`]);
   assert.deepEqual(opts, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' });
 });

@@ -38,7 +38,7 @@ function read(file: string): Settings {
   if (!isObject(settings) || (hooks !== undefined && (!isObject(hooks) || (hooks[EVENT] !== undefined && !Array.isArray(hooks[EVENT]))))) {
     throw new Error(NOT_CLAUDES);
   }
-  return settings as Settings;
+  return settings;
 }
 
 function groupsOf(settings: Settings): unknown[] {
@@ -91,10 +91,10 @@ function removeFrom(file: string): void {
   const settings = read(file);
   if (!hasOurs(settings)) return;
   const groups = groupsOf(settings).flatMap(withoutOurs);
-  const hooks: Record<string, unknown> = { ...settings.hooks, [EVENT]: groups };
-  if (!groups.length) delete hooks[EVENT];
-  const next: Settings = { ...settings, hooks };
-  if (!Object.keys(hooks).length) delete next.hooks;
+  // Our event keeps its place among the others while a group is left in it, and goes with its last one.
+  const kept = Object.entries({ ...settings.hooks, [EVENT]: groups }).filter(([event]) => event !== EVENT || groups.length > 0);
+  const next: Settings = { ...settings, hooks: Object.fromEntries(kept) };
+  if (!kept.length) delete next.hooks;
   write(file, next);
 }
 

@@ -18,6 +18,8 @@
 // Here: the settings and their checks, the template's placeholders, the
 // context block and the reading of the reply. Shared with the phone app
 // (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 export type ImproverCli = 'claude' | 'codex' | 'opencode';
 export type ImproverEngine = 'session' | ImproverCli;
 export type ImproverMode = 'recent' | 'none';
@@ -124,6 +126,23 @@ const isCli = (v: unknown): v is ImproverCli => CLIS.some((cli) => cli === v);
 const isInteger = (v: unknown): v is number => Number.isInteger(v);
 const MODEL_RE = /^[\w.:/#@+-]{0,120}$/;
 
+/** A stored whole number kept within its bounds; anything else takes the default. */
+const within = (value: unknown, least: number, most: number, fallback: number): number => (isInteger(value) ? Math.min(most, Math.max(least, value)) : fallback);
+
+/** The stored model of each CLI that is a plain model name; '' (the CLI's own) for the others. */
+function storedModels(models: unknown): Record<ImproverCli, string> {
+  const out = { ...DEFAULT_SETTINGS.models };
+  if (!isObject(models)) return out;
+  for (const cli of CLIS) {
+    const m = models[cli];
+    if (typeof m === 'string' && MODEL_RE.test(m.trim())) out[cli] = m.trim();
+  }
+  return out;
+}
+
+/** Whether a stored template is one the user wrote. */
+const isOwnTemplate = (template: unknown): template is string => typeof template === 'string' && !!template.trim() && template.length <= MAX_TEMPLATE && template !== DEFAULT_TEMPLATE;
+
 /**
  * Settings with every field, from whatever is stored: a missing or wrong
  * value takes its default. `template: null` is the default template, so a
@@ -131,23 +150,58 @@ const MODEL_RE = /^[\w.:/#@+-]{0,120}$/;
  */
 function normalizeSettings(raw: unknown): PromptImproverSettings {
   const s = isObject(raw) ? raw : {};
-  const out: PromptImproverSettings = { ...DEFAULT_SETTINGS, models: { ...DEFAULT_SETTINGS.models } };
-  if (typeof s.enabled === 'boolean') out.enabled = s.enabled;
-  if (typeof s.confirm === 'boolean') out.confirm = s.confirm;
-  if (isEngine(s.engine)) out.engine = s.engine;
-  if (isMode(s.context)) out.context = s.context;
-  if (isInteger(s.recentTurns)) out.recentTurns = Math.min(MAX_TURNS, Math.max(0, s.recentTurns));
-  if (isInteger(s.timeoutSec)) out.timeoutSec = Math.min(MAX_TIMEOUT, Math.max(MIN_TIMEOUT, s.timeoutSec));
-  if (isObject(s.models)) {
-    for (const cli of CLIS) {
-      const m = s.models[cli];
-      if (typeof m === 'string' && MODEL_RE.test(m.trim())) out.models[cli] = m.trim();
-    }
+  return {
+    enabled: typeof s.enabled === 'boolean' ? s.enabled : DEFAULT_SETTINGS.enabled,
+    confirm: typeof s.confirm === 'boolean' ? s.confirm : DEFAULT_SETTINGS.confirm,
+    engine: isEngine(s.engine) ? s.engine : DEFAULT_SETTINGS.engine,
+    context: isMode(s.context) ? s.context : DEFAULT_SETTINGS.context,
+    recentTurns: within(s.recentTurns, 0, MAX_TURNS, DEFAULT_SETTINGS.recentTurns),
+    models: storedModels(s.models),
+    timeoutSec: within(s.timeoutSec, MIN_TIMEOUT, MAX_TIMEOUT, DEFAULT_SETTINGS.timeoutSec),
+    template: isOwnTemplate(s.template) ? s.template : DEFAULT_SETTINGS.template,
+  };
+}
+
+const booleanError = (name: string, value: unknown): string | null => (typeof value === 'boolean' ? null : `${name} must be true or false.`);
+const rangeError = (name: string, value: unknown, [least, most]: readonly [number, number]): string | null => (isInteger(value) && value >= least && value <= most ? null : `${name} must be a whole number from ${least} to ${most}.`);
+
+function modelsError(models: unknown): string | null {
+  if (!isObject(models)) return 'models must be an object.';
+  for (const [cli, m] of Object.entries(models)) {
+    if (!isCli(cli)) return `Unknown CLI in models: ${cli}.`;
+    if (typeof m !== 'string' || !MODEL_RE.test(m.trim())) return `The model for ${cli} is not a plain model name.`;
   }
-  if (typeof s.template === 'string' && s.template.trim() && s.template.length <= MAX_TEMPLATE && s.template !== DEFAULT_TEMPLATE) {
-    out.template = s.template;
+  return null;
+}
+
+function templateError(template: unknown): string | null {
+  if (template === null) return null;
+  if (typeof template !== 'string') return 'template must be text or null.';
+  return template.length > MAX_TEMPLATE ? `The improver prompt is longer than ${MAX_TEMPLATE} characters.` : null;
+}
+
+// What is wrong with the value of each setting, or null; checked in this order.
+const CHECKS: readonly [keyof PromptImproverSettings, (value: unknown) => string | null][] = [
+  ['enabled', (value) => booleanError('enabled', value)],
+  ['confirm', (value) => booleanError('confirm', value)],
+  ['engine', (value) => (isEngine(value) ? null : `engine must be one of ${ENGINES.join(', ')}.`)],
+  ['context', (value) => (isMode(value) ? null : `context must be one of ${MODES.join(', ')}.`)],
+  ['recentTurns', (value) => rangeError('recentTurns', value, [0, MAX_TURNS])],
+  ['timeoutSec', (value) => rangeError('timeoutSec', value, [MIN_TIMEOUT, MAX_TIMEOUT])],
+  ['models', modelsError],
+  ['template', templateError],
+];
+
+/** The first thing wrong with settings sent to be saved, or null. */
+function settingsError(raw: Record<string, unknown>): string | null {
+  const known = new Set(Object.keys(DEFAULT_SETTINGS));
+  const unknown = Object.keys(raw).find((key) => !known.has(key));
+  if (unknown !== undefined) return `Unknown setting: ${unknown}.`;
+  for (const [key, check] of CHECKS) {
+    const error = key in raw ? check(raw[key]) : null;
+    if (error !== null) return error;
   }
-  return out;
+  return null;
 }
 
 /**
@@ -157,30 +211,8 @@ function normalizeSettings(raw: unknown): PromptImproverSettings {
  */
 function validateSettings(raw: unknown): { ok: true; value: PromptImproverSettings } | { ok: false; error: string } {
   if (!isObject(raw)) return { ok: false, error: 'Settings must be an object.' };
-  const known = new Set(Object.keys(DEFAULT_SETTINGS));
-  for (const key of Object.keys(raw)) if (!known.has(key)) return { ok: false, error: `Unknown setting: ${key}.` };
-  if ('enabled' in raw && typeof raw.enabled !== 'boolean') return { ok: false, error: 'enabled must be true or false.' };
-  if ('confirm' in raw && typeof raw.confirm !== 'boolean') return { ok: false, error: 'confirm must be true or false.' };
-  if ('engine' in raw && !isEngine(raw.engine)) return { ok: false, error: `engine must be one of ${ENGINES.join(', ')}.` };
-  if ('context' in raw && !isMode(raw.context)) return { ok: false, error: `context must be one of ${MODES.join(', ')}.` };
-  if ('recentTurns' in raw && !(isInteger(raw.recentTurns) && raw.recentTurns >= 0 && raw.recentTurns <= MAX_TURNS)) {
-    return { ok: false, error: `recentTurns must be a whole number from 0 to ${MAX_TURNS}.` };
-  }
-  if ('timeoutSec' in raw && !(isInteger(raw.timeoutSec) && raw.timeoutSec >= MIN_TIMEOUT && raw.timeoutSec <= MAX_TIMEOUT)) {
-    return { ok: false, error: `timeoutSec must be a whole number from ${MIN_TIMEOUT} to ${MAX_TIMEOUT}.` };
-  }
-  if ('models' in raw) {
-    if (!isObject(raw.models)) return { ok: false, error: 'models must be an object.' };
-    for (const [cli, m] of Object.entries(raw.models)) {
-      if (!isCli(cli)) return { ok: false, error: `Unknown CLI in models: ${cli}.` };
-      if (typeof m !== 'string' || !MODEL_RE.test(m.trim())) return { ok: false, error: `The model for ${cli} is not a plain model name.` };
-    }
-  }
-  if ('template' in raw && raw.template !== null) {
-    if (typeof raw.template !== 'string') return { ok: false, error: 'template must be text or null.' };
-    if (raw.template.length > MAX_TEMPLATE) return { ok: false, error: `The improver prompt is longer than ${MAX_TEMPLATE} characters.` };
-  }
-  return { ok: true, value: normalizeSettings(raw) };
+  const error = settingsError(raw);
+  return error === null ? { ok: true, value: normalizeSettings(raw) } : { ok: false, error };
 }
 
 /** The improver prompt in use: the user's, or the default. */
@@ -204,7 +236,7 @@ function cliLabel(cli: string | null | undefined): string {
 // Text without control characters, except new lines and tabs.
 function cleanMultiline(text: unknown): string {
   return (
-    String(text == null ? '' : text)
+    textOf(text == null ? '' : text)
       .replace(/\r\n?/g, '\n')
       // eslint-disable-next-line no-control-regex -- control characters are what it takes out
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
@@ -213,7 +245,7 @@ function cleanMultiline(text: unknown): string {
 
 // One line, at most `max` characters, cut at a word.
 function oneLine(text: unknown, max: number): string {
-  const s = String(text || '')
+  const s = textOf(text || '')
     .replace(/\s+/g, ' ')
     .trim();
   if (s.length <= max) return s;
@@ -224,18 +256,20 @@ function oneLine(text: unknown, max: number): string {
 
 function firstSentence(text: unknown, max: number): string {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one run of spaces, then an anchored pattern with one lazy repetition: both linear
-  const s = String(text || '')
+  const s = textOf(text || '')
     .replace(/\s+/g, ' ')
     .trim();
   const m = /^(.+?[.!?])(\s|$)/.exec(s);
   return oneLine(m ? m[1] : s, max);
 }
 
+// The app's own tags around the prompt and around the conversation.
+const PROMPT_TAGS = /<\/?(?:user_prompt|axiboard_context)>/gi;
+const TURN_TAGS = /<\/?(?:recent_conversation|axiboard_context|user_prompt)>/gi;
+
 // Keeps a tag the user typed from closing the app's own.
-function neutralize(text: string, tags: string[]): string {
-  let out = text;
-  for (const tag of tags) out = out.replace(new RegExp(`</?${tag}>`, 'gi'), (m: string) => m.replace('<', '‹').replace('>', '›'));
-  return out;
+function neutralize(text: string, tags: RegExp): string {
+  return text.replace(tags, (m: string) => m.replace('<', '‹').replace('>', '›'));
 }
 
 const INVOCATION_RULES: Record<string, readonly string[]> & Record<'claude', readonly string[]> = {
@@ -251,25 +285,30 @@ const INVOCATION_RULES: Record<string, readonly string[]> & Record<'claude', rea
 const CAPABILITIES_INSTRUCTION = 'Before rewriting, check this list for a command, skill or MCP server that fits the task. Use one only when it clearly fits, with the exact syntax given here, and only a few; otherwise use none.';
 
 /** How commands, skills and MCP servers are called in a message to `cli`. */
-function invocationRules(cli: string): readonly string[] {
-  return INVOCATION_RULES[cli] || INVOCATION_RULES.claude;
+function invocationRules(cli: string | null | undefined): readonly string[] {
+  return INVOCATION_RULES[cli ?? ''] || INVOCATION_RULES.claude;
 }
 
 const SKIP_FLAGS: string[] = ['endsSession', 'replacesConversation', 'account', 'opensMenu'];
+
+/** Whether an entry is of a kind a prompt may call: of the CLI's own commands, only one that runs a task or is a bundled skill. */
+function isCallable(e: CatalogEntryLike): boolean {
+  if (e.kind === 'skill' || e.kind === 'custom' || e.kind === 'mcp') return true;
+  return e.kind === 'slash' && (!!e.bundled || (e.flags || []).includes('runsTask'));
+}
+
+function isOffered(e: CatalogEntryLike | null | undefined): boolean {
+  if (!e || typeof e.command !== 'string' || !e.command) return false;
+  return !(e.flags || []).some((f) => SKIP_FLAGS.includes(f)) && isCallable(e);
+}
 
 /**
  * The catalog entries worth offering in a prompt: skills, custom commands
  * and MCP servers, and the CLI's own slash commands that run a task or are
  * a bundled skill (not /clear, /exit, /login, a menu…).
  */
-function usefulEntries<T extends CatalogEntryLike>(entries: readonly T[] | null | undefined): T[] {
-  return (entries || []).filter((e) => {
-    if (!e || typeof e.command !== 'string' || !e.command) return false;
-    if ((e.flags || []).some((f) => SKIP_FLAGS.includes(f))) return false;
-    if (e.kind === 'skill' || e.kind === 'custom' || e.kind === 'mcp') return true;
-    if (e.kind === 'slash') return !!e.bundled || (e.flags || []).includes('runsTask');
-    return false;
-  });
+function usefulEntries<T extends CatalogEntryLike>(entries: readonly (T | null | undefined)[] | null | undefined): T[] {
+  return (entries || []).filter((e): e is T => isOffered(e));
 }
 
 // Letters of any script where the engine knows \p{…}, ASCII ones elsewhere.
@@ -281,7 +320,7 @@ try {
 }
 const words = (s: unknown): Set<string> =>
   new Set(
-    String(s || '')
+    textOf(s || '')
       .toLowerCase()
       .split(NOT_WORD)
       .filter((w) => w.length > 2),
@@ -300,7 +339,7 @@ function syntaxOf(entry: CatalogEntryLike): string {
  * words with the prompt first. Past `maxChars` only names follow, and past
  * twice that a count.
  */
-function capabilitiesBlock(entries: readonly CatalogEntryLike[] | null | undefined, prompt: string, options?: { maxChars?: number }): string {
+function capabilitiesBlock(entries: readonly (CatalogEntryLike | null | undefined)[] | null | undefined, prompt: string | null | undefined, options?: { maxChars?: number }): string {
   const { maxChars = 16000 } = options || {};
   const useful = usefulEntries(entries);
   if (!useful.length) return '';
@@ -319,7 +358,8 @@ function capabilitiesBlock(entries: readonly CatalogEntryLike[] | null | undefin
   let left = 0;
   for (const { entry } of ranked) {
     const desc = firstSentence(entry.description, 200);
-    const line = `- ${syntaxOf(entry)}${desc ? ` — ${desc}` : ''}`;
+    const about = desc ? ` — ${desc}` : '';
+    const line = `- ${syntaxOf(entry)}${about}`;
     if (used + line.length + 1 <= maxChars) {
       lines.push(line);
       used += line.length + 1;
@@ -335,16 +375,21 @@ function capabilitiesBlock(entries: readonly CatalogEntryLike[] | null | undefin
   return lines.join('\n');
 }
 
+/** A turn as a transcript may give it: of another role, or with no text. */
+type GivenTurn = { role: string; text?: string | null } | null | undefined;
+
+const isSaid = (turn: GivenTurn): turn is RecentTurn => !!turn && (turn.role === 'user' || turn.role === 'assistant') && !!textOf(turn.text || '').trim();
+
 /**
  * The last turns of the conversation, for the context block: `turns` is a
  * list of `{ role: 'user' | 'assistant', text }`, oldest first. The newest
  * are kept, each cut to `perTurn` characters, all within `maxChars`.
  */
-function recentBlock(turns: readonly RecentTurn[] | null | undefined, options?: { perTurn?: number; maxChars?: number }): string {
+function recentBlock(turns: readonly GivenTurn[] | null | undefined, options?: { perTurn?: number; maxChars?: number }): string {
   const { perTurn = 1500, maxChars = 8000 } = options || {};
   const out: string[] = [];
   let used = 0;
-  const list = (turns || []).filter((t) => t && (t.role === 'user' || t.role === 'assistant') && String(t.text || '').trim());
+  const list = (turns || []).filter(isSaid);
   for (const turn of list.reverse()) {
     const text = cleanMultiline(turn.text).trim();
     const cut = text.length > perTurn ? `${text.slice(0, perTurn).trimEnd()}…` : text;
@@ -359,10 +404,17 @@ function recentBlock(turns: readonly RecentTurn[] | null | undefined, options?: 
 /** The template with its placeholders filled; `{{prompt}}` becomes `promptBlock`. */
 function fillTemplate(template: string, values: { prompt?: string; cli?: string; project?: string } | null | undefined): string {
   const { prompt = '', cli = '', project = '' } = values || {};
-  const text = String(template || '');
+  const text = textOf(template || '');
   const filled = text.replace(/\{\{\s*(cli|project)\s*}}/g, (_: string, key: string) => (key === 'cli' ? cli : project));
   if (/\{\{\s*prompt\s*}}/.test(filled)) return filled.replace(/\{\{\s*prompt\s*}}/g, () => prompt);
   return `${filled.trimEnd()}\n\n${prompt}`;
+}
+
+/** The line of the context that says which session the prompt is for. */
+function sessionTag(label: string, version: string | undefined, project: string | undefined): string {
+  const versionText = version ? ` version="${oneLine(version, 40)}"` : '';
+  const projectText = project ? ` project="${oneLine(project, 120).replace(/"/g, "'")}"` : '';
+  return `<session cli="${label}"${versionText}${projectText} />`;
 }
 
 /**
@@ -372,15 +424,15 @@ function fillTemplate(template: string, values: { prompt?: string; cli?: string;
  *
  *   input = { template, prompt, cli, version?, project?, mode?, recent?, entries? }
  */
-function buildImproverInput(input: ImproverInput): string {
-  const { prompt, cli, version, project, mode = 'recent', recent, entries } = (input || {}) as ImproverInput;
+function buildImproverInput(input: ImproverInput | null | undefined): string {
+  const given: Partial<ImproverInput> = input || {};
+  const { prompt, cli, version, project, mode = 'recent', recent, entries } = given;
   const label = cliLabel(cli);
-  const userPrompt = neutralize(cleanMultiline(prompt).trim(), ['user_prompt', 'axiboard_context']);
-  const parts: string[] = [];
-  parts.push(`<session cli="${label}"${version ? ` version="${oneLine(version, 40)}"` : ''}${project ? ` project="${oneLine(project, 120).replace(/"/g, "'")}"` : ''} />`);
+  const userPrompt = neutralize(cleanMultiline(prompt).trim(), PROMPT_TAGS);
+  const parts: string[] = [sessionTag(label, version, project)];
   if (mode === 'recent') {
     const turns = recentBlock(recent);
-    if (turns) parts.push(`<recent_conversation>\nThe last turns of the session the prompt is for, oldest first:\n\n${neutralize(turns, ['recent_conversation', 'axiboard_context', 'user_prompt'])}\n</recent_conversation>`);
+    if (turns) parts.push(`<recent_conversation>\nThe last turns of the session the prompt is for, oldest first:\n\n${neutralize(turns, TURN_TAGS)}\n</recent_conversation>`);
   }
   const caps = capabilitiesBlock(entries, prompt);
   if (caps) {
@@ -409,7 +461,8 @@ function extractImproved(output: string): string | null {
     const close = text.toLowerCase().indexOf('</improved_prompt>', start);
     body = close >= 0 ? text.slice(start, close) : text.slice(start);
   }
-  body = body.replace(/^\n+|\s+$/g, '');
+  // trimEnd() takes what \s matches, in one pass.
+  body = body.replace(/^\n+/, '').trimEnd();
   return body.trim() ? body : null;
 }
 

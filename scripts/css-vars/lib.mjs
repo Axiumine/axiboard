@@ -137,7 +137,8 @@ export function convertSheets(originals) {
       if (!name) {
         const base = baseName(slot);
         name = base;
-        for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+        let spelling = 1;
+        while (taken.has(name)) name = `${base}-${++spelling}`;
         taken.add(name);
         bySlot.set(key, name);
         variables[name] = slot;
@@ -179,7 +180,8 @@ export function manifestJson(variables) {
 export function readPalette(text) {
   /** @type {Record<string, string>} */
   const out = {};
-  for (const m of text.matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)) out[m[1]] = m[2];
+  // Blank lines before a variable are not read again, and the space before its value ends where the value starts: linear.
+  for (const m of text.matchAll(/^[\t ]*(--axc-[a-z0-9-]+):\s*(;|\S.*;)$/gm)) out[m[1]] = m[2].slice(0, -1);
   return out;
 }
 

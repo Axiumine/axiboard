@@ -72,7 +72,7 @@ export class FakeDesktop {
       socket.serverSendFrame({ event: 'remote-access-hello', args: [hello] });
       return;
     }
-    const request = socket.channel!.open(data);
+    const request = socket.channel!.open(data) as { id: number; method: string; params: unknown[] };
     const method = this.methods[request.method as RemoteMethod];
     if (!method) return socket.serverSendFrame({ id: request.id, error: `Not available remotely: ${request.method}` });
     try {

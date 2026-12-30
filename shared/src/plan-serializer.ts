@@ -11,14 +11,18 @@
 // first). `ids` says which entry each line holds: ids[line] is its id, or null
 // for a heading, a blank line or a line without an id.
 
+import { textOf } from './text-of';
+
 /** A phase, an item or a todo. `done` is null for a phase whose heading has no checkbox of its own. */
 type SerialEntry = { id?: string | null; text: string; done: boolean | null };
 type SerialPhase = SerialEntry & { items: SerialEntry[] };
+/** A phase as it may come to be written: a new one may list no items yet. */
+type GivenPhase = SerialEntry & { items?: SerialEntry[] | undefined };
 type Rendered = { text: string; ids: (string | null)[] };
 
 /** One line of text: line breaks and surrounding blanks go, so the line stays one line of the file. */
 function oneLine(text: unknown): string {
-  return String(text ?? '')
+  return textOf(text ?? '')
     .replace(/[\r\n]+/g, ' ')
     .trim();
 }
@@ -38,7 +42,7 @@ function start(heading: string | null | undefined, lines: string[], ids: (string
  * its own checkbox), its items under it as "- [ ] text", a blank line between
  * phases. `heading` starts the file with "# heading".
  */
-function renderTracker(phases: SerialPhase[] | null | undefined, heading?: string | null): Rendered {
+function renderTracker(phases: GivenPhase[] | null | undefined, heading?: string | null): Rendered {
   const lines: string[] = [];
   const ids: (string | null)[] = [];
   start(heading, lines, ids);
@@ -48,7 +52,8 @@ function renderTracker(phases: SerialPhase[] | null | undefined, heading?: strin
       ids.push(null);
     }
     const title = oneLine(phase.text);
-    lines.push(phase.done === null || phase.done === undefined ? `## ${title}` : `## ${box(phase.done)} ${title}`);
+    // Neither null nor left out: the heading has a checkbox of its own.
+    lines.push(phase.done == null ? `## ${title}` : `## ${box(phase.done)} ${title}`);
     ids.push(phase.id ?? null);
     for (const item of phase.items || []) {
       lines.push(`- ${box(item.done)} ${oneLine(item.text)}`);

@@ -6,7 +6,7 @@ import path from 'path';
 import { parse, printParseErrorCode } from 'jsonc-parser';
 import type { ParseError } from 'jsonc-parser';
 import dotenv from 'dotenv';
-import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { codeOf, fieldsOf, messageOf, isList, textOr } from '../common/unknown-values';
 import { present } from '../common/present';
 
 export const TASKS_RELATIVE_PATH = path.join('.vscode', 'tasks.json');
@@ -116,8 +116,8 @@ function valueOf(value: unknown): unknown {
   return value;
 }
 
-export function expandString<T>(value: T, context: TaskContext): T | string {
-  if (typeof value !== 'string') return value;
+/** expandString for a value known to be a string. */
+function expandText(value: string, context: TaskContext): string {
   const variables: Record<string, string> = {
     workspaceFolder: context.workspaceFolder,
     workspaceFolderBasename: path.basename(context.workspaceFolder),
@@ -136,18 +136,17 @@ export function expandString<T>(value: T, context: TaskContext): T | string {
   });
 }
 
-/** expandString for a value known to be a string. */
-function expandText(value: string, context: TaskContext): string {
-  return expandString(value, context) as string;
+/** A string with its task variables filled in; any other value as it is. */
+export function expandString(value: unknown, context: TaskContext): unknown {
+  return typeof value === 'string' ? expandText(value, context) : value;
 }
 
 function expandValue(value: unknown, context: TaskContext): unknown {
-  if (typeof value === 'string') return expandString(value, context);
   if (isList(value)) return value.map((item) => expandValue(item, context));
   if (isRecord(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expandValue(item, context)]));
   }
-  return value;
+  return expandString(value, context);
 }
 
 export function parseJsonc(text: string, filePath = 'tasks.json'): Json {
@@ -165,20 +164,22 @@ export function parseJsonc(text: string, filePath = 'tasks.json'): Json {
 
 function loadEnvFile(envFile: unknown, context: TaskContext, readFile: (file: string, encoding: 'utf8') => string = fs.readFileSync): { values: Record<string, string>; filePath?: string } {
   if (!envFile) return { values: {} };
-  const expanded = expandText(String(envFile), context);
+  const expanded = expandText(textOr(envFile), context);
   const filePath = path.isAbsolute(expanded) ? expanded : path.resolve(context.workspaceFolder, expanded);
   try {
     return { values: dotenv.parse(readFile(filePath, 'utf8')), filePath };
   } catch (error) {
     if (codeOf(error) === 'ENOENT' && context.fallbackWorkspaceFolder) {
       const fallbackContext = { ...context, workspaceFolder: context.fallbackWorkspaceFolder };
-      const fallbackExpanded = expandText(String(envFile), fallbackContext);
+      const fallbackExpanded = expandText(textOr(envFile), fallbackContext);
       const fallbackPath = path.isAbsolute(fallbackExpanded) ? fallbackExpanded : path.resolve(context.fallbackWorkspaceFolder, fallbackExpanded);
       try {
         return { values: dotenv.parse(readFile(fallbackPath, 'utf8')), filePath: fallbackPath };
-      } catch {}
+      } catch {
+        // The parent's file cannot be read either: the first failure is the one to tell.
+      }
     }
-    throw new Error(`Could not read task env file ${filePath}: ${messageOf(error)}`);
+    throw new Error(`Could not read task env file ${filePath}: ${messageOf(error)}`, { cause: error });
   }
 }
 
@@ -246,7 +247,7 @@ function npmTask(normalized: NormalizedTask, task: Json, variableContext: TaskCo
   if (!script) throw new Error(`Task "${normalized.label}" is missing its npm script`);
   normalized.type = 'npm';
   normalized.executable = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const npmArgs = ['run', expandText(String(script), variableContext)];
+  const npmArgs = ['run', expandText(textOr(script), variableContext)];
   normalized.args = npmArgs;
   const extraArgs = normalizeArgs(task.args, variableContext);
   if (extraArgs.length) npmArgs.push('--', ...extraArgs);
@@ -290,7 +291,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
   const dependsOn = task.dependsOn == null ? [] : [task.dependsOn].flat().map(String);
   const type = taskType(task, dependsOn);
   const cwdValue = options.cwd || context.workspaceFolder;
-  const cwd = path.resolve(context.workspaceFolder, expandText(String(cwdValue), variableContext));
+  const cwd = path.resolve(context.workspaceFolder, expandText(textOr(cwdValue), variableContext));
 
   const normalized: NormalizedTask = {
     label,

@@ -28,15 +28,20 @@ interface PlanData {
   todos?: PlanItem[] | null;
 }
 
-/** The item or phase text at a 0-based line of plan-tracker.md ('plan') or todos.md ('todos'). */
-function planLineText(data: PlanData | null | undefined, kind: string, line: number): string | null {
-  if (kind === 'todos') return (data?.todos || []).find((item) => item.line === line)?.text ?? null;
-  for (const phase of data?.plan?.phases || []) {
+/** The title or the item text at a line of the phases. */
+function phaseLineText(phases: PlanPhase[], line: number): string | null {
+  for (const phase of phases) {
     if (phase.line === line) return phase.title;
     const item = phase.items.find((it) => it.line === line);
     if (item) return item.text;
   }
   return null;
+}
+
+/** The item or phase text at a 0-based line of plan-tracker.md ('plan') or todos.md ('todos'). */
+function planLineText(data: PlanData | null | undefined, kind: string, line: number): string | null {
+  if (kind === 'todos') return (data?.todos || []).find((item) => item.line === line)?.text ?? null;
+  return phaseLineText(data?.plan?.phases || [], line);
 }
 
 /** A plan file of a project whose plan is in the database (projects.js planFileAt). */
@@ -64,6 +69,17 @@ interface PhoneFileMethods {
 
 // A phone gets a file in pieces of this size (remote-files.ts DOWNLOAD_CHUNK_BYTES).
 const CHUNK_BYTES = 2 * 1024 * 1024;
+
+/**
+ * The full path a phone names: from home with "~/", as it is when absolute, else from the folder `cwd`; null when
+ * there is none.
+ */
+function fullPathOf(filePath: unknown, cwd: unknown): string | null {
+  const text = typeof filePath === 'string' ? filePath.trim() : '';
+  if (text.startsWith('~/')) return path.join(os.homedir(), text.slice(2));
+  if (path.isAbsolute(text)) return text;
+  return typeof cwd === 'string' && path.isAbsolute(cwd) ? path.resolve(cwd, text) : null;
+}
 
 /**
  * The phone's file methods, with plan.md, plan-tracker.md and todos.md of a
@@ -102,8 +118,7 @@ function withPlanFiles(files: PhoneFileMethods, { projects, roots }: { projects:
       return projects.savePlanFile(ref.projectId, ref.name, content, expectedVersion);
     },
     'locate-file': (client, filePath, cwd) => {
-      const text = typeof filePath === 'string' ? filePath.trim() : '';
-      const absolute = text.startsWith('~/') ? path.join(os.homedir(), text.slice(2)) : path.isAbsolute(text) ? text : typeof cwd === 'string' && path.isAbsolute(cwd) ? path.resolve(cwd, text) : null;
+      const absolute = fullPathOf(filePath, cwd);
       const ref = absolute ? projects.planFileAt(path.resolve(absolute)) : null;
       if (!absolute || !ref || !reachable(path.dirname(path.resolve(absolute)))) return files['locate-file'](client, filePath, cwd);
       return { ok: true, root: path.dirname(path.resolve(absolute)), relativePath: ref.name, type: 'file' };

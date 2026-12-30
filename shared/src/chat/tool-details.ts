@@ -31,33 +31,49 @@ function inputObject(input: unknown): Record<string, unknown> | null {
 
 const linesOf = (text: unknown) => (typeof text === 'string' && text ? text.replace(/\n$/, '').split('\n') : []);
 
+type Add = (sign: '+' | '-', text: unknown) => void;
+
+const addEdit = (value: Record<string, unknown>, add: Add): void => {
+  add('-', value.old_string);
+  add('+', value.new_string);
+};
+
+type Changes = (value: Record<string, unknown>, add: Add) => void;
+
+// What each tool whose input has fields removes and adds.
+const CHANGES: ReadonlyMap<string, Changes> = new Map<string, Changes>([
+  ['Edit', addEdit],
+  [
+    'MultiEdit',
+    (value, add) => {
+      if (isList(value.edits)) for (const edit of value.edits) addEdit(fieldsOf(edit), add);
+    },
+  ],
+  ['Write', (value, add) => add('+', value.content)],
+  ['NotebookEdit', (value, add) => add('+', value.new_source)],
+]);
+
+/** The text of a patch: Codex passes it as it is, or in a field. */
+const patchOf = (input: unknown, value: Record<string, unknown> | null): unknown => (typeof input === 'string' && !value ? input : (value?.input ?? value?.patch ?? ''));
+
+/** Adds the lines a patch removes and adds, without the lines that head its files. */
+function addPatch(patch: unknown, lines: DiffLine[]): void {
+  for (const line of linesOf(patch)) {
+    if (/^(\+\+\+|---|\*\*\*)/.test(line)) continue;
+    if (line.startsWith('+')) lines.push({ sign: '+', text: line.slice(1) });
+    else if (line.startsWith('-')) lines.push({ sign: '-', text: line.slice(1) });
+  }
+}
+
 /** The lines an Edit, MultiEdit, Write or patch removes and adds, at most `max` of them, and how many more there are. */
 function diffLines(name: string, input: unknown, max = 60): { lines: DiffLine[]; more: number } {
   const lines: DiffLine[] = [];
-  const add = (sign: '+' | '-', text: unknown) => {
+  const add: Add = (sign, text) => {
     for (const line of linesOf(text)) lines.push({ sign, text: line });
   };
   const value = inputObject(input);
-  if (name === 'Edit' && value) {
-    add('-', value.old_string);
-    add('+', value.new_string);
-  } else if (name === 'MultiEdit' && isList(value?.edits)) {
-    for (const edit of value.edits.map(fieldsOf)) {
-      add('-', edit.old_string);
-      add('+', edit.new_string);
-    }
-  } else if (name === 'Write' && value) {
-    add('+', value.content);
-  } else if (name === 'NotebookEdit' && value) {
-    add('+', value.new_source);
-  } else if (name === 'apply_patch') {
-    const patch = typeof input === 'string' && !value ? input : (value?.input ?? value?.patch ?? '');
-    for (const line of linesOf(patch)) {
-      if (/^(\+\+\+|---|\*\*\*)/.test(line)) continue;
-      if (line.startsWith('+')) lines.push({ sign: '+', text: line.slice(1) });
-      else if (line.startsWith('-')) lines.push({ sign: '-', text: line.slice(1) });
-    }
-  }
+  if (name === 'apply_patch') addPatch(patchOf(input, value), lines);
+  else if (value) CHANGES.get(name)?.(value, add);
   return { lines: lines.slice(0, max), more: Math.max(0, lines.length - max) };
 }
 

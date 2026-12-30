@@ -130,6 +130,7 @@ test("GitHub's refusals: a failure with no text, a 403 with and without a rate l
   assert.equal(edits.editFailure('cancel', { error: 'HTTP 403 rate limit exceeded' }).code, undefined, 'a rate limit is not a refusal');
   assert.equal(edits.editFailure('cancel', { error: 'Resource not accessible by integration (HTTP 403)' }).error, 'Your account may not do this in this repository. (Resource not accessible by integration)');
   assert.equal(edits.editFailure('cancel', { error: ' (HTTP 403)' }).error, 'Your account may not do this in this repository. (GitHub said no)');
+  assert.equal(edits.editFailure('cancel', { error: 'Must have admin rights to Repository.' }).error, 'Your account may not do this in this repository. (Must have admin rights to Repository.)');
   assert.equal(edits.editFailure('disable', { error: 'x', code: 'not-found' }).error, 'GitHub does not know this workflow any more, or your account cannot change it.');
   assert.equal(edits.editFailure('dispatch', { error: 'x', code: 'not-found' }).code, 'not-found');
   assert.equal(edits.editFailure('cancel', { error: 'x', code: 'not-found' }).error, 'GitHub no longer has it, or your account cannot change it. Refresh to see it as it is now.');

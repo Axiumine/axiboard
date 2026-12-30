@@ -27,18 +27,18 @@ export interface ProjectsWatcherDeps {
   path: Pick<typeof PathModule, 'join' | 'sep'>;
   PROJECTS_DIR: string;
   /** Every account's projects folder, PROJECTS_DIR first; only that one when left out. */
-  claudeRoots?(): string[];
+  claudeRoots?: () => string[];
   DEFAULT_HARNESS: string;
-  harnessEnabled(id: string): boolean;
+  harnessEnabled: (id: string) => boolean;
   claudeHarness: { listTranscripts(dir: string): string[] };
-  hasPendingLaunches(): boolean;
-  resolvePendingLaunches(candidates: string[]): unknown;
-  detectSessionTransitions(folder: string): unknown;
-  refreshFolder(folder: string): unknown;
-  notifyRendererProjectsChanged(scope: string): void;
+  hasPendingLaunches: () => boolean;
+  resolvePendingLaunches: (candidates: string[]) => unknown;
+  detectSessionTransitions: (folder: string) => unknown;
+  refreshFolder: (folder: string) => unknown;
+  notifyRendererProjectsChanged: (scope: string) => void;
   setProjectsWatcher(watcher: Watcher): void;
-  setTimeout(fn: () => void, ms: number): unknown;
-  clearTimeout(timer: unknown): void;
+  setTimeout: (fn: () => void, ms: number) => NodeJS.Timeout;
+  clearTimeout: (timer: NodeJS.Timeout) => void;
   console: Pick<Console, 'error'>;
 }
 
@@ -71,7 +71,9 @@ function flushChanges(get: GetDeps, pendingFolders: Set<string>): void {
     for (const folder of folders) {
       try {
         candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder)));
-      } catch {}
+      } catch {
+        // A folder that cannot be read has no transcript to claim; it is indexed below all the same.
+      }
     }
     resolvePendingLaunches(candidates);
   }
@@ -95,7 +97,7 @@ function flushChanges(get: GetDeps, pendingFolders: Set<string>): void {
 /** The listener of one root's watcher: what changed is gathered, and flushed half a second after the last change. */
 function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventType: string, filename: string | null) => void {
   const pendingFolders = new Set<string>();
-  let debounceTimer: unknown = null;
+  let debounceTimer: NodeJS.Timeout | null = null;
   const flush = (): void => {
     debounceTimer = null;
     flushChanges(get, pendingFolders);
@@ -114,12 +116,15 @@ function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventTyp
 }
 
 function watchRoot(get: GetDeps, root: string): void {
-  const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
+  const deps = get();
+  const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, console } = deps;
   // An account that has not written a conversation yet has no folder to watch.
   if (root !== PROJECTS_DIR && fs.mkdirSync) {
     try {
       fs.mkdirSync(root, { recursive: true });
-    } catch {}
+    } catch {
+      // One that cannot be made is not watched: the check below leaves it.
+    }
   }
   if (!fs.existsSync(root)) return;
   if (!harnessEnabled(DEFAULT_HARNESS)) return;
@@ -128,7 +133,7 @@ function watchRoot(get: GetDeps, root: string): void {
 
   try {
     const projectsWatcher = fs.watch(root, { recursive: true }, gatherChanges(get, keyOf));
-    setProjectsWatcher(projectsWatcher);
+    deps.setProjectsWatcher(projectsWatcher);
 
     projectsWatcher.on('error', (err) => {
       console.error('Projects watcher error:', err);

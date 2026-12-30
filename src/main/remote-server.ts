@@ -41,28 +41,40 @@ export interface RemoteStatus {
 // Hyper-V and WSL ("vEthernet (…)"), VirtualBox, VMware, Docker, libvirt, macOS's VMs.
 const VIRTUAL_CARD = /^(vEthernet|VirtualBox|VMware|vmnet|vboxnet|docker|br-|veth|virbr|bridge1\d\d)/i;
 
+type Reach = 'lan' | 'tailscale' | 'virtual';
+
+/** Where an address of the card `name` is reached from; null for one a phone cannot try. */
+function reachOf(name: string, info: NetworkInterfaceInfo): Reach | null {
+  if (info.internal || info.family !== 'IPv4') return null;
+  const parts = info.address.split('.');
+  const a = Number(parts[0]);
+  const b = Number(parts[1]);
+  if (a === 100 && b >= 64 && b <= 127) return 'tailscale';
+  if (VIRTUAL_CARD.test(name)) return 'virtual';
+  return a === 169 && b === 254 ? null : 'lan';
+}
+
+/** The computer's .local name, when it has a name. */
+function localName(hostName: string | null | undefined): string | null {
+  if (!hostName) return null;
+  return hostName.endsWith('.local') ? hostName : `${hostName}.local`;
+}
+
 /**
  * The addresses a phone can try, best first: LAN addresses, then the
  * machine's .local name, then Tailscale (100.64.0.0/10) addresses. Last the
  * virtual cards': each one tried for nothing costs the phone seconds.
  */
 export function reachableAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> | null | undefined, hostName?: string | null): string[] {
-  const lan: string[] = [];
-  const tailscale: string[] = [];
-  const virtual: string[] = [];
+  const found: Record<Reach, string[]> = { lan: [], tailscale: [], virtual: [] };
   for (const [name, list] of Object.entries(interfaces || {})) {
     for (const info of list || []) {
-      if (info.internal || info.family !== 'IPv4') continue;
-      const parts = info.address.split('.');
-      const a = Number(parts[0]);
-      const b = Number(parts[1]);
-      if (a === 100 && b >= 64 && b <= 127) tailscale.push(info.address);
-      else if (VIRTUAL_CARD.test(name)) virtual.push(info.address);
-      else if (!(a === 169 && b === 254)) lan.push(info.address);
+      const reach = reachOf(name, info);
+      if (reach) found[reach].push(info.address);
     }
   }
-  const local = hostName ? (hostName.endsWith('.local') ? hostName : `${hostName}.local`) : null;
-  return [...new Set([...lan, ...(local ? [local] : []), ...tailscale, ...virtual])];
+  const local = localName(hostName);
+  return [...new Set([...found.lan, ...(local ? [local] : []), ...found.tailscale, ...found.virtual])];
 }
 
 /** The text in the pairing QR code: a link the mobile app opens. */
@@ -80,7 +92,7 @@ export function pairingLink({ name, addresses, port, publicKey, code, expiresAt,
     ...(accessKey ? { ak: accessKey } : {}),
     ...(routes && Object.keys(routes).length ? { r: routes } : {}),
   });
-  const data = toBase64(encodeUtf8(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const data = toBase64(encodeUtf8(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/==?$/, '');
   // Axiboard's own scheme, so the phone camera opens its app,
   // not the old one (the app reads both).
   return `axiboard://pair?d=${data}`;
@@ -96,7 +108,7 @@ export function pairingLink({ name, addresses, port, publicKey, code, expiresAt,
 export function admits({ remoteAddress, given, key }: { remoteAddress?: string | undefined; given: string | null; key: string | null | undefined }): boolean {
   if (!key) return true;
   if (given === null) return !isLoopback(remoteAddress);
-  const a = Buffer.from(String(given));
+  const a = Buffer.from(given);
   const b = Buffer.from(key);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
@@ -104,6 +116,7 @@ export function admits({ remoteAddress, given, key }: { remoteAddress?: string |
 /** The path and the access key an upgrade request asks for, or null when its address is not an address ("//", "///"). */
 function upgradeTarget(address: string | undefined): { pathname: string; key: string | null } | null {
   try {
+    // eslint-disable-next-line sonarjs/no-clear-text-protocols -- a base to read the request's path against: nothing is sent to it
     const url = new URL(String(address), 'http://x');
     return { pathname: url.pathname, key: url.searchParams.get('k') };
   } catch {

@@ -132,7 +132,8 @@ const commands = {
   },
   async ss(name) {
     need();
-    const file = path.join(SHOT_DIR, `${name || `ss-${Date.now()}`}.png`);
+    const shot = name || `ss-${Date.now()}`;
+    const file = path.join(SHOT_DIR, `${shot}.png`);
     await page.screenshot({ path: file });
     console.log('screenshot', file);
   },

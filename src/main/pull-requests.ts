@@ -34,21 +34,15 @@ import type { ChildProcessWithoutNullStreams } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import { locateCli } from './locate-cli';
-import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
+import { findBinary, pathWithHomebrew } from './find-binary';
+import { repositoryOf } from './pull-requests-repository';
+import { codeOf, fieldsOf, isList, isRecord, messageOf } from '../common/unknown-values';
 import { buildPtyEnv } from './pty-env';
 import { actionArgs, doneMessage, repoArg, validNumber } from './pull-requests-actions';
 import { cleanGhText, GH_MISSING, ghFailure, thrownFailure } from './pull-requests-errors';
 import { parseFileLines } from './pull-requests-files';
 import { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
-import type { ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult, InitContext, Logger, NormalizedPullRequest, ParsedRemote, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget, RunGh, TargetResult, TargetSummary } from './pull-requests-types';
-import { present } from '../common/present';
-
-// find-binary is still CommonJS: a typed require keeps its load order.
-interface FindBinaryApi {
-  findBinary(name: string, opts?: { pathEnv?: string; exists?: (p: string) => boolean }): string | null;
-  pathWithHomebrew(pathEnv?: string): string;
-}
-const { findBinary, pathWithHomebrew } = require('./find-binary') as FindBinaryApi;
+import type { ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult, InitContext, Logger, NormalizedPullRequest, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget, RunGh, TargetResult, TargetSummary } from './pull-requests-types';
 
 export interface LocateGhOptions {
   override?: string | undefined;
@@ -86,6 +80,7 @@ export function init(ctx: InitContext = {}): void {
 }
 
 function loadGit(): GitApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: git is loaded only when init gave no other
   if (!git) git = require('./git') as GitApi;
   return git;
 }
@@ -136,8 +131,8 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
     try {
       child = cp.spawn(gh.path, args, { cwd: os.tmpdir(), env: { ...ghEnv(), ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (err) {
-      reject(codeOf(err) === 'ENOENT' ? missingError() : err);
-      return;
+      // What an executor throws rejects its promise.
+      throw codeOf(err) === 'ENOENT' ? missingError() : err;
     }
     const out: Buffer[] = [];
     const errOut: Buffer[] = [];
@@ -147,7 +142,9 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
       if (!failure) failure = err;
       try {
         child.kill('SIGTERM');
-      } catch {}
+      } catch {
+        // It has ended already.
+      }
     };
     const timer = setTimeout(() => stop(new Error(`gh did not answer within ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
     child.stdout.on('data', (chunk: Buffer) => {
@@ -178,73 +175,9 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
 
 // --- Which repository ---
 
-/** { host, owner, repo } from an https://, ssh:// or scp-like (git@host:owner/repo) URL, or null. */
-export function parseGitHubRemote(url: unknown): ParsedRemote | null {
-  if (!url || typeof url !== 'string') return null;
-  const text = url.trim();
-  let m = /^[a-zA-Z][\w+.-]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(text);
-  if (!m) m = /^(?:[^@\s/]+@)?([^:\s/]{2,}):(?!\/)(.+?)(?:\.git)?\/?$/.exec(text);
-  if (!m) return null;
-  let host = present(m[1], 'host').toLowerCase();
-  // An ssh alias for a second account (Host github.com-work in ~/.ssh/config)
-  // and GitHub's ssh-over-443 host are github.com to gh.
-  if (host === 'ssh.github.com' || host.startsWith('github.com-')) host = 'github.com';
-  const parts = present(m[2], 'path').split('/').filter(Boolean);
-  if (parts.length !== 2) return null;
-  const [owner, repo] = [present(parts[0], 'owner'), present(parts[1], 'repository')];
-  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return null;
-  return { host, owner, repo };
-}
-
-/** github.com, GitHub Enterprise Cloud (*.ghe.com), and Enterprise servers with "github" in their name. */
-export function isGitHubHost(host: string | null | undefined): boolean {
-  if (!host) return false;
-  return host === 'github.com' || host.endsWith('.ghe.com') || /(^|[.-])github([.-]|$)/.test(host);
-}
-
-/**
- * The GitHub remotes of a repository and the one to use: `remoteName` when it
- * is one of them, else the one `gh repo set-default` marked, else origin, else
- * upstream, else the first. Null when no remote is on GitHub.
- */
+/** The GitHub remotes of a repository and the one to use (pull-requests-repository.ts), as this app's git lists them. */
 export async function resolveRepo(dir: string, remoteName?: string | null): Promise<RepoTarget | null> {
-  const g = loadGit();
-  const list = await g.remoteList(dir);
-  const remotes: (ParsedRemote & { name: string })[] = [];
-  for (const remote of list) {
-    const parsed = parseGitHubRemote(remote.url);
-    if (parsed && isGitHubHost(parsed.host)) remotes.push({ name: remote.name, ...parsed });
-  }
-  if (!remotes.length) return null;
-  let chosen: (ParsedRemote & { name: string }) | null | undefined = remoteName ? remotes.find((r) => r.name === remoteName) : null;
-  if (!chosen) {
-    const config = await Promise.resolve(g.configListIncludes(dir)).catch(() => [] as { key: string; value: string }[]);
-    for (const entry of config || []) {
-      const m = /^remote\.(.+)\.gh-resolved$/.exec(entry.key || '');
-      if (!m) continue;
-      const remote = remotes.find((r) => r.name === m[1]);
-      if (!remote) continue;
-      const value = String(entry.value || '').trim();
-      if (value === 'base') {
-        chosen = remote;
-        break;
-      }
-      // gh repo set-default can also name another repository on that host.
-      const other = /^([\w.-]+)\/([\w.-]+)$/.exec(value);
-      if (other) {
-        chosen = { ...remote, owner: present(other[1], 'owner'), repo: present(other[2], 'repository') };
-        break;
-      }
-    }
-  }
-  if (!chosen) chosen = remotes.find((r) => r.name === 'origin') || remotes.find((r) => r.name === 'upstream') || present(remotes[0], 'remote');
-  return {
-    remote: chosen.name,
-    host: chosen.host,
-    owner: chosen.owner,
-    repo: chosen.repo,
-    remotes: remotes.map((r) => ({ name: r.name, host: r.host, slug: `${r.owner}/${r.repo}` })),
-  };
+  return repositoryOf(loadGit(), dir, remoteName);
 }
 
 // --- Listing ---
@@ -270,6 +203,39 @@ export const LIST_QUERY = `query($owner: String!, $repo: String!, $states: [Pull
   }
 }`;
 
+/** What gh printed of a GraphQL answer; `data` has the shape the caller's query asks GitHub for. */
+interface GraphqlAnswer<T> {
+  errors?: unknown;
+  data?: T | null;
+}
+
+/** Nothing of an answer that is not a JSON object. */
+function answerOf<T>(stdout: string): GraphqlAnswer<T> {
+  const isAnswer = (value: unknown): value is GraphqlAnswer<T> => isRecord(value);
+  try {
+    const value: unknown = JSON.parse(stdout);
+    return isAnswer(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+/** What gh's answer to a GraphQL request says: the data, or why there is none. */
+function graphqlResult<T>(result: GhResult, target: { host: string }, repository: boolean): GraphqlResult<T> {
+  const { errors, data } = answerOf<T>(result.stdout);
+  if (isList(errors) && errors.length) {
+    const said = errors
+      .map((e) => fieldsOf(e).message)
+      .filter(Boolean)
+      .join('\n');
+    return ghFailure({ code: 1, stderr: said }, target);
+  }
+  if (result.code !== 0) return ghFailure(result, target);
+  if (!data) return { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' };
+  if (repository && !fieldsOf(data).repository) return ghFailure({ code: 1, stderr: 'Could not resolve to a Repository' }, target);
+  return { ok: true, data };
+}
+
 /**
  * One GraphQL request through gh, `{ ok, data }` or an error result. A read
  * starts at `repository` and fails without one; a mutation passes
@@ -287,27 +253,7 @@ export async function graphql<T = GqlData>(target: { host: string }, query: stri
   } catch (err) {
     return thrownFailure(err);
   }
-  // The shape of `data` is the one the caller's query asks GitHub for.
-  let json: { errors?: ({ message?: string } | null)[]; data?: T | null } | null = null;
-  try {
-    json = JSON.parse(result.stdout);
-  } catch {}
-  if (json && Array.isArray(json.errors) && json.errors.length) {
-    return ghFailure(
-      {
-        code: 1,
-        stderr: json.errors
-          .map((e) => e && e.message)
-          .filter(Boolean)
-          .join('\n'),
-      },
-      target,
-    );
-  }
-  if (result.code !== 0) return ghFailure(result, target);
-  if (!json || !json.data) return { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' };
-  if (repository && !fieldsOf(json.data).repository) return ghFailure({ code: 1, stderr: 'Could not resolve to a Repository' }, target);
-  return { ok: true, data: json.data };
+  return graphqlResult<T>(result, target, repository);
 }
 
 export function targetSummary(target: TargetSummary): TargetSummary {
@@ -323,41 +269,56 @@ export async function targetFor(dir: string, remote?: string | null): Promise<Ta
   }
 }
 
+/** The open pull requests as far as they are read, and where the next page starts. */
+interface OpenList {
+  items: NormalizedPullRequest[];
+  info: RepositoryInfo | null;
+  totalCount: number;
+  hasNextPage: boolean;
+  after: string | null | undefined;
+}
+
+function addOpenPage(list: OpenList, repository: RepositoryNode): void {
+  if (!list.info) list.info = repositoryInfo(repository);
+  const connection: GqlConnection<PullRequestNode> = repository.pullRequests || {};
+  list.totalCount = connection.totalCount || 0;
+  for (const node of connection.nodes || []) if (node) list.items.push(normalizePullRequest(node));
+  list.hasNextPage = !!connection.pageInfo?.hasNextPage;
+  list.after = connection.pageInfo?.endCursor;
+}
+
+/**
+ * A busy repository can make GitHub give up on 100 at once (a 502 or 504 after about ten seconds): the size to ask the
+ * same page again with, or null when the answer to one of `size` stands.
+ */
+function smallerPage(answer: GraphqlResult<unknown>, size: number): number | null {
+  return !answer.ok && size > MIN_OPEN_PAGE_SIZE && isGitHubTimeout(answer.error) ? Math.max(MIN_OPEN_PAGE_SIZE, Math.floor(size / 2)) : null;
+}
+
 /** Every open pull request (drafts too), newest first, with the repository's merge settings. */
 export async function listOpen(dir: string, { remote = null }: { remote?: string | null } = {}) {
   const { target, failure } = await targetFor(dir, remote);
   if (failure) return failure;
-  const items: NormalizedPullRequest[] = [];
-  let after: string | null | undefined = null;
-  let info: RepositoryInfo | null = null;
-  let totalCount = 0;
-  let hasNextPage = false;
+  const list: OpenList = { items: [], info: null, totalCount: 0, hasNextPage: false, after: null };
   let size = OPEN_PAGE_SIZE;
-  for (let request = 0; request < MAX_OPEN_REQUESTS && items.length < MAX_OPEN; request++) {
+  for (let request = 0; request < MAX_OPEN_REQUESTS && list.items.length < MAX_OPEN; request++) {
     const answer: GraphqlResult<{ repository: RepositoryNode }> = await graphql(target, LIST_QUERY, {
       owner: target.owner,
       repo: target.repo,
       states: ['OPEN'],
-      first: Math.min(size, MAX_OPEN - items.length),
-      after,
+      first: Math.min(size, MAX_OPEN - list.items.length),
+      after: list.after,
     });
-    // A busy repository can make GitHub give up on 100 at once (a 502 or 504
-    // after about ten seconds): the same page again, in smaller ones.
-    if (!answer.ok && size > MIN_OPEN_PAGE_SIZE && isGitHubTimeout(answer.error)) {
-      size = Math.max(MIN_OPEN_PAGE_SIZE, Math.floor(size / 2));
+    const smaller = smallerPage(answer, size);
+    if (smaller) {
+      size = smaller;
       continue;
     }
     if (!answer.ok) return { ...answer, ...targetSummary(target) };
-    const repository: RepositoryNode = answer.data.repository;
-    if (!info) info = repositoryInfo(repository);
-    const connection: GqlConnection<PullRequestNode> = repository.pullRequests || {};
-    totalCount = connection.totalCount || 0;
-    for (const node of connection.nodes || []) if (node) items.push(normalizePullRequest(node));
-    hasNextPage = !!(connection.pageInfo && connection.pageInfo.hasNextPage);
-    after = connection.pageInfo && connection.pageInfo.endCursor;
-    if (!hasNextPage || !after) break;
+    addOpenPage(list, answer.data.repository);
+    if (!list.hasNextPage || !list.after) break;
   }
-  return { ok: true, ...targetSummary(target), repo: info, items, totalCount, truncated: hasNextPage };
+  return { ok: true, ...targetSummary(target), repo: list.info, items: list.items, totalCount: list.totalCount, truncated: list.hasNextPage };
 }
 
 /** GitHub, or gh, gave up waiting: worth asking again for less. */
@@ -369,13 +330,33 @@ export function validCursor(value: unknown): boolean {
   return value === null || value === undefined || (typeof value === 'string' && value.length > 0 && value.length <= 500);
 }
 
+/** Why such a page cannot be read, or null when it can. */
+function pageRefusal(wanted: string[], size: number, after: unknown): string | null {
+  if (!wanted.length || !wanted.every((s) => PAGE_STATES.includes(s))) return 'Only closed and merged pull requests come in pages';
+  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) return 'A page holds 1 to 100 pull requests';
+  return validCursor(after) ? null : 'Not a page cursor';
+}
+
+/** One page of a repository's pull requests, as the view takes it. */
+function listedPage(repository: RepositoryNode) {
+  const connection: GqlConnection<PullRequestNode> = repository.pullRequests || {};
+  return {
+    items: (connection.nodes || []).filter((node): node is PullRequestNode => !!node).map(normalizePullRequest),
+    totalCount: connection.totalCount || 0,
+    hasNextPage: !!connection.pageInfo?.hasNextPage,
+    endCursor: connection.pageInfo?.endCursor || null,
+  };
+}
+
+/** The states asked for, each once, as GitHub writes them; none when what was sent is not a list. */
+const statesOf = (states: unknown): string[] => (isList(states) ? [...new Set(states.map((s) => String(s).toUpperCase()))] : []);
+
 /** One page of closed and/or merged pull requests, newest first. */
 export async function listPage(dir: string, { remote = null, states = PAGE_STATES, first = 10, after = null }: { remote?: string | null; states?: unknown; first?: unknown; after?: unknown } = {}) {
-  const wanted = Array.isArray(states) ? [...new Set((states as unknown[]).map((s) => String(s).toUpperCase()))] : [];
-  if (!wanted.length || !wanted.every((s) => PAGE_STATES.includes(s))) return { error: 'Only closed and merged pull requests come in pages', code: 'bad-request' };
+  const wanted = statesOf(states);
   const size = Number(first);
-  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) return { error: 'A page holds 1 to 100 pull requests', code: 'bad-request' };
-  if (!validCursor(after)) return { error: 'Not a page cursor', code: 'bad-request' };
+  const refusal = pageRefusal(wanted, size, after);
+  if (refusal) return { error: refusal, code: 'bad-request' };
   const { target, failure } = await targetFor(dir, remote);
   if (failure) return failure;
   const answer = await graphql<{ repository: RepositoryNode }>(target, LIST_QUERY, {
@@ -386,16 +367,7 @@ export async function listPage(dir: string, { remote = null, states = PAGE_STATE
     after: after || null,
   });
   if (!answer.ok) return { ...answer, ...targetSummary(target) };
-  const connection = answer.data.repository.pullRequests || {};
-  return {
-    ok: true,
-    ...targetSummary(target),
-    states: wanted,
-    items: (connection.nodes || []).filter((node): node is PullRequestNode => !!node).map(normalizePullRequest),
-    totalCount: connection.totalCount || 0,
-    hasNextPage: !!(connection.pageInfo && connection.pageInfo.hasNextPage),
-    endCursor: (connection.pageInfo && connection.pageInfo.endCursor) || null,
-  };
+  return { ok: true, ...targetSummary(target), states: wanted, ...listedPage(answer.data.repository) };
 }
 
 // --- Files ---
@@ -463,6 +435,7 @@ export function info(...args: unknown[]): void {
 }
 
 export { repoArg, validNumber } from './pull-requests-actions';
+export { isGitHubHost, parseGitHubRemote } from './pull-requests-repository';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { ACTIONS, actionArgs, MERGE_METHODS } from './pull-requests-actions';
 export { ghFailure, thrownFailure } from './pull-requests-errors';

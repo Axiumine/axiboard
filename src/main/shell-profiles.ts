@@ -187,50 +187,50 @@ if (isWindows) {
   refreshShellProfiles().catch((err: unknown) => console.warn('[shell-profiles] could not list the shells', messageOf(err)));
 }
 
+/** The profile chosen in the settings, when it can be started; null to choose one here. */
+function chosenShell(profileId: string): ShellProfile | null {
+  // A distribution that is no longer there is started too: wsl.exe says so in the terminal.
+  const wsl = namedWslProfile(profileId);
+  if (wsl) return wsl;
+  const profile = getShellProfiles().find((p) => p.id === profileId);
+  return profile && fs.existsSync(profile.path) ? profile : null;
+}
+
+const autoShell = (shellPath: string): ShellProfile => ({ id: 'auto', name: 'Auto', path: shellPath });
+
+/** Git Bash or MSYS2 where one is, else PowerShell or cmd. */
+function windowsShell(): ShellProfile {
+  // 2. Look for Git Bash in common locations
+  const candidates = [...gitBashCandidates(process.env.ProgramFiles || 'C:\\Program Files'), 'C:\\msys64\\usr\\bin\\bash.exe'];
+  const found = candidates.find((c) => c && fs.existsSync(c));
+  // 3. Fall back to PowerShell / cmd
+  return autoShell(found ?? (process.env.COMSPEC || 'powershell.exe'));
+}
+
+/** Unix fallback chain. */
+function unixShell(): ShellProfile {
+  return autoShell(['/bin/zsh', '/bin/bash', '/bin/sh'].find((s) => fs.existsSync(s)) ?? '/bin/sh');
+}
+
 export function resolveShell(profileId?: string | null): ShellProfile {
   // If a profile is selected, use it
-  if (profileId && profileId !== 'auto') {
-    // A distribution that is no longer there is started too: wsl.exe says so in the terminal.
-    const wsl = namedWslProfile(profileId);
-    if (wsl) return wsl;
-    const profile = getShellProfiles().find((p) => p.id === profileId);
-    if (profile && fs.existsSync(profile.path)) return profile;
-  }
+  const chosen = profileId && profileId !== 'auto' ? chosenShell(profileId) : null;
+  if (chosen) return chosen;
 
   // Auto: original detection logic
   // 1. Respect explicit SHELL env (set by Git Bash, MSYS2, WSL, etc.)
-  if (process.env.SHELL && fs.existsSync(process.env.SHELL)) {
-    return { id: 'auto', name: 'Auto', path: process.env.SHELL };
-  }
-
-  if (isWindows) {
-    // 2. Look for Git Bash in common locations
-    const candidates = [
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'),
-      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'),
-      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),
-      'C:\\msys64\\usr\\bin\\bash.exe',
-    ];
-    for (const c of candidates) {
-      if (c && fs.existsSync(c)) return { id: 'auto', name: 'Auto', path: c };
-    }
-    // 3. Fall back to PowerShell / cmd
-    return { id: 'auto', name: 'Auto', path: process.env.COMSPEC || 'powershell.exe' };
-  }
-
-  // Unix fallback chain
-  for (const s of ['/bin/zsh', '/bin/bash', '/bin/sh']) {
-    if (fs.existsSync(s)) return { id: 'auto', name: 'Auto', path: s };
-  }
-  return { id: 'auto', name: 'Auto', path: '/bin/sh' };
+  if (process.env.SHELL && fs.existsSync(process.env.SHELL)) return autoShell(process.env.SHELL);
+  return isWindows ? windowsShell() : unixShell();
 }
 
 // Convert a Windows path to a WSL /mnt/ path
-export function windowsToWslPath<T extends string | null | undefined>(winPath: T): T | string {
+export function windowsToWslPath(winPath: string): string;
+export function windowsToWslPath(winPath: string | null | undefined): string | null | undefined;
+export function windowsToWslPath(winPath: string | null | undefined): string | null | undefined {
   if (!winPath) return winPath;
   // C:\Users\foo → /mnt/c/Users/foo
   const normalized = winPath.replace(/\\/g, '/');
-  const match = normalized.match(/^([A-Za-z]):(\/.*)/);
+  const match = /^([A-Za-z]):(\/.*)/.exec(normalized);
   if (match) return '/mnt/' + present(match[1], 'drive').toLowerCase() + present(match[2], 'path');
   return normalized;
 }
@@ -240,18 +240,25 @@ export function isWslShell(shellPath: string): boolean {
   return base === 'wsl.exe' || base === 'wsl';
 }
 
+/** A shell of the Bourne family by the name of its program: bash, zsh or sh. */
+const isBourne = (base: string): boolean => base.includes('bash') || base.includes('zsh') || base === 'sh';
+
+const isPowerShell = (base: string): boolean => base.includes('powershell') || base.includes('pwsh');
+
+/** Whether a shell reads a single-quoted word as POSIX does. */
+const quotesAsPosix = (base: string, shellPath: string): boolean => isBourne(base) || ['dash', 'ksh', 'fish', 'nu'].includes(base) || isWslShell(shellPath);
+
 // Shell-quote one argv token per shell family
 export function quoteArgForShell(shellPath: string, value: unknown): string {
-  const s = value == null ? '' : String(value);
+  const written = String(value);
+  const s = value == null ? '' : written;
   const base = path.basename(shellPath).toLowerCase();
-  const isBashLike = base.includes('bash') || base.includes('zsh') || base === 'sh' || base === 'dash' || base === 'ksh' || base === 'fish' || base === 'nu' || isWslShell(shellPath);
-  const isPowerShell = base.includes('powershell') || base.includes('pwsh');
 
-  if (isBashLike) {
+  if (quotesAsPosix(base, shellPath)) {
     // POSIX: wrap in single quotes, escape embedded single quotes as '\''
     return "'" + s.replace(/'/g, "'\\''") + "'";
   }
-  if (isPowerShell) {
+  if (isPowerShell(base)) {
     // PowerShell: single-quoted string, escape a quote by doubling it. The curly and low quotes end the string too.
     return "'" + s.replace(/['\u2018\u2019\u201A\u201B]/g, '$&$&') + "'";
   }
@@ -271,8 +278,7 @@ export function quoteArgvForShell(shellPath: string, argv: unknown[]): string {
  */
 export function isPosixShell(shellPath: string | null | undefined): boolean {
   if (!shellPath || isWslShell(shellPath)) return false;
-  const base = path.basename(shellPath).toLowerCase();
-  return base.includes('bash') || base.includes('zsh') || base === 'sh';
+  return isBourne(path.basename(shellPath).toLowerCase());
 }
 
 /**
@@ -327,30 +333,28 @@ export function loopbackProxyPrefix(shellPath: string, address: unknown): string
   );
 }
 
+/** The arguments of a shell that runs `cmd`. */
+function commandArgs(base: string, cmd: string): string[] {
+  if (isBourne(base)) return ['-l', '-i', '-c', cmd];
+  if (base === 'fish' || base === 'nu') return ['-l', '-c', cmd];
+  if (isPowerShell(base)) return ['-NoLogo', '-Command', cmd];
+  return ['/C', cmd];
+}
+
+/** The arguments of a shell a terminal is typed into. */
+function promptArgs(base: string): string[] {
+  if (isBourne(base) || base === 'fish' || base === 'nu') return ['-l', '-i'];
+  if (isPowerShell(base)) return ['-NoLogo', '-NoExit'];
+  return [];
+}
+
 // Returns spawn args appropriate for the resolved shell
 export function shellArgs(shellPath: string, cmd?: string | null, extraArgs?: string[] | null): string[] {
   const base = path.basename(shellPath).toLowerCase();
-  const isBashLike = base.includes('bash') || base.includes('zsh') || base === 'sh';
-  const isFish = base === 'fish';
-  const isNushell = base === 'nu';
 
   // WSL: pass command via -- to the distribution shell
   // cwd is handled separately via --cd in the spawn call
-  if (isWslShell(shellPath)) {
-    if (cmd) return [...(extraArgs || []), '--', 'bash', '-l', '-i', '-c', cmd];
-    return [...(extraArgs || []), '--', 'bash', '-l', '-i'];
-  }
+  if (isWslShell(shellPath)) return [...(extraArgs || []), '--', 'bash', '-l', '-i', ...(cmd ? ['-c', cmd] : [])];
 
-  if (cmd) {
-    if (isBashLike) return ['-l', '-i', '-c', cmd];
-    if (isFish) return ['-l', '-c', cmd];
-    if (isNushell) return ['-l', '-c', cmd];
-    if (base.includes('powershell') || base.includes('pwsh')) return ['-NoLogo', '-Command', cmd];
-    return ['/C', cmd];
-  }
-  if (isBashLike) return ['-l', '-i'];
-  if (isFish) return ['-l', '-i'];
-  if (isNushell) return ['-l', '-i'];
-  if (base.includes('powershell') || base.includes('pwsh')) return ['-NoLogo', '-NoExit'];
-  return [];
+  return cmd ? commandArgs(base, cmd) : promptArgs(base);
 }

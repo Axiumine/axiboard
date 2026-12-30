@@ -39,7 +39,7 @@ function fromTable(entry: IpcMember): Forwarded {
     case 'send':
       return (...args) => ipcRenderer.send(channel, ...take(args, count));
     case 'sendSync':
-      return (...args) => ipcRenderer.sendSync(channel, ...take(args, count));
+      return (...args): unknown => ipcRenderer.sendSync(channel, ...take(args, count));
     case 'on':
       return (callback) =>
         listen(channel, (_event, ...args) => {
@@ -76,13 +76,13 @@ const byHand = {
   licenseDocuments,
 };
 
-// Every member of WindowApi is built, and nothing else.
+// Every member of WindowApi is built, and nothing else: with one missing or extra, `api` is not of the type below.
 type Built = TableMemberName | keyof typeof byHand;
 type Missing = Exclude<keyof WindowApi, Built>;
 type Extra = Exclude<Built, keyof WindowApi>;
-const complete: [Missing, Extra] extends [never, never] ? true : { missing: Missing; extra: Extra } = true;
-void complete;
 
 const api = { ...table, ...byHand };
 
-contextBridge.exposeInMainWorld('api', api);
+const complete: [Missing, Extra] extends [never, never] ? typeof api : { missing: Missing; extra: Extra } = api;
+
+contextBridge.exposeInMainWorld('api', complete);

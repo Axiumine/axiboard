@@ -163,8 +163,9 @@ async function onRequest({ api, log }: ConnectionContext, connection: Connection
     connection.fail(CLOSE.PROTOCOL, 'Expected an encrypted frame');
     return;
   }
-  const request = client.channel.open(data);
-  if (!request || typeof request.method !== 'string') {
+  // What holds no fields, a phone's frame being anything it likes, has no method.
+  const request = fieldsOf(client.channel.open(data));
+  if (typeof request.method !== 'string') {
     connection.fail(CLOSE.PROTOCOL, 'Malformed request');
     return;
   }

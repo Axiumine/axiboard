@@ -154,19 +154,19 @@ function letGoOfLaunch({ sessionId, session, exit: { exitCode, signal, lost }, d
 /** What follows the end of a session's PTY: its tools and IDE server, the window told, and the session forgotten. */
 function sessionEnded(ended: Ended): void {
   const { sessionId, session, exit, deps, log, isAnothers } = ended;
-  const { endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting, activeSessions, emit, knowledge } = deps;
+  const { appIsQuitting, activeSessions, knowledge } = deps;
   const { exitCode, signal, lost } = exit;
   // One step of what follows a session's end: one that fails is logged with the session's id (steps.ts), and the steps after it still run.
   const step = (what: string, run: () => void): void => attempt(log, 'session', `${what} for ${sessionId}`, run);
   session.exited = true;
   // A `lost` one may still be running in herdr-core, and need them (hc-engine.js).
   step('ending its tools', () => {
-    if (!lost) endSessionTools(session);
+    if (!lost) deps.endSessionTools(session);
   });
   // Clean up MCP server. A `lost` one may still run: the bridge keeps its server.
   step('closing its IDE server', () => {
-    if (lost) detachMcpServer(session.mcpServer);
-    else closeMcpServer(session.mcpServer);
+    if (lost) deps.detachMcpServer(session.mcpServer);
+    else deps.closeMcpServer(session.mcpServer);
   });
   session.mcpServer = null;
 
@@ -177,7 +177,7 @@ function sessionEnded(ended: Ended): void {
   // stop-session flag along rather than making it guess from the code.
   const stopRequested = !!session.stopRequested;
   const sendExit = (id: string) => {
-    if (!isAnothers(id)) step('telling the window', () => emit('process-exited', id, exitCode, signal, stopRequested));
+    if (!isAnothers(id)) step('telling the window', () => deps.emit('process-exited', id, exitCode, signal, stopRequested));
   };
   if (!appIsQuitting) {
     sendExit(realId);
@@ -276,7 +276,7 @@ function keepForReplay(session: WiredSession, data: string, maxSize: number): vo
 /** One chunk of a session's output. */
 function readChunk(get: WireSessionPtyDeps, { sessionId, session, harness }: Followed, data: string): void {
   const deps = get.data();
-  const { log, emit, MAX_BUFFER_SIZE, terminalFanout } = deps;
+  const { log, MAX_BUFFER_SIZE, terminalFanout } = deps;
   const currentId = session.realSessionId || sessionId;
   // What an old process writes until its end, and the end itself (below), are
   // not those of the session that has its id now.
@@ -294,7 +294,7 @@ function readChunk(get: WireSessionPtyDeps, { sessionId, session, harness }: Fol
   noteMarks(session, currentId, text, log);
   keepForReplay(session, data, MAX_BUFFER_SIZE);
 
-  emit('terminal-data', currentId, data);
+  deps.emit('terminal-data', currentId, data);
   terminalFanout.feed(session, data);
 }
 

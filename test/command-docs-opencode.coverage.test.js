@@ -75,3 +75,8 @@ test('shortcuts with no description are described by their id, and the sections 
   assert.equal(cli['opencode text'].description, 'Hello there. More words.');
   assert.equal(opencode.parseCliCommands(undefined).length, 0);
 });
+
+test('the name of a field inside a longer word is not that field', () => {
+  const [d] = opencode.parseDeclarations('{ surname: "no", name: "a.b", slash: { name: "x" } }');
+  assert.equal(d.id, 'a.b');
+});

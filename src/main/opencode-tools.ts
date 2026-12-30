@@ -60,6 +60,7 @@ import { fieldsOf } from '../common/unknown-values';
 // cbm-locator keeps a CommonJS `module.exports` object: required, as the JS did.
 type Registered = (options: { env: NodeJS.ProcessEnv; home: string; folder: string }) => boolean;
 const isLocator = (value: unknown): value is { opencodeRegistered: Registered } => typeof fieldsOf(value).opencodeRegistered === 'function';
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS (module.exports), which an import cannot read
 const cbmLocator: unknown = require('./cbm-locator');
 const { opencodeRegistered } = narrowed(cbmLocator, isLocator, 'the CBM locator');
 import { OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, ensureWrapper, createLaunchFolder, removeLaunchFolder, runsOwnServer, canUseScript, launchCommand, prepareOpencodeLaunch } from './opencode-launch';
@@ -74,6 +75,7 @@ export type { ToolsSession } from './opencode-tools-context';
 // Loaded when the caller gives none: `require` declares nothing about it.
 const isSocketClass = (value: unknown): value is HostOptions['WebSocket'] => typeof value === 'function';
 function loadWebSocket(): HostOptions['WebSocket'] {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: ws is loaded only when the caller gives no WebSocket
   const loaded: unknown = require('ws');
   return narrowed(loaded, isSocketClass, 'a WebSocket class');
 }
@@ -139,6 +141,9 @@ export function instructionsFor(name: string): string {
 
 const chosenIn = (options?: ChoiceOptions | null): { model?: string | undefined; variant?: string | undefined } => ({ model: options?.opencodeModel || undefined, variant: options?.opencodeEffort || undefined });
 
+/** A choice the service did not take: refused with its reason, or else left for the preparation to check. */
+const notTaken = (refusal: string | undefined, unchecked: PlanChoice): PlanChoice | { error: string } => (refusal ? { error: refusal } : unchecked);
+
 /**
  * The model and effort chosen for a start, checked with the service before
  * the process starts, when one runs: null when none was chosen (nothing is
@@ -157,10 +162,30 @@ async function checkChoice(ctx: ToolsContext, { launchId, projectPath, isNew, op
   if (!(await link.service.discover()).ok) return unchecked;
   const directory = realOrNull(ctx, projectPath) ?? projectPath;
   const chosen = await link.sessions.choose({ id: launchId, directory, isNew, model, variant });
-  if (!chosen.ok) return chosen.refusal ? { error: chosen.refusal } : unchecked;
+  if (!chosen.ok) return notTaken(chosen.refusal, unchecked);
   if (!isNew && (await link.sessions.state(launchId, directory)) !== 'idle') return { error: NOT_STARTED };
   return { model: chosen.model, variant: chosen.variant, isChecked: true, stateHome: ctx.defaultStateHome };
 }
+
+/** The model and effort a start goes with: the ones the service checked, else the ones asked for. */
+function settled(choice: PlanChoice | null, asked: Decided['asked']): Pick<Decided, 'model' | 'variant' | 'isChecked' | 'checkedIn'> {
+  if (choice?.isChecked) return { model: choice.model, variant: choice.variant, isChecked: true, checkedIn: choice.stateHome ?? null };
+  return { model: asked.model, variant: asked.variant, isChecked: false, checkedIn: null };
+}
+
+/** What is known of a start before its script: the model, and whether it can have the tools and the graph's server. */
+function decide(ctx: ToolsContext, { launchId, projectPath, isNew, options, choice = null, graph = null }: PlanRequest): Decided {
+  const asked = chosenIn(options);
+  const mode: 'required' | 'optional' = asked.model || asked.variant ? 'required' : 'optional';
+  const canHaveTools = ctx.platform !== 'win32' && !runsOwnServer(options?.customArgs);
+  const tools = canHaveTools && !!ctx.settingsFor(projectPath).agentSessions;
+  // A server of its own (--server, --standalone, Windows) is not the shared service.
+  const graphServer = canHaveTools && graph ? graph : null;
+  return { openCodeId: launchId, isNew, tools, graph: graphServer, canHaveTools, mode, ...settled(choice, asked), asked, script: null, launchFolder: null };
+}
+
+/** A start that cannot go through the script: refused when it must, else as it is without one. */
+const withoutScript = (decided: Decided): Decided | { error: string } => (decided.mode === 'required' ? { error: NOT_STARTED } : decided);
 
 /**
  * How an OpenCode session starts, decided right before its process: { error }
@@ -169,38 +194,18 @@ async function checkChoice(ctx: ToolsContext, { launchId, projectPath, isNew, op
  * through the script. `choice` is checkChoice's; `graph` is knowledge.js
  * sessionLaunch's opencodeServer, or null.
  */
-function plan(ctx: ToolsContext, { launchId, projectPath, isNew, options, shell, choice = null, graph = null }: PlanRequest): Decided | { error: string } {
-  const asked = chosenIn(options);
-  const mode: 'required' | 'optional' = asked.model || asked.variant ? 'required' : 'optional';
-  const { model, variant } = choice?.isChecked ? choice : asked;
-  const canHaveTools = ctx.platform !== 'win32' && !runsOwnServer(options?.customArgs);
-  const tools = canHaveTools && !!ctx.settingsFor(projectPath).agentSessions;
-  // A server of its own (--server, --standalone, Windows) is not the shared service.
-  const graphServer = canHaveTools && graph ? graph : null;
-  const decided: Decided = {
-    openCodeId: launchId,
-    isNew,
-    tools,
-    graph: graphServer,
-    canHaveTools,
-    mode,
-    model,
-    variant,
-    asked,
-    isChecked: !!choice?.isChecked,
-    checkedIn: choice?.isChecked ? (choice.stateHome ?? null) : null,
-    script: null,
-    launchFolder: null,
-  };
-  if (!tools && !graphServer && mode === 'optional') return decided;
+function plan(ctx: ToolsContext, request: PlanRequest): Decided | { error: string } {
+  const decided = decide(ctx, request);
+  const { isNew, options, shell } = request;
+  if (!decided.tools && !decided.graph && decided.mode === 'optional') return decided;
   // An effort alone is for a model: a new session's would be the folder's, which the service did not give.
-  if (mode === 'required' && isNew && !model) return { error: NOT_STARTED };
-  if (!canUseScript({ shell, platform: ctx.platform, customArgs: options?.customArgs })) return mode === 'required' ? { error: NOT_STARTED } : decided;
+  if (decided.mode === 'required' && isNew && !decided.model) return { error: NOT_STARTED };
+  if (!canUseScript({ shell, platform: ctx.platform, customArgs: options?.customArgs })) return withoutScript(decided);
   try {
     return { ...decided, script: ensureWrapper(ctx.launchDir), launchFolder: createLaunchFolder(ctx.launchDir) };
   } catch (err) {
     ctx.log.error('[opencode] the launch script could not be written', err);
-    return mode === 'required' ? { error: NOT_STARTED } : decided;
+    return withoutScript(decided);
   }
 }
 
@@ -299,31 +304,32 @@ function started(ctx: ToolsContext, key: string, session: ToolsSession, decided:
   return decided.mode === 'required' ? done : null;
 }
 
+/** The parts of the tools that a caller may stand in for, the app's own where it does not. */
+function partsOf({ WebSocket = loadWebSocket(), makeService = createOpencodeService, makeHost = createOpencodeMcpHost, makeGraph = createOpencodeGraph, prepare = prepareOpencodeLaunch }: OpencodeToolsOptions) {
+  return { WebSocket, makeService, makeHost, makeGraph, prepare };
+}
+
 /** The options with their defaults, and what one run of the tools holds. */
-function contextOf({
-  dataDir,
-  home,
-  env = process.env,
-  platform = process.platform,
-  harness,
-  handleRpc,
-  checkCaller,
-  settingsFor,
-  sessions,
-  emit,
-  texts,
-  log,
-  timers = { setTimeout, clearTimeout, now: Date.now },
-  realpath = fs.realpathSync,
-  WebSocket = loadWebSocket(),
-  makeService = createOpencodeService,
-  makeHost = createOpencodeMcpHost,
-  makeGraph = createOpencodeGraph,
-  prepare = prepareOpencodeLaunch,
-  hasRegistration = (stateHome: string) => fs.existsSync(path.join(stateHome, 'opencode', 'service.json')),
-  hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
-}: OpencodeToolsOptions): ToolsContext {
-  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, WebSocket, makeService, makeHost, makeGraph, prepare, hasRegistration, hasGraph };
+function contextOf(options: OpencodeToolsOptions): ToolsContext {
+  const {
+    dataDir,
+    home,
+    env = process.env,
+    platform = process.platform,
+    harness,
+    handleRpc,
+    checkCaller,
+    settingsFor,
+    sessions,
+    emit,
+    texts,
+    log,
+    timers = { setTimeout, clearTimeout, now: Date.now },
+    realpath = fs.realpathSync,
+    hasRegistration = (stateHome: string) => fs.existsSync(path.join(stateHome, 'opencode', 'service.json')),
+    hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
+  } = options;
+  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, ...partsOf(options), hasRegistration, hasGraph };
   return callerFor({
     ...given,
     name: serverName(dataDir, home),

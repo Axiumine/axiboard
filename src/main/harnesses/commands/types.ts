@@ -61,6 +61,9 @@ export type CliPart = {
   entries: CommandEntry[];
 };
 
+/** A part kept from before, as it may have been read from disk: it may lack its sources. */
+export type KeptPart = Omit<CliPart, 'sources'> & { sources?: CliPart['sources'] | undefined };
+
 /** Which of the flag groups a slash command is in. */
 export type CommandFlags = Record<string, string[]>;
 
@@ -72,6 +75,6 @@ export interface CliModule {
   VERSION_COMMAND?: string[];
   tagFor?: (version: string) => string;
   flaggedNames: () => string[];
-  parseDocs: (pages: Pages, options?: { previous?: CliPart | undefined }) => CommandEntry[];
+  parseDocs: (pages: Pages, options?: { previous?: KeptPart | undefined }) => CommandEntry[];
   sanity: (entries: CommandEntry[]) => string[];
 }

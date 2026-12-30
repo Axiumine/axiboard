@@ -57,20 +57,23 @@ function boundsOf(win: WindowLike): Bounds | null {
   }
 }
 
+type WindowsByKey = Iterable<[string, WindowLike | null | undefined]> | null | undefined;
+
+/** The windows still there, each with the key it is kept under. */
+function* stillOpen(windows: WindowsByKey): Generator<[string, WindowLike]> {
+  for (const [key, win] of windows || []) if (win && !win.isDestroyed()) yield [key, win];
+}
+
 /**
  * The open windows as the list to keep: tool windows by kind, project
  * windows by project and tab (`${projectId}\n${tab}` keys), session windows
  * by their sessions, each with its place and size.
  */
-export function describeOpenWindows(toolWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined, projectWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined, sessionWindows: readonly OpenSessionWindow[] = []): SavedWindow[] {
+export function describeOpenWindows(toolWindows: WindowsByKey, projectWindows: WindowsByKey, sessionWindows: readonly OpenSessionWindow[] = []): SavedWindow[] {
   const list: SavedWindow[] = [];
-  for (const [kind, win] of toolWindows || []) {
-    if (!win || win.isDestroyed()) continue;
-    list.push({ kind, bounds: boundsOf(win) });
-  }
-  for (const [key, win] of projectWindows || []) {
-    if (!win || win.isDestroyed()) continue;
-    const [projectId, tab] = String(key).split('\n');
+  for (const [kind, win] of stillOpen(toolWindows)) list.push({ kind, bounds: boundsOf(win) });
+  for (const [key, win] of stillOpen(projectWindows)) {
+    const [projectId, tab] = key.split('\n');
     list.push({ kind: 'project', projectId, tab, bounds: boundsOf(win) });
   }
   for (const { win, scope, sessionIds } of sessionWindows) list.push({ kind: 'session', scope, sessionIds, bounds: boundsOf(win) });
@@ -126,7 +129,8 @@ export function windowsToRestore(saved: unknown, rules: RestoreRules): WindowToR
   if (!Array.isArray(saved)) return [];
   const seen = new Set<string>();
   const out: WindowToRestore[] = [];
-  for (const entry of saved as Partial<SavedWindow>[]) {
+  // What the settings hold: an entry may be anything.
+  for (const entry of saved as (Partial<SavedWindow> | null | undefined)[]) {
     if (!entry || typeof entry !== 'object' || out.length >= MAX_WINDOWS) continue;
     const item = windowToRestore(entry, rules);
     if (!item) continue;

@@ -12,11 +12,12 @@ import os from 'os';
 import path from 'path';
 import { manageProjectEntry, trashProjectEntries, createProjectEntry, duplicateProjectEntry, pasteProjectEntry } from './file-management';
 import { codeOf, messageOf } from '../common/unknown-values';
+import { maybe } from '../common/maybe';
 import * as fileTimeline from './file-timeline';
 import { folderAnswers } from './remote-folder-probe';
 import { FinishedUploads, readPiece, type ReadPiece } from './file-pieces';
 import * as projectSearch from './project-search';
-import type { ProjectEntry } from './project-files';
+import type { PreviewFileResult, ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
 import { saveText } from './versioned-save';
 import { ownWrite } from './agent-setup/own-writes';
@@ -91,33 +92,46 @@ export interface PhoneFiles {
 // A phone gets the whole file in one message.
 const MAX_PHONE_MEDIA_BYTES = 8 * 1024 * 1024;
 
+/** A link to a folder is a folder you can pick. */
+function isFolder(entry: fs.Dirent, full: string): boolean {
+  if (entry.isDirectory()) return true;
+  if (!entry.isSymbolicLink()) return false;
+  try {
+    return fs.statSync(full).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** What a folder holds, or why it cannot be read. */
+function entriesOf(folder: string): { entries: fs.Dirent[] } | { error: string } {
+  try {
+    if (!fs.statSync(folder).isDirectory()) return { error: 'Not a folder' };
+    return { entries: fs.readdirSync(folder, { withFileTypes: true }) };
+  } catch (err) {
+    return { error: errorCode(err) === 'ENOENT' ? 'Folder not found' : errorMessage(err) };
+  }
+}
+
+/** The folders among the entries of `parent`, the hidden ones only when asked, by name. */
+function foldersAmong(parent: string, entries: fs.Dirent[], hidden: boolean): FolderEntry[] {
+  const folders: FolderEntry[] = [];
+  for (const entry of entries) {
+    if (!hidden && entry.name.startsWith('.')) continue;
+    const full = path.join(parent, entry.name);
+    if (isFolder(entry, full)) folders.push({ name: entry.name, path: full });
+  }
+  return folders.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+}
+
 /** { path, parent, folders: [{ name, path }] } for an absolute path (home by default), or { error }. */
 export function listFolders(dir: string = os.homedir(), { hidden = false }: { hidden?: boolean } = {}): { error: string } | { path: string; parent: string | null; folders: FolderEntry[] } {
   if (!path.isAbsolute(dir)) return { error: 'The path must be absolute' };
   const resolved = path.resolve(dir);
-  let entries: fs.Dirent[];
-  try {
-    if (!fs.statSync(resolved).isDirectory()) return { error: 'Not a folder' };
-    entries = fs.readdirSync(resolved, { withFileTypes: true });
-  } catch (err) {
-    return { error: errorCode(err) === 'ENOENT' ? 'Folder not found' : errorMessage(err) };
-  }
-  const folders: FolderEntry[] = [];
-  for (const entry of entries) {
-    if (!hidden && entry.name.startsWith('.')) continue;
-    const full = path.join(resolved, entry.name);
-    let isFolder = entry.isDirectory();
-    // A link to a folder is a folder you can pick.
-    if (!isFolder && entry.isSymbolicLink()) {
-      try {
-        isFolder = fs.statSync(full).isDirectory();
-      } catch {}
-    }
-    if (isFolder) folders.push({ name: entry.name, path: full });
-  }
-  folders.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+  const read = entriesOf(resolved);
+  if ('error' in read) return read;
   const parent = path.dirname(resolved);
-  return { path: resolved, parent: parent === resolved ? null : parent, folders };
+  return { path: resolved, parent: parent === resolved ? null : parent, folders: foldersAmong(resolved, read.entries, hidden) };
 }
 
 /** How long a drive has to answer: one of a server that is gone takes its time. */
@@ -128,7 +142,7 @@ const asked = new Map<string, Promise<boolean>>();
 
 /** The drives of a Windows computer that answer, as folders: "C:\\", "D:\\"… */
 export async function listDrives(access: (dir: string) => Promise<unknown> = (dir) => fs.promises.access(dir)): Promise<FolderEntry[]> {
-  const letters = [...'CDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const letters = 'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const there = await Promise.all(
     letters.map(
       (letter) =>
@@ -183,6 +197,20 @@ export async function listFoldersForPhone(
   return { ...listing, folders: [...others, ...listing.folders] };
 }
 
+/** One name for a new folder, without the blanks around it; null for what is none. */
+function folderNameOf(name: unknown): string | null {
+  const folderName = typeof name === 'string' ? name.trim() : '';
+  return !folderName || folderName === '.' || folderName === '..' || /[/\\\0]/.test(folderName) ? null : folderName;
+}
+
+/** What a phone is told of a folder the system did not make, by the code of its error. */
+const NOT_CREATED = new Map<string | undefined, string>([
+  ['ENOENT', 'Folder not found'],
+  ['EEXIST', 'A file or folder with that name already exists'],
+  ['EACCES', 'No permission to create a folder here'],
+  ['EPERM', 'No permission to create a folder here'],
+]);
+
 /**
  * A new empty folder `name` inside `dir`, the folder the phone's picker shows,
  * as New Folder does in the system's picker: { ok: true, path } or
@@ -190,10 +218,8 @@ export async function listFoldersForPhone(
  */
 export function createFolder(dir: unknown, name: unknown): { ok: true; path: string } | Failure {
   if (typeof dir !== 'string' || !path.isAbsolute(dir)) return { ok: false, error: 'The path must be absolute' };
-  const folderName = typeof name === 'string' ? name.trim() : '';
-  if (!folderName || folderName === '.' || folderName === '..' || /[/\\\0]/.test(folderName)) {
-    return { ok: false, error: 'Enter a folder name without slashes' };
-  }
+  const folderName = folderNameOf(name);
+  if (folderName === null) return { ok: false, error: 'Enter a folder name without slashes' };
   const parent = path.resolve(dir);
   try {
     if (!fs.statSync(parent).isDirectory()) return { ok: false, error: 'Not a folder' };
@@ -201,11 +227,7 @@ export function createFolder(dir: unknown, name: unknown): { ok: true; path: str
     fs.mkdirSync(created);
     return { ok: true, path: created };
   } catch (err) {
-    const code = errorCode(err);
-    if (code === 'ENOENT') return { ok: false, error: 'Folder not found' };
-    if (code === 'EEXIST') return { ok: false, error: 'A file or folder with that name already exists' };
-    if (code === 'EACCES' || code === 'EPERM') return { ok: false, error: 'No permission to create a folder here' };
-    return { ok: false, error: errorMessage(err) };
+    return { ok: false, error: NOT_CREATED.get(errorCode(err)) ?? errorMessage(err) };
   }
 }
 
@@ -237,7 +259,11 @@ export function saveProjectFile(projectPath: string, relativePath: string, conte
 /** read-project-file without the desktop's own URLs, and with media small enough to send. */
 export function readProjectFileForPhone(projectPath: string, relativePath: string, { maxMediaBytes = MAX_PHONE_MEDIA_BYTES }: { maxMediaBytes?: number } = {}): ({ ok: true } & object) | Failure | ReadFailure {
   try {
-    const { filePath, fileUrl, previewUrl, ...file } = readProjectFile(projectPath, relativePath, { withVersion: true });
+    // The answer is this call's own: what only the desktop opens is taken off it.
+    const file: Partial<PreviewFileResult> = readProjectFile(projectPath, relativePath, { withVersion: true });
+    delete file.filePath;
+    delete file.fileUrl;
+    delete file.previewUrl;
     if (file.base64 && file.base64.length * 0.75 > maxMediaBytes) {
       return { ok: false, error: 'File is too large to send to the phone', code: 'PREVIEW_UNAVAILABLE' };
     }
@@ -320,7 +346,7 @@ function changingFiles({ refused, known }: Scope, shell: FilesShell, uploadsDir:
       if (!known(projectPath)) return refused;
       if (action !== 'rename' && action !== 'trash') return { ok: false, error: 'Unknown file action' };
       try {
-        const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, { shell, confirmTrash: async () => true });
+        const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, { shell, confirmTrash: () => Promise.resolve(true) });
         return { ok: true, ...result };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
@@ -330,8 +356,9 @@ function changingFiles({ refused, known }: Scope, shell: FilesShell, uploadsDir:
     async upload(projectPath, folderRelative, name, piece) {
       if (!known(projectPath)) return refused;
       if (!uploadsDir) return { ok: false, error: 'This computer does not take uploads' };
-      const id = piece?.upload;
-      const finished = piece?.abort ? undefined : finishedUploads.get(id);
+      const sent = maybe(piece);
+      const id = sent?.upload;
+      const finished = sent?.abort ? undefined : finishedUploads.get(id);
       if (finished) return finished;
       const result = await uploadProjectFileChunk({ projectPath, folderRelative, name }, piece, { uploadsDir, trash: (p) => shell.trashItem(p) });
       if (result.ok && result.relativePath) finishedUploads.keep(id, result);
@@ -341,7 +368,7 @@ function changingFiles({ refused, known }: Scope, shell: FilesShell, uploadsDir:
     async trashMany(projectPath, relativePaths) {
       if (!known(projectPath)) return refused;
       try {
-        return { ok: true, ...(await trashProjectEntries(projectPath, relativePaths, { shell, confirm: async () => true })) };
+        return { ok: true, ...(await trashProjectEntries(projectPath, relativePaths, { shell, confirm: () => Promise.resolve(true) })) };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
       }

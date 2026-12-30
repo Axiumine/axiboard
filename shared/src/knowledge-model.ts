@@ -115,19 +115,33 @@ function outlineModel(result: unknown): Outline {
   };
 }
 
-/** The tree with `children` set on the node at `path` (ids from traceLayout). */
-function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[]): TraceTree {
-  if (!root || !nodeId || nodeId === 'root') return root;
-  const parts = nodeId.split('/');
-  const sideKey = parts[0] === 'c' ? 'callers' : parts[0] === 'e' ? 'callees' : null;
-  if (!sideKey) return root;
-  const list = (root[sideKey] || []).map((n) => ({ ...n }));
-  const copy: TraceTree = { ...root, [sideKey]: list };
+// The side of the tree the first step of a node's id names.
+const TRACE_SIDE_OF: ReadonlyMap<string | undefined, 'callers' | 'callees'> = new Map([
+  ['c', 'callers'],
+  ['e', 'callees'],
+]);
+
+/** The node of `list` that the steps of an id (from its second on) lead to, each list on the way made a copy. */
+function copiedNode(list: TraceTreeNode[], parts: string[]): TraceTreeNode | undefined {
   let target: TraceTreeNode | undefined = list.find((n) => n.qn === parts[1]);
   for (let i = 2; target && i < parts.length; i++) {
     target.children = (target.children || []).map((n) => ({ ...n }));
     target = target.children.find((n) => n.qn === parts[i]);
   }
+  return target;
+}
+
+/** The tree with `children` set on the node at `path` (ids from traceLayout); no tree stays none. */
+function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[] | null | undefined): TraceTree;
+function expandTrace(root: TraceTree | null | undefined, nodeId: string, children: TraceTreeNode[] | null | undefined): TraceTree | null | undefined;
+function expandTrace(root: TraceTree | null | undefined, nodeId: string, children: TraceTreeNode[] | null | undefined): TraceTree | null | undefined {
+  if (!root || !nodeId || nodeId === 'root') return root;
+  const parts = nodeId.split('/');
+  const sideKey = TRACE_SIDE_OF.get(parts[0]);
+  if (!sideKey) return root;
+  const list = (root[sideKey] || []).map((n) => ({ ...n }));
+  const copy: TraceTree = { ...root, [sideKey]: list };
+  const target = copiedNode(list, parts);
   if (!target) return root;
   target.children = (children || []).map((n) => ({ qn: n.qn, name: n.name, label: n.label, risk: n.risk }));
   return copy;
@@ -266,6 +280,13 @@ function byTopFolder(paths: string[]): { folder: string; count: number }[] {
   return [...counts].map(([folder, count]) => ({ folder, count })).sort((a, b) => b.count - a.count || a.folder.localeCompare(b.folder));
 }
 
+/** A folder's path without the slashes it ends in (cut by hand: a pattern anchored at the end takes quadratic time). */
+function withoutEndSlashes(path: string): string {
+  let end = path.length;
+  while (path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
+
 /**
  * Left-out folders by their name, most first: ".claude" in eight places is
  * one rule, not eight. `where` holds each place's parent ('.' at the top).
@@ -273,7 +294,7 @@ function byTopFolder(paths: string[]): { folder: string; count: number }[] {
 function dirsByName(dirs: string[]): DirGroup[] {
   const groups = new Map<string, DirGroup>();
   for (const d of dirs) {
-    const parts = String(d).replace(/\/+$/, '').split('/').filter(Boolean);
+    const parts = withoutEndSlashes(asText(d)).split('/').filter(Boolean);
     const name = parts.pop();
     if (name === undefined) continue;
     const where = parts.length ? parts.join('/') : '.';

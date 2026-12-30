@@ -21,7 +21,8 @@ export interface CliStateSession {
  * only whether the CLI waits for the user: any state but 'attention' is that it does not.
  */
 export interface StatusReport {
-  state?: 'busy' | 'attention' | 'idle' | string;
+  /** 'busy', 'attention' or 'idle'; a record may say another. */
+  state?: string;
   message?: string;
   id?: string;
   own?: boolean;
@@ -120,6 +121,7 @@ export function unfinishedEscape(text: string): string {
   return tail === '\x1b' || (tail.startsWith('\x1b[') && /^[\d;?]{0,32}$/.test(tail.slice(2))) ? tail : '';
 }
 
+// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- an OSC sequence is made of ESC and BEL: they are what is looked for
 const OSC_RE = /\x1b](\d+);([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
 
 /** The complete OSC sequences in some terminal output, in the order they were written. */

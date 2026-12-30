@@ -36,6 +36,21 @@ interface ProjectFolder {
   nested: boolean;
 }
 
+/** Folder names made distinct, whatever the case: the second "core" is "core-2". */
+function uniqueNames(names: string[]): string[] {
+  const used = new Set<string>();
+  return names.map((name) => {
+    let candidate = name;
+    let n = 2;
+    while (used.has(candidate.toLowerCase())) {
+      candidate = `${name}-${n}`;
+      n++;
+    }
+    used.add(candidate.toLowerCase());
+    return candidate;
+  });
+}
+
 (function (root: Record<string, unknown>) {
   /** The repositories found inside a folder that are not in the list as folders of their own. */
   function foundRepos(folder: { found?: FoundRepo[] }, folders: Array<{ path: string }>): FoundRepo[] {
@@ -68,18 +83,7 @@ interface ProjectFolder {
     return out;
   }
 
-  /** Folder names made distinct, whatever the case: the second "core" is "core-2". */
-  function uniqueNames(names: string[]): string[] {
-    const used = new Set<string>();
-    return names.map((name) => {
-      let candidate = name;
-      for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${name}-${n}`;
-      used.add(candidate.toLowerCase());
-      return candidate;
-    });
-  }
-
   const api = { foundRepos, envFilesInside, projectFolders, uniqueNames };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NewProjectModel = api;
-})((typeof window !== 'undefined' ? window : globalThis) as Record<string, unknown>);
+})(typeof window !== 'undefined' ? window : globalThis);

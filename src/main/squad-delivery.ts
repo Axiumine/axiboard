@@ -41,15 +41,18 @@ export interface SquadDeliveryState {
   busy?: boolean;
   attention?: boolean;
   exited?: boolean;
-  channel?: 'terminal' | 'api' | string;
+  /** 'terminal' when the line is typed there, 'api' when OpenCode's service takes it. */
+  channel?: string;
 }
 
 export interface SquadDeliveryOptions {
   stateOf: (id: string) => SquadDeliveryState | null | undefined;
   write: (id: string, data: string) => void;
   confirmIdle: (id: string) => Promise<boolean>;
-  sendPrompt: (id: string, line: string, messageId: string | null) => Promise<'sent' | 'failed' | 'unknown' | string>;
-  findPrompt: (id: string, messageId: string | null) => Promise<'found' | 'missing' | 'unknown' | string>;
+  /** Resolves 'sent', 'failed' or 'unknown'. */
+  sendPrompt: (id: string, line: string, messageId: string | null) => Promise<string>;
+  /** Resolves 'found', 'missing' or 'unknown'. */
+  findPrompt: (id: string, messageId: string | null) => Promise<string>;
   newMessageId: () => string;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer | null) => void;
@@ -77,6 +80,7 @@ interface Wake {
 }
 
 // What keys send that is not text: arrows, a window's focus reports, the marks around a paste.
+// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- the escape character is what starts such a sequence
 const ESCAPES = /\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|[^[O])/g;
 const CLOSES_DRAFT = new Set(['\r', '\x03', '\x15']);
 
@@ -279,7 +283,7 @@ function createSessionEvents({ stateOf }: SquadDeliveryOptions, { queue, drafts,
 export function createSquadDelivery(options: SquadDeliveryOptions): SquadDelivery {
   const {
     stateOf,
-    setTimer = setTimeout as SetTimer,
+    setTimer = setTimeout,
     clearTimer = (timer: Timer | null) => {
       clearTimeout(timer ?? undefined);
     },

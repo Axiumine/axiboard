@@ -397,6 +397,16 @@ test('a file that cannot be removed is an error, once the others are gone', (t) 
   }
 });
 
+test('what is thrown as no Error by a removal is still said, as one', (t) => {
+  const dir = newFolder(t);
+  fill(dir, ['b.1.json']);
+  const mock = t.mock.method(fs, 'unlinkSync', () => {
+    throw 'busy';
+  });
+  assert.throws(() => removeLaunchFiles(dir, 'b'), { name: 'Error', message: 'busy' });
+  mock.mock.restore();
+});
+
 // --- What may be shown ---
 
 test('a text is shown without the token, wherever it is', () => {

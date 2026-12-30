@@ -34,7 +34,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import * as planParser from '../../shared/src/plan-parser';
 import * as serializer from '../../shared/src/plan-serializer';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 import type { PlanImportRow } from './plan-types';
@@ -42,125 +41,11 @@ import { toLf, type PlanOp, type PlanSnapshot } from './plan-store';
 import { PLAN_FILES, type MigrationContext, type MigrationResult, type PlanFile, type PlanMigrationDeps, type PlanProject } from './plan-migration-context';
 import { backUpPlanFiles, fileStamp, isDirectory, lfText, planFilesOf, putAway, readFile, sha256 } from './plan-migration-files';
 import { addToNote, notePending, retireText, type NoteSection } from './plan-migration-note';
+import { readTodos, readTracker, type FilePhase } from './plan-migration-read';
 import { backupDir, exportFiles, exportFilesTo, storeOf } from './plan-migration-export';
-import { present } from '../common/present';
 
 export * from './plan-migration-context';
-
-// --- Reading the old files ---
-
-type FilePhase = { text: string; done: boolean | null; items: { text: string; done: boolean }[] };
-
-/** The first line with text, when it is a level-1 heading: the file's title, which is not kept. */
-function titleLine(lines: string[]): number {
-  const first = lines.findIndex((line) => line.trim());
-  return first >= 0 && /^#\s/.test(present(lines[first], 'title line').trim()) ? first : -1;
-}
-
-/**
- * The phases of a tracker, read as plan-parser reads them, and the lines it
- * leaves out. A checkbox under a top-level item of a tracker without phase
- * headings becomes an item of that phase (the parser did not show it).
- */
-export function readTracker(text: string): { phases: FilePhase[]; notes: string[] } {
-  const lines = text.split(/\r?\n/);
-  const skip = titleLine(lines);
-  const phases: FilePhase[] = [];
-  const notes: string[] = [];
-  const headed = lines.some((line) => line.match(planParser.HEADING_RE)?.[1] === '##');
-  let current: FilePhase | null = null;
-  lines.forEach((line, i) => {
-    if (i === skip || !line.trim()) return;
-    const heading = line.match(planParser.HEADING_RE);
-    const box = line.match(planParser.CHECKBOX_RE);
-    const boxText = box ? serializer.oneLine(box[4]) : '';
-    if (headed) {
-      if (heading && heading[1] === '##') {
-        current = { text: serializer.oneLine(heading[4]), done: heading[3] ? heading[3] !== ' ' : null, items: [] };
-        if (current.text) phases.push(current);
-        else notes.push(line);
-        return;
-      }
-      if (box && current && boxText) {
-        current.items.push({ text: boxText, done: box[2] !== ' ' });
-        return;
-      }
-    } else if (box && boxText) {
-      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character at the start of the line, with nothing repeated
-      if (!/^\s/.test(line)) {
-        current = { text: boxText, done: box[2] !== ' ', items: [] };
-        phases.push(current);
-        return;
-      }
-      if (current) {
-        current.items.push({ text: boxText, done: box[2] !== ' ' });
-        return;
-      }
-    }
-    notes.push(line);
-  });
-  return { phases, notes };
-}
-
-/** The todos of a todos file, and the lines that are not one. */
-export function readTodos(text: string): { todos: { text: string; done: boolean }[]; notes: string[] } {
-  const lines = text.split(/\r?\n/);
-  const skip = titleLine(lines);
-  const todos: { text: string; done: boolean }[] = [];
-  const notes: string[] = [];
-  lines.forEach((line, i) => {
-    if (i === skip || !line.trim()) return;
-    const box = line.match(planParser.CHECKBOX_RE);
-    const boxText = box ? serializer.oneLine(box[4]) : '';
-    if (box && boxText) todos.push({ text: boxText, done: box[2] !== ' ' });
-    else notes.push(line);
-  });
-  return { todos, notes };
-}
-
-/**
- * The phases of a plan written as text (a plan-mode plan of Claude Code): each
- * heading of level 2 or deeper with list items under it is a phase, and those
- * items (bullets, numbered steps or checkboxes, at any depth) are its items.
- * Items before the first such heading make a phase named after the plan's
- * title (its level-1 heading, else `fallbackTitle`). Code blocks are skipped,
- * and a heading with no items is left out.
- */
-export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] {
-  const phases: FilePhase[] = [];
-  const loose: FilePhase['items'] = [];
-  let title = '';
-  let current: FilePhase | null = null;
-  let fence: string | null = null;
-  for (const line of toLf(text).split('\n')) {
-    const fenceMark = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (fenceMark) {
-      const mark = present(fenceMark[1], 'fence mark');
-      if (!fence) fence = mark;
-      else if (mark.startsWith(fence)) fence = null;
-      continue;
-    }
-    if (fence) continue;
-    const heading = /^(#{1,6})\s+(?:\[([ xX])]\s+)?(.*?)(?:\s+#+)?\s*$/.exec(line);
-    if (heading) {
-      const headingText = serializer.oneLine(heading[3]);
-      if (heading[1] === '#') {
-        if (!title) title = headingText;
-        current = null;
-      } else {
-        current = headingText ? { text: headingText, done: heading[2] ? heading[2] !== ' ' : null, items: [] } : null;
-        if (current) phases.push(current);
-      }
-      continue;
-    }
-    const item = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[([ xX])]\s+)?(.*)$/.exec(line);
-    const itemText = item ? serializer.oneLine(item[2]) : '';
-    if (!item || !itemText) continue;
-    (current ? current.items : loose).push({ text: itemText, done: item[1] ? item[1] !== ' ' : false });
-  }
-  const steps = phases.filter((phase) => phase.items.length);
-  return loose.length ? [{ text: title || serializer.oneLine(fallbackTitle) || 'Plan', done: null, items: loose }, ...steps] : steps;
-}
+export * from './plan-migration-read';
 
 // --- The move ---
 

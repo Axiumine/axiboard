@@ -13,6 +13,8 @@ import { originOfClient } from './local-client';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
 import { phoneWords } from './remote-typing';
+import { isLaunchSpec } from './remote-launch-checks';
+import { byCodeUnit } from './knowledge-text';
 
 // --- Parameter checks ---
 
@@ -55,23 +57,6 @@ const METHODS = new Map<string, MethodSpec>();
 export function allow(method: string, params: Check[] = [], { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: MethodSpec['added'] } = {}): void {
   METHODS.set(method, { channel, params, local, run, added });
 }
-
-// Any CLI the desktop has registered, or a plain terminal.
-export const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some((h) => h.id === r && h.buildLaunchArgs);
-
-const isLaunchSpec: Check = (v) =>
-  isPlainObject(v) &&
-  oneOf('new', 'resume', 'fork')(v.mode) &&
-  optional(isId)(v.sessionId) &&
-  optional(isPath)(v.projectPath) &&
-  optional(isId)(v.projectId) &&
-  optional(isId)(v.trackId) &&
-  optional(isLaunchRuntime)(v.runtime) &&
-  optional(isString(100000))(v.initialPrompt) &&
-  optional(isPlainObject)(v.options) &&
-  // Started on a phase or a todo of the project's plan, or by a schedule.
-  optional((p) => isPlainObject(p) && oneOf('plan', 'todos')(p.file) && isString(2000)(p.itemText))(v.planItem) &&
-  optional(isId)(v.scheduleId);
 
 // Sessions
 allow('get-projects', [optional(isBool)]);
@@ -460,17 +445,23 @@ export function refusal(method: string, args: unknown[]): string | null {
   return args.length > spec.params.length ? `Wrong parameters for ${method}` : wrongParameter(method, spec, args);
 }
 
+/** What a phone is told of a handler that failed. */
+const failure = (err: unknown): { error: string } => ({ error: String(fieldsOf(err).message || err) });
+
 /** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
 export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined>; isScreenOpenTo?: (sessionId: string) => boolean }) {
   const heldBack = phoneWords(isScreenOpenTo);
-  const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run } : spec.local ? localImplementation(localMethods[spec.channel]) : getHandler(spec.channel));
+  const implementation = (spec: MethodSpec): Implementation | null | undefined => {
+    if (spec.run) return { local: spec.run };
+    return spec.local ? localImplementation(localMethods[spec.channel]) : getHandler(spec.channel);
+  };
 
   /** The methods this desktop actually has: listed here and implemented. */
   function capabilities() {
     return [...METHODS]
       .filter(([, spec]) => implementation(spec))
       .map(([method]) => method)
-      .sort();
+      .sort(byCodeUnit);
   }
 
   /** Call a method for a phone. Resolves { result } or { error }. */
@@ -487,7 +478,7 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
       const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args, client));
       return { result: forPhone(method, result) };
     } catch (err) {
-      return { error: String(fieldsOf(err).message || err) };
+      return failure(err);
     }
   }
 

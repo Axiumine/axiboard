@@ -17,7 +17,6 @@ import type * as SessionControlTokens from './session-control-tokens';
 import type * as Worktrees from './worktrees';
 import type * as OpenWindows from './app/open-windows';
 import type * as PendingLaunch from './app/pending-launch';
-import type * as SquadStart from './app/squad-start';
 
 type FirstArg<F> = F extends (first: infer A, ...rest: never[]) => unknown ? A : never;
 type DbOf<F> = NonNullable<FirstArg<F>> extends { db?: infer D } ? NonNullable<D> : never;
@@ -68,42 +67,46 @@ export type CachedRow = {
   tailTexts: string | null;
 };
 
-/** What main.ts itself calls of db.ts (signatures as db.ts has them). */
-interface MainDb {
+/** What main.ts itself calls of db.ts (signatures as db.ts has them): functions, which main.ts takes off the object. */
+export interface MainDb {
   DATA_DIR: string;
-  getMeta(sessionId: string): SessionMetaRow | null;
-  getCachedSession(sessionId: string): CachedRow | null;
+  getMeta: (sessionId: string) => SessionMetaRow | null;
+  getCachedSession: (sessionId: string) => CachedRow | null;
   /** The same without the session's text (db-session-rows.d.ts). */
   readonly getCachedSessionInfo: (sessionId: string) => Omit<CachedRow, 'textContent'> | null;
-  getAllMeta(): Map<string, SessionMetaRow>;
-  toggleStar(sessionId: string): { starred: number | null; starTint: number | null };
-  setPinnedOrder(sessionIds: string[]): void;
-  setName(sessionId: string, name: string | null): void;
-  setArchived(sessionId: string, archived: unknown): void;
-  isCachePopulated(): boolean;
-  getFolderMeta(folder: string): { folder: string; projectPath: string | null; indexMtimeMs: number | null } | null;
-  deleteSearchType(type: string): void;
-  searchByType(type: string, query: string, options?: { limit?: number; titleOnly?: boolean; sessionIds?: string[] | null }): { id: string; snippet: string }[];
-  isSearchIndexPopulated(): boolean;
+  getAllMeta: () => Map<string, SessionMetaRow>;
+  toggleStar: (sessionId: string) => { starred: number | null; starTint: number | null };
+  setPinnedOrder: (sessionIds: string[]) => void;
+  setName: (sessionId: string, name: string | null) => void;
+  setArchived: (sessionId: string, archived: unknown) => void;
+  isCachePopulated: () => boolean;
+  getFolderMeta: (folder: string) => { folder: string; projectPath: string | null; indexMtimeMs: number | null } | null;
+  deleteCachedFolder: (folder: string) => void;
+  deleteSearchFolder: (folder: string) => void;
+  deleteSearchType: (type: string) => void;
+  searchByType: (type: string, query: string, options?: { limit?: number; titleOnly?: boolean; sessionIds?: string[] | null }) => { id: string; snippet: string }[];
+  isSearchIndexPopulated: () => boolean;
   searchFtsRecreated: boolean;
-  getSetting(key: 'global'): GlobalSettings | null | undefined;
-  getSetting(key: `project:${string}`): ProjectSettings | null | undefined;
-  getSetting(key: string): unknown;
-  setSetting(key: string, value: unknown): void;
-  updateSearchTitle(sessionId: string, type: string, title: string): void;
-  upsertSearchEntries(entries: { id: string; type: string; folder?: string | null; title?: string | null; body?: string | null }[]): void;
-  listSchedules(): Array<{ name?: string; sessionConfig?: Record<string, unknown> | null } | null>;
-  deleteSetting(key: string): void;
-  copySessionAssignment(fromId: string, toId: string): boolean;
-  moveSessionAssignment(fromId: string, toId: string): boolean;
-  rekeyPlanLinks(fromId: string, toId: string): number;
-  rekeySessionLaunch(fromId: string, toId: string): void;
-  closeDb(): void;
-  setOpencodeText(sessionId: string, written: unknown): void;
-  setControlTokenHash(sessionId: string, hash: string | null | undefined): void;
-  clearControlTokenHash(hash: string | null | undefined): void;
-  clearControlTokenHashes(): void;
-  withImmediateTransaction<T>(fn: () => T): T;
+  getSetting: {
+    (key: 'global'): GlobalSettings | null | undefined;
+    (key: `project:${string}`): ProjectSettings | null | undefined;
+    (key: string): unknown;
+  };
+  setSetting: (key: string, value: unknown) => void;
+  updateSearchTitle: (sessionId: string, type: string, title: string) => void;
+  upsertSearchEntries: (entries: { id: string; type: string; folder?: string | null; title?: string | null; body?: string | null }[]) => void;
+  listSchedules: () => Array<{ name?: string; sessionConfig?: Record<string, unknown> | null } | null>;
+  deleteSetting: (key: string) => void;
+  copySessionAssignment: (fromId: string, toId: string) => boolean;
+  moveSessionAssignment: (fromId: string, toId: string) => boolean;
+  rekeyPlanLinks: (fromId: string, toId: string) => number;
+  rekeySessionLaunch: (fromId: string, toId: string) => void;
+  closeDb: () => void;
+  setOpencodeText: (sessionId: string, written: unknown) => void;
+  setControlTokenHash: (sessionId: string, hash: string | null | undefined) => void;
+  clearControlTokenHash: (hash: string | null | undefined) => void;
+  clearControlTokenHashes: () => void;
+  withImmediateTransaction: <T>(fn: () => T) => T;
 }
 
 /** db.ts: what main.ts calls, and what every module main.ts hands it to declares it needs. */
@@ -116,7 +119,6 @@ export type DbModule = MainDb & { database: import('better-sqlite3').Database } 
   DbOf<typeof SessionControlTokens.createControlTokens> &
   GotFrom<typeof OpenWindows.createOpenWindows>['dbModule'] &
   GotFrom<typeof PendingLaunch.createPendingLaunch>['dbModule'] &
-  ReturnType<Parameters<typeof SquadStart.register>[1]>['dbModule'] &
   Parameters<typeof import('./ipc/app').register>[1]['dbModule'] &
   Parameters<typeof import('./ipc/sessions').register>[1]['dbModule'];
 
@@ -138,18 +140,20 @@ export interface StatesModule {
 export interface HarnessesModule {
   HARNESSES: Record<string, Harness>;
   DEFAULT_HARNESS: string;
-  getHarness(harnessId: 'opencode'): OpencodeHarness;
-  getHarness(harnessId: string | null | undefined): Harness;
-  allHarnesses(): Harness[];
-  availableHarnesses(): Harness[];
-  harnessForFolder(folder: unknown): Harness;
-  transcriptPath(row: Partial<import('./harnesses/types').SessionRow> | Omit<CachedRow, 'textContent'>): string | null;
-  progressBusyState(state: { level?: unknown; titleBusy?: boolean }): 'busy' | 'idle' | null;
+  getHarness: {
+    (harnessId: 'opencode'): OpencodeHarness;
+    (harnessId: string | null | undefined): Harness;
+  };
+  allHarnesses: () => Harness[];
+  availableHarnesses: () => Harness[];
+  harnessForFolder: (folder: unknown) => Harness;
+  transcriptPath: (row: Partial<import('./harnesses/types').SessionRow> | Omit<CachedRow, 'textContent'>) => string | null;
+  progressBusyState: (state: { level?: unknown; titleBusy?: boolean }) => 'busy' | 'idle' | null;
 }
 
 /** schedule-runner.ts. */
 export interface ScheduleRunnerModule {
-  scanSchedules(log?: { info?(...args: unknown[]): void; warn?(...args: unknown[]): void; error?(...args: unknown[]): void } | null): NonNullable<Parameters<typeof Projects.importLegacySchedules>[0]>;
+  scanSchedules: (log?: { info?(...args: unknown[]): void; warn?(...args: unknown[]): void; error?(...args: unknown[]): void } | null) => NonNullable<Parameters<typeof Projects.importLegacySchedules>[0]>;
 }
 
 /** session-indexer.ts: the class session-cache.ts is handed an instance of. */
@@ -180,7 +184,7 @@ export interface CbmClient {
 
 /** cbm-client.ts. */
 export interface CbmClientModule {
-  createCbmClient(options: { locate: () => Promise<unknown>; env?: () => NodeJS.ProcessEnv; cwd?: () => string; log?: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void }; clientInfo?: { name: string; version: string } }): CbmClient;
+  createCbmClient: (options: { locate: () => Promise<unknown>; env?: () => NodeJS.ProcessEnv; cwd?: () => string; log?: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void }; clientInfo?: { name: string; version: string } }) => CbmClient;
 }
 
 /** A project's folder as knowledge.ts hears of it. */
@@ -235,19 +239,14 @@ type SessionsOf<T> = T extends { activeSessions?: infer M } ? SessionIn<NonNulla
  */
 export type MainSession = MainOwnSession &
   SessionsOf<FirstArg<typeof SessionCache.init>> &
-  SessionsOf<FirstArg<typeof Projects.initPlanWatch>> &
   SessionsOf<Parameters<typeof import('./ipc/projects').register>[1]> &
   SessionsOf<Parameters<typeof import('./ipc/sessions').register>[1]> &
   SessionsOf<Parameters<typeof import('./ipc/terminals').register>[1]> &
   SessionsOf<GotFrom<typeof import('./app/terminal-io').createRemoteTerminals>> &
-  SessionsOf<GotFrom<typeof import('./app/terminal-io').createTypeIntoSession>> &
   SessionsOf<FirstArg<typeof import('./session-windows').createSessionWindows>> &
   SessionsOf<FirstArg<typeof import('./remote-launch').createSessionLauncher>> &
-  SessionIn<Parameters<typeof import('./session-states').sessionStates>[0]> &
   SessionIn<NonNullable<FirstArg<typeof import('./opencode-tools').createOpencodeTools>['sessions']>> &
   SessionsOf<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['exit']>> &
-  SessionIn<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['sessions']>> &
-  SessionsOf<GotFrom<typeof import('./app/hc-adopt').createHcAdopt>> &
   SessionsOf<GotFrom<typeof import('./app/open-terminal-launch').createLaunchHelpers>> &
   SessionsOf<ReturnType<Parameters<typeof import('./app/open-terminal').register>[1]>> &
   SessionsOf<ReturnType<Parameters<typeof import('./app/terminal-size').register>[1]>> &

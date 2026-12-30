@@ -18,7 +18,8 @@ function fakeLog(ctx) {
     (/** @type {unknown[]} */ ...args) => {
       ctx.logCalls.push([level, ...args]);
     };
-  const base = { error: line('error'), warn: line('warn'), info: line('info'), debug: line('debug'), transports: { file: { level: '' }, console: { level: '' } } };
+  // Not an ES module: without this the fake would answer `__esModule` as it answers any name, and main.ts's default import would find nothing.
+  const base = { __esModule: false, error: line('error'), warn: line('warn'), info: line('info'), debug: line('debug'), transports: { file: { level: '' }, console: { level: '' } } };
   return lenient(base, ctx.calls, 'log');
 }
 

@@ -8,6 +8,7 @@
 // session it has on screen: a session open on a phone counts as seen, like
 // the one open in the window.
 import { isList } from '../common/unknown-values';
+import { byCodeUnit } from './knowledge-text';
 
 const MAX_IDS = 500;
 
@@ -22,10 +23,11 @@ export interface SessionNoticesState {
 
 /** Which session each client (a paired phone, a session window) has on its screen. */
 function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
-  const viewing = new Map<string, string>(); // phone → the session on its screen
+  // A client is what it is known by here: a phone's connection, or a session window's name.
+  const viewing = new Map<unknown, string>(); // client → the session on its screen
 
   function viewingIds(): string[] {
-    return [...new Set(viewing.values())].sort();
+    return [...new Set(viewing.values())].sort(byCodeUnit);
   }
 
   /** Whether a paired phone has the session on its screen (a session window is a client too). */
@@ -44,7 +46,7 @@ function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
     if (after.join('\n') !== before) emit('remote-viewing', after);
   }
 
-  function setViewing(client: string, sessionId: string | null | undefined): boolean {
+  function setViewing(client: unknown, sessionId: string | null | undefined): boolean {
     changeViewing(() => {
       if (sessionId) viewing.set(client, sessionId);
       else viewing.delete(client);
@@ -52,7 +54,7 @@ function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
     return true;
   }
 
-  function clientClosed(client: string): void {
+  function clientClosed(client: unknown): void {
     if (viewing.has(client)) setViewing(client, null);
   }
 

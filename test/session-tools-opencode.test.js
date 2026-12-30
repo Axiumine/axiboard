@@ -232,13 +232,11 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
     opencodeTools: { settingsChanged() {} },
     launchableHarnessIds: () => ['claude'],
     shellProfileIdChoices: async () => [],
+    DEFAULT_HARNESS: 'claude',
     log: { error: (...args) => errors.push(args.join(' ')) },
     sessionMcpDir: () => dir,
   });
-  require('node:vm').runInContext(
-    [between('const { SETTING_DEFAULTS } = require(', '// --- Harness enablement ---'), between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'), between("// The command guard's rules, for the Claude sessions", '\n  return {')].join('\n'),
-    context,
-  );
+  require('node:vm').runInContext([between('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n'), between("// The command guard's rules, for the Claude sessions", '\n  return {')].join('\n'), context);
   // The patcher the panel and a phone save through, as app/settings-wiring.ts makes it.
   const { settingsPatcher: patcher } = require(srcPaths.file('src/main/app/settings-wiring.ts')).createSettingsWiring({
     ipcMain: { handle() {} },

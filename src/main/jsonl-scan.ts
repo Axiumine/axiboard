@@ -16,6 +16,59 @@ export interface ScanResult {
   stopped: boolean;
 }
 
+type OnLine = (line: string) => unknown;
+
+/** What the chunks read so far hold of a line that has not ended. */
+interface Pending {
+  pieces: Buffer[];
+  bytes: number;
+}
+
+/** The line `piece` ends, with what earlier chunks brought of it. */
+function endedLine(pending: Pending, piece: Buffer): string {
+  // Concatenate once per line, avoiding quadratic copies of long lines.
+  return pending.bytes ? Buffer.concat([...pending.pieces, piece], pending.bytes + piece.length).toString('utf8') : piece.toString('utf8');
+}
+
+/** Hands each line a chunk ends to `onLine`: where the last one handed ends in it (0: none), and whether to stop. */
+function takeLines(data: Buffer, pending: Pending, onLine: OnLine): { end: number; stopped: boolean } {
+  let from = 0;
+  let nl: number;
+  while ((nl = data.indexOf(0x0a, from)) !== -1) {
+    const line = endedLine(pending, data.subarray(from, nl));
+    pending.pieces = [];
+    pending.bytes = 0;
+    from = nl + 1;
+    if (line && onLine(line) === false) return { end: from, stopped: true };
+  }
+  if (from < data.length) {
+    pending.pieces.push(data.subarray(from));
+    pending.bytes += data.length - from;
+  }
+  return { end: from, stopped: false };
+}
+
+/** The lines of an open file from `startByte` up to `endByte`, as scanLines gives them. */
+function walk(fd: number, startByte: number, onLine: OnLine, endByte: number): ScanResult {
+  let consumed = startByte;
+  let read = 0;
+  const pending: Pending = { pieces: [], bytes: 0 };
+  let pos = startByte;
+  while (pos < endByte) {
+    // Each chunk owns its bytes. Pending slices never alias a reused buffer.
+    const buf = Buffer.allocUnsafe(Math.min(CHUNK_BYTES, endByte - pos));
+    const n = fs.readSync(fd, buf, 0, buf.length, pos);
+    if (n === 0) throw new Error('JSONL file truncated during scan');
+    read += n;
+    const { end, stopped } = takeLines(buf.subarray(0, n), pending, onLine);
+    if (end) consumed = pos + end;
+    if (stopped) return { consumed, read, tail: '', stopped };
+    pos += n;
+  }
+  const tail = pending.bytes ? Buffer.concat(pending.pieces, pending.bytes).toString('utf8') : '';
+  return { consumed, read, tail, stopped: false };
+}
+
 /**
  * Walk the complete lines of a file from `startByte`, holding at most one chunk
  * (plus the current line) in memory.
@@ -34,45 +87,11 @@ export interface ScanResult {
  * (default: the size at entry), so appends cannot make a scan run forever.
  * I/O errors propagate: callers must not persist a partial scan as complete.
  */
-export function scanLines(filePath: string | number, startByte: number, onLine: (line: string) => boolean | void, endByte?: number): ScanResult {
+export function scanLines(filePath: string | number, startByte: number, onLine: OnLine, endByte?: number): ScanResult {
   const ownsFd = typeof filePath !== 'number';
   const fd = ownsFd ? fs.openSync(filePath, 'r') : filePath;
-  let consumed = startByte;
-  let read = 0;
   try {
-    if (endByte === undefined) endByte = fs.fstatSync(fd).size;
-    let pending: Buffer[] = [];
-    let pendingBytes = 0;
-    let pos = startByte;
-    while (pos < endByte) {
-      // Each chunk owns its bytes. Pending slices never alias a reused buffer.
-      const buf = Buffer.allocUnsafe(Math.min(CHUNK_BYTES, endByte - pos));
-      const n = fs.readSync(fd, buf, 0, buf.length, pos);
-      if (n === 0) throw new Error('JSONL file truncated during scan');
-      read += n;
-      let from = 0;
-      let nl: number;
-      const data = buf.subarray(0, n);
-      while ((nl = data.indexOf(0x0a, from)) !== -1) {
-        const piece = data.subarray(from, nl);
-        // Concatenate once per line, avoiding quadratic copies of long lines.
-        const line = pendingBytes ? Buffer.concat([...pending, piece], pendingBytes + piece.length).toString('utf8') : piece.toString('utf8');
-        pending = [];
-        pendingBytes = 0;
-        consumed = pos + nl + 1;
-        if (line && onLine(line) === false) {
-          return { consumed, read, tail: '', stopped: true };
-        }
-        from = nl + 1;
-      }
-      if (from < n) {
-        pending.push(data.subarray(from));
-        pendingBytes += n - from;
-      }
-      pos += n;
-    }
-    const tail = pendingBytes ? Buffer.concat(pending, pendingBytes).toString('utf8') : '';
-    return { consumed, read, tail, stopped: false };
+    return walk(fd, startByte, onLine, endByte === undefined ? fs.fstatSync(fd).size : endByte);
   } finally {
     if (ownsFd) fs.closeSync(fd);
   }
@@ -92,7 +111,9 @@ export function readHead(filePath: string, maxBytes: number): string {
     if (fd !== null) {
       try {
         fs.closeSync(fd);
-      } catch {}
+      } catch {
+        // What was read stands: the descriptor is given up either way.
+      }
     }
   }
 }

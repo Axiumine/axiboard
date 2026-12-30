@@ -47,6 +47,22 @@ syncBuiltinESMExports();
   return file;
 }
 
+/** A preload: the palette sheet is there and holds nothing. */
+function emptyPalette(dir) {
+  const file = path.join(dir, 'empty-palette.cjs');
+  fs.writeFileSync(
+    file,
+    `
+const fs = require('node:fs');
+const { syncBuiltinESMExports } = require('node:module');
+const read = fs.readFileSync;
+fs.readFileSync = (p, ...rest) => (String(p).endsWith('palette.css') ? '' : read(p, ...rest));
+syncBuiltinESMExports();
+`,
+  );
+  return file;
+}
+
 function convert(args, preload) {
   return spawnSync(process.execPath, [...(preload ? ['--require', preload] : []), path.join(SCRIPTS, 'convert.mjs'), ...args], { encoding: 'utf8', cwd: ROOT });
 }
@@ -112,6 +128,18 @@ test('verify as a command says how many sheets and themes had no mismatch', () =
   const result = spawnSync(process.execPath, [path.join(SCRIPTS, 'verify.mjs')], { encoding: 'utf8', cwd: ROOT });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^\d+ sheet\(s\) × \d+ themes \(\+ default\): 0 mismatches\n$/);
+});
+
+test('verify as a command names a sheet with a variable that palette.css gives no value', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'css-vars-'));
+  try {
+    const preload = emptyPalette(dir);
+    const result = spawnSync(process.execPath, ['--require', preload, path.join(SCRIPTS, 'verify.mjs')], { encoding: 'utf8', cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^\S+\.css: a variable without a value in palette\.css$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('verify as a command lists the problems and exits 1 when a sheet differs from the base', () => {

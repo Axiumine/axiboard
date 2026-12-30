@@ -38,7 +38,7 @@ const GENUI_ID_PATTERN = 'axiboard-ui://([A-Za-z0-9]{10})';
  *                names the server in a separate namespace field, which the
  *                desktop's mapping does not carry over
  */
-const SHOW_UI = /^(?:mcp__axiboard__|axiboard_(?:app_)?)?show_ui$/;
+const SHOW_UI = /^(?:show_ui|mcp__axiboard__show_ui|axiboard_show_ui|axiboard_app_show_ui)$/;
 
 /** Whether a tool name is a show_ui call of the axiboard server, in any CLI's naming. */
 function isShowUiName(name: string): boolean {
@@ -50,22 +50,26 @@ function genUiIdIn(text: string): string | null {
   return new RegExp(GENUI_ID_PATTERN).exec(text)?.[1] ?? null;
 }
 
+/** The title and the UI a call gave. */
+function givenBy(input: unknown): Pick<GenUiRef, 'title' | 'source'> {
+  const value = inputObject(input);
+  const title = typeof value?.title === 'string' ? value.title.trim() : '';
+  const source = typeof value?.ui === 'string' ? value.ui : '';
+  return { title: title || 'Interactive UI', source };
+}
+
+/** What became of a call: the id of the UI it showed, or its error. */
+function outcomeOf(item: Extract<ChatItem, { kind: 'tool' }>): Pick<GenUiRef, 'id' | 'error' | 'running'> {
+  const running = item.result === undefined;
+  const result = item.result ?? '';
+  if (!running && item.error === true) return { id: null, error: result.trim() || 'The tool returned an error.', running };
+  return { id: running ? null : genUiIdIn(result), error: null, running };
+}
+
 /** The generative UI a tool item is the call of, or null for any other item. */
 function genUiOf(item: ChatItem): GenUiRef | null {
   if (item.kind !== 'tool' || !isShowUiName(item.name)) return null;
-  const input = inputObject(item.input);
-  const title = typeof input?.title === 'string' ? input.title.trim() : '';
-  const source = typeof input?.ui === 'string' ? input.ui : '';
-  const running = item.result === undefined;
-  const failed = !running && item.error === true;
-  const result = item.result ?? '';
-  return {
-    title: title || 'Interactive UI',
-    source,
-    id: running || failed ? null : genUiIdIn(result),
-    error: failed ? result.trim() || 'The tool returned an error.' : null,
-    running,
-  };
+  return { ...givenBy(item.input), ...outcomeOf(item) };
 }
 
 export { GENUI_ID_PATTERN, isShowUiName, genUiIdIn, genUiOf };

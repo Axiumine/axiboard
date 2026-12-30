@@ -14,7 +14,7 @@
 //                     and the Shortcuts tab)
 //   cli/commands.md   the `opencode` subcommands
 
-import { tables, inlineText, codeSpans, firstSentences, slug, compact, entryProblems } from './markdown';
+import { tables, inlineText, codeSpans, firstSentences, slug, compact, entryProblems, closingBrace } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
 import { present } from '../../../common/present';
 
@@ -70,20 +70,8 @@ export function flaggedNames(): string[] {
   return [...new Set(Object.values(COMMAND_FLAGS).flat())];
 }
 
-/** From `{` at `open`, the index of its matching `}` (strings and template literals skipped), or -1. */
-function closing(text: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"' || ch === "'" || ch === '`') {
-      for (i++; i < text.length && text[i] !== ch; i++) if (text[i] === '\\') i++;
-      continue;
-    }
-    if (ch === '{') depth++;
-    else if (ch === '}' && --depth === 0) return i;
-  }
-  return -1;
-}
+/** The quotes a brace may stand in: strings and template literals are stepped over. */
+const QUOTES = '"\'`';
 
 /** The `{` that opens the object around `at`, or -1. Strings are not skipped going backwards: braces in titles are rare. */
 function opening(text: string, at: number): number {
@@ -99,51 +87,84 @@ function opening(text: string, at: number): number {
   return -1;
 }
 
+/** What follows a field's colon: its quoted value. */
+const QUOTED = /\s*(["'`])((?:(?!\1)[^\\]|\\.)*)\1/y;
+
+/** The quoted value of the first field `key` of `text` that has one. */
 const str = (text: string, key: string): string | undefined => {
-  const m = new RegExp(`(?:^|[\\s,{])${key}:\\s*(["'\`])((?:(?!\\1)[^\\\\]|\\\\.)*)\\1`).exec(text);
-  return m ? present(m[2], 'the quoted value').replace(/\\(.)/g, '$1') : undefined;
+  const label = `${key}:`;
+  for (let at = text.indexOf(label); at >= 0; at = text.indexOf(label, at + 1)) {
+    // A field starts the text, or follows a space, a comma or a brace.
+    if (at > 0 && !/[\s,{]/.test(text.charAt(at - 1))) continue;
+    QUOTED.lastIndex = at + label.length;
+    const m = QUOTED.exec(text);
+    if (m) return present(m[2], 'the quoted value').replace(/\\(.)/g, '$1');
+  }
+  return undefined;
 };
+
+/** `owner` with its nested objects, calls and lists taken out; itself when nothing is left. */
+function topFields(owner: string): string {
+  let flat = '';
+  let depth = 0;
+  for (const ch of owner) {
+    if (ch === '{' || ch === '(' || ch === '[') depth++;
+    else if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    else if (!depth) flat += ch;
+  }
+  return flat || owner;
+}
+
+/** The command's own fields: the object around `at` with the slash part taken out; '' when there is none. */
+function ownerOf(text: string, at: number, slash: string): string {
+  const start = opening(text, at);
+  const end = start < 0 ? -1 : closingBrace(text, start, QUOTES);
+  return end < 0 ? '' : text.slice(start + 1, end).replace(slash, '');
+}
+
+/** The names in the `aliases` list of a slash part. */
+function aliasesIn(slash: string): string[] {
+  const list = /aliases:\s*\[([^\]]*)]/.exec(slash);
+  const quoted = (list ? present(list[1], 'the list of the aliases') : '').match(/["'][^"']+["']/g) || [];
+  return quoted.map((a) => a.slice(1, -1));
+}
+
+/** The command whose `slash:` stands at `at`; null when its braces never close, or it has no name. */
+function declarationAt(text: string, at: number): Declaration | null {
+  const open = text.indexOf('{', at);
+  const close = closingBrace(text, open, QUOTES);
+  if (close < 0) return null;
+  const slash = text.slice(open, close + 1);
+  const name = str(slash, 'name');
+  if (!name) return null;
+  const aliases = aliasesIn(slash);
+  const owner = ownerOf(text, at, slash);
+  // The nested bodies aside: a field of the command comes before one of an object in it.
+  const flat = topFields(owner);
+  return {
+    id: str(flat, 'name'),
+    title: str(flat, 'title') || str(owner, 'title'),
+    description: str(flat, 'description') || str(owner, 'description'),
+    category: str(flat, 'category') || str(owner, 'category'),
+    name,
+    aliases,
+    args: /arguments:\s*true/.test(slash),
+  };
+}
 
 /** The slash commands declared in a TUI file: { id, title, description, category, name, aliases, args }. */
 export function parseDeclarations(source: string | undefined): Declaration[] {
-  const text = String(source || '');
+  const text = source || '';
   const out: Declaration[] = [];
-  const re = /\bslash:\s*\{/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    const open = text.indexOf('{', m.index);
-    const close = closing(text, open);
-    if (close < 0) continue;
-    const slash = text.slice(open, close + 1);
-    const name = str(slash, 'name');
-    if (!name) continue;
-    const aliasList = /aliases:\s*\[([^\]]*)]/.exec(slash);
-    const aliases = (aliasList ? present(aliasList[1], 'the list of the aliases') : '').match(/["'][^"']+["']/g) || [];
-    const ownerStart = opening(text, m.index);
-    const ownerEnd = ownerStart < 0 ? -1 : closing(text, ownerStart);
-    // The command's own fields: its object with the slash part and any nested body taken out.
-    let owner = ownerStart < 0 || ownerEnd < 0 ? '' : text.slice(ownerStart + 1, ownerEnd);
-    owner = owner.replace(slash, '');
-    let flat = '';
-    let depth = 0;
-    for (const ch of owner) {
-      if (ch === '{' || ch === '(' || ch === '[') depth++;
-      else if (ch === '}' || ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
-      else if (!depth) flat += ch;
-    }
-    flat = flat || owner;
-    out.push({
-      id: str(flat, 'name'),
-      title: str(flat, 'title') || str(owner, 'title'),
-      description: str(flat, 'description') || str(owner, 'description'),
-      category: str(flat, 'category') || str(owner, 'category'),
-      name,
-      aliases: aliases.map((a) => a.slice(1, -1)),
-      args: /arguments:\s*true/.test(slash),
-    });
+  for (const m of text.matchAll(/\bslash:\s*\{/g)) {
+    const declaration = declarationAt(text, m.index);
+    if (declaration) out.push(declaration);
   }
   return out;
 }
+
+/** The name a cell holds: its first code span, or its text. */
+const nameIn = (cell: string | undefined): string => codeSpans(cell)[0] || inlineText(cell);
 
 /** Every keybind of the docs: command id → { keys, description, group }. */
 export function parseKeybinds(md: string | undefined): Map<string, Keybind> {
@@ -152,8 +173,8 @@ export function parseKeybinds(md: string | undefined): Map<string, Keybind> {
     if (table.headers[0] !== 'ID' || table.headers[1] !== 'Default') continue;
     const group = table.headings[table.headings.length - 1];
     for (const [idCell, keysCell = '', descCell = ''] of table.rows) {
-      const id = codeSpans(idCell)[0] || inlineText(idCell);
-      const keys = codeSpans(keysCell)[0] || inlineText(keysCell);
+      const id = nameIn(idCell);
+      const keys = nameIn(keysCell);
       if (!id || out.has(id)) continue;
       out.set(id, { keys, description: inlineText(descCell), group });
     }
@@ -163,7 +184,7 @@ export function parseKeybinds(md: string | undefined): Map<string, Keybind> {
 
 /** "ctrl+c,<leader>q" as people read it: "Ctrl+C, Leader+Q" (the leader is Ctrl+X unless changed). */
 export function showKeys(keys: string | undefined): string {
-  return String(keys || '')
+  return (keys || '')
     .split(',')
     .map((k) => k.trim())
     .filter(Boolean)
@@ -179,42 +200,46 @@ export function showKeys(keys: string | undefined): string {
 }
 
 const humanize = (id: string | undefined): string => {
-  const last = String(id || '')
-    .split('.')
-    .filter(Boolean)
-    .join(' ');
+  const last = (id || '').split('.').filter(Boolean).join(' ');
   return last ? last.charAt(0).toUpperCase() + last.slice(1) : '';
 };
 
+/** "Key: …." for a command the docs give a key; nothing for another. */
+function keyNote(id: string | undefined, keybinds: Map<string, Keybind>): string | undefined {
+  const bound = id ? keybinds.get(id) : undefined;
+  return bound && bound.keys && bound.keys !== 'none' ? `Key: ${showKeys(bound.keys)}.` : undefined;
+}
+
+function slashEntry(d: Declaration, keybinds: Map<string, Keybind>): CommandEntry {
+  const flags = Object.entries(COMMAND_FLAGS)
+    .filter(([, list]) => list.includes(d.name))
+    .map(([flag]) => flag);
+  const title = d.title || humanize(d.id) || d.name;
+  return compact({
+    id: `${CLI}:slash:${slug(d.name)}`,
+    cli: CLI,
+    kind: 'slash',
+    command: `/${d.name}`,
+    name: d.name,
+    aliases: d.aliases,
+    inputArgs: d.args ? '[args]' : undefined,
+    description: firstSentences(d.description ? `${title}: ${d.description}.` : `${title}.`, 2),
+    outputBehavior: keyNote(d.id, keybinds),
+    group: d.category,
+    flags,
+    source: 'cli-source',
+    docUrl: `${DOCS}/cli/tui#commands`,
+  });
+}
+
 function parseSlashCommands(pages: Pages, keybinds: Map<string, Keybind>): CommandEntry[] {
   const out: CommandEntry[] = [];
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const id of Object.keys(TUI_FILES)) {
     for (const d of parseDeclarations(pages[id])) {
       if (seen.has(d.name)) continue;
       seen.add(d.name);
-      const keys = d.id && keybinds.get(d.id);
-      const flags = Object.entries(COMMAND_FLAGS)
-        .filter(([, list]) => list.includes(d.name))
-        .map(([flag]) => flag);
-      const title = d.title || humanize(d.id) || d.name;
-      out.push(
-        compact({
-          id: `${CLI}:slash:${slug(d.name)}`,
-          cli: CLI,
-          kind: 'slash',
-          command: `/${d.name}`,
-          name: d.name,
-          aliases: d.aliases,
-          inputArgs: d.args ? '[args]' : undefined,
-          description: firstSentences(d.description ? `${title}: ${d.description}.` : `${title}.`, 2),
-          outputBehavior: keys && keys.keys && keys.keys !== 'none' ? `Key: ${showKeys(keys.keys)}.` : undefined,
-          group: d.category,
-          flags,
-          source: 'cli-source',
-          docUrl: `${DOCS}/cli/tui#commands`,
-        }),
-      );
+      out.push(slashEntry(d, keybinds));
     }
   }
   return out;
@@ -239,40 +264,42 @@ function parseShortcuts(keybinds: Map<string, Keybind>): CommandEntry[] {
   return out;
 }
 
+/** The `opencode` command that a line of a code block shows after its "$". */
+const exampleIn = (line: string): string | undefined => /^\$\s+(opencode\s.*)$/.exec(line.trim())?.[1];
+
+/** What a section says, up to the next one: its first line of text and its first example of the command. */
+function sectionOf(lines: string[]): { text: string; example: string | undefined } {
+  let text = '';
+  let example: string | undefined;
+  let fence = false;
+  for (const line of lines) {
+    if (/^##\s/.test(line)) break;
+    if (/^\s*```/.test(line)) fence = !fence;
+    else if (fence) example ||= exampleIn(line);
+    else if (!text && line.trim() && !line.startsWith('#')) text = inlineText(line);
+  }
+  return { text, example };
+}
+
 /** `## name` sections of cli/commands.md: `opencode name`, its first sentence, its first example. */
 export function parseCliCommands(md: string | undefined): CommandEntry[] {
   const out: CommandEntry[] = [];
-  const lines = String(md || '').split(/\r?\n/);
+  const lines = (md || '').split(/\r?\n/);
   for (const [i, title] of lines.entries()) {
-    const h = /^##\s+([a-z][\w-]*)\s*$/.exec(title);
-    if (!h) continue;
-    let text = '';
-    let example: string | undefined;
-    let fence = false;
-    for (const line of lines.slice(i + 1)) {
-      if (/^##\s/.test(line)) break;
-      if (/^\s*```/.test(line)) {
-        fence = !fence;
-        continue;
-      }
-      if (fence) {
-        const cmd = /^\$\s+(opencode\s.*)$/.exec(line.trim());
-        if (cmd && !example) example = cmd[1];
-      } else if (!text && line.trim() && !line.startsWith('#')) {
-        text = inlineText(line);
-      }
-    }
+    const name = /^##\s+([a-z][\w-]*)\s*$/.exec(title)?.[1];
+    if (name === undefined) continue;
+    const { text, example } = sectionOf(lines.slice(i + 1));
     out.push(
       compact({
-        id: `${CLI}:cli:${slug(h[1])}`,
+        id: `${CLI}:cli:${slug(name)}`,
         cli: CLI,
         kind: 'cli',
-        command: `${CLI} ${h[1]}`,
-        name: `${CLI} ${h[1]}`,
-        description: firstSentences(text || `${CLI} ${h[1]}`, 2),
+        command: `${CLI} ${name}`,
+        name: `${CLI} ${name}`,
+        description: firstSentences(text || `${CLI} ${name}`, 2),
         example,
         source: 'official-docs',
-        docUrl: `${DOCS}/cli/commands#${slug(h[1])}`,
+        docUrl: `${DOCS}/cli/commands#${slug(name)}`,
       }),
     );
   }

@@ -41,15 +41,19 @@ export interface RefreshResult {
 function stripTerminal(output: string): string {
   return (
     output
+      // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- a terminal's title and link sequences start with escape and may end with bell
       .replace(/\x1b][\s\S]*?(?:\x07|\x1b\\)/g, '')
       // Ink positions words using absolute columns instead of literal spaces.
+      // eslint-disable-next-line no-control-regex -- the escape character starts a terminal's control sequence
       .replace(/\x1b\[[0-?]*[ -/]*([@-~])/g, (_: string, command: string) => (/[GHf]/.test(command) ? ' ' : ''))
+      // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- the escape character starts every other sequence too
       .replace(/\x1b[^[\]].?/g, '')
   );
 }
 
 function selectedTrustOption(output: string): string | undefined {
-  const matches = [...output.matchAll(/[❯›>]\s*(?:\d+\.\s*)?(Yes|No)\b/gi)];
+  // The option may be numbered ("1. Yes").
+  const matches = [...output.matchAll(/[❯›>](?:\s*\d+\.\s*|\s*)(Yes|No)\b/gi)];
   const last = matches.at(-1);
   return last ? present(last[1], 'trust option').toLowerCase() : undefined;
 }
@@ -124,7 +128,9 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
       for (const subscription of subscriptions) subscription?.dispose();
       try {
         p?.kill();
-      } catch {}
+      } catch {
+        // It has ended already: there is nothing left to stop.
+      }
       resolve({ error });
     }
 
@@ -161,6 +167,35 @@ function readStatsCache(cachePath: string): StatsCache | null {
   }
 }
 
+/** What is wrong when no cache can be read after a refresh; null for an account too new to have one. */
+function missingCache(before: StatsCache | null, cachePath: string): string | null {
+  // Claude writes its first cache once a whole day is over: an account
+  // that is new has none yet, and that is no failure.
+  return before || fs.existsSync(cachePath) ? 'Stats refresh finished without a readable cache.' : null;
+}
+
+/** Whether the last day a cache counts is yesterday or later. */
+function reachesYesterday(lastDate: unknown, today: Date): boolean {
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  return typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate) && lastDate >= yesterday.toISOString().slice(0, 10);
+}
+
+/** Whether the cache was written again, or counts a later day than it did. */
+function hasAdvanced(before: StatsCache | null, after: StatsCache): boolean {
+  if (!before || after.mtimeMs > before.mtimeMs) return true;
+  const [latest, previous] = [after.stats.lastComputedDate, before.stats.lastComputedDate];
+  return typeof latest === 'string' && typeof previous === 'string' && latest > previous;
+}
+
+/** What is wrong with the cache read after a refresh; null when it is as it should be. */
+function staleCache(before: StatsCache | null, after: StatsCache, now: () => Date): string | null {
+  // Claude caches completed UTC days; today's activity is computed in its
+  // UI. An unchanged cache through yesterday is normal on repeat refreshes.
+  const current = reachesYesterday(after.stats.lastComputedDate, now());
+  return !current && !hasAdvanced(before, after) ? 'Stats cache did not advance after refreshing.' : null;
+}
+
 export async function refreshStatsCache(cachePath: string, run: () => Promise<StatsCommandResult>, now: () => Date = () => new Date()): Promise<RefreshResult> {
   const before = readStatsCache(cachePath);
   let error: string | null | undefined;
@@ -171,22 +206,7 @@ export async function refreshStatsCache(cachePath: string, run: () => Promise<St
   }
   const after = readStatsCache(cachePath);
 
-  if (!error) {
-    if (!after) {
-      // Claude writes its first cache once a whole day is over: an account
-      // that is new has none yet, and that is no failure.
-      if (before || fs.existsSync(cachePath)) error = 'Stats refresh finished without a readable cache.';
-    } else {
-      // Claude caches completed UTC days; today's activity is computed in its
-      // UI. An unchanged cache through yesterday is normal on repeat refreshes.
-      const yesterday = new Date(now());
-      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-      const lastDate = after.stats.lastComputedDate;
-      const current = typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate) && lastDate >= yesterday.toISOString().slice(0, 10);
-      const advanced = !before || after.mtimeMs > before.mtimeMs || (typeof lastDate === 'string' && typeof before.stats.lastComputedDate === 'string' && lastDate > before.stats.lastComputedDate);
-      if (!current && !advanced) error = 'Stats cache did not advance after refreshing.';
-    }
-  }
+  if (!error) error = after ? staleCache(before, after, now) : missingCache(before, cachePath);
 
   return { stats: after?.stats || before?.stats || null, statsError: error || null };
 }

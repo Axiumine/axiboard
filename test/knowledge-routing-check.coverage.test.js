@@ -120,6 +120,21 @@ test('the table of the brief gives the graphs and the repositories inside', () =
   }
 });
 
+test('a row is read up to its last bar, and its note up to the first bar with a graph on one line after it', () => {
+  const { mod, restore } = load({ client: {} });
+  try {
+    const rows = ['| `/w/one` | `one` |  ', '| `/w/two` (inside `/w/one`) | in `one` | more |', '| `/w/open` | `open` ', '| `/w/single` |', '| `/w/empty` ||', '| `/w/blank` (inside `/w/one`) |   |', '| `/w/broken` a\rnote | `broken` |', '| `/w/split` | `a\u2028b` |'];
+    const parsed = mod.parseTable(brief(rows));
+    assert.deepEqual(parsed.graphs, [{ folder: '/w/one', name: 'one', note: '' }]);
+    assert.deepEqual(parsed.modules, [
+      { path: '/w/two', where: 'in', graph: 'one' },
+      { path: '/w/blank', where: 'unknown', graph: null },
+    ]);
+  } finally {
+    restore();
+  }
+});
+
 test('the brief is CLAUDE.md, or AGENTS.md without one, and a folder with neither is an error', () =>
   withTemp((dir) => {
     const { mod, restore } = load({ client: {} });

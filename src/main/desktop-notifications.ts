@@ -70,7 +70,9 @@ export function createDesktopNotifications({ Notification, enabled, open, log }:
     shown.delete(key);
     try {
       notification.close();
-    } catch {}
+    } catch {
+      // The system has closed it already, or will: it is forgotten either way.
+    }
   }
 
   function show(alert: NotificationAlert, click: () => void = () => open(alert.sessionId)): void {

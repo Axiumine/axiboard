@@ -12,13 +12,14 @@
 //   - the transcript is only written on the first turn, so a launched-but-unused
 //     session leaves nothing on disk at all.
 
-import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, type Stats } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildLaunchArgs } from './codex-launch';
 import { isSubagentMeta, ROLLOUT_RE, sessionIdFromPath } from './codex-rollout';
 import type { RolloutEntry } from './codex-rollout';
 import { readSessionFile } from './codex-session';
+import { titlesAt } from './codex-titles';
 import { toViewerEntries } from './codex-viewer';
 import type { Harness, PendingLaunch, SessionRow } from './types';
 import { fieldsIn, isList, isObject } from '../../common/unknown-values';
@@ -35,16 +36,6 @@ interface LaunchSignals {
   isSubagent: boolean;
 }
 
-/** The stat of the title index, and the titles read at that stat. */
-interface TitleIndexCache {
-  filePath: string;
-  mtimeMs: number;
-  ctimeMs: number;
-  ino: number;
-  size: number;
-  titles: Map<string, string | null>;
-}
-
 /** One model of $CODEX_HOME/models_cache.json, as far as this file reads it. */
 interface CodexCacheModel {
   slug?: unknown;
@@ -54,6 +45,7 @@ interface CodexCacheModel {
   visibility?: unknown;
 }
 const isCacheModel = (value: unknown): value is CodexCacheModel => isObject(value);
+const isRolloutEntry = (value: unknown): value is RolloutEntry => isObject(value);
 
 interface ModelCatalogEntry {
   slug: string;
@@ -96,56 +88,9 @@ function titleIndexPath(): string {
   return join(codexHome(), 'session_index.jsonl');
 }
 
-let cachedTitleIndex: TitleIndexCache | null = null;
-
+/** The thread names of the title index; null when it cannot be read (the titles already cached stay). */
 function readSessionTitles(): Map<string, string | null> | null {
-  const filePath = titleIndexPath();
-  let stat: Stats;
-  try {
-    stat = statSync(filePath);
-  } catch (err) {
-    // A missing index is a valid empty state (for example before Codex has
-    // named its first thread). Other read errors must not erase cached titles.
-    if (isObject(err) && err.code === 'ENOENT') return new Map();
-    return null;
-  }
-
-  if (cachedTitleIndex && cachedTitleIndex.filePath === filePath && cachedTitleIndex.mtimeMs === stat.mtimeMs && cachedTitleIndex.ctimeMs === stat.ctimeMs && cachedTitleIndex.ino === stat.ino && cachedTitleIndex.size === stat.size) {
-    return cachedTitleIndex.titles;
-  }
-
-  let body: string;
-  try {
-    body = readFileSync(filePath, 'utf8');
-  } catch {
-    return null;
-  }
-
-  const titles = new Map<string, string | null>();
-  for (const line of body.split('\n')) {
-    if (!line.trim()) continue;
-    let entry: { id?: unknown; thread_name?: unknown } | null;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (typeof entry?.id !== 'string' || typeof entry?.thread_name !== 'string') continue;
-    const title = entry.thread_name.trim();
-    // Keep an empty newest record too: it means the title was cleared and must
-    // supersede any older non-empty entry for the same id.
-    titles.set(entry.id, title || null);
-  }
-
-  cachedTitleIndex = {
-    filePath,
-    mtimeMs: stat.mtimeMs,
-    ctimeMs: stat.ctimeMs,
-    ino: stat.ino,
-    size: stat.size,
-    titles,
-  };
-  return titles;
+  return titlesAt(titleIndexPath());
 }
 
 /**
@@ -197,7 +142,7 @@ function listFolders(): string[] {
 
 /** Takes the key with folderPrefix already stripped, e.g. '2026/08/26'. */
 function folderPath(folder: string): string {
-  return join(sessionsRoot(), ...String(folder).split('/'));
+  return join(sessionsRoot(), ...folder.split('/'));
 }
 
 /** Codex has no per-project directory, so a project cannot be created here. */
@@ -252,12 +197,41 @@ function needsIdDetection({ isNew }: PendingLaunch): boolean {
  * carries an "ignoring invalid thread originator header value" path. The
  * hyphens of a uuid are stripped rather than risk it.
  */
-function originatorTag(tempId: string): string {
+function originatorTag(tempId: unknown): string {
   return 'axiboard_' + String(tempId).replace(/[^a-zA-Z0-9]/g, '');
 }
 
-function launchEnv(tempId: string): { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: string } {
+function launchEnv(tempId: unknown): { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: string } {
   return { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: originatorTag(tempId) };
+}
+
+/** The head of a rollout, null when it cannot be read. */
+function headOfRollout(filePath: string): string | null {
+  try {
+    const fd = openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(65536);
+      const bytes = readSync(fd, buf, 0, buf.length, 0);
+      return buf.toString('utf8', 0, bytes);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** The session_meta record a rollout starts with; null when line 1 is not one, or is still being written. */
+function sessionMetaOf(head: string): RolloutEntry | null {
+  const newline = head.indexOf('\n');
+  if (newline === -1) return null;
+  let entry: unknown;
+  try {
+    entry = JSON.parse(head.slice(0, newline));
+  } catch {
+    return null;
+  }
+  return isRolloutEntry(entry) && entry.type === 'session_meta' ? entry : null;
 }
 
 /**
@@ -267,29 +241,9 @@ function launchEnv(tempId: string): { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: string
  * appends to large transcripts.
  */
 function readLaunchSignals(filePath: string): LaunchSignals | null {
-  let head: string;
-  try {
-    const fd = openSync(filePath, 'r');
-    try {
-      const buf = Buffer.alloc(65536);
-      const bytes = readSync(fd, buf, 0, buf.length, 0);
-      head = buf.toString('utf8', 0, bytes);
-    } finally {
-      closeSync(fd);
-    }
-  } catch {
-    return null;
-  }
-
-  const newline = head.indexOf('\n');
-  if (newline === -1) return null; // line 1 still being written
-  let entry: RolloutEntry | null;
-  try {
-    entry = JSON.parse(head.slice(0, newline));
-  } catch {
-    return null;
-  }
-  if (!entry || entry.type !== 'session_meta') return null;
+  const head = headOfRollout(filePath);
+  const entry = head === null ? null : sessionMetaOf(head);
+  if (!entry) return null;
 
   const payload = entry.payload || {};
   return {
@@ -337,10 +291,14 @@ function matchesLaunch(signals: LaunchSignals | null, { tag, forkFrom, projectPa
   }
 
   if (tag && signals.originator === tag) return true;
+  return untaggedIn(signals, projectPath) && startedAfterSpawn(signals, Number(spawnedAt));
+}
+
+/** Whether a rollout is of the project's folder and no axiboard launch tagged it. */
+function untaggedIn(signals: LaunchSignals, projectPath: string | null | undefined): boolean {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix, with nothing repeated
   if (signals.originator && /^axiboard_/.test(signals.originator)) return false;
-  if (!projectPath || signals.cwd !== projectPath) return false;
-  return startedAfterSpawn(signals, Number(spawnedAt));
+  return !!projectPath && signals.cwd === projectPath;
 }
 
 // --- Activity signalling ---
@@ -375,9 +333,9 @@ function hasSpinnerFrame(text: string): boolean {
  * an idle title is just the project name — so anything that is neither working
  * nor blocked is idle.
  */
-function parseTitleState(title: string | null | undefined): CodexTitleState | null {
-  const text = String(title || '');
-  if (!text) return null;
+function parseTitleState(title: unknown): CodexTitleState | null {
+  const text = String(title);
+  if (!title || !text) return null;
   if (ACTION_REQUIRED_RE.test(text)) return 'attention';
   if (hasSpinnerFrame(text)) return 'busy';
   return 'idle';
@@ -389,14 +347,31 @@ function parseTitleState(title: string | null | undefined): CodexTitleState | nu
  * codex sends exactly two kinds: "Approval requested: <command>" when it is
  * blocked on the user, and the agent's final message when a turn completes.
  */
-function classifyNotification(message: string | null | undefined): 'attention' | 'idle' | null {
-  const text = String(message || '').trim();
-  if (!text) return null;
+function classifyNotification(message: unknown): 'attention' | 'idle' | null {
+  const text = String(message).trim();
+  if (!message || !text) return null;
   if (/^approval requested\b/i.test(text)) return 'attention';
   return 'idle';
 }
 
 // --- Launch ---
+
+/** The efforts a model says it supports: a name each, or an object that holds one. */
+function effortsOf(levels: unknown): string[] {
+  return (isList(levels) ? levels : []).map((l) => (typeof l === 'string' ? l : fieldsIn(l).effort)).filter((e): e is string => typeof e === 'string' && !!e);
+}
+
+/** One model of the cache as the settings form reads it; null for one with no slug. */
+function catalogEntryOf(m: unknown): ModelCatalogEntry | null {
+  if (!isCacheModel(m) || typeof m.slug !== 'string' || !m.slug) return null;
+  return {
+    slug: m.slug,
+    label: typeof m.display_name === 'string' && m.display_name ? m.display_name : m.slug,
+    efforts: effortsOf(m.supported_reasoning_levels),
+    defaultEffort: typeof m.default_reasoning_level === 'string' ? m.default_reasoning_level : null,
+    visible: m.visibility !== 'hide',
+  };
+}
 
 /**
  * Codex's model list, from the cache its own model picker reads
@@ -407,25 +382,14 @@ function classifyNotification(message: string | null | undefined): 'attention' |
  * codex has never fetched it or the file is not the shape expected.
  */
 function readModelCatalog(): ModelCatalogEntry[] {
-  let data: { models?: unknown } | null;
+  let data: unknown;
   try {
     data = JSON.parse(readFileSync(join(codexHome(), 'models_cache.json'), 'utf8'));
   } catch {
     return [];
   }
-  const out: ModelCatalogEntry[] = [];
-  for (const m of isList(data?.models) ? data.models : []) {
-    if (!isCacheModel(m) || typeof m.slug !== 'string' || !m.slug) continue;
-    const levels = isList(m.supported_reasoning_levels) ? m.supported_reasoning_levels : [];
-    out.push({
-      slug: m.slug,
-      label: typeof m.display_name === 'string' && m.display_name ? m.display_name : m.slug,
-      efforts: levels.map((l) => (typeof l === 'string' ? l : fieldsIn(l).effort)).filter((e): e is string => typeof e === 'string' && !!e),
-      defaultEffort: typeof m.default_reasoning_level === 'string' ? m.default_reasoning_level : null,
-      visible: m.visibility !== 'hide',
-    });
-  }
-  return out;
+  const { models } = fieldsIn(data);
+  return (isList(models) ? models : []).map(catalogEntryOf).filter((entry) => entry !== null);
 }
 
 const harness = {

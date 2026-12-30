@@ -62,11 +62,12 @@ function cronFieldMatches(field: string, value: number): boolean {
   return parseInt(field, 10) === value;
 }
 
+/** A cron expression as text, without the space around it; '' for one that is not truthy. */
+const cronText = (cron: unknown, text = String(cron)): string => (cron ? text : '').trim();
+
 /** Whether a 5-field cron expression matches the given local time. */
 function cronMatches(cronExpr: unknown, date: Date): boolean {
-  const parts = String(cronExpr || '')
-    .trim()
-    .split(/\s+/);
+  const parts = cronText(cronExpr).split(/\s+/);
   if (!isFiveFields(parts)) return false;
   const [minute, hour, dom, month, dow] = parts;
   return cronFieldMatches(minute, date.getMinutes()) && cronFieldMatches(hour, date.getHours()) && cronFieldMatches(dom, date.getDate()) && cronFieldMatches(month, date.getMonth() + 1) && cronFieldMatches(dow, date.getDay());
@@ -77,14 +78,26 @@ function num(v: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+/** Whether a schedule of a time of day runs on `day` of the week; no other kind does. */
+function runsOn(schedule: ScheduleTiming, day: number): boolean {
+  switch (schedule.every) {
+    case 'day':
+      return true;
+    case 'weekdays':
+      return day >= 1 && day <= 5;
+    case 'week':
+      return day === num(schedule.weekday, 1);
+    default:
+      return false;
+  }
+}
+
 /** Does this schedule fire in the minute containing `date` (local time)? */
 function dueThisMinute(schedule: ScheduleTiming | null | undefined, date: Date): boolean {
   if (!schedule) return false;
   const minute = date.getMinutes();
-  const hour = date.getHours();
-  const day = date.getDay();
   const atMinute = num(schedule.atMinute, 0);
-  const atHour = num(schedule.atHour, 9);
+  const isItsTime = date.getHours() === num(schedule.atHour, 9) && minute === atMinute;
   switch (schedule.every) {
     case '15m':
       return minute % 15 === 0;
@@ -92,16 +105,10 @@ function dueThisMinute(schedule: ScheduleTiming | null | undefined, date: Date):
       return minute % 30 === 0;
     case 'hour':
       return minute === atMinute;
-    case 'day':
-      return hour === atHour && minute === atMinute;
-    case 'weekdays':
-      return day >= 1 && day <= 5 && hour === atHour && minute === atMinute;
-    case 'week':
-      return day === num(schedule.weekday, 1) && hour === atHour && minute === atMinute;
     case 'cron':
       return cronMatches(schedule.cron, date);
     default:
-      return false;
+      return runsOn(schedule, date.getDay()) && isItsTime;
   }
 }
 
@@ -141,6 +148,8 @@ function timeOfDay(hour: number, minute: number): string {
   return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+const everyHour = (atMinute: number): string => (atMinute ? `every hour at :${String(atMinute).padStart(2, '0')}` : 'every hour');
+
 /** The timing in words: "every 15 minutes", "every day at 9:00 AM", "Mondays at 9:00 AM". */
 function describeTiming(schedule: ScheduleTiming | null | undefined): string {
   if (!schedule) return '';
@@ -152,7 +161,7 @@ function describeTiming(schedule: ScheduleTiming | null | undefined): string {
     case '30m':
       return 'every 30 minutes';
     case 'hour':
-      return atMinute ? `every hour at :${String(atMinute).padStart(2, '0')}` : 'every hour';
+      return everyHour(atMinute);
     case 'day':
       return `every day at ${timeOfDay(atHour, atMinute)}`;
     case 'weekdays':
@@ -170,13 +179,31 @@ function describeTiming(schedule: ScheduleTiming | null | undefined): string {
 function describeCron(cron: unknown): string {
   const preset = presetFromCron(cron);
   if (preset) return describeTiming(preset) + ' (from file)';
-  const [minute = '', ...others] = String(cron || '')
-    .trim()
-    .split(/\s+/);
+  const [minute = '', ...others] = cronText(cron).split(/\s+/);
   if (others.length === 4 && /^\*\/\d+$/.test(minute) && others.every((p) => p === '*')) {
     return `every ${minute.slice(2)} minutes (from file)`;
   }
-  return `cron ${String(cron || '').trim()} (from file)`;
+  return `cron ${cronText(cron)} (from file)`;
+}
+
+/** A cron field that is a number, null for any other. */
+const numberIn = (field: string): number | null => (/^\d+$/.test(field) ? Number(field) : null);
+
+const isOutside = (value: number | null, most: number): boolean => value !== null && (value < 0 || value > most);
+
+/** The preset of a cron that runs in every hour: every 15 or 30 minutes, or once at a minute. */
+function hourlyPreset(field: string, atMinute: number | null): ScheduleTiming | null {
+  if (field === '*/15') return { every: '15m' };
+  if (field === '*/30') return { every: '30m' };
+  return atMinute === null ? null : { every: 'hour', atMinute };
+}
+
+/** The preset of a cron that runs at one time of day, on the days `dow` says. */
+function dailyPreset(dow: string, atHour: number, atMinute: number): ScheduleTiming | null {
+  if (dow === '*') return { every: 'day', atHour, atMinute };
+  if (dow === '1-5') return { every: 'weekdays', atHour, atMinute };
+  if (/^[0-6]$/.test(dow)) return { every: 'week', atHour, atMinute, weekday: Number(dow) };
+  return null;
 }
 
 /**
@@ -184,27 +211,15 @@ function describeCron(cron: unknown): string {
  * or null when no preset fits and the cron has to be kept as is.
  */
 function presetFromCron(cron: unknown): ScheduleTiming | null {
-  const parts = String(cron || '')
-    .trim()
-    .split(/\s+/);
+  const parts = cronText(cron).split(/\s+/);
   if (!isFiveFields(parts)) return null;
   const [minute, hour, dom, month, dow] = parts;
   if (dom !== '*' || month !== '*') return null;
-  const m = /^\d+$/.test(minute) ? Number(minute) : null;
-  const h = /^\d+$/.test(hour) ? Number(hour) : null;
-  if (m !== null && (m < 0 || m > 59)) return null;
-  if (h !== null && (h < 0 || h > 23)) return null;
-  if (hour === '*' && dow === '*') {
-    if (minute === '*/15') return { every: '15m' };
-    if (minute === '*/30') return { every: '30m' };
-    if (m !== null) return { every: 'hour', atMinute: m };
-    return null;
-  }
-  if (m === null || h === null) return null;
-  if (dow === '*') return { every: 'day', atHour: h, atMinute: m };
-  if (dow === '1-5') return { every: 'weekdays', atHour: h, atMinute: m };
-  if (/^[0-6]$/.test(dow)) return { every: 'week', atHour: h, atMinute: m, weekday: Number(dow) };
-  return null;
+  const m = numberIn(minute);
+  const h = numberIn(hour);
+  if (isOutside(m, 59) || isOutside(h, 23)) return null;
+  if (hour === '*' && dow === '*') return hourlyPreset(minute, m);
+  return m === null || h === null ? null : dailyPreset(dow, h, m);
 }
 
 /** "in 12 min", "in 3 h", "tomorrow 9:00 AM", "Mon 9:00 AM", else "Sep 20, 9:00 AM". */
@@ -228,4 +243,4 @@ function describeNextRun(dueMs: number, nowMs: number): string {
   const api = { PRESETS, EVERY_VALUES, WEEKDAYS, cronMatches, dueThisMinute, nextDueAt, missedRun, describeTiming, presetFromCron, describeNextRun, timeOfDay };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
-})((typeof window !== 'undefined' ? window : globalThis) as Record<string, unknown>);
+})(typeof window !== 'undefined' ? window : globalThis);

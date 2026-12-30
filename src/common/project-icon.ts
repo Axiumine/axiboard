@@ -19,6 +19,15 @@ function drawingContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
+/** `value` as String() writes it; '' for one that is not truthy. */
+const textIfAny = (value: unknown, text = String(value)): string => (value ? text : '');
+
+/** `value` as String() writes it; '' for null and undefined. */
+const textIfGiven = (value: unknown, text = String(value)): string => (value === null || value === undefined ? '' : text);
+
+/** The root of a parsed document, which a stand-in may not give. */
+const rootOf = (doc: { documentElement: Element | null }): Element | null => doc.documentElement;
+
 /** The words of what was thrown. */
 function thrownMessage(thrown: unknown): string {
   return typeof thrown === 'object' && thrown !== null && 'message' in thrown ? String(thrown.message) : String(thrown);
@@ -48,7 +57,7 @@ const SVG_UNITS = new Map([
 
 /** 'png', 'jpeg' or 'svg' by the file's extension, else null. */
 function iconSourceKind(name: unknown): string | null {
-  const [, extension = ''] = /\.([a-z]+)$/i.exec(String(name || '')) ?? [];
+  const [, extension = ''] = /\.([a-z]+)$/i.exec(textIfAny(name)) ?? [];
   return EXTENSIONS.get(extension.toLowerCase()) ?? null;
 }
 
@@ -59,10 +68,14 @@ function centerSquare(width: number, height: number): { x: number; y: number; si
 }
 
 function svgLength(value: unknown): number | null {
-  const match = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(String(value ?? ''));
-  if (!match) return null;
-  const [, digits, unit = ''] = match;
-  const length = Number(digits) * (SVG_UNITS.get(unit.toLowerCase()) ?? 0);
+  // A number, its exponent if any, and its unit, which spaces may set apart.
+  const text = textIfGiven(value).trim();
+  const [digits] = /^(?:\d*\.\d+|\d+)/.exec(text) ?? [];
+  if (digits === undefined) return null;
+  const [exponent = ''] = /^e[+-]?\d+/i.exec(text.slice(digits.length)) ?? [];
+  const unit = text.slice(digits.length + exponent.length).trimStart();
+  if (!/^[a-z]*$/i.test(unit)) return null;
+  const length = Number(digits + exponent) * (SVG_UNITS.get(unit.toLowerCase()) ?? 0);
   return length > 0 && Number.isFinite(length) ? length : null;
 }
 
@@ -71,7 +84,7 @@ function svgLength(value: unknown): number | null {
  * height, else the 300 × 150 a browser gives an SVG without a size.
  */
 function svgViewBox({ viewBox, width, height }: { viewBox?: unknown; width?: unknown; height?: unknown }): string {
-  const box = String(viewBox ?? '')
+  const box = textIfGiven(viewBox)
     .trim()
     .split(/[\s,]+/)
     .map(Number);
@@ -86,7 +99,7 @@ function svgViewBox({ viewBox, width, height }: { viewBox?: unknown; width?: unk
  */
 function squareSvg(text: string): string {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-  const svg = doc.documentElement;
+  const svg = rootOf(doc);
   if (!svg || svg.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {
     throw new Error('This file is not a readable SVG image.');
   }
@@ -187,4 +200,4 @@ function pickProjectIconFile(): Promise<File | null> {
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
-})((typeof window !== 'undefined' ? window : globalThis) as Record<string, unknown>);
+})(typeof window !== 'undefined' ? window : globalThis);

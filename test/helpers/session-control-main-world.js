@@ -218,11 +218,10 @@ async function startWholeApp(root, home) {
   context.make = context; // and the factories main.ts hands to the session tools are these globals
   vm.runInContext(
     [
-      cut('const { SETTING_DEFAULTS } = require(', '// --- Harness enablement ---'),
-      cut('function disabledHarnessIds()', 'function harnessEnabled('),
-      cut('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
+      // As globals of the app, where a test reads them and puts a spy.
+      cut('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n').replace(/^const /, 'var '),
       // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
-      registerCall("require('./ipc/sessions').register(ipcMain, {"),
+      registerCall('registerSessionsIpc(ipcMain, {'),
       // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
       cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
       cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),

@@ -18,6 +18,7 @@ import type { AccentPreset, FieldChoice } from './settings-choices';
 import { VOICE_FIELDS } from './settings-voice';
 import { WORK_FIELDS } from './settings-work';
 import { SEARCH_GROUPS, searchSettings, searchParts, searchWhere, searchStatus } from './settings-search';
+import { isObject, isList, isHex, checkValue } from './settings-checks';
 import type { TabKey, Tab, FieldKind, SettingField, EditorPrefName, EditorPrefs, EditorPrefInfo, ThemeChoice, KnowledgeConfigField, PatchContext, PatchResult, SearchableSetting, SearchFound } from './settings-types';
 
 // The tabs of the desktop's Settings; the phone has one more at the start:
@@ -223,83 +224,7 @@ const FIELD_BY_KEY = new Map<string, SettingField>(FIELDS.map((f): [string, Sett
 /** The settings only the computer may change: what they allow is about who sits at it. */
 const COMPUTER_ONLY: readonly string[] = FIELDS.filter(({ where }) => where === 'computer').map(({ key }) => key);
 
-const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-const isList = (value: unknown): value is unknown[] => Array.isArray(value);
-const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim());
 const normalizeAccent = (value: unknown): string => (isHex(value) ? value.trim().toLowerCase() : ACCENT_DEFAULT);
-const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
-// A full path wherever the app runs: from / or ~, a Windows drive (C:\ or C:/) or a share (\\server).
-const FULL_PATH = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\)/;
-
-/**
- * The number of the first line of `typed` that the command guard could not
- * compile once saved (trimmed), or 0. It reads them as agent-forbid.js
- * parseRules does: an empty line or one that starts with # is no rule, and !
- * starts an exception. The number counts the lines as typed.
- */
-function brokenExpressionLine(typed: string): number {
-  const skipped = typed.slice(0, typed.length - typed.trimStart().length).split(/\r?\n/).length - 1;
-  const lines = typed.trim().split(/\r?\n/);
-  for (const [i, line] of lines.entries()) {
-    if (!line.trim() || line.startsWith('#')) continue;
-    try {
-      new RegExp(line.startsWith('!') ? line.slice(1) : line);
-    } catch {
-      return skipped + i + 1;
-    }
-  }
-  return 0;
-}
-
-/** One field's value, checked: { value } or { error }. `null` is not handled here. */
-function checkValue(field: SettingField, value: unknown, ctx: PatchContext): { value: unknown } | { error: string } {
-  const fail = (error: string) => ({ error });
-  const { key } = field; // read here: the switch leaves no kind of field for its default
-  switch (field.kind) {
-    case 'bool':
-      return typeof value === 'boolean' ? { value } : fail(`${field.label} must be on or off`);
-    case 'int':
-      return Number.isInteger(value) && Number(value) >= Number(field.min) && Number(value) <= Number(field.max) ? { value } : fail(`${field.label} must be a whole number from ${field.min} to ${field.max}`);
-    case 'text':
-    case 'path': {
-      if (typeof value !== 'string') return fail(`${field.label} must be text`);
-      const text = value.trim();
-      if (CONTROL.test(text)) return fail(`${field.label} contains unsafe characters`);
-      if (!field.multiline && /[\r\n]/.test(text)) return fail(`${field.label} must be a single line`);
-      if (text.length > Number(field.maxLength)) return fail(`${field.label} is too long (at most ${field.maxLength} characters)`);
-      if (field.kind === 'path' && text !== '' && !FULL_PATH.test(text)) return fail(`${field.label} must be a full path, like ~/Code`);
-      const broken = field.expressions ? brokenExpressionLine(value) : 0;
-      if (broken) return fail(`${field.label}: line ${broken} is not a regular expression`);
-      return { value: text };
-    }
-    case 'choice': {
-      let values = field.choices.map((c) => c.value);
-      if (field.key === 'shellProfile') values = ['auto', ...(ctx.shellProfileIds || [])];
-      return values.some((v) => v === value) ? { value } : fail(`Invalid ${field.label}`);
-    }
-    case 'color':
-      // null is the default accent.
-      if (value === null) return { value };
-      return isHex(value) ? { value: value.trim().toLowerCase() } : fail(`${field.label} must be a color like #8088ff`);
-    case 'harnesses': {
-      const known = ctx.harnessIds || [];
-      if (!isList(value) || value.some((id) => typeof id !== 'string' || !known.includes(id))) return fail('Unknown CLI agent');
-      return { value: [...new Set(value)] };
-    }
-    case 'editorPrefs': {
-      const prefs = isObject(value) ? value : {};
-      const names = Object.keys(prefs);
-      if (!names.length) return fail('Editor preferences must name at least one preference');
-      for (const name of names) {
-        if (!EDITOR_PREF_NAMES.some((n) => n === name)) return fail(`Unknown editor preference: ${name}`);
-        if (typeof prefs[name] !== 'boolean') return fail(`${name} must be on or off`);
-      }
-      return { value: Object.fromEntries(names.map((n) => [n, prefs[n]])) };
-    }
-    default:
-      return fail(`Unsupported setting: ${key}`);
-  }
-}
 
 function validatePatch(patch: unknown, ctx: PatchContext, folder: boolean): PatchResult {
   if (!isObject(patch) || Object.keys(patch).length === 0) return { ok: false, error: 'Nothing to save' };
@@ -311,7 +236,7 @@ function validatePatch(patch: unknown, ctx: PatchContext, folder: boolean): Patc
       out[key] = null;
       continue;
     }
-    const checked = checkValue(field, patch[key], ctx);
+    const checked = checkValue(field, patch[key], ctx, EDITOR_PREF_NAMES);
     if ('error' in checked) return { ok: false, error: checked.error };
     out[key] = checked.value;
   }
@@ -330,6 +255,29 @@ function validateFolderPatch(patch: unknown): PatchResult {
 
 const FONT_CHOICES: Readonly<Record<string, readonly FieldChoice[]>> = { uiFont: UI_FONT_CHOICES, codeFont: CODE_FONT_CHOICES };
 
+/** Each Editor preference from the first of `sources` that sets it, else the catalog's. */
+function effectiveEditorPrefs(sources: unknown[]): EditorPrefs {
+  const prefs = editorPrefDefaults();
+  for (const name of EDITOR_PREF_NAMES) {
+    for (const source of sources) {
+      const set = isObject(source) ? source[name] : undefined;
+      if (typeof set === 'boolean') {
+        prefs[name] = set;
+        break;
+      }
+    }
+  }
+  return prefs;
+}
+
+/** A theme that is not there goes back to the app's own look, and a font no longer offered to the default one. */
+function keepOffered(values: Record<string, unknown>): void {
+  if (!AppThemes.getAppTheme(values.appTheme)) values.appTheme = AppThemes.DEFAULT_THEME_ID;
+  for (const [key, choices] of Object.entries(FONT_CHOICES)) {
+    if (!choices.some((c) => c.value === values[key])) values[key] = 'default';
+  }
+}
+
 /** Every setting's value as the app runs it: saved, else the app's default, else the catalog's. */
 function effectiveGlobalValues(stored: Record<string, unknown> | null | undefined, appDefaults: Record<string, unknown> | null | undefined): Record<string, unknown> {
   const saved: Record<string, unknown> = isObject(stored) ? stored : {};
@@ -339,22 +287,9 @@ function effectiveGlobalValues(stored: Record<string, unknown> | null | undefine
     const value = saved[field.key] ?? defaults[field.key] ?? field.default;
     out[field.key] = isList(value) ? [...value] : value;
   }
-  const prefs = editorPrefDefaults();
-  for (const name of EDITOR_PREF_NAMES) {
-    for (const source of [saved.editorPrefs, defaults.editorPrefs]) {
-      const set = isObject(source) ? source[name] : undefined;
-      if (typeof set === 'boolean') {
-        prefs[name] = set;
-        break;
-      }
-    }
-  }
-  out.editorPrefs = prefs;
+  out.editorPrefs = effectiveEditorPrefs([saved.editorPrefs, defaults.editorPrefs]);
   out.accentColor = normalizeAccent(out.accentColor);
-  if (!AppThemes.getAppTheme(out.appTheme)) out.appTheme = AppThemes.DEFAULT_THEME_ID;
-  for (const [key, choices] of Object.entries(FONT_CHOICES)) {
-    if (!choices.some((c) => c.value === out[key])) out[key] = 'default';
-  }
+  keepOffered(out);
   out.terminalEngine = saved.terminalEngine === 'inside' ? 'inside' : 'hc';
   return out;
 }

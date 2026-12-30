@@ -176,7 +176,8 @@ function check(graphs: Graphs, entry: Entry, found: FoundService | null = null):
 /** Until the next check: 5 minutes after one that could tell, sooner after one that could not. */
 function done(graphs: Graphs, entry: Entry, { serviceId, result, canTell = result !== 'unavailable' }: { serviceId: string; result: Result; canTell?: boolean }): Result {
   entry.checkedIn = serviceId;
-  entry.retryMs = canTell ? 0 : Math.min(CHECK_EVERY_MS, entry.retryMs ? entry.retryMs * 2 : FIRST_RETRY_MS);
+  const retry = entry.retryMs ? entry.retryMs * 2 : FIRST_RETRY_MS;
+  entry.retryMs = canTell ? 0 : Math.min(CHECK_EVERY_MS, retry);
   entry.dueAt = graphs.timers.now() + (canTell ? CHECK_EVERY_MS : entry.retryMs);
   return result;
 }

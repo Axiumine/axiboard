@@ -284,7 +284,7 @@ export type KnowledgeFolder = {
   name: string | null;
   shared: boolean;
   indexed: boolean;
-  index: Record<string, any> | null;
+  index: Record<string, unknown> | null;
   job: IndexJob | null;
   error: string | null;
   /** Missing from older desktops. */

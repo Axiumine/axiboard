@@ -17,7 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { codeOf } from '../common/unknown-values';
+import { codeOf, fieldsIn, isList } from '../common/unknown-values';
 
 export interface SquadMessage {
   number: number;
@@ -89,10 +89,13 @@ const STATUS_FIELDS: StatusField[] = [
 
 const numbered = (number: number): string => String(number).padStart(4, '0');
 // What goes in a cell of a Markdown table stays in that cell.
-const cell = (value: unknown): string => (value === null || value === undefined || value === '' ? '—' : String(value).replace(/\s+/g, ' ').replace(/\|/g, '\\|'));
+function cell(value: unknown): string {
+  const written = String(value);
+  return value === null || value === undefined || value === '' ? '—' : written.replace(/\s+/g, ' ').replace(/\|/g, '\\|');
+}
 
 function checked(name: string): string {
-  if (!NAME.test(String(name))) throw new Error('not a name in a squad');
+  if (!NAME.test(name)) throw new Error('not a name in a squad');
   return name;
 }
 
@@ -105,7 +108,7 @@ function writeWhole(file: string, text: string): void {
 
 function squadFolders(dir: string) {
   function squadDir(squadId: string): string {
-    if (!SQUAD_ID.test(String(squadId))) throw new Error('not a squad id');
+    if (!SQUAD_ID.test(squadId)) throw new Error('not a squad id');
     return path.join(dir, squadId);
   }
 
@@ -242,15 +245,18 @@ function statusBoard({ squadDir, folder }: Folders, now: () => number) {
   function setStatus(squadId: string, name: string, fields: Partial<Record<StatusKey, unknown>>): SquadStatus | null {
     const status: SquadStatus = { ...statusOf(squadId, name) };
     for (const [key] of STATUS_FIELDS) {
-      if (fields[key] === undefined) continue;
-      const value = String(fields[key]).replace(/\s+/g, ' ').trim();
+      const given = fields[key];
+      const written = String(given);
+      if (given === undefined) continue;
+      const value = written.replace(/\s+/g, ' ').trim();
       if (value) status[key] = value;
-      else delete status[key];
+      else Reflect.deleteProperty(status, key);
     }
     status.at = new Date(now()).toISOString();
     const lines = STATUS_FIELDS.filter(([key]) => status[key]).map(([key, label]) => `${label}: ${status[key]}`);
     folder(squadId, 'status');
-    writeWhole(statusFile(squadId, name), `${[...lines, `At: ${status.at}`].join('\n')}\n`);
+    const setAt = `At: ${status.at}`;
+    writeWhole(statusFile(squadId, name), `${[...lines, setAt].join('\n')}\n`);
     return statusOf(squadId, name);
   }
 
@@ -270,6 +276,12 @@ const isFolder = (claimed: string): boolean => claimed.endsWith(path.sep);
 const takesIn = (folderPath: string, other: string): boolean => other.startsWith(folderPath) || other === folderPath.slice(0, -1);
 const meet = (a: string, b: string): boolean => a === b || (isFolder(a) && takesIn(a, b)) || (isFolder(b) && takesIn(b, a));
 
+/** Whether an item of the claims' file is a claim: it may be anything, nothing at all too. */
+function isClaim(item: unknown): item is SquadClaim {
+  const { path: claimed, by, until } = fieldsIn(item);
+  return typeof claimed === 'string' && typeof by === 'string' && typeof until === 'string';
+}
+
 /** All the claims of the file, those over too: [{ path, by, until }]. */
 function readClaims(file: string): SquadClaim[] {
   let text: string;
@@ -280,7 +292,7 @@ function readClaims(file: string): SquadClaim[] {
     throw err;
   }
   const list: unknown = JSON.parse(text);
-  return Array.isArray(list) ? (list as SquadClaim[]).filter((claim) => typeof claim?.path === 'string' && typeof claim.by === 'string' && typeof claim.until === 'string') : [];
+  return isList(list) ? list.filter(isClaim) : [];
 }
 
 function claimBook({ squadDir, folder: makeFolder }: Folders, now: () => number) {

@@ -61,9 +61,48 @@ function readBrief(folder) {
   for (const file of ['CLAUDE.md', 'AGENTS.md']) {
     try {
       return fs.readFileSync(path.join(folder, file), 'utf8');
-    } catch {}
+    } catch {
+      // Not there, or not to be read: the other name is tried.
+    }
   }
   throw new Error(`No CLAUDE.md or AGENTS.md in ${folder}`);
+}
+
+// What ends a line, of which a cell of the table holds none.
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+/**
+ * A row of the table, "| `folder` note | graph |", or null for another line. The cells are cut as text: an
+ * expression for the whole row would try every cut of a long line again.
+ * @param {string} line
+ * @returns {{ folder: string, note: string, where: string } | null}
+ */
+function tableRow(line) {
+  const head = /^\|\s*`([^`]+)`/.exec(line);
+  const rest = head ? line.slice(head[0].length).trimEnd() : '';
+  if (!head || !rest.endsWith('|')) return null;
+  const cells = rest.slice(0, -1);
+  // The note ends at the first bar after which there is a graph on one line.
+  for (let bar = cells.indexOf('|'); bar >= 0 && !LINE_END.test(cells.slice(0, bar)); bar = cells.indexOf('|', bar + 1)) {
+    const cell = cells.slice(bar + 1);
+    const where = cell.trim();
+    if (/[^\n\r\u2028\u2029]/.test(cell) && !LINE_END.test(where)) return { folder: present(head[1], 'folder of a table row'), note: cells.slice(0, bar), where };
+  }
+  return null;
+}
+
+/**
+ * What the table says of a repository inside another folder: where its files are.
+ * @param {string} folder
+ * @param {string} where the row's graph cell
+ * @returns {RepoInside}
+ */
+function repositoryInside(folder, where) {
+  const inName = /^in `([^`]+)`/.exec(where);
+  if (inName) return { path: folder, where: 'in', graph: present(inName[1], 'graph of a repository inside') };
+  const own = /^`([^`]+)` \(a graph of its own\)/.exec(where);
+  if (own) return { path: folder, where: 'own', graph: present(own[1], 'graph of its own') };
+  return { path: folder, where: /not indexed/.test(where) ? 'out' : 'unknown', graph: null };
 }
 
 /**
@@ -79,16 +118,11 @@ function parseTable(text) {
   /** @type {RepoInside[]} */
   const modules = [];
   for (const line of text.slice(start).split('\n')) {
-    const m = /^\|\s*`([^`]+)`(.*?)\|\s*(.+?)\s*\|\s*$/.exec(line);
-    if (!m) continue;
-    // Each of the row's three groups takes part in every match.
-    const folder = present(m[1], 'folder of a table row');
-    const note = present(m[2], 'note of a table row');
-    const where = present(m[3], 'graph of a table row');
+    const row = tableRow(line);
+    if (!row) continue;
+    const { folder, note, where } = row;
     if (/\binside `/.test(note)) {
-      const inName = /^in `([^`]+)`/.exec(where);
-      const own = /^`([^`]+)` \(a graph of its own\)/.exec(where);
-      modules.push({ path: folder, where: inName ? 'in' : own ? 'own' : /not indexed/.test(where) ? 'out' : 'unknown', graph: inName ? present(inName[1], 'graph of a repository inside') : own ? present(own[1], 'graph of its own') : null });
+      modules.push(repositoryInside(folder, where));
     } else {
       const name = /^`([^`]+)`$/.exec(where)?.[1];
       if (name !== undefined) graphs.push({ folder, name, note: note.trim() });
@@ -129,6 +163,16 @@ async function allRows(client, project, query) {
 }
 
 /**
+ * The edge types of a graph's schema, which gives them as a list or as the rows of a table.
+ * @param {{ edge_types?: EdgeType[] | { rows?: EdgeType[] } }} schema
+ * @returns {EdgeType[]}
+ */
+function edgeTypes({ edge_types: types }) {
+  if (Array.isArray(types)) return types;
+  return Array.isArray(types?.rows) ? types.rows : [];
+}
+
+/**
  * CROSS_* edges by type, from the schema (CBM's Cypher has no type() in WHERE); null when the schema cannot be read.
  * @param {CbmClient} client
  * @param {string} project
@@ -137,9 +181,12 @@ async function countCrossLinks(client, project) {
   let /** @type {number | null} */ cross = null;
   try {
     const schema = await client.call('get_graph_schema', { project });
-    const types = Array.isArray(schema.edge_types) ? schema.edge_types : Array.isArray(schema.edge_types?.rows) ? schema.edge_types.rows : [];
-    cross = types.filter((t) => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
-  } catch {}
+    cross = edgeTypes(schema)
+      .filter((t) => String(t.type || t[0] || '').startsWith('CROSS_'))
+      .reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
+  } catch {
+    // A schema that cannot be read: how many links there are stays unknown.
+  }
   return cross;
 }
 
@@ -188,6 +235,18 @@ function checkRouting(graphs, owners, report) {
 }
 
 /**
+ * Whether the files a repository inside has, and the graphs that hold them, are what its row says.
+ * @param {RepoInside} m
+ * @param {number} count
+ * @param {Set<string>} holders
+ */
+function fits(m, count, holders) {
+  if (m.where === 'out') return count === 0;
+  if (m.where === 'in') return holders.has(String(m.graph)) && holders.size === 1;
+  return m.where !== 'own' || holders.size <= 1;
+}
+
+/**
  * Whether a repository inside is where the brief says.
  * @param {RepoInside} m
  * @param {Map<string, string[]>} owners
@@ -201,16 +260,27 @@ function checkModule(m, owners) {
       count += 1;
       names.forEach((n) => holders.add(n));
     }
-  const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(String(m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
-  return { ...m, files: count, holders: [...holders], ok };
+  return { ...m, files: count, holders: [...holders], ok: fits(m, count, holders) };
 }
 
 /** @param {Report} report */
 function printShared(report) {
-  console.log(`\nOne file, one graph: ${report.duplicates.length ? `${report.duplicates.length} files in two graphs or more` : 'yes'}`);
+  const shared = report.duplicates.length ? `${report.duplicates.length} files in two graphs or more` : 'yes';
+  console.log(`\nOne file, one graph: ${shared}`);
   for (const d of report.duplicates.slice(0, SAMPLE)) console.log(`  ${d.file}: ${d.graphs.join(', ')}`);
-  console.log(`Routing (innermost folder of the table): ${report.misrouted.length ? `${report.misrouted.length} files in another graph` : 'every file where the brief says'}`);
+  const routing = report.misrouted.length ? `${report.misrouted.length} files in another graph` : 'every file where the brief says';
+  console.log(`Routing (innermost folder of the table): ${routing}`);
   for (const d of report.misrouted.slice(0, SAMPLE)) console.log(`  ${d.file}: in ${d.in.join(', ')}, the brief says ${d.expected}`);
+}
+
+/**
+ * What the report says of one graph.
+ * @param {GraphReport} g
+ */
+function graphSummary(g) {
+  if (g.error) return g.error;
+  const links = g.cross != null ? `, ${g.cross} cross-repo links` : '';
+  return `${g.files} files${links}`;
 }
 
 /**
@@ -220,10 +290,13 @@ function printShared(report) {
  */
 function printReport(report, graphCount, moduleCount) {
   console.log(`Brief: ${graphCount} graphs, ${moduleCount} repositories inside\n`);
-  for (const g of report.graphs) console.log(`  ${g.name.padEnd(40)} ${g.error || `${g.files} files${g.cross != null ? `, ${g.cross} cross-repo links` : ''}`}  ${g.folder}`);
+  for (const g of report.graphs) console.log(`  ${g.name.padEnd(40)} ${graphSummary(g)}  ${g.folder}`);
   printShared(report);
   if (report.modules.length) console.log('Repositories inside:');
-  for (const m of report.modules) console.log(`  ${m.ok ? 'ok ' : 'BAD'} ${m.path}: the brief says ${m.where}${m.graph ? ` (${m.graph})` : ''}; ${m.files} files in ${m.holders.join(', ') || 'no graph'}`);
+  for (const m of report.modules) {
+    const graph = m.graph ? ` (${m.graph})` : '';
+    console.log(`  ${m.ok ? 'ok ' : 'BAD'} ${m.path}: the brief says ${m.where}${graph}; ${m.files} files in ${m.holders.join(', ') || 'no graph'}`);
+  }
 }
 
 /** @param {Report} report a file in two graphs or in the wrong one, or a repository inside that is not where the brief says */

@@ -12,10 +12,11 @@
 // An alert carries the agent's words (its question, the end of its last
 // message), unless the user keeps them off the computer or the phone.
 
+import type { Optional } from '../common/maybe';
 import { present } from '../common/present';
-import { fieldsOf } from '../common/unknown-values';
+import { fieldsOf, textOr } from '../common/unknown-values';
 import { ATTENTION_BODY, cleanAlertText, FINISHED_BODY, wordedAs } from './alert-words';
-import type { AlertEvents, AlertState, NoticeMarks, SaidAlert, SessionAlert, SessionAlertsDeps } from './session-alerts-types';
+import type { AlertEvents, AlertState, NoticeMarks, SaidAlert, SessionAlert, SessionAlertsDeps, Timer } from './session-alerts-types';
 
 export type { SaidAlert, SessionAlert };
 
@@ -29,10 +30,7 @@ export const ATTENTION_DELAY_MS = 500;
 // Code's notice, which has them, comes about six seconds later.
 export const WORDS_DELAY_MS = 8000;
 
-const baseName = (filePath: unknown): string | undefined =>
-  String(filePath || '')
-    .split(/[\\/]/)
-    .pop();
+const baseName = (filePath: unknown): string | undefined => textOr(filePath).split(/[\\/]/).pop();
 
 /** Whether an alert says that the session waits for the user, and not only that it is quiet. */
 const asks = (alert: SessionAlert | null | undefined): boolean => alert?.kind === 'attention' && alert.quiet === undefined;
@@ -272,6 +270,11 @@ function createOwnAlerts(sessions: ReadonlyMap<string, AlertState>, stateOf: (id
   };
 }
 
+/** A timer that keeps no program open; a test's may be a bare number, with no unref. */
+function letGo(timer: Optional<Timer>): void {
+  timer.unref?.();
+}
+
 /** Where each session stands, what waits to be said of it, and taking all back once it is seen. */
 function createStates(deps: SessionAlertsDeps, voice: Voice) {
   const { seen = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = deps;
@@ -281,8 +284,10 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
   const quoting = createQuoting(deps, voice, schedule);
 
   function stateOf(id: string): AlertState {
-    let state = sessions.get(id);
-    if (!state) sessions.set(id, (state = { busy: false, over: false, said: false, pending: null, alert: null }));
+    const known = sessions.get(id);
+    if (known) return known;
+    const state: AlertState = { busy: false, over: false, said: false, pending: null, alert: null };
+    sessions.set(id, state);
     return state;
   }
 
@@ -314,7 +319,7 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
     const timer = setTimer(() => {
       quoting.say(state, alert);
     }, delay);
-    timer.unref?.();
+    letGo(timer);
     state.pending = { alert, timer };
   }
 

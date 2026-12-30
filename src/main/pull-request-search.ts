@@ -91,6 +91,13 @@ function more(connection: GqlConnection<unknown> | null | undefined): boolean {
   return !!connection && (connection.totalCount || 0) > (connection.nodes || []).length;
 }
 
+function filePaths(connection: GqlConnection<{ path?: unknown }> | null | undefined): string[] {
+  return (connection?.nodes || []).map((f) => f?.path).filter((p): p is string => typeof p === 'string' && !!p);
+}
+
+/** Where the next page of a connection starts; nothing after the last one. */
+const nextPage = (pageInfo: GqlConnection<unknown>['pageInfo']): string | null | undefined => (pageInfo?.hasNextPage ? pageInfo.endCursor : null);
+
 /**
  * One pull request's texts: { number, updatedAt, body, comments, files,
  * truncated }. `comments` holds every message's text, empty ones left out;
@@ -99,18 +106,17 @@ function more(connection: GqlConnection<unknown> | null | undefined): boolean {
 export function textsOf(node: TextsNode): PullRequestTexts {
   const comments = [...bodies(node.comments), ...bodies(node.reviews)];
   let truncated = more(node.comments) || more(node.reviews) || more(node.reviewThreads);
-  for (const thread of (node.reviewThreads && node.reviewThreads.nodes) || []) {
+  for (const thread of node.reviewThreads?.nodes || []) {
     if (!thread) continue;
     comments.push(...bodies(thread.comments));
     if (more(thread.comments)) truncated = true;
   }
-  const files = ((node.files && node.files.nodes) || []).map((f) => f && f.path).filter((p): p is string => typeof p === 'string' && !!p);
   return {
     number: node.number,
     updatedAt: node.updatedAt || null,
     body: typeof node.body === 'string' ? node.body : '',
     comments,
-    files,
+    files: filePaths(node.files),
     truncated,
   };
 }
@@ -138,12 +144,25 @@ async function restOfFiles(target: pr.RepoTarget, number: number, after: string)
   for (let page = 1; page < MAX_FILE_PAGES && cursor; page++) {
     const answer: pr.GraphqlResult<FilesData> = await pr.graphql(target, FILES_QUERY, { owner: target.owner, repo: target.repo, number, after: cursor });
     if (!answer.ok) return { paths, failure: answer };
-    const files: GqlConnection<{ path?: unknown }> | null | undefined = answer.data.repository.pullRequest && answer.data.repository.pullRequest.files;
+    const files: GqlConnection<{ path?: unknown }> | null | undefined = answer.data.repository.pullRequest?.files;
     if (!files) break;
-    for (const f of files.nodes || []) if (f && typeof f.path === 'string' && f.path) paths.push(f.path);
-    cursor = files.pageInfo && files.pageInfo.hasNextPage ? files.pageInfo.endCursor : null;
+    paths.push(...filePaths(files));
+    cursor = nextPage(files.pageInfo);
   }
   return { paths, more: !!cursor };
+}
+
+/** One pull request's texts, with the paths of all its files, or the failure of reading the rest of them. */
+async function allTexts(target: pr.RepoTarget, node: TextsNode): Promise<{ item: PullRequestTexts; failure?: undefined } | { failure: pr.ErrorResult; item?: undefined }> {
+  const item = textsOf(node);
+  const after = nextPage(node.files?.pageInfo);
+  if (after) {
+    const rest = await restOfFiles(target, item.number, after);
+    if (rest.failure) return { failure: rest.failure };
+    item.files.push(...rest.paths);
+    if (rest.more) item.truncated = true;
+  }
+  return { item };
 }
 
 /**
@@ -165,15 +184,9 @@ export async function texts(dir: string, { remote = null, numbers }: { remote?: 
   for (let i = 0; i < wanted.length; i++) {
     const node = answer.data.repository[`p${i}`];
     if (!node) continue;
-    const item = textsOf(node);
-    const pageInfo = node.files && node.files.pageInfo;
-    if (pageInfo && pageInfo.hasNextPage && pageInfo.endCursor) {
-      const rest = await restOfFiles(target, item.number, pageInfo.endCursor);
-      if (rest.failure) return rest.failure;
-      item.files.push(...rest.paths);
-      if (rest.more) item.truncated = true;
-    }
-    items.push(item);
+    const read = await allTexts(target, node);
+    if (read.failure) return read.failure;
+    items.push(read.item);
   }
   return { ok: true, items };
 }

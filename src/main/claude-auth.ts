@@ -12,6 +12,7 @@
 // twice could sign the account out.
 
 import childProcess from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -57,13 +58,14 @@ export function getConfigDir(configDir: ConfigDir = ownConfigDir()): string {
 function getKeychainServiceName(configDir: ConfigDir): string {
   const suffix = '-credentials';
   if (configDir) {
-    const crypto = require('crypto') as typeof import('crypto');
     const hash = crypto.createHash('sha256').update(configDir).digest('hex').substring(0, 8);
     return `Claude Code${suffix}-${hash}`;
   }
   return `Claude Code${suffix}`;
 }
 
+// Apple's own tool, by its whole path, as keychain-tool.ts runs it.
+const SECURITY = '/usr/bin/security';
 // A locked Keychain shows an unlock dialog and `security` waits for the answer: it is given this long.
 const KEYCHAIN_TIMEOUT_MS = 10_000;
 // Reads of the Keychain wait for each other, so a locked one is asked once and not once for each usage fetch.
@@ -82,7 +84,7 @@ function askKeychain(service: string): Promise<ClaudeCredentials | null | undefi
     try {
       const user = process.env.USER || os.userInfo().username;
       // execFile (no shell) so $USER can't be interpolated into a command string
-      childProcess.execFile('security', ['find-generic-password', '-a', user, '-w', '-s', service], { encoding: 'utf8', timeout: KEYCHAIN_TIMEOUT_MS, killSignal: 'SIGKILL' }, (err, stdout) => {
+      childProcess.execFile(SECURITY, ['find-generic-password', '-a', user, '-w', '-s', service], { encoding: 'utf8', timeout: KEYCHAIN_TIMEOUT_MS, killSignal: 'SIGKILL' }, (err, stdout) => {
         if (err) {
           fail(err);
           return;
@@ -124,7 +126,7 @@ async function readFromKeychain(configDir: ConfigDir): Promise<ClaudeCredentials
 function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {
   try {
     const credPath = path.join(getConfigDir(configDir), '.credentials.json');
-    return JSON.parse(fs.readFileSync(credPath, 'utf8'));
+    return JSON.parse(fs.readFileSync(credPath, 'utf8')) as ClaudeCredentials | null;
   } catch (err) {
     console.error('[claude-auth] Credentials file read error:', messageOf(err));
     return null;
@@ -147,6 +149,27 @@ function mapBucket(apiUsage: ApiUsage, apiKey: string, usageKey: string, usage: 
   }
 }
 
+/** What the status bar calls a row of `limits`. */
+function limitLabel(kind: unknown, model: string | null): string {
+  if (kind === 'session') return 'Current session';
+  if (kind === 'weekly_all') return 'Week (all models)';
+  return model ? `Week (${model})` : 'Week';
+}
+
+/** A row of the API's `limits`, as it is listed. */
+function limitRow(l: Record<string, unknown>): MappedLimit {
+  const named = fieldsOf(fieldsOf(l.scope).model).display_name;
+  const model = named ? asText(named) : null;
+  return {
+    kind: l.kind ? asText(l.kind) : null,
+    label: limitLabel(l.kind, model),
+    model,
+    percent: Math.floor(Number(l.percent)),
+    reset: l.resets_at ? formatResetTime(l.resets_at) : null,
+    severity: asText(l.severity || 'normal'),
+  };
+}
+
 /**
  * Map the API's `limits` array into a renderable list.
  *
@@ -158,21 +181,8 @@ function mapBucket(apiUsage: ApiUsage, apiKey: string, usageKey: string, usage: 
  * needing a new key added here every time one ships.
  */
 function mapLimits(apiUsage: ApiUsage, usage: UsageResult): void {
-  const out: MappedLimit[] = [];
-  for (const l of (isList(apiUsage.limits) ? apiUsage.limits : []).map(fieldsOf)) {
-    if (l.percent === null || l.percent === undefined) continue;
-    const named = fieldsOf(fieldsOf(l.scope).model).display_name;
-    const model = named ? asText(named) : null;
-    const label = l.kind === 'session' ? 'Current session' : l.kind === 'weekly_all' ? 'Week (all models)' : model ? `Week (${model})` : 'Week';
-    out.push({
-      kind: l.kind ? asText(l.kind) : null,
-      label,
-      model,
-      percent: Math.floor(Number(l.percent)),
-      reset: l.resets_at ? formatResetTime(l.resets_at) : null,
-      severity: asText(l.severity || 'normal'),
-    });
-  }
+  const rows = (isList(apiUsage.limits) ? apiUsage.limits : []).map(fieldsOf);
+  const out = rows.filter((l) => l.percent !== null && l.percent !== undefined).map(limitRow);
   if (out.length) usage.limits = out;
 }
 

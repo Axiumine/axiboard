@@ -95,3 +95,8 @@ test('an answer of null for a file is not a file, and its diff is shown as binar
   setup({ [`${REPO}/git/commits/${HEAD}`]: ok({ parent: BASE }), [`${REPO}/contents/a.txt?ref=${BASE}`]: ok(null), [`${REPO}/contents/a.txt?ref=${HEAD}`]: file('one\n') });
   assert.deepEqual(await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt' }), { ok: true, binary: true });
 });
+
+test('a file whose size GitHub does not say is too large to compare', async () => {
+  setup({ [`${REPO}/git/commits/${HEAD}`]: ok({ parent: BASE }), [`${REPO}/contents/a.txt?ref=${BASE}`]: ok({ type: 'file', encoding: 'base64', content: '' }), [`${REPO}/contents/a.txt?ref=${HEAD}`]: file('one\n') });
+  assert.deepEqual(await fileDiff.textDiff(DIR, { sha: HEAD, path: 'a.txt' }), { ok: true, tooLarge: true });
+});

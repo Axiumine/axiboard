@@ -44,7 +44,7 @@ export function ConflictCommit({ found, base, branch, kept, push }: Props): Reac
   if (kept.confirming && chosen) return <Ask base={base} branch={branch} kept={kept} files={chosen} push={push} />;
   return (
     <div>
-      {sent ? <div className="pr-muted is-error">{sent.error}</div> : null}
+      {sent && 'error' in sent ? <div className="pr-muted is-error">{sent.error}</div> : null}
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" data-act="conflicts-commit" disabled={!chosen} title={chosen ? undefined : 'Choose for every conflict first'} onClick={() => confirming(kept, true)}>
         Commit and push…
       </button>

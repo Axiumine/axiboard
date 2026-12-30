@@ -39,10 +39,43 @@ function fromBase64Url(text: string): Uint8Array {
   return fromBase64(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
 }
 
-/** The pairing link in what was pasted: a message can carry words around it, and quotes. The text itself when there is none. */
+/** What the d= of a link holds; a PairingLinkError when it is no pairing link, or cannot be read. */
+function linkData(link: string): any {
+  const match = /^axiboard:\/\/pair\?(?:.*&)?d=([A-Za-z0-9_-]+)/.exec(link.trim());
+  if (!match) throw new PairingLinkError('This is not an Axiboard pairing code.');
+  try {
+    return JSON.parse(decodeUtf8(fromBase64Url(match[1])));
+  } catch {
+    throw new PairingLinkError('The pairing code could not be read. Show a new one on the computer.');
+  }
+}
+
+function isWhole(link: string): boolean {
+  try {
+    linkData(link);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** What a link selected by hand in a terminal has between its rows: spaces, line breaks, borders and a scroll bar (box and block characters). */
+const BETWEEN_ROWS = /[\s\u2500-\u259f]+/;
+
+/**
+ * The pairing link in what was pasted: a message can carry words around it, and quotes, and a link selected
+ * in a terminal comes in several rows, so its pieces are put together until the code can be read.
+ * The text itself when there is no link.
+ */
 export function pastedLink(text: string): string {
-  const match = /axiboard:\/\/pair\/?(\?\S+)/.exec(text);
-  return match ? `axiboard://pair${match[1]}` : text;
+  const match = /axiboard:\/\/pair\/?\?([\s\S]*)/.exec(text);
+  if (!match) return text;
+  let link = 'axiboard://pair?';
+  for (const piece of match[1].split(BETWEEN_ROWS)) {
+    link += piece;
+    if (isWhole(link)) break;
+  }
+  return link;
 }
 
 /**
@@ -50,14 +83,7 @@ export function pastedLink(text: string): string {
  * PairingLinkError with a message the user can act on.
  */
 export function parsePairingLink(link: string, now = Date.now()): PairingPayload {
-  const match = /^axiboard:\/\/pair\?(?:.*&)?d=([A-Za-z0-9_-]+)/.exec(link.trim());
-  if (!match) throw new PairingLinkError('This is not an Axiboard pairing code.');
-  let raw: any;
-  try {
-    raw = JSON.parse(decodeUtf8(fromBase64Url(match[1])));
-  } catch {
-    throw new PairingLinkError('The pairing code could not be read. Show a new one on the computer.');
-  }
+  const raw = linkData(link);
   if (raw?.v !== PROTOCOL_VERSION) {
     throw new PairingLinkError(raw?.v > PROTOCOL_VERSION ? 'Axiboard on the computer is newer than this app. Update the app.' : 'Axiboard on the computer is older than this app. Update Axiboard.');
   }

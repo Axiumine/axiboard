@@ -56,9 +56,11 @@ test('a port that cannot be is refused, and a dialog left changes nothing', asyn
   await screen.destroy();
 });
 
-test('a pairing code shows as text until it is used or left', async () => {
+test('a pairing code shows as text until it is used or left', async (context) => {
   const link = phoneLink();
   const screen = await renderView(view('access.phone'), {}, link, { width: 140, height: 50 });
+  // What React warns of goes there: a view that changes another while it is drawn is one such warning.
+  const warned = context.mock.method(console, 'error', () => undefined);
   await screen.press('a');
   const frame = await screen.frame();
   assert.match(frame, /[▀▄█]/);
@@ -74,6 +76,10 @@ test('a pairing code shows as text until it is used or left', async () => {
   link.answer('remote-access-list-devices', [...devices, { id: 'd3', name: 'New phone', pairedAt: Date.now() }]);
   await screen.run(() => new Promise((resolve) => setTimeout(resolve, 2300)));
   assert.match(await screen.frame(), /New phone is paired/);
+  assert.deepEqual(
+    warned.mock.calls.map((call) => call.arguments.join(' ')).filter((said) => said.includes('Cannot update a component')),
+    [],
+  );
   await screen.destroy();
 });
 

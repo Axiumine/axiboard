@@ -104,16 +104,18 @@ interface ExecOptions {
   /** The time limit of a command that only reads, in ms; by default the one of its command. */
   readTimeoutMs?: number;
   /** What git reads on its standard input. */
-  input?: string;
+  input?: string | Buffer;
+  /** How git's answer is read; latin1 keeps each byte as a character. */
+  encoding?: 'latin1';
   /** What its environment has besides, or in place of, the app's. */
   env?: NodeJS.ProcessEnv;
 }
 
 /** Starts git with `args`, and gives it its input. */
-function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input, env }: ExecOptions, done: Done): cp.ChildProcess | undefined {
+function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input, env, encoding }: ExecOptions, done: Done): cp.ChildProcess | undefined {
   // A stand-in for execFile (a test's) may give no child.
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env } }, done) as cp.ChildProcess | undefined;
+  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env }, ...(encoding && { encoding }) }, done) as cp.ChildProcess | undefined;
   // A git that ends before it has read its input says why through `done`, not here.
   if (input !== undefined) child?.stdin?.on('error', () => {});
   // No git waits for what nobody will type: a hook that reads its input gets the end of it.
@@ -166,7 +168,7 @@ function run(args: string[], cwd?: string, options?: ExecOptions): Promise<strin
   });
 }
 
-interface RawOptions extends Pick<ExecOptions, 'maxBuffer' | 'readTimeoutMs'> {
+interface RawOptions extends Pick<ExecOptions, 'maxBuffer' | 'readTimeoutMs' | 'encoding'> {
   allowExitCodes?: (string | number)[];
 }
 

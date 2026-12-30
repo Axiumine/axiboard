@@ -211,6 +211,7 @@
       "owner": "Axiumine",
       "repo": "axiboard"
     },
+    "beforePack": "./scripts/sign-win.mjs",
     "afterPack": "scripts/after-pack.js",
     "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
@@ -287,7 +288,17 @@
           ]
         }
       ],
-      "artifactName": "Axiboard-${version}-${arch}.${ext}"
+      "artifactName": "Axiboard-${version}-${arch}.${ext}",
+      "signExts": [
+        ".dll",
+        ".node"
+      ],
+      "signtoolOptions": {
+        "sign": "./scripts/sign-win.mjs",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "linux": {
       "files": [

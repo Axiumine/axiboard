@@ -72,7 +72,7 @@ function clean() {
   }
 }
 
-/** The Mac's certificate and Apple's key: only the Mac's build gets them. */
+/** The Mac's certificate and Apple's key: only the Mac's build gets them. Windows signs with its own (scripts/sign-win.mjs). */
 const SIGNING = ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_API_KEY', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER'];
 
 /** electron-builder for one system (or the one this computer is, when none was asked), with the environment that system gets. */
@@ -83,7 +83,9 @@ function builder(system, rest) {
     cwd: desktop,
     stdio: 'inherit',
     // On a Mac: signed with the Developer ID of CSC_LINK, and notarized when APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER
-    // are set (scripts/sign-mac.mjs); ad hoc without CSC_LINK. Windows is not signed. No certificate of whoever builds is picked up by itself.
+    // are set (scripts/sign-mac.mjs); ad hoc without CSC_LINK. On Windows: signed with Azure Artifact Signing when the WINDOWS_SIGNING_*
+    // variables are set (scripts/sign-win.mjs); not signed without them, unless WIN_CSC_LINK gives a certificate. None of whoever
+    // builds is picked up by itself.
     env,
   });
 }

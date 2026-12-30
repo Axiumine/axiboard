@@ -1,0 +1,96 @@
+name: Windows signing trial
+
+# Tries the Windows signing (Azure Artifact Signing) before a tag depends on it: signs one program made on the spot, on
+# our Windows machine, judges its signature, and holds the publisher against the one of the last release, as
+# release.yml's signing-trial job does. With "remote", it also builds, signs and checks Axiboard Remote's Windows
+# installers; nothing is uploaded. Started by hand, and on main alone, as the windows-signing environment gives
+# its variables to main and to the v* tags only:
+#
+#   gh workflow run windows-signing.yml --ref main
+#   gh workflow run windows-signing.yml --ref main -f remote=true
+#
+# The one-time setup of the Azure side is in docs/guide.md, Code signing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      remote:
+        description: Build and sign Axiboard Remote's Windows installers too (nothing is uploaded)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-signing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Our Windows build machine is off when nothing builds; it shuts itself down again after 30 idle minutes.
+  windows-up:
+    name: Windows machine on
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 15
+    steps:
+      - run: /usr/local/sbin/winvm-start
+
+  sign:
+    name: sign and verify
+    needs: windows-up
+    runs-on: [self-hosted, Windows, X64, winvm]
+    timeout-minutes: 45
+    environment: windows-signing
+    permissions:
+      contents: read
+      # The OIDC token Microsoft Entra ID checks: it says the job runs in this repository's windows-signing environment.
+      id-token: write
+    env:
+      WINDOWS_SIGNING_ENDPOINT: ${{ vars.WINDOWS_SIGNING_ENDPOINT }}
+      WINDOWS_SIGNING_ACCOUNT: ${{ vars.WINDOWS_SIGNING_ACCOUNT }}
+      WINDOWS_SIGNING_PROFILE: ${{ vars.WINDOWS_SIGNING_PROFILE }}
+      WINDOWS_SIGNING_PUBLISHER: ${{ vars.WINDOWS_SIGNING_PUBLISHER }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+
+      - name: The Windows signing settings are all there, and Entra ID takes the job
+        env:
+          REQUIRED: "true"
+        run: node scripts/windows-signing.mjs check
+
+      - name: Sign one program, and judge its signature
+        run: node scripts/windows-signing.mjs trial "$RUNNER_TEMP"
+
+      - name: The publisher is the one installed apps take updates from
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/windows-signing.mjs publisher "$RUNNER_TEMP"
+
+      # The install scripts do not get what asks GitHub for the token that signs.
+      - name: Install Axiboard Remote
+        if: inputs.remote
+        working-directory: companion
+        run: |
+          unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          npm ci
+          npm run desktop:install
+
+      - name: Build, sign and check Axiboard Remote
+        if: inputs.remote
+        working-directory: companion
+        run: |
+          node desktop/scripts/pack.mjs --win
+          node ../scripts/check-win-release.mjs dist/desktop

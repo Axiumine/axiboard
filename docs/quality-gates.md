@@ -50,6 +50,9 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | `thresholds.break` (74) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
+| release tag | the Windows signing: the six variables of the `windows-signing` environment, and Microsoft Entra ID takes the job | `scripts/windows-signing.mjs check` (the `signing-windows` job, after `signing`) | all six are there and the job's token is taken |
+| release tag | one program signed on the Windows machine, and the publisher of the last release | `scripts/windows-signing.mjs trial` and `publisher` (the `signing-trial` job, after `signing-windows`) | signed and timestamped by the publisher; the last release is signed by it, or not signed |
+| release tag | every program, installer and uninstaller of the Windows builds | `scripts/check-win-release.mjs`: `Get-AuthenticodeSignature`, the publisher of `app-update.yml` | validly signed with a timestamp; ours by the publisher |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
 
 A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
@@ -66,19 +69,21 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 |---|---|---|
 | 1 | `tag`: the tag is on `main` and is the version the files carry | seconds |
 | 2 | `signing`: the Apple secrets of the Mac builds are all there | seconds |
-| 3 | `qodana` | 16 min |
-| 4 | `dependency-review` | seconds |
-| 5 | `semgrep` | seconds |
-| 6 | `codeql` | 3 min |
-| 7 | `companion` | 2 min |
-| 8 | `server-checks` | a few minutes |
-| 9 | `check` | 10 min |
-| 10 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
-| 11 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
-| 12 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
-| 13 | the draft release | |
+| 3 | `signing-windows`: the Windows builds can be signed | seconds |
+| 4 | `signing-trial`: the Windows machine signs one program, and the publisher is the last release's (`windows-trial-up` powers the machine on first) | a few minutes |
+| 5 | `qodana` | 16 min |
+| 6 | `dependency-review` | seconds |
+| 7 | `semgrep` | seconds |
+| 8 | `codeql` | 3 min |
+| 9 | `companion` | 2 min |
+| 10 | `server-checks` | a few minutes |
+| 11 | `check` | 10 min |
+| 12 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
+| 13 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
+| 14 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer; Windows' are signed with Azure Artifact Signing and checked | 18 min, plus the notarization |
+| 15 | the draft release | |
 
-Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. Every job of the chain on our Linux runners runs on `runner3`, the machine with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the quick checks before it only read the tag and the signing settings, and try the signing), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. Every job of the chain on our Linux runners runs on `runner3`, the machine with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 

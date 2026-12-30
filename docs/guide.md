@@ -1665,7 +1665,91 @@ Without `AXIBOARD_RELEASE_BUILD=1` the app is signed and notarized all the same,
 
 **Updating from an older version.** Squirrel.Mac, the updater of macOS, takes a new app only if it satisfies the designated requirement of the running one. Axiboard 1.20.1 is the first published version whose requirement also accepts a Developer ID of the team (the requirement it was built with also names the team), so a Mac on 1.20.1 updates by itself to the first version signed with the Developer ID and to every one after it. A Mac on 1.20.0 (only builds made by hand exist) or on 1.19.0 or older, signed with the certificate of Axiboard's own, refuses a version signed with the Developer ID, and installs it by hand once. Such a Mac does not know it beforehand: `src/main/app-updates.ts` finds the app signed and lets it update by itself, it shows the new version, and when **Download** is pressed the progress reaches the end and then Settings › Application says "update failed. The download is not signed as this app is: it was not installed." with a **Download page** button, and the app goes on as it was. To install by hand, download the dmg from the release (the **Download page** button opens it), open it and drag Axiboard over the one in Applications. The system asks once more for the Keychain password and for the permissions of the app, since it is another signature; from then on the updates go by themselves, because the requirement of the new app names the team. Axiboard Remote updates by hand anyway. Windows and Linux are not touched.
 
-**Windows and Linux** packages are not signed.
+**Windows.** A release of Axiboard and of Axiboard Remote is signed with [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/) (formerly Trusted Signing), and each signature has a timestamp. The certificate stays in Microsoft's service and lasts three days; the timestamp keeps a signature good after that. SmartScreen may still warn on a new file until the publisher has a reputation.
+
+What is signed: every program and library in the app (`.exe`, `.dll`, `.node`) that its maker did not sign, `elevate.exe`, each uninstaller and each installer. `gh`, `glab`, `herdr-core`, ConPTY and two of Microsoft's DLLs keep their makers' signatures. The small DLLs of NSIS inside the installer are not signed, as electron-builder has no step for them.
+
+`scripts/sign-win.mjs` signs: it is electron-builder's `beforePack` and `win.signtoolOptions.sign` (Axiboard Remote's `desktop/scripts/sign-win.mjs` calls it). For each file it asks GitHub for a new OIDC token and runs SignTool with the dlib of Artifact Signing, three times at most. `scripts/sign-win-tools.mjs` downloads SignTool, the dlib, the .NET runtime the dlib needs and, for the check, 7-Zip: pinned versions, checked against their SHA-256, unpacked in a temporary folder and removed. Nothing is installed on the build machine. To raise a version, change its address and its SHA-256 together, in a commit of its own, then run the trial workflow (below).
+
+A build is signed this way only when the variables are there; with none of the `WINDOWS_SIGNING_*` ones it is not, as any build made from the source (a build given a certificate of its own, with `CSC_LINK`, `WIN_CSC_LINK` or `win.signtoolOptions.certificate*`, is signed with that one by electron-builder, and names its owner as the publisher). All six are needed, and none of them is a secret (the logs of a public repository show them):
+
+| Variable | What it is |
+|---|---|
+| `AZURE_TENANT_ID` | The id of the Microsoft Entra tenant |
+| `AZURE_CLIENT_ID` | The id of the Entra application that may sign |
+| `WINDOWS_SIGNING_ENDPOINT` | The address of the region of the signing account, `https://<region>.codesigning.azure.net` |
+| `WINDOWS_SIGNING_ACCOUNT` | The name of the Artifact Signing account |
+| `WINDOWS_SIGNING_PROFILE` | The name of the certificate profile (Public Trust) |
+| `WINDOWS_SIGNING_PUBLISHER` | The CN of the certificate: what Windows shows as the publisher |
+
+**The publisher and the updates.** A signed build of Axiboard (the desktop app) names its publisher in `app-update.yml`, and the installed app then takes only an update signed by it (electron-updater). So there is no way back: a later release that is not signed, or whose certificate has another CN, is refused by every installed copy. An app installed from an unsigned release takes the first signed one by itself. A change of the CN needs a release, signed with the old name, that lists both names; `beforePack` writes one name today, so it must be changed first. The release stops when `WINDOWS_SIGNING_PUBLISHER` is not who signed the installer of the last published release (`scripts/windows-signing.mjs publisher`; an unsigned one, or none, passes), so a planned change of name has to change that check too. A build that is not signed never names a publisher. Axiboard Remote does not update itself: it has no publisher to hold to, and takes whatever installer the user runs.
+
+**A release made by GitHub** (a `v*` tag) takes the six from the variables of the `windows-signing` environment, which gives them to `main` and to the `v*` tags only. No client secret is kept: the job has `permissions: id-token: write`, and Microsoft Entra ID takes GitHub's OIDC token for the application, through a federated credential. The `signing-windows` job, right after `signing`, checks in seconds that the six are there and that Entra ID takes the job. That does not show the role, the account, the profile or the publisher: the `signing-trial` job, right after it, signs one program on the Windows machine and judges its signature, and holds the publisher against the last release's, before any other gate. The Windows jobs check the settings again before they build. After the build, `scripts/check-win-release.mjs` checks, before the files go in the draft release, that every program, installer and uninstaller has a valid signature with a timestamp, that ours are signed by the publisher, and that `app-update.yml` names it. A run on another branch than `main` has no environment, and builds unsigned. The Windows builds of both apps run on our Windows machine.
+
+**What can ask for a signature.** GitHub gives `id-token: write` to a whole job, not to one step. The Windows build jobs take what asks GitHub for the token (`ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN`) from the steps that install the packages and bundle the app, but that is no barrier: the build step runs the same packages with it, and every program a package puts in the app is signed with the rest. A package of the build that is taken over could so have its own file signed with our publisher name. What limits it: `npm ci` installs only the packages of the lock files, each checked against its hash.
+
+**Set up once.** First, see that a certificate can be had: Microsoft gives Public Trust certificates to organisations in the United States, Canada, the European Union, the United Kingdom, Australia, New Zealand, Japan, South Korea, Singapore, Switzerland, Norway and Israel, and to individual developers in the United States or Canada alone ([quickstart](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart)). An individual's validation also takes its name and address from the Azure billing account of the subscription, which must be of type *Individual* and match the government ID. Then, in Azure, with a user that may make resources and role assignments in the subscription (`az login`):
+
+1. Make the signing account:
+
+   ```bash
+   az provider register --namespace Microsoft.CodeSigning
+   az extension add --name artifact-signing
+   az group create --name <resource group> --location <location>
+   az artifact-signing create --name <account> --resource-group <resource group> --location <location> --sku Basic
+   ```
+
+2. In the Azure portal, which alone can do it: open the signing account, **Identity validations**, and make a new **Public** validation for the organisation or the person (it needs the role *Artifact Signing Identity Verifier*). Microsoft takes 1 to 30 business days. Its legal name is what the certificate carries.
+
+3. Make the certificate profile, with the id of the finished validation:
+
+   ```bash
+   az artifact-signing certificate-profile create --resource-group <resource group> --account-name <account> \
+     --name <profile> --profile-type PublicTrust --identity-validation-id <validation id>
+   ```
+
+4. Make the application GitHub signs as, and its federated credential. The subject must be the one GitHub writes in the token, which for this repository has the ids of the owner and of the repository in it: `sub_claim_prefix` of the first command, followed by `:environment:windows-signing`.
+
+   ```bash
+   gh api repos/{owner}/{repo}/actions/oidc/customization/sub
+   app=$(az ad app create --display-name <name> --query appId --output tsv)
+   az ad sp create --id "$app"
+   az ad app federated-credential create --id "$app" --parameters '{
+     "name": "github-windows-signing",
+     "issuer": "https://token.actions.githubusercontent.com",
+     "subject": "repo:<owner>@<owner id>/<repo>@<repository id>:environment:windows-signing",
+     "audiences": ["api://AzureADTokenExchange"]
+   }'
+   ```
+
+5. Let it sign with that profile, and no more:
+
+   ```bash
+   az role assignment create --assignee "$app" --role "Artifact Signing Certificate Profile Signer" \
+     --scope "/subscriptions/<subscription id>/resourceGroups/<resource group>/providers/Microsoft.CodeSigning/codeSigningAccounts/<account>/certificateProfiles/<profile>"
+   ```
+
+6. Put the six variables in the `windows-signing` environment of the repository (Settings › Environments, limited to `main` and the `v*` tags), each with `gh variable set <name> --env windows-signing --body <value>`. The environment takes **every** `v*` tag, whatever commit it is on, so whoever may make one may have a file signed: add a tag ruleset that lets only the maintainers make `v*` tags (Settings › Rules › Rulesets, target `refs/tags/v*`, **Restrict creations**, with the maintainers in its bypass list). It guards `macos-signing` too.
+
+7. Try it before the first signed tag, and after a change of the variables: `gh workflow run windows-signing.yml --ref main` signs one program on the Windows machine, judges its signature and holds the publisher against the last release's; with `-f remote=true` it also builds, signs and checks Axiboard Remote's installers. Nothing is uploaded.
+
+**By hand.** `scripts/sign-win.mjs` signs with Artifact Signing only in a job of GitHub Actions, as it needs GitHub's token: on a computer, `npm run build:win` without the variables makes an unsigned build, or one signed with the certificate it is given. To sign one file, on Windows, as a user who has the signing role (`az login`), with SignTool of the Windows SDK 10.0.22621 or newer, the .NET 10 runtime and the NuGet package `Microsoft.ArtifactSigning.Client`, write `metadata.json`:
+
+```json
+{
+  "Endpoint": "https://<region>.codesigning.azure.net",
+  "CodeSigningAccountName": "<account>",
+  "CertificateProfileName": "<profile>"
+}
+```
+
+```bat
+signtool.exe sign /v /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 ^
+  /dlib <package>\bin\x64\Azure.CodeSigning.Dlib.dll /dmdf metadata.json <file>
+signtool.exe verify /pa /tw /v <file>
+```
+
+**Linux** packages are not signed.
 
 The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require. `build/entitlements.mac.app.plist` is the same with the microphone, for the app and Electron's helpers alone.
 

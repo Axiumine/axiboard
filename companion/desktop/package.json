@@ -46,6 +46,7 @@
     ],
     "publish": null,
     "artifactBuildCompleted": "./scripts/sign-mac.mjs",
+    "beforePack": "./scripts/sign-win.mjs",
     "npmRebuild": false,
     "electronFuses": {
       "runAsNode": false,
@@ -104,7 +105,17 @@
         }
       ],
       "artifactName": "Axiboard-Remote-${version}-win-${arch}.${ext}",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "signExts": [
+        ".dll",
+        ".node"
+      ],
+      "signtoolOptions": {
+        "sign": "./scripts/sign-win.mjs",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,

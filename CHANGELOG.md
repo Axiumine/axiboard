@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Windows installers and programs of Axiboard and of Axiboard Remote are signed with Azure Artifact Signing. SmartScreen may still warn until the publisher has a reputation. An installed Axiboard takes this version by itself, and from it on only updates signed by the same publisher.
+
 ## [1.39.2] - 2026-12-30
 
 ### Added

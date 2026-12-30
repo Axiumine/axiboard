@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.2] - 2026-12-30
+
 ### Added
 
 - Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
@@ -31,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile on its side, the terminal has room again: the key bar is behind a button there, as it took all of it.
 - Axiboard Server: a terminal has the size of the server's own view again when a phone turns “Fit to phone” off, not 120 columns by 30 rows.
 - A terminal open in Axiboard Mobile says when the connection to the computer is lost, or when the computer has removed the phone, instead of staying as it was with no word.
+
+### Security
+
+- An architecture decision record shown in the Knowledge tab can no longer bring a style sheet or a form of its own into Axiboard's window.
+- The guard that holds dangerous commands in sessions started by other sessions denies a command it cannot read within 5 seconds. One written to take minutes to read could run unchecked, as Claude Code stops waiting for the guard.
 
 ## [1.39.1] - 2026-12-29
 

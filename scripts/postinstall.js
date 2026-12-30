@@ -14,12 +14,14 @@ function installNativeDependencies() {
 
   // Install native dependencies for Electron
   try {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- npx is the one of the Node that runs this install
     execSync('npx electron-builder install-app-deps', { stdio: 'inherit' });
   } catch (err) {
     console.error('electron-builder install-app-deps failed:', /** @type {Error} */ (err).message);
     // Fallback: rebuild only better-sqlite3 for Electron (node-pty uses prebuilds)
     console.log('Attempting fallback: rebuilding better-sqlite3 for Electron...');
     try {
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- npx is the one of the Node that runs this install
       execSync('npx @electron/rebuild -f -m . -o better-sqlite3', { stdio: 'inherit' });
       console.log('Fallback rebuild succeeded.');
     } catch (err2) {
@@ -37,7 +39,9 @@ function prepareNativeModules(root = path.join(__dirname, '..')) {
   findFiles(path.join(root, 'node_modules'), '.node').forEach((file) => {
     try {
       codesignFile(file);
-    } catch {}
+    } catch {
+      // A module that cannot be signed stays as it is: macOS says so when it is loaded.
+    }
   });
 
   // Ensure node-pty spawn-helper is executable
@@ -45,9 +49,12 @@ function prepareNativeModules(root = path.join(__dirname, '..')) {
   if (fs.existsSync(spawnHelperGlob)) {
     try {
       findFiles(spawnHelperGlob, 'spawn-helper').forEach((file) => {
+        // eslint-disable-next-line sonarjs/file-permissions -- a program node-pty runs: run by all, written by its owner alone
         fs.chmodSync(file, 0o755);
       });
-    } catch {}
+    } catch {
+      // A helper that cannot be changed keeps the mode it has.
+    }
   }
 }
 
@@ -75,7 +82,9 @@ function findFiles(dir, suffix) {
         results.push(full);
       }
     }
-  } catch {}
+  } catch {
+    // A folder that cannot be read adds nothing; what was found before stays.
+  }
   return results;
 }
 

@@ -40,45 +40,57 @@ interface ScanLog {
 
 /** What this module reads of db.ts (a local type until db.ts exports its own). */
 interface FolderMetaSource {
-  getAllFolderMeta(): Map<string, { projectPath?: string | null } | null | undefined>;
+  getAllFolderMeta: () => Map<string, { projectPath?: string | null } | null | undefined>;
 }
 
 const CLAUDE_DIR = join(homedir(), '.claude');
 const PROJECTS_DIR = join(CLAUDE_DIR, 'projects');
 
-/** Parse YAML-like frontmatter from a markdown file (simple key: value parser). */
-function parseFrontmatter(content: string): { meta: Frontmatter; body: string } {
-  const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!match) return { meta: {}, body: content.trim() };
+/** A `key: value` line split at its first colon, both trimmed; null with no key, or when a line break is in the value. */
+function pairOf(line: string): [key: string, value: string] | null {
+  const colon = line.indexOf(':');
+  if (colon < 1) return null;
+  const value = line.slice(colon + 1).trimStart();
+  return /[\n\r\u2028\u2029]/.test(value) ? null : [line.slice(0, colon).trim(), value.trim()];
+}
 
+/** Puts an indented `key: value` line under `parent`; a comment adds nothing. */
+function takeNested(nested: Record<string, Record<string, string>>, parent: string, line: string): void {
+  // A key needs a character between the indent and the colon.
+  const pair = line.indexOf(':') > 1 ? pairOf(line) : null;
+  if (!pair || pair[0].startsWith('#')) return;
+  const group = (nested[parent] ??= {});
+  group[pair[0]] = pair[1];
+}
+
+/** The keys of the lines of a frontmatter: a key with nothing after it holds the indented lines that follow. */
+function metaOf(lines: string[]): Frontmatter {
   const meta: Frontmatter = {};
   let currentKey: string | null = null;
   const nested: Record<string, Record<string, string>> = {};
 
-  for (const line of present(match[1], 'frontmatter').split('\n')) {
-    if (currentKey && line.match(/^\s+/) && line.includes(':')) {
-      const m = line.match(/^\s+([^:]+):\s*(.*)$/);
-      if (m && !present(m[1], 'key').trim().startsWith('#')) {
-        const group = (nested[currentKey] ??= {});
-        group[present(m[1], 'key').trim()] = present(m[2], 'value').trim();
-      }
+  for (const line of lines) {
+    if (currentKey && /^\s/.test(line) && line.includes(':')) {
+      takeNested(nested, currentKey, line);
       continue;
     }
-    const kv = line.match(/^([^:]+):\s*(.*)$/);
-    if (kv) {
-      const key = present(kv[1], 'key').trim();
-      const val = present(kv[2], 'value').trim();
-      if (val === '' || val === undefined) {
-        currentKey = key;
-      } else {
-        meta[key] = val;
-        currentKey = null;
-      }
-    }
+    const pair = pairOf(line);
+    if (!pair) continue;
+    const [key, val] = pair;
+    currentKey = val === '' ? key : null;
+    if (val !== '') meta[key] = val;
   }
   for (const [k, v] of Object.entries(nested)) {
     meta[k] = v;
   }
+  return meta;
+}
+
+/** Parse YAML-like frontmatter from a markdown file (simple key: value parser). */
+function parseFrontmatter(content: string): { meta: Frontmatter; body: string } {
+  const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(content);
+  if (!match) return { meta: {}, body: content.trim() };
+  const meta = metaOf(present(match[1], 'frontmatter').split('\n'));
   return { meta, body: present(match[2], 'body').trim() };
 }
 
@@ -118,6 +130,7 @@ function loadFolderMetaMap(): Map<string, string> {
   try {
     // Lazy require so requiring schedule-runner.js never forces the native
     // better-sqlite3 binding to load (keeps the module test-friendly).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy on purpose: the native database must not load with this module, and its failure is caught here
     const { getAllFolderMeta } = require('./db') as FolderMetaSource;
     const meta = getAllFolderMeta();
     const map = new Map<string, string>();
@@ -136,7 +149,9 @@ function cwdIn(head: string): string | null {
     try {
       const entry = JSON.parse(line) as { cwd?: string };
       if (entry.cwd) return entry.cwd;
-    } catch {}
+    } catch {
+      // Not JSON, as a row cut in two is: the next one is read.
+    }
   }
   return null;
 }
@@ -151,7 +166,9 @@ function readProjectPathFromJsonl(folderPath: string): string | null {
       const cwd = cwdIn(readHead(join(folderPath, jf), 4096));
       if (cwd) return cwd;
     }
-  } catch {}
+  } catch {
+    // A folder that cannot be read names no project.
+  }
   return null;
 }
 
@@ -190,7 +207,9 @@ function schedulesOf(projectPath: string, folder: string, log?: ScanLog | null):
         if (log) log.warn(`[schedule] Failed to parse ${file}:`, messageOf(err));
       }
     }
-  } catch {}
+  } catch {
+    // A commands folder that cannot be listed has no schedule to give.
+  }
   return schedules;
 }
 

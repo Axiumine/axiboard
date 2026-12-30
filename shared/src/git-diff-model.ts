@@ -9,6 +9,8 @@
 // on what was picked without sending the patch itself.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 type DiffLineKind = 'context' | 'add' | 'remove' | 'eof';
 
 type DiffLine = {
@@ -46,7 +48,8 @@ type ParsedDiff = {
   combined?: boolean;
 };
 
-const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
+// The two ranges of a hunk are each a start, or a start and a count.
+const HUNK_RE = /^@@ -(\d+|\d+,\d+) \+(\d+|\d+,\d+) @@ ?(.*)$/;
 
 /** Where the reading of a diff is: the hunk being read, the lines it still announces and the next line numbers. */
 type Reading = { hunk: DiffHunk | null; oldLeft: number; newLeft: number; oldLine: number; newLine: number };
@@ -100,18 +103,25 @@ function readInHunk(at: Reading, i: number, line: string): boolean {
   return true;
 }
 
+/** The start and the count of a range of a hunk's header: one line when it does not say. */
+function rangeOf(range: string): { start: number; count: number } {
+  const [start, count] = range.split(',');
+  return { start: Number(start), count: count === undefined ? 1 : Number(count) };
+}
+
 /** Opens the hunk of the `@@` line `m` matched. */
 function startHunk(at: Reading, m: RegExpExecArray, i: number, line: string): DiffHunk {
-  const oldCount = m[2] === undefined ? 1 : Number(m[2]);
-  const newCount = m[4] === undefined ? 1 : Number(m[4]);
+  const [, before = '', after = '', section = ''] = m;
+  const { start: oldStart, count: oldCount } = rangeOf(before);
+  const { start: newStart, count: newCount } = rangeOf(after);
   const hunk: DiffHunk = {
     index: i,
     header: line,
-    oldStart: Number(m[1]),
+    oldStart,
     oldCount,
-    newStart: Number(m[3]),
+    newStart,
     newCount,
-    section: (m[5] || '').trim(),
+    section: section.trim(),
     lines: [],
   };
   at.hunk = hunk;
@@ -145,7 +155,7 @@ function noteFiles(parsed: ParsedDiff, line: string): void {
  * file" note, which belongs to the line before it).
  */
 function parseUnifiedDiff(text: string): ParsedDiff {
-  const lines = String(text || '').split('\n');
+  const lines = textOf(text || '').split('\n');
   const parsed: ParsedDiff = {
     lines,
     header: [],
@@ -284,6 +294,12 @@ function hunkBody(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): HunkCo
   return { body, oldCount, newCount };
 }
 
+/** The start of the side of `count` lines that is worked out from the other, of `kept` lines, which starts at `from`. */
+function movedStart(from: number, count: number, kept: number, shift: number): number {
+  if (count === 0) return from - 1 + shift;
+  return (kept === 0 ? from + 1 : from) + shift;
+}
+
 /**
  * The line each side of a hunk of the patch starts at. One side keeps the
  * source's numbering: the old side applied forward, the new side (the index)
@@ -295,11 +311,8 @@ function hunkBody(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): HunkCo
 function hunkStarts(hunk: DiffHunk, { oldCount, newCount }: HunkCounts, reverse: boolean, delta: number): { oldStart: number; newStart: number } {
   let oldStart = hunk.oldStart;
   let newStart = hunk.newStart;
-  if (reverse) {
-    oldStart = oldCount === 0 ? newStart - 1 - delta : newCount === 0 ? newStart + 1 - delta : newStart - delta;
-  } else {
-    newStart = newCount === 0 ? oldStart - 1 + delta : oldCount === 0 ? oldStart + 1 + delta : oldStart + delta;
-  }
+  if (reverse) oldStart = movedStart(newStart, oldCount, newCount, -delta);
+  else newStart = movedStart(oldStart, newCount, oldCount, delta);
   return { oldStart: Math.max(0, oldStart), newStart: Math.max(0, newStart) };
 }
 
@@ -314,7 +327,7 @@ function hunkStarts(hunk: DiffHunk, { oldCount, newCount }: HunkCounts, reverse:
  * side is what the index holds, so it is the other way round.
  */
 function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null | undefined, { reverse = false }: { reverse?: boolean } = {}): string | null {
-  const chosen: Set<number> = picked instanceof Set ? picked : new Set(picked || []);
+  const chosen = new Set(picked || []);
   const changed = changedLineIndices(parsed);
   const any = changed.some((index) => chosen.has(index));
   if (!any) return null;

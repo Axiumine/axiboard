@@ -51,6 +51,19 @@ async function locate(projectPath: string, relativePath: string): Promise<Locati
   return { repoRoot: top, repoPath, isDirectory: stat.isDirectory() };
 }
 
+/**
+ * What --name-status says of a commit, in the lines after its first: with --follow it lists the file once, under its
+ * name there ("M\tpath", "A\tpath" or "R100\told\tnew").
+ */
+function changeOf(lines: string[]): Pick<TimelineEntry, 'status' | 'path' | 'oldPath'> {
+  const line = lines.find((l) => l.trim());
+  if (line === undefined) return { status: 'M', path: null, oldPath: null };
+  const fields = line.split('\t');
+  const status = present(fields[0], 'status field')[0] || 'M';
+  if ((status === 'R' || status === 'C') && fields.length >= 3) return { status, path: present(fields[2], 'new path'), oldPath: present(fields[1], 'old path') };
+  return { status, path: fields[1] || null, oldPath: null };
+}
+
 export function parseLog(output: string): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   for (const record of output.split('\x1e')) {
@@ -59,21 +72,6 @@ export function parseLog(output: string): TimelineEntry[] {
     const [first, parents, authorName, authorEmail, at, ...subject] = present(head, 'first line').split('\x00');
     const hash = present(first, 'hash');
     if (!HASH.test(hash)) continue;
-    // With --follow and --name-status a commit lists the file once, under its name
-    // there: "M\tpath", "A\tpath" or "R100\told\tnew".
-    let status = 'M';
-    let filePath: string | null = null;
-    let oldPath: string | null = null;
-    for (const line of rest) {
-      if (!line.trim()) continue;
-      const fields = line.split('\t');
-      status = present(fields[0], 'status field')[0] || 'M';
-      if ((status === 'R' || status === 'C') && fields.length >= 3) {
-        oldPath = present(fields[1], 'old path');
-        filePath = present(fields[2], 'new path');
-      } else filePath = fields[1] || null;
-      break;
-    }
     entries.push({
       hash,
       shortHash: hash.slice(0, 7),
@@ -82,9 +80,7 @@ export function parseLog(output: string): TimelineEntry[] {
       authorEmail,
       date: Number(at) * 1000,
       subject: subject.join('\x00'),
-      status,
-      path: filePath,
-      oldPath,
+      ...changeOf(rest),
     });
   }
   return entries;
@@ -137,7 +133,9 @@ function workingContent(repoRoot: string, file: string): string {
   let content = '';
   try {
     content = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-  } catch {}
+  } catch {
+    // Deleted, or not a file: there is no working copy to show.
+  }
   return content;
 }
 

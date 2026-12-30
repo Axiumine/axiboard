@@ -185,6 +185,7 @@ function expandHome(written: string, home: string): string {
 function writtenFolder(text: unknown, home: string): { dir: string } | { error: string } {
   const written = typeof text === 'string' ? text.trim() : '';
   if (!written) return { error: 'Write a folder, for example ~/.claude-work' };
+  // eslint-disable-next-line no-control-regex -- the control characters are what is looked for
   if (/[\x00-\x1f\x7f]/.test(written)) return { error: 'The folder has characters that cannot be used' };
   const expanded = expandHome(written, home);
   if (!path.isAbsolute(expanded)) return { error: 'Write the whole path, or one that starts with ~/' };

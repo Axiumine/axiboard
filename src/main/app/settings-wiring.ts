@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The settings: a setting read, patched, set or deleted, the global settings as a phone shows and
+// The settings: what they say of a CLI and of a folder, a setting read, patched, set or deleted, the global settings as a phone shows and
 // saves them, the CLIs, Codex's models, the shell profiles and the settings in force for a folder
 // (ipc/settings.ts), the one patch the panel and a paired phone save through (settings-patch.ts),
 // and what follows a CLI switched on or off. Moved from main.ts unchanged.
@@ -8,8 +8,35 @@
 import { messageIn } from '../../common/unknown-values';
 import { register as registerSettings } from '../ipc/settings';
 import type { SettingsDeps } from '../ipc/settings';
+import type { DbModule } from '../main-types';
+import { resolveEffectiveSettings } from '../resolve-effective-settings';
 import { createSettingsPatcher } from '../settings-patch';
 import type { SettingsPatcherDeps } from '../settings-patch';
+import { SETTING_DEFAULTS } from './setting-defaults';
+
+// --- Harness enablement ---
+//
+// A disabled harness is not scanned, not watched, not listed as something to
+// start, and its sessions are hidden. Its cached rows are deliberately KEPT:
+// re-enabling then costs an incremental reconcile rather than a full re-index,
+// and nothing is lost if the toggle was a mistake.
+
+/** The CLIs that are switched off, and the settings in force for a folder, as they are saved when asked. */
+export function createSettingsReads({ getSetting, DEFAULT_HARNESS }: { getSetting: DbModule['getSetting']; DEFAULT_HARNESS: string }) {
+  function disabledHarnessIds() {
+    const global = getSetting('global') || {};
+    return new Set(global.disabledHarnesses || []);
+  }
+  function harnessEnabled(id: string | null | undefined) {
+    return !disabledHarnessIds().has(id || DEFAULT_HARNESS);
+  }
+  function effectiveSettings(projectPath: string | null | undefined) {
+    const global = getSetting('global') || {};
+    const project = projectPath ? getSetting(`project:${projectPath}`) || {} : {};
+    return resolveEffectiveSettings(SETTING_DEFAULTS, global, project);
+  }
+  return { disabledHarnessIds, harnessEnabled, effectiveSettings };
+}
 
 export interface SettingsPatcherWiring {
   getSetting: (key: string) => unknown;

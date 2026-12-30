@@ -20,7 +20,9 @@ export function pickerStartFolder(folders: readonly unknown[]): string | undefin
     const parent = path.dirname(path.resolve(folder));
     try {
       if (fs.statSync(parent).isDirectory()) return parent;
-    } catch {}
+    } catch {
+      // Not on disk any more: the next folder is tried.
+    }
   }
   return undefined;
 }

@@ -19,7 +19,7 @@ import os from 'os';
 import { readDisks } from './process-disks';
 import type { DfRow, Disk } from './process-disks';
 import type { Exec, MeasuredOwner, MonitorContext } from './process-monitor-context';
-import { group } from './process-monitor-parsers';
+import { group, textOf } from './process-monitor-parsers';
 import { claudeConfigDir, snapshot, systemMemory } from './process-monitor-read';
 import { usage } from './process-monitor-usage';
 import { killInTree, killTree, stopTree } from './process-monitor-stop';
@@ -30,11 +30,11 @@ export type * from './process-monitor-context';
 
 export interface ProcessMonitorOptions {
   /** process.platform by default */
-  platform?: NodeJS.Platform | string;
+  platform?: string;
   /** (file, args, options) → Promise<stdout>, for tests */
   exec?: Exec;
   /** (pid, signal) → void, for tests */
-  kill?: (pid: number, signal: NodeJS.Signals | string) => void;
+  kill?: (pid: number, signal: string) => void;
   /** ms → Promise, for tests */
   sleep?: (ms: number) => Promise<unknown>;
   now?: () => number;
@@ -43,16 +43,34 @@ export interface ProcessMonitorOptions {
   freemem?: () => number;
 }
 
+/** The blocks of a `df -kP` line (all, used, free) and its capacity, with the mount point after them. */
+const DF_NUMBERS = /\s(\d+)\s+(\d+)\s+(\d+)\s+(?:\d+%|-)\s+(?=\/)/g;
+
+/** What a filesystem's name and a mount point do not hold. */
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+/** One line of `df -kP`, from the first numbers that leave a name before them and a mount point after; null without them. */
+function dfRow(line: string): DfRow | null {
+  for (const numbers of line.matchAll(DF_NUMBERS)) {
+    // The name ends before the blanks that lead the numbers, and has a character, were it a blank.
+    const end = line.slice(0, numbers.index + 1).trimEnd().length || 1;
+    const filesystem = line.slice(0, end);
+    const mount = line.slice(numbers.index + numbers[0].length).trimEnd();
+    if (end > numbers.index || LINE_END.test(filesystem) || LINE_END.test(mount)) continue;
+    return { filesystem, totalBytes: Number(numbers[1]) * 1024, freeBytes: Number(numbers[3]) * 1024, mount };
+  }
+  return null;
+}
+
 /**
  * `df -kP` output: one entry per filesystem, sizes in bytes. The filesystem
  * name and the mount point may hold spaces, so the numbers are what anchors a line.
  */
 function parseDf(stdout: unknown): DfRow[] {
   const rows: DfRow[] = [];
-  for (const line of String(stdout || '').split('\n')) {
-    const match = /^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(?:\d+%|-)\s+(\/.*?)\s*$/.exec(line);
-    if (!match) continue;
-    rows.push({ filesystem: group(match, 1), totalBytes: Number(match[2]) * 1024, freeBytes: Number(match[4]) * 1024, mount: group(match, 5) });
+  for (const line of textOf(stdout).split('\n')) {
+    const row = dfRow(line);
+    if (row) rows.push(row);
   }
   return rows;
 }
@@ -60,7 +78,7 @@ function parseDf(stdout: unknown): DfRow[] {
 /** `mount` output on macOS, as mount point → its flags (apfs, local, read-only, nobrowse…). */
 function parseMountFlags(stdout: unknown): Map<string, string[]> {
   const flags = new Map<string, string[]>();
-  for (const line of String(stdout || '').split('\n')) {
+  for (const line of textOf(stdout).split('\n')) {
     const match = /^.+? on (\/.*?) \(([^)]*)\)\s*$/.exec(line);
     if (match)
       flags.set(
@@ -94,26 +112,32 @@ function macDisks(dfRows: DfRow[], mountFlags: Map<string, string[]>, rootName =
   return disks;
 }
 
+/** One line of the Windows query; null for one that is not a drive with its sizes. */
+function windowsDisk(line: string, homeDrive: string): Disk | null {
+  const [drive, label, size, free] = line.split('\t');
+  if (!drive || !/^[A-Za-z]:$/.test(drive) || !/^\d+$/.test(size || '') || !/^\d+$/.test(free || '')) return null;
+  return {
+    name: label ? `${label.trim()} (${drive})` : drive,
+    mount: `${drive}\\`,
+    totalBytes: Number(size),
+    freeBytes: Number(free),
+    primary: drive.toUpperCase() === homeDrive.toUpperCase(),
+  };
+}
+
 /** The Windows query's lines: drive, label, size and free bytes, tab-separated. */
 function parseWindowsDisks(stdout: unknown, homeDrive: string = 'C:'): Disk[] {
   const disks: Disk[] = [];
-  for (const line of String(stdout || '').split(/\r?\n/)) {
-    const [drive, label, size, free] = line.split('\t');
-    if (!drive || !/^[A-Za-z]:$/.test(drive) || !/^\d+$/.test(size || '') || !/^\d+$/.test(free || '')) continue;
-    disks.push({
-      name: label ? `${label.trim()} (${drive})` : drive,
-      mount: `${drive}\\`,
-      totalBytes: Number(size),
-      freeBytes: Number(free),
-      primary: drive.toUpperCase() === String(homeDrive).toUpperCase(),
-    });
+  for (const line of textOf(stdout).split(/\r?\n/)) {
+    const disk = windowsDisk(line, homeDrive);
+    if (disk) disks.push(disk);
   }
   return disks;
 }
 
 function run(file: string, args: string[], options: ExecFileOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options, encoding: 'utf8' }, (err, stdout) => {
+    childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options, encoding: 'utf8' }, (err: Error | null, stdout) => {
       if (err) reject(Object.assign(err, { stdout }));
       else resolve(stdout);
     });
@@ -125,7 +149,7 @@ function contextOf(options: ProcessMonitorOptions): MonitorContext {
   return {
     platform: options.platform || process.platform,
     exec: options.exec || run,
-    kill: options.kill || ((pid: number, signal: NodeJS.Signals | string) => process.kill(pid, signal)),
+    kill: options.kill || ((pid: number, signal: string) => process.kill(pid, signal)),
     sleep: options.sleep || ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms))),
     now: options.now || Date.now,
     readFile: options.readFile || ((file: string) => fs.promises.readFile(file, 'utf8')),
@@ -160,7 +184,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     usage: <O extends { pid?: number | null }>(owners: O[], app?: { appPid?: number | null; hostNames?: string[] }) => usage(ctx, owners, app),
     systemMemory: () => systemMemory(ctx),
     disks,
-    killInTree: (rootPid: number, pid: number, signal?: NodeJS.Signals | string) => killInTree(ctx, rootPid, pid, signal),
+    killInTree: (rootPid: number, pid: number, signal?: string) => killInTree(ctx, rootPid, pid, signal),
     killTree: (rootPid: number) => killTree(ctx, rootPid),
     stopTree: (rootPid: number, stop: () => unknown, times?: { graceMs?: number; termMs?: number }) => stopTree(ctx, rootPid, stop, times),
   };

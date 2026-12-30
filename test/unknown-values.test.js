@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf } = require(srcPaths.file('src/common/unknown-values'));
+const { textOr, isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf } = require(srcPaths.file('src/common/unknown-values'));
 
 test('an object with fields is a record, a list, null and a text are not', () => {
   assert.equal(isRecord({ a: 1 }), true);
@@ -71,4 +71,17 @@ test('the reason of a thrown value is never empty-handed', () => {
   assert.equal(reasonOf('thrown text'), 'thrown text');
   assert.equal(reasonOf(null), 'null');
   assert.equal(reasonOf(undefined), 'undefined');
+});
+
+test('what was sent where a text is asked is read as String() reads it, or else is the empty one', () => {
+  assert.deepEqual(
+    ['a', 3, ['b', 'c'], {}, true].map((value) => textOr(value)),
+    ['a', '3', 'b,c', '[object Object]', 'true'],
+  );
+  assert.deepEqual(
+    [undefined, null, 0, false, ''].map((value) => textOr(value)),
+    ['', '', '', '', ''],
+  );
+  assert.equal(textOr(undefined, 'artifact'), 'artifact');
+  assert.equal(textOr('report', 'artifact'), 'report');
 });

@@ -6,7 +6,9 @@
 import { execFileSync } from 'node:child_process';
 
 try {
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the developer's own git
   execFileSync('git', ['rev-parse', '--git-dir'], { stdio: 'ignore' });
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the developer's own git
   execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'ignore' });
 } catch {
   // not a git clone

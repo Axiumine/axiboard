@@ -52,6 +52,20 @@ test('a config with no mcpServers, no server of CBM or one with no command gives
   assert.deepEqual(read('{"mcpServers":{"codebase-memory-mcp":{"command":"/b/codebase-memory-mcp"}}}'), { name: 'codebase-memory-mcp', command: '/b/codebase-memory-mcp', args: [] });
 });
 
+test("Codex: a server of another name counts when a command line of its table, before the next one, is CBM's binary", () => {
+  const read = (text) => cbm.codexRegistered({ configPath: '/c', readFile: () => text });
+  const command = 'command = "/bin/codebase-memory-mcp"';
+  assert.equal(read(`  [mcp_servers.graph]\r\n  ${command}\r\n`), true);
+  assert.equal(read(`[mcp_servers.a]\nargs = []\n[mcp_servers.b]\n${command}\n`), true, 'the second table');
+  assert.equal(read(`[mcp_servers.a\n[mcp_servers.b]\n${command}\n`), true, 'a name left open takes the next `]`');
+  assert.equal(read(`[mcp_servers.graph]\n[other]\n${command}\n`), false, 'after the next table');
+  assert.equal(read(`${command}\n[mcp_servers.graph]\n`), false, 'before the table');
+  assert.equal(read(`[mcp_servers.graph] ${command}\n`), false, 'on the line of the header');
+  assert.equal(read(`[mcp_servers.]\n${command}\n`), false, 'a table with no name');
+  assert.equal(read(`[mcp_servers.graph\n${command}\n`), false, 'a name that is never closed');
+  assert.equal(read(`x [mcp_servers.graph]\n${command}\n`), false, 'a header that does not begin its line');
+});
+
 test('OpenCode: the system folder follows the platform, and a command can be one string or something else', () => {
   const firstFile = (platform, env) => {
     const asked = [];

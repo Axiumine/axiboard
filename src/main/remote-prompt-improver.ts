@@ -15,14 +15,8 @@
 
 import { allow, allowEvent } from './remote-api';
 import { fields, isBool, isInt, isString, isText, oneOf, optional } from './remote-checks';
-// The shared model is still a plain script (the page loads it too).
-const { MODES, ENGINES, CLIS, MAX_PROMPT, MAX_TEMPLATE } = require('../../shared/src/prompt-improver-model') as {
-  MODES: string[];
-  ENGINES: string[];
-  CLIS: string[];
-  MAX_PROMPT: number;
-  MAX_TEMPLATE: number;
-};
+// The shared model (the page loads it too).
+import { MODES, ENGINES, CLIS, MAX_PROMPT, MAX_TEMPLATE } from '../../shared/src/prompt-improver-model';
 
 const isId = isString(200);
 

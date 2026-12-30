@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createFormatter, ignoreMatcher, editorconfigOptions, dataConfig, resolveOptions, appParserFor } = require(srcPaths.file('formatter'));
+const { createFormatter, appParserFor } = require(srcPaths.file('formatter'));
+const { ignoreMatcher, editorconfigOptions, dataConfig, resolveOptions } = require(srcPaths.file('formatter-config'));
 
 /** A project folder with `files` ({ relative path: text }), removed after `fn`. */
 async function withFolder(files, fn) {

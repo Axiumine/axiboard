@@ -22,10 +22,11 @@
 // The themes are in app-theme-data.js, which must be loaded first in a classic
 // script. Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import * as DATA from './app-theme-data';
-import { ON_LIGHT, HEX, clamp, parseColor, themeColor, toHex, toFunction, withAlpha, ratio, fromLab, toLch, fromLch, legible, contrastRatio, readableOn } from './app-themes-color';
+import { ON_LIGHT, clamp, parseColor, themeColor, toHex, toFunction, withAlpha, ratio, fromLab, toLch, fromLch, legible, contrastRatio, readableOn } from './app-themes-color';
 import { DEFAULT_ACCENT, NEUTRAL_CHROMA, isLight, baseOf, neutral, accentOf } from './app-themes-base';
 import { regionColorsOf, terminalPalette, editorPalette, codeRules } from './app-themes-palettes';
-import type { AppThemeInfo, AppTheme, Recolor, RegionColors, Rgba, Base, FillInfo, Block, Slot, Use } from './app-themes-types';
+import { BORDER_PROPERTY, kebab, isPure, isAccentLiteral, scanColors } from './app-themes-scan';
+import type { AppThemeInfo, AppTheme, Recolor, RegionColors, Rgba, Base, Lch, Slot } from './app-themes-types';
 
 export type { AppThemeType, AppThemeInfo, SyntaxKind, AppTheme, Recolor, Region, RegionColors, TerminalPalette, CodeTokenStyle, CodeRule, EditorPalette, Slot, Use } from './app-themes-types';
 
@@ -59,35 +60,33 @@ function getAppTheme(id: unknown): AppTheme | null {
 
 // ── Recolouring ────────────────────────────────────────────────────
 
-const BORDER_PROPERTY = /^(?:border|outline|column-rule)(?:-|$)|-border(?:-color)?$/;
-const kebab = (name: unknown): string =>
-  String(name)
-    .replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
-    .toLowerCase();
-const isAccentLiteral = (c: Rgba): boolean => c.r === 128 && c.g === 136 && c.b === 255;
+/** Black, the app's shadows and dimming: it stays, softer on light themes. */
+function shadowColor(base: Base, c: Rgba): Rgba {
+  return c.a < 1 && base.light ? withAlpha(c, c.a * 0.45) : c;
+}
 
-/** One colour of the app in the theme's terms. */
-function mapColor(base: Base, accent: Rgba, c: Rgba, property: string): Rgba {
-  const border = BORDER_PROPERTY.test(property);
-  if (c.r === 0 && c.g === 0 && c.b === 0) {
-    // Shadows and dimming: black stays, softer on light themes.
-    return c.a < 1 && base.light ? withAlpha(c, c.a * 0.45) : c;
-  }
-  if (c.r === 255 && c.g === 255 && c.b === 255) {
-    if (c.a >= 1) return base.strong;
-    if (base.contrastBorder && border) return base.contrastBorder;
-    return withAlpha(base.text, base.hc ? c.a * 2 : c.a);
-  }
-  if (isAccentLiteral(c)) return withAlpha(accent, c.a);
-  let lch = toLch(c);
-  if (lch.C < NEUTRAL_CHROMA) {
-    if (base.contrastBorder && border && lch.L <= SURFACE_LIGHTNESS) return base.contrastBorder;
-    return fromLab(neutral(base, lch.L), c.a);
-  }
-  if (lch.C >= ACCENT_MIN_CHROMA && lch.h >= ACCENT_HUES[0] && lch.h <= ACCENT_HUES[1]) {
-    const to = toLch(accent);
-    lch = { L: lch.L, C: lch.C * Math.min(1, to.C / APP_ACCENT_LCH.C), h: to.h };
-  }
+/** White: the theme's strong text when solid; else an overlay of its text colour, a solid border in high contrast. */
+function overlayColor(base: Base, c: Rgba, border: boolean): Rgba {
+  if (c.a >= 1) return base.strong;
+  if (base.contrastBorder && border) return base.contrastBorder;
+  return withAlpha(base.text, base.hc ? c.a * 2 : c.a);
+}
+
+/** A grey: the theme's step of the same lightness. */
+function greyColor(base: Base, c: Rgba, L: number, border: boolean): Rgba {
+  if (base.contrastBorder && border && L <= SURFACE_LIGHTNESS) return base.contrastBorder;
+  return fromLab(neutral(base, L), c.a);
+}
+
+/** A shade of the app's default accent takes the hue of the theme's; any other colour keeps its own. */
+function inAccentHue(lch: Lch, accent: Rgba): Lch {
+  if (!(lch.C >= ACCENT_MIN_CHROMA && lch.h >= ACCENT_HUES[0] && lch.h <= ACCENT_HUES[1])) return lch;
+  const to = toLch(accent);
+  return { L: lch.L, C: lch.C * Math.min(1, to.C / APP_ACCENT_LCH.C), h: to.h };
+}
+
+/** A colour that is no grey, `lch` being what it is to become. */
+function chromaticColor(base: Base, c: Rgba, lch: Lch): Rgba {
   if (lch.L < SURFACE_LIGHTNESS) {
     // A tinted surface: the lightness of the theme's step, the colour's own hue.
     const L = neutral(base, lch.L).L;
@@ -98,218 +97,28 @@ function mapColor(base: Base, accent: Rgba, c: Rgba, property: string): Rgba {
   return legible(fromLch(lch, c.a), base.backs, wanted, base.light);
 }
 
-const SKIPPED = /^(?:--.*font.*|(?:-webkit-)?mask|(?:-webkit-)?mask-image|font|font-family|content|src|animation|animation-name|transition|transition-property|will-change|grid|grid-area|grid-template|grid-template-areas|counter-reset|counter-increment|quotes)$/;
-const STATES = /:(?:hover|focus-visible|focus-within|focus|active|disabled)\b/g;
-const DECLARATION = /^((?:\s|\/\*[\s\S]*?\*\/)*)(--[\w-]+|-?[a-zA-Z][\w-]*)(\s*:)([\s\S]*)$/;
-
-/** The index after the comment or string starting at i, or i when none starts there. */
-function skipQuoted(text: string, i: number): number {
-  const c = text[i];
-  if (c === '/' && text[i + 1] === '*') {
-    const end = text.indexOf('*/', i + 2);
-    return end < 0 ? text.length : end + 2;
-  }
-  if (c !== '"' && c !== "'") return i;
-  let j = i + 1;
-  while (j < text.length && text[j] !== c && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
-  return Math.min(j + 1, text.length);
+/** One colour of the app in the theme's terms. */
+function mapColor(base: Base, accent: Rgba, c: Rgba, property: string): Rgba {
+  const border = BORDER_PROPERTY.test(property);
+  if (isPure(c, 0)) return shadowColor(base, c);
+  if (isPure(c, 255)) return overlayColor(base, c, border);
+  if (isAccentLiteral(c)) return withAlpha(accent, c.a);
+  const lch = toLch(c);
+  if (lch.C < NEUTRAL_CHROMA) return greyColor(base, c, lch.L, border);
+  return chromaticColor(base, c, inAccentHue(lch, accent));
 }
 
-/** The index after the parenthesis closing the one at `open`. */
-function closeParen(text: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    const j = skipQuoted(text, i);
-    if (j > i) {
-      i = j - 1;
-      continue;
-    }
-    if (text[i] === '(') depth++;
-    else if (text[i] === ')' && --depth === 0) return i + 1;
-  }
-  return text.length;
-}
+const sameColor = (a: Rgba, b: Rgba): boolean => a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 
-/** The literal colours of a declaration's value, `offset` being where the value starts: each one's span and slot. */
-function scanValue(value: string, offset: number, slotOf: (color: string) => Slot, uses: Use[]): void {
-  let i = 0;
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one class repeated, tried at one place only (sticky), with nothing after it to backtrack for
-  const word = /[A-Za-z0-9_\\-]+/y;
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a # and one class repeated, tried at one place only (sticky): nothing to backtrack for
-  const hash = /#[0-9A-Za-z_-]+/y;
-  const use = (from: number, to: number, color: string): void => {
-    uses.push({ start: offset + from, end: offset + to, slot: slotOf(color) });
-  };
-  while (i < value.length) {
-    const quoted = skipQuoted(value, i);
-    if (quoted > i) {
-      i = quoted;
-      continue;
-    }
-    hash.lastIndex = i;
-    const h = hash.exec(value);
-    if (h) {
-      if (HEX.test(h[0])) use(i, hash.lastIndex, h[0]);
-      i = hash.lastIndex;
-      continue;
-    }
-    word.lastIndex = i;
-    const w = word.exec(value);
-    if (!w) {
-      i++;
-      continue;
-    }
-    const name = w[0].toLowerCase();
-    let end = word.lastIndex;
-    if (value[end] === '(') {
-      if (name === 'url') {
-        end = closeParen(value, end);
-      } else if (name === 'var') {
-        // The reference stays; a literal colour it falls back on is the app's.
-        end = closeParen(value, end);
-        const call = value.slice(i, end);
-        const comma = call.indexOf(',');
-        if (comma >= 0) scanValue(call.slice(comma + 1), offset + i + comma + 1, slotOf, uses);
-      } else if (/^(?:rgba?|hsla?)$/.test(name)) {
-        // Relative colours and calculated ones are left as they are.
-        end = closeParen(value, end);
-        const call = value.slice(i, end);
-        if (parseColor(call)) use(i, end, call);
-      } // color-mix(), gradients …: their arguments are read on
-    } else if (name === 'white' || name === 'black') use(i, end, w[0]);
-    i = end;
-  }
-}
-
-const IMPORTANT = /\s*!\s*important\s*$/i;
-
-/** What a rule fills its box with: 'paper' (literal white), the accent, a solid colour (as written), or nothing to read text on. */
-function fillOf(value: string): FillInfo | null {
-  const text = value.replace(IMPORTANT, '').trim();
-  if (/^var\(\s*--accent\s*(?:,[^()]*)?\)$/.test(text)) return { accent: true };
-  const mixed = /^color-mix\([^,]+,\s*var\(\s*--accent\s*\)\s+([\d.]+)%\s*,\s*([^()]*)\)$/.exec(text);
-  if (mixed) {
-    const [, share, rest = ''] = mixed;
-    return Number(share) >= 60 && !/transparent/.test(rest) ? { accent: true } : null;
-  }
-  const c = parseColor(text);
-  if (!c || c.a < 0.85) return null;
-  if (c.r === 255 && c.g === 255 && c.b === 255 && c.a === 1) return { paper: true };
-  if (isAccentLiteral(c)) return { accent: true };
-  return toLch(c).C >= 0.08 ? { color: text } : null;
-}
-
-/** A scan under way: the sheet, the colours found, the rules open and the fill of each rule seen. */
-interface Scan {
-  css: string;
-  uses: Use[];
-  fills: Map<string, FillInfo | null>;
-  stack: Block[];
-}
-
-/** Adds the declaration css.slice(start, end) holds, if it is one, to the open rule. */
-function declare({ css, stack }: Scan, start: number, end: number): void {
-  const m = DECLARATION.exec(css.slice(start, end));
-  if (!m) return;
-  const [, lead = '', property = '', colon = '', value = ''] = m;
-  const valueStart = start + lead.length + property.length + colon.length;
-  // The open rule is the last one of the stack.
-  for (const open of stack.slice(-1)) open.declarations.push({ property: property.toLowerCase(), value, start: valueStart, end });
-}
-
-/** Gives the slots of a rule that closed. */
-function finish({ css, uses, fills }: Scan, { selector, declarations }: Block): void {
-  const selectors = selector
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split(',')
-    .map((s) => s.trim().replace(/\s+/g, ' '));
-  const background = declarations.filter((d) => d.property === 'background' || d.property === 'background-color').pop();
-  let fill: FillInfo | null | undefined = null;
-  if (background) {
-    fill = fillOf(background.value);
-    for (const s of selectors) if (s && s.search(STATES) < 0) fills.set(s, fill);
-  } else if (selector) {
-    const inherited = selectors.map((s) => (s.search(STATES) < 0 ? null : fills.get(s.replace(STATES, ''))));
-    if (inherited.every((f) => f && !f.paper)) fill = inherited[0];
-  }
-  for (const { property, value, start, end } of declarations) {
-    if (SKIPPED.test(property)) continue;
-    const isText = property === 'color' || property === '-webkit-text-fill-color';
-    if (fill && fill.paper && (isText || property === 'background' || property === 'background-color')) continue;
-    if (property === 'color-scheme') {
-      // The browser's own controls and scroll bars.
-      const dark = /^(\s*)(dark)\b/i.exec(value);
-      if (dark) {
-        const [found, space = '', word = ''] = dark;
-        uses.push({ start: start + space.length, end: start + found.length, slot: { kind: 'scheme', text: word } });
-      }
-    } else if (property === '--accent') {
-      const important = IMPORTANT.exec(value);
-      const from = start + value.length - value.trimStart().length;
-      const to = important ? end - important[0].length : end;
-      uses.push({ start: from, end: Math.max(from, to), slot: { kind: 'accentDecl', text: css.slice(from, Math.max(from, to)) } });
-    } else {
-      const color = isText && fill ? parseColor(value.replace(IMPORTANT, '')) : null;
-      if (fill && color && color.a > 0 && toLch(color).C < NEUTRAL_CHROMA) {
-        // Grey, white or black text on a solid fill: whatever reads on the fill as it is now.
-        const on: { accent: true } | { color: string } = fill.color ? { color: fill.color } : { accent: true };
-        scanValue(value, start, (text) => ({ kind: 'onFill', text, alpha: color.a, fill: on }), uses);
-      } else {
-        const border = BORDER_PROPERTY.test(kebab(property));
-        scanValue(value, start, (text) => (border ? { kind: 'border', text } : { kind: 'plain', text }), uses);
-      }
-    }
-  }
-}
-
-/**
- * The colours a theme paints in a style sheet, a list of declarations or a
- * single value, in the order of the source. The same for every theme: paper
- * fills (literal white) and the properties a theme never paints (fonts,
- * content, animations …) have none.
- */
-function scanColors(css: string): Use[] {
-  const uses: Use[] = [];
-  const plain = (color: string): Slot => ({ kind: 'plain', text: color });
-  const fills = new Map<string, FillInfo | null>(); // selector → the fill of its rule, for its :hover and the like
-  const block = (selector: string): Block => ({ selector, declarations: [] });
-  const root = block('');
-  const stack: Block[] = [root];
-  const scan: Scan = { css, uses, fills, stack };
-  const close = (closed: Block): void => finish(scan, closed);
-
-  if (!/[{};:]/.test(css)) {
-    scanValue(css, 0, plain, uses);
-    return uses;
-  }
-  let start = 0;
-  let depth = 0;
-  for (let i = 0; i < css.length; i++) {
-    const quoted = skipQuoted(css, i);
-    if (quoted > i) {
-      i = quoted - 1;
-      continue;
-    }
-    const c = css[i];
-    if (c === '(') depth++;
-    else if (c === ')') depth = Math.max(0, depth - 1);
-    else if (depth === 0 && (c === '{' || c === ';' || c === '}')) {
-      if (c === '{') stack.push(block(css.slice(start, i)));
-      else {
-        declare(scan, start, i);
-        if (c === '}' && stack.length > 1) stack.splice(-1).forEach(close);
-      }
-      start = i + 1;
-    }
-  }
-  // A value on its own ("0 0 4px rgba(0,0,0,.4)") has no property.
-  if (stack.length === 1 && !root.declarations.length && start === 0 && !DECLARATION.test(css)) {
-    scanValue(css, 0, plain, uses);
-    return uses;
-  }
-  declare(scan, start, css.length);
-  while (stack.length) stack.splice(-1).forEach(close);
-  return uses.sort((a, b) => a.start - b.start);
+/** A literal colour in the theme's terms, written as it was: what is no colour, or does not change, stays as it is. */
+function recolored(base: Base, accent: Rgba, value: string, property: string): string {
+  const parsed = parseColor(value);
+  if (!parsed || parsed.a === 0) return value;
+  const next = mapColor(base, accent, parsed, property);
+  if (sameColor(next, parsed)) return value;
+  // A hex colour stays one (code may append to it), a function stays a function.
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its run of spaces cannot match the letters after it
+  return /^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next);
 }
 
 /** What a theme's recolor needs beside its colour mapping. */
@@ -406,15 +215,7 @@ function createRecolor(theme: AppTheme | null): Recolor {
     const slot = BORDER_PROPERTY.test(name) ? `border ${value}` : value;
     let out = colors.get(slot);
     if (out === undefined) {
-      const parsed = parseColor(value);
-      if (!parsed || parsed.a === 0) out = value;
-      else {
-        const next = mapColor(base, accent, parsed, name);
-        const same = next.r === parsed.r && next.g === parsed.g && next.b === parsed.b && next.a === parsed.a;
-        // A hex colour stays one (code may append to it), a function stays a function.
-        // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its run of spaces cannot match the letters after it
-        out = same ? value : /^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next);
-      }
+      out = recolored(base, accent, value, name);
       colors.set(slot, out);
     }
     return out;

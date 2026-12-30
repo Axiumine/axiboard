@@ -46,6 +46,7 @@ function isBaseName(name: unknown): name is string {
     name !== '..' &&
     !name.includes('\\') &&
     // A newline in a pasted path would press Enter in a terminal.
+    // eslint-disable-next-line no-control-regex -- the control characters of a name are what is looked for
     !/[\x00-\x1f\x7f]/.test(name) &&
     path.basename(name) === name
   );
@@ -130,7 +131,8 @@ function store({ dir, now }: Store, sessionId: string, name: string, buffer: Buf
   const room = MAX_STORED_NAME_BYTES - bytes(ext) - prefix.length - 1;
   const base = `${prefix}-${fitBytes(stem, room)}`;
   for (let n = 1; ; n++) {
-    const file = path.join(folder, `${base}${n === 1 ? '' : `-${n}`}${ext}`);
+    const counter = n === 1 ? '' : `-${n}`;
+    const file = path.join(folder, `${base}${counter}${ext}`);
     let fd: number;
     try {
       fd = fs.openSync(file, 'wx', 0o600);

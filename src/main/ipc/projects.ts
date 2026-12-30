@@ -14,12 +14,14 @@ interface IpcMainLike {
   on(channel: string, listener: (...args: never[]) => unknown): unknown;
 }
 
+import { randomUUID } from 'crypto';
 import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogOptions, OpenDialogReturnValue } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type * as ProjectsModule from '../projects';
-import type { Guarded } from './handler-types';
+import type { Checked, Guarded } from './handler-types';
 import { messageIn } from '../../common/unknown-values';
+import { maybe } from '../../common/maybe';
 import { atMostEvery } from '../../../shared/src/at-most-every';
 
 type Projects = typeof ProjectsModule;
@@ -48,7 +50,7 @@ type PickerOptions = Omit<OpenDialogOptions, 'defaultPath'> & { defaultPath?: st
 export interface ProjectsDeps {
   activeSessions: Map<string, ActiveSession>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  buildProjectsFromCache(showArchived: unknown): unknown;
+  buildProjectsFromCache: Checked<(showArchived: unknown) => unknown>;
   console: Pick<Console, 'error'>;
   dbModule: {
     getProject(id: string): { root?: string } | null | undefined;
@@ -56,36 +58,39 @@ export interface ProjectsDeps {
     setSessionAssignment(sessionId: string, projectId: string, trackId: string): unknown;
     withImmediateTransaction<T>(fn: () => T): T;
   };
-  deleteCachedFolder(folder: string): unknown;
-  deleteSearchFolder(folder: string): unknown;
-  deleteSetting(key: string): unknown;
-  dialog: { showOpenDialog(window: BrowserWindow | null, options: PickerOptions): Promise<OpenDialogReturnValue> };
-  encodeProjectPath(projectPath: string): string;
+  deleteCachedFolder: Checked<(folder: string) => unknown>;
+  deleteSearchFolder: Checked<(folder: string) => unknown>;
+  deleteSetting: Checked<(key: string) => unknown>;
+  /** Electron's folder picker, over the window that asked: all it needs of one is which. */
+  dialog: { showOpenDialog(window: Pick<BrowserWindow, 'id'> | null, options: PickerOptions): Promise<OpenDialogReturnValue> };
+  encodeProjectPath: Checked<(projectPath: string) => string>;
   fs: Pick<typeof FsModule, 'statSync' | 'existsSync' | 'mkdirSync' | 'readdirSync' | 'writeFileSync'>;
-  getSetting(key: 'global'): GlobalSettings | null | undefined;
-  getSetting(key: string): unknown;
+  getSetting: {
+    call(key: 'global'): GlobalSettings | null | undefined;
+    call(key: string): unknown;
+  }['call'];
   guarded: Guarded;
-  hasPendingLaunches(): boolean;
-  isCachePopulated(): boolean;
-  isSearchIndexPopulated(): boolean;
+  hasPendingLaunches: () => boolean;
+  isCachePopulated: () => boolean;
+  isSearchIndexPopulated: () => boolean;
   LAST_ADDED_FOLDER_KEY: string;
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
-  notifyRendererProjectsChanged(scope?: string): void;
+  notifyRendererProjectsChanged: Checked<(scope?: string) => void>;
   opencodeTools: { settingsChanged(): void };
   path: Pick<typeof PathModule, 'join'>;
-  pickerStartFolder(folders: readonly unknown[]): string | undefined;
-  populateCacheViaWorker(): unknown;
-  projectFolderPaths(projectId: string): string[];
+  pickerStartFolder: Checked<(folders: readonly unknown[]) => string | undefined>;
+  populateCacheViaWorker: () => unknown;
+  projectFolderPaths: Checked<(projectId: string) => string[]>;
   projects: Projects;
   PROJECTS_DIR: string;
-  reconcileCacheFromFilesystem(): unknown;
-  refreshFolder(folder: string): unknown;
-  renderProjectIcon(name: string, base64: string): Promise<{ error?: string; png?: unknown }>;
+  reconcileCacheFromFilesystem: () => unknown;
+  refreshFolder: Checked<(folder: string) => unknown>;
+  renderProjectIcon: Checked<(name: string, base64: string) => Promise<{ error?: string; png?: unknown }>>;
   sessionIndexer: { initialComplete: boolean };
-  setSetting(key: string, value: unknown): unknown;
-  sweepPendingLaunches(): unknown;
-  trustFolders(folders: Array<string | null | undefined>): void;
+  setSetting: Checked<(key: string, value: unknown) => unknown>;
+  sweepPendingLaunches: () => unknown;
+  trustFolders: Checked<(folders: Array<string | null | undefined>) => void>;
   trustingNewFolders<A extends unknown[], R>(fn: (id: string, ...args: A) => Promise<R>): (id: string, ...args: A) => Promise<R>;
 }
 
@@ -99,7 +104,9 @@ function unhideProject(ctx: ProjectsDeps, projectPath: string): void {
     const global = ctx.getSetting('global') || {};
     if (!global.hiddenProjects?.includes(projectPath)) return;
     global.hiddenProjects = global.hiddenProjects.filter((p) => p !== projectPath);
-    if (global.hiddenProjectTimestamps) delete global.hiddenProjectTimestamps[projectPath];
+    // A damaged setting may hold something else here, which stays as it is.
+    const times: unknown = global.hiddenProjectTimestamps;
+    if (typeof times === 'object' && times) Reflect.deleteProperty(times, projectPath);
     ctx.setSetting('global', global);
   });
 }
@@ -149,7 +156,6 @@ const browseFolders = async (ctx: ProjectsDeps, event: IpcMainInvokeEvent, lastA
 /** Seed a minimal .jsonl so deriveProjectPath can read the cwd. */
 function seedTranscript({ fs, path }: ProjectsDeps, folderPath: string, projectPath: string): void {
   if (!fs.readdirSync(folderPath).some((f) => f.endsWith('.jsonl'))) {
-    const { randomUUID }: typeof import('crypto') = require('crypto');
     const seedId = randomUUID();
     const seedFile = path.join(folderPath, seedId + '.jsonl');
     const now = new Date().toISOString();
@@ -195,7 +201,7 @@ function assignSession(ctx: ProjectsDeps, sessionId: string, projectId: string |
   // Raw terminals have no transcript to rehydrate this relationship from.
   // Keep the live PTY metadata aligned with the durable renderer descriptor so
   // a renderer reload cannot put a moved terminal back in its old location.
-  if (!result?.error) {
+  if (!result.error) {
     const session = activeSessions.get(sessionId);
     if (session?.isPlainTerminal) {
       session.projectId = cleanProjectId;
@@ -321,8 +327,8 @@ function registerProjects(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
     'create-project',
     ctx.guarded(async (spec: NonNullable<Parameters<Projects['createProject']>[0]> & { folders?: Array<{ path?: string }> }) => {
       const { LAST_ADDED_FOLDER_KEY, dbModule, projectFolderPaths, projects, setSetting, trustFolders } = ctx;
-      const result = await projects.createProject(spec || {});
-      const id = result?.project?.id;
+      const result = await projects.createProject(maybe(spec) || {});
+      const id = result.project?.id;
       if (id) {
         const row = dbModule.getProject(id);
         trustFolders([row?.root, ...projectFolderPaths(id)]);
@@ -372,7 +378,8 @@ function registerProjectIconsAndFolders(ipcMain: IpcMainLike, ctx: ProjectsDeps)
     ctx.guarded(
       ctx.trustingNewFolders(async (id: string, spec: NonNullable<Parameters<Projects['attachFolder']>[1]>) => {
         const { LAST_ADDED_FOLDER_KEY, projects, setSetting } = ctx;
-        const result: { error?: unknown; [field: string]: unknown } = await projects.attachFolder(id, spec || {});
+        // A page may send no spec, and what answers may be nothing.
+        const result: { error?: unknown; [field: string]: unknown } | null | undefined = maybe(await projects.attachFolder(id, maybe(spec) || {}));
         if (!result?.error) setSetting(LAST_ADDED_FOLDER_KEY, spec.path);
         return result;
       }),

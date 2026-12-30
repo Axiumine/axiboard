@@ -94,6 +94,9 @@ test('cloudflared lines that are errors are shown, a refused token is not tried 
   assert.equal(tunnels.status().cloudflare.error, null);
   children[0].print('2026-11-04T21:00:01Z ERR failed to connect to the edge\n', 'stderr');
   assert.equal(tunnels.status().cloudflare.error, 'failed to connect to the edge');
+  // What an error says is on one line: an "ERR" with a line end after it is passed over for a later one.
+  children[0].print('x ERR one\u2028two ERR three\n', 'stderr');
+  assert.equal(tunnels.status().cloudflare.error, 'three');
   children[0].print('2026-11-04T21:00:02Z ERR Unauthorized: token is not valid\n', 'stderr');
   children[0].emit('exit', 1, null);
   await tick();
@@ -220,6 +223,13 @@ test('a setup that is not complete says what is missing, in the order it is need
   await assert.rejects(tunnels.setupNgrok({}), /Paste your ngrok authtoken\./);
   await assert.rejects(tunnels.setupNgrok({ authtoken: ' ' }), /Paste your ngrok authtoken\./);
   await assert.rejects(tunnels.setupNgrok({ authtoken: 't', domain: 'not a domain' }), /Write the domain alone/);
+  for (const domain of ['ax.example.dev/a\nb', '-ax.example.dev', 'ax-.example.dev', 'example']) await assert.rejects(tunnels.setupNgrok({ authtoken: 't', domain }), /Write the domain alone/, domain);
+});
+
+test("ngrok's domain is kept without the scheme and the path written around it", async () => {
+  const { tunnels, settings } = setup();
+  await tunnels.setupNgrok({ authtoken: 't', domain: ' HTTPS://Ax.Example.dev/some/path ' });
+  assert.equal(JSON.parse(settings.get('remoteTunnels')).ngrok.domain, 'ax.example.dev');
 });
 
 test('a Cloudflare tunnel set up while remote access is on starts at once', async () => {

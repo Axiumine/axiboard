@@ -15,6 +15,7 @@
 // runs as this user: a service that was killed leaves its file, and its port
 // may be another program's by then.
 
+import nodeFs from 'fs';
 import http from 'http';
 import path from 'path';
 import { codeOf } from '../common/unknown-values';
@@ -84,12 +85,16 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** A value as text, as String() writes it. */
+const written = (value: unknown): string => String(value);
+
 /** Is a version of OpenCode 2.4.1 or newer? Anything that is not one is not. */
 export function isRecentVersion(version: unknown): boolean {
-  const found = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(version ?? '').trim());
+  const found = /^v?(\d+)\.(\d+)\.(\d+)/.exec(written(version ?? '').trim());
   if (!found) return false;
   const [major, minor, patch] = [Number(found[1]), Number(found[2]), Number(found[3])];
-  return major !== MIN_MAJOR ? major > MIN_MAJOR : minor !== MIN_MINOR ? minor > MIN_MINOR : patch >= MIN_PATCH;
+  if (major !== MIN_MAJOR) return major > MIN_MAJOR;
+  return minor !== MIN_MINOR ? minor > MIN_MINOR : patch >= MIN_PATCH;
 }
 
 /** The origin of a loopback http address, or null for any other one. */
@@ -110,7 +115,7 @@ function loopbackOrigin(text: string): string | null {
  * ESRCH: there is none. EPERM: there is one, of another user, so it is not
  * this user's service either.
  */
-export function processAlive(pid: unknown, kill: (pid: number, signal: number) => unknown = process.kill): boolean {
+export function processAlive(pid: unknown, kill: (pid: number, signal: number) => unknown = (target, signal) => process.kill(target, signal)): boolean {
   if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return false;
   try {
     kill(pid, 0);
@@ -142,7 +147,7 @@ export function loopbackFetch(url: string, { method = 'GET', headers = {}, body,
       });
       response.on('end', () => {
         const text = Buffer.concat(chunks).toString('utf8');
-        resolve({ status: Number(response.statusCode), text: async () => text });
+        resolve({ status: Number(response.statusCode), text: () => Promise.resolve(text) });
       });
       response.on('error', reject);
     });
@@ -152,12 +157,18 @@ export function loopbackFetch(url: string, { method = 'GET', headers = {}, body,
   });
 }
 
+/** Is what was opened not a file of this user that nobody else may read, or too large to be a registration? */
+function isUnsafe(stat: Stat, uid: number | null): boolean {
+  const isOthers = uid !== null && stat.uid !== uid;
+  return !stat.isFile() || isOthers || (stat.mode & 0o077) !== 0 || stat.size > MAX_REGISTRATION_BYTES;
+}
+
 /**
- * The registration in `file`, read once and checked: { ok: true, service } or
- * { ok: false, reason }. A link is not followed, and the file is checked
- * through what was opened, so it cannot be another one by then.
+ * The text of the registration in `file`, or why it is not read. A link is not
+ * followed, and the file is checked through what was opened, so it cannot be
+ * another one by then.
  */
-function readRegistration(fs: RegistrationFs, file: string, uid: number | null): Registration {
+function readProtected(fs: RegistrationFs, file: string, uid: number | null): { ok: true; text: string } | { ok: false; reason: string } {
   let fd: number;
   try {
     fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
@@ -165,28 +176,39 @@ function readRegistration(fs: RegistrationFs, file: string, uid: number | null):
     const code = codeOf(err);
     return { ok: false, reason: code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'unsafe' };
   }
-  let text: string;
   try {
-    const stat = fs.fstatSync(fd);
-    const isOthers = uid !== null && stat.uid !== uid;
-    if (!stat.isFile() || isOthers || (stat.mode & 0o077) !== 0 || stat.size > MAX_REGISTRATION_BYTES) return { ok: false, reason: 'unsafe' };
-    text = fs.readFileSync(fd, 'utf8');
+    if (isUnsafe(fs.fstatSync(fd), uid)) return { ok: false, reason: 'unsafe' };
+    return { ok: true, text: fs.readFileSync(fd, 'utf8') };
   } catch {
     return { ok: false, reason: 'unreadable' };
   } finally {
     try {
       fs.closeSync(fd);
-    } catch {}
+    } catch {
+      // What was read, or why it was not, is the answer either way.
+    }
   }
+}
+
+const isFilled = (value: unknown): value is string => typeof value === 'string' && value !== '';
+const isPid = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+/** The service a registration's text describes, when it is complete and on this computer. */
+function serviceOf(text: string): Registration {
   const registration = parseJson(text);
   if (!isObject(registration)) return { ok: false, reason: 'broken' };
   const { id, version, url, pid, password } = registration;
-  const isComplete = typeof id === 'string' && id !== '' && typeof version === 'string' && typeof url === 'string' && typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0 && typeof password === 'string' && password !== '';
-  if (!isComplete) return { ok: false, reason: 'broken' };
+  if (!isFilled(id) || typeof version !== 'string' || typeof url !== 'string' || !isPid(pid) || !isFilled(password)) return { ok: false, reason: 'broken' };
   const origin = loopbackOrigin(url);
   if (!origin) return { ok: false, reason: 'not local' };
-  const authorization = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
-  return { ok: true, service: { id, version, url: origin, pid, authorization } };
+  const basic = Buffer.from(`opencode:${password}`).toString('base64');
+  return { ok: true, service: { id, version, url: origin, pid, authorization: `Basic ${basic}` } };
+}
+
+/** The registration in `file`, read once and checked: { ok: true, service } or { ok: false, reason }. */
+function readRegistration(fs: RegistrationFs, file: string, uid: number | null): Registration {
+  const read = readProtected(fs, file, uid);
+  return read.ok ? serviceOf(read.text) : read;
 }
 
 interface ServiceOptions {
@@ -254,8 +276,15 @@ async function current(connection: Connection, signal?: AbortSignal): Promise<Se
   return connection.found;
 }
 
+/** `location[directory]` for a request to `apiPath`, which may have a query of its own; nothing without a directory. */
+function locationQuery(apiPath: string, directory: string | undefined): string {
+  if (directory === undefined) return '';
+  const joint = apiPath.includes('?') ? '&' : '?';
+  return `${joint}location[directory]=${encodeURIComponent(directory)}`;
+}
+
 async function request(connection: Connection, method: string, apiPath: string, { directory, body, signal }: { directory?: string; body?: unknown; signal?: AbortSignal | undefined } = {}): Promise<Answer> {
-  const query = directory === undefined ? '' : `${apiPath.includes('?') ? '&' : '?'}location[directory]=${encodeURIComponent(directory)}`;
+  const query = locationQuery(apiPath, directory);
   const service = await current(connection, signal);
   if (!service) return { status: 0, body: null };
   const answer = await ask(connection, service, { method, apiPath, query, body, signal });
@@ -264,13 +293,19 @@ async function request(connection: Connection, method: string, apiPath: string, 
   return renewed ? ask(connection, renewed, { method, apiPath, query, body, signal }) : answer;
 }
 
+/** What the route's status, for a name it refuses, says of the route. */
+function routeAnswer(status: number): string {
+  if (status === 400) return 'yes';
+  return status === 404 ? 'no' : 'unknown';
+}
+
 async function supportsClientMcp(connection: Connection): Promise<string> {
   const service = await current(connection);
   if (!service) return 'unknown';
   if (!isRecentVersion(service.version)) return 'no';
   if (connection.route?.id === service.id) return connection.route.answer;
   const { status } = await ask(connection, service, { method: 'GET', apiPath: ROUTE_PROBE });
-  const answer = status === 400 ? 'yes' : status === 404 ? 'no' : 'unknown';
+  const answer = routeAnswer(status);
   if (answer !== 'unknown') connection.route = { id: service.id, answer };
   return answer;
 }
@@ -299,7 +334,7 @@ function socket({ found, isAlive }: Connection, apiPath: string, params: Record<
  *   serviceId()           the id of the service found, or null
  * Nothing here rejects. `isAlive(pid)` is processAlive unless a test says otherwise.
  */
-export function createOpencodeService({ stateHome, fs = require('fs'), fetch = loopbackFetch, uid = process.getuid?.() ?? null, log = console, isAlive = processAlive }: ServiceOptions) {
+export function createOpencodeService({ stateHome, fs = nodeFs, fetch = loopbackFetch, uid = process.getuid?.() ?? null, log = console, isAlive = processAlive }: ServiceOptions) {
   const file = path.join(stateHome, 'opencode', 'service.json');
   const connection: Connection = { stateHome, fs, fetch, uid, log, isAlive, file, found: null, route: null, lastReason: null };
   return {

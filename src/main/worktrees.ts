@@ -26,7 +26,7 @@
 import fs from 'fs';
 import path from 'path';
 import { findNestedRepos } from './repo-nested';
-import { fieldsOf, isList } from '../common/unknown-values';
+import { fieldsOf, isList, textOr } from '../common/unknown-values';
 import { normalizeSettings } from './worktree-options';
 import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
 import type { MergedClaim } from './worktree-merged';
@@ -71,52 +71,79 @@ export interface RemoveWorktreeOptions {
   merged?: MergedClaim;
 }
 
-export async function removeWorktree(projectId: string, worktreePath: unknown, opts: RemoveWorktreeOptions = {}) {
-  const context = await requireProjectWorktree(projectId, worktreePath);
+/** The refusal of a locked worktree that is not to be unlocked; null for any other. */
+function lockRefusal({ locked, lockReason }: RepositoryContext['worktree'], unlock: boolean | undefined) {
+  if (!locked || unlock) return null;
+  const why = lockReason ? `: ${lockReason}` : '';
+  return { error: `The worktree is locked${why}`, locked: true };
+}
+
+const isDirty = async (dir: string): Promise<boolean> => !!(await git.status(dir).catch(() => null))?.dirty;
+
+/** Runs the project's pre-remove command, when there is one to run: the refusal when it fails, which keeps the worktree. */
+async function keptByHook(projectId: string, context: RepositoryContext, skip: boolean | undefined) {
+  const command = settingsFor(projectId).preRemoveCmd;
+  if (!command || skip) return null;
+  const result = await runUserCommand(command, context.worktree.path, hookEnv(context, context.worktree));
+  return result.ok ? null : { error: `${hookFailure('pre-remove', result)}: the worktree was kept`, hookFailed: true, output: result.output };
+}
+
+/**
+ * Why the worktree stays, before anything of it goes: its changes, its branch no longer merged, or its pre-remove
+ * command. Null when it can go.
+ */
+async function reasonToKeep(projectId: string, context: RepositoryContext, { exists, opts }: { exists: boolean; opts: RemoveWorktreeOptions }) {
   const { worktree, mainPath } = context;
-  if (worktree.locked && !opts.unlock) {
-    return { error: `The worktree is locked${worktree.lockReason ? `: ${worktree.lockReason}` : ''}`, locked: true };
-  }
-  const exists = isDirectory(worktree.path);
-  if (exists && !opts.force) {
-    const status = await git.status(worktree.path).catch(() => null);
-    if (status?.dirty) return { error: 'The worktree has uncommitted changes', dirty: true };
-  }
+  if (exists && !opts.force && (await isDirty(worktree.path))) return { error: 'The worktree has uncommitted changes', dirty: true };
   const claim = opts.deleteBranch && opts.merged;
   const kept = claim && (await mergedNoMore(mainPath, worktree, claim));
   if (kept) return { error: kept };
-  const command = settingsFor(projectId).preRemoveCmd;
-  if (exists && command && !opts.skipPreRemove) {
-    const result = await runUserCommand(command, worktree.path, hookEnv(context, worktree));
-    if (!result.ok) {
-      return { error: `${hookFailure('pre-remove', result)}: the worktree was kept`, hookFailed: true, output: result.output };
-    }
-  }
-  if (worktree.locked) await git.worktreeUnlock(mainPath, worktree.path);
-  const uses = worktreeUses(given.db, worktree.path);
+  return exists ? keptByHook(projectId, context, opts.skipPreRemove) : null;
+}
+
+/** Removes the worktree's folder and git's record of it: the refusal when git would not, with its lock put back. */
+async function removeCheckout(context: RepositoryContext, { exists, force }: { exists: boolean; force: boolean }) {
+  const { worktree, mainPath } = context;
   try {
     // Only this worktree: a prune would also drop the records of others whose
     // folder is missing for now (moved by hand, on a drive not mounted).
-    if (exists) await git.worktreeRemove(mainPath, worktree.path, { force: !!opts.force, prune: false });
+    if (exists) await git.worktreeRemove(mainPath, worktree.path, { force, prune: false });
     else await removeMissingRecord(context);
   } catch (err) {
     if (worktree.locked) await git.worktreeLock(mainPath, worktree.path, worktree.lockReason).catch(() => {});
     return { error: messageOf(err), dirty: git.isDirtyWorktreeError(err) };
   }
+  return null;
+}
+
+/** Deletes the branch a removed worktree had, and says how that went. */
+async function dropBranch(mainPath: string, branch: string, { claim, force }: { claim: MergedClaim | undefined; force: boolean }) {
+  try {
+    if (claim) await deleteMergedBranch(mainPath, branch, claim.head);
+    else await git.deleteBranch(mainPath, branch, { force });
+    return { branchDeleted: true };
+  } catch (err) {
+    return { branchError: messageOf(err), unmerged: git.isUnmergedBranchError(err) };
+  }
+}
+
+export async function removeWorktree(projectId: string, worktreePath: unknown, opts: RemoveWorktreeOptions = {}) {
+  const context = await requireProjectWorktree(projectId, worktreePath);
+  const { worktree, mainPath } = context;
+  const locked = lockRefusal(worktree, opts.unlock);
+  if (locked) return locked;
+  const exists = isDirectory(worktree.path);
+  const kept = await reasonToKeep(projectId, context, { exists, opts });
+  if (kept) return kept;
+  if (worktree.locked) await git.worktreeUnlock(mainPath, worktree.path);
+  const uses = worktreeUses(given.db, worktree.path);
+  const stayed = await removeCheckout(context, { exists, force: !!opts.force });
+  if (stayed) return stayed;
   given.log.info?.(`[worktrees] removed ${worktree.path}`);
   await leaveEveryProject(given.projects, uses);
 
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
-  if (opts.deleteBranch && worktree.branch) {
-    try {
-      if (claim) await deleteMergedBranch(mainPath, worktree.branch, claim.head);
-      else await git.deleteBranch(mainPath, worktree.branch, { force: !!opts.forceDeleteBranch });
-      result.branchDeleted = true;
-    } catch (err) {
-      result.branchError = messageOf(err);
-      result.unmerged = git.isUnmergedBranchError(err);
-    }
-  }
+  if (opts.deleteBranch && worktree.branch) Object.assign(result, await dropBranch(mainPath, worktree.branch, { claim: opts.merged, force: !!opts.forceDeleteBranch }));
   return result;
 }
 
@@ -129,12 +156,14 @@ async function removeMissingRecord(context: RepositoryContext): Promise<void> {
   try {
     await git.worktreeRemove(mainPath, worktree.path, { force: true, prune: false });
     return;
-  } catch {}
+  } catch {
+    // An older git refuses a folder that is gone: its record is removed by hand below.
+  }
   const adminRoot = path.join(group.commonDir, 'worktrees');
   const expected = path.join(worktree.path, '.git');
   for (const name of fs.readdirSync(adminRoot)) {
     const admin = path.join(adminRoot, name);
-    let gitdir = '';
+    let gitdir: string;
     try {
       gitdir = fs.readFileSync(path.join(admin, 'gitdir'), 'utf8').trim();
     } catch {
@@ -172,13 +201,7 @@ export async function mergedWorktrees(projectId: string, repoPath: unknown, base
 export async function lockWorktree(projectId: string, worktreePath: unknown, reason: unknown = '') {
   const context = await requireProjectWorktree(projectId, worktreePath);
   if (context.worktree.locked) return { ok: true };
-  await git.worktreeLock(
-    context.mainPath,
-    context.worktree.path,
-    String(reason || '')
-      .trim()
-      .slice(0, LOCK_REASON_MAX),
-  );
+  await git.worktreeLock(context.mainPath, context.worktree.path, textOr(reason).trim().slice(0, LOCK_REASON_MAX));
   return { ok: true };
 }
 
@@ -215,7 +238,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
 function pointsAtRepository(dir: string, commonDir: string): boolean {
   try {
     const text = fs.readFileSync(path.join(dir, '.git'), 'utf8');
-    const gitdir = text.match(/^gitdir:\s*(.+)\s*$/m)?.[1];
+    const gitdir = /^gitdir:\s*(.+)/m.exec(text)?.[1];
     if (!gitdir) return false;
     const admin = path.resolve(dir, gitdir);
     return samePath(path.dirname(path.dirname(admin)), commonDir) && path.basename(path.dirname(admin)) === 'worktrees';
@@ -336,7 +359,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
 export async function worktreeFileDiff(projectId: string, worktreePath: unknown, filePath: unknown) {
   const { worktree } = await requireProjectRepository(projectId, worktreePath);
   if (worktree.bare || !isDirectory(worktree.path)) throw new Error('The worktree folder is gone');
-  return { ok: true, ...(await git.fileDiff(worktree.path, String(filePath || ''))) };
+  return { ok: true, ...(await git.fileDiff(worktree.path, textOr(filePath))) };
 }
 
 export { runPostCreate, hookFailure, runUserCommand } from './worktree-command';

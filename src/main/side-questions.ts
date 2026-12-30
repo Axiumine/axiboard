@@ -19,7 +19,7 @@ const ASKED = /^\/btw\s+(?=\S)/;
 
 /** Add the side questions of a history file to `bySession`. A missing or unreadable file has none. */
 function readInto(bySession: Map<string, SideQuestionEntry[]>, file: string): Map<string, SideQuestionEntry[]> {
-  let text = '';
+  let text: string;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch {
@@ -35,7 +35,9 @@ function readInto(bySession: Map<string, SideQuestionEntry[]>, file: string): Ma
       const asked = bySession.get(sessionId) || [];
       asked.push({ type: 'side-question', uuid: `btw:${at}`, timestamp: new Date(at).toISOString(), question: display.replace(ASKED, '').trim() });
       bySession.set(sessionId, asked);
-    } catch {}
+    } catch {
+      // A line that does not read, such as one still being written, has no question.
+    }
   }
   return bySession;
 }

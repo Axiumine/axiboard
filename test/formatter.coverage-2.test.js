@@ -10,7 +10,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createFormatter, ignoreMatcher, editorconfigOptions, dataConfig, resolveOptions, matchesFiles } = require(srcPaths.file('formatter'));
+const { createFormatter } = require(srcPaths.file('formatter'));
+const { ignoreMatcher, editorconfigOptions, dataConfig, resolveOptions, matchesFiles } = require(srcPaths.file('formatter-config'));
 
 const ROOT = path.join(__dirname, '..');
 const posix = { skip: process.platform === 'win32' && 'POSIX paths' };
@@ -59,6 +60,10 @@ test('.editorconfig: a section may start with a slash, a tab indentation takes t
   assert.deepEqual(options('[*]\ntab_width = 6\n'), { tabWidth: 6 });
   assert.deepEqual(options('[*]\nindent_size = tab\n'), {});
   assert.deepEqual(options('key = outside any section\n[*]\nmax_line_length = off\nend_of_line = cr\n'), { endOfLine: 'cr' });
+  // A value holds no line end, a line needs a key before its "=", and a comment ends with its line.
+  assert.deepEqual(options('[*]\nindent_size = 2\u20283\n= 4\nwords\n'), {});
+  assert.deepEqual(options('[*] # all\n# c\u2028tab_width = 6 ; six\n'), {});
+  assert.deepEqual(options('[*]\ntab_width = 6 ; six # and more\n'), { tabWidth: 6 });
 });
 
 test('a configuration file that is damaged is an error naming the file, and one that is empty or a plain value is no options', () => {

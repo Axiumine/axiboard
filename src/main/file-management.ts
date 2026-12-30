@@ -100,46 +100,96 @@ function sameEntry(a: fs.Stats, b: fs.Stats): boolean {
   return a.ino === b.ino && a.dev === b.dev && a.birthtimeMs === b.birthtimeMs;
 }
 
+async function openFolder(shell: ManageShell, filePath: string, stat: fs.Stats): Promise<void> {
+  if (!stat.isDirectory()) throw new Error('Not a folder');
+  const error = await shell.openPath(filePath);
+  if (error) throw new Error(error);
+}
+
+/** A name a file or a folder may be given: one, and not the folder or the one above. */
+function isEntryName(name: unknown): name is string {
+  return typeof name === 'string' && !!name.trim() && name !== '.' && name !== '..' && !/[/\\\0]/.test(name);
+}
+
+// lstat also catches dangling symlinks, which existsSync would miss.
+function isTaken(filePath: string): boolean {
+  try {
+    fs.lstatSync(filePath);
+    return true;
+  } catch (err) {
+    if (codeOf(err) !== 'ENOENT') throw err;
+    return false;
+  }
+}
+
+function renameEntry(result: ManageResult, newName: string | undefined): ManageResult {
+  if (!isEntryName(newName)) throw new Error('Enter a file or folder name without path separators');
+  const newFilePath = path.join(path.dirname(result.filePath), newName);
+  if (newFilePath === result.filePath) return { ...result, cancelled: true };
+  if (isTaken(newFilePath)) throw new Error('A file or folder with that name already exists');
+  fs.renameSync(result.filePath, newFilePath);
+  result.newFilePath = newFilePath;
+  result.newRelativePath = path.join(path.dirname(result.relativePath), newName);
+  return result;
+}
+
+/** To the Trash, after the question. */
+async function trashEntry(result: ManageResult, stat: fs.Stats, { shell, confirmTrash }: ManageDeps): Promise<ManageResult> {
+  const { projectPath, relativePath, filePath } = result;
+  if (!(await confirmTrash(filePath, stat.isDirectory()))) return { ...result, cancelled: true };
+  // A native confirmation is asynchronous. Recheck before acting in case
+  // the item or one of its parents was replaced while the dialog was open.
+  const current = resolveManagedEntry(projectPath, relativePath);
+  if (current.filePath !== filePath || !sameEntry(current.stat, stat)) {
+    throw new Error('The item changed while confirming. Refresh the files and try again.');
+  }
+  await shell.trashItem(filePath);
+  return result;
+}
+
 export async function manageProjectEntry(projectPath: string, relativePath: string, { action, newName }: ManageRequest, { shell, confirmTrash }: ManageDeps): Promise<ManageResult> {
   const { filePath, stat } = resolveManagedEntry(projectPath, relativePath);
   const result: ManageResult = { action, projectPath, relativePath, filePath };
-  if (action === 'reveal') {
-    shell.showItemInFolder(filePath);
-  } else if (action === 'open-folder') {
-    if (!stat.isDirectory()) throw new Error('Not a folder');
-    const error = await shell.openPath(filePath);
-    if (error) throw new Error(error);
-  } else if (action === 'rename') {
-    if (typeof newName !== 'string' || !newName.trim() || newName === '.' || newName === '..' || /[/\\\0]/.test(newName)) {
-      throw new Error('Enter a file or folder name without path separators');
-    }
-    const newFilePath = path.join(path.dirname(filePath), newName);
-    if (newFilePath === filePath) return { ...result, cancelled: true };
-    // lstat also catches dangling symlinks, which existsSync would miss.
-    let exists = true;
-    try {
-      fs.lstatSync(newFilePath);
-    } catch (err) {
-      if (codeOf(err) !== 'ENOENT') throw err;
-      exists = false;
-    }
-    if (exists) throw new Error('A file or folder with that name already exists');
-    fs.renameSync(filePath, newFilePath);
-    result.newFilePath = newFilePath;
-    result.newRelativePath = path.join(path.dirname(relativePath), newName);
-  } else if (action === 'trash') {
-    if (!(await confirmTrash(filePath, stat.isDirectory()))) return { ...result, cancelled: true };
-    // A native confirmation is asynchronous. Recheck before acting in case
-    // the item or one of its parents was replaced while the dialog was open.
-    const current = resolveManagedEntry(projectPath, relativePath);
+  switch (action) {
+    case 'reveal':
+      shell.showItemInFolder(filePath);
+      return result;
+    case 'open-folder':
+      await openFolder(shell, filePath, stat);
+      return result;
+    case 'rename':
+      return renameEntry(result, newName);
+    case 'trash':
+      return trashEntry(result, stat, { shell, confirmTrash });
+    default:
+      throw new Error('Unknown file action');
+  }
+}
+
+/** An entry picked for the Trash, as it was before the question. */
+interface Picked {
+  rel: string;
+  filePath: string;
+  stat: fs.Stats;
+}
+
+const whyNotTrashed = (err: unknown): string => (codeOf(err) === 'ENOENT' ? 'No longer exists' : messageOf(err));
+
+/** Moves one entry to the Trash, unless it changed during the question; what became of it goes into `result`. */
+async function trashPicked(result: TrashManyResult, { rel, filePath, stat }: Picked, shell: TrashManyDeps['shell']): Promise<void> {
+  const { projectPath } = result;
+  try {
+    const current = resolveManagedEntry(projectPath, rel);
     if (current.filePath !== filePath || !sameEntry(current.stat, stat)) {
-      throw new Error('The item changed while confirming. Refresh the files and try again.');
+      result.failed.push({ rel, error: 'Changed while confirming' });
+      return;
     }
     await shell.trashItem(filePath);
-  } else {
-    throw new Error('Unknown file action');
+    result.removed.push(rel);
+    result.changes.push({ action: 'trash', projectPath, relativePath: rel, filePath });
+  } catch (err) {
+    result.failed.push({ rel, error: whyNotTrashed(err) });
   }
-  return result;
 }
 
 /**
@@ -153,31 +203,18 @@ export async function manageProjectEntry(projectPath: string, relativePath: stri
 export async function trashProjectEntries(projectPath: string, relativePaths: string[], { shell, confirm }: TrashManyDeps): Promise<TrashManyResult> {
   if (!Array.isArray(relativePaths) || !relativePaths.length) throw new Error('Nothing to move to the Trash');
   const result: TrashManyResult = { action: 'trash-many', projectPath, removed: [], failed: [], changes: [] };
-  const entries: Array<{ rel: string; filePath: string; stat: fs.Stats }> = [];
+  const entries: Picked[] = [];
   for (const rel of topLevelPicks(relativePaths)) {
     try {
       const { filePath, stat } = resolveManagedEntry(projectPath, rel);
       entries.push({ rel, filePath, stat });
     } catch (err) {
-      result.failed.push({ rel, error: codeOf(err) === 'ENOENT' ? 'No longer exists' : messageOf(err) });
+      result.failed.push({ rel, error: whyNotTrashed(err) });
     }
   }
   if (!entries.length) return result;
   if (!(await confirm(entries.map(({ rel, stat }) => ({ rel, isDir: stat.isDirectory() }))))) return { ...result, cancelled: true };
-  for (const { rel, filePath, stat } of entries) {
-    try {
-      const current = resolveManagedEntry(projectPath, rel);
-      if (current.filePath !== filePath || !sameEntry(current.stat, stat)) {
-        result.failed.push({ rel, error: 'Changed while confirming' });
-        continue;
-      }
-      await shell.trashItem(filePath);
-      result.removed.push(rel);
-      result.changes.push({ action: 'trash', projectPath, relativePath: rel, filePath });
-    } catch (err) {
-      result.failed.push({ rel, error: codeOf(err) === 'ENOENT' ? 'No longer exists' : messageOf(err) });
-    }
-  }
+  for (const entry of entries) await trashPicked(result, entry, shell);
   return result;
 }
 
@@ -267,7 +304,8 @@ export function copyName(folder: string, name: string, isDirectory: boolean): st
   const ext = isDirectory ? '' : path.extname(name);
   const stem = ext ? name.slice(0, -ext.length) : name;
   for (let n = 1; n < 10000; n++) {
-    const candidate = `${stem} copy${n === 1 ? '' : ' ' + n}${ext}`;
+    const number = n === 1 ? '' : ` ${n}`;
+    const candidate = `${stem} copy${number}${ext}`;
     if (!entryExists(path.join(folder, candidate))) return candidate;
   }
   throw new Error('Could not find a free name for the copy');

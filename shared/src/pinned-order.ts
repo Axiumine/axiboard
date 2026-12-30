@@ -33,7 +33,7 @@ function compareByRank<T>(rankOf: (item: T) => number | null | undefined, fallba
  */
 function moveId(ids: string[], id: string, toIndex: number): string[];
 function moveId(ids: readonly string[], id: string, toIndex: number): readonly string[];
-function moveId(ids: readonly string[], id: string, toIndex: number): readonly string[] {
+function moveId(ids: readonly string[], id: string, toIndex: unknown): readonly string[] {
   const from = ids.indexOf(id);
   if (from < 0) return ids;
   const index = Number.isFinite(Number(toIndex)) ? Math.trunc(Number(toIndex)) : from;

@@ -6,13 +6,14 @@
 // `get` when a page asks.
 
 import type { BrowserWindow } from 'electron';
+import { textOr } from '../../common/unknown-values';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 
 export interface WebWindowDeps {
   webPage: { isWebPageUrl(url: unknown): boolean };
-  bringForward(win: BrowserWindow): void;
-  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
+  bringForward: (win: BrowserWindow) => void;
+  createPageWindow: (kind: string, spec: PageWindowSpec, options: { offset: number }) => BrowserWindow;
   appPaths: { page(name: string): string };
 }
 
@@ -36,11 +37,7 @@ export function createWebWindow(ipcMain: { handle(channel: string, listener: (..
         return true;
       }
     }
-    const name =
-      String(title || '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 200) || WEB_WINDOW_SPEC.title;
+    const name = textOr(title).replace(/\s+/g, ' ').trim().slice(0, 200) || WEB_WINDOW_SPEC.title;
     const win = createPageWindow('web-page', { ...WEB_WINDOW_SPEC, title: name }, { offset: 24 * webWindows.size });
     webWindows.set(win, url);
     logLoad(win.loadFile(appPaths.page('web-window.html'), { query: { url, title: name } }), 'the web page window');

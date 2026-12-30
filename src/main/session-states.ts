@@ -48,6 +48,44 @@ export interface SessionState {
   quiet?: SessionQuiet;
 }
 
+/** Which session it is, and where. */
+function placeOf(key: string, session: LiveSession): Pick<SessionState, 'sessionId' | 'type' | 'runtime' | 'projectPath' | 'projectId' | 'trackId'> {
+  return {
+    sessionId: session.realSessionId || key,
+    type: session.isPlainTerminal ? 'terminal' : 'cli',
+    runtime: session.isPlainTerminal ? null : session.runtime || null,
+    projectPath: session.projectPath || null,
+    projectId: session.projectId || null,
+    trackId: session.trackId || null,
+  };
+}
+
+/** What it is doing. */
+function activityOf(session: LiveSession): Pick<SessionState, 'busy' | 'subagents' | 'attention' | 'confirming' | 'exited' | 'starting'> {
+  return {
+    busy: !!session._cliBusy,
+    // A subagent is working while the main agent waits (main.js sweepSubagents).
+    subagents: !session.exited && !!session._subagentsBusy,
+    // Waiting for the user: a permission or a question, from the title (codex)
+    // or a notification (Claude). Cleared when the CLI starts working again.
+    // Or a question of Axiboard's, until it is closed.
+    attention: !!(session._titleAttention || session._needsAttention || session._confirming),
+    ...(session._confirming && { confirming: true }),
+    exited: !!session.exited,
+    // Launched, but the CLI has not written the transcript that gives it its real id yet.
+    starting: !!(session.pendingLaunch && !session.realSessionId),
+  };
+}
+
+/** When it started, and what is known of it besides. */
+function knownOf(session: LiveSession): Pick<SessionState, 'startedAt' | 'context' | 'quiet'> {
+  return {
+    startedAt: session._openedAt || null,
+    ...(session._context && { context: session._context }),
+    ...(session._quiet && { quiet: session._quiet }),
+  };
+}
+
 /** One entry per live session, under the id the rest of the app uses for it. */
 export function sessionStates(activeSessions: Iterable<[string, LiveSession], unknown, unknown>): SessionState[] {
   const seen = new Set<LiveSession>();
@@ -55,28 +93,7 @@ export function sessionStates(activeSessions: Iterable<[string, LiveSession], un
   for (const [key, session] of activeSessions) {
     if (seen.has(session)) continue;
     seen.add(session);
-    states.push({
-      sessionId: session.realSessionId || key,
-      type: session.isPlainTerminal ? 'terminal' : 'cli',
-      runtime: session.isPlainTerminal ? null : session.runtime || null,
-      projectPath: session.projectPath || null,
-      projectId: session.projectId || null,
-      trackId: session.trackId || null,
-      busy: !!session._cliBusy,
-      // A subagent is working while the main agent waits (main.js sweepSubagents).
-      subagents: !session.exited && !!session._subagentsBusy,
-      // Waiting for the user: a permission or a question, from the title (codex)
-      // or a notification (Claude). Cleared when the CLI starts working again.
-      // Or a question of Axiboard's, until it is closed.
-      attention: !!(session._titleAttention || session._needsAttention || session._confirming),
-      ...(session._confirming && { confirming: true }),
-      exited: !!session.exited,
-      // Launched, but the CLI has not written the transcript that gives it its real id yet.
-      starting: !!(session.pendingLaunch && !session.realSessionId),
-      startedAt: session._openedAt || null,
-      ...(session._context && { context: session._context }),
-      ...(session._quiet && { quiet: session._quiet }),
-    });
+    states.push({ ...placeOf(key, session), ...activityOf(session), ...knownOf(session) });
   }
   return states;
 }

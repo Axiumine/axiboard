@@ -19,8 +19,8 @@ interface CommandsWindowInfo {
 }
 
 interface CommandsWindowDeps {
-  bringForward(win: BrowserWindow): void;
-  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
+  bringForward: (win: BrowserWindow) => void;
+  createPageWindow: (kind: string, spec: PageWindowSpec, options: { offset: number }) => BrowserWindow;
   appPaths: { page(name: string): string };
   mainWindow?: BrowserWindow | null;
 }

@@ -30,6 +30,7 @@ const isBigId: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) &
 const isWorkflow: Check = (v) => isBigId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
 const isQuery: Check = (v) => typeof v === 'string' && v.length <= 200;
 const isPage = isInt(1, 1000);
+// eslint-disable-next-line no-control-regex -- the control characters a ref name may not hold are what is looked for
 const isRef: Check = (v) => typeof v === 'string' && isString(255)(v) && !v.startsWith('-') && !/[\x00-\x20\x7f~^:?*[\\]/.test(v);
 
 const REMOTE_ONLY = optional(fields({ remote: optional(isRemote) }));

@@ -19,6 +19,7 @@ let parser: Parser | null = null;
 
 function openuiParser(): Parser {
   if (!parser) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: the main process loads lang-core only at the first check of a source
     const { createParser } = require('@openuidev/lang-core') as typeof import('@openuidev/lang-core');
     parser = createParser(generated.schema);
   }
@@ -27,6 +28,38 @@ function openuiParser(): Parser {
 
 const OPEN_URL = /@OpenUrl\(\s*"((?:[^"\\]|\\.)*)"/g;
 
+type Parsed = ReturnType<Parser['parse']>;
+
+/** The parser's own errors; then that there is nothing to show, or that the source is cut off. */
+function parseProblems({ root, meta }: Parsed): string[] {
+  const problems = meta.errors.map(({ message, statementId }) => {
+    const where = statementId ? ` (in "${statementId}")` : '';
+    return `${message}${where}`;
+  });
+  if (!root && !problems.length && !meta.incomplete) problems.push('There is no OpenUI Lang to show: write statements like `root = Stack([...])`, one per line, starting with root.');
+  if (meta.incomplete) problems.push('The source is cut off: a bracket, a parenthesis or a string is not closed.');
+  return problems;
+}
+
+/** Statements that would not be shown, and calls of a data source, of which there is none. */
+function statementProblems({ meta, queryStatements, mutationStatements }: Parsed): string[] {
+  const problems: string[] = [];
+  const unresolved = [...new Set(meta.unresolved)];
+  if (unresolved.length) problems.push(`These names are used but never defined: ${unresolved.join(', ')}.`);
+  if (meta.orphaned.length) problems.push(`These names are defined but not reachable from root, so they would not be shown: ${meta.orphaned.join(', ')}. Use them in a parent's list, or delete them.`);
+  if (queryStatements.length || mutationStatements.length) problems.push('Query() and Mutation() are not available: there is no data source. Put the data in the source.');
+  return problems;
+}
+
+/** The addresses to open that are not http or https. */
+function addressProblems(source: string): string[] {
+  const problems: string[] = [];
+  for (const [, url] of source.matchAll(OPEN_URL)) {
+    if (!/^https?:\/\//i.test(present(url, 'url'))) problems.push(`@OpenUrl takes an http or https address, not "${url}".`);
+  }
+  return problems;
+}
+
 /**
  * What is wrong with a source, one sentence each, as the agent should read them; empty when it
  * can be shown. A source the parser accepts but would not render whole (a name that is never
@@ -34,25 +67,11 @@ const OPEN_URL = /@OpenUrl\(\s*"((?:[^"\\]|\\.)*)"/g;
  * address to open that is not http(s) all count.
  */
 export function checkUiSource(source: string): string[] {
-  const problems: string[] = [];
-  let result: ReturnType<Parser['parse']>;
+  let result: Parsed;
   try {
     result = openuiParser().parse(source);
   } catch (err) {
     return [`The source could not be read: ${messageOf(err)}`];
   }
-  for (const error of result.meta.errors) {
-    const where = error.statementId ? ` (in "${error.statementId}")` : '';
-    problems.push(`${error.message}${where}`);
-  }
-  if (!result.root && !problems.length && !result.meta.incomplete) problems.push('There is no OpenUI Lang to show: write statements like `root = Stack([...])`, one per line, starting with root.');
-  if (result.meta.incomplete) problems.push('The source is cut off: a bracket, a parenthesis or a string is not closed.');
-  const unresolved = [...new Set(result.meta.unresolved)];
-  if (unresolved.length) problems.push(`These names are used but never defined: ${unresolved.join(', ')}.`);
-  if (result.meta.orphaned.length) problems.push(`These names are defined but not reachable from root, so they would not be shown: ${result.meta.orphaned.join(', ')}. Use them in a parent's list, or delete them.`);
-  if (result.queryStatements.length || result.mutationStatements.length) problems.push('Query() and Mutation() are not available: there is no data source. Put the data in the source.');
-  for (const [, url] of source.matchAll(OPEN_URL)) {
-    if (!/^https?:\/\//i.test(present(url, 'url'))) problems.push(`@OpenUrl takes an http or https address, not "${url}".`);
-  }
-  return problems;
+  return [...parseProblems(result), ...statementProblems(result), ...addressProblems(source)];
 }

@@ -37,8 +37,8 @@ import { allow, allowEvent } from './remote-api';
 import './remote-installers';
 import { isPath } from './remote-checks';
 import { fieldsOf } from '../common/unknown-values';
-// The shared settings model is still a plain script (the page loads it too).
-const { COMPUTER_ONLY, KNOWLEDGE_CONFIG_FIELDS } = require('../../shared/src/settings-model') as { COMPUTER_ONLY: readonly string[]; KNOWLEDGE_CONFIG_FIELDS: Array<{ key: string }> };
+// The shared settings model (the page loads it too).
+import { COMPUTER_ONLY, KNOWLEDGE_CONFIG_FIELDS } from '../../shared/src/settings-model';
 
 const isText =
   (max: number) =>

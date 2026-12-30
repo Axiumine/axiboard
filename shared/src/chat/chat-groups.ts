@@ -71,7 +71,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const PHRASES: Record<ToolKind, (n: number) => string> = {
   read: (n) => `read ${plural(n, 'file', 'files')}`,
   search: (n) => `searched for ${plural(n, 'pattern', 'patterns')}`,
-  websearch: (n) => `searched the web ${n === 1 ? 'once' : `${n} times`}`,
+  websearch: (n) => (n === 1 ? 'searched the web once' : `searched the web ${n} times`),
   fetch: (n) => `fetched ${plural(n, 'page', 'pages')}`,
   command: (n) => `ran ${plural(n, 'command', 'commands')}`,
   edit: (n) => `edited ${plural(n, 'file', 'files')}`,
@@ -160,8 +160,14 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
 
 const GAP_MS = 30 * 60 * 1000;
 
+/** What says when a row happened: its own item, or the first call of its group. */
+function rowSource(row: ChatRow): ChatItem | undefined {
+  if (row.kind === 'tools') return row.tools[0];
+  return row.kind === 'item' ? row.item : undefined;
+}
+
 function rowTime(row: ChatRow): number | undefined {
-  const iso = (row.kind === 'tools' ? row.tools[0] : row.kind === 'item' ? row.item : undefined)?.time;
+  const iso = rowSource(row)?.time;
   const time = Date.parse(iso || '');
   return Number.isNaN(time) ? undefined : time;
 }

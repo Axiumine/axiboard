@@ -20,8 +20,8 @@ const ENV_RULES: readonly string[] = [
   'fish, nu, PowerShell, cmd and WSL terminals do not load them.',
 ];
 
-/** What a session started in an entry's folder loads, for the line above the editor. */
-function loadOrderText(kind: 'project' | 'folder' | 'worktree' | string): string {
+/** What a session started in an entry's folder loads ('project', 'folder' or 'worktree'), for the line above the editor. */
+function loadOrderText(kind: string): string {
   return kind === 'project' ? 'Sessions started here load only this file.' : `Sessions started here load the project's ${ENV_FILE_NAME} first, then this one.`;
 }
 

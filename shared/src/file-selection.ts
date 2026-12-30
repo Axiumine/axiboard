@@ -9,6 +9,8 @@
 // Paths are relative to the tree's root, as the listings give them.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 type FolderEntry = { name: string; relativePath: string; type: string };
 
 /** Past this many entries the question gives the count instead of the list. */
@@ -17,10 +19,13 @@ const LIST_MAX = 10;
 /** Never opened by Expand All: they can hold more than anyone wants to scroll. */
 const EXPAND_SKIP = new Set(['.git', '.svn', '.hg', 'CVS', 'node_modules']);
 
-const norm = (rel: string | null | undefined): string =>
-  String(rel || '')
-    .replace(/\\/g, '/')
-    .replace(/\/+$/, '');
+/** A path with / between its parts and none at its end (cut by hand: a pattern anchored at the end takes quadratic time). */
+function norm(rel: string | null | undefined): string {
+  const path = textOf(rel || '').replace(/\\/g, '/');
+  let end = path.length;
+  while (path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
 
 /** Whether `rel` is `parent` or inside it. */
 function isWithin(rel: string, parent: string): boolean {
@@ -92,6 +97,20 @@ function remapAfterTrash(rels: Iterable<string> | null | undefined, removed: Ite
   return [...(rels || [])].filter((rel) => rel && !gone.some((parent) => isWithin(rel, parent)));
 }
 
+/** The folders of some listings that Expand All opens, added to `out` until it holds `max`; returns those added. */
+function takeFolders(listings: (FolderEntry[] | null | undefined)[], out: string[], max: number): string[] {
+  const added: string[] = [];
+  for (const entries of listings) {
+    for (const entry of entries || []) {
+      if (entry.type !== 'directory' || EXPAND_SKIP.has(entry.name)) continue;
+      out.push(entry.relativePath);
+      added.push(entry.relativePath);
+      if (out.length >= max) return added;
+    }
+  }
+  return added;
+}
+
 /**
  * Expand All: the folders of a tree, level by level, with `listDir(rel)`
  * giving a folder's entries ({ name, relativePath, type }). Stops at
@@ -103,16 +122,8 @@ async function collectFolders(listDir: (rel: string) => Promise<FolderEntry[] | 
   let level = [''];
   for (let depth = 0; depth < maxDepth && level.length; depth++) {
     const listings = await Promise.all(level.map((rel) => Promise.resolve(listDir(rel)).catch(() => [])));
-    const next: string[] = [];
-    for (const entries of listings) {
-      for (const entry of entries || []) {
-        if (entry.type !== 'directory' || EXPAND_SKIP.has(entry.name)) continue;
-        out.push(entry.relativePath);
-        next.push(entry.relativePath);
-        if (out.length >= maxFolders) return out;
-      }
-    }
-    level = next;
+    level = takeFolders(listings, out, maxFolders);
+    if (out.length >= maxFolders) break;
   }
   return out;
 }

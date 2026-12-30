@@ -79,9 +79,12 @@ function storedAccessKey({ getSetting, setSetting }: Settings): string {
   return key;
 }
 
+/** The list as this module stored it: what is in it is not looked at again. */
+const isDeviceList = (list: unknown): list is RemoteDevice[] => Array.isArray(list);
+
 function storedDevices({ getSetting }: Settings): RemoteDevice[] {
   const list = getSetting('remoteDevices');
-  return Array.isArray(list) ? list : [];
+  return isDeviceList(list) ? list : [];
 }
 
 /** The one pairing that can be open at a time. */
@@ -121,9 +124,11 @@ function createPairings(nacl: RemoteNacl, now: () => number) {
   return { start, cancel, isOpen, take };
 }
 
+const asText = (value: unknown): string => String(value);
+
 /** The name a phone gives itself, cut to what is kept; "Phone" for none. */
 const deviceName = (name: unknown): string =>
-  String(name || '')
+  asText(name || '')
     .trim()
     .slice(0, MAX_DEVICE_NAME) || 'Phone';
 

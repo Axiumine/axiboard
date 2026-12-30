@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 // common/project-icon is a classic script for the pages and a CommonJS module for main: required.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { PROJECT_ICON_SIZE } = require('../common/project-icon') as { PROJECT_ICON_SIZE: number };
 
 // A 256 × 256 PNG is at most about 260 KB; anything far past that is not one.
@@ -31,9 +32,11 @@ export function decodeIcon(base64: unknown): { bytes: Buffer } | { error: string
 
 const iconName = (projectId: string, version: string) => `${projectId}-${version}.png`;
 
+const asText = (value: unknown): string => String(value);
+
 /** Where a project's picture is, or null when it has none or the file is gone. */
 export function findIcon(dir: string, projectId: string, version: unknown): string | null {
-  if (!VERSION_RE.test(String(version || ''))) return null;
+  if (!VERSION_RE.test(asText(version || ''))) return null;
   const file = path.join(dir, iconName(projectId, String(version)));
   return fs.existsSync(file) ? file : null;
 }

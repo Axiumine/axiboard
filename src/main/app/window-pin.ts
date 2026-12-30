@@ -26,23 +26,46 @@ export interface WindowPinDeps {
   commandsWindows: Map<string, PinWindow>;
   sessionWindows: { isSessionWindow(webContents: unknown): boolean };
   BrowserWindow: { fromWebContents(webContents: unknown): OnTopWindow | null | undefined };
-  saveToolWindowSettings(kind: string, patch: { onTop: boolean }): void;
+  saveToolWindowSettings: (kind: string, patch: { onTop: boolean }) => void;
+}
+
+const runs = (win: PinWindow, webContents: unknown): boolean => !win.isDestroyed() && win.webContents === webContents;
+
+/** The key of the window the page runs in, among windows kept by a key; undefined when it is none of them. */
+function keyOf(windows: Iterable<[string, PinWindow]>, webContents: unknown): string | undefined {
+  for (const [key, win] of windows) if (runs(win, webContents)) return key;
+  return undefined;
+}
+
+function holds(windows: Iterable<PinWindow>, webContents: unknown): boolean {
+  for (const win of windows) if (runs(win, webContents)) return true;
+  return false;
+}
+
+/** The kind of the window the page runs in, among those listed with no kind of their own; null when it is none of them. */
+function listedKind({ compareWindows, fileWindows, changesWindows, viewerFileWindows, webWindows }: WindowPinDeps, webContents: unknown): string | null {
+  const listed: [Iterable<PinWindow>, string][] = [
+    [compareWindows, 'git-compare'],
+    [fileWindows, 'git-file'],
+    [changesWindows?.values() ?? [], 'git-changes'],
+    [viewerFileWindows, 'file'],
+    [webWindows.keys(), 'web-page'],
+  ];
+  return listed.find(([windows]) => holds(windows, webContents))?.[1] ?? null;
 }
 
 export function createWindowPin(get: () => WindowPinDeps) {
   /** The kind of the tool window a page runs in ('project-git' for a project's Git tab), or null for the main window. */
   function toolWindowKindOf(webContents: unknown): string | null {
-    const { toolWindows, projectWindows, compareWindows, fileWindows, changesWindows, viewerFileWindows, webWindows, sessionWindows, commandsWindows } = get();
-    for (const [kind, win] of toolWindows) if (!win.isDestroyed() && win.webContents === webContents) return kind;
-    for (const [key, win] of projectWindows) if (!win.isDestroyed() && win.webContents === webContents) return `project-${key.split('\n')[1]}`;
-    for (const win of compareWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'git-compare';
-    for (const win of fileWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'git-file';
-    for (const win of (changesWindows || new Map<string, PinWindow>()).values()) if (!win.isDestroyed() && win.webContents === webContents) return 'git-changes';
-    for (const win of viewerFileWindows) if (!win.isDestroyed() && win.webContents === webContents) return 'file';
-    for (const win of webWindows.keys()) if (!win.isDestroyed() && win.webContents === webContents) return 'web-page';
-    if (sessionWindows.isSessionWindow(webContents)) return 'session';
-    for (const win of commandsWindows.values()) if (!win.isDestroyed() && win.webContents === webContents) return 'commands';
-    return null;
+    const deps = get();
+    const tool = keyOf(deps.toolWindows, webContents);
+    if (tool !== undefined) return tool;
+    const project = keyOf(deps.projectWindows, webContents);
+    if (project !== undefined) return `project-${project.split('\n')[1]}`;
+    const listed = listedKind(deps, webContents);
+    if (listed) return listed;
+    if (deps.sessionWindows.isSessionWindow(webContents)) return 'session';
+    return holds(deps.commandsWindows.values(), webContents) ? 'commands' : null;
   }
 
   /** ipcMain.handle('set-window-on-top', setWindowOnTop) */

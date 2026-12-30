@@ -16,8 +16,7 @@
 
 import crypto from 'crypto';
 import { fieldsOf } from '../common/unknown-values';
-
-const { MAX_PROMPT } = require('../../shared/src/prompt-improver-model') as { MAX_PROMPT: number };
+import { MAX_PROMPT } from '../../shared/src/prompt-improver-model';
 
 type Cli = 'claude' | 'codex' | 'opencode';
 

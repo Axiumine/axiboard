@@ -50,6 +50,7 @@ const ANSWERS = /^(?:User has answered your questions|Your questions have been a
 
 /** Terminal colour and cursor codes, which a CLI leaves in command output. */
 function stripAnsi(text: string): string {
+  // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- the control characters are what is looked for: a terminal's escape codes
   return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1b][^\x07\x1b]*(?:\x07|\x1b\\)/g, '');
 }
 
@@ -58,12 +59,19 @@ const CODE = /(`{3,})[\s\S]*?(?:\1|$)|`[^`\n]+`/g;
 /** What stands for the < of code while the tags go (a noncharacter: no message has it). */
 const HELD = '\uFDD0';
 
+/**
+ * Text without its tags. A tag ends in ">", so none is looked for past the last one: a "<a " with no ">" after it
+ * would be read to the end of the text, once for each of them.
+ */
+function withoutTags(text: string): string {
+  const end = text.lastIndexOf('>') + 1;
+  return text.slice(0, end).replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*>|\/?>)/g, '') + text.slice(end);
+}
+
 /** Text without the wrappers Claude Code adds for itself: tags, but not those in code, which are the message's own. */
 function cleanText(text: string): string {
-  return text
-    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-    .replace(CODE, (code) => code.replaceAll('<', HELD))
-    .replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, '')
+  const unreminded = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '');
+  return withoutTags(unreminded.replace(CODE, (code) => code.replaceAll('<', HELD)))
     .replaceAll(HELD, '<')
     .trim();
 }
@@ -104,16 +112,23 @@ function resultText(content: unknown): { text: string; lines: number } {
   return { text: clean.length > max ? `${clean.slice(0, max)}…` : clean, lines };
 }
 
+/** A show_ui call is told by the title it gave. */
+function uiSummary(input: unknown): string {
+  const title = inputObject(input)?.title;
+  return typeof title === 'string' && title.trim() ? `Interactive UI: ${title.trim()}` : 'Interactive UI';
+}
+
+/** The field of a call's input that says what it does, or else its first text. */
+function tellingText(input: Record<string, unknown>): string {
+  const pick = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.url ?? input.query ?? input.description ?? input.prompt;
+  return typeof pick === 'string' ? pick : (Object.values(input).find((v) => typeof v === 'string') ?? '');
+}
+
 /** One line saying what a tool call does. */
 function toolSummary(name: string, input: unknown): string {
-  if (isShowUiName(name)) {
-    const title = inputObject(input)?.title;
-    return typeof title === 'string' && title.trim() ? `Interactive UI: ${title.trim()}` : 'Interactive UI';
-  }
+  if (isShowUiName(name)) return uiSummary(input);
   if (!isRecord(input)) return '';
-  const pick = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.url ?? input.query ?? input.description ?? input.prompt;
-  const text = typeof pick === 'string' ? pick : String(Object.values(input).find((v) => typeof v === 'string') ?? '');
-  const [line = ''] = text.split('\n');
+  const [line = ''] = tellingText(input).split('\n');
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
 
@@ -127,6 +142,9 @@ function slashCommand(text: string): string | null {
 
 const TASK_NOTIFICATION = /^\s*<task-notification>/;
 
+/** What the first pair of tags of `tag` holds, if the text has one. */
+const tagged = (tag: RegExp, text: string): string | undefined => tag.exec(text)?.[1]?.trim();
+
 /**
  * What a background task's notification says, if the entry is one: its summary
  * and its report. Claude Code marks it with its origin; older transcripts have
@@ -135,9 +153,9 @@ const TASK_NOTIFICATION = /^\s*<task-notification>/;
 function taskNotice(entry: Record<string, unknown>, text: string): { text: string; detail?: string } | null {
   const origin = fieldsOf(entry.origin).kind;
   if (entry.type !== 'user' || origin === 'human' || (origin !== 'task-notification' && !TASK_NOTIFICATION.test(text))) return null;
-  const summary = /<summary>([\s\S]*?)<\/summary>/.exec(text)?.[1]?.trim();
+  const summary = tagged(/<summary>([\s\S]*?)<\/summary>/, text);
   // To the last closing tag: a report may quote the tags.
-  const detail = /<result>([\s\S]*)<\/result>/.exec(text)?.[1]?.trim();
+  const detail = tagged(/<result>([\s\S]*)<\/result>/, text);
   return { text: summary || 'Background task update', ...(detail ? { detail } : {}) };
 }
 
@@ -231,7 +249,8 @@ class Transcript {
     const at = (item: ChatItem) => Date.parse(item.time || '');
     for (const aside of [...this.asides.values()].sort((a, b) => at(a) - at(b))) {
       const first = this.items.find((item) => !Number.isNaN(at(item)));
-      if (!first || !(at(aside) >= at(first))) continue;
+      // A question whose time cannot be read waits too.
+      if (!first || Number.isNaN(at(aside)) || at(aside) < at(first)) continue;
       let index = this.items.findIndex((item) => at(item) > at(aside));
       if (index < 0) index = this.items.length;
       this.items.splice(index, 0, aside);

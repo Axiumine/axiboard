@@ -39,7 +39,7 @@ import * as AM from '../../shared/src/actions-model';
 import type { DispatchField } from '../../shared/src/actions-model';
 import * as pr from './pull-requests';
 import * as detail from './pull-request-detail';
-import { bad, isRef, isWorkflowPath, validId, validInt, workflowArg } from './actions-checks';
+import { bad, isRef, isWorkflowPath, textOf, validId, validInt, workflowArg } from './actions-checks';
 import { normalizeAnnotation, normalizeJob, normalizeRun, normalizeWorkflow, present } from './actions-normalize';
 import { MAX_PER_PAGE, NOT_FOUND, repoPath, restGet, restJson, restPages, reword } from './actions-rest';
 import { logs, rateNow, remember } from './actions-state';
@@ -85,9 +85,68 @@ export async function workflows(dir: string, { remote = null }: { remote?: strin
 async function workflowNamed(target: Target, name: string) {
   const list = await restPages<GhWorkflow>(target, `${repoPath(target)}/actions/workflows`, 'workflows');
   if (!list.ok) return list;
-  const wanted = String(name).toLowerCase();
-  const found = list.items.find((w) => String(w.name || '').toLowerCase() === wanted) || list.items.find((w) => AM.fileName(w.path).toLowerCase() === wanted);
+  const wanted = name.toLowerCase();
+  const found = list.items.find((w) => textOf(w.name).toLowerCase() === wanted) || list.items.find((w) => AM.fileName(w.path).toLowerCase() === wanted);
   return { ok: true as const, id: found ? found.id : null };
+}
+
+const isSearch = (query: unknown): query is string => typeof query === 'string' && query.length <= MAX_QUERY;
+
+/** Which page of the runs, and of how many: or why it cannot be read. */
+function pageAsked(page: unknown, perPage: unknown) {
+  const pageNo = validInt(page, 1, MAX_RUN_PAGE);
+  if (!pageNo) return bad('Not a page');
+  const size = validInt(perPage, 1, MAX_PER_PAGE);
+  if (!size) return bad('A page holds 1 to 100 runs');
+  return { ok: true as const, page: pageNo, size };
+}
+
+/** Which runs: of which workflow, and what the search box asks of them: or why they cannot be read. */
+function searchAsked(workflowId: unknown, query: unknown) {
+  if (!isSearch(query)) return bad('Not a search');
+  const workflow = workflowArg(workflowId);
+  if (workflowId && !workflow) return bad('Not a workflow');
+  const parsed = AM.parseQuery(query);
+  const filters = AM.runFilters(parsed);
+  if (filters.error !== undefined) return bad(filters.error);
+  return { ok: true as const, workflow, text: parsed.text, filters };
+}
+
+/** A page of runs that was asked for, checked. */
+type AskedRuns = Omit<Extract<ReturnType<typeof pageAsked>, { ok: true }>, 'ok'> & Omit<Extract<ReturnType<typeof searchAsked>, { ok: true }>, 'ok'>;
+
+const runsPath = (target: Target, workflow: string | null): string => (workflow ? `${repoPath(target)}/actions/workflows/${encodeURIComponent(workflow)}/runs` : `${repoPath(target)}/actions/runs`);
+
+/** A page of runs as GitHub answers it, of `workflow` or of every one. */
+async function runsPage(target: Target, asked: AskedRuns, workflow: string | null) {
+  const summary = pr.targetSummary(target);
+  const params = [`per_page=${asked.size}`, `page=${asked.page}`];
+  for (const [key, value] of Object.entries(asked.filters.params)) params.push(`${key}=${encodeURIComponent(value)}`);
+  const answer = await restJson<{ workflow_runs?: GhRun[]; total_count?: number } | null>(target, `${runsPath(target, workflow)}?${params.join('&')}`);
+  if (!answer.ok) return { ...reword(answer, workflow ? 'GitHub does not know this workflow, or your account cannot see it.' : NOT_FOUND), ...summary };
+  const list = answer.json?.workflow_runs || [];
+  return {
+    ok: true,
+    ...summary,
+    workflowId: workflow ? validId(workflow) || workflow : null,
+    page: asked.page,
+    perPage: asked.size,
+    total: answer.json?.total_count || 0,
+    runs: list.map((r) => normalizeRun(r, target)),
+    text: asked.text,
+    fresh: answer.fresh,
+    rate: rateNow(),
+  };
+}
+
+/** The runs asked for: of the workflow given, else of the one the search's `workflow:` names, else of all of them. */
+async function runsFrom(target: Target, asked: AskedRuns) {
+  const name = asked.workflow ? null : asked.filters.workflow;
+  if (!name) return runsPage(target, asked, asked.workflow);
+  const named = await workflowNamed(target, name);
+  if (!named.ok) return { ...reword(named), ...pr.targetSummary(target) };
+  if (!named.id) return { ok: true, ...pr.targetSummary(target), page: asked.page, perPage: asked.size, total: 0, runs: [], text: asked.text, notice: `No workflow is named "${name}".`, rate: rateNow() };
+  return runsPage(target, asked, String(named.id));
 }
 
 /**
@@ -96,43 +155,13 @@ async function workflowNamed(target: Target, name: string) {
  * The free words are left to the view (`text`): the API has no text search.
  */
 export async function runs(dir: string, { remote = null, workflowId = null, page = 1, perPage = RUNS_PAGE, query = '' }: { remote?: string | null; workflowId?: unknown; page?: unknown; perPage?: unknown; query?: unknown } = {}) {
-  const pageNo = validInt(page, 1, MAX_RUN_PAGE);
-  if (!pageNo) return bad('Not a page');
-  const size = validInt(perPage, 1, MAX_PER_PAGE);
-  if (!size) return bad('A page holds 1 to 100 runs');
-  if (typeof query !== 'string' || query.length > MAX_QUERY) return bad('Not a search');
-  let workflow = workflowId === null || workflowId === undefined || workflowId === '' ? null : workflowArg(workflowId);
-  if (workflowId && !workflow) return bad('Not a workflow');
-  const parsed = AM.parseQuery(query);
-  const filters = AM.runFilters(parsed);
-  if (filters.error !== undefined) return bad(filters.error);
+  const paged = pageAsked(page, perPage);
+  if (!paged.ok) return paged;
+  const search = searchAsked(workflowId, query);
+  if (!search.ok) return search;
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
-  const summary = pr.targetSummary(target);
-  if (!workflow && filters.workflow) {
-    const named = await workflowNamed(target, filters.workflow);
-    if (!named.ok) return { ...reword(named), ...summary };
-    if (!named.id) return { ok: true, ...summary, page: pageNo, perPage: size, total: 0, runs: [], text: parsed.text, notice: `No workflow is named "${filters.workflow}".`, rate: rateNow() };
-    workflow = String(named.id);
-  }
-  const params = [`per_page=${size}`, `page=${pageNo}`];
-  for (const [key, value] of Object.entries(filters.params)) params.push(`${key}=${encodeURIComponent(value)}`);
-  const base = workflow ? `${repoPath(target)}/actions/workflows/${encodeURIComponent(workflow)}/runs` : `${repoPath(target)}/actions/runs`;
-  const answer = await restJson<{ workflow_runs?: GhRun[]; total_count?: number }>(target, `${base}?${params.join('&')}`);
-  if (!answer.ok) return { ...reword(answer, workflow ? 'GitHub does not know this workflow, or your account cannot see it.' : NOT_FOUND), ...summary };
-  const list = (answer.json && answer.json.workflow_runs) || [];
-  return {
-    ok: true,
-    ...summary,
-    workflowId: workflow ? validId(workflow) || workflow : null,
-    page: pageNo,
-    perPage: size,
-    total: (answer.json && answer.json.total_count) || 0,
-    runs: list.map((r) => normalizeRun(r, target)),
-    text: parsed.text,
-    fresh: answer.fresh,
-    rate: rateNow(),
-  };
+  return runsFrom(target, { ...paged, ...search });
 }
 
 // --- One job ---
@@ -193,34 +222,39 @@ export async function jobLog(dir: string, { remote = null, jobId }: { remote?: s
 
 // --- Workflow files ---
 
+/** A workflow file as read: its text and what was parsed of it, or why it could not be read. */
+function shownFile(file: Awaited<ReturnType<typeof workflowFileAt>>, path: string, ref: string) {
+  if (!file.ok && file.code !== 'bad-workflow') return file;
+  return { ok: true, path, ref, text: file.text || '', parsed: file.ok ? file.parsed : null, error: file.ok ? null : file.error };
+}
+
 /** A workflow file as the run's "Workflow file" page or "View workflow file" shows it. */
 export async function workflowFile(dir: string, { remote = null, path: filePath, ref }: { remote?: string | null; path?: unknown; ref?: unknown } = {}) {
   if (!isWorkflowPath(filePath)) return bad('Not a workflow file');
   if (!isRef(ref)) return bad('Not a branch, tag or commit');
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
-  const file = await workflowFileAt(target, filePath, ref);
-  if (!file.ok && file.code !== 'bad-workflow') return file;
-  return { ok: true, path: filePath, ref, text: file.text || '', parsed: file.ok ? file.parsed : null, error: file.ok ? null : file.error };
+  return shownFile(await workflowFileAt(target, filePath, ref), filePath, ref);
 }
 
-/**
- * What "Run workflow" offers for a workflow at a branch or tag: its fields,
- * the environments for an environment input, and whether it can run at all
- * (workflow_dispatch in the file, the workflow active).
- */
-export async function dispatchForm(dir: string, { remote = null, workflowId, ref = null }: { remote?: string | null; workflowId?: unknown; ref?: string | null } = {}) {
-  const workflow = workflowArg(workflowId);
-  if (!workflow) return bad('Not a workflow');
-  if (ref !== null && ref !== undefined && !isRef(ref)) return bad('Not a branch or tag');
-  const { target, failure } = await withTarget(dir, remote);
-  if (failure) return failure;
-  const [info, wf] = await Promise.all([readRepo(target), restJson<GhWorkflow>(target, `${repoPath(target)}/actions/workflows/${encodeURIComponent(workflow)}`)]);
-  if (!info.ok) return info;
-  if (!wf.ok) return reword(wf, 'GitHub does not know this workflow, or your account cannot see it.');
-  const meta = normalizeWorkflow(wf.json);
-  const chosen = ref || info.repo.defaultBranch;
-  const answer = { ok: true as const, workflow: meta, ref: chosen, defaultBranch: info.repo.defaultBranch, canWrite: info.repo.canWrite, fields: [] as DispatchField[], environments: [] as string[], events: [] as string[], schedule: [] as ParsedWorkflow['schedule'], available: false, reason: '' };
+/** "Run workflow" before the workflow's file is read: nothing to fill in, and nothing to run. */
+function emptyForm(workflow: ReturnType<typeof normalizeWorkflow>, { defaultBranch, canWrite }: { defaultBranch: string | null; canWrite: boolean }, ref: string | null) {
+  return { ok: true as const, workflow, ref: ref || defaultBranch, defaultBranch, canWrite, fields: [] as DispatchField[], environments: [] as string[], events: [] as string[], schedule: [] as ParsedWorkflow['schedule'], available: false, reason: '' };
+}
+
+/** The repository's environments, for an environment input: none when GitHub does not say. */
+async function environmentNames(target: Target): Promise<string[]> {
+  const envs = await restJson<{ environments?: ({ name?: string } | null)[] } | null>(target, `${repoPath(target)}/environments?per_page=100`);
+  if (!envs.ok) return [];
+  return (envs.json?.environments || [])
+    .filter(present)
+    .map((e) => e.name)
+    .filter((n): n is string => !!n);
+}
+
+/** The form filled from the workflow's file at the branch or tag chosen, or the reason it cannot be run. */
+async function filledForm(target: Target, answer: ReturnType<typeof emptyForm>) {
+  const { workflow: meta, ref: chosen } = answer;
   if (meta.dynamic) return { ...answer, reason: 'GitHub runs this workflow itself: it has no file to run by hand.' };
   if (!chosen) return { ...answer, reason: 'The repository has no default branch.' };
   const file = await workflowFileAt(target, meta.path, chosen);
@@ -231,15 +265,25 @@ export async function dispatchForm(dir: string, { remote = null, workflowId, ref
   answer.fields = file.parsed.dispatch;
   answer.available = meta.state === 'active';
   if (!answer.available) answer.reason = 'The workflow is disabled: enable it to run it.';
-  if (answer.fields.some((f) => f.type === 'environment')) {
-    const envs = await restJson<{ environments?: ({ name?: string } | null)[] }>(target, `${repoPath(target)}/environments?per_page=100`);
-    if (envs.ok)
-      answer.environments = ((envs.json && envs.json.environments) || [])
-        .filter(present)
-        .map((e) => e.name)
-        .filter((n): n is string => !!n);
-  }
+  if (answer.fields.some((f) => f.type === 'environment')) answer.environments = await environmentNames(target);
   return answer;
+}
+
+/**
+ * What "Run workflow" offers for a workflow at a branch or tag: its fields,
+ * the environments for an environment input, and whether it can run at all
+ * (workflow_dispatch in the file, the workflow active).
+ */
+export async function dispatchForm(dir: string, { remote = null, workflowId, ref = null }: { remote?: string | null; workflowId?: unknown; ref?: string | null } = {}) {
+  const workflow = workflowArg(workflowId);
+  if (!workflow) return bad('Not a workflow');
+  if (ref !== null && !isRef(ref)) return bad('Not a branch or tag');
+  const { target, failure } = await withTarget(dir, remote);
+  if (failure) return failure;
+  const [info, wf] = await Promise.all([readRepo(target), restJson<GhWorkflow>(target, `${repoPath(target)}/actions/workflows/${encodeURIComponent(workflow)}`)]);
+  if (!info.ok) return info;
+  if (!wf.ok) return reword(wf, 'GitHub does not know this workflow, or your account cannot see it.');
+  return filledForm(target, emptyForm(normalizeWorkflow(wf.json), info.repo, ref));
 }
 
 export const REFS_QUERY = `query($owner: String!, $repo: String!, $query: String) {
@@ -250,23 +294,34 @@ export const REFS_QUERY = `query($owner: String!, $repo: String!, $query: String
   }
 }`;
 
+interface Refs {
+  defaultBranchRef?: { name?: string } | null;
+  heads?: GqlRefs;
+  tags?: GqlRefs;
+}
+
+const namesIn = (connection?: GqlRefs): string[] =>
+  ((connection && connection.nodes) || [])
+    .filter(present)
+    .map((n) => n.name)
+    .filter((n): n is string => !!n);
+
+/** The branches and tags as the view lists them: the default branch goes first when the search has it and the list not. */
+function refList({ defaultBranchRef, heads, tags }: Refs, query: string | null) {
+  const defaultBranch = defaultBranchRef?.name || null;
+  const branches = namesIn(heads);
+  if (defaultBranch && !branches.includes(defaultBranch) && (!query || defaultBranch.toLowerCase().includes(query.toLowerCase()))) branches.unshift(defaultBranch);
+  return { ok: true, defaultBranch, branches, tags: namesIn(tags) };
+}
+
 /** The branches and tags matching `query`, for "Use workflow from" and the Branch filter. */
 export async function refs(dir: string, { remote = null, query = null }: { remote?: string | null; query?: unknown } = {}) {
-  if (query !== null && query !== undefined && (typeof query !== 'string' || query.length > MAX_QUERY)) return bad('Not a search');
+  if (query !== null && !isSearch(query)) return bad('Not a search');
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
-  const answer = (await pr.graphql(target, REFS_QUERY, { owner: target.owner, repo: target.repo, query: query || null })) as GqlAnswer<{ repository: { defaultBranchRef?: { name?: string } | null; heads?: GqlRefs; tags?: GqlRefs } }>;
+  const answer = (await pr.graphql(target, REFS_QUERY, { owner: target.owner, repo: target.repo, query: query || null })) as GqlAnswer<{ repository: Refs }>;
   if (!answer.ok) return reword(answer);
-  const repository = answer.data.repository;
-  const names = (connection?: GqlRefs) =>
-    ((connection && connection.nodes) || [])
-      .filter(present)
-      .map((n) => n.name)
-      .filter((n): n is string => !!n);
-  const defaultBranch = (repository.defaultBranchRef && repository.defaultBranchRef.name) || null;
-  const branches = names(repository.heads);
-  if (defaultBranch && !branches.includes(defaultBranch) && (!query || defaultBranch.toLowerCase().includes(String(query).toLowerCase()))) branches.unshift(defaultBranch);
-  return { ok: true, defaultBranch, branches, tags: names(repository.tags) };
+  return refList(answer.data.repository, query);
 }
 
 export { isRef } from './actions-checks';

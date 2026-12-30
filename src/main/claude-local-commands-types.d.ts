@@ -10,8 +10,8 @@ export type FsImpl = Pick<typeof fs, 'openSync' | 'readSync' | 'closeSync' | 're
 /** A frontmatter as an object: anything a YAML file can hold. */
 export type FrontmatterData = Record<string, unknown>;
 
-/** One command of the user's own, as the catalog shows it. */
-export interface LocalEntry {
+/** One command of the user's own, as the catalog shows it. A type, not an interface: it goes where the catalog takes an entry with any field (command-catalog.ts). */
+export type LocalEntry = {
   id: string;
   cli: string;
   kind: string;
@@ -26,7 +26,7 @@ export interface LocalEntry {
   /** The file on this computer: never part of the catalog, which a phone reads too. */
   file?: string;
   _addedPrefix?: string;
-}
+};
 
 export interface ScanOptions {
   source: string;
@@ -53,19 +53,6 @@ export interface PluginInstall {
   scope?: string;
   projectPath?: string;
   installPath?: string;
-}
-
-export interface InstalledPlugins {
-  plugins?: Record<string, unknown>;
-}
-
-export interface Settings {
-  enabledPlugins?: unknown;
-}
-
-export interface ClaudeConfig {
-  projects?: Record<string, { mcpServers?: unknown } | undefined>;
-  mcpServers?: unknown;
 }
 
 export interface McpSpec {

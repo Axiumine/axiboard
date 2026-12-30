@@ -80,6 +80,12 @@ function registeredByPart(stem) {
   );
 }
 
+/** The call main.ts registers `ipc/<stem>.ts` with, up to its bracket: the name it imports its register() by. Null when a part does it. */
+function registeredByMain(main, stem) {
+  const imported = main.split('\n').find((line) => line.startsWith('import { register as ') && line.endsWith(` from './ipc/${stem}';`));
+  return imported ? `${imported.slice('import { register as '.length, imported.indexOf(' }'))}(` : null;
+}
+
 /** The text between the bracket at `open` and its match. */
 function balanced(text, open) {
   let depth = 0;
@@ -123,12 +129,13 @@ test('each ipc/<domain>.ts gets from main.js exactly the names its Deps list', (
   for (const name of modules) {
     const stem = name.replace(/\.ts$/, '');
     const source = fs.readFileSync(path.join(dir, name), 'utf8');
-    const call = `require('./ipc/${stem}').register(`;
-    const at = main.indexOf(call);
-    if (at < 0) {
+    const call = registeredByMain(main, stem);
+    if (!call) {
       assert.ok(registeredByPart(stem), `${stem}: main.ts or a part of the app registers it`);
       continue;
     }
+    const at = main.indexOf(call);
+    assert.ok(at >= 0, `${stem}: main.ts calls the register() it imports`);
     const args = balanced(main, at + call.length - 1);
     const getter = args.lastIndexOf('() => ({');
     assert.ok(getter >= 0, `${stem}: main.js hands its state through a getter`);
@@ -149,12 +156,13 @@ test('each core ipc/<domain>.ts gets from main.js exactly the names its Deps lis
   const main = fs.readFileSync(path.join(MAIN, 'main.ts'), 'utf8');
   for (const stem of CORE_DOMAINS) {
     const source = fs.readFileSync(path.join(dir, `${stem}.ts`), 'utf8');
-    const call = `require('./ipc/${stem}').register(`;
-    const at = main.indexOf(call);
-    if (at < 0) {
+    const call = registeredByMain(main, stem);
+    if (!call) {
       assert.ok(registeredByPart(stem), `${stem}: main.ts or a part of the app registers it`);
       continue;
     }
+    const at = main.indexOf(call);
+    assert.ok(at >= 0, `${stem}: main.ts calls the register() it imports`);
     const args = balanced(main, at + call.length - 1);
     assert.ok(args.startsWith('ipcMain, {'), `${stem}: main.js hands it ipcMain and an object`);
     const object = balanced(args, args.indexOf('{'));

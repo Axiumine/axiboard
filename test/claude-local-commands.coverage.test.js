@@ -10,7 +10,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const local = require(srcPaths.file('claude-local-commands'));
-const { scanClaudeLocal, readFrontmatter, boolField, repoOf } = local;
+const { scanClaudeLocal, readFrontmatter, boolField } = local;
+const { repoOf } = require(srcPaths.file('local-command-files'));
 
 function tempDir(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'claude-local-cov-')));

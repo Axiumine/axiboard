@@ -22,6 +22,7 @@ import type { SessionOrigin } from '../../../shared/src/session-origin';
 import type { TranscriptReads } from '../transcript-reads';
 import type Database from 'better-sqlite3';
 import { register as registerSessionLaunches } from './session-launches';
+import type { Checked } from './handler-types';
 import { isList, messageIn } from '../../common/unknown-values';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
@@ -54,7 +55,7 @@ export interface SessionsDeps {
     database: Database.Database;
   };
   frontSessionId: string | null;
-  getCachedSession(sessionId: string): CachedSession | null | undefined;
+  getCachedSession: Checked<(sessionId: string) => CachedSession | null | undefined>;
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
   /** First and Last, on the search worker (message-search.ts). */
@@ -63,7 +64,7 @@ export interface SessionsDeps {
     lastMessageText(windows: MessageWindows, max?: number): string;
     parseMessageWindows(row: MessageWindowRow | null | undefined): MessageWindows;
   };
-  notifyRendererProjectsChanged(scope?: string): void;
+  notifyRendererProjectsChanged: Checked<(scope?: string) => void>;
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
   /** The Task Manager's way out of a process tree (process-monitor.ts). */
   processMonitor: { stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }> };
@@ -75,14 +76,14 @@ export interface SessionsDeps {
   sessionNotices: { publish(notices: unknown): void };
   sessionsReady: Promise<unknown>;
   sessionStates(activeSessions: Map<string, ActiveSession>): unknown;
-  setArchived(sessionId: string, archived: number): unknown;
-  setName(sessionId: string, name: string | null): unknown;
-  setPinnedOrder(sessionIds: string[]): unknown;
+  setArchived: Checked<(sessionId: string, archived: number) => unknown>;
+  setName: Checked<(sessionId: string, name: string | null) => unknown>;
+  setPinnedOrder: Checked<(sessionIds: string[]) => unknown>;
   STOP_NOT_CONFIRMED: string;
-  toggleStar(sessionId: string): unknown;
+  toggleStar: Checked<(sessionId: string) => unknown>;
   /** The reads of a session's transcript, on the transcript worker. */
   transcripts: TranscriptReads;
-  updateSearchTitle(sessionId: string, type: string, title: string): unknown;
+  updateSearchTitle: Checked<(sessionId: string, type: string, title: string) => unknown>;
 }
 
 /** A read of a session in the cache: what `read` answers, or { error } when it is not there or cannot be read. */

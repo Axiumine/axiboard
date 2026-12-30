@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileLookup, inTurns, listsChanged, lookEach, missed } from './file-lookup';
-import { fieldsOf, isList } from '../common/unknown-values';
+import { fieldsOf, isList, textOr } from '../common/unknown-values';
 
 interface OpenedEntry {
   filePath: string;
@@ -276,7 +276,7 @@ const realPathAsked = (filePath: string): Promise<string> => fileLookup.run(file
  * else list it twice), or why it is not one.
  */
 async function droppedPath(filePath: unknown, stat: StatFile, realpath: RealPath): Promise<{ filePath: string; reason?: string; asked?: string }> {
-  if (!isFilePath(filePath)) return { filePath: String(filePath || ''), reason: 'Not an absolute path' };
+  if (!isFilePath(filePath)) return { filePath: textOr(filePath), reason: 'Not an absolute path' };
   try {
     const found = await stat(filePath);
     if (found.isFile()) return { filePath: await realpath(filePath).catch(() => filePath), asked: filePath };

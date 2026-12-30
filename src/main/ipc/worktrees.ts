@@ -11,7 +11,7 @@
 import type { IpcMainLike, Method, Wrappers } from './handler-types';
 import { trustingScoped } from '../vcs-trust';
 import type { TrustingNewFolders } from '../vcs-trust';
-import { isList } from '../../common/unknown-values';
+import { isList, textOr } from '../../common/unknown-values';
 
 export interface WorktreesWrappers extends Pick<Wrappers, 'guarded'> {
   trustingNewFolders: TrustingNewFolders;
@@ -43,7 +43,7 @@ export interface WorktreesDeps {
   >;
 }
 
-const wtPath = (value: unknown) => String(value || '');
+const wtPath = (value: unknown) => textOr(value);
 
 export function register(ipcMain: IpcMainLike, { guarded, trustingNewFolders, createProjectWorktree }: WorktreesWrappers, get: () => WorktreesDeps): void {
   ipcMain.handle(
@@ -64,7 +64,7 @@ export function register(ipcMain: IpcMainLike, { guarded, trustingNewFolders, cr
   );
   ipcMain.handle(
     'suggest-worktree-path',
-    guarded((id: unknown, repoPath: unknown, ref: unknown) => get().worktrees.suggestWorktreePath(id, wtPath(repoPath), String(ref || ''))),
+    guarded((id: unknown, repoPath: unknown, ref: unknown) => get().worktrees.suggestWorktreePath(id, wtPath(repoPath), textOr(ref))),
   );
   ipcMain.handle('worktree-create', guarded(createProjectWorktree));
   ipcMain.handle(
@@ -77,11 +77,11 @@ export function register(ipcMain: IpcMainLike, { guarded, trustingNewFolders, cr
   );
   ipcMain.handle(
     'worktree-delete-branch',
-    guarded((id: unknown, repoPath: unknown, branch: unknown, opts: unknown) => get().worktrees.deleteBranch(id, wtPath(repoPath), String(branch || ''), opts || {})),
+    guarded((id: unknown, repoPath: unknown, branch: unknown, opts: unknown) => get().worktrees.deleteBranch(id, wtPath(repoPath), textOr(branch), opts || {})),
   );
   ipcMain.handle(
     'worktree-merged',
-    guarded((id: unknown, repoPath: unknown, base: unknown) => get().worktrees.mergedWorktrees(id, wtPath(repoPath), String(base || ''))),
+    guarded((id: unknown, repoPath: unknown, base: unknown) => get().worktrees.mergedWorktrees(id, wtPath(repoPath), textOr(base))),
   );
   registerUpkeep(ipcMain, { guarded, trustingNewFolders }, get);
 }
@@ -92,7 +92,7 @@ function registerUpkeep(ipcMain: IpcMainLike, { guarded, trustingNewFolders }: P
   const trusting = trustingScoped(trustingNewFolders);
   ipcMain.handle(
     'worktree-lock',
-    guarded((id: unknown, worktreePath: unknown, reason: unknown) => get().worktrees.lockWorktree(id, wtPath(worktreePath), String(reason || ''))),
+    guarded((id: unknown, worktreePath: unknown, reason: unknown) => get().worktrees.lockWorktree(id, wtPath(worktreePath), textOr(reason))),
   );
   ipcMain.handle(
     'worktree-unlock',
@@ -122,6 +122,6 @@ function registerUpkeep(ipcMain: IpcMainLike, { guarded, trustingNewFolders }: P
   );
   ipcMain.handle(
     'worktree-file-diff',
-    guarded((id: unknown, worktreePath: unknown, filePath: unknown) => get().worktrees.worktreeFileDiff(id, wtPath(worktreePath), String(filePath || ''))),
+    guarded((id: unknown, worktreePath: unknown, filePath: unknown) => get().worktrees.worktreeFileDiff(id, wtPath(worktreePath), textOr(filePath))),
   );
 }

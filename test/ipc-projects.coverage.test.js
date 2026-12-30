@@ -162,6 +162,10 @@ test('a project that was hidden is shown again when it is added; a file or a mis
   const bare = world({}, { global: { hiddenProjects: [project] } });
   await bare.ipc.invoke('add-project', project);
   assert.deepEqual(bare.log.settings.global.hiddenProjects, []);
+  // A damaged setting with something else where the times are: the project is shown, and that stays as it is.
+  const damaged = world({}, { global: { hiddenProjects: [project], hiddenProjectTimestamps: 1 } });
+  await damaged.ipc.invoke('add-project', project);
+  assert.deepEqual(damaged.log.settings.global, { hiddenProjects: [], hiddenProjectTimestamps: 1 });
   const file = path.join(dir, 'a-file');
   fs.writeFileSync(file, 'x');
   assert.deepEqual(await w.ipc.invoke('add-project', file), { error: 'Path is not a directory' });

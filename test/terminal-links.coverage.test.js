@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Terminal } = require('@xterm/xterm');
-const { logicalLine } = require(srcPaths.file('shared/src/terminal-links.ts'));
+const { logicalLine, findFileReferences } = require(srcPaths.file('shared/src/terminal-links.ts'));
 
 const write = (terminal, text) => new Promise((resolve) => terminal.write(text, resolve));
 
@@ -21,4 +21,10 @@ test('logicalLine joins the wrapped rows of a line and maps each character to it
   assert.deepEqual(line.positions[10], { start: { x: 1, y: 2 }, end: { x: 1, y: 2 } });
   assert.equal(logicalLine(terminal, 3).text.startsWith('next'), true, 'the next line starts its own');
   assert.equal(logicalLine(terminal, 99), null, 'a row the buffer lacks');
+});
+
+test('a Markdown link is read with the brackets its target holds, and a "[" with no link after it is none', () => {
+  const found = (text) => findFileReferences(text).map((m) => m.reference);
+  assert.deepEqual(found('[page](/work/app/[id]/page.tsx) and more'), ['/work/app/[id]/page.tsx']);
+  assert.deepEqual(found('[x] y [z](/work/open.md) w'), ['/work/open.md']);
 });

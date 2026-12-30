@@ -17,6 +17,7 @@ import * as pr from './pull-requests';
 import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 import { num } from './gql-read';
 import { present } from '../common/present';
+import { maybe } from '../common/maybe';
 
 export const MAX_TITLE = 256;
 export const MAX_BODY = 65536; // GitHub's own limit for a body
@@ -106,12 +107,17 @@ export const listOf =
 const isLogin: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
 const isTeamSlug: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);
 
+/** A name git refuses for how it starts or ends. */
+const hasBadEnd = (v: string): boolean => v === '@' || v.startsWith('-') || v.startsWith('/') || v.endsWith('/') || v.endsWith('.') || v.endsWith('.lock');
+
+/** A name git refuses for what it holds. */
+// eslint-disable-next-line no-control-regex -- the control characters a ref name may not hold are what is looked for
+const holdsBadText = (v: string): boolean => v.includes('..') || v.includes('//') || v.includes('@{') || /[\x00-\x20\x7f~^:?*[\\]/.test(v);
+
 /** A branch name git itself would take (git check-ref-format, for refs/heads/<name>). */
 export function isBranchName(v: unknown): boolean {
   if (typeof v !== 'string' || !v || v.length > 255) return false;
-  if (v === '@' || v.startsWith('-') || v.startsWith('/') || v.endsWith('/') || v.endsWith('.') || v.endsWith('.lock')) return false;
-  if (v.includes('..') || v.includes('//') || v.includes('@{')) return false;
-  if (/[\x00-\x20\x7f~^:?*[\\]/.test(v)) return false;
+  if (hasBadEnd(v) || holdsBadText(v)) return false;
   return v.split('/').every((part) => part && !part.startsWith('.') && !part.endsWith('.lock'));
 }
 
@@ -240,7 +246,7 @@ export const KINDS: Record<string, Kind> = {
     // A review the account started on GitHub and left pending is the one submitted.
     fields: { pullRequestId: isNodeId, event: oneOf(...REVIEW_EVENTS), body: isBody, pendingReviewId: isNodeId },
     optional: ['body', 'pendingReviewId'],
-    check: (p) => (p.event !== 'APPROVE' && !String(p.body || '').trim() ? 'Write what the review says.' : null),
+    check: (p) => (p.event !== 'APPROVE' && !(p.body || '').trim() ? 'Write what the review says.' : null),
     mutation: (p) =>
       p.pendingReviewId
         ? 'mutation($pendingReviewId: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: { pullRequestReviewId: $pendingReviewId, event: $event, body: $body }) { clientMutationId } }'
@@ -359,7 +365,8 @@ export function checkParams(params: unknown): { error: string } | { spec: Kind; 
 
 /** GitHub's refusals worth putting in plainer words; the rest are shown as GitHub words them. */
 export function editFailure(failure: Failure): Failure {
-  const text = String((failure && failure.error) || '');
+  // What a REST call or a query gave back, which may be nothing.
+  const text = maybe(failure)?.error || '';
   if (/approve your own pull request/i.test(text)) return { ...failure, error: 'You cannot approve your own pull request.' };
   if (/request changes on your own pull request/i.test(text)) return { ...failure, error: 'You cannot request changes on your own pull request.' };
   if (/one pending review/i.test(text)) return { ...failure, error: 'You have a pending review on GitHub: submit or delete it there first.' };
@@ -410,6 +417,9 @@ async function runChange(spec: Kind, fields: Fields, target: Target): Promise<Ra
   return answer.ok ? { ok: true, data: answer.data } : editFailure(answer);
 }
 
+/** What the view gets of a change's answer besides the sentence. */
+const extraOf = (spec: Kind, data: Record<string, unknown> | undefined): Record<string, unknown> => (spec.extra && data ? spec.extra(data) : {});
+
 /** One change to a pull request on GitHub: { ok, message } or { error, code }; a created one adds its number and url. */
 export async function edit(dir: string, params: Record<string, unknown> = {}): Promise<Failure | ({ ok: true; kind: unknown; message: string } & Record<string, unknown>)> {
   const checked = checkParams(params);
@@ -422,7 +432,7 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
     const ran = await runChange(spec, fields, target);
     if (!ran.ok) return ran;
     pr.info('[pull-requests]', params.kind, `${target.owner}/${target.repo}`);
-    return { ok: true, kind: params.kind, message: spec.done(fields, ran.data), ...(spec.extra && ran.data ? spec.extra(ran.data) : {}) };
+    return { ok: true, kind: params.kind, message: spec.done(fields, ran.data), ...extraOf(spec, ran.data) };
   } finally {
     if (spec.repository) pr.release(dir);
   }

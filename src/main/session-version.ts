@@ -49,7 +49,7 @@ const TAIL_BYTES = 64 * 1024;
 const VERSION = /"version":"(\d+\.\d+\.\d+)"/g;
 
 /** The last `"version":"x.y.z"` in the last bytes of a file, or null. */
-export function lastVersionInFile(file: string, { tailBytes = TAIL_BYTES, fsImpl = fs as VersionFs }: FsOptions & { tailBytes?: number } = {}): string | null {
+export function lastVersionInFile(file: string, { tailBytes = TAIL_BYTES, fsImpl = fs }: FsOptions & { tailBytes?: number } = {}): string | null {
   let fd: number | undefined;
   try {
     fd = fsImpl.openSync(file, 'r');
@@ -66,12 +66,14 @@ export function lastVersionInFile(file: string, { tailBytes = TAIL_BYTES, fsImpl
     if (fd !== undefined)
       try {
         fsImpl.closeSync(fd);
-      } catch {}
+      } catch {
+        // A file that will not close changes nothing of what was read.
+      }
   }
 }
 
 /** The version the native installer's link points to (~/.local/bin/claude → …/versions/2.1.x), or null. */
-export function nativeClaudeVersion({ home = os.homedir(), fsImpl = fs as VersionFs }: HomeOptions = {}): string | null {
+export function nativeClaudeVersion({ home = os.homedir(), fsImpl = fs }: HomeOptions = {}): string | null {
   try {
     const target = fsImpl.readlinkSync(path.join(home, '.local', 'bin', 'claude'));
     const m = /(?:^|[\\/])versions[\\/](\d+\.\d+\.\d+)$/.exec(target);
@@ -82,7 +84,7 @@ export function nativeClaudeVersion({ home = os.homedir(), fsImpl = fs as Versio
 }
 
 /** The cli_version of a Codex session file's first line (session_meta), or null. */
-export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: FsOptions = {}): string | null {
+export function codexSessionVersion(file: string, { fsImpl = fs }: FsOptions = {}): string | null {
   let fd: number | undefined;
   try {
     fd = fsImpl.openSync(file, 'r');
@@ -97,20 +99,28 @@ export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: 
     if (fd !== undefined)
       try {
         fsImpl.closeSync(fd);
-      } catch {}
+      } catch {
+        // A file that will not close changes nothing of what was read.
+      }
   }
 }
 
 /** The client_version of $CODEX_HOME/models_cache.json: the codex that ran last. */
-export function codexInstalledVersion({ home = os.homedir(), env = process.env, fsImpl = fs as VersionFs }: HomeOptions & { env?: NodeJS.ProcessEnv | undefined } = {}): string | null {
+export function codexInstalledVersion({ home = os.homedir(), env = process.env, fsImpl = fs }: HomeOptions & { env?: NodeJS.ProcessEnv | undefined } = {}): string | null {
   const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
   try {
     const v = fieldsOf(JSON.parse(fsImpl.readFileSync(path.join(codexHome, 'models_cache.json'), 'utf8'))).client_version;
-    const match = typeof v === 'string' ? v.match(/^\d+\.\d+\.\d+/) : null;
+    const match = typeof v === 'string' ? /^\d+\.\d+\.\d+/.exec(v) : null;
     return match ? match[0] : null;
   } catch {
     return null;
   }
+}
+
+/** Where the version the catalog compares with comes from. */
+function sourceOf(session: string | null, installed: string | null): Versions['source'] {
+  if (session) return 'transcript';
+  return installed ? 'install' : 'unknown';
 }
 
 /**
@@ -128,6 +138,5 @@ export function versionsFor({ cli, transcript, home, env, fsImpl }: HomeOptions 
     session = transcript ? codexSessionVersion(transcript, { fsImpl }) : null;
     installed = codexInstalledVersion({ home, env, fsImpl });
   }
-  const source: Versions['source'] = session ? 'transcript' : installed ? 'install' : 'unknown';
-  return { ...(session ? { session } : {}), ...(installed ? { installed } : {}), source };
+  return { ...(session ? { session } : {}), ...(installed ? { installed } : {}), source: sourceOf(session, installed) };
 }

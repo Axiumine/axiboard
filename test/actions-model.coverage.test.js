@@ -286,6 +286,8 @@ test('the graph takes missing lists as empty and puts the jobs of no file job un
   );
   assert.equal(withFile.nodes[0].state.key, 'pending');
   assert.equal(AM.graphLayout([{ key: 'build' }], [], undefined, true).nodes[0].state.key, 'skipped');
+  const backwards = AM.graphLayout([{ key: 'build' }], [{ id: 1, name: 'build', status: 'completed', startedAt: iso(3000), completedAt: iso(0) }]);
+  assert.equal(backwards.nodes[0].durationMs, null);
 });
 
 test('the jobs are placed by name, by matrix or reusable prefix, or by the pattern of the name, and needs set the columns', () => {

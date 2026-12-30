@@ -3,7 +3,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Write src/main/harnesses/commands/parser-hash.generated.json: for each CLI
 // module of that folder (not index, markdown, types), the sha256 of
-// markdown.<ext> + <cli>.<ext> (.ts or .js, whichever exists), line endings
+// markdown.<ext> + <cli>.<ext> + its parts, the <cli>-<part>.<ext> modules in
+// the order of their names (.ts or .js, whichever exists), line endings
 // aside. harnesses/commands/index.js reads it
 // (parserHash), the command snapshot records it in each CLI's `parser` field.
 //
@@ -25,10 +26,10 @@ const source = (/** @type {string} */ stem) => ['.ts', '.js'].map((ext) => join(
 /** @type {(file: string | undefined) => string} */
 const read = (file) => readFileSync(String(file), 'utf8').replace(/\r\n/g, '\n');
 
-/** { <cli>: sha256(markdown + <cli>) } for every CLI module of the folder. */
+/** { <cli>: sha256(markdown + <cli> + its parts) } for every CLI module of the folder. */
 export function computeParserHashes() {
   const markdown = read(source('markdown'));
-  const clis = [
+  const stems = [
     ...new Set(
       readdirSync(dir)
         .filter((f) => /\.(ts|js)$/.test(f))
@@ -39,10 +40,12 @@ export function computeParserHashes() {
     .sort();
   /** @type {Record<string, string>} */
   const hashes = {};
-  for (const cli of clis)
+  for (const cli of stems.filter((stem) => !stem.includes('-'))) {
+    const own = [cli, ...stems.filter((stem) => stem.startsWith(`${cli}-`))];
     hashes[cli] = createHash('sha256')
-      .update(String(markdown + read(source(cli))))
+      .update(markdown + own.map((stem) => read(source(stem))).join(''))
       .digest('hex');
+  }
   return hashes;
 }
 

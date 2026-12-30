@@ -20,6 +20,13 @@ test('the tags in the code of a message are its own: generics, JSX, HTML', () =>
   assert.equal(cleanText('````md\n```html\n<b>a</b>\n```\n````'), '````md\n```html\n<b>a</b>\n```\n````');
   assert.equal(cleanText('<b>x</b> ```\n<i>not closed'), 'x ```\n<i>not closed');
   assert.equal(cleanText('a lone ` and <b>bold</b>'), 'a lone ` and bold');
+  // What no ">" ends is no tag, and stays; what comes before the last ">" is read as ever.
+  assert.equal(cleanText('<b>x</b> <a href="y" and no more'), 'x <a href="y" and no more');
+  assert.equal(cleanText('<a href="y" <br/> z'), 'z');
+  assert.equal(cleanText('no tag <a '), 'no tag <a');
+  // Read once, however many tags are left open.
+  const open = '<a '.repeat(200_000);
+  assert.equal(cleanText(open), open.trim());
 });
 
 test('a compaction summary is a user entry marked so, or one that starts with the known sentence', () => {
@@ -140,6 +147,14 @@ test('a side question newer than everything read goes last', () => {
   assert.deepEqual(
     items.map((i) => i.id),
     ['a1:0', 's1'],
+  );
+});
+
+test('a side question whose time cannot be read is not placed', () => {
+  const items = new Transcript().add([textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'), { type: 'side-question', uuid: 's1', question: 'why?' }]);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['a1:0'],
   );
 });
 

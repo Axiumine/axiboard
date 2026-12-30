@@ -37,7 +37,7 @@ test('each file has one category', () => {
     style: ['public/style.css', 'a.scss'],
     config: ['.gitignore', '.vscode/settings.json', 'eslint.config.js', 'jest.config.ts', 'config/app.yml', '.env.example'],
     asset: ['public/logo.png', 'font.woff2', 'a.pdf'],
-    source: ['main.js', 'src/App.tsx', 'lib/data.json', 'scripts/sync-shared.mjs', 'latest.js', 'contest/a.js'],
+    source: ['main.js', 'src/App.tsx', 'lib/data.json', 'scripts/sync-shared.mjs', 'latest.js', 'contest/a.js', 'bin/tool', 'gif'],
   };
   for (const [category, paths] of Object.entries(expected)) {
     for (const file of paths) assert.equal(categorize(file), category, file);

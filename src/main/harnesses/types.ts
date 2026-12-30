@@ -13,6 +13,9 @@
 //
 // Types only: nothing here exists at run time.
 
+/** When something last changed: an ISO time, or a number, which is compared for equality. */
+type Stamp = string | number | null;
+
 /** A session_cache row as the harnesses read and write it (db.ts maps the columns). */
 export interface SessionRow {
   sessionId: string;
@@ -26,7 +29,7 @@ export interface SessionRow {
   created?: string | null;
   modified?: string | null;
   /** Claude and Codex store the file's ISO mtime; OpenCode a numeric stamp. */
-  fileMtime?: string | number | null;
+  fileMtime?: Stamp;
   messageCount?: number;
   textContent?: string;
   slug?: string | null;
@@ -76,7 +79,7 @@ export interface SessionStamp {
   sessionId: string;
   locator: unknown;
   /** ISO time for OpenCode; compared for equality only. */
-  stamp: string | number | null;
+  stamp: Stamp;
   size?: number;
 }
 
@@ -113,7 +116,7 @@ export interface Harness {
   sessionIdFromPath(file: string): string | null;
   /** Cached row → absolute transcript path. */
   transcriptPath(row: Partial<SessionRow>): string | null;
-  deriveProjectPath(folderPath: string): string | null;
+  deriveProjectPath: (folderPath: string) => string | null;
   /**
    * Transcript (or locator) → session row, or null. prev is optional cached
    * parser state; harnesses may ignore it.
@@ -149,11 +152,11 @@ export interface Harness {
   /** Is there still anything in this folder. */
   folderExists?(folder: string): boolean;
   /** A number that changes when the folder does (compared for equality, not order). */
-  folderStamp?(folder: string): string | number | null;
+  folderStamp?(folder: string): Stamp;
   /** The locator goes to readSessionFile in place of a path; the stamp is compared to fileMtime. */
   listSessionStamps?(folder: string): SessionStamp[];
   /** The stamp of a session now, null when gone. */
-  sessionStamp?(row: Partial<SessionRow>): string | number | null;
+  sessionStamp?(row: Partial<SessionRow>): Stamp;
   /** Viewer entries written after an opaque numeric cursor. */
   readEntriesSince?(row: Partial<SessionRow>, cursor: number): EntriesSince;
   /** A mark that changes whenever the messages of a session kept in a database do. */

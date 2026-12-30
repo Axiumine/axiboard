@@ -56,7 +56,7 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
 };
 
 // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a content version, to see that a file changed: not a security use
-export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
+export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex'); // eslint-disable-line sonarjs/hashing -- a content version, to see that a file changed: not a security use
 
 export function previewType(filePath: string): PreviewType {
   const ext = path.extname(filePath).toLowerCase();
@@ -185,6 +185,11 @@ export async function isViewableFileAsync(filePath: string, stat: fs.Stats): Pro
   return !sample.includes(0);
 }
 
+function entryType(stat: fs.Stats): ProjectEntry['type'] {
+  if (stat.isDirectory()) return 'directory';
+  return stat.isFile() ? 'file' : 'other';
+}
+
 /** One entry of a folder, or null when it went away since the folder was read, as a program's temporary files do. */
 async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promise<ProjectEntry | null> {
   const absolutePath = path.join(resolved, dirent.name);
@@ -193,7 +198,7 @@ async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promi
     throw err;
   });
   if (!stat) return null;
-  const type: ProjectEntry['type'] = stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other';
+  const type = entryType(stat);
   let viewable = false;
   if (type === 'file') {
     try {
@@ -234,25 +239,42 @@ export function readProjectFile(projectPath: string, relativePath: string, optio
   return readPreviewFile(resolved, root, options);
 }
 
+/** Why a file is not previewed; marked PREVIEW_UNAVAILABLE when it is a file, which may still be opened. */
+function unavailable(filePath: string, stat: fs.Stats): Error & { code?: string } {
+  const error: Error & { code?: string } = new Error(stat.size > previewLimit(filePath) ? 'File is too large to preview' : 'File type cannot be previewed');
+  if (stat.isFile()) error.code = 'PREVIEW_UNAVAILABLE';
+  return error;
+}
+
+/** The address a preview loads by itself: an HTML file's own, or that of the page that draws a presentation. */
+function previewUrlOf(filePath: string, type: PreviewType, projectRoot: string): string | null {
+  if (type === 'html') return createPreviewAssetUrl(filePath, projectRoot);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only to show a presentation
+  return type === 'pptx' ? createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html')) : null;
+}
+
+function mediaType(filePath: string, type: 'image' | 'pdf' | 'pptx'): string | undefined {
+  if (type === 'pdf') return 'application/pdf';
+  if (type === 'pptx') return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  return IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()];
+}
+
+/** What a file holds, as its preview takes it: a picture or a document as base64, the rest as text. */
+function contentOf(filePath: string, type: PreviewType, bytes: Buffer): Pick<PreviewFileResult, 'mimeType' | 'base64' | 'content'> {
+  if (type === 'image' || type === 'pdf' || type === 'pptx') return { mimeType: mediaType(filePath, type), base64: bytes.toString('base64') };
+  return { content: bytes.toString('utf8') };
+}
+
 /** `withVersion` adds the sha1 of the bytes read, for a caller that later checks the file is unchanged. */
 export function readPreviewFile(filePath: string, projectRoot: string, { withVersion = false }: PreviewOptions = {}): PreviewFileResult {
   const stat = fs.statSync(filePath);
-  if (!isViewableFile(filePath, stat)) {
-    const error: Error & { code?: string } = new Error(stat.size > previewLimit(filePath) ? 'File is too large to preview' : 'File type cannot be previewed');
-    if (stat.isFile()) error.code = 'PREVIEW_UNAVAILABLE';
-    throw error;
-  }
+  if (!isViewableFile(filePath, stat)) throw unavailable(filePath, stat);
   const type = previewType(filePath);
   const result: PreviewFileResult = { filePath, previewType: type, fileUrl: pathToFileURL(filePath).href };
-  if (type === 'html') result.previewUrl = createPreviewAssetUrl(filePath, projectRoot);
-  if (type === 'pptx') result.previewUrl = createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html'));
-  if (type === 'image' || type === 'pdf' || type === 'pptx') {
-    const mimeType = type === 'pdf' ? 'application/pdf' : type === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()];
-    const bytes = fs.readFileSync(filePath);
-    return { ...result, mimeType, base64: bytes.toString('base64'), ...(withVersion && { version: sha1Hex(bytes) }) };
-  }
+  const previewUrl = previewUrlOf(filePath, type, projectRoot);
+  if (previewUrl) result.previewUrl = previewUrl;
   const bytes = fs.readFileSync(filePath);
-  return { ...result, content: bytes.toString('utf8'), ...(withVersion && { version: sha1Hex(bytes) }) };
+  return { ...result, ...contentOf(filePath, type, bytes), ...(withVersion && { version: sha1Hex(bytes) }) };
 }
 
 /**

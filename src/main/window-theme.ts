@@ -7,17 +7,7 @@
 // themselves (theme-boot.js, src/renderer/theme). With the app's own look nothing differs
 // from a build without themes.
 import type { BrowserWindow, NativeTheme } from 'electron';
-
-/** The part of shared/src/app-themes.ts used here. */
-interface AppTheme {
-  id?: string;
-}
-interface AppThemesApi {
-  getAppTheme(themeId: unknown): AppTheme | null | undefined;
-  regionColors(theme: AppTheme): { background: string };
-  isLight(theme: AppTheme): boolean;
-}
-const AppThemes = require('../../shared/src/app-themes') as AppThemesApi;
+import * as AppThemes from '../../shared/src/app-themes';
 
 // Electron's own background of a window that is given none.
 const ELECTRON_BACKGROUND = '#ffffff';

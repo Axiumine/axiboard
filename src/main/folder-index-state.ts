@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 
 function getFolderIndexMtimeMs(folderPath: string): number {
-  let indexMtimeMs = 0;
+  let indexMtimeMs: number;
 
   try {
     indexMtimeMs = fs.statSync(folderPath).mtimeMs;
@@ -21,9 +21,13 @@ function getFolderIndexMtimeMs(folderPath: string): number {
       try {
         const fileMtimeMs = fs.statSync(path.join(folderPath, entry.name)).mtimeMs;
         if (fileMtimeMs > indexMtimeMs) indexMtimeMs = fileMtimeMs;
-      } catch {}
+      } catch {
+        // Gone since the folder was read.
+      }
     }
-  } catch {}
+  } catch {
+    // A folder that cannot be listed keeps its own mtime.
+  }
 
   return indexMtimeMs;
 }

@@ -11,6 +11,9 @@ export function textOf(value: unknown): string {
   return String(given);
 }
 
+/** Whether `text` holds DEL or a character up to the code `upTo`. */
+export const hasControl = (text: string, upTo: number): boolean => Array.from(text).some((c) => c === '\x7f' || c.charCodeAt(0) <= upTo);
+
 // A number, or a string of digits (what a URL or a data- attribute gives).
 function numeric(v: unknown): number {
   if (typeof v === 'number') return v;

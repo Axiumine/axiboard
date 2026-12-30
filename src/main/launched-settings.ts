@@ -65,7 +65,9 @@ function writeWhole(file: string, text: string): void {
   } catch (err) {
     try {
       fs.rmSync(temporary, { force: true });
-    } catch {}
+    } catch {
+      // A temporary file that stays is read by nothing.
+    }
     throw err;
   }
 }

@@ -130,3 +130,12 @@ test('without the completion script the entries of the last build are kept; with
   );
   assert.equal(parsed[1].description, 'Run it');
 });
+
+test('a variant named in a description is its text, an arm with no text is passed over, and a bullet with a line break left in it is none', () => {
+  const source = 'pub enum SlashCommand { Model, Quit, }\nimpl SlashCommand { pub fn description(self) -> &\'static str { match self { SlashCommand::Model => "like SlashCommand::Quit => \\"no\\"", SlashCommand::Quit => { let x; }, } } }';
+  assert.deepEqual(
+    codex.parseSlashCommands(source).map((e) => [e.name, e.description]),
+    [['model', 'Like SlashCommand::Quit => "no".']],
+  );
+  assert.deepEqual(codex.parseShortcuts('## Interactive shortcuts\n- `x` does\u2028this.'), []);
+});

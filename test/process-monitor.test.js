@@ -372,6 +372,17 @@ test('df lines keep names and mount points with spaces', () => {
   assert.equal(rows.find((r) => r.mount === '/System/Volumes/Data/home').filesystem, 'map auto_home');
 });
 
+test('a df line needs a name before its numbers and a mount point after them, neither across a line end', () => {
+  const rows = (line) => parseDf(line).map((r) => [r.filesystem, r.totalBytes, r.freeBytes, r.mount]);
+  // A name of one blank is a name; a line that starts with its numbers has none.
+  assert.deepEqual(rows('  1 2 3 - /m'), [[' ', 1024, 3072, '/m']]);
+  assert.deepEqual(rows(' 1 2 3 - /m'), []);
+  assert.deepEqual(rows('a\u2028b 1 2 3 4% /x'), []);
+  assert.deepEqual(rows('fs 1 2 3 4% /x\u2028y'), []);
+  // A line end before later numbers leaves the first ones in the name.
+  assert.deepEqual(rows('fs 1 2 3 4% /a\r5 6 7 8% /b'), [['fs 1 2 3 4% /a', 5120, 7168, '/b']]);
+});
+
 test('a Mac lists its startup disk and the disks the Finder shows, nothing else', () => {
   const disks = macDisks(parseDf(MAC_DF), parseMountFlags(MAC_MOUNT), 'Macintosh HD');
   assert.deepEqual(

@@ -156,6 +156,11 @@ export function windowLabel(seconds: unknown): string | null {
   return `${hours}h`;
 }
 
+/** What a gauge row is called: after its model with the window's length, or after Codex. */
+function rowLabel(name: string | null, short: string | null): string {
+  return name ? `${name} (${short || 'window'})` : `Codex ${short || 'usage'}`;
+}
+
 /** codex's { used_percent, limit_window_seconds, reset_at } → a gauge row. */
 function windowRow(value: unknown, name: string | null): CodexGaugeRow | null {
   const win = fieldsOf(value);
@@ -167,7 +172,7 @@ function windowRow(value: unknown, name: string | null): CodexGaugeRow | null {
     runtime: 'codex',
     // The gauge shortens this itself; `short` is what it shows.
     short: short || 'Codex',
-    label: name ? `${name} (${short || 'window'})` : `Codex ${short || 'usage'}`,
+    label: rowLabel(name, short),
     model: name || null,
     percent: Math.floor(used),
     reset: formatResetTime(win.reset_at || win.reset_after_seconds ? win.reset_at : null),

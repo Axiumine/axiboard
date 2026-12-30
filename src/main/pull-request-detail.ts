@@ -16,7 +16,7 @@
 import * as pr from './pull-requests';
 import { BRANCHES_QUERY, CHECKS_QUERY, COMMITS_QUERY, CONVERSATION_QUERY, LABELS_QUERY, TIMELINE_TYPES, USERS_QUERY, VIEWED_QUERY } from './pull-request-detail-queries';
 import { pullRequestHead, reactions, reviewers, thread, timelineItem } from './pull-request-detail-shapes';
-import type { Check, CheckNode, CommitNode, Connection, Failure, GhResult, GraphqlData, Target, ThreadNode } from './pull-request-detail-types';
+import type { Check, CheckNode, CommitNode, Connection, Failure, GhResult, GraphqlData, RepositoryData, Target, ThreadNode } from './pull-request-detail-types';
 
 const MAX_COMMIT_PAGES = 3; // GitHub lists at most 250 commits of a pull request
 const MAX_CHECK_PAGES = 5;
@@ -37,8 +37,10 @@ async function read(dir: string, remote: string | null | undefined, query: strin
 }
 
 function pullRequestOf(data: GraphqlData | undefined) {
-  return data && data.repository && data.repository.pullRequest;
+  return data?.repository.pullRequest;
 }
+
+type PullRequestAnswer = NonNullable<ReturnType<typeof pullRequestOf>>;
 
 const NOT_FOUND = { error: 'GitHub does not know this repository or pull request, or your account cannot see it.', code: 'not-found' };
 const BAD_NUMBER = { error: 'Not a pull request number', code: 'bad-request' };
@@ -47,10 +49,28 @@ function validQuery(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === 'string' && value.length <= MAX_QUERY);
 }
 
+const asText = (value: unknown): string => String(value);
+
 interface PullRequestParams {
   remote?: string | null;
   number?: unknown;
   after?: string | null;
+}
+
+/** One page of the timeline, as the view takes it. */
+function timelineOf(node: PullRequestAnswer) {
+  const connection = node.timelineItems || {};
+  return {
+    items: (connection.nodes || []).map(timelineItem).filter((item): item is NonNullable<typeof item> => !!item),
+    // totalCount counts every kind of event, filteredCount only the kinds asked for.
+    totalCount: connection.filteredCount || 0,
+    hasNextPage: !!connection.pageInfo?.hasNextPage,
+    endCursor: connection.pageInfo?.endCursor || null,
+  };
+}
+
+function threadsOf(node: PullRequestAnswer) {
+  return (node.reviewThreads?.nodes || []).filter((t): t is ThreadNode => !!t).map(thread);
 }
 
 /**
@@ -67,76 +87,81 @@ export async function conversation(dir: string, { remote = null, number, after =
   if (failure) return failure;
   const node = pullRequestOf(data);
   if (!node) return NOT_FOUND;
-  const connection = node.timelineItems || {};
   const result: {
     ok: true;
     number: number;
-    timeline: { items: NonNullable<ReturnType<typeof timelineItem>>[]; totalCount: number; hasNextPage: boolean; endCursor: string | null };
+    timeline: ReturnType<typeof timelineOf>;
     pr?: ReturnType<typeof pullRequestHead>;
     threads?: ReturnType<typeof thread>[];
-  } = {
-    ok: true,
-    number: n,
-    timeline: {
-      items: (connection.nodes || []).map(timelineItem).filter((item): item is NonNullable<typeof item> => !!item),
-      // totalCount counts every kind of event, filteredCount only the kinds asked for.
-      totalCount: connection.filteredCount || 0,
-      hasNextPage: !!(connection.pageInfo && connection.pageInfo.hasNextPage),
-      endCursor: (connection.pageInfo && connection.pageInfo.endCursor) || null,
-    },
-  };
+  } = { ok: true, number: n, timeline: timelineOf(node) };
   if (full) {
     result.pr = pullRequestHead(node);
-    result.threads = ((node.reviewThreads && node.reviewThreads.nodes) || []).filter((t): t is ThreadNode => !!t).map(thread);
+    result.threads = threadsOf(node);
   }
   return result;
+}
+
+/** One connection of a pull request, read page after page: the query of its pages, and how many are read at most. */
+interface PagedRead {
+  dir: string;
+  remote: string | null;
+  query: string;
+  number: number;
+  maxPages: number;
+}
+
+/**
+ * Reads the pages of a connection of the pull request: `take` reads each and gives the connection back, or null to
+ * stop there. `truncated` says that GitHub had more.
+ */
+async function eachPage({ dir, remote, query, number, maxPages }: PagedRead, take: (node: PullRequestAnswer) => Connection<unknown> | null): Promise<{ failure: Failure; truncated?: undefined } | { failure?: undefined; truncated: boolean }> {
+  let after: string | null | undefined = null;
+  let hasNextPage = false;
+  for (let page = 0; page < maxPages; page++) {
+    const { failure, data } = await read(dir, remote, query, { number, after });
+    if (failure) return { failure };
+    const node = pullRequestOf(data);
+    if (!node) return { failure: NOT_FOUND };
+    const connection = take(node);
+    if (!connection) break;
+    hasNextPage = !!connection.pageInfo?.hasNextPage;
+    after = connection.pageInfo?.endCursor;
+    if (!hasNextPage || !after) break;
+  }
+  return { truncated: hasNextPage };
+}
+
+/** A commit of the pull request, as the view lists it. */
+function commitOf(c: CommitNode) {
+  return {
+    oid: c.oid,
+    short: c.abbreviatedOid || (c.oid || '').slice(0, 7),
+    headline: c.messageHeadline || '',
+    body: c.messageBody || '',
+    date: c.committedDate || null,
+    author: c.author?.user?.login || c.author?.name || 'unknown',
+    avatar: c.author?.user?.avatarUrl || null,
+    url: c.url || '',
+    checks: c.statusCheckRollup?.state || null,
+  };
 }
 
 /** The pull request's commits, oldest first: at most the 250 GitHub lists. */
 export async function commits(dir: string, { remote = null, number }: PullRequestParams = {}) {
   const n = pr.validNumber(number);
   if (!n) return BAD_NUMBER;
-  const list: {
-    oid: string | undefined;
-    short: string;
-    headline: string;
-    body: string;
-    date: string | null;
-    author: string;
-    avatar: string | null;
-    url: string;
-    checks: string | null;
-  }[] = [];
-  let after: string | null | undefined = null;
+  const list: ReturnType<typeof commitOf>[] = [];
   let totalCount = 0;
-  let hasNextPage = false;
-  for (let page = 0; page < MAX_COMMIT_PAGES; page++) {
-    const { failure, data } = await read(dir, remote, COMMITS_QUERY, { number: n, after });
-    if (failure) return failure;
-    const node = pullRequestOf(data);
-    if (!node) return NOT_FOUND;
+  const { failure, truncated } = await eachPage({ dir, remote, query: COMMITS_QUERY, number: n, maxPages: MAX_COMMIT_PAGES }, (node) => {
     const connection: Connection<{ commit?: CommitNode | null }> = node.commits || {};
     totalCount = connection.totalCount || 0;
     for (const item of connection.nodes || []) {
-      const c = item && item.commit;
-      if (!c) continue;
-      list.push({
-        oid: c.oid,
-        short: c.abbreviatedOid || String(c.oid || '').slice(0, 7),
-        headline: c.messageHeadline || '',
-        body: c.messageBody || '',
-        date: c.committedDate || null,
-        author: (c.author && ((c.author.user && c.author.user.login) || c.author.name)) || 'unknown',
-        avatar: (c.author && c.author.user && c.author.user.avatarUrl) || null,
-        url: c.url || '',
-        checks: (c.statusCheckRollup && c.statusCheckRollup.state) || null,
-      });
+      if (item?.commit) list.push(commitOf(item.commit));
     }
-    hasNextPage = !!(connection.pageInfo && connection.pageInfo.hasNextPage);
-    after = connection.pageInfo && connection.pageInfo.endCursor;
-    if (!hasNextPage || !after) break;
-  }
-  return { ok: true, number: n, commits: list, totalCount, truncated: hasNextPage };
+    return connection;
+  });
+  if (failure) return failure;
+  return { ok: true, number: n, commits: list, totalCount, truncated };
 }
 
 /** One commit's files, each with its patch, in the shape of a pull request's files. */
@@ -154,28 +179,49 @@ export async function commitFiles(dir: string, { remote = null, sha }: { remote?
   return { ok: true, sha, ...pr.parseFileLines(result.stdout) };
 }
 
+type Bucket = 'pass' | 'fail' | 'pending' | 'skipped' | 'cancelled';
+
+/** The bucket of a finished check run, by its conclusion; any other conclusion fails. */
+const CONCLUDED = new Map<string | null, Bucket>([
+  ['SUCCESS', 'pass'],
+  ['NEUTRAL', 'pass'],
+  ['SKIPPED', 'skipped'],
+  ['CANCELLED', 'cancelled'],
+  ['STALE', 'pending'],
+]);
+
+function statusBucket(state: string): Bucket {
+  if (state === 'SUCCESS') return 'pass';
+  return state === 'FAILURE' || state === 'ERROR' ? 'fail' : 'pending';
+}
+
 /**
  * pass, fail, pending, skipped or cancelled, the way gh pr checks sorts them:
  * a neutral conclusion passes, a required action or a timeout fails.
  */
-export function checkBucket(kind: string, status: string, conclusion: string | null) {
-  if (kind === 'status') {
-    if (status === 'SUCCESS') return 'pass';
-    if (status === 'FAILURE' || status === 'ERROR') return 'fail';
-    return 'pending';
-  }
+export function checkBucket(kind: string, status: string, conclusion: string | null): Bucket {
+  if (kind === 'status') return statusBucket(status);
   if (status !== 'COMPLETED') return 'pending';
-  if (conclusion === 'SUCCESS' || conclusion === 'NEUTRAL') return 'pass';
-  if (conclusion === 'SKIPPED') return 'skipped';
-  if (conclusion === 'CANCELLED') return 'cancelled';
-  if (conclusion === 'STALE') return 'pending';
-  return 'fail';
+  return CONCLUDED.get(conclusion) ?? 'fail';
+}
+
+/** What a check run's suite says of the workflow and the app that ran it. */
+function runOrigin(node: CheckNode) {
+  const suite = node.checkSuite || {};
+  const run = suite.workflowRun || {};
+  const app = suite.app?.name || '';
+  return {
+    group: run.workflow?.name || app,
+    app,
+    runId: run.databaseId || null,
+    event: run.event || '',
+    // The log and the re-runs are GitHub Actions' only.
+    actions: !!run.databaseId,
+  };
 }
 
 /** A check run of the Checks API, as GitHub Actions makes them. */
 function runCheck(node: CheckNode): Check {
-  const suite = node.checkSuite || {};
-  const run = suite.workflowRun || null;
   const status = node.status || 'QUEUED';
   const conclusion = node.conclusion || null;
   return {
@@ -184,10 +230,7 @@ function runCheck(node: CheckNode): Check {
     id: node.databaseId || null,
     name: node.name || '',
     title: node.title || '',
-    group: (run && run.workflow && run.workflow.name) || (suite.app && suite.app.name) || '',
-    app: (suite.app && suite.app.name) || '',
-    runId: (run && run.databaseId) || null,
-    event: (run && run.event) || '',
+    ...runOrigin(node),
     status,
     conclusion,
     bucket: checkBucket('run', status, conclusion),
@@ -195,8 +238,6 @@ function runCheck(node: CheckNode): Check {
     completedAt: node.completedAt || null,
     url: node.detailsUrl || '',
     required: !!node.isRequired,
-    // The log and the re-runs are GitHub Actions' only.
-    actions: !!(run && run.databaseId),
   };
 }
 
@@ -229,6 +270,14 @@ export function checkOf(node: CheckNode | null | undefined): Check | null {
   return node.__typename === 'StatusContext' ? statusCheck(node) : null;
 }
 
+/** Whether `check` takes the place of `kept`, the one of its kind so far: it started later, or then has the higher id. */
+function replaces(check: Check, kept: Check | undefined): boolean {
+  if (!kept) return true;
+  const started = check.startedAt || '';
+  const before = kept.startedAt || '';
+  return started > before || (started === before && (check.id || 0) > (kept.id || 0));
+}
+
 /**
  * The latest of each check, as GitHub's Checks tab and gh pr checks show
  * them: one commit can carry several runs of the same workflow (a push, a
@@ -239,9 +288,7 @@ export function latestChecks(list: Check[]): Check[] {
   const latest = new Map<string, Check>();
   for (const check of list) {
     const key = `${check.kind}|${check.group}|${check.name}|${check.event}`;
-    const kept = latest.get(key);
-    const newer = !kept || String(check.startedAt || '') > String(kept.startedAt || '') || (String(check.startedAt || '') === String(kept.startedAt || '') && Number(check.id || 0) > Number(kept.id || 0));
-    if (newer) latest.set(key, check);
+    if (replaces(check, latest.get(key))) latest.set(key, check);
   }
   // In GitHub's order, the first of each kept where it first came.
   const kept = new Set(latest.values());
@@ -259,31 +306,22 @@ export async function checks(dir: string, { remote = null, number }: PullRequest
   const n = pr.validNumber(number);
   if (!n) return BAD_NUMBER;
   const list: Check[] = [];
-  let after: string | null | undefined = null;
-  let rollup: string | null = null;
-  let headOid = '';
-  let hasNextPage = false;
-  for (let page = 0; page < MAX_CHECK_PAGES; page++) {
-    const { failure, data } = await read(dir, remote, CHECKS_QUERY, { number: n, after });
-    if (failure) return failure;
-    const node = pullRequestOf(data);
-    if (!node) return NOT_FOUND;
-    headOid = node.headRefOid || headOid;
-    const commit = node.commits && node.commits.nodes && node.commits.nodes[0] && node.commits.nodes[0].commit;
-    const status = commit && commit.statusCheckRollup;
-    if (!status) break;
-    rollup = status.state || null;
+  const head: { oid: string; rollup: string | null } = { oid: '', rollup: null };
+  const { failure, truncated } = await eachPage({ dir, remote, query: CHECKS_QUERY, number: n, maxPages: MAX_CHECK_PAGES }, (node) => {
+    head.oid = node.headRefOid || head.oid;
+    const status = node.commits?.nodes?.[0]?.commit?.statusCheckRollup;
+    if (!status) return null;
+    head.rollup = status.state || null;
     const connection: Connection<CheckNode> = status.contexts || {};
     for (const item of connection.nodes || []) {
       const check = checkOf(item);
       if (check) list.push(check);
     }
-    hasNextPage = !!(connection.pageInfo && connection.pageInfo.hasNextPage);
-    after = connection.pageInfo && connection.pageInfo.endCursor;
-    if (!hasNextPage || !after) break;
-  }
+    return connection;
+  });
+  if (failure) return failure;
   const shown = latestChecks(list);
-  return { ok: true, number: n, headOid, rollup, checks: shown, summary: checksSummary(shown), truncated: hasNextPage };
+  return { ok: true, number: n, headOid: head.oid, rollup: head.rollup, checks: shown, summary: checksSummary(shown), truncated };
 }
 
 /**
@@ -292,7 +330,7 @@ export async function checks(dir: string, { remote = null, number }: PullRequest
  * MAX_LOG_BYTES.
  */
 export function cleanLog(text: unknown, maxBytes: number = MAX_LOG_BYTES, { timestamps = false }: { timestamps?: boolean } = {}) {
-  let log = String(text || '').replace(/^\uFEFF/, '');
+  let log = asText(text || '').replace(/^\uFEFF/, '');
   let truncated = false;
   if (Buffer.byteLength(log) > maxBytes) {
     const buffer = Buffer.from(log);
@@ -303,9 +341,10 @@ export function cleanLog(text: unknown, maxBytes: number = MAX_LOG_BYTES, { time
   }
   log = log
     .replace(/\r\n/g, '\n')
+    // eslint-disable-next-line no-control-regex -- the escape character of a terminal's colours is what is looked for
     .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
     .split('\n')
-    .map((line) => (timestamps ? line.replace(/^\uFEFF/, '') : line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?/, '')))
+    .map((line) => (timestamps ? line.replace(/^\uFEFF/, '') : line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+Z|Z) ?/, '')))
     .join('\n');
   return { text: log, truncated };
 }
@@ -355,21 +394,26 @@ export async function viewed(dir: string, { remote = null, number }: PullRequest
   const n = pr.validNumber(number);
   if (!n) return BAD_NUMBER;
   const states: Record<string, string> = {};
-  let after: string | null | undefined = null;
-  for (let page = 0; page < MAX_VIEWED_PAGES; page++) {
-    const { failure, data } = await read(dir, remote, VIEWED_QUERY, { number: n, after });
-    if (failure) return failure;
-    const node = pullRequestOf(data);
-    if (!node) return NOT_FOUND;
+  const { failure } = await eachPage({ dir, remote, query: VIEWED_QUERY, number: n, maxPages: MAX_VIEWED_PAGES }, (node) => {
     const connection = node.files || {};
     for (const file of connection.nodes || []) {
-      if (file && file.path && file.viewerViewedState && file.viewerViewedState !== 'UNVIEWED') states[file.path] = file.viewerViewedState;
+      if (file?.path && file.viewerViewedState && file.viewerViewedState !== 'UNVIEWED') states[file.path] = file.viewerViewedState;
     }
-    const more = !!(connection.pageInfo && connection.pageInfo.hasNextPage);
-    after = connection.pageInfo && connection.pageInfo.endCursor;
-    if (!more || !after) break;
-  }
+    return connection;
+  });
+  if (failure) return failure;
   return { ok: true, number: n, viewed: states };
+}
+
+/** A repository's branches, with its default one even when it is not among the first 100 by name, if it matches. */
+function branchNames(repository: RepositoryData, wanted: string) {
+  const defaultBranch = repository.defaultBranchRef?.name || null;
+  const names = (repository.refs?.nodes || [])
+    .filter((r) => !!r)
+    .map((r) => r.name)
+    .filter((name): name is string => !!name);
+  if (defaultBranch && !names.includes(defaultBranch) && defaultBranch.toLowerCase().includes(wanted.toLowerCase())) names.unshift(defaultBranch);
+  return { defaultBranch, branches: names };
 }
 
 /** The repository's branches matching `query` (at most 100, by name) and its default branch, for Change base. */
@@ -377,16 +421,30 @@ export async function branches(dir: string, { remote = null, query = null }: { r
   if (!validQuery(query)) return { error: 'Not a branch search', code: 'bad-request' };
   const { failure, data } = await read(dir, remote, BRANCHES_QUERY, { query: query || null });
   if (failure) return failure;
-  const repository = (data as GraphqlData).repository;
-  const refs = repository.refs || {};
-  const defaultBranch = (repository.defaultBranchRef && repository.defaultBranchRef.name) || null;
-  const names = (refs.nodes || [])
-    .filter((r) => !!r)
-    .map((r) => (r as { name?: string }).name)
-    .filter((name): name is string => !!name);
-  // The default branch is offered even when it is not among the first 100 by name.
-  if (defaultBranch && !names.includes(defaultBranch) && (!query || defaultBranch.toLowerCase().includes(String(query).toLowerCase()))) names.unshift(defaultBranch);
-  return { ok: true, defaultBranch, branches: names, totalCount: refs.totalCount || 0 };
+  const { repository } = data;
+  return { ok: true, ...branchNames(repository, typeof query === 'string' ? query : ''), totalCount: repository.refs?.totalCount || 0 };
+}
+
+interface CandidateNode {
+  id?: string;
+  name?: string | null;
+  login?: string;
+  color?: string | null;
+  description?: string | null;
+  avatarUrl?: string | null;
+}
+
+/** A label, or a person, as the sidebar offers it. */
+function candidateOf(kind: 'labels' | 'users', node: CandidateNode) {
+  if (kind === 'labels') return { id: node.id, name: node.name, color: node.color || '', description: node.description || '' };
+  return { id: node.id, login: node.login, name: node.name || '', avatar: node.avatarUrl || null };
+}
+
+/** What a repository's answer offers of `kind`. */
+function offered(repository: RepositoryData, kind: 'labels' | 'users') {
+  const connection: Connection<CandidateNode> = (kind === 'labels' ? repository.labels : repository.assignableUsers) || {};
+  const items = (connection.nodes || []).filter((node) => !!node).map((node) => candidateOf(kind, node));
+  return { items, totalCount: connection.totalCount || 0 };
 }
 
 /** What the sidebar can add: the repository's labels, or the people who may be assigned or asked to review. */
@@ -395,10 +453,7 @@ export async function candidates(dir: string, { remote = null, kind, query = nul
   if (!validQuery(query)) return { error: 'Not a search', code: 'bad-request' };
   const { failure, data } = await read(dir, remote, kind === 'labels' ? LABELS_QUERY : USERS_QUERY, { query: query || null });
   if (failure) return failure;
-  const repository = (data as GraphqlData).repository;
-  const connection: Connection<{ id?: string; name?: string | null; login?: string; color?: string | null; description?: string | null; avatarUrl?: string | null }> = (kind === 'labels' ? repository.labels : repository.assignableUsers) || {};
-  const items = (connection.nodes || []).filter((node) => !!node).map((node) => (kind === 'labels' ? { id: node.id, name: node.name, color: node.color || '', description: node.description || '' } : { id: node.id, login: node.login, name: node.name || '', avatar: node.avatarUrl || null }));
-  return { ok: true, kind, items, totalCount: connection.totalCount || 0 };
+  return { ok: true, kind, ...offered(data.repository, kind) };
 }
 
 /** GitHub's own HTML for a text being written, for the editor's Preview: mentions and #references as on GitHub. */

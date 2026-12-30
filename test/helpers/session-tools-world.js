@@ -73,11 +73,9 @@ function createWorld(root, base, coreCode) {
     return main.slice(start, end + close.length);
   };
   const code = [
-    cut('const { SETTING_DEFAULTS } = require(', '// --- Harness enablement ---'),
-    cut('function disabledHarnessIds()', 'function harnessEnabled('),
-    cut('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
+    cut('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n'),
     // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
-    registerCall("require('./ipc/sessions').register(ipcMain, {"),
+    registerCall('registerSessionsIpc(ipcMain, {'),
     // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
     cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
     cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),

@@ -44,13 +44,25 @@ interface ParseOptions {
 
 const EDITOR_SCHEMES = new Set(['vscode:', 'vscode-insiders:', 'cursor:', 'windsurf:']);
 
+// A place at the end of a path: ":12:5" or ":12"; or "#L12", "#L12C5", "#L12-L20" (where a range ends is left out).
+// A text can end in only one of the two forms.
+const COLON_PLACE = /(?::(\d+):(\d+)|:(\d+))$/;
+// eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a character of its own (C, -), so there is one way to read it: linear
+const HASH_PLACE = /#L(\d+)(?:C(\d+))?(?:-L?\d+(?:C\d+)?)?$/i;
+
 export function splitFileLocation(value: string): FileLocation {
-  const match = value.match(/(?::(\d+)(?::(\d+))?|#L(\d+)(?:C(\d+))?(?:-L?\d+(?:C\d+)?)?)$/i);
+  const match = COLON_PLACE.exec(value) ?? HASH_PLACE.exec(value);
   if (!match) return { path: value };
   const line = Number(match[1] || match[3]);
-  const column = Number(match[2] || match[4] || 1);
+  const column = Number(match[2] || 1);
   if (!Number.isSafeInteger(line) || !Number.isSafeInteger(column) || line < 1 || column < 1) return { path: value };
   return { path: value.slice(0, match.index), line, column };
+}
+
+/** The ways to read a reference: a literal name first (an existing "notes#L10"), then a citation of a place in a file. */
+function readings(value: string): FileLocation[] {
+  const location = splitFileLocation(value);
+  return [{ path: value }, ...(location.path !== value ? [location] : [])];
 }
 
 /** The path a file or editor URI names, or null when it names none on this computer or does not decode. */
@@ -70,48 +82,86 @@ function pathOfUrl(url: URL, reference: string, platform: NodeJS.Platform): stri
   }
 }
 
+// eslint-disable-next-line no-control-regex -- the control characters are what is refused
+const CONTROL = /[\x00-\x1f\x7f]/;
+
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character class, on 4096 characters at most
+const isReference = (value: unknown): value is string => typeof value === 'string' && value !== '' && value.length <= 4096 && !CONTROL.test(value);
+
+/** The scheme of a reference that is a URI: a drive letter is a path, not a scheme, and so is a name before its line. */
+function uriScheme(value: string): string | null {
+  const scheme = /^[a-z][a-z\d+.-]*:/i.exec(value)?.[0].toLowerCase();
+  if (!scheme || /^[a-z]:[/\\]/i.test(value) || /^[^:/\\]+(?::\d+:\d+|:\d+)$/.test(value)) return null;
+  return scheme;
+}
+
+/** A reference as a path, with the place a URI's fragment gives. */
+interface Named {
+  path: string;
+  location: Partial<FileLocation>;
+}
+
+/** What a file or editor URI names; null for any other URI, and for one that names no file of this computer. */
+function namedByUri(reference: string, scheme: string, platform: NodeJS.Platform): Named | null {
+  if (scheme !== 'file:' && !EDITOR_SCHEMES.has(scheme)) return null;
+  let url: URL;
+  try {
+    url = new URL(reference);
+  } catch {
+    return null;
+  }
+  if (url.username || url.password || url.port) return null;
+  const location = splitFileLocation(url.hash).line ? splitFileLocation(url.hash) : {};
+  if (url.search) return null;
+  url.hash = '';
+  const named = pathOfUrl(url, reference, platform);
+  return named === null ? null : { path: named, location };
+}
+
+function namedBy(reference: string, platform: NodeJS.Platform): Named | null {
+  const scheme = uriScheme(reference);
+  return scheme ? namedByUri(reference, scheme, platform) : { path: reference, location: {} };
+}
+
+const pathsOf = (platform: NodeJS.Platform): path.PlatformPath => (platform === 'win32' ? path.win32 : path.posix);
+
+/** A path that starts at the home folder, written out. */
+function fromHome(value: string, platform: NodeJS.Platform, home: string): string {
+  const isHome = value.startsWith('~/') || (platform === 'win32' && value.startsWith('~\\'));
+  return isHome ? pathsOf(platform).join(home, value.slice(2)) : value;
+}
+
+/** A relative path read from `cwd`; null when there is no folder to read it from. */
+function fromFolder(file: string, paths: path.PlatformPath, cwd: unknown): string | null {
+  if (paths.isAbsolute(file)) return file;
+  if (file.startsWith('~') || typeof cwd !== 'string' || !paths.isAbsolute(cwd)) return null;
+  return paths.resolve(cwd, file);
+}
+
+/** The absolute path a reading names on this platform, or null when it cannot name one. */
+function absoluteFile(file: string, platform: NodeJS.Platform, cwd: unknown): string | null {
+  const isWindows = platform === 'win32';
+  // A drive letter is none off Windows, and one with no separator after it names no one place.
+  if (!file || (isWindows ? /^[a-z]:[^/\\]/i : /^[a-z]:[/\\]/i).test(file)) return null;
+  const paths = pathsOf(platform);
+  const full = fromFolder(file, paths, cwd);
+  if (full === null || (isWindows && !/^[a-z]:[/\\]/i.test(full))) return null;
+  return paths.normalize(full);
+}
+
+/** A target with its place: the one a URI gave stands over the one written after the path. */
+function targetAt(filePath: string, own: Partial<FileLocation>, ofUri: Partial<FileLocation>): TerminalFileTarget {
+  return { filePath, ...(own.line ? { line: own.line, column: own.column } : {}), ...(ofUri.line ? { line: ofUri.line, column: ofUri.column } : {}) };
+}
+
 /** Parse only local files and known editor URIs; never send a URI to a shell. */
 export function parseTerminalFileReference(reference: unknown, { platform = process.platform, home = os.homedir(), cwd }: ParseOptions = {}): TerminalFileTarget[] {
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character class, on 4096 characters at most
-  if (typeof reference !== 'string' || !reference || reference.length > 4096 || /[\x00-\x1f\x7f]/.test(reference)) return [];
-  const paths = platform === 'win32' ? path.win32 : path.posix;
-  let value = reference;
-  let uriLocation: Partial<FileLocation> = {};
-  const scheme = value.match(/^[a-z][a-z\d+.-]*:/i)?.[0].toLowerCase();
-  // A drive letter is a path, not a URI scheme.
-  if (scheme && !/^[a-z]:[/\\]/i.test(value) && !/^[^:/\\]+:\d+(?::\d+)?$/.test(value)) {
-    if (scheme !== 'file:' && !EDITOR_SCHEMES.has(scheme)) return [];
-    let url: URL;
-    try {
-      url = new URL(value);
-    } catch {
-      return [];
-    }
-    if (url.username || url.password || url.port) return [];
-    uriLocation = splitFileLocation(url.hash).line ? splitFileLocation(url.hash) : {};
-    if (url.search) return [];
-    url.hash = '';
-    const named = pathOfUrl(url, reference, platform);
-    if (named === null) return [];
-    value = named;
-  }
-  if (/[\x00-\x1f\x7f]/.test(value) || /^[/\\]{2}/.test(value)) return [];
-  if (value.startsWith('~/') || (platform === 'win32' && value.startsWith('~\\'))) value = paths.join(home, value.slice(2));
-  const location = splitFileLocation(value);
-  // Prefer an existing literal filename, e.g. "notes#L10", over interpreting
-  // its suffix as a location. The second candidate handles actual citations.
-  const candidates = [{ path: value }, ...(location.path !== value ? [location] : [])];
-  return candidates.flatMap((candidate) => {
-    if (!candidate.path) return [];
-    if (platform !== 'win32' && /^[a-z]:[/\\]/i.test(candidate.path)) return [];
-    if (platform === 'win32' && /^[a-z]:[^/\\]/i.test(candidate.path)) return [];
-    if (!paths.isAbsolute(candidate.path)) {
-      if (candidate.path.startsWith('~') || typeof cwd !== 'string' || !paths.isAbsolute(cwd)) return [];
-      candidate = { ...candidate, path: paths.resolve(cwd, candidate.path) };
-    }
-    if (platform === 'win32' && !/^[a-z]:[/\\]/i.test(candidate.path)) return [];
-    const filePath = paths.normalize(candidate.path);
-    return [{ filePath, ...(candidate.line ? { line: candidate.line, column: candidate.column } : {}), ...(uriLocation.line ? { line: uriLocation.line, column: uriLocation.column } : {}) }];
+  if (!isReference(reference)) return [];
+  const named = namedBy(reference, platform);
+  if (!named || CONTROL.test(named.path) || /^[/\\]{2}/.test(named.path)) return [];
+  return readings(fromHome(named.path, platform, home)).flatMap((reading) => {
+    const filePath = absoluteFile(reading.path, platform, cwd);
+    return filePath === null ? [] : [targetAt(filePath, reading, named.location)];
   });
 }
 
@@ -128,10 +178,7 @@ function searchFolders(context: TerminalFileContext | null | undefined): string[
  */
 async function resolveByName(reference: unknown, folders: string[]): Promise<TerminalFileResolution> {
   if (typeof reference !== 'string' || !folders.length) return null;
-  const location = splitFileLocation(reference);
-  // As with paths: a literal name first ("notes#L10"), then a citation.
-  const candidates = [{ path: reference }, ...(location.path !== reference ? [location] : [])];
-  for (const candidate of candidates) {
+  for (const candidate of readings(reference)) {
     const matches = await findFilesByName(candidate.path, folders);
     if (!matches.length) continue;
     const at = candidate.line ? { line: candidate.line, column: candidate.column } : {};
@@ -141,39 +188,66 @@ async function resolveByName(reference: unknown, folders: string[]): Promise<Ter
   return null;
 }
 
-export async function resolveTerminalFiles(references: unknown, context: TerminalFileContext = {}): Promise<TerminalFileResolution[]> {
+/** A folder a reference may be read from, and what a choice found in it is called. */
+interface Base {
+  cwd: unknown;
+  label: string;
+}
+
+async function isFile(file: string): Promise<boolean> {
+  try {
+    return (await fs.promises.stat(file)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The first file a reference names from `cwd`, with its real path; null when it names none there. */
+async function fileFrom(reference: unknown, cwd: string): Promise<{ target: TerminalFileTarget; realPath: string } | null> {
+  for (const target of parseTerminalFileReference(reference, { cwd })) {
+    try {
+      if (!(await fs.promises.stat(target.filePath)).isFile()) continue;
+      return { target, realPath: await fs.promises.realpath(target.filePath) };
+    } catch {
+      // Not there, or not to be read: another reading of the reference may be.
+    }
+  }
+  return null;
+}
+
+/** The files a reference names from each of the folders, one choice for each file. */
+async function choicesFrom(reference: unknown, bases: Base[]): Promise<TerminalFileChoice[]> {
+  const choices: TerminalFileChoice[] = [];
+  const realPaths = new Set<string>();
+  for (const { cwd, label } of bases) {
+    if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) continue;
+    const found = await fileFrom(reference, cwd);
+    if (!found || realPaths.has(found.realPath)) continue;
+    realPaths.add(found.realPath);
+    choices.push({ ...found.target, label });
+  }
+  return choices;
+}
+
+async function resolveReference(reference: unknown, bases: Base[], folders: string[]): Promise<TerminalFileResolution> {
+  for (const candidate of parseTerminalFileReference(reference)) {
+    if (await isFile(candidate.filePath)) return candidate;
+  }
+  const targets = await choicesFrom(reference, bases);
+  if (targets.length) return targets.length > 1 ? { choices: targets } : present(targets[0], 'target');
+  // Only a name, or the end of a path: look for it in the project's folders.
+  if (parseTerminalFileReference(reference).length) return null;
+  return resolveByName(reference, folders);
+}
+
+export async function resolveTerminalFiles(references: unknown, context: TerminalFileContext | null = {}): Promise<TerminalFileResolution[]> {
   if (!isList(references) || references.length > 32) return [];
   const bases = [
     { cwd: context?.cwd, label: 'Session working directory' },
     { cwd: context?.projectRoot, label: 'Project folder' },
   ];
   const folders = searchFolders(context);
-  return Promise.all(
-    references.map(async (reference) => {
-      for (const candidate of parseTerminalFileReference(reference)) {
-        try {
-          if ((await fs.promises.stat(candidate.filePath)).isFile()) return candidate;
-        } catch {}
-      }
-      const choices: Array<TerminalFileChoice & { realPath: string }> = [];
-      for (const base of bases) {
-        if (typeof base.cwd !== 'string' || !path.isAbsolute(base.cwd)) continue;
-        for (const candidate of parseTerminalFileReference(reference, { cwd: base.cwd })) {
-          try {
-            if (!(await fs.promises.stat(candidate.filePath)).isFile()) continue;
-            const realPath = await fs.promises.realpath(candidate.filePath);
-            if (!choices.some((choice) => choice.realPath === realPath)) choices.push({ ...candidate, label: base.label, realPath });
-            break;
-          } catch {}
-        }
-      }
-      const targets = choices.map(({ realPath, ...target }) => target);
-      if (targets.length) return targets.length > 1 ? { choices: targets } : present(targets[0], 'target');
-      // Only a name, or the end of a path: look for it in the project's folders.
-      if (parseTerminalFileReference(reference).length) return null;
-      return resolveByName(reference, folders);
-    }),
-  );
+  return Promise.all(references.map((reference) => resolveReference(reference, bases, folders)));
 }
 
 /**
@@ -188,7 +262,9 @@ export async function resolveDocumentLink(reference: unknown, fromFile: unknown)
       const stat = await fs.promises.stat(candidate.filePath);
       if (stat.isDirectory()) return { ...candidate, directory: true };
       if (stat.isFile()) return { ...candidate, viewable: isViewableFile(candidate.filePath, stat) };
-    } catch {}
+    } catch {
+      // Not there, or not to be read: another reading of the link may be.
+    }
   }
   return null;
 }

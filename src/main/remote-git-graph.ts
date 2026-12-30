@@ -35,6 +35,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { allow, allowEvent } from './remote-api';
+import { getHandler as registeredHandler, type RegisteredHandler } from './ipc-registry';
+import * as git from './git';
 import { listShelves } from './hg-graph-shelves';
 import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
@@ -45,11 +47,10 @@ import { present } from '../common/present';
 /** A parameter check, as remote-api's allow() takes it. */
 type Params = Record<string, unknown>;
 /** The window's handler of an IPC channel (ipc-registry.js). */
-type Handler = { fn: (...args: unknown[]) => unknown };
 type GetHandler = {
   // The one handler whose answer this module reads; what the others give back is passed on as it comes.
   (channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> };
-  (channel: string): Handler;
+  (channel: string): RegisteredHandler;
 };
 
 interface ArchiveSpec {
@@ -163,33 +164,49 @@ function readsAsPathspec(relPath: string): boolean {
 
 const REMOTE_LISTS = ['remotes', 'pushToRemotes', 'deleteOnRemotes'];
 
+const asText = (value: unknown): string => String(value);
+
+/** The remotes an action names: each must be one the repository has. */
+function namedRemotes(actionId: string, params: Params): unknown[] {
+  return [
+    ...(typeof params.remote === 'string' ? [params.remote] : []),
+    ...REMOTE_LISTS.flatMap((key) => (Array.isArray(params[key]) ? (params[key] as unknown[]) : [])),
+    ...(actionId === 'editRemote' && typeof params.oldName === 'string' ? [params.oldName] : []),
+    ...(actionId === 'deleteRemote' && typeof params.name === 'string' ? [params.name] : []),
+  ];
+}
+
+/** Why the remotes an action names, or the one it adds, will not do; null when they will. */
+async function remoteRefusal(actionId: string, params: Params, remotesOf: () => Promise<string[]> | string[]): Promise<string | null> {
+  const named = namedRemotes(actionId, params);
+  const adding = actionId === 'addRemote' && typeof params.name === 'string' ? params.name : null;
+  if (!named.length && adding === null) return null;
+  const remotes = new Set<unknown>(await remotesOf());
+  const unknown = named.find((name) => !remotes.has(name));
+  if (unknown !== undefined) return `"${asText(unknown)}" is not a remote of this repository`;
+  return adding !== null && remotes.has(adding) ? `A remote named "${adding}" already exists` : null;
+}
+
+/** Whether the action resets a file whose name git would read as a pattern. */
+const resetsByPattern = (actionId: string, params: Params): boolean => actionId === 'resetFileToRevision' && typeof params.relPath === 'string' && readsAsPathspec(params.relPath);
+
+/** Whether the stash an action names is no longer the one the phone saw. */
+async function stashMoved(params: Params, revParse: (ref: string) => Promise<string | null>): Promise<boolean> {
+  if (typeof params.stashRef !== 'string') return false;
+  const now = await revParse(params.stashRef);
+  return !now || now !== params.stashHash;
+}
+
 /**
  * (actionId, params) → null when a phone may run it, or why not.
  * remotesOf() lists the repository's remotes; revParse(ref) is the hash a ref names.
  */
 function checkPhoneAction({ remotesOf, revParse }: { remotesOf: () => Promise<string[]> | string[]; revParse: (ref: string) => Promise<string | null> }) {
   return async (actionId: string, params: Params): Promise<string | null> => {
-    const named: unknown[] = [
-      ...(typeof params.remote === 'string' ? [params.remote] : []),
-      ...REMOTE_LISTS.flatMap((key) => (Array.isArray(params[key]) ? (params[key] as unknown[]) : [])),
-      ...(actionId === 'editRemote' && typeof params.oldName === 'string' ? [params.oldName] : []),
-      ...(actionId === 'deleteRemote' && typeof params.name === 'string' ? [params.name] : []),
-    ];
-    const adding = actionId === 'addRemote' && typeof params.name === 'string' ? params.name : null;
-    if (named.length || adding !== null) {
-      const remotes = new Set<unknown>(await remotesOf());
-      const unknown = named.find((name) => !remotes.has(name));
-      if (unknown !== undefined) return `"${unknown}" is not a remote of this repository`;
-      if (adding !== null && remotes.has(adding)) return `A remote named "${adding}" already exists`;
-    }
-    if (actionId === 'resetFileToRevision' && typeof params.relPath === 'string' && readsAsPathspec(params.relPath)) {
-      return 'Reset this file from the computer: its name has characters git reads as a pattern';
-    }
-    if (typeof params.stashRef === 'string') {
-      const now = await revParse(params.stashRef);
-      if (!now || now !== params.stashHash) return 'The stashes changed meanwhile. Pull to refresh and try again.';
-    }
-    return null;
+    const refused = await remoteRefusal(actionId, params, remotesOf);
+    if (refused !== null) return refused;
+    if (resetsByPattern(actionId, params)) return 'Reset this file from the computer: its name has characters git reads as a pattern';
+    return (await stashMoved(params, revParse)) ? 'The stashes changed meanwhile. Pull to refresh and try again.' : null;
   };
 }
 
@@ -200,8 +217,9 @@ function checkPhoneAction({ remotesOf, revParse }: { remotesOf: () => Promise<st
  */
 function archivePath(downloads: string, suggestedName: unknown, ref: string, format: string): string {
   const name =
-    String(suggestedName || ref)
+    asText(suggestedName || ref)
       .replace(/[/\\]/g, '-')
+      // eslint-disable-next-line no-control-regex -- the control characters of a name are what is looked for
       .replace(/[\u0000-\u001f]/g, '-')
       .replace(/^\.+/, '')
       .slice(0, 200) || 'archive';
@@ -214,7 +232,11 @@ function archivePath(downloads: string, suggestedName: unknown, ref: string, for
     }
   };
   let file = path.join(downloads, `${name}.${format}`);
-  for (let n = 2; taken(file); n++) file = path.join(downloads, `${name} (${n}).${format}`);
+  let n = 2;
+  while (taken(file)) {
+    file = path.join(downloads, `${name} (${n}).${format}`);
+    n++;
+  }
   return file;
 }
 
@@ -242,7 +264,9 @@ function runForPhone(check: (actionId: string, params: Params) => Promise<string
     const [actionId, params] = rest;
     const refusal = await check(actionId, params);
     if (refusal) return { error: refusal };
-    const { stashHash, ...forward } = params;
+    // What the check read is the phone's alone: the window's action takes no such field.
+    const forward = { ...params };
+    delete forward.stashHash;
     return getHandler('run-git-graph-action').fn(null, projectId, folderPath, actionId, forward);
   };
 }
@@ -277,8 +301,8 @@ allow('export-git-graph-repo-config', [isId, isPath]);
 allow('get-git-graph-avatar-url', [isId, isPath, isString(320)]);
 allow('clear-git-graph-avatar-cache');
 // Checked here first, then handed to the window's own handler (ipc-registry.js).
-const { getHandler } = require('./ipc-registry') as { getHandler: GetHandler };
-const git = require('./git') as { run: (args: string[], cwd: string) => Promise<unknown> };
+// A channel asked for here is one the app registers: the window's own.
+const getHandler = registeredHandler as GetHandler;
 const remoteNames = async (projectId: string, folderPath: string): Promise<string[]> => {
   const result = await getHandler('get-git-graph-remotes').fn(null, projectId, folderPath);
   return (result?.remotes || []).map((remote) => remote.name);
@@ -292,21 +316,22 @@ function stashHashOf(projectId: string, folderPath: string): (ref: string) => Pr
   if (!isMercurial(projectId))
     return (ref) =>
       git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then(
-        (out) => String(out).trim(),
+        (out) => out.trim(),
         () => null,
       );
   return async (ref) => (await listShelves(rootOf(folderPath))).find((shelf) => shelf.ref === ref)?.hash ?? null;
 }
 
+/** What setting a project's GitLab host asks of projects.ts. */
+type GitLabHostProjects = { setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown };
+
 const wiring = {
   setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => {
     // GitLab's views are not offered for Mercurial, and projects.ts does not know the scoped id.
     if (isMercurial(projectId)) return { error: 'A GitLab host is set for Git repositories only' };
-    return (
-      require('./projects') as {
-        setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
-      }
-    ).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: projects needs the app's database, and a test swaps it
+    const projects = require('./projects') as GitLabHostProjects;
+    return projects.setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
   },
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
 };
@@ -346,7 +371,7 @@ allow('get-project-git-commit-message', [isId, isPath]);
 
 // The host gets this repository's commit author addresses for avatar lookups,
 // so the phone confirms it with its user, naming the host, before it calls.
-const isHostName = (v: unknown): boolean => v === null || (isString(253)(v) && /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(v));
+const isHostName = (v: unknown): boolean => v === null || (isString(253)(v) && /^[A-Za-z0-9.-]+(?::\d{1,5}$|$)/.test(v));
 allow('set-git-graph-avatars-gitlab-host', [isId, isPath, isHostName], {
   run: (_client: unknown, projectId: string, folderPath: string, host: string | null) => wiring.setGitLabHost(projectId, folderPath, host),
 });

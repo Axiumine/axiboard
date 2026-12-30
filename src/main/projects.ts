@@ -99,6 +99,7 @@ import {
 } from './projects-github';
 import type { ProjectsInitCtx } from './projects-types';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { uniqueNames } = require('../common/new-project-model') as { uniqueNames: (names: string[]) => string[] };
 
 function init(ctx: ProjectsInitCtx) {

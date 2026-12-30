@@ -8,7 +8,7 @@
 // where main.js registered the handlers, and main.js's state is read through
 // `get` when a page asks.
 
-import type { IpcMainLike } from './handler-types';
+import type { Checked, IpcMainLike } from './handler-types';
 
 interface ImproverSettings {
   models?: object;
@@ -29,11 +29,11 @@ export interface PromptImproverDeps {
     DEFAULT_TEMPLATE: string;
     PLACEHOLDERS: unknown;
   };
-  getSetting(key: string): { promptImprover?: unknown } | null | undefined;
-  setSetting(key: string, value: object): void;
+  getSetting: Checked<(key: string) => { promptImprover?: unknown } | null | undefined>;
+  setSetting: Checked<(key: string, value: object) => void>;
   commandCatalog: { clis(): string[] };
-  harnessEnabled(id: string): boolean;
-  emit(channel: string, ...args: unknown[]): void;
+  harnessEnabled: (id: string) => boolean;
+  emit: (channel: string, ...args: unknown[]) => void;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => PromptImproverDeps): void {

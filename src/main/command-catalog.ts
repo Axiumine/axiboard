@@ -112,6 +112,15 @@ function withOwnIds(entries: CatalogEntry[]): CatalogEntry[] {
   });
 }
 
+/** What a CLI's scanner reads for a session in `cwd`; a note says why when it cannot. */
+function scanned(scan: LocalScanner, cwd: string, ctx: SessionContext): LocalEntries {
+  try {
+    return { entries: withOwnIds(scan({ cwd, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || []) };
+  } catch (err) {
+    return { entries: [], note: `Your own commands could not be read: ${messageOf(err)}` };
+  }
+}
+
 /** The user's own entries of a CLI for a session's folder, as its scanner reads them, kept a few seconds. */
 function localReader(localScanners: Record<string, LocalScanner | undefined>, now: () => number): (cli: string, ctx: SessionContext) => LocalEntries {
   const localCache = new Map<string, { at: number; value: LocalEntries }>();
@@ -121,12 +130,7 @@ function localReader(localScanners: Record<string, LocalScanner | undefined>, no
     const key = JSON.stringify([cli, ctx.projectPath, ctx.addDirs || [], ctx.configDir === undefined, ctx.configDir]);
     const hit = localCache.get(key);
     if (hit && now() - hit.at < LOCAL_TTL_MS) return hit.value;
-    let value: LocalEntries;
-    try {
-      value = { entries: withOwnIds(scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || []) };
-    } catch (err) {
-      value = { entries: [], note: `Your own commands could not be read: ${messageOf(err)}` };
-    }
+    const value = scanned(scan, ctx.projectPath, ctx);
     localCache.set(key, { at: now(), value });
     // Keep the cache small: one entry per folder seen lately.
     if (localCache.size > 50) for (const oldest of [...localCache.keys()].slice(0, 1)) localCache.delete(oldest);
@@ -189,6 +193,7 @@ function buildCatalog(sources: CatalogSources, { cli, target, version }: { cli: 
  * session (session-version.js), `localScanners[cli](ctx)` the user's own
  * entries for a session's folder.
  */
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: a large file, read when the first catalog is asked and not at the app's start
 export function createCommandCatalog({ loadSnapshot = () => require('./harnesses/commands/command-catalog.generated.json') as Snapshot, refreshed = () => null, versionsFor = () => ({ source: 'unknown' }), localScanners = {}, now = Date.now }: CommandCatalogOptions = {}) {
   const sources: CatalogSources = { refreshed, packed: packedReader(loadSnapshot), localEntries: localReader(localScanners, now) };
 

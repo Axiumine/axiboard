@@ -66,7 +66,7 @@ test('on macOS the Keychain comes first, under a service name hashed from CLAUDE
   assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-keychain' });
   const [command, args, options] = execCalls[0];
   const hash = crypto.createHash('sha256').update(tmp).digest('hex').substring(0, 8);
-  assert.equal(command, 'security');
+  assert.equal(command, '/usr/bin/security');
   assert.deepEqual(args, ['find-generic-password', '-a', 'someone', '-w', '-s', `Claude Code-credentials-${hash}`]);
   assert.deepEqual(options, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' });
 });

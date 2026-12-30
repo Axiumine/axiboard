@@ -53,7 +53,7 @@ export type UploadAnswer = { ok?: boolean; error?: string; relativePath?: string
 export type SentUploadAnswer = { ok?: boolean; error?: string; received?: number; file?: SentFile };
 
 /** read-session-tail, read-session-entries and read-session-before. */
-export type SessionRead = { entries?: any[]; cursor?: number; reset?: boolean; earlier?: number; before?: number; error?: string };
+export type SessionRead = { entries?: unknown[]; cursor?: number; reset?: boolean; earlier?: number; before?: number; error?: string };
 
 /** One match of search-project-files. `column` is a 0-based UTF-16 offset in the line. */
 export type SearchMatch = {

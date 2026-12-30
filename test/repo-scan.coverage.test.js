@@ -78,3 +78,28 @@ test('a .git file without a gitdir line is no checkout, and a common dir that is
     [['linked', 'checkout']],
   );
 });
+
+test('a .git file names its folder on the line of "gitdir:" or after blanks; a blank name leaves a .hg beside it to say', async (t) => {
+  const base = tmp(t);
+  const root = path.join(base, 'app');
+  const checkout = (name, pointer) => {
+    fs.mkdirSync(path.join(root, name, '.hg'), { recursive: true });
+    fs.writeFileSync(path.join(root, name, '.git'), pointer);
+  };
+  fs.mkdirSync(path.join(base, 'store'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'store', 'HEAD'), 'ref: refs/heads/main\n');
+  checkout('below', 'gitdir:\n  ../../store  \nmore\n');
+  checkout('blank', 'gitdir: \n');
+  checkout('unended', 'gitdir: ../../store');
+  // Nothing at all after the mark is no pointer, and nothing else is looked for.
+  checkout('nothing', 'gitdir:\n');
+  const result = await findRepositories(root);
+  assert.deepEqual(
+    result.repos.map((r) => [r.rel, r.kind]),
+    [
+      ['below', 'checkout'],
+      ['blank', 'clone'],
+      ['unended', 'checkout'],
+    ],
+  );
+});

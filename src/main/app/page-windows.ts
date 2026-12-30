@@ -43,10 +43,10 @@ interface Bounds {
 }
 
 export interface PageWindowsDeps {
-  getSetting(key: string): unknown;
-  setSetting(key: string, value: unknown): void;
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: unknown) => void;
   appPaths: { page(name: string): string; preload(): string; windowIcon(): string };
-  rememberOpenWindows(): void;
+  rememberOpenWindows: () => void;
   BrowserWindow: typeof BrowserWindow;
   windowTheme: { options(background?: string): object; track(win: BrowserWindow, background?: string): void };
   shell: Pick<Shell, 'openExternal'>;

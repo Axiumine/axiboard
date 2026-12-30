@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Worker } from 'node:worker_threads';
+import { worker as workerPath } from './app-paths';
 import type { MaintenanceJob, MaintenanceResult } from './maintenance/jobs';
 
 /** What a job asks the index-sessions worker to do. */
@@ -200,7 +201,8 @@ class SessionIndexer {
   showEnd(job: Job, count: number | undefined): void {
     if (!job.shown && (!this.failedAt || Date.now() - this.failedAt < FAILURE_SHOWN_MS)) return;
     this.failedAt = 0;
-    const text = count ? `Indexed ${count} session${count === 1 ? '' : 's'}` : 'Sessions up to date';
+    const plural = count === 1 ? '' : 's';
+    const text = count ? `Indexed ${count} session${plural}` : 'Sessions up to date';
     this.tell(() => this.onStatus(job.shown ? text : '', 'done'));
   }
 
@@ -221,7 +223,7 @@ class SessionIndexer {
   }
 
   spawn(): Worker {
-    const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('index-sessions'), {
+    const worker = new Worker(workerPath('index-sessions'), {
       workerData: this.options,
     });
     this.worker = worker;
@@ -247,7 +249,7 @@ class SessionIndexer {
       if (job.speaks) this.showStep(job, job.step);
       return;
     }
-    if (message.type === 'done' && this.current) this.finish(this.current, message as { type: string } & IndexResult);
+    if (message.type === 'done' && this.current) this.finish(this.current, message);
   }
 
   finish(job: Job, msg: IndexResult): void {

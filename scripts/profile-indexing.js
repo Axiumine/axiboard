@@ -87,6 +87,7 @@ function committedSessionCache() {
   /** @param {string} name */
   const committed = (name) => {
     try {
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- the developer's own git
       return execFileSync('git', ['show', `HEAD:./${name}`], {
         cwd: dir,
         encoding: 'utf8',

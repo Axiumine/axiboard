@@ -99,6 +99,7 @@ export interface ParsedRules extends RuleList {
 /** An expression, or null for one that does not compile. */
 function compiled(source: string, flags?: string): RegExp | null {
   try {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- the rules are the lines of the user's own rules file
     return new RegExp(source, flags);
   } catch {
     return null;
@@ -146,8 +147,14 @@ export function parseRules(text: string): ParsedRules {
   return { ...bash, powershell };
 }
 
-const gitWrapper = /(^|[ ;&|(])(?:env|command|nice|time)(?: +(?:-n +[0-9]+|[A-Za-z_][A-Za-z_0-9]*=[^ ]*))* +git( |$)/g;
-const gitOptionValue = /git +(?:-[Cc] +|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(?: +|=))(?:'[^']*'|"[^"]*"|[^ ]+)/g;
+// What may stand between a wrapper and the git it runs: `-n 10` of nice, NAME=value of env. Each starts with a space and
+// the two cannot begin alike, so there is one way to read them.
+const wrapperWords = '(?: +(?:-n +\\d+|[A-Za-z_]\\w*=[^ ]*))*';
+const gitWrapper = new RegExp('(^|[ ;&|(])(?:env|command|nice|time)' + wrapperWords + ' +git( |$)', 'g');
+// An option of git's own that takes a value, and that value: quoted either way, or a word.
+const valuedOption = '(?:-[Cc] +|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env)(?: +|=))';
+const givenValue = '(?:\'[^\']*\'|"[^"]*"|[^ ]+)';
+const gitOptionValue = new RegExp('git +' + valuedOption + givenValue, 'g');
 const gitFlag = /git +(?:--no-pager|--paginate|-p|-P|--bare|--no-replace-objects|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs|--no-optional-locks|--no-advice)( |$)/g;
 
 function firstMatch(command: string, { rules, exceptions }: RuleList): string | null {

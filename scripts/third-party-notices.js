@@ -115,7 +115,8 @@ function decideLicense(name, expression, choices = {}, allowed = []) {
   return used;
 }
 
-const TEXT_NAME = /^((un)?licen[sc]e|copying|notice|third[-_ ]?party[-_ ]?(notices?|licen[sc]es?))([-._ ]|$)/i;
+const TEXT_NAME = /^((un)?licen[sc]e|copying|notice)([-._ ]|$)/i;
+const THIRD_PARTY_NAME = /^third[-_ ]?party[-_ ]?(notices?|licen[sc]es?)([-._ ]|$)/i;
 const NOT_TEXT = /\.(c?js|mjs|ts|json|svg|png|html|css|map)$/i;
 
 /**
@@ -132,7 +133,7 @@ function licenseTexts(dir) {
       const full = path.join(folder, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== 'node_modules') walk(full);
-      } else if (TEXT_NAME.test(entry.name) && !NOT_TEXT.test(entry.name)) {
+      } else if ((TEXT_NAME.test(entry.name) || THIRD_PARTY_NAME.test(entry.name)) && !NOT_TEXT.test(entry.name)) {
         found.push({ file: path.relative(dir, full).split(path.sep).join('/'), text: fs.readFileSync(full, 'utf8') });
       }
     }
@@ -153,6 +154,7 @@ function bundledPackages(metafiles) {
     for (const output of Object.values(meta.outputs)) {
       for (const input of Object.keys(output.inputs)) {
         // A linked node_modules shows as ../…/node_modules: the place starts at the first one.
+        // eslint-disable-next-line security/detect-unsafe-regex -- bounded input: the path of a file the build's own metafile names
         const m = /(?:^|\/)(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\//.exec(input);
         if (m) places.add(String(m[1]));
       }
@@ -196,7 +198,8 @@ function describePackages({ appDir, places, extra }) {
     } catch (err) {
       problems.push(String(messageOf(err)));
     }
-    if (!component.texts.some((f) => f.text && f.text.trim())) problems.push(`${component.name}${component.version ? `@${component.version}` : ''}: no licence text (add it to third-party-extra.js, or to build-licenses.cjs for the phone app)`);
+    const which = component.version ? `${component.name}@${component.version}` : component.name;
+    if (!component.texts.some((f) => f.text && f.text.trim())) problems.push(`${which}: no licence text (add it to third-party-extra.js, or to build-licenses.cjs for the phone app)`);
     components.push(component);
   };
 
@@ -242,8 +245,9 @@ function renderNotices(components, { productName, about = PROGRAMS }) {
   const parts = [`Third-party notices of ${productName}`, '', `${productName} includes the software below, each part under its own licence.`, ...about, ''];
   for (const c of components) {
     const offered = bare(c.license);
-    parts.push(rule, `${c.name}${c.version ? ` ${c.version}` : ''}`);
-    parts.push(`License: ${c.used}${offered && offered !== c.used ? ` (offered under ${offered})` : ''}`);
+    const under = offered && offered !== c.used ? ` (offered under ${offered})` : '';
+    parts.push(rule, c.version ? `${c.name} ${c.version}` : c.name);
+    parts.push(`License: ${c.used}${under}`);
     if (c.url) parts.push(c.url);
     if (c.note) parts.push(c.note);
     parts.push(rule, '');

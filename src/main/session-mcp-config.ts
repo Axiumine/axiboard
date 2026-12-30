@@ -23,8 +23,17 @@ const TOKEN_VAR = 'AXIBOARD_MCP_TOKEN'; // how the name of every variable with a
 const TOOL_TIMEOUT_SEC = 660; // longer than the longest wait (session-control-tools.js)
 
 const LAUNCH_ID = /^[A-Za-z0-9_-]+$/;
-// <launch id>.json, or <launch id>.<anything>.json for what else the launch has here.
-const LAUNCH_FILE = /^([A-Za-z0-9_-]+)\.(?:.+\.)?json$/;
+// How the name of a launch's file starts: the launch id and a dot.
+const LAUNCH_PREFIX = /^([A-Za-z0-9_-]+)\./;
+
+/** The launch a file is of, named <launch id>.json or, for what else the launch has here, <launch id>.<anything>.json. */
+function launchOf(name: string): string | undefined {
+  const found = LAUNCH_PREFIX.exec(name);
+  if (!found) return undefined;
+  const rest = name.slice(found[0].length);
+  const isOfLaunch = rest === 'json' || (rest.length > '.json'.length && rest.endsWith('.json') && !/[\n\r\u2028\u2029]/.test(rest));
+  return isOfLaunch ? found[1] : undefined;
+}
 
 /** A name for the variable with a token. Nothing else leads to it: not the session, its token or the time. */
 function newTokenVar(): string {
@@ -96,7 +105,9 @@ function writePrivately(dir: string, launchId: string, text: string): string {
   } catch (err) {
     try {
       fs.rmSync(temporary, { force: true });
-    } catch {} // the next clean-up removes it
+    } catch {
+      // It stays: the next clean-up removes it.
+    }
     throw err;
   }
   return file;
@@ -162,14 +173,15 @@ function removeFiles(dir: string, isOver: (launchId: string) => boolean): void {
   const found = lookAt(dir);
   if (!found) return;
   checkFolder(dir, found);
-  let error: unknown = null;
+  let error: Error | null = null;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const launchId = LAUNCH_FILE.exec(entry.name)?.[1];
+    const launchId = launchOf(entry.name);
     if (!launchId || entry.isDirectory() || !isOver(launchId)) continue;
     try {
       fs.unlinkSync(path.join(dir, entry.name)); // a link itself, not what it leads to
     } catch (err) {
-      if (codeOf(err) !== 'ENOENT') error = err;
+      // fs throws Errors alone: the check is for the type.
+      if (codeOf(err) !== 'ENOENT') error = err instanceof Error ? err : new Error(String(err));
     }
   }
   if (error) throw error;
@@ -202,7 +214,7 @@ export function withoutToken(text: unknown, token?: string | null): string {
  * a part of it. After a restart the app does not know the older ones, so
  * anything that looks like one goes too.
  */
-export function withoutSecrets(text: unknown, tokens: string[] = []): string {
+export function withoutSecrets(text: unknown, tokens: Iterable<string> = []): string {
   // The longest first: one could be a part of another.
   const known = [...tokens].sort((a, b) => b.length - a.length);
   return (

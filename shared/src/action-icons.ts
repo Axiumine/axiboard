@@ -39,9 +39,12 @@ const ACTION_ICONS: Readonly<Record<ActionIconName, readonly ActionIconNode[]>> 
 
 const escapeAttr = (value: unknown): string => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+/** The drawing of `name`; none for a name the table lacks, as a caller built against another one may ask. */
+const nodesOf = (name: ActionIconName): readonly ActionIconNode[] | undefined => ACTION_ICONS[name];
+
 /** The icon as an SVG string, in the current color. */
 function actionIconSvg(name: ActionIconName, size = 14): string {
-  const nodes = ACTION_ICONS[name];
+  const nodes = nodesOf(name);
   if (!nodes) return '';
   const inner = nodes
     .map(

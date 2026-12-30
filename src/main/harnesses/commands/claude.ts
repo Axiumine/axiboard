@@ -12,7 +12,7 @@
 // only their first sentences, with a link to the page: the catalog points to
 // the documentation, it does not copy it.
 
-import { findTable, tables, codeSpans, inlineText, sentences, firstSentences, slug, compact, entryProblems } from './markdown';
+import { findTable, tables, codeSpans, inlineText, sentences, firstSentences, slug, compact, entryProblems, freeId, runAt, type MarkdownTable } from './markdown';
 import type { CommandEntry, CommandFlags, SourceSpec, Pages } from './types';
 import { present } from '../../../common/present';
 
@@ -72,7 +72,7 @@ export function requiresOf(text: string): string | undefined {
 function topLevel(args: string | undefined): string {
   let out = '';
   let depth = 0;
-  for (const ch of String(args || '')) {
+  for (const ch of args || '') {
     if (ch === '[' || ch === '(') depth++;
     else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1);
     else if (!depth) out += ch;
@@ -80,8 +80,19 @@ function topLevel(args: string | undefined): string {
   return out;
 }
 
+/** Whether a "<placeholder>" stands in the text: a "<", at least one character that is no ">", and a ">". */
+function holdsPlaceholder(text: string): boolean {
+  return text
+    .split('>')
+    .slice(0, -1)
+    .some((before) => before.slice(0, -1).includes('<'));
+}
+
 /** A required argument is a <placeholder> or a "quoted" one outside any [optional] group. */
-export const needsArgs = (args: string | undefined): boolean => /<[^>]+>|"[^"]*"/.test(topLevel(args));
+export const needsArgs = (args: string | undefined): boolean => {
+  const text = topLevel(args);
+  return holdsPlaceholder(text) || text.indexOf('"') !== text.lastIndexOf('"');
+};
 
 /**
  * A signature split into the words that are typed as they are and the
@@ -89,10 +100,7 @@ export const needsArgs = (args: string | undefined): boolean => /<[^>]+>|"[^"]*"
  * and "<path>", "claude -p \"query\"" is "claude -p" and "\"query\"".
  */
 export function splitSignature(signature: string | undefined): { command: string; args: string } {
-  const tokens = String(signature || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const tokens = (signature || '').trim().split(/\s+/).filter(Boolean);
   const words: string[] = [];
   for (const token of tokens) {
     if (/^[<["'(]/.test(token) || token.includes('|')) break;
@@ -101,24 +109,40 @@ export function splitSignature(signature: string | undefined): { command: string
   return { command: words.join(' '), args: tokens.slice(words.length).join(' ') };
 }
 
+/** A list of code spans in prose: what starts it, one of its items, and what may stand between two. */
+interface SpanList {
+  start: RegExp;
+  item: RegExp;
+  join: RegExp;
+}
+
+const OPTIONS: SpanList = { start: /\(options:\s*|Options:\s*|Accepts\s+/g, item: /`[^`]+`/y, join: /\s*,\s*or\s+|\s*,\s*|\s+(?:or|and)\s+/y };
+const ALIASES: SpanList = { start: /(?:^|[.;]\s+)(?:Alias(?:es)?|Also available as)(?:\s*:\s+|\s+)/g, item: /`\/[^`]+`/y, join: /\s*,\s*|\s+or\s+|\s+and\s+/y };
+
+/** The first such list of a prose, as it is written; '' when it has none. */
+function listIn(text: string, { start, item, join }: SpanList): string {
+  for (const found of text.matchAll(start)) {
+    const list = runAt(text, found.index + found[0].length, item, join);
+    if (list) return list;
+  }
+  return '';
+}
+
 /** Values listed in the prose: "(options: `a`, `b`)", "Options: `a`, `b`, or `c`", "Accepts `a`, `b`…". */
 export function valuesFromProse(md: string | undefined): string[] | undefined {
-  const text = String(md || '');
-  const re = /(?:\(options:\s*|Options:\s*|Accepts\s+)((?:`[^`]+`(?:\s*,\s*(?:or\s+)?|\s+or\s+|\s+and\s+)?)+)/;
-  const m = re.exec(text);
-  if (!m) return undefined;
-  const values = codeSpans(m[1]).filter((v) => /^[\w.:-]+$/.test(v));
+  const values = codeSpans(listIn(md || '', OPTIONS)).filter((v) => /^[\w.:-]+$/.test(v));
   return values.length > 1 ? values : undefined;
 }
 
 /** Values written in the signature itself: "[on|off]", "[classic|fullscreen]". */
 function valuesFromArgs(args: string | undefined): string[] | undefined {
-  const m = /^\[([\w-]+(?:\|[\w-]+)+)]$/.exec(String(args || '').trim());
-  return m ? present(m[1], 'the values of the signature').split('|') : undefined;
+  const text = (args || '').trim();
+  if (!text.startsWith('[') || !text.endsWith(']')) return undefined;
+  const values = text.slice(1, -1).split('|');
+  return values.length > 1 && values.every((v) => /^[\w-]+$/.test(v)) ? values : undefined;
 }
 
 const MARKER = /^\*\*\[(Skill|Workflow)]\([^)]*\)\.?\*\*\.?\s*/;
-const ALIASES = /(?:^|[.;]\s+)(?:Alias|Aliases|Also available as)\s*:?\s+((?:`\/[^`]+`(?:\s*,\s*|\s+or\s+|\s+and\s+)?)+)/;
 
 /** An alias with a row of its own (`/review`, alias of `/code-review`) is listed as that row only. */
 function dropListedAliases(entries: CommandEntry[]): void {
@@ -130,46 +154,59 @@ function dropListedAliases(entries: CommandEntry[]): void {
   }
 }
 
+/** What a row of the commands table says of the commands its first cell names. */
+interface Purpose {
+  md: string;
+  marker: RegExpExecArray | null;
+  aliases: string[];
+  text: string;
+}
+
+function purposeOf(cell: string): Purpose {
+  const marker = MARKER.exec(cell);
+  const md = marker ? cell.slice(marker[0].length) : cell;
+  const aliases = codeSpans(listIn(md, ALIASES)).map((a) => a.replace(/^\//, ''));
+  return { md, marker, aliases, text: inlineText(md) };
+}
+
+/** The entry of one signature of a row; null for one with no command. */
+function slashEntry(signature: string, { md, marker, aliases, text }: Purpose): CommandEntry | null {
+  const { command, args } = splitSignature(signature);
+  if (!command) return null;
+  const name = command.slice(1);
+  const first = present(name.split(' ')[0], 'the first word of the name');
+  const flags = flagsFor([first, ...aliases]);
+  if (marker) flags.push('runsTask');
+  return compact({
+    id: `${CLI}:slash:${slug(name)}`,
+    cli: CLI,
+    kind: 'slash',
+    command,
+    name,
+    aliases: name.includes(' ') ? [] : aliases,
+    inputArgs: args,
+    argsRequired: needsArgs(args) || undefined,
+    acceptedValues: valuesFromProse(md) || valuesFromArgs(args),
+    description: firstSentences(text, 2),
+    bundled: marker ? present(marker[1], 'the kind of the marker').toLowerCase() : undefined,
+    requires: requiresOf(text),
+    flags,
+    source: 'official-docs',
+    docUrl: `${DOCS}/commands#all-commands`,
+  });
+}
+
 /** The slash commands of commands.md ("All commands"), each with its aliases, flags and version. */
 export function parseCommands(md: string | undefined): CommandEntry[] {
   const table = findTable(md, ['Command', 'Purpose']);
   if (!table) return [];
-  const docUrl = `${DOCS}/commands#all-commands`;
   const out: CommandEntry[] = [];
   for (const [cell, purposeMd = ''] of table.rows) {
-    let purpose = purposeMd;
-    const marker = MARKER.exec(purpose);
-    if (marker) purpose = purpose.slice(marker[0].length);
-    const aliasMatch = ALIASES.exec(purpose);
-    const aliases = aliasMatch ? codeSpans(aliasMatch[1]).map((a) => a.replace(/^\//, '')) : [];
-    const text = inlineText(purpose);
+    const purpose = purposeOf(purposeMd);
     // A cell can hold several commands: `/design consent`, `/design revoke`.
     for (const signature of codeSpans(cell).filter((s) => s.startsWith('/'))) {
-      const { command, args } = splitSignature(signature);
-      if (!command) continue;
-      const name = command.slice(1);
-      const first = present(name.split(' ')[0], 'the first word of the name');
-      const flags = flagsFor([first, ...aliases]);
-      if (marker) flags.push('runsTask');
-      out.push(
-        compact({
-          id: `${CLI}:slash:${slug(name)}`,
-          cli: CLI,
-          kind: 'slash',
-          command,
-          name,
-          aliases: name.includes(' ') ? [] : aliases,
-          inputArgs: args,
-          argsRequired: needsArgs(args) || undefined,
-          acceptedValues: valuesFromProse(purpose) || valuesFromArgs(args),
-          description: firstSentences(text, 2),
-          bundled: marker ? present(marker[1], 'the kind of the marker').toLowerCase() : undefined,
-          requires: requiresOf(text),
-          flags,
-          source: 'official-docs',
-          docUrl,
-        }),
-      );
+      const entry = slashEntry(signature, purpose);
+      if (entry) out.push(entry);
     }
   }
   dropListedAliases(out);
@@ -256,38 +293,49 @@ export function parseCliReference(md: string | undefined): CommandEntry[] {
   return [...cliCommands(md), ...cliFlags(md)];
 }
 
+/** The columns of a shortcut table that are read; null for a table with no "Shortcut" one. */
+function shortcutColumns(headers: string[]): { at: number; descAt: number; notesAt: number | undefined } | null {
+  const at = headers.indexOf('Shortcut');
+  if (at < 0) return null;
+  const descAt = headers.indexOf(headers.includes('Description') ? 'Description' : 'Method');
+  const notesAt = ['Context', 'Notes'].map((h) => headers.indexOf(h)).find((i) => i >= 0);
+  return { at, descAt, notesAt };
+}
+
+/** Adds the shortcuts of one table; `seen` holds the ids already given. */
+function takeShortcuts(table: MarkdownTable, seen: Set<string>, out: CommandEntry[]): void {
+  const columns = shortcutColumns(table.headers);
+  if (!columns) return;
+  const { at, descAt, notesAt } = columns;
+  const group = table.headings[table.headings.length - 1];
+  for (const row of table.rows) {
+    const keys = inlineText(row[at]);
+    if (!keys) continue;
+    const id = freeId(`${CLI}:shortcut:${slug(group)}:${slug(keys)}`, seen);
+    seen.add(id);
+    out.push(
+      compact({
+        id,
+        cli: CLI,
+        kind: 'shortcut',
+        command: keys,
+        name: keys,
+        description: firstSentences(inlineText(row[descAt]), 2),
+        outputBehavior: notesAt === undefined ? undefined : firstSentences(inlineText(row[notesAt]), 2),
+        group,
+        source: 'official-docs',
+        docUrl: `${DOCS}/interactive-mode#${slug(group)}`,
+      }),
+    );
+  }
+}
+
 /** The keyboard shortcuts of interactive-mode.md ("Keyboard shortcuts"), by section. */
 export function parseShortcuts(md: string | undefined): CommandEntry[] {
   const out: CommandEntry[] = [];
-  const seen = new Set();
+  const seen = new Set<string>();
   for (const table of tables(md)) {
-    if (!table.headings.includes('Keyboard shortcuts')) continue;
-    const at = table.headers.indexOf('Shortcut');
-    if (at < 0) continue;
-    const descAt = table.headers.indexOf('Description') >= 0 ? table.headers.indexOf('Description') : table.headers.indexOf('Method');
-    const notesAt = ['Context', 'Notes'].map((h) => table.headers.indexOf(h)).find((i) => i >= 0);
-    const group = table.headings[table.headings.length - 1];
-    for (const row of table.rows) {
-      const keys = inlineText(row[at]);
-      if (!keys) continue;
-      let id = `${CLI}:shortcut:${slug(group)}:${slug(keys)}`;
-      for (let n = 2; seen.has(id); n++) id = `${CLI}:shortcut:${slug(group)}:${slug(keys)}-${n}`;
-      seen.add(id);
-      out.push(
-        compact({
-          id,
-          cli: CLI,
-          kind: 'shortcut',
-          command: keys,
-          name: keys,
-          description: firstSentences(inlineText(row[descAt]), 2),
-          outputBehavior: notesAt === undefined ? undefined : firstSentences(inlineText(row[notesAt]), 2),
-          group,
-          source: 'official-docs',
-          docUrl: `${DOCS}/interactive-mode#${slug(group)}`,
-        }),
-      );
-    }
+    if (table.headings.includes('Keyboard shortcuts')) takeShortcuts(table, seen, out);
   }
   return out;
 }

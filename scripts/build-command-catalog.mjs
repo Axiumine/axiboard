@@ -93,7 +93,10 @@ function runCommand(argv) {
   const res = spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 60000, maxBuffer: 32 * 1024 * 1024 });
   /** @type {NodeJS.ErrnoException | undefined} */
   const failed = res.error;
-  if (failed) throw new Error(`${argv.join(' ')}: ${failed.code === 'ENOENT' ? `${argv[0]} is not installed` : failed.message}`);
+  if (failed) {
+    const why = failed.code === 'ENOENT' ? `${argv[0]} is not installed` : failed.message;
+    throw new Error(`${argv.join(' ')}: ${why}`);
+  }
   if (res.status !== 0) throw new Error(`${argv.join(' ')} exited with ${res.status}: ${res.stderr}`);
   return res.stdout;
 }
@@ -109,6 +112,20 @@ function readFrom(dir, cli, id) {
   const name = readdirSync(folder).find((f) => f === id || f.startsWith(`${id}.`));
   if (!name) throw new Error(`${folder}: no file for ${id}`);
   return readFileSync(join(folder, name), 'utf8');
+}
+
+/**
+ * The first `1.2.3` in what a CLI says of its version. Read as text: an expression would try every digit of a long run again.
+ * @param {string} said
+ * @returns {string | undefined}
+ */
+function versionIn(said) {
+  for (const run of said.split(/[^\d.]+/)) {
+    const parts = run.split('.');
+    const at = parts.findIndex((part, i) => part && parts[i + 1] && parts[i + 2]);
+    if (at >= 0) return parts.slice(at, at + 3).join('.');
+  }
+  return undefined;
 }
 
 async function fetchPage(/** @type {string} */ url) {
@@ -134,7 +151,7 @@ for (const cli of catalogClis()) {
     const needsVersion = mod.SOURCES.some((s) => s.url && s.url.includes('{tag}'));
     if (needsVersion) {
       const said = from ? readFrom(from, cli, 'version') : runCommand(mod.VERSION_COMMAND);
-      version = (/(\d+\.\d+\.\d+)/.exec(said) || [])[1];
+      version = versionIn(said);
       if (!version) fail(`${cli}: no version in "${said.trim()}"`);
     }
     for (const source of mod.SOURCES) {
@@ -161,7 +178,8 @@ for (const cli of catalogClis()) {
     fail(String(messageOf(err)));
   }
   changed = true;
-  console.log(`${cli}: ${next.clis[cli].entries.length} entries${version ? ` (version ${version})` : ''}`);
+  const read = version ? ` (version ${version})` : '';
+  console.log(`${cli}: ${next.clis[cli].entries.length} entries${read}`);
 }
 
 const problems = validateSnapshot(next);

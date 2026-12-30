@@ -120,6 +120,26 @@ test('an accent declaration is read without its !important, and a mix of the acc
   assert.ok(!text('color-mix(in srgb, var(--accent) 70%, transparent)').includes('onFill'));
 });
 
+test('a declaration may be led by comments, one of which may reach to a later end of a comment', () => {
+  const texts = (css) => A.scanColors(css).map((u) => u.slot.text);
+  assert.deepEqual(texts('.a { /* one */ color: #ff0000 }'), ['#ff0000']);
+  assert.deepEqual(texts('.a { /* one */ ) /* two */ color: #ff0000 }'), ['#ff0000']);
+  assert.deepEqual(texts('.a { /* one */ junk }'), []);
+  // Only a dark color-scheme has a slot: a light one stays as it is written.
+  assert.deepEqual(texts('.a { color-scheme: light; }'), []);
+  // The "*/" inside a "/*/" that follows a comment opens one: the first comment reaches to it only when nothing
+  // past a later end is declared.
+  assert.deepEqual(texts('/*a*//*/ color: #ff0000 */ background: #000000'), ['#000000']);
+  assert.deepEqual(texts('/*a*//*/ color: #ff0000'), ['#ff0000']);
+  assert.deepEqual(texts('/*a*//*/ : #ff0000'), []);
+});
+
+test('an accent declaration keeps the word important that no ! marks', () => {
+  const texts = (css) => A.scanColors(css).map((u) => u.slot.text);
+  assert.deepEqual(texts(':root { --accent: #00ff00 ! IMPORTANT; }'), ['#00ff00']);
+  assert.deepEqual(texts(':root { --accent: #00ff00 important; }'), ['#00ff00 important']);
+});
+
 test('a recolor leaves what is not a string as it is', () => {
   const recolor = A.createRecolor(dark);
   assert.equal(recolor.text(5), 5);

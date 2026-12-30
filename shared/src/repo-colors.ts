@@ -12,6 +12,8 @@
 // colors as they were.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 // Saturated hues that read as text on the dark theme, none of them one of
 // the graph's lane colors (git-graph-service.js, DEFAULT_GRAPH_COLOURS).
 const REPO_COLORS: readonly string[] = [
@@ -33,7 +35,7 @@ const colorOf = (slot: number): string => REPO_COLORS.slice(slot, slot + 1).join
 /** The same slot for the same path, every time (FNV-1a). */
 function preferredSlot(path: unknown): number {
   let hash = 0x811c9dc5;
-  const text = String(path || '');
+  const text = textOf(path || '');
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193) >>> 0;
@@ -45,7 +47,7 @@ function preferredSlot(path: unknown): number {
  * { path: color } for the given paths, in their order: all different up to
  * the palette's size, then the colors come round again.
  */
-function repoColorMap(paths: readonly string[]): Record<string, string> {
+function repoColorMap(paths: readonly string[] | null | undefined): Record<string, string> {
   const map: Record<string, string> = {};
   const taken = new Set();
   for (const path of paths || []) {
@@ -61,7 +63,7 @@ function repoColorMap(paths: readonly string[]): Record<string, string> {
 }
 
 /** One path's color among the project's paths (its own hash when it is not one of them). */
-function repoColor(paths: readonly string[], path: string): string {
+function repoColor(paths: readonly string[] | null | undefined, path: string): string {
   const map = repoColorMap(paths);
   return map[path] || colorOf(preferredSlot(path));
 }

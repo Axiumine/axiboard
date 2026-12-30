@@ -27,7 +27,36 @@ export interface TerminalSizeDeps {
   /** session-windows.ts reads its own part of the session it is handed. */
   sessionWindows: { mayControl(session: object | null, sender: unknown): boolean };
   terminalFanout: { resized(session: TerminalSession, cols: number, rows: number): void };
-  setTimeout(fn: () => void, ms: number): unknown;
+  setTimeout: (fn: () => void, ms: number) => unknown;
+}
+
+/** Gives the session's PTY the size of the window that shows it. */
+function fit({ terminalFanout, setTimeout }: Pick<TerminalSizeDeps, 'terminalFanout' | 'setTimeout'>, session: TerminalSession, { cols, rows }: { cols: number; rows: number }): void {
+  // The window's size, given back when a phone stops fitting the PTY to its own.
+  session.desktopSize = { cols, rows };
+  terminalFanout.resized(session, cols, rows);
+  // For plain terminals, suppress buffering during resize to avoid
+  // accumulating prompt redraws that pollute reattach replay
+  if (session.isPlainTerminal) session._suppressBuffer = true;
+
+  resizePty(session, cols, rows);
+
+  if (session.isPlainTerminal) {
+    setTimeout(() => {
+      session._suppressBuffer = false;
+    }, 200);
+  }
+
+  // First resize: nudge to force TUI redraw on reattach (skip for plain terminals — causes duplicate prompts)
+  if (session.firstResize && !session.isPlainTerminal) {
+    session.firstResize = false;
+    setTimeout(() => {
+      if (!resizePty(session, cols + 1, rows)) return;
+      setTimeout(() => {
+        resizePty(session, cols, rows);
+      }, 50);
+    }, 50);
+  }
 }
 
 export function register(ipcMain: { on(channel: string, listener: (...args: never[]) => void): unknown }, get: () => TerminalSizeDeps): void {
@@ -37,33 +66,7 @@ export function register(ipcMain: { on(channel: string, listener: (...args: neve
     const session = activeSessions.get(sessionId);
     // Only the window that shows it sizes the PTY (session-windows.js).
     if (session && !sessionWindows.mayControl(session, _event?.sender || null)) return;
-    if (session && !session.exited) {
-      // The window's size, given back when a phone stops fitting the PTY to its own.
-      session.desktopSize = { cols, rows };
-      terminalFanout.resized(session, cols, rows);
-      // For plain terminals, suppress buffering during resize to avoid
-      // accumulating prompt redraws that pollute reattach replay
-      if (session.isPlainTerminal) session._suppressBuffer = true;
-
-      resizePty(session, cols, rows);
-
-      if (session.isPlainTerminal) {
-        setTimeout(() => {
-          session._suppressBuffer = false;
-        }, 200);
-      }
-
-      // First resize: nudge to force TUI redraw on reattach (skip for plain terminals — causes duplicate prompts)
-      if (session.firstResize && !session.isPlainTerminal) {
-        session.firstResize = false;
-        setTimeout(() => {
-          if (!resizePty(session, cols + 1, rows)) return;
-          setTimeout(() => {
-            resizePty(session, cols, rows);
-          }, 50);
-        }, 50);
-      }
-    }
+    if (session && !session.exited) fit({ terminalFanout, setTimeout }, session, { cols, rows });
   });
 
   // --- IPC: close-terminal ---

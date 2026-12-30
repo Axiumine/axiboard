@@ -279,6 +279,7 @@ describe('the star, the sections, the data of a row', () => {
     expect(projectStarHtml(project({ starred: true }))).toContain('title="Unstar project"');
     expect(projectStarHtml(project({ starred: true }))).toContain('aria-pressed="true"');
     expect(projectStarHtml(project({ name: '<x>' }))).toContain('aria-label="Star &lt;x&gt;"');
+    expect(projectStarHtml(project({ name: 'A" data-planted="1' }))).toContain('aria-label="Star A&quot; data-planted=&quot;1"');
   });
 
   test('the sections: starred at work, active, snoozed and done on their shelves, starred first', () => {

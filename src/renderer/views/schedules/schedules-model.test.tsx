@@ -345,6 +345,19 @@ test('the chip of a scheduled session: empty without a schedule id, the name and
   expect(compact).not.toContain('Alpha</span>');
 });
 
+test('a name with quotes stays in the tooltip of the chip, and makes no attribute of its own', async () => {
+  const name = `Tidy" data-planted="1" 'up' <b>`;
+  useApi({ listSchedules: vi.fn().mockResolvedValue([{ ...A, name }]) });
+  await model.loadSchedules();
+  for (const compact of [false, true]) {
+    const host = new DOMParser().parseFromString(model.scheduleChipHtml({ scheduleId: 'a' }, { compact }), 'text/html').body;
+    const chip = host.firstElementChild;
+    expect(chip?.getAttributeNames()).toEqual(['class', 'title']);
+    expect(chip?.getAttribute('title')).toBe(`Started by the scheduled task “${name}”`);
+    expect(host.querySelector('b')).toBeNull();
+  }
+});
+
 test("main's schedule-due starts the session, unattended; a failure is logged", async () => {
   const api = useApi();
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});

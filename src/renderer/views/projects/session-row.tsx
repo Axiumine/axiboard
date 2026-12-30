@@ -12,7 +12,7 @@ import { ContextMeter } from '../../ui/ContextMeter';
 import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
 import { QuietMark } from '../../ui/QuietMark';
-import { cliCanFork, escapeHtml, formatDate } from '../../ui/utils';
+import { cliCanFork, escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
 import { htmlNodes, propsOf } from './html-nodes';
@@ -147,7 +147,7 @@ function trackPart({ h }: RowDeps, project: SessionRowProject, session: PSession
 
 /** The CLI mark, same as the status bar: the logo says which CLI, no word needed. */
 function cliMark({ h }: RowDeps, session: PSession): string {
-  return `<span class="pane-cli-icon${session.runtime && session.runtime !== 'claude' && session.type !== 'terminal' ? ' is-' + session.runtime : ''}${session.type === 'terminal' ? ' is-terminal' : ''}" title="${escapeHtml(h.cliLabel(session))}">${h.cliIcon(session, 12)}</span>`;
+  return `<span class="pane-cli-icon${session.runtime && session.runtime !== 'claude' && session.type !== 'terminal' ? ' is-' + escapeAttr(session.runtime) : ''}${session.type === 'terminal' ? ' is-terminal' : ''}" title="${escapeAttr(h.cliLabel(session))}">${h.cliIcon(session, 12)}</span>`;
 }
 
 /** The meta line: dot, track label, who started it, CLI, age, size. */

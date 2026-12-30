@@ -1,147 +1,115 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The conflicts of an open pull request (GitLab: merge request) that has some: a button on its page, and, pressed, the
-// conflicting files with the lines of the two branches. Nothing is read before the button is pressed; what was read,
-// and whether it is open, is kept while the head commit stays the same, so a page painted again shows it as it was left.
-import { useEffect, useReducer } from 'react';
-import type { ReactElement } from 'react';
-import type { ConflictBlock, ConflictFile, Conflicts, ConflictsAnswer, ConflictsAsk } from '../../../common/pull-conflicts';
+// The conflicts of an open pull request (GitLab: merge request) that has some: see them, resolve them by hand, or start a
+// session that resolves them. Nothing is read before a button asks for it; what was read and chosen is kept while the
+// head commit stays the same, so a page painted again shows it as it was left.
+import { useEffect, useSyncExternalStore } from 'react';
+import type { MouseEvent, ReactElement } from 'react';
+import type { ConflictsAnswer, ConflictsAsk, FileChoice, ResolveAnswer, ResolveAsk } from '../../../common/pull-conflicts';
 import { reasonOf } from '../../../common/unknown-values';
+import type { Hand } from './conflict-choices';
+import { ConflictCommit } from './conflict-commit';
+import { ConflictFiles } from './conflict-files';
+import { changed, emptyKept, type Kept } from './conflict-model';
 
-interface Kept {
-  open: boolean;
-  asked: Promise<ConflictsAnswer> | null;
-  found: ConflictsAnswer | null;
-}
+type Props = Readonly<{
+  projectId: string;
+  folder: string;
+  ask: ConflictsAsk;
+  head: string | null | undefined;
+  /** The branch of the request. */
+  branch: string;
+  /** Starts a session that resolves the conflicts of `files` (none when they were not read), from the button pressed. */
+  start: (files: string[], anchor: Element) => void;
+}>;
 
-type Props = Readonly<{ projectId: string; folder: string; ask: ConflictsAsk; head: string | null | undefined }>;
-
-const kept = new Map<string, Kept>();
-
-// Files are drawn open when they are few enough to scroll through.
-const OPEN_FILES = 10;
-
-const NOTES: Record<NonNullable<ConflictFile['note']>, string> = {
-  binary: 'A binary file: there are no lines to show.',
-  'too-large': 'The file is too large to show here.',
-  'no-text': 'No lines to show for this conflict.',
-};
+const entries = new Map<string, Kept>();
+const NO_ANSWER = { error: 'No answer from Axiboard.' };
 
 async function read(projectId: string, folder: string, ask: ConflictsAsk): Promise<ConflictsAnswer> {
   try {
-    return (await window.api.getPullConflicts(projectId, folder, ask)) || { error: 'No answer from Axiboard.' };
+    return (await window.api.getPullConflicts(projectId, folder, ask)) || NO_ANSWER;
   } catch (err) {
     return { error: reasonOf(err) };
   }
 }
 
-function keptFor(key: string): Kept {
-  const entry = kept.get(key) ?? { open: false, asked: null, found: null };
-  kept.set(key, entry);
-  return entry;
+async function send(projectId: string, folder: string, ask: ResolveAsk): Promise<ResolveAnswer> {
+  try {
+    return (await window.api.resolvePullConflicts(projectId, folder, ask)) || NO_ANSWER;
+  } catch (err) {
+    return { error: reasonOf(err) };
+  }
 }
 
-/** The entry of this request, read when it is open and has nothing yet; `again` reads it anew. */
-function useConflicts({ projectId, folder, ask, head }: Props): { entry: Kept; toggle: () => void; again: () => void } {
+/** The entry of this request, drawn at each of its changes, and read when it is open and has nothing yet. */
+function useKept({ projectId, folder, ask, head }: Props): Kept {
   const { forge, remote, number, base } = ask;
   const key = [projectId, folder, forge, remote, number, base, head].join('\n');
-  const [paints, paint] = useReducer((n: number) => n + 1, 0);
-  const entry = keptFor(key);
+  const kept = entries.get(key) ?? emptyKept();
+  entries.set(key, kept);
+  const version = useSyncExternalStore(
+    (paint) => {
+      kept.pages.add(paint);
+      return () => {
+        kept.pages.delete(paint);
+      };
+    },
+    () => kept.version,
+  );
   useEffect(() => {
-    if (!entry.open || entry.found) return undefined;
-    let on = true;
-    entry.asked ??= read(projectId, folder, { forge, remote, number, base });
-    void entry.asked.then((found) => {
-      entry.found = found;
-      if (on) paint();
+    if (!kept.open || kept.found || kept.reading) return;
+    kept.reading = true;
+    void read(projectId, folder, { forge, remote, number, base }).then((found) => {
+      kept.found = found;
+      kept.reading = false;
+      changed(kept);
     });
-    return () => {
-      on = false;
-    };
-  }, [entry, paints, projectId, folder, forge, remote, number, base]);
-  const toggle = (): void => {
-    entry.open = !entry.open;
-    paint();
+  }, [kept, version, projectId, folder, forge, remote, number, base]);
+  return kept;
+}
+
+function push({ projectId, folder, ask }: Props, kept: Kept, files: FileChoice[]): void {
+  const found = kept.found;
+  if (!found || 'error' in found) return;
+  kept.confirming = false;
+  kept.pushing = true;
+  changed(kept);
+  void send(projectId, folder, { ...ask, commits: found.commits, files }).then((sent) => {
+    kept.pushing = false;
+    kept.sent = sent;
+    changed(kept);
+  });
+}
+
+function again(kept: Kept): void {
+  kept.found = null;
+  kept.sent = null;
+  kept.confirming = false;
+  kept.drafts.clear();
+  changed(kept);
+}
+
+function handOf(kept: Kept): Hand {
+  return {
+    drafts: kept.drafts,
+    choose: (key, choice) => {
+      kept.drafts.set(key, choice);
+      changed(kept);
+    },
   };
-  const again = (): void => {
-    entry.asked = null;
-    entry.found = null;
-    paint();
-  };
-  return { entry, toggle, again };
 }
 
-function Lines({ lines, side }: Readonly<{ lines: string[]; side?: string }>): ReactElement[] {
-  const tone = side ? ` pr-conflict-${side}` : '';
-  return lines.map((line, i) => (
-    <span key={`${side ?? 'context'}${i}`} className={`git-diff-line code${tone}`}>
-      {line}
-    </span>
-  ));
-}
-
-function Side({ label, lines, side }: Readonly<{ label: string; lines: string[]; side: string }>): ReactElement {
-  return (
-    <>
-      <span className={`git-diff-line pr-conflict-label pr-conflict-${side}`}>{label}</span>
-      <Lines lines={lines} side={side} />
-    </>
-  );
-}
-
-function Block({ block, base }: Readonly<{ block: ConflictBlock; base: string }>): ReactElement {
-  return (
-    <pre className="git-diff pr-file-diff">
-      <span className="git-diff-line hunk">{`Line ${block.line}`}</span>
-      <Lines lines={block.before} />
-      <Side label={base} lines={block.ours} side="ours" />
-      {block.base ? <Side label="Common ancestor" lines={block.base} side="base" /> : null}
-      <Side label="This branch" lines={block.theirs} side="theirs" />
-      <span className="git-diff-line pr-conflict-label">End of the conflict</span>
-      <Lines lines={block.after} />
-    </pre>
-  );
-}
-
-function File({ file, base, open }: Readonly<{ file: ConflictFile; base: string; open: boolean }>): ReactElement {
-  return (
-    <details className="pr-conflict-file" data-path={file.path} open={open}>
-      <summary className="mono">{file.path}</summary>
-      {file.messages.map((message) => (
-        <div key={message} className="pr-muted">
-          {message}
-        </div>
-      ))}
-      {file.note ? <div className="pr-muted">{NOTES[file.note]}</div> : null}
-      {file.blocks.map((block) => (
-        <Block key={block.line} block={block} base={base} />
-      ))}
-      {file.cut ? <div className="pr-muted">Not every conflict of this file is shown.</div> : null}
-    </details>
-  );
-}
-
-function Found({ found, base }: Readonly<{ found: Conflicts; base: string }>): ReactElement {
-  const { files, more } = found;
-  if (!files.length) return <div className="pr-muted">{`Git merges this branch into ${base} with no conflict.`}</div>;
-  return (
-    <>
-      {files.map((file) => (
-        <File key={file.path} file={file} base={base} open={files.length <= OPEN_FILES} />
-      ))}
-      {more ? <div className="pr-muted">{`Conflicting files not shown: ${more}.`}</div> : null}
-    </>
-  );
-}
-
-function Body({ entry, base, again }: Readonly<{ entry: Kept; base: string; again: () => void }>): ReactElement {
-  const { found } = entry;
+function Body({ props, kept }: Readonly<{ props: Props; kept: Kept }>): ReactElement {
+  const { found, hand } = kept;
+  const { base } = props.ask;
   if (!found) return <div className="pr-muted">Fetching the two branches and merging them…</div>;
   return (
     <>
-      {'error' in found ? <div className="pr-muted is-error">{found.error}</div> : <Found found={found} base={base} />}
+      {'error' in found ? <div className="pr-muted is-error">{found.error}</div> : <ConflictFiles found={found} base={base} hand={hand ? handOf(kept) : null} />}
+      {hand && !('error' in found) ? <ConflictCommit found={found} base={base} branch={props.branch} kept={kept} push={(files) => push(props, kept, files)} /> : null}
       <div>
-        <button type="button" className="pr-link-btn" data-act="conflicts-again" onClick={again}>
+        <button type="button" className="pr-link-btn" data-act="conflicts-again" onClick={() => again(kept)}>
           Read again
         </button>
       </div>
@@ -149,16 +117,39 @@ function Body({ entry, base, again }: Readonly<{ entry: Kept; base: string; agai
   );
 }
 
+function open(kept: Kept, on: boolean, hand: boolean): void {
+  kept.open = on;
+  kept.hand = hand;
+  changed(kept);
+}
+
+function Buttons({ props, kept }: Readonly<{ props: Props; kept: Kept }>): ReactElement {
+  const agent = (event: MouseEvent<HTMLElement>): void => {
+    event.stopPropagation();
+    const files = kept.found && 'files' in kept.found ? kept.found.files.map((file) => file.path) : [];
+    props.start(files, event.currentTarget);
+  };
+  return (
+    <div className="pr-status-update">
+      <button type="button" className="ws-btn ws-btn--sm" data-act="conflicts" aria-expanded={kept.open} onClick={() => open(kept, !kept.open, false)}>
+        {kept.open ? 'Hide conflicts' : 'Show conflicts'}
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="conflicts-hand" aria-pressed={kept.open && kept.hand} onClick={() => open(kept, true, true)}>
+        Resolve by hand
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="conflicts-agent" onClick={agent}>
+        Resolve with an agent
+      </button>
+    </div>
+  );
+}
+
 export function PullConflicts(props: Props): ReactElement {
-  const { entry, toggle, again } = useConflicts(props);
+  const kept = useKept(props);
   return (
     <div className="pr-status pr-conflicts">
-      <div>
-        <button type="button" className="pr-link-btn" data-act="conflicts" aria-expanded={entry.open} onClick={toggle}>
-          {entry.open ? 'Hide conflicts' : 'Show conflicts'}
-        </button>
-      </div>
-      {entry.open ? <Body entry={entry} base={props.ask.base} again={again} /> : null}
+      <Buttons props={props} kept={kept} />
+      {kept.open ? <Body props={props} kept={kept} /> : null}
     </div>
   );
 }

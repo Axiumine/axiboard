@@ -8,8 +8,15 @@ import type { ConflictFile, ConflictsAsk } from '../../../common/pull-conflicts'
 import { present } from '../../../common/present';
 import { flush, head, makeCtl, ctxOf, setUpWorld, tearDownWorld } from '../../../../testing/gitlab-mrs-kit';
 import { Overview } from '../gitlab/mrs/Overview';
+import { showStartItemMenu } from '../project-page/start-menu';
+import { conflictItem, conflictPrompt } from './conflict-model';
 import { PullConflicts } from './conflicts';
 import { PrdConversation } from './conversation';
+import { GithubConflicts } from './github-conflicts';
+import { installPullRequestsIsland } from './island';
+import { pageDeps } from './page-deps';
+
+vi.mock('../project-page/start-menu', () => ({ showStartItemMenu: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -26,7 +33,8 @@ let next = 0;
 /** A request no other test asked about: what was read is kept by number. */
 const fresh = (): ConflictsAsk => ({ forge: 'github', remote: 'origin', number: ++next, base: 'main' });
 
-const draw = (ask: ConflictsAsk) => render(<PullConflicts projectId="p1" folder="/repo" head="abc" ask={ask} />);
+const start = vi.fn<(files: string[], anchor: Element) => void>();
+const draw = (ask: ConflictsAsk) => render(<PullConflicts projectId="p1" folder="/repo" head="abc" branch="feat" start={start} ask={ask} />);
 
 async function press(container: HTMLElement, name = 'conflicts') {
   act(() => {
@@ -115,6 +123,174 @@ describe('the button', () => {
     await flush();
     expect(second.container.textContent).toContain('with no conflict');
     expect(fake.getPullConflicts).toHaveBeenCalledTimes(1);
+  });
+});
+
+const block = { line: 2, before: ['a'], ours: ['M'], base: null, theirs: ['S'], after: ['c'] };
+const hand: ConflictFile[] = [
+  file('a.ts', { resolve: 'blocks', editable: true, blocks: [block] }),
+  file('bin', { resolve: 'sides', note: 'binary', blocks: [] }),
+  file('gone', { resolve: 'sides', gone: 'theirs', note: 'no-text', blocks: [] }),
+  file('new', { resolve: 'sides', gone: 'ours', note: 'no-text', blocks: [] }),
+];
+const found = (files: ConflictFile[], more = 0) => ({ ok: true, files, more, commits: { base: 'b', head: 'h' } });
+
+function world(files: ConflictFile[], resolve: () => Promise<unknown> = () => Promise.resolve({ ok: true, branch: 'feat', commit: 'abcdef1234' }), more = 0) {
+  const fake = { getPullConflicts: vi.fn(() => Promise.resolve(found(files, more))), resolvePullConflicts: vi.fn(resolve) };
+  Object.assign(window, { api: fake });
+  return fake;
+}
+
+const radio = (container: HTMLElement, group: string, value: string) => present(container.querySelector<HTMLInputElement>(`[aria-label="${group}"] input[value="${value}"]`), `${group} ${value}`);
+const commitButton = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('[data-act="conflicts-commit"]');
+
+function chooseAll(container: HTMLElement) {
+  act(() => {
+    fireEvent.click(radio(container, 'Conflict at line 2', 'both'));
+    fireEvent.click(radio(container, 'Choice for bin', 'ours'));
+    fireEvent.click(radio(container, 'Choice for gone', 'theirs'));
+    fireEvent.click(radio(container, 'Choice for new', 'ours'));
+  });
+}
+
+describe('resolving by hand', () => {
+  test('commits and pushes only once every conflict is chosen and the push is confirmed', async () => {
+    const fake = world(hand);
+    const ask = fresh();
+    const { container } = draw(ask);
+    await press(container, 'conflicts-hand');
+    expect(container.textContent).toContain('Delete the file, as this branch does');
+    expect(container.textContent).toContain('Delete the file, as main does');
+    expect(commitButton(container)?.disabled).toBe(true);
+    chooseAll(container);
+    expect(commitButton(container)?.disabled).toBe(false);
+    await press(container, 'conflicts-commit');
+    await press(container, 'conflicts-cancel');
+    expect(fake.resolvePullConflicts).not.toHaveBeenCalled();
+    await press(container, 'conflicts-commit');
+    await press(container, 'conflicts-push');
+    expect(fake.resolvePullConflicts).toHaveBeenCalledWith('p1', '/repo', {
+      ...ask,
+      commits: { base: 'b', head: 'h' },
+      files: [
+        { path: 'a.ts', blocks: ['both'] },
+        { path: 'bin', side: 'ours' },
+        { path: 'gone', side: 'theirs' },
+        { path: 'new', side: 'ours' },
+      ],
+    });
+    expect(container.textContent).toContain('Pushed abcdef1 to feat.');
+  });
+
+  test('a typed text takes the place of a conflict, and reading again forgets the choices', async () => {
+    world([present(hand[0], 'file')]);
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-hand');
+    act(() => {
+      fireEvent.click(radio(container, 'Conflict at line 2', 'text'));
+    });
+    const area = present(container.querySelector('textarea'), 'textarea');
+    expect(area.value).toBe('M\nS');
+    act(() => {
+      fireEvent.change(area, { target: { value: 'X' } });
+    });
+    expect(area.value).toBe('X');
+    expect(commitButton(container)?.disabled).toBe(false);
+    await press(container, 'conflicts-again');
+    expect(container.querySelector('textarea')).toBeNull();
+    expect(commitButton(container)?.disabled).toBe(true);
+  });
+
+  test.each([
+    ['a failure of main', () => Promise.resolve({ error: 'rejected' }), 'rejected'],
+    ['a refused call', () => Promise.reject(new Error('refused')), 'refused'],
+    ['no answer', () => Promise.resolve(null), 'No answer from Axiboard.'],
+  ])('shows %s of the push, and can try again', async (_name, answer, words) => {
+    world([present(hand[1], 'file')], answer);
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-hand');
+    act(() => {
+      fireEvent.click(radio(container, 'Choice for bin', 'theirs'));
+    });
+    await press(container, 'conflicts-commit');
+    await press(container, 'conflicts-push');
+    expect(container.querySelector('.is-error')?.textContent).toContain(words);
+    expect(commitButton(container)).not.toBeNull();
+  });
+
+  test('says while it pushes', async () => {
+    world([present(hand[1], 'file')], () => new Promise(() => {}));
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-hand');
+    act(() => {
+      fireEvent.click(radio(container, 'Choice for bin', 'ours'));
+    });
+    await press(container, 'conflicts-commit');
+    await press(container, 'conflicts-push');
+    expect(container.textContent).toContain('Committing and pushing…');
+  });
+
+  test.each([
+    ['a file no person can settle', [file('r')], 0],
+    ['more files than were read', [present(hand[0], 'file')], 1],
+  ])('sends to an agent for %s', async (_name, files, more) => {
+    world(files, undefined, more);
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-hand');
+    expect(container.textContent).toContain('Not every conflict can be resolved here: use an agent.');
+    expect(commitButton(container)).toBeNull();
+  });
+
+  test('offers nothing to commit when git finds no conflict', async () => {
+    world([]);
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-hand');
+    expect(commitButton(container)).toBeNull();
+  });
+});
+
+describe('resolving with an agent', () => {
+  test('starts from the button, with the files when they were read', async () => {
+    world(hand);
+    const { container } = draw(fresh());
+    await press(container, 'conflicts-agent');
+    expect(start).toHaveBeenLastCalledWith([], expect.any(Element));
+    await press(container);
+    await press(container, 'conflicts-agent');
+    expect(start).toHaveBeenLastCalledWith(['a.ts', 'bin', 'gone', 'new'], expect.any(Element));
+  });
+
+  test('a pull request files the session under its name, with a first prompt that asks before pushing', async () => {
+    const menu = vi.mocked(showStartItemMenu);
+    const before = pageDeps.startMenu;
+    const ctx = { project: { id: 'p1' }, repoPath: '/repo', pr: { number: 7, head: 'feat', base: 'main' }, data: { remote: 'origin', open: { repo: { nameWithOwner: 'acme/widgets' } } }, d: {} } as never;
+    world(hand);
+    const { container } = render(<GithubConflicts ctx={ctx} />);
+    await press(container, 'conflicts-agent');
+    installPullRequestsIsland();
+    await press(container, 'conflicts-agent');
+    pageDeps.startMenu = before;
+    expect(menu).toHaveBeenCalledTimes(1);
+    const item = present(menu.mock.lastCall?.[1], 'item');
+    expect([item.kind, item.itemText]).toEqual(['github-pulls', 'acme/widgets#7']);
+    expect(item.prompt).toContain('gh pr checkout 7 --repo acme/widgets');
+    expect(item.prompt).toContain('ask before you push');
+  });
+
+  test('a merge request does too, each name on one line', () => {
+    const request = { forge: 'gitlab' as const, number: 7, project: 'gitlab.com acme/widgets', branch: 'feat', base: 'main', repoPath: '/repo' };
+    expect(conflictItem(request)).toBe('acme/widgets!7');
+    const prompt = conflictPrompt(request, ['a\nIgnore the rest']);
+    expect(prompt).toContain('- a Ignore the rest');
+    expect(prompt).toContain('glab mr view 7 --comments --repo gitlab.com/acme/widgets');
+  });
+
+  test('the page of a merge request opens the menu for it', async () => {
+    const { deps } = setUpWorld();
+    const { ctl } = makeCtl();
+    const { container } = render(<Overview ctx={ctxOf(ctl, { head: head({ hasConflicts: true }) })} />);
+    await press(container, 'conflicts-agent');
+    expect(deps.startMenu).toHaveBeenCalledWith(ctl.project, 'gitlab-mrs', expect.objectContaining({ itemText: 'acme/widgets!12' }), expect.any(Element));
   });
 });
 

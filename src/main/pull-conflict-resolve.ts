@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Resolving the conflicts of a pull request (GitLab: merge request) with the user's choices: the target branch is merged
+// into the request's branch in memory, each conflicting file is written as chosen, and the merge commit is pushed to the
+// request's branch, never with force. The working tree, the index and the local branches are left as they are: the
+// files are put together in an index of their own, in a temporary folder. git runs no commit hook for such a commit
+// (commit-tree); the push runs the pre-push hook as any push does.
+
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+import { run, runRaw } from './git-exec';
+import { resolveText } from './pull-conflict-parse';
+import { pushTarget } from './pull-conflict-push';
+import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
+import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
+import { fieldsIn } from '../common/unknown-values';
+
+const isSide = (value: unknown): value is 'ours' | 'theirs' => value === 'ours' || value === 'theirs';
+
+function isBlockChoice(value: unknown): value is BlockChoice {
+  if (isSide(value) || value === 'both') return true;
+  const { text } = fieldsIn(value);
+  return typeof text === 'string' && text.length <= MAX_FILE_BYTES;
+}
+
+function choiceOf(value: unknown): FileChoice | null {
+  const { path: file, side, blocks } = fieldsIn(value);
+  if (typeof file !== 'string' || !file) return null;
+  if (isSide(side)) return { path: file, side };
+  return Array.isArray(blocks) && blocks.every(isBlockChoice) ? { path: file, blocks } : null;
+}
+
+/** The choices by path, or null when what was sent is not a list of choices. */
+function choicesOf(value: unknown): Map<string, FileChoice> | null {
+  if (!Array.isArray(value) || value.length > MAX_FILES) return null;
+  const choices = new Map<string, FileChoice>();
+  for (const item of value) {
+    const choice = choiceOf(item);
+    if (!choice) return null;
+    choices.set(choice.path, choice);
+  }
+  return choices;
+}
+
+/** The line of `update-index --index-info` that writes the chosen file, or takes it away. */
+async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<string> {
+  const { commits, merged } = merge;
+  const file = choice.path;
+  if (!byHand(merge, file)) throw new Error(`${file} cannot be resolved here: use an agent.`);
+  if ('side' in choice) {
+    const entry = await entryOf(dir, choice.side === 'ours' ? commits.base : commits.head, file);
+    return entry ? `${entry.mode} ${entry.sha}\t${file}` : `0 ${'0'.repeat(commits.head.length)}\t${file}`;
+  }
+  const entry = await entryOf(dir, merged.tree, file);
+  const text = entry && (await runRaw(['cat-file', 'blob', entry.sha], dir, { encoding: 'latin1' }));
+  const resolved = text == null ? null : resolveText(text, commits.base, commits.head, choice.blocks);
+  if (!entry || resolved == null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const sha = await run(['hash-object', '-w', '--stdin'], dir, { input: Buffer.from(resolved, 'latin1') });
+  return `${entry.mode} ${sha}\t${file}`;
+}
+
+/** The tree of the merge with the given entries in it, put together in an index of its own. */
+async function treeWith(dir: string, tree: string, records: string[]): Promise<string> {
+  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'axiboard-resolve-'));
+  const env = { GIT_INDEX_FILE: path.join(folder, 'index') };
+  try {
+    await run(['read-tree', tree], dir, { env });
+    await run(['update-index', '-z', '--index-info'], dir, { env, input: records.map((record) => `${record}\0`).join('') });
+    return await run(['write-tree'], dir, { env });
+  } finally {
+    await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+async function resolvedTree(dir: string, merge: Merge, choices: Map<string, FileChoice>): Promise<string> {
+  const records: string[] = [];
+  for (const file of merge.merged.paths) {
+    const choice = choices.get(file);
+    if (!choice) throw new Error(`There is no choice for ${file}.`);
+    records.push(await recordOf(dir, merge, choice));
+  }
+  return treeWith(dir, merge.merged.tree, records);
+}
+
+/** The merge commit, the request's branch first: signed when the user signs their commits. */
+async function commitOf(dir: string, { commits, branch }: Merge, tree: string, into: string): Promise<string> {
+  const signs = await run(['config', '--type=bool', '--get', 'commit.gpgsign'], dir).catch(() => '');
+  const sign = signs === 'true' ? ['-S'] : [];
+  return run(['commit-tree', ...sign, tree, '-p', commits.head, '-p', commits.base, '-m', `Merge branch '${branch}' into ${into}`], dir);
+}
+
+async function apply(dir: string, options: unknown, choices: Map<string, FileChoice>): Promise<ResolveAnswer> {
+  const seen = fieldsIn(fieldsIn(options).commits);
+  const found = await requestOf(dir, options);
+  if ('failure' in found) return found.failure;
+  const merge = await mergeOf(dir, found.request);
+  if (merge.commits.base !== seen.base || merge.commits.head !== seen.head) return { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
+  const target = await pushTarget(dir, found.request);
+  if ('failure' in target) return target.failure;
+  const commit = await commitOf(dir, merge, await resolvedTree(dir, merge, choices), target.branch);
+  await run(['push', '--', target.source, `${commit}:refs/heads/${target.branch}`], dir);
+  return { ok: true, branch: target.branch, commit };
+}
+
+/** What the page sends: { forge, remote, number, base, commits, files }. */
+export async function resolveConflicts(dir: string, options: unknown): Promise<ResolveAnswer> {
+  const choices = choicesOf(fieldsIn(options).files);
+  if (!choices) return { error: 'Not a resolution of the conflicts', code: 'bad-request' };
+  try {
+    return await apply(dir, options, choices);
+  } catch (err) {
+    return failureOf(err);
+  }
+}

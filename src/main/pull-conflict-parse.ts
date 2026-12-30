@@ -4,7 +4,7 @@
 // merged. The commits given to merge-tree are full hashes, so a marker is known by the hash after it, and a line of the
 // file that only looks like one is not taken for it.
 
-import type { ConflictBlock } from '../common/pull-conflicts';
+import type { BlockChoice, ConflictBlock } from '../common/pull-conflicts';
 
 /** The lines kept around a conflict. */
 const CONTEXT_LINES = 3;
@@ -14,8 +14,8 @@ export const MAX_FILE_LINES = 600;
 export interface MergedTree {
   tree: string;
   paths: string[];
-  /** What git says of the conflicts, each with the paths it is about. */
-  messages: { paths: string[]; words: string }[];
+  /** What git says of the conflicts: the kind, the paths it is about and the words. */
+  messages: { kind: string; paths: string[]; words: string }[];
 }
 
 /**
@@ -29,49 +29,63 @@ export function parseMergeTree(output: string): MergedTree {
   let at = end + 1;
   while (end > 0 && Number(fields[at]) > 0) {
     const count = Number(fields[at]);
-    const kind = fields[at + count + 1] ?? '';
-    const words = (fields[at + count + 2] ?? '').trim();
-    if (kind.startsWith('CONFLICT')) messages.push({ paths: fields.slice(at + 1, at + count + 1), words });
+    const [kind = '', words = ''] = fields.slice(at + count + 1, at + count + 3);
+    if (kind.startsWith('CONFLICT')) messages.push({ kind, paths: fields.slice(at + 1, at + count + 1), words: words.trim() });
     at += count + 3;
   }
   return { tree: fields.slice(0, 1).join(''), paths: end > 0 ? fields.slice(1, end) : [], messages };
 }
 
-type Side = 'ours' | 'base' | 'theirs';
-
-/** The index of the marker that ends the block opened at `start`, with where each side starts; null when it never ends. */
-function markersFrom(lines: string[], start: number, theirs: string): { base: number; middle: number; end: number } | null {
-  let base = -1;
-  let middle = -1;
-  for (const [at, line] of [...lines.entries()].slice(start + 1)) {
-    if (middle < 0 && line.startsWith('|||||||')) base = at;
-    else if (middle < 0 && line === '=======') middle = at;
-    else if (middle >= 0 && line.startsWith(`>>>>>>> ${theirs}`)) return { base, middle, end: at };
-  }
-  return null;
+/** Where a conflict is in the lines of a merged file: its first marker, its sides' markers and its last one. */
+interface Region {
+  start: number;
+  /** The marker of the common lines, -1 when git did not write them. */
+  base: number;
+  middle: number;
+  end: number;
 }
 
-function blockAt(lines: string[], start: number, marks: { base: number; middle: number; end: number }, shown: number): ConflictBlock {
-  const { base, middle, end } = marks;
+const bare = (line: string): string => (line.endsWith('\r') ? line.slice(0, -1) : line);
+
+/** The marker of the common lines, or the one between the two sides, when `line` is one of them. */
+function markInside(open: Region, line: string, at: number): void {
+  if (open.middle >= 0) return;
+  if (line.startsWith('|||||||')) open.base = at;
+  else if (line === '=======') open.middle = at;
+}
+
+/** The conflicts written in a merged file, in order; one that never ends is not one. */
+function regionsOf(lines: readonly string[], ours: string, theirs: string): Region[] {
+  const found: Region[] = [];
+  let open: Region | null = null;
+  for (const [at, raw] of lines.entries()) {
+    const line = bare(raw);
+    if (!open) {
+      if (line.startsWith(`<<<<<<< ${ours}`)) open = { start: at, base: -1, middle: -1, end: -1 };
+    } else if (open.middle >= 0 && line.startsWith(`>>>>>>> ${theirs}`)) {
+      found.push({ ...open, end: at });
+      open = null;
+    } else markInside(open, line, at);
+  }
+  return found;
+}
+
+const oursOf = (lines: readonly string[], { start, base, middle }: Region): string[] => lines.slice(start + 1, base < 0 ? middle : base);
+const theirsOf = (lines: readonly string[], { middle, end }: Region): string[] => lines.slice(middle + 1, end);
+
+function blockAt(lines: readonly string[], region: Region, shown: number): ConflictBlock {
+  const { start, base, middle, end } = region;
   return {
     line: start + 1,
     before: lines.slice(Math.max(shown + 1, start - CONTEXT_LINES), start),
-    ours: lines.slice(start + 1, base < 0 ? middle : base),
+    ours: oursOf(lines, region),
     base: base < 0 ? null : lines.slice(base + 1, middle),
-    theirs: lines.slice(middle + 1, end),
+    theirs: theirsOf(lines, region),
     after: lines.slice(end + 1, end + 1 + CONTEXT_LINES),
   };
 }
 
-const sizeOf = (block: ConflictBlock): number => (['ours', 'base', 'theirs'] as Side[]).reduce((all, side) => all + (block[side]?.length ?? 0), 0);
-
-/** The lines after a block stop where the next one starts. */
-function trimAfter(blocks: ConflictBlock[], nextStart: number): void {
-  const last = blocks.at(-1);
-  if (!last) return;
-  const end = last.line + sizeOf(last) + (last.base ? 3 : 2);
-  last.after = last.after.slice(0, Math.max(0, nextStart - end));
-}
+const sizeOf = ({ ours, base, theirs }: ConflictBlock): number => [ours, theirs, ...(base ? [base] : [])].reduce((all, side) => all + side.length, 0);
 
 /** The conflicts written in a merged file; `cut` when they are more than the page takes. */
 export function conflictBlocks(text: string, ours: string, theirs: string): { blocks: ConflictBlock[]; cut: boolean } {
@@ -79,19 +93,56 @@ export function conflictBlocks(text: string, ours: string, theirs: string): { bl
   const blocks: ConflictBlock[] = [];
   let taken = 0;
   let previousEnd = -1;
-  let at = -1;
-  while (++at < lines.length) {
-    if (!lines[at]?.startsWith(`<<<<<<< ${ours}`)) continue;
-    const marks = markersFrom(lines, at, theirs);
-    if (!marks) break;
-    trimAfter(blocks, at);
-    // What the block before already shows after itself is not shown again.
-    const block = blockAt(lines, at, marks, previousEnd + (blocks.at(-1)?.after.length ?? 0));
+  for (const region of regionsOf(lines, ours, theirs)) {
+    // The lines after the block before stop where this one starts, and are not shown again before it.
+    const last = blocks.at(-1);
+    if (last) last.after = last.after.slice(0, region.start - previousEnd - 1);
+    const block = blockAt(lines, region, previousEnd + (last?.after.length ?? 0));
     taken += sizeOf(block);
     if (taken > MAX_FILE_LINES) return { blocks, cut: true };
     blocks.push(block);
-    previousEnd = marks.end;
-    at = marks.end;
+    previousEnd = region.end;
   }
   return { blocks, cut: false };
+}
+
+/** A typed text as lines of the file: none for an empty one, each with a CR in a file that has them. */
+function typed(text: string, crlf: boolean): string[] {
+  if (text === '') return [];
+  // The file is handled byte by byte (latin1), so the text goes in as its UTF-8 bytes.
+  const bytes = Buffer.from(text, 'utf8').toString('latin1').replaceAll('\r\n', '\n');
+  const lines = (bytes.endsWith('\n') ? bytes.slice(0, -1) : bytes).split('\n');
+  return crlf ? lines.map((line) => `${line}\r`) : lines;
+}
+
+function chosenLines(lines: readonly string[], region: Region, choice: BlockChoice | undefined): string[] {
+  if (choice === 'ours') return oursOf(lines, region);
+  if (choice === 'both') return [...oursOf(lines, region), ...theirsOf(lines, region)];
+  if (typeof choice === 'object')
+    return typed(
+      choice.text,
+      lines
+        .slice(region.start, region.start + 1)
+        .join('')
+        .endsWith('\r'),
+    );
+  return theirsOf(lines, region);
+}
+
+/**
+ * A merged file (its bytes read as latin1) with each conflict replaced by its choice; null when the choices are not one
+ * for each conflict.
+ */
+export function resolveText(text: string, ours: string, theirs: string, choices: readonly BlockChoice[]): string | null {
+  const lines = text.split('\n');
+  const regions = regionsOf(lines, ours, theirs);
+  if (!regions.length || regions.length !== choices.length) return null;
+  const out: string[] = [];
+  let next = 0;
+  for (const [i, region] of regions.entries()) {
+    out.push(...lines.slice(next, region.start), ...chosenLines(lines, region, choices[i]));
+    next = region.end + 1;
+  }
+  out.push(...lines.slice(next));
+  return out.join('\n');
 }

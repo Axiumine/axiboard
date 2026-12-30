@@ -363,6 +363,7 @@
   "handle reset-overview-layout",
   "handle reset-shortcuts",
   "handle resolve-document-link",
+  "handle resolve-pull-conflicts",
   "handle resolve-schedule-launch",
   "handle resolve-terminal-files",
   "handle restart-task",

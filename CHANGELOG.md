@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A pull request or merge request with conflicts can be resolved: **Resolve by hand** (for each conflict the target's lines, the branch's, both or your own text, then a merge commit pushed to the request's branch once you confirm) or **Resolve with an agent** (starts a session on it, which asks before it pushes).
+
 ## [1.39.1] - 2026-12-29
 
 ### Fixed

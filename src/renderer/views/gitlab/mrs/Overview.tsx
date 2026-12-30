@@ -3,13 +3,16 @@
 // The overview of a merge request's page: its description, what stands between it and its merge, the timeline, the box to
 // comment in (with closing or reopening at the same time), and the sidebar.
 import type { ReactElement } from 'react';
+import { conflictItem, conflictPrompt } from '../../pull-requests/conflict-model';
 import { PullConflicts } from '../../pull-requests/conflicts';
 import { PullOverlap } from '../../pull-requests/overlap';
 import { PrEditor } from '../../pull-requests/pr-editor';
 import type { EditorButton } from '../../pull-requests/pr-editor';
+import { pageDeps } from '../page-deps';
 import { previewer, webOf } from './markdown';
 import { MergeBox } from './MergeBox';
 import { comment } from './mr-actions';
+import { MR_FILE } from './model';
 import type { MrCtx } from './mr-actions';
 import { NoteCard, cardOfDescription } from './NoteCard';
 import { Sidebar } from './Sidebar';
@@ -51,10 +54,15 @@ function Composer({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   );
 }
 
-/** The conflicts of an open merge request that has some. */
+/** The conflicts of an open merge request that has some, with the session that may resolve them. */
 function ConflictsOf({ ctx: { ctl, iid, head } }: Readonly<{ ctx: MrCtx }>): ReactElement | null {
   if (head.state !== 'opened' || !head.hasConflicts) return null;
-  return <PullConflicts projectId={ctl.project.id} folder={ctl.path} head={head.sha} ask={{ forge: 'gitlab', remote: ctl.remote, number: iid, base: head.targetBranch }} />;
+  const { host, path } = ctl.target;
+  const request = { forge: 'gitlab' as const, number: iid, project: `${host} ${path}`, branch: head.sourceBranch, base: head.targetBranch, repoPath: ctl.path };
+  const start = (files: string[], anchor: Element): void => {
+    pageDeps.startMenu(ctl.project, MR_FILE, { itemText: conflictItem(request), prompt: conflictPrompt(request, files) }, anchor);
+  };
+  return <PullConflicts projectId={ctl.project.id} folder={ctl.path} head={head.sha} branch={request.branch} start={start} ask={{ forge: 'gitlab', remote: ctl.remote, number: iid, base: request.base }} />;
 }
 
 export function Overview({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {

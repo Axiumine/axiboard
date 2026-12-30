@@ -215,6 +215,7 @@ export const API_TABLE = {
   getPullRequestTexts: { kind: 'invoke', channel: 'get-pull-request-texts', args: ['id', 'folderPath', 'opts'] },
   getOverlappingPulls: { kind: 'invoke', channel: 'get-overlapping-pulls', args: ['id', 'folderPath', 'opts'] },
   getPullConflicts: { kind: 'invoke', channel: 'get-pull-conflicts', args: ['id', 'folderPath', 'opts'] },
+  resolvePullConflicts: { kind: 'invoke', channel: 'resolve-pull-conflicts', args: ['id', 'folderPath', 'opts'] },
   editPullRequest: { kind: 'invoke', channel: 'edit-pull-request', args: ['id', 'folderPath', 'params'] },
   getActionsWorkflows: { kind: 'invoke', channel: 'get-actions-workflows', args: ['id', 'folderPath', 'opts'] },
   getActionsRuns: { kind: 'invoke', channel: 'get-actions-runs', args: ['id', 'folderPath', 'opts'] },

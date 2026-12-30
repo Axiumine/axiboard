@@ -3,8 +3,10 @@
 // The conflicts of an open pull request (GitLab: merge request). Neither GitHub nor GitLab says over its API where they
 // are, so git merges the two branches in memory (`git merge-tree`, Git 2.38 or newer): their commits are fetched from
 // the remote, and the working tree, the index and the branches are left as they are. The two refs the fetch writes,
-// under refs/axiboard/, are removed as soon as their hashes are read. Read only when the user asks.
+// under refs/axiboard/, are removed as soon as their hashes are read. Read only when the user asks. Resolving them is
+// in pull-conflict-resolve.ts.
 
+import { isUtf8 } from 'buffer';
 import { randomUUID } from 'crypto';
 
 import { run, runRaw } from './git-exec';
@@ -12,7 +14,7 @@ import { remoteList } from './git-reads';
 import { targetFor as gitlabTarget } from './gitlab/mr-target';
 import { conflictBlocks, parseMergeTree, type MergedTree } from './pull-conflict-parse';
 import * as pr from './pull-requests';
-import type { ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
+import type { ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
 import { fieldsIn, messageOf } from '../common/unknown-values';
 
 /** The most files whose conflicts are read. */
@@ -22,45 +24,54 @@ export const MAX_FILE_BYTES = 1024 * 1024;
 
 const OLD_GIT = /usage: git merge-tree|unknown (option|rev)|--write-tree/;
 
-interface Request {
+export interface Request {
   forge: 'github' | 'gitlab';
   number: number;
   base: string;
+  /** The remote the user picked, if one. */
+  remote: string | null;
   /** What git fetches from: a remote's name, or an address. */
   source: string;
 }
 
-interface Commits {
-  base: string;
-  head: string;
+export type Failure = { error: string; code?: string };
+
+/** A repository's remotes, and the one in use. */
+interface Remotes {
+  remote: string;
+  remotes: { name: string; slug: string }[];
 }
 
-type Failure = { error: string; code?: string };
+/** `url` with `slug` in place of `current`: `git@host:owner/repo.git` or `https://host/owner/repo`; null when it is not there. */
+function withSlug(url: string, current: string, slug: string): string | null {
+  const trimmed = url.endsWith('/') ? url.slice(0, -1) : url;
+  const bare = trimmed.endsWith('.git') ? trimmed.slice(0, -4) : trimmed;
+  return bare.toLowerCase().endsWith(current.toLowerCase()) ? `${bare.slice(0, -current.length)}${slug}.git` : null;
+}
 
 /**
- * The remote itself, or, when `gh repo set-default` names another repository than the ones of the remotes, that
- * repository at the address of the remote.
+ * Where the repository `slug` is for git: a remote that names it, else its address, written like the one of the remote
+ * in use (`url`). Null when neither is known.
  */
-export function sourceOf(target: { remote: string; owner: string; repo: string; remotes: { name: string; slug: string }[] }, url: string | null | undefined): string {
-  const slug = `${target.owner}/${target.repo}`;
-  const own = target.remotes.find((remote) => remote.name === target.remote && remote.slug === slug) ?? target.remotes.find((remote) => remote.slug === slug);
+export function sourceOf(target: Remotes, slug: string, url: string | null | undefined): string | null {
+  const named = target.remotes.filter((remote) => remote.slug.toLowerCase() === slug.toLowerCase());
+  const own = [...named.filter((remote) => remote.name === target.remote), ...named].at(0);
   if (own) return own.name;
-  return url ? withSlug(url, slug) : target.remote;
+  const current = target.remotes.find((remote) => remote.name === target.remote);
+  return url && current ? withSlug(url, current.slug, slug) : null;
 }
 
-/** `url` with `slug` in place of its owner and repository: `git@host:owner/repo.git` or `https://host/owner/repo`. */
-function withSlug(url: string, slug: string): string {
-  const bare = url.endsWith('/') ? url.slice(0, -1) : url;
-  const repo = bare.lastIndexOf('/');
-  const owner = Math.max(bare.lastIndexOf('/', repo - 1), bare.lastIndexOf(':', repo - 1));
-  return `${bare.slice(0, owner + 1)}${slug}.git`;
+/** The address of a remote. */
+export async function urlOf(dir: string, name: string): Promise<string | null | undefined> {
+  return (await remoteList(dir)).find((entry) => entry.name === name)?.url;
 }
 
 async function githubSource(dir: string, remote: string | null): Promise<{ source: string } | { failure: Failure }> {
   const { target, failure } = await pr.targetFor(dir, remote);
   if (failure) return { failure };
-  const url = (await remoteList(dir)).find((entry) => entry.name === target.remote)?.url;
-  return { source: sourceOf(target, url) };
+  // `gh repo set-default` may name another repository than the ones of the remotes.
+  const found = sourceOf(target, `${target.owner}/${target.repo}`, await urlOf(dir, target.remote));
+  return { source: found ?? target.remote };
 }
 
 async function sourceFor(dir: string, forge: Request['forge'], remote: string | null): Promise<{ source: string } | { failure: Failure }> {
@@ -69,7 +80,7 @@ async function sourceFor(dir: string, forge: Request['forge'], remote: string | 
   return failure ? { failure } : { source: target.remote };
 }
 
-async function isBranchName(dir: string, name: string): Promise<boolean> {
+export async function isBranchName(dir: string, name: string): Promise<boolean> {
   try {
     await run(['check-ref-format', `refs/heads/${name}`], dir);
     return true;
@@ -79,7 +90,7 @@ async function isBranchName(dir: string, name: string): Promise<boolean> {
 }
 
 /** Fetch the two commits, under refs of their own for as long as it takes to read their hashes. */
-async function fetched(dir: string, { forge, number, base, source }: Request): Promise<Commits> {
+async function fetched(dir: string, { forge, number, base, source }: Request): Promise<ConflictCommits> {
   const ref = `refs/axiboard/conflicts/${randomUUID()}`;
   const head = forge === 'github' ? `refs/pull/${number}/head` : `refs/merge-requests/${number}/head`;
   try {
@@ -91,58 +102,96 @@ async function fetched(dir: string, { forge, number, base, source }: Request): P
 }
 
 /** A merge git made in memory: what it wrote, the commits it merged and the name of the target branch. */
-interface Merge {
+export interface Merge {
   merged: MergedTree;
-  commits: Commits;
+  commits: ConflictCommits;
   branch: string;
 }
 
+/** The entry of a path in a tree (or a commit's), or null when it has none. */
+export async function entryOf(dir: string, tree: string, path: string): Promise<{ mode: string; sha: string } | null> {
+  const output = await run(['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path], dir);
+  // `mode type sha\tpath`, or nothing.
+  const [mode, , sha] = output.split('\t', 1).join('').split(' ');
+  return mode && sha ? { mode, sha } : null;
+}
+
+// The conflicts a person can settle by taking lines or a side's file.
+const BY_HAND = new Set(['CONFLICT (contents)', 'CONFLICT (binary)', 'CONFLICT (modify/delete)']);
+
+/** Whether every conflict git names on a path is one of those, and about that path alone. */
+export function byHand({ merged }: Merge, path: string): boolean {
+  const about = merged.messages.filter((message) => message.paths.includes(path));
+  return about.length > 0 && about.every((message) => BY_HAND.has(message.kind) && message.paths.length === 1);
+}
+
 /** The merged file in the tree of the merge, or why it is not shown. */
-async function fileOf(dir: string, { merged, commits, branch }: Merge, path: string): Promise<ConflictFile> {
+async function contentOf(dir: string, { merged, commits, branch }: Merge, path: string): Promise<ConflictFile> {
   const words = merged.messages.filter((message) => message.paths.includes(path)).map((message) => message.words.replaceAll(commits.base, branch).replaceAll(commits.head, 'this branch'));
   const file: ConflictFile = { path, messages: words, blocks: [] };
   const blob = `${merged.tree}:${path}`;
-  let text: string;
+  let bytes: Buffer;
   try {
     if (Number(await run(['cat-file', '-s', blob], dir)) > MAX_FILE_BYTES) return { ...file, note: 'too-large' };
-    text = await runRaw(['cat-file', 'blob', blob], dir);
+    bytes = Buffer.from(await runRaw(['cat-file', 'blob', blob], dir, { encoding: 'latin1' }), 'latin1');
   } catch {
     // Not a file of the merge: a submodule, or a path that only one side kept under another name.
     return { ...file, note: 'no-text' };
   }
-  if (text.includes('\0')) return { ...file, note: 'binary' };
-  const { blocks, cut } = conflictBlocks(text, commits.base, commits.head);
+  if (bytes.includes(0)) return { ...file, note: 'binary' };
+  const { blocks, cut } = conflictBlocks(bytes.toString('utf8'), commits.base, commits.head);
   if (!blocks.length && !cut) return { ...file, note: 'no-text' };
-  return { ...file, blocks, cut };
+  return { ...file, blocks, cut, editable: isUtf8(bytes) };
+}
+
+/** A conflicting file, with how it can be resolved by hand when it can. */
+async function fileOf(dir: string, merge: Merge, path: string): Promise<ConflictFile> {
+  const file = await contentOf(dir, merge, path);
+  if (!byHand(merge, path)) return file;
+  if (!file.note && !file.cut) return { ...file, resolve: 'blocks' };
+  const [ours, theirs] = await Promise.all([entryOf(dir, merge.commits.base, path), entryOf(dir, merge.commits.head, path)]);
+  return { ...file, resolve: 'sides', ...(!ours && { gone: 'ours' }), ...(!theirs && { gone: 'theirs' }) };
+}
+
+/** Fetch the two branches and merge them in memory. */
+export async function mergeOf(dir: string, request: Request): Promise<Merge> {
+  const commits = await fetched(dir, request);
+  // git ends with 1 when the merge has conflicts.
+  const output = await runRaw(['merge-tree', '--write-tree', '-z', '--name-only', '--messages', commits.base, commits.head], dir, { allowExitCodes: [1] });
+  return { merged: parseMergeTree(output), commits, branch: request.base };
 }
 
 async function read(dir: string, request: Request): Promise<ConflictsAnswer> {
-  const commits = await fetched(dir, request);
-  // git ends with 1 when the merge has conflicts.
-  const merged = parseMergeTree(await runRaw(['merge-tree', '--write-tree', '-z', '--name-only', '--messages', commits.base, commits.head], dir, { allowExitCodes: [1] }));
+  const merge = await mergeOf(dir, request);
+  const { paths } = merge.merged;
   const files: ConflictFile[] = [];
-  for (const path of merged.paths.slice(0, MAX_FILES)) files.push(await fileOf(dir, { merged, commits, branch: request.base }, path));
-  return { ok: true, files, more: merged.paths.length - files.length };
+  for (const path of paths.slice(0, MAX_FILES)) files.push(await fileOf(dir, merge, path));
+  return { ok: true, files, more: paths.length - files.length, commits: merge.commits };
 }
 
-function failureOf(err: unknown): Failure {
+export function failureOf(err: unknown): Failure {
   const message = messageOf(err);
   if (OLD_GIT.test(message)) return { error: 'Showing conflicts needs Git 2.38 or newer.', code: 'old-git' };
   return { error: message, code: 'git-failed' };
 }
 
-/** What the page of a pull request or merge request asks for: { forge, remote, number, base }. */
-export async function conflicts(dir: string, options: unknown): Promise<ConflictsAnswer> {
+/** The request a page names with { forge, remote, number, base }, and where git fetches it from. */
+export async function requestOf(dir: string, options: unknown): Promise<{ request: Request } | { failure: Failure }> {
   const opts = fieldsIn(options);
   const number = pr.validNumber(opts.number);
   const base = typeof opts.base === 'string' ? opts.base : '';
-  if (!number || !base || !(await isBranchName(dir, base))) return { error: 'Not a pull request and its branch', code: 'bad-request' };
+  if (!number || !base || !(await isBranchName(dir, base))) return { failure: { error: 'Not a pull request and its branch', code: 'bad-request' } };
   const forge = opts.forge === 'gitlab' ? 'gitlab' : 'github';
   const remote = typeof opts.remote === 'string' && opts.remote ? opts.remote : null;
+  const found = await sourceFor(dir, forge, remote);
+  return 'failure' in found ? found : { request: { forge, number, base, remote, source: found.source } };
+}
+
+/** What the page of a pull request or merge request asks for: its conflicts. */
+export async function conflicts(dir: string, options: unknown): Promise<ConflictsAnswer> {
   try {
-    const found = await sourceFor(dir, forge, remote);
-    if ('failure' in found) return found.failure;
-    return await read(dir, { forge, number, base, source: found.source });
+    const found = await requestOf(dir, options);
+    return 'failure' in found ? found.failure : await read(dir, found.request);
   } catch (err) {
     return failureOf(err);
   }

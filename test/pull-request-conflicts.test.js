@@ -148,6 +148,13 @@ test('the page asks through its own channel', async () => {
   assert.equal((await handlers.get('get-pull-conflicts')({}, 'p1', '/code/widgets', {})).code, 'bad-request');
 });
 
+test('with a default repository that no address can be made for, the remote itself is read', { skip }, async () => {
+  const repo = await diverged(SIMPLE);
+  const list = async () => [{ name: 'origin', url: 'git@github.com:other/thing.git' }];
+  pr.init({ git: { remoteList: list, configListIncludes: async () => [{ key: 'remote.origin.gh-resolved', value: 'else/repo' }] } });
+  assert.equal((await conflicts(repo, ASK)).files.length, 1);
+});
+
 test('a repository is named by its remote, else by its address written like the one of the remote in use', () => {
   const remotes = [
     { name: 'origin', slug: 'me/widgets' },

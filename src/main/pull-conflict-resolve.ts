@@ -14,6 +14,7 @@ import { run, runRaw } from './git-exec';
 import { resolveText } from './pull-conflict-parse';
 import { pushTarget } from './pull-conflict-push';
 import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
+import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
 import { fieldsIn } from '../common/unknown-values';
 
@@ -53,12 +54,12 @@ async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<
     const entry = await entryOf(dir, choice.side === 'ours' ? commits.base : commits.head, file);
     return entry ? `${entry.mode} ${entry.sha}\t${file}` : `0 ${'0'.repeat(commits.head.length)}\t${file}`;
   }
-  const entry = await entryOf(dir, merged.tree, file);
-  const text = entry && (await runRaw(['cat-file', 'blob', entry.sha], dir, { encoding: 'latin1' }));
-  const resolved = text == null ? null : resolveText(text, commits.base, commits.head, choice.blocks);
-  if (!entry || resolved == null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const text = await runRaw(['cat-file', 'blob', `${merged.tree}:${file}`], dir, { encoding: 'latin1' });
+  const resolved = resolveText(text, commits.base, commits.head, choice.blocks);
+  if (resolved === null) throw new Error(`The choices do not match the conflicts of ${file}.`);
   const sha = await run(['hash-object', '-w', '--stdin'], dir, { input: Buffer.from(resolved, 'latin1') });
-  return `${entry.mode} ${sha}\t${file}`;
+  const { mode } = present(await entryOf(dir, merged.tree, file), file);
+  return `${mode} ${sha}\t${file}`;
 }
 
 /** The tree of the merge with the given entries in it, put together in an index of its own. */

@@ -17,6 +17,7 @@ const pr = require(srcPaths.file('pull-requests'));
 const { resolveText } = require(srcPaths.file('src/main/pull-conflict-parse'));
 const { conflicts } = require(srcPaths.file('src/main/pull-request-conflicts'));
 const { resolveConflicts } = require(srcPaths.file('src/main/pull-conflict-resolve'));
+const { pushTarget } = require(srcPaths.file('src/main/pull-conflict-push'));
 const github = require(srcPaths.file('ipc/github'));
 
 const skip = !haveGit;
@@ -235,11 +236,21 @@ test('a GitLab project that cannot be told stops the push', { skip }, async () =
   assert.ok((await resolveConflicts(repo, { ...ASK, forge: 'gitlab', commits, files: pick('ours') })).error);
 });
 
+test('a project that is gone by the time of the push stops it', { skip }, async () => {
+  const { repo } = await diverged(SIMPLE);
+  const request = { number: 7, base: 'main', remote: null, source: 'origin' };
+  pr.init({ git: { remoteList: async () => [], configListIncludes: async () => [] } });
+  assert.equal((await pushTarget(repo, { ...request, forge: 'github' })).failure.code, 'no-github-remote');
+  glab = rig([], { hosts: '{"hosts":[]}' });
+  assert.ok((await pushTarget(repo, { ...request, forge: 'gitlab' })).failure.error);
+});
+
 test('resolved text replaces each conflict, and only when there is a choice for each', () => {
   const merged = ['a', '<<<<<<< AAA', 'o', '||||||| x', 'w', '=======', 't', '>>>>>>> BBB', 'z'].join('\n');
   assert.equal(resolveText(merged, 'AAA', 'BBB', ['ours']), 'a\no\nz');
   assert.equal(resolveText(merged, 'AAA', 'BBB', ['theirs']), 'a\nt\nz');
   assert.equal(resolveText(merged, 'AAA', 'BBB', [{ text: '' }]), 'a\nz');
+  assert.equal(resolveText(merged, 'AAA', 'BBB', [{ text: 'q' }]), 'a\nq\nz');
   assert.equal(resolveText(merged, 'AAA', 'BBB', [{ text: '\n' }]), 'a\n\nz');
   assert.equal(resolveText(merged, 'AAA', 'BBB', []), null);
   assert.equal(resolveText('a', 'AAA', 'BBB', []), null);

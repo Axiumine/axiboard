@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile and Axiboard Remote, a tall terminal whose text is at its top no longer opens blank: the prompt and the cursor are in view when it opens, after a resize and when the keyboard opens.
 - The pairing screens of Axiboard Mobile and Axiboard Remote, and the question asked before a computer is forgotten, also say how to do it on Axiboard Server.
 - “Fit to phone” (“Fit to window” in Axiboard Remote) switches off when the computer takes the terminal's size back, instead of staying on.
+- In Axiboard Mobile on its side, the terminal has room again: the key bar is behind a button there, as it took all of it.
+- Axiboard Server: a terminal has the size of the server's own view again when a phone turns “Fit to phone” off, not 120 columns by 30 rows.
 - A terminal open in Axiboard Mobile says when the connection to the computer is lost, or when the computer has removed the phone, instead of staying as it was with no word.
 
 ## [1.39.1] - 2026-12-29

@@ -154,7 +154,7 @@ test('a dropped connection comes back on its own, through the address that worke
   desktop.connections = [];
   desktop.closeAll(1001, 'Remote access turned off');
   await until(() => client.status.state === 'offline');
-  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000, error: 'Mobile app access was turned off on the computer' });
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000, error: 'Access from phones was turned off on the computer' });
   await until(() => client.status.state === 'online');
   expect(desktop.connections).toEqual(['192.168.1.20']);
   client.stop();

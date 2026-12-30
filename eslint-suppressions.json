@@ -1,32 +1,4 @@
 {
-  ".claude/skills/run-desktop/driver.mjs": {
-    "no-undef": {
-      "count": 3
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    }
-  },
-  "src/main/harnesses/commands/codex.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/main/main.ts": {
-    "@typescript-eslint/unbound-method": {
-      "count": 9
-    }
-  },
-  "src/main/pull-request-detail.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
-  "src/main/pull-requests.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/renderer/app/keymap/keymap.ts": {
     "@typescript-eslint/no-invalid-void-type": {
       "count": 1
@@ -5965,16 +5937,6 @@
   },
   "testing/worktrees-vm.js": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "vite.config.mts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 2
-    }
-  },
-  "vitest.config.mts": {
-    "security/detect-unsafe-regex": {
       "count": 1
     }
   }

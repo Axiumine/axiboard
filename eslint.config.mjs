@@ -109,6 +109,8 @@ export default defineConfig(
       globals: { ...globals.node },
     },
   },
+  // The driver of the app hands functions to its page, which run there.
+  { files: ['.claude/skills/run-desktop/driver.mjs'], languageOptions: { globals: { document: 'readonly' } } },
   { files: ['**/*.cjs', 'agent-guard.js', 'btw-hook.js'], languageOptions: { sourceType: 'commonjs' } },
   {
     files: ['src/renderer/**/*.{ts,tsx}'],

@@ -102,7 +102,7 @@ import { register as registerGenuiIpc } from './ipc/genui';
 import { register as registerSquadStart } from './app/squad-start';
 import { register as registerTerminalSize } from './app/terminal-size';
 import type { AlertValues, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, WebPagesSetup } from './main-types';
-import type { DbModule, ElectronMain, HarnessesModule, KnowledgeModule, MainSession, ScheduleRunnerModule, SessionIndexerModule, TunnelsModule } from './main-types';
+import type { DbModule, ElectronMain, HarnessesModule, KnowledgeModule, MainDb, MainSession, ScheduleRunnerModule, SessionIndexerModule, TunnelsModule } from './main-types';
 
 const { app, BrowserWindow, dialog, ipcMain, protocol, shell, webContents } = electron as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
@@ -153,9 +153,10 @@ const stopsWithTheApp = (session: MainSession): boolean => !session.exited && !m
 // --- The app's own updates, from one release to the next (app/window-boot.ts) ---
 const appUpdates = createAppUpdates({ state, log, emit, activeSessions, stopsWithTheApp, settle: (install) => unsavedClose.thenInstall(install) });
 const dbModule = require('./db') as DbModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
-const { getMeta, toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = dbModule;
-const { deleteCachedFolder, upsertSearchEntries, updateSearchTitle, deleteSearchFolder, deleteSearchType, searchByType } = dbModule;
-const { isSearchIndexPopulated, searchFtsRecreated, getSetting, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = dbModule;
+const ownDb: MainDb = dbModule;
+const { getMeta, toggleStar, setPinnedOrder, setName, setArchived, isCachePopulated, getCachedSessionInfo: getCachedSession } = ownDb;
+const { deleteCachedFolder, upsertSearchEntries, updateSearchTitle, deleteSearchFolder, deleteSearchType, searchByType } = ownDb;
+const { isSearchIndexPopulated, searchFtsRecreated, getSetting, setSetting, deleteSetting, copySessionAssignment, moveSessionAssignment, rekeyPlanLinks, rekeySessionLaunch, closeDb } = ownDb;
 
 const { getHarness, DEFAULT_HARNESS, transcriptPath, availableHarnesses, allHarnesses, progressBusyState, harnessForFolder: getHarnessForFolder } = require('./harnesses') as HarnessesModule; // eslint-disable-line @typescript-eslint/no-require-imports -- it assigns module.exports, which an import cannot read
 // What the settings say of a CLI and of a folder (app/settings-wiring.ts).

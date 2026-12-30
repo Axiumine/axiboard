@@ -348,9 +348,12 @@ function listedPage(repository: RepositoryNode) {
   };
 }
 
+/** The states asked for, each once, as GitHub writes them; none when what was sent is not a list. */
+const statesOf = (states: unknown): string[] => (isList(states) ? [...new Set(states.map((s) => String(s).toUpperCase()))] : []);
+
 /** One page of closed and/or merged pull requests, newest first. */
 export async function listPage(dir: string, { remote = null, states = PAGE_STATES, first = 10, after = null }: { remote?: string | null; states?: unknown; first?: unknown; after?: unknown } = {}) {
-  const wanted = isList(states) ? [...new Set(states.map((s) => String(s).toUpperCase()))] : [];
+  const wanted = statesOf(states);
   const size = Number(first);
   const refusal = pageRefusal(wanted, size, after);
   if (refusal) return { error: refusal, code: 'bad-request' };

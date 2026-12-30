@@ -131,6 +131,11 @@ async function eachPage({ dir, remote, query, number, maxPages }: PagedRead, tak
   return { truncated: hasNextPage };
 }
 
+/** Who wrote a commit, by login or else by name, and their picture. */
+function writerOf(author: CommitNode['author']) {
+  return { author: author?.user?.login || author?.name || 'unknown', avatar: author?.user?.avatarUrl || null };
+}
+
 /** A commit of the pull request, as the view lists it. */
 function commitOf(c: CommitNode) {
   return {
@@ -139,8 +144,7 @@ function commitOf(c: CommitNode) {
     headline: c.messageHeadline || '',
     body: c.messageBody || '',
     date: c.committedDate || null,
-    author: c.author?.user?.login || c.author?.name || 'unknown',
-    avatar: c.author?.user?.avatarUrl || null,
+    ...writerOf(c.author),
     url: c.url || '',
     checks: c.statusCheckRollup?.state || null,
   };
@@ -301,6 +305,11 @@ function checksSummary(list: Check[]) {
   return summary;
 }
 
+/** The checks of one page, without what is neither a run nor a status. */
+function checksOf(page: Connection<CheckNode>): Check[] {
+  return (page.nodes || []).map((node) => checkOf(node)).filter((check) => check !== null);
+}
+
 /** The checks of the pull request's last commit, as GitHub's Checks tab lists them, with a count per state. */
 export async function checks(dir: string, { remote = null, number }: PullRequestParams = {}) {
   const n = pr.validNumber(number);
@@ -313,10 +322,7 @@ export async function checks(dir: string, { remote = null, number }: PullRequest
     if (!status) return null;
     head.rollup = status.state || null;
     const connection: Connection<CheckNode> = status.contexts || {};
-    for (const item of connection.nodes || []) {
-      const check = checkOf(item);
-      if (check) list.push(check);
-    }
+    list.push(...checksOf(connection));
     return connection;
   });
   if (failure) return failure;

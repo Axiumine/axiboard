@@ -68,7 +68,7 @@ export type CachedRow = {
 };
 
 /** What main.ts itself calls of db.ts (signatures as db.ts has them): functions, which main.ts takes off the object. */
-interface MainDb {
+export interface MainDb {
   DATA_DIR: string;
   getMeta: (sessionId: string) => SessionMetaRow | null;
   getCachedSession: (sessionId: string) => CachedRow | null;

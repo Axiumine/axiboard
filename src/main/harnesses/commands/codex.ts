@@ -84,11 +84,17 @@ interface SlashFacts {
   docs: Record<string, { purpose: string; when: string }>;
 }
 
+/** What the docs say of a command: under its name, else under the first of its aliases they have. */
+function docOf({ name, aliases }: SlashVariant, docs: SlashFacts['docs']) {
+  return docs[name] || aliases.map((a) => docs[a]).find(Boolean);
+}
+
 /** The entry of a variant; null for one with no description, not to be used, or of debug builds. */
-function slashEntry({ variant, name, aliases }: SlashVariant, { descriptions, inline, duringTask, hidden, docs }: SlashFacts): CommandEntry | null {
+function slashEntry(slash: SlashVariant, { descriptions, inline, duringTask, hidden, docs }: SlashFacts): CommandEntry | null {
+  const { variant, name, aliases } = slash;
   const short = descriptions[variant];
   if (!short || /^DO NOT USE$/i.test(short) || hidden.has(variant)) return null;
-  const doc = docs[name] || aliases.map((a) => docs[a]).find(Boolean);
+  const doc = docOf(slash, docs);
   const flags = Object.entries(COMMAND_FLAGS)
     .filter(([, list]) => list.includes(name))
     .map(([flag]) => flag);

@@ -28,7 +28,7 @@ const pageVendors = fileURLToPath(new URL('./testing/page-names/app/page-vendors
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^(\.{1,2}\/)+(app\/)?page-vendors$/, replacement: pageVendors },
+      { find: /^\.[./]*\/(app\/)?page-vendors$/, replacement: pageVendors },
       { find: '@xterm/xterm', replacement: xterm('xterm.js') },
       { find: '@xterm/addon-fit', replacement: xterm('addon-fit.js') },
       { find: '@xterm/addon-web-links', replacement: xterm('addon-web-links.js') },

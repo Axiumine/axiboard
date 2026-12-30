@@ -183,6 +183,7 @@ export const LABELS_QUERY = `query($owner: String!, $repo: String!, $query: Stri
   }
 }`;
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the text of a GraphQL query with variables, and no secret
 export const USERS_QUERY = `query($owner: String!, $repo: String!, $query: String) {
   repository(owner: $owner, name: $repo) {
     assignableUsers(first: 100, query: $query) {

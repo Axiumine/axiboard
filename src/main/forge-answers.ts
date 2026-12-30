@@ -91,11 +91,13 @@ function answer(question: Question, maxAge: number, call: () => unknown): unknow
   return known && age >= 0 && age < Math.min(maxAge, KEPT_MS) ? known.answer : askNow(question, call);
 }
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix of the app's own channel names, with nothing repeated
 const serviceOf = (channel: string, opts: Record<string, unknown>): ForgeName => (/^(?:get|edit|save)-gitlab-/.test(channel) || opts['forge'] === 'gitlab' ? 'gitlab' : 'github');
 
 /** The kinds of a change that no list shows (pull-request-edits.ts and the others like it). */
 const QUIET_KIND = /^(?:un)?(?:viewed|react|resolve)$|^(?:comment|note|thread)-|^reply$/;
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored fixed words, with nothing repeated
 const isEdit = (channel: string, { kind }: Record<string, unknown>): boolean => /^(?:edit|run)-/.test(channel) && !(typeof kind === 'string' && QUIET_KIND.test(kind));
 
 async function edit({ channel, projectId }: Question, call: () => unknown): Promise<unknown> {

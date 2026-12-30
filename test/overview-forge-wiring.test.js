@@ -93,6 +93,7 @@ function services() {
         );
         return json({ data: { project: { mergeRequests: NONE, open: NONE, pipelines: NONE }, currentUser: { username: 'me', review: NONE, own: NONE }, ...projects } });
       }
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at both ends with one repetition, so linear
       return rest(/^projects\/[^/]+$/.test(args[1]) ? { default_branch: 'main', path_with_namespace: 'group/shop' } : []);
     },
   });

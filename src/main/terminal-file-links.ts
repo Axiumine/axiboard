@@ -71,6 +71,7 @@ function pathOfUrl(url: URL, reference: string, platform: NodeJS.Platform): stri
 
 /** Parse only local files and known editor URIs; never send a URI to a shell. */
 export function parseTerminalFileReference(reference: unknown, { platform = process.platform, home = os.homedir(), cwd }: ParseOptions = {}): TerminalFileTarget[] {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character class, on 4096 characters at most
   if (typeof reference !== 'string' || !reference || reference.length > 4096 || /[\x00-\x1f\x7f]/.test(reference)) return [];
   const paths = platform === 'win32' ? path.win32 : path.posix;
   let value = reference;

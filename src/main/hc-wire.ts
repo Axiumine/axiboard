@@ -93,6 +93,7 @@ function afterName(text: string, name: string): string {
   let at = 0;
   while (at < text.length) {
     if (text[at] === '"') {
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, and given 100 characters at most
       const end = closingQuote(text, at + 1);
       const value = depth === 1 && text.slice(at + 1, end) === name && /^"\s*:\s*(\S.*)/.exec(text.slice(end, end + 100));
       if (value) return present(value[1], 'the value after a name');

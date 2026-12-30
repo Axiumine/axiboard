@@ -21,6 +21,7 @@ const { INSTRUCTIONS } = require(srcPaths.file('session-control-tools'));
 test("the server's name: axiboard with the default data folder, with 6 hex digits of its SHA-1 for any other", () => {
   assert.equal(serverName(path.join(HOME, '.axiboard'), HOME), 'axiboard');
   const other = path.join(HOME, '.axiboard-dev');
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only repeats the name given to a data folder's server, and secures nothing
   const digits = crypto.createHash('sha1').update(other).digest('hex').slice(0, 6);
   assert.equal(serverName(other, HOME), `axiboard_${digits}`);
   assert.match(serverName(other, HOME), /^axiboard_[0-9a-f]{6}$/);

@@ -105,7 +105,9 @@ let latestAsked = null;
  * @returns {Promise<GhFiles>}
  */
 async function fetchGh(target, { version = GH_VERSION, cache = cacheRoot() } = {}) {
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the builder's own cache folder, the pinned version and a fixed target table: no user input
   const dir = path.join(cache, version, target.name);
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the folder built above and gh or gh.exe from a fixed table: no user input
   const out = path.join(dir, target.exe);
   const license = path.join(dir, 'LICENSE');
   if (fs.existsSync(out) && fs.existsSync(license)) return { bin: out, license };

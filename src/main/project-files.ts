@@ -55,6 +55,7 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
   '.avif': 'image/avif',
 };
 
+// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a content version, to see that a file changed: not a security use
 export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
 
 export function previewType(filePath: string): PreviewType {

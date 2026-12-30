@@ -34,11 +34,13 @@ test('the value of a header, of an address and of a named secret is masked', () 
   assert.equal(redact('curl -H "Authorization: Bearer abc123def456"'), 'curl -H "Authorization: Bearer ***"');
   assert.equal(redact('curl -H "authorization: basic dXNlcjpwYXNz"'), 'curl -H "authorization: basic ***"');
   assert.equal(redact('git clone https://bob:' + 'hunter22@example.com/x.git'), 'git clone https://bob:***@example.com/x.git');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up key that the test expects redact() to mask
   assert.equal(redact('API_KEY=abc123 npm run x'), 'API_KEY=*** npm run x');
   assert.equal(redact('{"password": "hunter22", "name": "demo"}'), '{"password": ***, "name": "demo"}');
   assert.equal(redact("DB_PASSWORD='a b c' run"), 'DB_PASSWORD=*** run');
   assert.equal(redact('STRIPE_KEY=value'), 'STRIPE_KEY=***');
   assert.equal(redact('tool --token=abcdef --name=demo'), 'tool --token=*** --name=demo');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up value of --secret that the test expects redact() to mask
   assert.equal(redact('tool --secret abcdef --name demo'), 'tool --secret *** --name demo');
 });
 
@@ -70,12 +72,14 @@ test('a secret with no name of its own is masked where programs take it', () => 
 });
 
 test('what looks like the place of a secret and is not one stays', () => {
+  // nosemgrep: generic.secrets.security.detected-ssh-password.detected-ssh-password -- commands with no password written in them, which redact() must leave as they are
   for (const text of ['PWD=/Users/demo ls', 'mysql -h db -p shop', 'mkdir -p a/b', 'docker run -p 80:80 image', 'curl -H "Authorization: $TOKEN"', 'curl https://example.com/a?page=2', 'https://example.com:8080/path', 'sshpass -p "$PASS" ssh host', 'ls --color=auto', 'echo the token expired', 'git log --author=demo'])
     assert.equal(redact(text), text);
 });
 
 test('a secret in a quoted value of a name that is no secret is masked too: a command in a JSON object', () => {
   assert.equal(redact('{"command":"deploy --token=hunter22 now","cwd":"/Users/demo"}'), '{"command":"deploy --token=*** now","cwd":"/Users/demo"}');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a made-up key that the test expects redact() to mask
   assert.equal(redact("FOO='run API_KEY=abc123 x'"), "FOO='run API_KEY=*** x'");
   assert.equal(redact('{"env":"A=1","note":"nothing here"}'), '{"env":"A=1","note":"nothing here"}');
 });

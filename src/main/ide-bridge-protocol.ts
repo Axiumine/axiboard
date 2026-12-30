@@ -80,6 +80,7 @@ export function bridgeFiles(dataDir: string) {
  * socket (about 100 bytes); a named pipe on Windows.
  */
 export function controlAddress(dataDir: string, platform: string = process.platform, tmpdir: string = os.tmpdir()): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a socket after the data folder, whose name is no secret: not a security use
   const id = crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 12);
   if (platform === 'win32') return `\\\\.\\pipe\\axiboard-ide-bridge-${id}`;
   const candidates = [path.join(dataDir, 'ide-bridge.sock'), path.join(tmpdir, `axiboard-ide-${id}.sock`)];

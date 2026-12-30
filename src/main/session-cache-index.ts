@@ -51,6 +51,7 @@ function createBatch(pass: Pass, plan: FolderPlan) {
       // Rest for at least a quarter of the preceding work time as well as
       // yielding between small batches. Very large single files still stay
       // off the UI thread, and do not cause more workers to be spawned.
+      // nosemgrep: ajinabraham.njsscan.eval.eval_node.eval_nodejs -- setTimeout takes a function here, not text to run
       await new Promise<void>((resolve) => setTimeout(resolve, Math.max(pass.pauseMs, (Date.now() - batchStarted) / 3)));
       batchStarted = Date.now();
     },

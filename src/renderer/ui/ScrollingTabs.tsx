@@ -42,6 +42,7 @@ function ScrollArrow({
       tabIndex={-1}
       title={`Scroll the tabs ${side}`}
       aria-label={`Scroll the tabs ${side}`}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is a chevron from the app's own SVG table (PICONS)
       dangerouslySetInnerHTML={{ __html: icon(12) }}
       onClick={() => {
         if (bar.current) scrollByArrow(bar.current, step);

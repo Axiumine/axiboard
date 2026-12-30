@@ -67,6 +67,7 @@ function isInjectedText(text: string): boolean {
   return INJECTED_RE.test(text) || AGENTS_RE.test(text);
 }
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the name codex gives a kind of message part, not a credential
 const USER_KIND = 'user.text';
 
 /**

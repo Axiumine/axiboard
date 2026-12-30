@@ -96,6 +96,7 @@ export type WebPageMenuItem = { label: string; click: () => void } | { type: 'se
 /** The items of the menu a right click opens on such a page. */
 export function webPageMenuItems(params: WebPageMenuParams = {}, { openExternal, copy }: WebPageMenuActions): WebPageMenuItem[] {
   const items: WebPageMenuItem[] = [];
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix, with nothing repeated
   const link = typeof params.linkURL === 'string' && /^https?:\/\//i.test(params.linkURL) ? params.linkURL : '';
   if (link) {
     items.push({ label: 'Open Link in the Browser', click: () => openExternal(link) });

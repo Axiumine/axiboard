@@ -242,13 +242,13 @@ function dirName(path: string): string {
 
 export function categorize(path: string, binary = false): FileCategory {
   const name = baseName(path);
-  if (CI_RE.test(path)) return 'ci';
-  if (TEST_DIR_RE.test(path) || TEST_NAME_RE.test(name)) return 'test';
-  if (DOCS_DIR_RE.test(path)) return 'docs';
-  if (BUILD_NAMES.has(name.toLowerCase()) || BUILD_NAME_RE.test(name) || BUILD_PATH_RE.test(path)) return 'build';
+  if (CI_RE.test(path)) return 'ci'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed names and folders, with nothing repeated
+  if (TEST_DIR_RE.test(path) || TEST_NAME_RE.test(name)) return 'test'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- each repetition stops at a dot, or starts at the first character only
+  if (DOCS_DIR_RE.test(path)) return 'docs'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one folder name, with nothing repeated
+  if (BUILD_NAMES.has(name.toLowerCase()) || BUILD_NAME_RE.test(name) || BUILD_PATH_RE.test(path)) return 'build'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, or with one repetition that stops at the next slash
   if (DOCS_EXT_RE.test(name) || DOCS_NAME_RE.test(name)) return 'docs';
   if (STYLE_RE.test(name)) return 'style';
-  if (CONFIG_RE.test(path)) return 'config';
+  if (CONFIG_RE.test(path)) return 'config'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- nothing must follow the one repetition, so it never backtracks over it
   if (ASSET_RE.test(name) || binary) return 'asset';
   return 'source';
 }

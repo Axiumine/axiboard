@@ -132,6 +132,7 @@ function ended(agent: Agent, proc: AgentProcess | null, { patch, how }: { patch:
   set(agent, { running: false, url: null, ...patch });
   if (!agent.wanted || agent.refused) return;
   const delays = agent.restartDelaysMs;
+  // nosemgrep: ajinabraham.njsscan.eval.eval_node.eval_nodejs -- setTimeout takes a function here, not text to run
   const delay = delays[Math.min(agent.failures, delays.length - 1)];
   agent.failures += 1;
   agent.log.warn(`[tunnel] ${agent.name} ${how}, starting it again in ${String(delay)} ms`);

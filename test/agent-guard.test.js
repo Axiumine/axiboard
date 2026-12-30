@@ -69,6 +69,18 @@ test('a rule that is not a regular expression is skipped: the others hold, and o
   assert.equal(run(bash('git status'), [file]), '', 'a file with no rule that compiles holds nothing');
 });
 
+test('a command written so that a rule takes too long over it is held, and not let through', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-rules-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'forbid.txt');
+  fs.writeFileSync(file, '(a+)+$');
+  const started = Date.now();
+  const { hookSpecificOutput } = JSON.parse(run(bash(`${'a'.repeat(60)}b`), [file]));
+  assert.equal(hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(hookSpecificOutput.permissionDecisionReason, /could not read this command in time/);
+  assert.ok(Date.now() - started < 30_000, 'long before Claude Code stops waiting');
+});
+
 test('denies Bash and PowerShell without disclosing diagnostics when the rules cannot be loaded', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-rules-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

@@ -31,7 +31,9 @@ export function GgUncommittedView({ repoPath, repoName, maximized, maximizeIcon,
           {repoName}
         </span>
         <span className="gg-details-diff-actions">
+          {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (gitGraphIcon, a fixed name) */}
           <button type="button" className="gg-icon-btn" id="gg-uncommitted-max" title={maxLabel} aria-label={maxLabel} aria-pressed={maximized} onClick={onMaximize} dangerouslySetInnerHTML={{ __html: maximizeIcon }} />
+          {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (gitGraphIcon, a fixed name) */}
           <button type="button" className="gg-icon-btn" id="gg-uncommitted-window" title="Open in a window of its own" aria-label="Open in a window of its own" onClick={onWindow} dangerouslySetInnerHTML={{ __html: windowIcon }} />
           <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-uncommitted-close" title="Close" aria-label="Close" onClick={onClose}>
             ×
@@ -76,7 +78,9 @@ export function GgOpenFileView({ file, status, glyph, expandIcon, windowIcon, on
         </span>
         {note ? <span className="gg-details-diff-note">{note}</span> : null}
         <span className="gg-details-diff-actions">
+          {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (gitGraphIcon, a fixed name) */}
           <button type="button" className="gg-icon-btn" id="gg-file-expand" title="Expand over the window" aria-label="Expand over the window" onClick={onExpand} dangerouslySetInnerHTML={{ __html: expandIcon }} />
+          {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (gitGraphIcon, a fixed name) */}
           <button type="button" className="gg-icon-btn" id="gg-file-window" title="Open in a window of its own" aria-label="Open in a window of its own" onClick={onWindow} dangerouslySetInnerHTML={{ __html: windowIcon }} />
           <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-file-close" title="Close the file" aria-label="Close the file" onClick={onClose}>
             ×
@@ -289,6 +293,7 @@ export function GgCommitFields({ hash, subject, parents, people, bodyHtml, onBod
         <span className="gg-detail-label">Parents:</span> {parents}
       </div>
       {people}
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitGraphLinkifyBody escapes the body first; its link addresses can hold no quote or angle bracket */}
       <div className="gg-detail-body" onContextMenu={onBodyMenu} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
     </>
   );

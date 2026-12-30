@@ -40,6 +40,7 @@ type TextBlock = { kind: 'heading' | 'item' | 'text'; level: number; text: strin
 
 function kindOf(line: string, level: number): TextBlock['kind'] {
   if (level) return 'heading';
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its run of spaces cannot match the sign or the digit after it
   return ITEM.test(line) ? 'item' : 'text';
 }
 
@@ -47,6 +48,7 @@ function kindOf(line: string, level: number): TextBlock['kind'] {
 function blockOf(line: string, isCode: boolean): TextBlock | null {
   const raw = line.trim();
   if (isCode) return raw ? { kind: 'text', level: 0, text: line.trimEnd(), raw } : null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one class repeated between both anchors: its time grows with the length alone
   if (DRAWN.test(line)) return null;
   const level = HEADING.exec(line)?.[1]?.length ?? 0;
   const text = wordsOf(level ? raw.slice(level).replace(/\s#+$/, '') : itemText(line));

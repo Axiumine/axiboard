@@ -90,6 +90,7 @@ function closeWatcher(watcher: fs.FSWatcher): void {
 function retryMove(row: ProjectRow, ctx: PlanCtx): void {
   if (!state.planMigration || row.planStore === 'db' || state.planMigration.errorOf(row.id)) return;
   const result = state.planMigration.migrateProject(row);
+  // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- an event of the app with the project's id: no HTTP response and no HTML
   if (result.ok && result.migrated) ctx.send?.('project-plan-changed', row.id);
 }
 

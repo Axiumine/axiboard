@@ -221,6 +221,7 @@ describe('Git Graph menus goldens', () => {
         plain: {},
         untracked: { hasUntrackedFiles: true },
         compareBase: { compareBase: { hash: 'abc', label: 'abc1234' }, hasUntrackedFiles: true },
+        // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- the fixed id of the uncommitted changes row, which is no secret
         ticked: { isChecked: (hash: string) => hash === '#uncommitted' },
         hidden: { hasUntrackedFiles: true, contextMenuActionsVisibility: { uncommittedChanges: { stash: false, clean: false, reset: false } } },
         hiddenAll: { contextMenuActionsVisibility: { uncommittedChanges: { selectForCompare: false, stash: false, reset: false, openSourceControlView: false } } },

@@ -24,8 +24,10 @@ test('an entry with a wrong or missing field says which', () => {
   assert.match(errorOf({ url: 'http://example.com/tool' }), /https:\/\//);
   assert.match(errorOf({ url: 'javascript:alert(1)' }), /https:\/\//);
   const signedIn = new URL(good.url);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a made-up user name put in a link that the installer check must refuse
   signedIn.username = 'someone';
   assert.match(errorOf({ url: signedIn.href }), /password/);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a made-up password put in a link that the installer check must refuse
   signedIn.password = 'word';
   assert.match(errorOf({ url: signedIn.href }), /password/);
   assert.match(errorOf({ url: 'https://example.com/a https://example.com/b' }), /one link/i);

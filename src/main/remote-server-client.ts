@@ -66,6 +66,7 @@ export interface Client {
 }
 
 export function send(client: Client, message: unknown): void {
+  // nosemgrep: ajinabraham.njsscan.generic.logic_bypass.node_logic_bypass -- the socket's own state: it only skips a send on a connection that is not open
   if (client.ws.readyState !== client.ws.OPEN) return;
   client.ws.send(client.channel.seal(message));
 }

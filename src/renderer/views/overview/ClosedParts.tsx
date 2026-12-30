@@ -71,6 +71,7 @@ export function ClosedCard(props: ClosedCardProps) {
           <Icon svg={props.playIcon} />
           <span>Resume</span>
         </button>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.dots) */}
         <button type="button" className="ov-btn ov-btn-more" title="More" aria-label="More" onClick={click(props.onMore)} dangerouslySetInnerHTML={{ __html: props.moreIcon }} />
       </div>
       <div className="ov-preview">

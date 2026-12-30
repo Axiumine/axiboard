@@ -257,6 +257,7 @@ const diffModel = require('../../shared/src/git-diff-model') as DiffModel;
 const DIFF_ARGS: string[] = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--unified=3'];
 
 function diffId(diff: string): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a diff's text, to see that it is still the one shown: not a security use
   return crypto.createHash('sha1').update(diff).digest('hex');
 }
 
@@ -330,6 +331,7 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, ...pick
 
 // ── Editing a changed file from the diff ─────────────────────────────
 
+// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a file's content version, to see that it did not change before a save: not a security use
 const fileVersion = (buffer: Uint8Array): string => crypto.createHash('sha1').update(buffer).digest('hex');
 
 /** A file of the checkout that may be written: on disk, a plain file, not a link out of it. */

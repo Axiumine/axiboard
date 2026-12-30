@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { DEFAULT_RULES, parseRules, forbiddenBy } from './agent-forbid';
 import type { ParsedRules } from './agent-forbid';
 
@@ -28,6 +29,23 @@ function shellCommand(event: HookEvent | null): { tool: string; command: string 
   return (tool === 'Bash' || tool === 'PowerShell') && typeof command === 'string' ? { tool, command } : null;
 }
 
+/** The longest a command is read for, in milliseconds: well under the time after which Claude Code stops waiting for a hook. */
+const MOST_TIME = 5000;
+
+/**
+ * The rule that holds a command, or null. It throws when reading takes longer than `MOST_TIME`: a command can be written
+ * so that a rule takes minutes over it, and Claude Code runs the command of a hook that did not answer in time.
+ */
+function ruleOver(command: string, parsed: ParsedRules, tool: string): string | null {
+  let rule: string | null = null;
+  const read = (): void => {
+    rule = forbiddenBy(command, parsed, tool);
+  };
+  // eslint-disable-next-line sonarjs/code-eval -- the code is this one call, written here: it gives the function above a time limit
+  runInNewContext('read()', { read }, { timeout: MOST_TIME });
+  return rule;
+}
+
 function main(): void {
   let event: HookEvent | null;
   try {
@@ -46,8 +64,12 @@ function main(): void {
     deny('Axiboard could not load the command rules for this session.');
     return;
   }
-  const rule = forbiddenBy(call.command, parsed, call.tool);
-  if (rule) deny('Axiboard holds this command in sessions started by sessions: ' + rule);
+  try {
+    const rule = ruleOver(call.command, parsed, call.tool);
+    if (rule) deny('Axiboard holds this command in sessions started by sessions: ' + rule);
+  } catch {
+    deny('Axiboard could not read this command in time, so it is held. Write it shorter, or as several commands.');
+  }
 }
 
 main();

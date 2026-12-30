@@ -19,6 +19,7 @@ export function OpenFolder({ entry, icon, where, actions }: Readonly<{ entry: En
         void actions?.open(entry.path);
       }}
     >
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS dashboard or folder) */}
       <span className="ws-env-icon" dangerouslySetInnerHTML={{ __html: icon }}></span>
       <span className="ws-env-text">
         <span className="ws-env-label">{entry.label}</span>
@@ -41,6 +42,7 @@ export function CreateFile({ entry, icon, where, actions }: Readonly<{ entry: En
       onClick={(e) => {
         void actions?.create(e.currentTarget, entry.path);
       }}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.plus)
       dangerouslySetInnerHTML={{ __html: icon }}
     ></button>
   );

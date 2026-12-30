@@ -201,6 +201,7 @@ function reactPrompt(): PromptApi & { dispose(): void } {
         root.render(
           createElement(PromptDialog, {
             ...o,
+            // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a React key that remounts the dialog in this test, and no secret
             key: Math.random(),
             onResult: (v: string | null) => {
               root.render(null);

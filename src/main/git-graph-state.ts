@@ -40,6 +40,7 @@ function localAssertSafePositionalArg(value: unknown, kind: string): string {
   if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
   if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
   if (kind === 'hash') {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one character class of 4 to 40
     if (!HASH_RE.test(value)) throw new Error(`${label}: '${value}' is not a valid commit hash`);
   } else if (!isRefName(value)) {
     throw new Error(`${label}: '${value}' is not a valid reference name`);

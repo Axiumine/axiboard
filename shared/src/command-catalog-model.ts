@@ -273,6 +273,7 @@ function applyToDraft(draft: string, text: string): string {
 /** A shell line with a picked command or flag at its end, a space between. */
 function appendToLine(line: string, text: string): string {
   const pick = cleanText(text);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one space at the end, with nothing repeated
   const before = String(line || '');
   if (!before.trim()) return pick;
   return /\s$/.test(before) ? `${before}${pick}` : `${before} ${pick}`;

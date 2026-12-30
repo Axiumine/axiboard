@@ -264,6 +264,7 @@ test('a bridge that does not answer an open is reported after the timeout, and i
   // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
   await playBridge(dataDir, {
     onMessage: (m, socket) => {
+      // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
       if (m.t === 'open') answer = () => socket.write(line({ t: 'opened', rid: m.rid, key: m.key, port: 1234 }));
     },
   });

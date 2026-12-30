@@ -43,6 +43,7 @@ const depthStyle = (depth: number): CSSProperties & Record<'--depth', number> =>
 export function GgFolderRowView({ row, chevron, folderIcon, onFold }: Readonly<{ row: GgTreeRow; chevron: string; folderIcon: string; onFold: () => void }>): ReactElement {
   return (
     <button type="button" className="gg-tree-folder" data-gg-folder-key={row.key} style={depthStyle(row.depth)} onClick={onFold}>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the chevron is an icon of the app's own tables, asked by a fixed name */}
       <span className="gg-tree-folder-chevron" dangerouslySetInnerHTML={{ __html: chevron }} />
       <Icon svg={folderIcon} />
       <span className="gg-tree-folder-name mono">{row.name}</span>

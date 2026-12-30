@@ -51,6 +51,7 @@ function startOf(content: unknown): string {
 }
 
 function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored fixed phrases, with nothing repeated
   if (recordOf(entry.toolUseResult).interrupted === true || REFUSED.test(startOf(block.content))) return 'stopped';
   return block.is_error === true ? 'error' : 'ok';
 }

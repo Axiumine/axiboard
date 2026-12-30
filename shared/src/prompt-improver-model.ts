@@ -223,6 +223,7 @@ function oneLine(text: unknown, max: number): string {
 }
 
 function firstSentence(text: unknown, max: number): string {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one run of spaces, then an anchored pattern with one lazy repetition: both linear
   const s = String(text || '')
     .replace(/\s+/g, ' ')
     .trim();

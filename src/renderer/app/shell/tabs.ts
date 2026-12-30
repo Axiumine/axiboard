@@ -236,6 +236,7 @@ function wireSidebarResize(): void {
     dragging = true;
     handle.classList.add('dragging');
     document.body.style.cursor = 'col-resize';
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a CSS property that stops text selection, not a user name or a secret
     document.body.style.userSelect = 'none';
   });
 

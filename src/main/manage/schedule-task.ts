@@ -36,6 +36,7 @@ export interface ScheduleTaskDeps {
   written: (scheduleId: string, prompt: string) => void;
 }
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the words of a refusal to an agent, not a user name or a password
 const USER_ONLY = 'Only the user can schedule a review of the harness: they do it from the Activity tab of the project.';
 
 /** How far ahead a task may be, and how many one-time tasks may wait at once. */

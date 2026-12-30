@@ -46,21 +46,24 @@ interface FolderMetaSource {
 const CLAUDE_DIR = join(homedir(), '.claude');
 const PROJECTS_DIR = join(CLAUDE_DIR, 'projects');
 
-/** Parse YAML-like frontmatter from a markdown file (simple key: value parser). */
+/**
+ * Parse YAML-like frontmatter from a markdown file (simple key: value parser). The file is a project's, so anybody's: its
+ * keys go through maps, where `__proto__` and `constructor` are names as any other and reach no object of the app.
+ */
 function parseFrontmatter(content: string): { meta: Frontmatter; body: string } {
   const match = content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
   if (!match) return { meta: {}, body: content.trim() };
 
-  const meta: Frontmatter = {};
+  const meta = new Map<string, FrontmatterValue>();
   let currentKey: string | null = null;
-  const nested: Record<string, Record<string, string>> = {};
+  const nested = new Map<string, Map<string, string>>();
 
   for (const line of present(match[1], 'frontmatter').split('\n')) {
     if (currentKey && line.match(/^\s+/) && line.includes(':')) {
       const m = line.match(/^\s+([^:]+):\s*(.*)$/);
       if (m && !present(m[1], 'key').trim().startsWith('#')) {
-        const group = (nested[currentKey] ??= {});
-        group[present(m[1], 'key').trim()] = present(m[2], 'value').trim();
+        const group = nested.get(currentKey) ?? new Map<string, string>();
+        nested.set(currentKey, group.set(present(m[1], 'key').trim(), present(m[2], 'value').trim()));
       }
       continue;
     }
@@ -71,15 +74,13 @@ function parseFrontmatter(content: string): { meta: Frontmatter; body: string } 
       if (val === '' || val === undefined) {
         currentKey = key;
       } else {
-        meta[key] = val;
+        meta.set(key, val);
         currentKey = null;
       }
     }
   }
-  for (const [k, v] of Object.entries(nested)) {
-    meta[k] = v;
-  }
-  return { meta, body: present(match[2], 'body').trim() };
+  for (const [key, group] of nested) meta.set(key, Object.fromEntries(group));
+  return { meta: Object.fromEntries(meta), body: present(match[2], 'body').trim() };
 }
 
 // Check if a cron field matches a value. Supports *, ranges (1-5), lists (1,3,5), and steps.

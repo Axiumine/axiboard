@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The output of a session on its way to its terminal: each chunk main sends goes into the session's write buffer
-// (terminal-manager's terminalWriteBuffers), which is written on the next frame. A buffer that has grown past a size is
+// (write-buffer.ts's terminalWriteBuffers), which is written on the next frame. A buffer that has grown past a size is
 // written at once from the event, so a window that draws no frame does not pile output up without end (write-buffer.ts);
 // inside a synchronized update the size is larger, so that a frame of a terminal program is not cut. When a session
 // gets its real id, its waiting output goes with it.
 import { openSessions } from '../app/shell/state';
-import { ESC_SYNC_END, ESC_SYNC_START, SYNC_BUFFER_TIMEOUT, flushTerminalBuffer, scheduleFlush, terminalWriteBuffers } from './terminal-manager';
-import type { TerminalWriteBuffer } from './terminal-manager';
-import { FLUSH_CHARS, SYNC_FLUSH_CHARS } from './write-buffer';
+import { ESC_SYNC_END, ESC_SYNC_START, SYNC_BUFFER_TIMEOUT, flushTerminalBuffer, scheduleFlush } from './terminal-manager';
+import { FLUSH_CHARS, SYNC_FLUSH_CHARS, terminalWriteBuffers } from './write-buffer';
+import type { TerminalWriteBuffer } from './write-buffer';
 
 /** Holds the buffer for the end of its synchronized update; a timer writes it anyway, so nothing is held for ever. */
 function holdForSync(sessionId: string, buf: TerminalWriteBuffer): void {

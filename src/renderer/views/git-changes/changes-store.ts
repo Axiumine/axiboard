@@ -276,7 +276,7 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
   if (result && result.ok === false && result.code !== 'STALE') alertOnTarget(result.error || 'Git could not do this.');
   if (item) {
     const lists = gitSideLists(repo.changes);
-    const index = lists[item.side].findIndex((c) => c.path === item.change.path);
+    const index = (maybe(lists[item.side]) ?? []).findIndex((c) => c.path === item.change.path);
     state.selectionHint.set(repo.path, { side: item.side, path: item.change.path, index: Math.max(0, index) });
   }
   await refreshRepositories(store);

@@ -4,33 +4,23 @@
 // The Semgrep gate (npm run semgrep): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
 // p/secrets over the repository, run before a release (the Semgrep job of the workflow runs it on a version tag).
 //
-//   node scripts/semgrep.mjs                    only the findings NEW since the previous release tag fail the run
-//   node scripts/semgrep.mjs --baseline REF     the same, against REF (a tag, a branch, a commit) instead
-//   node scripts/semgrep.mjs --report           the whole repository, every finding counted, never a failure: how to measure
+//   node scripts/semgrep.mjs                    the whole repository: any finding fails the run
+//   node scripts/semgrep.mjs --report           the same, every finding counted, never a failure: how to measure
 //   node scripts/semgrep.mjs --output FILE      also keeps Semgrep's JSON result in FILE
 //   node scripts/semgrep.mjs --docker           the container even when a semgrep is installed
 //
-// The ratchet. The code base carries about 150 findings today, almost all of them the noise of nodejsscan's regex-DoS and
-// timing-attack rules, so a gate that fails on any finding could never pass. What must never happen is a NEW finding
-// reaching a release unseen. `--baseline-commit` does exactly that: Semgrep scans the files changed since the previous
-// release tag, scans the same files at that tag in a git worktree of its own, and reports only what the first scan has
-// and the second does not. It was chosen over a committed baseline file of today's findings for three reasons:
-//   - both scans run the registry's rules of the day, so a rule the registry updates cannot fail a release on code nobody
-//     touched (a committed list of findings would, every time a rule changes); the rulesets are not pinned, on purpose;
-//   - there is nothing to keep up to date and nothing that can go stale: each release resets the baseline to itself;
-//   - only the changed files are scanned, which takes seconds.
-// A finding that is new and is not a problem is accepted where it is, in the code, with a reason that a review sees:
+// There is no baseline: all the code is read every time, and a finding of any age fails. One that is not a problem is
+// accepted where it is, in the code, with a reason that a review sees:
 //   // nosemgrep: <rule id> -- why
-// The tags and the history must be there (actions/checkout with fetch-depth: 0); without a previous release tag the run
-// stops and says so, since there is nothing to compare to. CI names the last release that was PUBLISHED, with --baseline
-// (.github/actions/semgrep): the tag of a release that a gate stopped would hide all it brought from the next one.
+// The rulesets are those the registry has on the day, on purpose: a new rule reads the old code too. It can so stop a
+// release on code nobody touched, which is why Integration suite runs this before a tag.
 //
 // Engine: a semgrep on the PATH, else Docker with the image pinned below by the digest of its multi-arch manifest. To move
 // to a newer one: `docker buildx imagetools inspect semgrep/semgrep:<version>` (the "Digest:" line).
 // There is no Electron-specific ruleset in the registry (p/electron and r/javascript.electron do not exist or are empty):
 // p/nodejsscan carries its six electronjs rules, which is all there is.
 //
-// Exit status: 0 nothing new, 1 new findings, 2 a run that could not be made (no engine, no baseline, a usage error).
+// Exit status: 0 no finding, 1 findings, 2 a run that could not be made (no engine, a usage error).
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,18 +33,18 @@ export const RULESETS = ['p/typescript', 'p/javascript', 'p/react', 'p/nodejssca
 export const IMAGE = 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402';
 
 /** @typedef {import('./run-program.mjs').RunProgram} RunProgram */
-/** @typedef {{ report: boolean, docker: boolean, baseline: string | undefined, output: string | undefined }} Options */
+/** @typedef {{ report: boolean, docker: boolean, output: string | undefined }} Options */
 /** @typedef {'local' | 'docker'} Engine */
-/** @typedef {{ engine: Engine, baseline: string | undefined, report: boolean, problem?: never }} Plan */
+/** @typedef {{ engine: Engine, report: boolean, problem?: never }} Plan */
 /** @typedef {(command: string, args: string[], quiet: boolean) => number} Scan */
 /** What a run is made with, replaced in tests. @typedef {{ root: string, run: RunProgram, scan: Scan, now: () => number }} Deps */
 /** Semgrep's JSON result, as far as this file reads it. @typedef {{ results: { check_id: string }[], errors: unknown[] }} Result */
 
 /** @type {Record<string, 'report' | 'docker'>} */
 const FLAGS = { '--report': 'report', '--docker': 'docker' };
-/** @type {Record<string, 'baseline' | 'output'>} */
-const VALUES = { '--baseline': 'baseline', '--output': 'output' };
-const USAGE = 'usage: semgrep.mjs [--report] [--docker] [--baseline REF] [--output FILE]';
+/** @type {Record<string, 'output'>} */
+const VALUES = { '--output': 'output' };
+const USAGE = 'usage: semgrep.mjs [--report] [--docker] [--output FILE]';
 
 /**
  * The options of the command line. Throws an Error with the usage when one is not known or lacks its value.
@@ -62,7 +52,7 @@ const USAGE = 'usage: semgrep.mjs [--report] [--docker] [--baseline REF] [--outp
  */
 export function parseOptions(argv) {
   /** @type {Options} */
-  const options = { report: false, docker: false, baseline: undefined, output: undefined };
+  const options = { report: false, docker: false, output: undefined };
   const rest = [...argv];
 
   while (rest.length > 0) {
@@ -85,33 +75,20 @@ export function chooseEngine({ run: runProgram, docker }) {
 }
 
 /**
- * The newest release tag (vX.Y.Z) before this commit: the one before it when this commit is itself tagged.
- * @param {string} root
- * @param {RunProgram} runProgram
+ * The arguments of `semgrep`: a run that fails (--error) on any finding, or a `report`, which only counts them.
+ * @param {{ report: boolean, jsonOutput: string, target: string }} options
  */
-export function previousRelease(root, runProgram) {
-  const git = (/** @type {string[]} */ ...args) => runProgram('git', ['-C', root, ...args]);
-  const here = git('tag', '--points-at', 'HEAD', '--list', 'v[0-9]*').stdout.trim();
-  const found = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', here === '' ? 'HEAD' : 'HEAD^');
-
-  return found.status === 0 ? found.stdout.trim() : undefined;
-}
-
-/**
- * The arguments of `semgrep`; with a `baseline`, a run that fails (--error) on what is new since it.
- * @param {{ baseline?: string | undefined, jsonOutput: string, target: string }} options
- */
-export function semgrepArguments({ baseline, jsonOutput, target }) {
+export function semgrepArguments({ report, jsonOutput, target }) {
   const rulesets = RULESETS.flatMap((ruleset) => ['--config', ruleset]);
   // Not --quiet: it hides why a scan stopped (exit status 2, no result), and the log of a runner is all there is to read.
   const args = ['scan', ...rulesets, '--metrics', 'off', '--disable-version-check', '--json-output', jsonOutput];
 
-  if (baseline !== undefined) args.push('--error', '--baseline-commit', baseline);
+  if (!report) args.push('--error');
   return [...args, target];
 }
 
 /**
- * The git folder of a linked worktree lies outside it: the container needs it, at the same path, to read the history.
+ * The git folder of a linked worktree lies outside it: the container needs it, at the same path, to list the files.
  * @param {string} root
  * @param {RunProgram} runProgram
  */
@@ -156,15 +133,14 @@ export function dockerArguments({ root, out, gitDir, semgrep, asUser = true }) {
 /**
  * The lines that say what a run found: how many, which rules, how long, and what Semgrep could not read.
  * @param {Result} result
- * @param {{ seconds: number, baseline: string | undefined }} about
+ * @param {{ seconds: number }} about
  */
-export function summarize({ results, errors }, { seconds, baseline }) {
+export function summarize({ results, errors }, { seconds }) {
   /** @type {Map<string, number>} */
   const counts = new Map();
   for (const { check_id: rule } of results) counts.set(rule, (counts.get(rule) ?? 0) + 1);
 
-  const what = baseline === undefined ? 'finding(s)' : `new finding(s) since ${baseline}`;
-  const lines = [`semgrep: ${results.length} ${what}, in ${seconds.toFixed(1)}s`];
+  const lines = [`semgrep: ${results.length} finding(s), in ${seconds.toFixed(1)}s`];
   for (const [rule, count] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
     lines.push(`  ${String(count).padStart(4)}  ${rule}`);
   }
@@ -187,17 +163,17 @@ function scan(command, args, quiet) {
  * @param {{ plan: Plan, root: string, out: string, deps: Deps }} run
  */
 function execute({ plan, root, out, deps }) {
-  const { engine, baseline } = plan;
+  const { engine, report } = plan;
   if (engine === 'local') {
-    return deps.scan('semgrep', semgrepArguments({ baseline, jsonOutput: `${out}/result.json`, target: '.' }), plan.report);
+    return deps.scan('semgrep', semgrepArguments({ report, jsonOutput: `${out}/result.json`, target: '.' }), report);
   }
 
-  const semgrep = semgrepArguments({ baseline, jsonOutput: '/out/result.json', target: '.' });
+  const semgrep = semgrepArguments({ report, jsonOutput: '/out/result.json', target: '.' });
   const gitDir = outsideGitDir(root, deps.run);
   // Fetched first, with no time limit: the probe has one. Without a network, the image that is there will do.
   deps.scan('docker', ['pull', '--quiet', IMAGE], true);
   const asUser = writesAsUser(out, deps.run);
-  return deps.scan('docker', dockerArguments({ root, out, gitDir, semgrep, asUser }), plan.report);
+  return deps.scan('docker', dockerArguments({ root, out, gitDir, semgrep, asUser }), report);
 }
 
 function fail(/** @type {string} */ message) {
@@ -207,10 +183,9 @@ function fail(/** @type {string} */ message) {
 
 const NO_ENGINE = 'neither semgrep (pipx install semgrep, brew install semgrep) nor Docker with a running daemon is available';
 const NO_DOCKER = 'Docker is not installed or its daemon is not running';
-const NO_BASELINE = 'no release tag (vX.Y.Z) before this commit to compare to: fetch the tags and the history (git fetch --tags --unshallow), ' + 'name a commit with --baseline REF, or measure with --report';
 
 /**
- * The engine and what to compare to (nothing with --report, else --baseline, else the previous release), or a problem.
+ * The engine and whether it only reports, or a problem.
  * @param {Options} options
  * @param {Deps} deps
  * @returns {Plan | { problem: string }}
@@ -218,13 +193,11 @@ const NO_BASELINE = 'no release tag (vX.Y.Z) before this commit to compare to: f
 function planOf(options, deps) {
   const engine = chooseEngine({ run: deps.run, docker: options.docker });
   if (engine === undefined) return { problem: options.docker ? NO_DOCKER : NO_ENGINE };
-
-  const baseline = options.report ? undefined : (options.baseline ?? previousRelease(deps.root, deps.run));
-  return !options.report && baseline === undefined ? { problem: NO_BASELINE } : { engine, baseline, report: options.report };
+  return { engine, report: options.report };
 }
 
 /**
- * One scan and what it says. Answers the status: Semgrep's, which is 1 for a new finding, or 0 for a report.
+ * One scan and what it says. Answers the status: Semgrep's, which is 1 for a finding, or 0 for a report.
  * @param {{ plan: Plan, options: Options, deps: Deps, out: string }} run
  */
 function scanAndSay({ plan, options, deps, out }) {
@@ -238,7 +211,7 @@ function scanAndSay({ plan, options, deps, out }) {
     return status === 0 ? 2 : status;
   }
 
-  console.error(summarize(JSON.parse(readFileSync(file, 'utf8')), { seconds, baseline: plan.baseline }).join('\n'));
+  console.error(summarize(JSON.parse(readFileSync(file, 'utf8')), { seconds }).join('\n'));
   if (options.output) copyFileSync(file, options.output);
   return plan.report ? 0 : status;
 }

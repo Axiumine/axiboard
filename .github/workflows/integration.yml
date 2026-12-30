@@ -93,7 +93,7 @@ jobs:
           multiarch: ${{ matrix.multiarch }}
           rust-target: ${{ matrix.rust }}
 
-  # The release's own gates on what is new since the last published release, and CodeQL.
+  # The release's dependency review (what is new since the last published release), Semgrep and CodeQL (all the code).
   dependency-review:
     name: dependency-review
     uses: ./.github/workflows/dependency-review.yml

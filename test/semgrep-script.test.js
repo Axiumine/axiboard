@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/semgrep.mjs: the Semgrep gate, which fails on what is new since the previous release tag.
+// scripts/semgrep.mjs: the Semgrep gate, which reads the whole repository and fails on any finding.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,30 +24,26 @@ function git(cwd, ...args) {
   return done.stdout.trim();
 }
 
-// A repository whose history is: v1.0.0, one commit, v1.1.0 (the tip when `tagTip`), one more commit.
-function repository(t, { tagTip }) {
+/** A repository with one commit. */
+function repository(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'semgrep-script-'));
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'commit', '-q', '--allow-empty', '-m', 'one');
-  git(dir, 'tag', 'v1.0.0');
-  git(dir, 'commit', '-q', '--allow-empty', '-m', 'two');
-  git(dir, 'tag', 'not-a-release');
-  if (tagTip) git(dir, 'tag', 'v1.1.0');
-  else git(dir, 'commit', '-q', '--allow-empty', '-m', 'three');
   return dir;
 }
 
 test('the options of the command line, and the usage when one is wrong', async () => {
   const { parseOptions } = await load();
 
-  assert.deepEqual(parseOptions([]), { report: false, docker: false, baseline: undefined, output: undefined });
-  const all = parseOptions(['--report', '--docker', '--baseline', 'v1.0.0', '--output', 'out.json']);
-  assert.deepEqual(all, { report: true, docker: true, baseline: 'v1.0.0', output: 'out.json' });
+  assert.deepEqual(parseOptions([]), { report: false, docker: false, output: undefined });
+  const all = parseOptions(['--report', '--docker', '--output', 'out.json']);
+  assert.deepEqual(all, { report: true, docker: true, output: 'out.json' });
   assert.throws(() => parseOptions(['--fast']), /^Error: Unknown option --fast\nusage: /);
-  assert.throws(() => parseOptions(['--baseline']), /^Error: No value for --baseline\nusage: /);
+  assert.throws(() => parseOptions(['--baseline', 'v1.0.0']), /^Error: Unknown option --baseline\nusage: /, 'there is no baseline');
+  assert.throws(() => parseOptions(['--output']), /^Error: No value for --output\nusage: /);
 });
 
 test('the engine: a semgrep of the PATH, else Docker, else none', async () => {
@@ -71,46 +67,28 @@ test('a program that is not there: no status, and nothing printed', async () => 
   assert.deepEqual(run(path.join(os.tmpdir(), 'semgrep-script-no-such-program'), []), { status: null, stdout: '', stderr: '' });
 });
 
-test('the previous release: the newest vX.Y.Z tag, the one before when this commit is tagged', async (t) => {
-  const { previousRelease } = await load();
-  const { run } = await load('run-program.mjs');
-
-  assert.equal(previousRelease(repository(t, { tagTip: false }), run), 'v1.0.0');
-  assert.equal(previousRelease(repository(t, { tagTip: true }), run), 'v1.0.0');
-
-  const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'semgrep-script-'));
-  t.after(() => {
-    fs.rmSync(fresh, { recursive: true, force: true });
-  });
-  git(fresh, 'init', '-q', '-b', 'main');
-  git(fresh, 'commit', '-q', '--allow-empty', '-m', 'one');
-  assert.equal(previousRelease(fresh, run), undefined);
-  git(fresh, 'tag', 'v0.1.0');
-  assert.equal(previousRelease(fresh, run), undefined);
-});
-
-test('the arguments of semgrep: the five rulesets, metrics off, and --error only against a baseline', async () => {
+test('the arguments of semgrep: the five rulesets, metrics off, and --error in all but a report', async () => {
   const { semgrepArguments, RULESETS } = await load();
 
   assert.deepEqual(RULESETS, ['p/typescript', 'p/javascript', 'p/react', 'p/nodejsscan', 'p/secrets']);
-  const report = semgrepArguments({ baseline: undefined, jsonOutput: '/o/r.json', target: '.' });
+  const report = semgrepArguments({ report: true, jsonOutput: '/o/r.json', target: '.' });
   assert.equal(report[0], 'scan');
   assert.deepEqual(
     report.filter((arg, index) => report[index - 1] === '--config'),
     RULESETS,
   );
   assert.deepEqual(report.slice(report.indexOf('--metrics'), report.indexOf('--metrics') + 2), ['--metrics', 'off']);
-  assert.ok(!report.includes('--error') && !report.includes('--baseline-commit'));
+  assert.ok(!report.includes('--error'));
   assert.equal(report.at(-1), '.');
 
-  const gated = semgrepArguments({ baseline: 'v1.0.0', jsonOutput: '/o/r.json', target: '.' });
-  assert.deepEqual(gated.slice(-4), ['--error', '--baseline-commit', 'v1.0.0', '.']);
+  const gated = semgrepArguments({ report: false, jsonOutput: '/o/r.json', target: '.' });
+  assert.deepEqual(gated, [...report.slice(0, -1), '--error', '.'], 'nothing else is asked, a baseline least of all');
 });
 
 test('the container: the repository, the results, and the git folder of a linked worktree at its own path', async (t) => {
   const { outsideGitDir, dockerArguments, IMAGE } = await load();
   const { run } = await load('run-program.mjs');
-  const main = repository(t, { tagTip: false });
+  const main = repository(t);
   const linked = path.join(path.dirname(main), `${path.basename(main)}-linked`);
   t.after(() => {
     fs.rmSync(linked, { recursive: true, force: true });
@@ -163,14 +141,14 @@ test('the summary: the count, the rules by count, the time, and what could not b
   const { summarize } = await load();
   const results = [{ check_id: 'b.rule' }, { check_id: 'a.rule' }, { check_id: 'b.rule' }, { check_id: 'a.other' }];
 
-  assert.deepEqual(summarize({ results, errors: [] }, { seconds: 1.26, baseline: undefined }), ['semgrep: 4 finding(s), in 1.3s', '     2  b.rule', '     1  a.other', '     1  a.rule']);
-  const gated = summarize({ results: [], errors: [{}, {}] }, { seconds: 0, baseline: 'v1.0.0' });
-  assert.deepEqual(gated, ['semgrep: 0 new finding(s) since v1.0.0, in 0.0s', 'semgrep: 2 file(s) or rule(s) could not be scanned (a syntax Semgrep does not read, a timeout)']);
+  assert.deepEqual(summarize({ results, errors: [] }, { seconds: 1.26 }), ['semgrep: 4 finding(s), in 1.3s', '     2  b.rule', '     1  a.other', '     1  a.rule']);
+  const gated = summarize({ results: [], errors: [{}, {}] }, { seconds: 0 });
+  assert.deepEqual(gated, ['semgrep: 0 finding(s), in 0.0s', 'semgrep: 2 file(s) or rule(s) could not be scanned (a syntax Semgrep does not read, a timeout)']);
 });
 
-// main, with a repository of tags, a fake engine and a fake scan that writes the result the engine would.
+// main, with a repository, a fake engine and a fake scan that writes the result the engine would.
 function harness(t, { status = 1, results = [{ check_id: 'x.rule' }], write = true, engines = ['semgrep'], rootless = false } = {}) {
-  const root = repository(t, { tagTip: false });
+  const root = repository(t);
   const calls = [];
   const lines = [];
   t.mock.method(console, 'error', (line) => lines.push(line));
@@ -198,27 +176,26 @@ function realGit(command, args) {
   return { status: done.status, stdout: done.stdout ?? '', stderr: done.stderr ?? '' };
 }
 
-test('main: new findings since the previous release fail the run, and the summary says which', async (t) => {
+test('main: a finding fails the run, and the summary says which', async (t) => {
   const { main } = await load();
   const { calls, lines, deps } = harness(t);
 
   assert.equal(await main([], deps), 1);
   assert.equal(calls[0].command, 'semgrep');
-  assert.deepEqual(calls[0].args.slice(-4), ['--error', '--baseline-commit', 'v1.0.0', '.']);
+  assert.deepEqual(calls[0].args.slice(-2), ['--error', '.']);
   assert.equal(calls[0].quiet, false);
-  assert.deepEqual(lines, ['semgrep: 1 new finding(s) since v1.0.0, in 1.0s\n     1  x.rule']);
+  assert.deepEqual(lines, ['semgrep: 1 finding(s), in 1.0s\n     1  x.rule']);
 });
 
-test('main: nothing new passes, a named baseline is used, and --output keeps the result', async (t) => {
+test('main: no finding passes, and --output keeps the result', async (t) => {
   const { main } = await load();
-  const { calls, deps } = harness(t, { status: 0, results: [] });
+  const { deps } = harness(t, { status: 0, results: [] });
   const output = path.join(os.tmpdir(), `semgrep-output-${process.pid}.json`);
   t.after(() => {
     fs.rmSync(output, { force: true });
   });
 
-  assert.equal(await main(['--baseline', 'HEAD~1', '--output', output], deps), 0);
-  assert.deepEqual(calls[0].args.slice(-3), ['--baseline-commit', 'HEAD~1', '.']);
+  assert.equal(await main(['--output', output], deps), 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(output, 'utf8')), { results: [], errors: [] });
 });
 
@@ -228,7 +205,7 @@ test('main: --report counts every finding, quietly, and never fails', async (t) 
 
   assert.equal(await main(['--report'], deps), 0);
   assert.equal(calls[0].quiet, true);
-  assert.ok(!calls[0].args.includes('--baseline-commit'));
+  assert.ok(!calls[0].args.includes('--error'));
   assert.match(lines[0], /^semgrep: 1 finding\(s\), in 1\.0s/);
 });
 
@@ -285,21 +262,13 @@ test('main: a run that cannot be made says why and exits 2', async (t) => {
   assert.equal(await main(['--docker'], none.deps), 2);
   assert.match(none.lines.at(-1), /Docker is not installed/);
 
-  const fresh = harness(t);
-  const noTag = { ...fresh.deps, root: fs.mkdtempSync(path.join(os.tmpdir(), 'semgrep-notag-')) };
-  t.after(() => {
-    fs.rmSync(noTag.root, { recursive: true, force: true });
-  });
-  assert.equal(await main([], noTag), 2);
-  assert.match(fresh.lines.at(-1), /no release tag \(vX\.Y\.Z\) before this commit/);
-
   const crashed = harness(t, { write: false, status: 0 });
   assert.equal(await main([], crashed.deps), 2);
   assert.match(crashed.lines.at(-1), /no result: semgrep exited with 0/);
   const failed = harness(t, { write: false, status: 7 });
   assert.equal(await main([], failed.deps), 7);
 
-  await assert.rejects(main(['--fast'], fresh.deps), /Unknown option --fast/);
+  await assert.rejects(main(['--fast'], failed.deps), /Unknown option --fast/);
 });
 
 /** Runs the command line with a stand-in semgrep on the PATH: `body` is its shell script after --version. */
@@ -316,9 +285,9 @@ function semgrepCli(t, args, body) {
 }
 
 test('the command line runs the semgrep of the PATH and answers its status', (t) => {
-  const done = semgrepCli(t, ['--baseline', 'v0.0.0'], 'printf \'{"results":[],"errors":[]}\' > "$out"; exit 0');
+  const done = semgrepCli(t, [], 'printf \'{"results":[],"errors":[]}\' > "$out"; exit 0');
   assert.equal(done.status, 0, done.stderr);
-  assert.match(done.stderr, /^semgrep: 0 new finding\(s\) since v0\.0\.0, in \d+\.\ds\n$/);
+  assert.match(done.stderr, /^semgrep: 0 finding\(s\), in \d+\.\ds\n$/);
 });
 
 test('the command line says so when semgrep is killed before it writes a result', (t) => {

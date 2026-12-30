@@ -17,13 +17,16 @@ function shapes(markup: string): Shape[] {
   // No value of a glyph holds a "<": stopping there keeps the search from reading the rest again at each tag.
   for (const m of markup.matchAll(/<(\w+)\s([^<>]*)\/>/g)) {
     const attrs: Attrs = {};
-    // The glyphs are written here: between quotes is a value, and before it its name and "=".
+    // The glyphs are written here: between quotes is a value, and the word before it is its name and "=".
     const parts = present(m[2], 'attributes of a shape').split('"');
     for (let i = 1; i < parts.length; i += 2)
       attrs[
-        present(parts[i - 1], 'name of an attribute')
-          .trim()
-          .slice(0, -1)
+        present(
+          present(parts[i - 1], 'text before a value')
+            .split(/\s/)
+            .at(-1),
+          'name of an attribute',
+        ).slice(0, -1)
       ] = present(parts[i], 'value of an attribute');
     out.push({ tag: present(m[1], 'tag of a shape'), attrs });
   }

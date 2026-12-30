@@ -36,7 +36,7 @@ type PanelApi = {
   getShellProfiles(): Promise<ShellProfile[]>;
   onGlobalSettingsChanged?: (cb: (event: SettingsChange) => void) => () => void;
   onKnowledgeChanged?: (cb: (event?: { reason?: string }) => void) => () => void;
-  licenseDocuments?: { onShow(listener: () => void): unknown };
+  licenseDocuments?: { onShow(listener: () => unknown): unknown };
 };
 const api = (): PanelApi | undefined => window.api;
 const bridge = (): PanelApi => present(api(), 'window.api');
@@ -195,7 +195,7 @@ export function settingsMain(): SettingsFunctions | null {
 
 export function setupSettings(): SettingsController {
   const made = new SettingsController(pageElement('settings-viewer-body'));
-  api()?.licenseDocuments?.onShow(() => void made.licenses.open());
+  api()?.licenseDocuments?.onShow(made.licenses.open);
   const fns: SettingsFunctions = { openSettingsViewer: made.openSettingsViewer, closeSettingsViewer: made.closeSettingsViewer, openLicensesDialog: made.licenses.open };
   mainSettings = { ...fns, openSettingsViewer: withReveal('openSettingsViewer', fns.openSettingsViewer) };
   return made;

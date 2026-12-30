@@ -79,7 +79,8 @@ function genericShim(modulePath) {
   for (const m of source.matchAll(/^export (?:const|let|var) ([A-Za-z_$][\w$]*)/gm)) {
     lines.push(`export const ${m[1]} = __axLive('${m[1]}');`);
   }
-  return lines.join('\n');
+  // A function with overloads is written once for each: one shim does for all.
+  return [...new Set(lines)].join('\n');
 }
 
 /** app/shell/state.ts: the lets as globals, the consts live, the elements and sessionMap by name, the keys as they are. */

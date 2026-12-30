@@ -393,13 +393,16 @@ test('the split hooks are in place', () => {
   // showSession, in the single view, once the terminal is visible and fitted.
   // (R23c: showSessionNow, the base of showSession's chain; syncTileLayout is the tiles', given to the terminals.)
   const show = body(read('terminal-manager.js'), 'function showSessionNow(');
-  assert.ok(show.includes('      fitAndScroll(entry);\n      terminalHost.tiles.syncTileLayout(sessionId);\n'), show);
+  assert.ok(show.includes('  if (app.gridViewActive) showInGrid(sessionId, entry);\n  else showAlone(sessionId, entry, session);\n'), show);
+  const alone = body(read('terminal-manager.js'), 'function showAlone(');
+  assert.ok(alone.includes('  fitAndScroll(entry);\n  terminalHost.tiles.syncTileLayout(sessionId);\n'), alone);
   // launchNewSession remembers what each session was launched with.
-  // (app/shell/open-session.ts since R22a; `const options: Rec = ` is typed there.)
+  // (app/shell/open-session.ts since R22a; the options are put together by launchOptionsOf.)
   // (R23c: launchNewSessionNow, the base of launchNewSession's chain; rememberLaunchSpec is imported.)
   const launch = body(fs.readFileSync(srcPaths.file('src/renderer/app/shell/open-session.ts'), 'utf8'), 'async function launchNewSessionNow(');
   const hook = launch.indexOf('  rememberLaunchSpec(sessionId, project, options);');
-  assert.ok(hook > launch.indexOf('const options: Rec = '), launch);
+  const optionsAt = launch.indexOf('  const options = launchOptionsOf(project, sessionOptions);');
+  assert.ok(optionsAt !== -1 && hook > optionsAt, launch);
   assert.ok(hook < launch.indexOf('window.api.openTerminal('), launch);
   // The session menu, before Star.
   // (views/projects/menus-items.ts since R20a: sessionMenuItems takes these rows from sessionStateItems.)

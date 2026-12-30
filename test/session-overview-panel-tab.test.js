@@ -315,7 +315,8 @@ test('Choose folder… adds a folder and goes on to start a session in it', () =
   const dialog = body(dialogs, 'export function showAddProjectDialog(');
   assert.ok(dialog.startsWith('export function showAddProjectDialog({ onAdded }: { onAdded?: unknown } = {}): void {'), dialog.slice(0, 80));
   // R23e: loadProjects is imported from the app shell now (the same call, then the same hook).
-  assert.match(dialogs, /await loadProjects\(\);\n\s+const added = latest\.current\.onAdded;\n\s+if \(typeof added === 'function'\) added\(result\.projectPath \|\| projectPath\);/);
+  assert.match(dialogs, /await loadProjects\(\);\n\s+const added = latest\.current\.onAdded;\n\s+if \(isAddedCallback\(added\)\) added\(result\.projectPath \|\| projectPath\);/);
+  assert.match(dialogs, /const isAddedCallback = .+ => typeof value === 'function';/);
 });
 
 test("the overview's New session popover stays inside the window", () => {

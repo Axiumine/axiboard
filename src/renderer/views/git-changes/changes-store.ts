@@ -439,7 +439,7 @@ function ignoreItems(store: GitTabStore, repo: GitRepo, { side, target }: Readon
 
 /** The right-click menu of a file or folder row on one side of the list. */
 export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: Side; target: ChangeTarget }, icons: MenuIcons): MenuItem[] {
-  const inside = gitSideLists(repo.changes)[side].filter((change) => ChangeActions.inTarget(change.path, target));
+  const inside = (maybe(gitSideLists(repo.changes)[side]) ?? []).filter((change) => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
   if (gitCanStage() && inside.length) items.push(stageItem(store, repo, { side, inside, icons }));
   if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) items.push(discardItem(store, repo, target, icons.discard));

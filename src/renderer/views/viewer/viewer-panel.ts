@@ -362,6 +362,8 @@ export class ViewerPanel extends ViewerNavigation {
     this.destroy(options);
     viewerPanels.delete(this);
     if (lastViewerPanel === this) setLastViewerPanel(null);
+    // A window that is going may have no events any more.
+    if (typeof window.removeEventListener !== 'function') return;
     window.removeEventListener(VIEWER_FONT_STEP_EVENT, this._onFontStep);
     window.removeEventListener('storage', this._onStorage);
   }

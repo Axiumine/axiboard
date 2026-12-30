@@ -16,19 +16,19 @@ export interface LspSectionProps {
   state: LspSectionState;
   /** The "switched off for the whole app" note above the list. */
   off: boolean;
-  onSwitchOn(): void;
+  onSwitchOn: () => void;
   /** Save a switch; true when it failed (the switch goes back). */
-  onToggle(serverId: string, on: boolean): Promise<boolean>;
-  onCopy(install: string): void;
+  onToggle: (serverId: string, on: boolean) => Promise<boolean>;
+  onCopy: (install: string) => void;
   /** Counts as text (lspFoundText). */
-  foundText(found: ServerRow['found']): string;
+  foundText: (found: ServerRow['found']) => string;
 }
 
-function Empty({ text }: { text: string }) {
+function Empty({ text }: Readonly<{ text: string }>) {
   return <div className="ws-item ws-item--empty">{text}</div>;
 }
 
-function CopyButton({ install, onCopy }: { install: string; onCopy(install: string): void }) {
+function CopyButton({ install, onCopy }: Readonly<{ install: string; onCopy: (install: string) => void }>) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -47,7 +47,7 @@ function CopyButton({ install, onCopy }: { install: string; onCopy(install: stri
   );
 }
 
-function ServerRowView({ row, props }: { row: ServerRow; props: LspSectionProps }) {
+function ServerRowView({ row, props }: Readonly<{ row: ServerRow; props: LspSectionProps }>) {
   const notes: ReactElement[] = [];
   if (row.runsProjectCode)
     notes.push(
@@ -62,9 +62,12 @@ function ServerRowView({ row, props }: { row: ServerRow; props: LspSectionProps 
       </span>,
     );
   const help = row.found ? `Found here: ${props.foundText(row.found)}` : row.languages.join(', ');
-  const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
+  // The switch goes back when saving it failed.
+  const save = async (input: HTMLInputElement) => {
     if (await props.onToggle(row.id, input.checked)) input.checked = !input.checked;
+  };
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    void save(event.currentTarget);
   };
   return (
     <div className="ws-row ws-lsp-row" data-server={row.id}>
@@ -95,7 +98,7 @@ function ServerRowView({ row, props }: { row: ServerRow; props: LspSectionProps 
   );
 }
 
-export function LspSection(props: LspSectionProps) {
+export function LspSection(props: Readonly<LspSectionProps>) {
   const { state } = props;
   const note = props.off ? (
     <div className="ws-item ws-lsp-off">

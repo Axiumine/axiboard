@@ -12,6 +12,8 @@ import { editorGlobal } from '../../editor/factories';
 import { pageDomPurify, pageMarked } from '../../app/page-vendors';
 import type { EditorApi } from '../../app/page-vendors';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
+import { textIfAny, textOr } from '../../../common/unknown-values';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnIcon, KnNotice } from './components';
@@ -48,7 +50,7 @@ export interface AdrView {
 }
 
 export function knAdrState(s: KnTabState, folder: string): AdrView {
-  const d = knViewData<AdrView>(s, 'adr', folder);
+  const d = knViewData(s, 'adr', folder);
   if (!d.init) Object.assign(d, { init: true, content: null, outline: null, loading: false, error: null, editing: false, draft: '' });
   return d;
 }
@@ -56,10 +58,12 @@ export function knAdrState(s: KnTabState, folder: string): AdrView {
 export async function knLoadAdr(project: KnProject, folder: string, d: AdrView): Promise<void> {
   d.loading = true;
   const [got, outline] = await Promise.all([knCall('knowledgeAdr', project.id, folder, { mode: 'get' }), knCall('knowledgeAdr', project.id, folder, { mode: 'outline' })]);
+  const record = maybe(got);
   d.loading = false;
-  d.error = got?.error || null;
-  d.content = got?.error ? null : typeof got?.content === 'string' ? got.content : '';
-  d.outline = outline?.error ? null : KnowledgeModel.adrOutline(outline);
+  d.error = record?.error || null;
+  const content = typeof record?.content === 'string' ? record.content : '';
+  d.content = record?.error ? null : content;
+  d.outline = maybe(outline)?.error ? null : KnowledgeModel.adrOutline(outline);
 }
 
 /** What is used of DOMPurify, which writes what it is given as text. */
@@ -70,12 +74,17 @@ interface SanitizerApi {
 /** An agent may write the record: a <style> in it would restyle the whole app, as ui/markdown-html.ts says. */
 const RECORD_HTML = { FORBID_TAGS: ['style', 'form'] };
 
+/** The record's own text, escaped: what is shown where the page cannot draw its Markdown. */
+function plainRecord(text: unknown): string {
+  return `<pre>${escapeHtml(textIfAny(text))}</pre>`;
+}
+
 /** Markdown as safe HTML (legacy knMarkdownHtml): the plain text when the page has no parser or sanitizer. */
 export function knMarkdownHtml(text: unknown): string {
   const marked = pageMarked();
   const purify: SanitizerApi | null = pageDomPurify();
-  const raw = marked ? marked.parse(String(text || '')) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
-  return purify ? purify.sanitize(raw, RECORD_HTML) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
+  const raw = marked ? marked.parse(textOr(text)) : plainRecord(text);
+  return purify ? purify.sanitize(raw, RECORD_HTML) : plainRecord(text);
 }
 
 type CodeEditorFn = EditorApi['createCodeEditor'];
@@ -164,8 +173,16 @@ function AdrEditFoot({ d, full, bytes, save, onSave }: Readonly<AdrEditFootProps
   );
 }
 
+interface AdrPageParts {
+  project: KnProject;
+  folder: string;
+  d: AdrView;
+  hostRef: KnowledgeViewProps['hostRef'];
+  full: (sync?: boolean) => void;
+}
+
 /** The record being written: the editor (or a textarea), its size against the limit, Cancel and Save. */
-function AdrEdit({ project, folder, d, hostRef, full }: { project: KnProject; folder: string; d: AdrView; hostRef: KnowledgeViewProps['hostRef']; full: (sync?: boolean) => void }) {
+function AdrEdit({ project, folder, d, hostRef, full }: Readonly<AdrPageParts>) {
   const [init] = useState(() => ({ draft: d.draft, editable: editorGlobal('createCodeEditor') }));
   const [bytes, setBytes] = useState(() => KnowledgeModel.utf8Bytes(init.draft));
   const save = useRef<HTMLButtonElement | null>(null);
@@ -259,6 +276,17 @@ function AdrRecord({ d }: Readonly<{ d: AdrView }>) {
   );
 }
 
+/** Whether a record has something written. */
+const hasText = (content: string | null): boolean => !!content?.trim();
+
+/** What the page holds under its title: the record being written, why it was not read, or the record. */
+function adrContent({ project, folder, d, hostRef, full }: Readonly<AdrPageParts>): ReactNode {
+  if (d.editing) return <AdrEdit project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
+  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
+  if (!hasText(d.content)) return <AdrEmpty d={d} full={full} />;
+  return <AdrRecord d={d} />;
+}
+
 const AdrPageView = memo(function AdrPageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knAdrState(s, folder);
   const loadsNow = d.content == null && !d.loading && !d.error;
@@ -283,28 +311,23 @@ const AdrPageView = memo(function AdrPageView({ project, folder, state: s, hostR
     d.draft = present(d.content, 'decision record');
     full();
   };
-  let content: ReactNode;
-  if (d.editing) content = <AdrEdit project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
-  else if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
-  else if (!d.content || !d.content.trim()) content = <AdrEmpty d={d} full={full} />;
-  else content = <AdrRecord d={d} />;
   return (
     <div className="kn-page">
       <div className="kn-section-title">
         <span>{`Architecture decisions of ${pathBasename(folder)}`}</span>
-        {!d.editing && d.content && d.content.trim() ? (
+        {!d.editing && hasText(d.content) ? (
           <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="edit" onClick={edit}>
             <KnIcon name="pencil" size={11} />
             <span>Edit</span>
           </button>
         ) : null}
       </div>
-      {content}
+      {adrContent({ project, folder, d, hostRef, full })}
     </div>
   );
 });
 
-export function KnowledgeAdr(props: KnowledgeViewProps) {
+export function KnowledgeAdr(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   return <AdrPageView key={gen} {...props} full={full} />;
 }

@@ -9,6 +9,7 @@
 // panel); the window has its pin there too. Its goldens
 // (testing/golden/r3/__goldens__/web-*.json) pin it.
 import * as React from 'react';
+import { textOr } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { OverlayPortal } from '../../ui/overlay-target';
@@ -45,7 +46,7 @@ export function webPageErrorText(description?: string): string {
 }
 
 /** The error's content: why, Try again and Open in the browser. */
-export function WebPageError({ text, onRetry, onBrowser }: { text: string; onRetry?: () => void; onBrowser?: () => void }): React.ReactElement {
+export function WebPageError({ text, onRetry, onBrowser }: Readonly<{ text: string; onRetry?: () => void; onBrowser?: () => void }>): React.ReactElement {
   return (
     <>
       <p>{text}</p>
@@ -119,7 +120,7 @@ function wireWebView(view: WebView, { container, inWindow, current, address, loa
   const showNav = () => {
     if (!ready) return;
     try {
-      setNav({ back: !!view.canGoBack(), forward: !!view.canGoForward() });
+      setNav({ back: view.canGoBack(), forward: view.canGoForward() });
     } catch {
       /* as the legacy view */
     }
@@ -353,13 +354,19 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
   );
 }
 
+/** An address the panel cannot show goes to the browser, when it is a web one. */
+function openOutside(url: unknown): void {
+  const asked = textOr(url);
+  if (/^https?:\/\//i.test(asked)) api()?.openExternal?.(asked);
+}
+
 /**
  * The page in a panel over the window, nearly as large as it. A click outside
  * does nothing; Close and Escape close it. One at a time.
  */
 export function openWebPagePanel({ url, title = '' }: { url?: string; title?: string } = {}): { close(): void; page: WebPageHandle | null } | null {
   if (!webPageCanShow(url)) {
-    if (/^https?:\/\//i.test(String(url || ''))) api()?.openExternal?.(String(url));
+    openOutside(url);
     return null;
   }
   for (const open of [...openPanels]) open();
@@ -412,7 +419,7 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
 const openPanels = new Set<() => void>();
 
 /** The overlay and its dialog; the page is drawn once the dialog is there (WebPage takes it as its container). */
-function WebPagePanel({ url, title, onClose, handle, panelRef }: { url: string; title: string; onClose(): void; handle(h: WebPageHandle): void; panelRef(el: HTMLDivElement | null): void }) {
+function WebPagePanel({ url, title, onClose, handle, panelRef }: Readonly<{ url: string; title: string; onClose: () => void; handle: (h: WebPageHandle) => void; panelRef: (el: HTMLDivElement | null) => void }>) {
   const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
   const ref = React.useCallback(
     (el: HTMLDivElement | null) => {

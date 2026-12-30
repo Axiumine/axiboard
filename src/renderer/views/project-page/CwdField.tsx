@@ -29,11 +29,11 @@ export interface CwdFieldProps {
   current: string | null | undefined;
   firstOptionLabel: string;
   extraOptions: CwdOption[] | null | undefined;
-  onChange(cwd: string | null): void;
+  onChange: (cwd: string | null) => void;
 }
 
 /** The label and the select (what the field element holds). */
-export function CwdFieldParts({ project, current, firstOptionLabel, extraOptions, onChange }: CwdFieldProps): ReactElement {
+export function CwdFieldParts({ project, current, firstOptionLabel, extraOptions, onChange }: Readonly<CwdFieldProps>): ReactElement {
   const [value, setValue] = useDrawState(current || '');
   const options = cwdOptions(project, current, firstOptionLabel, extraOptions);
   return (
@@ -59,8 +59,9 @@ export function CwdFieldParts({ project, current, firstOptionLabel, extraOptions
 
 /** The field inside a settings row. */
 export function CwdField({ className = '', ...props }: CwdFieldProps & { className?: string }): ReactElement {
+  const extra = className ? ` ${className}` : '';
   return (
-    <div className={`ws-cwd${className ? ` ${className}` : ''}`}>
+    <div className={`ws-cwd${extra}`}>
       <CwdFieldParts {...props} />
     </div>
   );

@@ -17,7 +17,7 @@ export function gitGraphCompareIcon(name: string, size: number): string {
 }
 
 /** A file's status in one step: its glyph, then the lines added and removed. */
-export function CompareStatus({ file }: { file: CompareFile }) {
+export function CompareStatus({ file }: Readonly<{ file: CompareFile }>) {
   const glyph = pageDeps.gitGraphFileStatusGlyph(file.status);
   const stat = pageDeps.gitGraphDiffStatHtml(file);
   return (
@@ -111,7 +111,7 @@ function CompareFileRow({ row, onRow }: Readonly<{ row: FileTableRow; onRow: ((p
 }
 
 /** onFolder: a folder row was pressed (its key); onRow: a file row was pressed (its path). Without them (static markup) rows do nothing. */
-export function CompareTable({ steps, rows, onFolder, onRow }: { steps: readonly TableStep[]; rows: readonly TableRow[]; onFolder?: (key: string) => void; onRow?: (path: string) => void }) {
+export function CompareTable({ steps, rows, onFolder, onRow }: Readonly<{ steps: readonly TableStep[]; rows: readonly TableRow[]; onFolder?: (key: string) => void; onRow?: (path: string) => void }>) {
   return (
     <table className="gg-cmp-table">
       <thead>
@@ -135,7 +135,7 @@ export interface TitleCommit {
 }
 
 /** The title of the comparison: each commit's name and title, oldest first, with an arrow between. */
-export function CompareTitle({ commits }: { commits: readonly TitleCommit[] }) {
+export function CompareTitle({ commits }: Readonly<{ commits: readonly TitleCommit[] }>) {
   return (
     <>
       {commits.map((commit, i) => (

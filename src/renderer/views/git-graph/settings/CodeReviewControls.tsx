@@ -9,7 +9,7 @@ import { gitGraphCodeReviewKeyFor, gitGraphEndCodeReview, gitGraphStartCodeRevie
 import type { SettingsState } from './settings';
 import { useGgDraw } from '../root';
 
-export function GitGraphCodeReviewControls({ state }: { state: SettingsState }) {
+export function GitGraphCodeReviewControls({ state }: Readonly<{ state: SettingsState }>) {
   const ctx = useGgDraw();
   const key = gitGraphCodeReviewKeyFor(state.detailsData);
   if (!key) return null;

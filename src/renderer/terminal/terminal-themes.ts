@@ -39,7 +39,7 @@ export const DEFAULT_TERMINAL_THEME: TerminalTheme = {
 
 /** window.AppTheme (the head's theme scripts), when the page has it. */
 export function appTheme(): AppThemeGlobal | undefined {
-  return typeof window !== 'undefined' ? headScriptValue<AppThemeGlobal>('AppTheme') : undefined;
+  return typeof window !== 'undefined' ? headScriptValue('AppTheme') : undefined;
 }
 
 /** The app theme's terminal colours; null with the app's own look. */

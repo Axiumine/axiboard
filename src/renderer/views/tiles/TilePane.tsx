@@ -81,19 +81,19 @@ export interface TilePaneIcons {
 
 /** What the content calls: each button gets itself (the menus anchor to it), the header the event. */
 export interface TilePaneHandlers {
-  commands(button: HTMLButtonElement): void;
-  improve(button: HTMLButtonElement): void;
-  files(button: HTMLButtonElement): void;
-  window(button: HTMLButtonElement): void;
-  split(button: HTMLButtonElement): void;
-  max(button: HTMLButtonElement): void;
-  remove(button: HTMLButtonElement): void;
-  stop(button: HTMLButtonElement): void;
-  more(button: HTMLButtonElement): void;
-  resume(button: HTMLButtonElement): void;
-  headerClick(e: MouseEvent<HTMLElement>): void;
-  headerDoubleClick(e: MouseEvent<HTMLElement>): void;
-  headerContextMenu(e: MouseEvent<HTMLElement>): void;
+  commands: (button: HTMLButtonElement) => void;
+  improve: (button: HTMLButtonElement) => void;
+  files: (button: HTMLButtonElement) => void;
+  window: (button: HTMLButtonElement) => void;
+  split: (button: HTMLButtonElement) => void;
+  max: (button: HTMLButtonElement) => void;
+  remove: (button: HTMLButtonElement) => void;
+  stop: (button: HTMLButtonElement) => void;
+  more: (button: HTMLButtonElement) => void;
+  resume: (button: HTMLButtonElement) => void;
+  headerClick: (e: MouseEvent<HTMLElement>) => void;
+  headerDoubleClick: (e: MouseEvent<HTMLElement>) => void;
+  headerContextMenu: (e: MouseEvent<HTMLElement>) => void;
 }
 
 export interface TilePaneConfig {
@@ -110,11 +110,11 @@ interface TileButtonProps {
   hidden?: boolean | undefined;
   active?: boolean;
   pressed?: boolean | undefined;
-  onPress(button: HTMLButtonElement): void;
+  onPress: (button: HTMLButtonElement) => void;
 }
 
 /** A header button: a press stops there, as the legacy tileButton did. */
-function TileButton({ name, title, icon, hidden, active, pressed, onPress }: TileButtonProps) {
+function TileButton({ name, title, icon, hidden, active, pressed, onPress }: Readonly<TileButtonProps>) {
   return (
     <button
       type="button"
@@ -145,6 +145,12 @@ type PaneProps = Readonly<{ model: TilePaneModel; config: TilePaneConfig }>;
 
 /** Hidden as the last paint says (the session has no such thing); left to the markup before the first. */
 const hiddenWithout = (p: TilePanePaint | null, has: 'ide' | 'commands' | 'improve' | 'window' | 'split' | 'stop') => (p ? !p[has] : undefined);
+
+/** The state in a word; nothing before the first paint. */
+function stateWord(p: TilePanePaint | null): string {
+  if (!p) return '';
+  return p.running ? 'Running' : 'Stopped';
+}
 
 /** The dot, name, id, state in words and IDE Emulation. */
 function PaneTitle({ name, p }: Readonly<{ name: string; p: TilePanePaint | null }>) {
@@ -191,7 +197,7 @@ function PaneButtons({ model, config }: PaneProps) {
   );
 }
 
-export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: TilePaneModel; config: TilePaneConfig; slot?: TilePaneSlot }) {
+export function TilePaneContent({ model, config, slot = NO_SLOT }: Readonly<{ model: TilePaneModel; config: TilePaneConfig; slot?: TilePaneSlot }>) {
   const { handlers } = config;
   const p = model.painted;
   return (
@@ -203,7 +209,7 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: Tile
       <TerminalSlot id={slot.id} claim={slot.claim} fit={false} className="tile-pane-body">
         {model.stopped && (
           <div className="tile-pane-stopped">
-            <span className="tile-pane-state">{p ? (p.running ? 'Running' : 'Stopped') : ''}</span>
+            <span className="tile-pane-state">{stateWord(p)}</span>
             <span aria-hidden="true">·</span>
             <button
               type="button"
@@ -269,7 +275,7 @@ export function claimTilePaneTerminal(pane: HTMLElement, id: string): boolean {
  */
 export function releaseTilePaneTerminal(pane: HTMLElement, to: Node): boolean {
   const body = pane.querySelector('.tile-pane-body');
-  const container = body?.querySelector(':scope > .terminal-container') as HTMLElement | null | undefined;
+  const container = body?.querySelector<HTMLElement>(':scope > .terminal-container');
   if (!body || !container) return false;
   return terminalRegistry.giveBack(container, body, { to });
 }

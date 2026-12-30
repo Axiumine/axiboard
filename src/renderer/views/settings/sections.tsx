@@ -16,11 +16,10 @@ import { knShowConfigValues } from './knowledge-config';
 import type { KnowledgeBinaryAnswer } from '../../../common/ipc/settings-answers';
 import { isList, isRecord } from '../../../common/unknown-values';
 
-const esc = (s: unknown) =>
-  String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+const esc = (s: unknown) => {
+  const sent: unknown = s ?? '';
+  return String(sent).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+};
 
 // --- Editor ---
 
@@ -38,7 +37,7 @@ export const EDITOR_SETTINGS = SettingsModel.EDITOR_PREFS.map(({ name, help }) =
 export type EditorPref = { name: string; label: string; on: boolean };
 
 /** The section's content for the preferences the editor has: its title and a switch each; nothing without any. */
-export function EditorFields({ prefs, onToggle }: { prefs: EditorPref[]; onToggle?: (name: string, on: boolean) => void }): React.ReactElement | null {
+export function EditorFields({ prefs, onToggle }: Readonly<{ prefs: EditorPref[]; onToggle?: (name: string, on: boolean) => void }>): React.ReactElement | null {
   const fields = EDITOR_SETTINGS.flatMap((setting) => {
     const pref = prefs.find((p) => p.name === setting.name);
     return pref ? [{ setting, pref }] : [];
@@ -95,7 +94,8 @@ const kapi = () => window.api;
 const isValues = (values: unknown): values is Record<string, string> => isRecord(values);
 
 type KnowledgeSnap = { kind: 'empty' } | { kind: 'looking' } | { kind: 'drawn'; bin: Binary; values: Record<string, string> | null; keys: Record<string, unknown> };
-type Follow = (onChange: (event?: { reason?: string }) => void) => void;
+/** Hands `onChange` what changed elsewhere; what it returns is for whoever waits for the change to be followed. */
+type Follow = (onChange: (event?: { reason?: string }) => unknown) => void;
 
 export class KnowledgeStore extends Store<KnowledgeSnap> {
   el: HTMLElement | null = null;
@@ -136,26 +136,38 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
     }
     this.values = values;
     this.set({ kind: 'drawn', bin, values, keys });
+    this.followChanges(options, current);
+  }
+
+  /** Follows what changes elsewhere while this drawing is the one on the page. */
+  private followChanges(options: { follow?: Follow }, current: () => boolean): void {
     if (typeof options.follow !== 'function') return;
     options.follow(async ({ reason } = {}) => {
       if (!current()) return;
-      if (reason === 'config') {
-        if (!this.values) return;
-        const cfg = await kapi()
-          .getKnowledgeConfig()
-          .catch(() => null);
-        if (!current() || !cfg || cfg.error) return;
-        this.values = cfg.values;
-        this.showValues(activeElementInPage());
-      } else if (reason === 'binary' || reason === 'latest') {
-        const redraw = () => {
-          if (current()) void this.render(options);
-        };
-        const typing = activeElementInPage();
-        if (typing && Reflect.get(typing, 'type') === 'text' && this.el?.contains(typing)) typing.addEventListener('blur', redraw, { once: true });
-        else redraw();
-      }
+      if (reason === 'config') await this.readConfigAgain(current);
+      else if (reason === 'binary' || reason === 'latest') this.redrawWhenFree(current, options);
     });
+  }
+
+  /** The settings were changed elsewhere: read and shown again, where there are some on the page. */
+  private async readConfigAgain(current: () => boolean): Promise<void> {
+    if (!this.values) return;
+    const cfg = await kapi()
+      .getKnowledgeConfig()
+      .catch(() => null);
+    if (!current() || !cfg || cfg.error) return;
+    this.values = cfg.values;
+    this.showValues(activeElementInPage());
+  }
+
+  /** The program changed: the section is drawn again, once a text field being typed in is left. */
+  private redrawWhenFree(current: () => boolean, options: { follow?: Follow }): void {
+    const redraw = () => {
+      if (current()) void this.render(options);
+    };
+    const typing = activeElementInPage();
+    if (typing && Reflect.get(typing, 'type') === 'text' && this.el?.contains(typing)) typing.addEventListener('blur', redraw, { once: true });
+    else redraw();
   }
 
   /** CBM's settings as read into the controls, all but a field being typed in. */
@@ -166,7 +178,7 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
   async change(input: HTMLInputElement | HTMLSelectElement): Promise<void> {
     input.onblur = null; // What was typed is saved now: nothing older is put back when the field is left.
     const key = String(input.dataset.knKey);
-    const value = input.type === 'checkbox' ? String((input as HTMLInputElement).checked) : input.value.trim();
+    const value = input.type === 'checkbox' ? String(input.checked) : input.value.trim();
     const r = maybe(await kapi().setKnowledgeConfig(key, value));
     if (r?.error) {
       this.say(r.error, true);
@@ -205,7 +217,7 @@ export function knRenderGlobalSettings(el: HTMLElement, options: { follow?: Foll
   return store.render(options);
 }
 
-function KnField({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
+function KnField({ label, help, children }: Readonly<{ label: string; help: string; children: React.ReactNode }>) {
   return (
     <div className="settings-field">
       <div className="settings-field-info">
@@ -217,7 +229,7 @@ function KnField({ label, help, children }: { label: string; help: string; child
   );
 }
 
-export function KnControl({ fieldKey, value, keys, onChange }: { fieldKey: string; value: string | undefined; keys: Record<string, unknown>; onChange: (el: HTMLInputElement | HTMLSelectElement) => void }) {
+export function KnControl({ fieldKey, value, keys, onChange }: Readonly<{ fieldKey: string; value: string | undefined; keys: Record<string, unknown>; onChange: (el: HTMLInputElement | HTMLSelectElement) => void }>) {
   const ref = onNativeChange<HTMLInputElement & HTMLSelectElement>(onChange);
   const kind = keys[fieldKey];
   const id = `sv-kn-${fieldKey}`;
@@ -242,34 +254,35 @@ export function KnControl({ fieldKey, value, keys, onChange }: { fieldKey: strin
   return <input type="text" className="settings-input settings-input-compact kn-config-input" id={id} data-kn-key={fieldKey} defaultValue={value ?? ''} placeholder={kind === 'limit' ? 'off' : undefined} spellCheck={false} ref={ref} />;
 }
 
+/** The program found, as HTML: its version and where it is from, that it is too old or that there is a newer one, its path. */
+function knFoundHelp(found: NonNullable<Binary['found']>, bin: Binary): string {
+  const sourceText = (SettingsModel.KNOWLEDGE_SOURCE_LABELS as Record<string, string>)[found.source || ''] || '';
+  const tooOld = found.ok ? '' : ` · <span class="kn-error-text">too old: ${esc(bin.minimum)} or later</span>`;
+  const newer = bin.updateAvailable ? ` · ${esc(bin.latest)} is out` : '';
+  return `${esc(found.version)}, ${esc(sourceText)}${tooOld}${newer}<br><span class="kn-mono">${esc(found.path)}</span>`;
+}
+
 /** What the section says about the program found, or that there is none, as HTML. */
 function knProgramHelp(bin: Binary): string {
-  const found = bin.found;
-  const sourceText = (SettingsModel.KNOWLEDGE_SOURCE_LABELS as Record<string, string>)[found?.source || ''] || '';
-  return found
-    ? `${esc(found.version)}, ${esc(sourceText)}${found.ok ? '' : ` · <span class="kn-error-text">too old: ${esc(bin.minimum)} or later</span>`}${bin.updateAvailable ? ` · ${esc(bin.latest)} is out` : ''}<br><span class="kn-mono">${esc(found.path)}</span>`
-    : `Not found. The Node Knowledge tab can download ${esc(bin.pinned || '')} into <span class="kn-mono">${esc(bin.installDir || '')}</span>.`;
+  if (bin.found) return knFoundHelp(bin.found, bin);
+  return `Not found. The Node Knowledge tab can download ${esc(bin.pinned || '')} into <span class="kn-mono">${esc(bin.installDir || '')}</span>.`;
 }
 
 /** Downloads CBM, saying why when it could not. */
 function KnDownloadButton({ store, rerender }: Readonly<{ store: KnowledgeStore; rerender: () => void }>) {
+  const download = async (button: HTMLButtonElement) => {
+    button.disabled = true;
+    store.say('Downloading…');
+    const r = maybe(await kapi().knowledgeDownloadBinary());
+    if (r?.error) {
+      store.say(r.error, true);
+      button.disabled = false;
+      return;
+    }
+    rerender();
+  };
   return (
-    <button
-      className="settings-check-updates-btn"
-      data-kn-act="download"
-      onClick={async (e) => {
-        const button = e.currentTarget;
-        button.disabled = true;
-        store.say('Downloading…');
-        const r = maybe(await kapi().knowledgeDownloadBinary());
-        if (r?.error) {
-          store.say(r.error, true);
-          button.disabled = false;
-          return;
-        }
-        rerender();
-      }}
-    >
+    <button className="settings-check-updates-btn" data-kn-act="download" onClick={(e) => void download(e.currentTarget)}>
       Download
     </button>
   );
@@ -281,27 +294,21 @@ function KnBinaryField({ store, bin }: Readonly<{ store: KnowledgeStore; bin: Bi
   const rerender = () => {
     void store.render();
   };
+  const pick = async () => {
+    const r = maybe(await kapi().knowledgePickBinary());
+    if (!r?.canceled) rerender();
+  };
+  const toDefault = async () => {
+    await kapi().setKnowledgeGlobal({ binaryPath: '' });
+    rerender();
+  };
   return (
     <KnField label="codebase-memory-mcp" help={knProgramHelp(bin)}>
-      <button
-        className="settings-check-updates-btn"
-        data-kn-act="pick"
-        onClick={async () => {
-          const r = maybe(await kapi().knowledgePickBinary());
-          if (!r?.canceled) rerender();
-        }}
-      >
+      <button className="settings-check-updates-btn" data-kn-act="pick" onClick={() => void pick()}>
         Choose…
       </button>
       {found?.source === 'settings' ? (
-        <button
-          className="settings-check-updates-btn"
-          data-kn-act="default"
-          onClick={async () => {
-            await kapi().setKnowledgeGlobal({ binaryPath: '' });
-            rerender();
-          }}
-        >
+        <button className="settings-check-updates-btn" data-kn-act="default" onClick={() => void toDefault()}>
           Use the default
         </button>
       ) : null}
@@ -337,7 +344,7 @@ function KnOwnSettings({ values, keys, change }: OwnSettingsProps) {
   );
 }
 
-export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.ReactElement {
+export function KnowledgeSection({ store }: Readonly<{ store: KnowledgeStore }>): React.ReactElement {
   const snap = React.useSyncExternalStore(store.subscribe, store.get);
   const ref = React.useCallback(
     (el: HTMLDivElement | null) => {

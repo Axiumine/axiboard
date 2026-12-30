@@ -8,6 +8,7 @@ import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Comparison } from '../../../../shared/src/knowledge-model';
 import { pathBasename } from '../worktrees/worktrees-list';
+import { maybe } from '../../../common/maybe';
 import { KnNotice } from './components';
 import { KnOpt, knErrorText, useFullRedraw, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
@@ -26,7 +27,7 @@ export interface CompareView {
 }
 
 export function knCompareState(s: KnTabState): CompareView {
-  const d = knViewData<CompareView>(s, 'compare', '*');
+  const d = knViewData(s, 'compare', '*');
   if (!d.init) Object.assign(d, { init: true, base: null, target: null, result: null, loading: false, error: null });
   return d;
 }
@@ -104,7 +105,8 @@ async function runCompare(projectId: string, d: CompareView, hostRef: KnowledgeV
   full();
   const res = await knCall('knowledgeCompare', projectId, d.base, d.target, { limit: 1000 });
   d.loading = false;
-  if (res?.error) d.error = res.error;
+  const failed = maybe(res)?.error;
+  if (failed) d.error = failed;
   else d.result = KnowledgeModel.compareModel(res);
   if (viewConnected(hostRef)) full();
 }
@@ -146,7 +148,7 @@ const ComparePageView = memo(function ComparePageView({ project, state: s, hostR
   );
 });
 
-export function KnowledgeCompare(props: KnowledgeViewProps) {
+export function KnowledgeCompare(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   return <ComparePageView key={gen} {...props} full={full} />;
 }

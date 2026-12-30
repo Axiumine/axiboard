@@ -14,7 +14,7 @@ import { PICONS } from '../worktrees/worktrees-icons';
 import * as NewProjectModelModule from '../../../common/new-project-model';
 import type { CreateProjectAnswer, FoundReposAnswer } from '../../../common/ipc/types';
 import { narrowed } from '../../../common/narrow';
-import { fieldsIn, messageIn } from '../../../common/unknown-values';
+import { fieldsIn, messageIn, textOr } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
 import { loadProjects } from '../../app/shell/projects';
 import { app } from '../../app/shell/state';
@@ -79,19 +79,18 @@ export const NP_REPO_KINDS: Record<string, string> = { submodule: 'submodule', c
 
 /** The branch and folder name a project name makes (legacy slugifyClient). */
 export function slugifyClient(name: unknown): string {
-  let slug = String(name || '')
+  // The first replacement leaves no two hyphens together: one at most to take from each end.
+  let slug = textOr(name)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  if (slug.length > 60) slug = slug.slice(0, 60).replace(/-+$/g, '');
+    .replace(/^-|-$/g, '');
+  if (slug.length > 60) slug = slug.slice(0, 60).replace(/-$/, '');
   return slug || 'project';
 }
 
 /** The last segment of a path, on either separator (legacy pathBasename). */
 export function pathBasename(p: string): string {
-  const parts = String(p || '')
-    .split(/[\\/]/)
-    .filter(Boolean);
+  const parts = textOr(p).split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -113,6 +112,13 @@ const newFolder = (folderPath: string, mode: string | null = null): NpFolder => 
   foundNote: '',
 });
 
+/** The markup of the folders used as they are, under what is made; nothing without any. */
+function inPlaceMarkup(c: NewProjectController, inPlace: readonly NpFolder[]): string {
+  if (!inPlace.length) return '';
+  const rows = inPlace.map((f) => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('');
+  return `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${rows}</div>`;
+}
+
 /** The preview's markup: the project folder and its files, each worktree on its branch, the folders used in place. */
 function previewMarkup(c: NewProjectController): string {
   const model = newProjectModel();
@@ -133,7 +139,7 @@ function previewMarkup(c: NewProjectController): string {
   return `
       <div class="np-preview-title">What you get</div>
       <div class="np-tree mono">${tree.join('')}</div>
-      ${inPlace.length ? `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${inPlace.map((f) => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('')}</div>` : ''}
+      ${inPlaceMarkup(c, inPlace)}
       <div class="np-preview-foot">Sessions start in the project folder and can read every folder listed here.</div>`;
 }
 
@@ -165,7 +171,7 @@ async function showCreated(result: CreateProjectAnswer): Promise<void> {
   projectHelpers().setProjectTab(selected, 'overview');
   projectHelpers().saveProjectsUi();
   await loadProjects();
-  const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
+  const tab = queryInPage('.sidebar-tab[data-tab="projects"]');
   if (tab && app.activeTab !== 'projects') tab.click();
   else showProjectOverview();
   if (result.errors?.length) {
@@ -289,7 +295,8 @@ export class NewProjectController {
     this.renderBranchLine();
     const undecided = this.folders.some((f) => f.mode === null && f.git?.git === true);
     this.createDisabled = undecided || this.scanning();
-    this.createTitle = undecided ? 'Choose how to work in each repository first.' : this.scanning() ? 'Still looking for repositories.' : '';
+    const waiting = this.scanning() ? 'Still looking for repositories.' : '';
+    this.createTitle = undecided ? 'Choose how to work in each repository first.' : waiting;
   }
 
   /** What Create will make: the preview is drawn from the folders as they are. */
@@ -338,7 +345,7 @@ export class NewProjectController {
     folder.git = git || { git: false };
     folder.envFiles = env?.files || [];
     folder.copyEnv = new Set(env?.defaults || []);
-    if (!folder.git?.git && folder.mode === null) folder.mode = 'in-place';
+    if (!folder.git.git && folder.mode === null) folder.mode = 'in-place';
     this.repaint(folder);
   }
 

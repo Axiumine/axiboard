@@ -72,6 +72,12 @@ export interface PageHooks {
   click?(controller: ActionsTabController, target: HTMLElement, event: React.MouseEvent): void;
 }
 
+/** Whether the user is typing in the filter of the runs, which a draw must leave alone. */
+function typingInFilter(): boolean {
+  const active = document.activeElement;
+  return !!active && active.id === 'act-query' && !!document.getElementById('act-main')?.contains(active);
+}
+
 export class ActionsTabController {
   readonly state: TabState;
   private listeners = new Set<() => void>();
@@ -221,8 +227,7 @@ export class ActionsTabController {
     if (!current) return;
     const page = current.data.page;
     this.summary = this.summaryText(current.data);
-    const active = document.activeElement;
-    const typing = !!active && active.id === 'act-query' && !!document.getElementById('act-main')?.contains(active);
+    const typing = typingInFilter();
     this.mainError = null;
     if (!(!force && typing && page.kind === 'runs' && document.getElementById('act-runs-list'))) this.epoch++;
     this.bump();
@@ -261,7 +266,7 @@ export class ActionsTabController {
     if (!current) return;
     const { data } = current;
     this.dropOldNotice();
-    const previous = data.stack.pop() || ({ kind: 'runs', workflowId: null } as Page);
+    const previous: Page = data.stack.pop() || { kind: 'runs', workflowId: null };
     data.page = previous;
     if (previous.kind === 'runs') data.pageNo = previous.pageNo || 1;
     this.repaint();

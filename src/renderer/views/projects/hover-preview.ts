@@ -84,22 +84,22 @@ async function fetchTurn(sessionId: string, eventTime: number): Promise<CachedTu
 /** Keep the preview visually attached to the row instead of sending the eye across the page to a side-aligned tooltip. */
 function placeBox(el: HTMLElement, row: Element): void {
   // The window the row is in: the main one, or the sidebar's own.
-  const view = row.ownerDocument?.defaultView || window;
+  const view = row.ownerDocument.defaultView || window;
   const rowRect = row.getBoundingClientRect();
   const margin = 12;
   const gap = 5;
   const maxWidth = Math.min(620, view.innerWidth - margin * 2);
   const width = Math.min(maxWidth, Math.max(360, rowRect.width + 80));
-  el.style.width = width + 'px';
+  el.style.width = `${width}px`;
 
   const left = Math.max(margin, Math.min(rowRect.left, view.innerWidth - width - margin));
-  el.style.left = Math.round(left) + 'px';
+  el.style.left = `${Math.round(left)}px`;
 
   const height = el.offsetHeight;
   let top = rowRect.bottom + gap;
   if (top + height > view.innerHeight - margin) top = rowRect.top - height - gap;
   top = Math.max(margin, top);
-  el.style.top = Math.round(top) + 'px';
+  el.style.top = `${Math.round(top)}px`;
 }
 
 /** Shows `turn` in the box by the row. */

@@ -23,6 +23,8 @@ import { effectsOf } from './effects';
 import { vimMode } from './vim-hook';
 import { pageProjectOpener } from '../app/page-vendors';
 import { present } from '../../common/present';
+import { textOr } from '../../common/unknown-values';
+import { optionalApi } from '../state/optional-api';
 
 const ICON = (body: string) => `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
@@ -94,7 +96,7 @@ function languageMenu(view: EditorView): MenuItem[] {
 /** The language server's label in the bar: its first language, and its state. */
 function lspLabel(status: LspStatus | null | undefined): string {
   if (!status) return '';
-  const [first] = String(status.label || 'Language server').split(/,| and /);
+  const [first] = textOr(status.label, 'Language server').split(/,| and /);
   const name = present(first, "the server's first language").trim();
   const suffix =
     (
@@ -132,26 +134,31 @@ function lspTitle(status: LspStatus | null | undefined): string {
   return `${status.label}: ${what}`;
 }
 
+/** Restarting the server that runs, or starting one that did not start or stopped. */
+function startItems(status: LspStatus, link: { retry: () => unknown }): MenuItem[] {
+  if (status.sessionId && optionalApi()?.lspRestart) return [{ label: 'Restart Language Server', run: () => window.api.lspRestart(status.sessionId) }];
+  if (status.state === 'too-many' || status.state === 'stopped') return [{ label: 'Start Language Server', run: () => link.retry() }];
+  return [];
+}
+
+/** The command that installs a server that is not there. */
+function installItems(status: LspStatus): MenuItem[] {
+  if (!status.install || status.state !== 'not-installed') return [];
+  return [{ label: 'Copy Install Command', hint: status.command || '', run: () => window.api.writeClipboard(status.install) }];
+}
+
+/** The project's Settings, where its servers are, in a window that can open them. */
+function projectItems({ projectId }: LspStatus): MenuItem[] {
+  const openProject = pageProjectOpener();
+  if (!projectId || typeof openProject !== 'function') return [];
+  return [{ label: 'Project Language Servers…', run: () => openProject(projectId, { tab: 'settings' }) }];
+}
+
 function lspMenu(view: EditorView): MenuItem[] {
   const link = languageServerOf(view);
   if (!link?.status) return [];
   const { status } = link;
-  const items: MenuItem[] = [];
-  if (status.sessionId && window.api && window.api.lspRestart) {
-    items.push({ label: 'Restart Language Server', run: () => window.api.lspRestart(status.sessionId) });
-  } else if (status.state === 'too-many' || status.state === 'stopped') {
-    items.push({ label: 'Start Language Server', run: () => link.retry() });
-  }
-  if (status.install && status.state === 'not-installed') {
-    items.push({ label: 'Copy Install Command', hint: status.command || '', run: () => window.api.writeClipboard(status.install) });
-  }
-  const openProject = pageProjectOpener();
-  const { projectId } = status;
-  if (projectId && typeof openProject === 'function') {
-    items.push({ label: 'Project Language Servers…', run: () => openProject(projectId, { tab: 'settings' }) });
-  }
-  items.push({ sep: true }, { label: 'Turn Language Servers Off', run: () => setPref('languageServers', false) });
-  return items;
+  return [...startItems(status, link), ...installItems(status), ...projectItems(status), { sep: true }, { label: 'Turn Language Servers Off', run: () => setPref('languageServers', false) }];
 }
 
 /** An item of the bar: `el`, with its class and its title, put in `dom`. */
@@ -180,6 +187,7 @@ function prefToggles(dom: HTMLElement): { name: string; el: HTMLButtonElement }[
     const pref = PREFS.get(toggle.name);
     if (!pref) return [];
     const el = button(dom, `cm-status-toggle ${toggle.className}`, pref.label, () => togglePref(toggle.name));
+    // eslint-disable-next-line no-unsanitized/property -- an icon written in BAR_TOGGLES above
     if (toggle.text === undefined) el.innerHTML = toggle.html;
     else el.textContent = toggle.text;
     return [{ name: toggle.name, el }];

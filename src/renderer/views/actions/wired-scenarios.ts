@@ -21,7 +21,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
 const SHA2 = '1234567890abcdef1234567890abcdef12345678';
 
-const runAnswer = (scenario: string) => (must(RUN[scenario], `the ${scenario} scenario of a run`).results as Results).getActionsRun;
+const runAnswer = (scenario: string) => must(RUN[scenario], `the ${scenario} scenario of a run`).results.getActionsRun;
 
 const deployment = (id: number, environment: string, state: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -64,8 +64,8 @@ export const SCENARIOS: Record<string, Scenario> = {
       ...typical,
       ...manage,
       getActionsRun: runAnswer('job'),
-      getActionsJob: (jobRun.results as Results).getActionsJob,
-      getActionsStepLog: (jobRun.results as Results).getActionsStepLog,
+      getActionsJob: jobRun.results.getActionsJob,
+      getActionsStepLog: jobRun.results.getActionsStepLog,
     },
   },
   active: {
@@ -74,7 +74,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   error: {
     project: PROJECT,
-    results: { ...typical, getActionsRun: runAnswer('error'), getActionsJob: (must(RUN.error, 'the error scenario of a run').results as Results).getActionsJob },
+    results: { ...typical, getActionsRun: runAnswer('error'), getActionsJob: must(RUN.error, 'the error scenario of a run').results.getActionsJob },
   },
 };
 

@@ -176,7 +176,9 @@ export function decorateOverviewGroupHeader(header: HTMLElement, group: Overview
   }
   actions.hidden = !own.overviewGroupHasActions(group);
   // A folder's group: the way to its repository's page, beside the name.
-  repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');
+  // A page may give no placer of the button.
+  const links: Partial<ReturnType<typeof repoWebLinks>> = repoWebLinks();
+  links.placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----

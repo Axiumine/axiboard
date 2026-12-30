@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { earlierChoices, earlierLabel } from '../../../../shared/src/earlier-messages';
 
-export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loading: boolean; onLoad: (count: number) => void }) {
+export function LoadEarlier({ earlier, loading, onLoad }: Readonly<{ earlier: number; loading: boolean; onLoad: (count: number) => void }>) {
   const choices = useMemo(() => earlierChoices(earlier), [earlier]);
   if (loading) {
     return (

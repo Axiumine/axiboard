@@ -249,11 +249,11 @@ describe('a click on what was drawn before the data changed', () => {
     answer(gaps(), { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, attached: false }] });
     const view = await draw();
     const attach = pickOf(view.container, '[data-kn-module-attach]', HTMLButtonElement);
-    knViewData<{ modules: unknown }>(knState(P), 'coverage', '/work/api').modules = null;
+    knViewData(knState(P), 'coverage', '/work/api').modules = null;
     fireEvent.click(attach);
     expect(h.calls.some((c) => c[0] === 'attachProjectFolder')).toBe(false);
     expect(attach.disabled).toBe(false);
-    knViewData<{ modules: unknown }>(knState(P), 'coverage', '/work/api').modules = { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, graph: null, attached: false }], limited: false };
+    knViewData(knState(P), 'coverage', '/work/api').modules = { modules: [{ path: '/work/api/v/x', rel: 'v/x', kind: 'clone', state: 'out', gaps: 0, graph: null, attached: false }], limited: false };
     const waiting: (() => void)[] = [];
     h.answers.attachProjectFolder = () =>
       new Promise((resolve) => {

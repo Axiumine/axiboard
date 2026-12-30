@@ -106,6 +106,8 @@ describe('Open With', () => {
     expect(recentOpenWithApps()).toEqual([{ path: '/a', name: 'A' }]);
     localStorage.setItem(OPEN_WITH_RECENT_KEY, '{broken');
     expect(recentOpenWithApps()).toEqual([]);
+    localStorage.setItem(OPEN_WITH_RECENT_KEY, JSON.stringify({ path: '/a', name: 'A' }));
+    expect(recentOpenWithApps()).toEqual([]);
   });
 });
 

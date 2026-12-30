@@ -79,11 +79,10 @@ function setup({ staged = ['a.js'], answer = { ok: true, empty: false, message: 
     ICONS: { sparkle: () => '<svg></svg>' },
   });
   (document as { execCommand?: unknown }).execCommand = execCommand ? (...args: [string, boolean, string]) => execCommand(input, ...args) : undefined;
-  const returned = gitCommitGenerateButton(context);
+  gitCommitGenerateButton(context);
   const button = () => must(slot.querySelector<HTMLButtonElement>('button'));
   const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map((t) => t.textContent);
   return {
-    returned,
     get element() {
       return button();
     },
@@ -99,7 +98,6 @@ function setup({ staged = ['a.js'], answer = { ok: true, empty: false, message: 
 
 test('the commit dialog gets an icon button, off until something is known to be staged', async () => {
   const ui = setup();
-  expect(ui.returned).toBe(null);
   expect(ui.element.type).toBe('button');
   expect(ui.element.getAttribute('aria-label')).toBe('Write commit message');
   expect(ui.element.disabled).toBe(true);

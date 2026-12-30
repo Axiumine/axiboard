@@ -11,12 +11,14 @@
 // page helpers it uses (escapeAttr, PICONS, computeGitGraphLayout) come
 // through page-deps.ts, looked up when called.
 import * as RepoSelection from '../../../../shared/src/repo-selection';
-import type { GgLayoutEntry, GgPillOptions, GgRefEntry, GgRow, GgStash, GgUncommitted } from './types';
+import type { GgLayoutEntry, GgPillOptions, GgRefEntry, GgRemoteRef, GgRow, GgStash, GgUncommitted } from './types';
 
 export type { GgPillOptions } from './types';
+export { gitGraphIcon, gitGraphLineIcon } from './icons';
 
 import { pageDeps } from './page-deps';
 import { gitGraphSvg } from './graph-svg';
+import { gitGraphIcon } from './icons';
 import type { GgSvgOptions } from './graph-svg';
 import { present } from '../../../common/present';
 import { formatRelative } from '../pull-requests/commits-checks-helpers';
@@ -284,44 +286,40 @@ export function gitGraphRenderGraphSvg(rows: readonly GgRow[], laneAssignments: 
 
 // --- Reference-label pills ---
 
-type IconFn = (size?: number) => string;
-const isIcon = (entry: unknown): entry is IconFn => typeof entry === 'function';
-
-/**
- * An icon's markup: projects-view.js's PICONS when it has one by that name,
- * else the few this tab brings itself.
- */
-export function gitGraphIcon(name: string, size?: number): string {
-  const picons: Record<string, unknown> = pageDeps.PICONS();
-  if (isIcon(picons[name])) return picons[name](size);
-  const icon = GG_FALLBACK_ICONS[name];
-  return typeof icon === 'function' ? icon(size || 14) : icon || '';
-}
-
-export function gitGraphLineIcon(paths: string): IconFn {
-  return (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-}
-
-const GG_FALLBACK_ICONS: Record<string, IconFn | string> = {
-  // The History's checkboxes and its Compare.
-  selectAll: gitGraphLineIcon('<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>'),
-  selectNone: gitGraphLineIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),
-  more: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`,
-  compare: gitGraphLineIcon('<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/>'),
-  popOut: gitGraphLineIcon('<path d="M14 3h7v7"/><path d="M21 3l-9 9"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>'),
-  // A file open in a record, expanded over the window.
-  maximize: gitGraphLineIcon('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>'),
-  // The Uncommitted Changes back among the commits.
-  restore: gitGraphLineIcon('<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/>'),
-  branch: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
-  tag: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
-};
-
 type RefName = string | null | undefined;
 
 export function gitGraphRefName(entry: GgRefEntry): RefName {
   return typeof entry === 'string' ? entry : entry && entry.name;
 }
+
+/** What the pills of a commit's local branches are made with. */
+interface PillContext {
+  eh: Escape;
+  opts: GgPillOptions;
+  remotes: GgRemoteRef[];
+  /** The remote branches drawn beside their local one. */
+  used: Set<string>;
+}
+
+/** A local branch's pill, then, when they are combined, the one of the remote branch of its name. */
+function localPills(commit: GgRow, name: string, { eh, opts, remotes, used }: PillContext): string {
+  const isHead = !!commit.isHead && (opts.headBranchName ? name === opts.headBranchName : true);
+  const matching = opts.combineLocalAndRemote !== false ? remotes.find((r) => r.name === name && !used.has(`${r.remote}/${r.name}`)) : null;
+  const headClass = isHead ? ' gg-pill-head' : '';
+  const localType = matching ? ' data-gg-ref-type="local"' : '';
+  const local = `<span class="gg-pill gg-pill-local${headClass}" data-gg-kind="branch" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}"${localType} title="${eh(name)}">${gitGraphIcon('branch', 9)}<span>${eh(name)}</span></span>`;
+  if (!matching) return local;
+  used.add(`${matching.remote}/${matching.name}`);
+  return `${local}<span class="gg-pill gg-pill-remote gg-pill-combined" data-gg-kind="remote-branch" data-gg-ref-name="${eh(matching.name)}" data-gg-remote="${eh(matching.remote)}" data-gg-ref-type="remote" data-gg-hash="${eh(commit.hash)}" title="${eh(matching.remote)}/${eh(matching.name)}"><span>${eh(matching.remote)}</span></span>`;
+}
+
+const remotePill = (commit: GgRow, remote: GgRemoteRef, eh: Escape): string =>
+  `<span class="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name="${eh(remote.name)}" data-gg-remote="${eh(remote.remote)}" data-gg-hash="${eh(commit.hash)}" title="${eh(remote.remote)}/${eh(remote.name)}"><span>${eh(remote.remote)}/${eh(remote.name)}</span></span>`;
+
+const tagPill = (commit: GgRow, name: string, eh: Escape): string => `<span class="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}" title="${eh(name)}">${gitGraphIcon('tag', 9)}<span>${eh(name)}</span></span>`;
+
+/** The names of a list of refs, those with none left out. */
+const refNamesOf = (entries: readonly GgRefEntry[] | undefined): string[] => (entries || []).flatMap((entry) => gitGraphRefName(entry) || []);
 
 /**
  * `commit.refs.heads`/`.tags` come back from git-graph-service.js as plain
@@ -332,53 +330,35 @@ export function gitGraphRefName(entry: GgRefEntry): RefName {
  * local-branch pill on a HEAD commit gets the HEAD emphasis.
  */
 export function gitGraphRenderRefPills(commit: GgRow, opts: GgPillOptions = {}): string {
-  const combine = opts.combineLocalAndRemote !== false;
   const refs = commit.refs || { heads: [], remotes: [], tags: [] };
-  const remotes = refs.remotes || [];
-  const pills: string[] = [];
-  const usedRemotes = new Set<string>();
-  const eh = attrEscaper();
-
-  for (const headEntry of refs.heads || []) {
-    const name = gitGraphRefName(headEntry);
-    if (!name) continue;
-    const isHead = !!commit.isHead && (opts.headBranchName ? name === opts.headBranchName : true);
-    const matchingRemote = combine ? remotes.find((r) => r.name === name && !usedRemotes.has(`${r.remote}/${r.name}`)) : null;
-    let html = `<span class="gg-pill gg-pill-local${isHead ? ' gg-pill-head' : ''}" data-gg-kind="branch" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}"${matchingRemote ? ` data-gg-ref-type="local"` : ''} title="${eh(name)}">${gitGraphIcon('branch', 9)}<span>${eh(name)}</span></span>`;
-    if (matchingRemote) {
-      usedRemotes.add(`${matchingRemote.remote}/${matchingRemote.name}`);
-      html += `<span class="gg-pill gg-pill-remote gg-pill-combined" data-gg-kind="remote-branch" data-gg-ref-name="${eh(matchingRemote.name)}" data-gg-remote="${eh(matchingRemote.remote)}" data-gg-ref-type="remote" data-gg-hash="${eh(commit.hash)}" title="${eh(matchingRemote.remote)}/${eh(matchingRemote.name)}"><span>${eh(matchingRemote.remote)}</span></span>`;
-    }
-    pills.push(html);
-  }
-
-  for (const remote of remotes) {
-    const key = `${remote.remote}/${remote.name}`;
-    if (usedRemotes.has(key)) continue;
-    pills.push(`<span class="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name="${eh(remote.name)}" data-gg-remote="${eh(remote.remote)}" data-gg-hash="${eh(commit.hash)}" title="${eh(remote.remote)}/${eh(remote.name)}"><span>${eh(remote.remote)}/${eh(remote.name)}</span></span>`);
-  }
-
-  for (const tagEntry of refs.tags || []) {
-    const name = gitGraphRefName(tagEntry);
-    if (!name) continue;
-    pills.push(`<span class="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}" title="${eh(name)}">${gitGraphIcon('tag', 9)}<span>${eh(name)}</span></span>`);
-  }
-
-  return pills.join('');
+  const context: PillContext = { eh: attrEscaper(), opts, remotes: refs.remotes || [], used: new Set() };
+  const locals = refNamesOf(refs.heads).map((name) => localPills(commit, name, context));
+  const others = context.remotes.filter((r) => !context.used.has(`${r.remote}/${r.name}`)).map((r) => remotePill(commit, r, context.eh));
+  const tags = refNamesOf(refs.tags).map((name) => tagPill(commit, name, context.eh));
+  return [...locals, ...others, ...tags].join('');
 }
 
 // --- Row muting / selection classes ---
 
+/** A merge commit is muted unless the setting says not to; a stash and the Uncommitted Changes never are. */
+function isMutedMerge(row: GgRow, mute: boolean | undefined): boolean {
+  return mute !== false && (row.parents || []).length > 1 && row.kind !== 'stash' && row.kind !== 'uncommitted';
+}
+
 export function gitGraphRowClasses(row: GgRow, opts: { muteMergeCommits?: boolean; muteNonAncestors?: boolean } = {}): string {
-  const classes = ['gg-row'];
-  const isMerge = (row.parents || []).length > 1;
-  if (opts.muteMergeCommits !== false && isMerge && row.kind !== 'stash' && row.kind !== 'uncommitted') classes.push('gg-muted');
-  if (opts.muteNonAncestors && row.isAncestorOfHead === false) classes.push('gg-muted');
-  if (row.kind === 'stash') classes.push('gg-row-stash');
-  if (row.kind === 'uncommitted') classes.push('gg-row-uncommitted');
-  if (row.selected) classes.push('gg-row-selected');
-  if (row.compareSelected) classes.push('gg-row-compare-selected');
-  return classes.join(' ');
+  const classes: [string, unknown][] = [
+    ['gg-row', true],
+    ['gg-muted', isMutedMerge(row, opts.muteMergeCommits)],
+    ['gg-muted', opts.muteNonAncestors && row.isAncestorOfHead === false],
+    ['gg-row-stash', row.kind === 'stash'],
+    ['gg-row-uncommitted', row.kind === 'uncommitted'],
+    ['gg-row-selected', row.selected],
+    ['gg-row-compare-selected', row.compareSelected],
+  ];
+  return classes
+    .filter(([, on]) => on)
+    .map(([name]) => name)
+    .join(' ');
 }
 
 // --- Commit-details file list ---

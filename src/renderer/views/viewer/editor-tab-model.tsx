@@ -19,7 +19,8 @@ export type { EditorTabData };
 
 /** A file of the bar, for the labels: its path and the name of its project. */
 export interface EditorLabelFile {
-  filePath: string;
+  /** As the host handed it over: written as String() writes it. */
+  filePath: unknown;
   project?: string;
 }
 
@@ -192,4 +193,58 @@ export function editorTabSyntax(syntax: EditorSyntax | null | undefined): { vali
   const root = document.createElement('span');
   mountIsland(root, <EditorTabSyntax syntax={syntax} />, { sync: true });
   return { valid: !syntax.errors, element: present(root.querySelector<HTMLElement>('*'), 'mark of the syntax check') };
+}
+
+/**
+ * What each open file's tab says, in the order given ({ filePath, project }).
+ * A name only one file has is enough. Files of one name get the folders before
+ * it, back to where their paths differ. When they belong to different
+ * projects, the project's name comes first, and folders only tell apart the
+ * files one project has more than once.
+ */
+export function editorTabLabels(files: EditorLabelFile[]): string[] {
+  const parts = files.map((f) => String(f.filePath).split(/[\\/]/).filter(Boolean));
+  const partsOf = (i: number): string[] => present(parts[i], 'parts of a path');
+  const fileOf = (i: number): EditorLabelFile => present(files[i], 'file');
+  const projectOf = (i: number): string => fileOf(i).project || '';
+  const nameOf = (i: number): string => partsOf(i).at(-1) || String(fileOf(i).filePath);
+  // The shortest end of path i that no other path of `among` ends with.
+  const ending = (i: number, among: number[]): string => {
+    const own = partsOf(i);
+    for (let n = 1; n < own.length; n++) {
+      const tail = own.slice(-n).join('/');
+      if (among.every((j) => j === i || partsOf(j).slice(-n).join('/') !== tail)) return tail;
+    }
+    return own.join('/') || nameOf(i);
+  };
+  const withProject = (i: number, rest: string): string => (projectOf(i) ? `${projectOf(i)} · ${rest}` : rest);
+
+  const byName = new Map<string, number[]>();
+  files.forEach((_file, i) => {
+    byName.set(nameOf(i), [...(byName.get(nameOf(i)) ?? []), i]);
+  });
+  const labels: string[] = [];
+  for (const group of byName.values()) {
+    if (new Set(group.map(projectOf)).size < 2) {
+      for (const i of group) labels[i] = ending(i, group);
+      continue;
+    }
+    for (const i of group) {
+      labels[i] = projectOf(i)
+        ? withProject(
+            i,
+            ending(
+              i,
+              group.filter((j) => projectOf(j) === projectOf(i)),
+            ),
+          )
+        : ending(i, group);
+    }
+    // Two projects of one name: the folders tell their files apart.
+    const said = group.map((i) => labels[i]);
+    group.forEach((i, at) => {
+      if (said.indexOf(said[at]) !== said.lastIndexOf(said[at])) labels[i] = withProject(i, ending(i, group));
+    });
+  }
+  return labels;
 }

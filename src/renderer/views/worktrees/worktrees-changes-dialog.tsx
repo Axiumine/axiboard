@@ -126,12 +126,12 @@ function openPanel(project: WtChangesProject, wt: Worktree, folder: WtFolder | n
 }
 
 /** The line of a file's diff slot: the diff of the Git tab, or a note. */
-function DiffBody({ slot }: { slot: Slot }): ReactElement {
+function DiffBody({ slot }: Readonly<{ slot: Slot }>): ReactElement {
   if (slot.kind === 'loading') return <div className="wt-ch-empty">Loading diff…</div>;
   const { entry } = slot;
   if (entry.error) return <div className="wt-ch-empty">{entry.error}</div>;
   if (!entry.diff) return <div className="wt-ch-empty">No textual diff is available.</div>;
-  if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: String(pageDeps.gitDiffLines(entry.diff)) }} />;
+  if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: pageDeps.gitDiffLines(entry.diff) }} />;
   return <pre className="git-diff">{entry.diff}</pre>;
 }
 
@@ -139,8 +139,8 @@ function DiffBody({ slot }: { slot: Slot }): ReactElement {
 const depthStyle = (depth: number): CSSProperties => ({ '--depth': String(depth) });
 
 /** A folder of the tree, drawn as the Git tab draws it: a click closes or opens it. */
-function FolderRow({ row, onToggle }: { row: Extract<TreeRow, { kind: 'folder' }>; onToggle: () => void }): ReactElement {
-  const icon = pageHas.fileIcons ? String(pageDeps.fileIconHtml(row.name.split('/').pop() || row.name, { dir: true, open: !row.collapsed })) : '';
+function FolderRow({ row, onToggle }: Readonly<{ row: Extract<TreeRow, { kind: 'folder' }>; onToggle: () => void }>): ReactElement {
+  const icon = pageHas.fileIcons ? pageDeps.fileIconHtml(row.name.split('/').pop() || row.name, { dir: true, open: !row.collapsed }) : '';
   return (
     <button type="button" className="git-folder-row wt-ch-folder" data-folder={row.key} style={depthStyle(row.depth)} aria-expanded={row.collapsed ? 'false' : 'true'} title={row.key} onClick={onToggle}>
       <span className="git-folder-chevron">
@@ -153,7 +153,7 @@ function FolderRow({ row, onToggle }: { row: Extract<TreeRow, { kind: 'folder' }
   );
 }
 
-function FileRow({ change, index, depth, open, slot, onToggle }: { change: WtChange; index: number; depth: number; open: boolean; slot: Slot | undefined; onToggle: () => void }): ReactElement {
+function FileRow({ change, index, depth, open, slot, onToggle }: Readonly<{ change: WtChange; index: number; depth: number; open: boolean; slot: Slot | undefined; onToggle: () => void }>): ReactElement {
   // The rows above say the folder.
   const parts = { ...wtChangeRowParts(change), dir: '' };
   const { name, dir, title, icon } = parts;
@@ -182,7 +182,7 @@ function FileRow({ change, index, depth, open, slot, onToggle }: { change: WtCha
   );
 }
 
-function CommitRow({ commit }: { commit: WtCommit }): ReactElement {
+function CommitRow({ commit }: Readonly<{ commit: WtCommit }>): ReactElement {
   const { hash, subject, meta, title } = wtCommitRowParts(commit);
   return (
     <div className="wt-ch-commit" title={title}>
@@ -217,16 +217,10 @@ function commitsSection(commits: ReturnType<typeof wtCommitsSectionParts>): Reac
   );
 }
 
-/** What a read of the worktree found: the verdict, the uncommitted files and the unpushed commits. */
-function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolder }: { info: ChangesResult; open: Record<number, boolean>; slots: Record<number, Slot | undefined>; closedFolders: Set<string>; onToggle: (index: number, change: WtChange) => void; onToggleFolder: (key: string) => void }): ReactElement {
+/** Where the worktree is, its last commit, and what the verdict says of it. */
+function verdictRows(info: ChangesResult): ReactElement {
   const verdict = wtChangesVerdict(info);
   const where = wtChangesWhere(info);
-  const files = wtChangesSectionParts(info);
-  const commits = wtCommitsSectionParts(info);
-  // The Git tab's tree. A file keeps its place in what main answered: its diff is kept by it.
-  const changes = files.changes;
-  const places = new Map(changes.map((change, i) => [change, i]));
-  const rows = gitTreeRows(buildGitChangeTree(changes), closedFolders, '');
   return (
     <>
       <div className="wt-ch-where mono">
@@ -238,6 +232,28 @@ function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolde
           <div key={i}>{line}</div>
         ))}
       </div>
+    </>
+  );
+}
+
+/** What a read of the worktree found: the verdict, the uncommitted files and the unpushed commits. */
+function ChangesBody({
+  info,
+  open,
+  slots,
+  closedFolders,
+  onToggle,
+  onToggleFolder,
+}: Readonly<{ info: ChangesResult; open: Record<number, boolean>; slots: Record<number, Slot | undefined>; closedFolders: Set<string>; onToggle: (index: number, change: WtChange) => void; onToggleFolder: (key: string) => void }>): ReactElement {
+  const files = wtChangesSectionParts(info);
+  const commits = wtCommitsSectionParts(info);
+  // The Git tab's tree. A file keeps its place in what main answered: its diff is kept by it.
+  const changes = files.changes;
+  const places = new Map(changes.map((change, i) => [change, i]));
+  const rows = gitTreeRows(buildGitChangeTree(changes), closedFolders, '');
+  return (
+    <>
+      {verdictRows(info)}
       <section className="wt-ch-section">
         <div className="wt-ch-head">
           <span className="wt-ch-title">Uncommitted changes</span>
@@ -333,7 +349,7 @@ async function toggleDiff({ run: r, projectId, path, set }: Read, index: number,
   const mine = r.request;
   const result = await wtApi<FileDiffAnswer>('getWorktreeFileDiff', projectId, path, change.path);
   if (mine !== r.request) return;
-  const entry: DiffEntry = result.ok ? { diff: `${result.diff || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
+  const entry: DiffEntry = result.ok ? { diff: result.diff || '', truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
   r.diffs.set(change.path, entry);
   if (r.open[index]) flushSync(() => set.setSlots((prev) => ({ ...prev, [index]: { kind: 'entry', entry } })));
 }
@@ -345,7 +361,7 @@ function useWtChanges(projectId: string, path: string) {
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [slots, setSlots] = useState<Record<number, Slot | undefined>>({});
   const [closedFolders, setClosedFolders] = useState<Set<string>>(() => new Set());
-  const run = useRef({ diffs: new Map<string, DiffEntry>(), request: 0, read: false, alive: true, started: false, open: {} as Record<number, boolean> });
+  const run = useRef<Run>({ diffs: new Map(), request: 0, read: false, alive: true, started: false, open: {} });
   const read = (): Read => ({ run: run.current, projectId, path, set: { setView, setBusy, setOpen, setSlots } });
   const load = (): Promise<void> => readChanges(read());
   const toggle = (index: number, change: WtChange): Promise<void> => toggleDiff(read(), index, change);
@@ -380,7 +396,7 @@ function usePanelOpened(run: RefObject<Run>, load: () => Promise<void>, closeRef
       r.alive = false;
       stopKeys();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the panel opens: `load` is new at each render, and running again would take the focus back to Close
 }
 
 /** "Remove worktree…", the Git tab and Close. */
@@ -424,7 +440,7 @@ function panelTop(wt: Worktree, load: () => Promise<void>): ReactElement {
 }
 
 /** The panel: the frame, the read of the worktree and the diffs a click opens. */
-function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): ReactElement {
+function WtChangesPanel({ project, wt, folder, env, onExit }: Readonly<PanelProps>): ReactElement {
   const { view, busy, open, slots, closedFolders, run, load, toggle, toggleFolder } = useWtChanges(project.id, wt.path);
   const closeRef = useRef<HTMLButtonElement>(null);
   usePanelOpened(run, load, closeRef, onExit);

@@ -305,7 +305,7 @@ export async function renderTrace(container: HTMLElement, id: string, data: Part
   const project = knProject(id);
   const state = knState(project);
   state.view = 'trace';
-  Object.assign(knViewData<TraceView>(state, 'trace', KN_FOLDER), { init: true, name: 'charge', mode: 'calls', direction: 'both', depth: 3, tests: false, show: 'graph', tree: null, list: null, loading: false, error: null, ambiguity: null, selected: null }, data);
+  Object.assign(knViewData(state, 'trace', KN_FOLDER), { init: true, name: 'charge', mode: 'calls', direction: 'both', depth: 3, tests: false, show: 'graph', tree: null, list: null, loading: false, error: null, ambiguity: null, selected: null }, data);
   const hostRef = { current: instance(container, HTMLDivElement) };
   await render(container, <KnowledgeTrace project={project} folder={KN_FOLDER} body={document.body} state={state} hostRef={hostRef} redraw={() => {}} redrawTab={() => {}} />);
 }

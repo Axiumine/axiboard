@@ -4,6 +4,7 @@
 // opening on its log (actions-run-view.js: actJobHeadHtml, actStepsHtml,
 // actLogHtml), as React with the legacy markup.
 import * as React from 'react';
+import { maybe } from '../../../../common/maybe';
 import { PICONS, StateIcon } from './icons';
 import { AM, relative } from './format';
 import { Annotations, LinkTools } from './RunPage';
@@ -82,6 +83,7 @@ export function JobHead({ job, run, canWrite, now, onAct }: Readonly<{ job: JobI
 /** Words of the search, marked in a line (actMark). The mark Enter went to gets is-current from the view, after the paint. */
 function Marked({ text, search }: Readonly<{ text: string; search: string }>): React.ReactElement {
   if (!search) return <>{text}</>;
+  // eslint-disable-next-line security/detect-non-literal-regexp -- the search is escaped here, so it is matched as plain text
   const re = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
   const out: React.ReactNode[] = [];
   let last = 0;
@@ -261,7 +263,7 @@ function noStepsWords(job: JobInfo): string {
 
 export function Steps(props: Readonly<StepsProps>): React.ReactElement {
   const { job } = props;
-  if (!(job.steps || []).length) return <div className="act-step-live">{noStepsWords(job)}</div>;
+  if (!(maybe(job.steps) || []).length) return <div className="act-step-live">{noStepsWords(job)}</div>;
   return (
     <>
       {job.steps.map((step) => (
@@ -285,11 +287,12 @@ export interface JobPageProps extends StepsProps {
 export function JobPage(props: Readonly<JobPageProps>): React.ReactElement {
   const { job, run, canWrite, jobAnnotations, searchRef, onSearchText, onSearchKey, hitsLabel, now, onAct } = props;
   // The box is as typed (legacy: the input is made once per page, its attribute stays what it was then).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the text as it was when this job came on screen: what is typed later is the field's own
   const initialSearch = React.useMemo(() => props.search, [job.id]);
   return (
     <>
       <JobHead job={job} run={run} canWrite={canWrite} now={now} onAct={onAct} />
-      <Annotations byJob={{ [job.id]: jobAnnotations || [] }} jobs={[job]} sha={job.sha} onAct={onAct} />
+      <Annotations byJob={{ [job.id]: maybe(jobAnnotations) || [] }} jobs={[job]} sha={job.sha} onAct={onAct} />
       <div className="act-log-tools">
         <label className="pr-search act-search">
           {PICONS.search(12)}

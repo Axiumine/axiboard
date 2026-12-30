@@ -19,6 +19,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode, ReactPortal } from 'react';
 import { createPortal } from 'react-dom';
+import { maybe } from '../../common/maybe';
+import type { Optional } from '../../common/maybe';
+import type { WindowApi } from '../../common/ipc/types';
 import { currentSidebarBridge } from '../views/sidebar/two-windows';
 
 export type OverlayKind = 'menu' | 'dialog';
@@ -54,14 +57,20 @@ export interface OverlayTarget {
 export function overlayTarget(kind: OverlayKind, { here = window, reveal = false }: { here?: Window; reveal?: boolean } = {}): OverlayTarget {
   const other = lastInWindow();
   if (other && kind === 'menu') return { lastIn: 'child', window: other, document: other.document, body: other.document.body };
-  if (other && kind === 'dialog' && reveal) void here.api?.revealMainFromSidebar?.(true);
+  if (other && kind === 'dialog' && reveal) revealMain(here);
   const doc = ownDocument(here);
   return { lastIn: other ? 'child' : 'main', window: here, document: doc, body: doc.body };
 }
 
+/** Bring the main window forward, where the page can ask for it (a test's window has no api, an older preload no such call). */
+function revealMain(here: Window): void {
+  const api = maybe<Optional<Pick<WindowApi, 'revealMainFromSidebar'>>>(here.api);
+  void api?.revealMainFromSidebar?.(true);
+}
+
 /** The window's document; a test's fake window without one: the global document (what a bare `document.body` read). */
 function ownDocument(here: Window): Document {
-  return (here.document as Document | undefined) ?? document;
+  return maybe(here.document) ?? document;
 }
 
 /** Is this node one the bridge routes as a menu or popover / as a dialog? (views/sidebar/two-windows.ts isMenu / isDialog) */

@@ -7,6 +7,7 @@
 // busy state while an action runs. One component for both the static markup
 // (renderToStaticMarkup) and the live editor.
 import { elementOf } from '../../ui/event-target';
+import { maybe } from '../../../common/maybe';
 import { reasonOf } from '../../../common/unknown-values';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type RefObject } from 'react';
 import { escapeHtml } from './commits-checks-helpers';
@@ -96,6 +97,14 @@ function useEditorFocus(focus: boolean): EditorFocus {
 /** What the tabs and the buttons of an editor work on. */
 type EditorParts = EditorFocus & { initial: string; mounted: RefObject<boolean> };
 
+/** What the text box holds; before it is there, the text it starts with. */
+const boxText = (input: RefObject<HTMLTextAreaElement | null>, initial: string): string => input.current?.value ?? initial;
+
+/** What the Preview tab shows for the answer about `current`. */
+function previewed(result: PrEditorPreviewResult, current: string): string {
+  return result?.ok ? safeHtml(result.html, current) || NOTHING : `<p class="pr-editor-error-inline">${escapeHtml(result?.error || 'The preview could not be made.')}</p>`;
+}
+
 /** Write or Preview, and GitHub's rendering of the text for the second. */
 function usePreview(preview: PrEditorProps['preview'], { inputRef, initial, mounted, requestFocus }: EditorParts): { mode: Mode; previewHtml: string; showMode: (next: Mode) => Promise<void> } {
   const [mode, setMode] = useState<Mode>('write');
@@ -109,7 +118,7 @@ function usePreview(preview: PrEditorProps['preview'], { inputRef, initial, moun
       requestFocus();
       return;
     }
-    const current = inputRef.current?.value ?? initial;
+    const current = boxText(inputRef, initial);
     if (!current.trim()) {
       setPreviewHtml(NOTHING);
       return;
@@ -118,7 +127,7 @@ function usePreview(preview: PrEditorProps['preview'], { inputRef, initial, moun
     // As the legacy editor: a preview that rejects leaves "Rendering…", and the rejection goes on.
     const result: PrEditorPreviewResult = preview ? await preview(current) : { error: 'No preview here.' };
     if (!mounted.current || modeRef.current === 'write') return;
-    setPreviewHtml(result?.ok ? safeHtml(result.html, current) || NOTHING : `<p class="pr-editor-error-inline">${escapeHtml(result?.error || 'The preview could not be made.')}</p>`);
+    setPreviewHtml(previewed(result, current));
   };
   return { mode, previewHtml, showMode };
 }
@@ -154,7 +163,7 @@ function useEditorRun({ onAction, onCancel }: EditorHandlers, { inputRef, initia
     setBusyAct(act);
     let failed = false;
     try {
-      await onAction?.(act, inputRef.current?.value ?? initial, {
+      await onAction?.(act, boxText(inputRef, initial), {
         setError: (message) => {
           failed = true;
           setError(message || '');
@@ -196,7 +205,8 @@ function openPreviewLink(e: MouseEvent<HTMLDivElement>): void {
   if (!link || !e.currentTarget.contains(link)) return;
   e.preventDefault();
   const href = link.href || link.getAttribute('href') || '';
-  if (/^https?:\/\//i.test(href)) void window.api?.openExternal?.(href);
+  // A test's page may lack the preload's calls.
+  if (/^https?:\/\//i.test(href)) void maybe<Partial<Window['api']>>(window.api)?.openExternal?.(href);
 }
 
 function EditorTabs({ write, busy, onShow }: Readonly<{ write: boolean; busy: boolean; onShow: (mode: Mode) => Promise<void> }>): ReactElement {
@@ -289,7 +299,7 @@ function EditorActions({ hint, cancel, buttons, state }: EditorActionsProps): Re
  * in the drafts too; a button spins and every control is off while its action
  * runs; an error stays shown until the text changes or an action starts.
  */
-export function PrEditor({ editorKey, text = '', drafts, placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '', preview, onAction, onCancel, onTextChange, focus = false }: PrEditorProps): ReactElement {
+export function PrEditor({ editorKey, text = '', drafts, placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '', preview, onAction, onCancel, onTextChange, focus = false }: Readonly<PrEditorProps>): ReactElement {
   // The text box is uncontrolled: its text is what the box holds (its markup keeps the text it started with, as the legacy box did).
   const [initial] = useState(() => drafts?.get(editorKey) ?? text);
   const mounted = useMounted();

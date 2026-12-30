@@ -6,6 +6,7 @@
 // wtMergedListHtml, wtPatternsText). The dialogs themselves are not here. The
 // Git tab's helpers (fileIconHtml, gitDiffLines) are looked up by name when
 // a function runs, as legacy does.
+import { textOr } from '../../../common/unknown-values';
 import { escapeHtml, formatDate } from '../../ui/utils';
 import { pageDeps, pageHas } from './page-deps';
 import { PICONS } from './worktrees-icons';
@@ -14,12 +15,8 @@ import type { LiveSession, WorktreeRepo } from './worktrees-list';
 
 /** A value inside a quoted attribute (legacy wtAttr). */
 export function wtAttr(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  const sent: unknown = value ?? '';
+  return String(sent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 // --- What main's worktrees.js sends for the panel ---
@@ -97,40 +94,47 @@ export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string 
   return '';
 }
 
+const changedFiles = (info: WtChangesInfo): number => info.changesTotal ?? (info.changes || []).length;
+
+const operationLine = ({ operation }: WtChangesInfo): string => (operation ? `A ${operation} is in progress here.` : '');
+
+const lostWithWorktree = (count: number, word: string): string => `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
+
+/** What removing the worktree does to the commits that are not pushed. */
+function unpushedLine({ detached, branch }: WtChangesInfo, unpushed: WtUnpushed, commits: number): string {
+  const these = commits === 1 ? 'it' : 'them';
+  const some = wtPlural(commits, 'commit');
+  if (unpushed.kind === 'local') {
+    const fate = detached ? ` On no branch: removing the worktree leaves ${these} only in git's reflog.` : ` The branch ${branch} keeps ${these} unless you delete it.`;
+    return `${some} not in ${unpushed.base} (the repository has no remote).${fate}`;
+  }
+  if (detached) return `${some} on no branch and no remote: removing the worktree leaves ${these} only in git's reflog.`;
+  const where = unpushed.kind === 'upstream' ? `pushed to ${unpushed.base}` : 'on any remote (the branch has no upstream)';
+  return `${some} not ${where}. Removing the worktree keeps the branch ${branch}; deleting the branch too loses ${these}.`;
+}
+
+/** Why removing a worktree with nothing to lose loses no work. */
+function safeLine({ kind, base }: WtUnpushed): string {
+  if (kind === 'none') return 'Nothing uncommitted. There is no remote to check the commits against.';
+  if (kind === 'local') return `Nothing uncommitted, and every commit is in ${base}: removing it loses no work.`;
+  return `Nothing uncommitted, and every commit is on ${kind === 'upstream' ? base : 'a remote branch'}: removing it loses no work.`;
+}
+
+const behindLine = (behind: number | undefined, base: string | undefined): string => (behind ? `${wtPlural(behind, 'commit')} behind ${base || 'its upstream'}.` : '');
+
 /**
  * Whether the worktree can go without losing work, as { safe, lines }: what
  * is uncommitted, what is not pushed, and what removing it does to each.
  */
 export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
   if (info.hg) return hgVerdict(info);
-  const lines: string[] = [];
-  const files = info.changesTotal ?? (info.changes || []).length;
+  const files = changedFiles(info);
   const unpushed: WtUnpushed = info.unpushed || { kind: 'none', total: 0 };
   const commits = unpushed.total || 0;
-  if (info.operation) lines.push(`A ${info.operation} is in progress here.`);
-  if (files) lines.push(`${wtPlural(files, 'uncommitted file')}: removing the worktree loses ${files === 1 ? 'it' : 'them'}.`);
-  if (commits) {
-    const these = commits === 1 ? 'it' : 'them';
-    if (unpushed.kind === 'local') {
-      lines.push(`${wtPlural(commits, 'commit')} not in ${unpushed.base} (the repository has no remote).${info.detached ? ` On no branch: removing the worktree leaves ${these} only in git's reflog.` : ` The branch ${info.branch} keeps ${these} unless you delete it.`}`);
-    } else if (info.detached) {
-      lines.push(`${wtPlural(commits, 'commit')} on no branch and no remote: removing the worktree leaves ${these} only in git's reflog.`);
-    } else {
-      const where = unpushed.kind === 'upstream' ? `pushed to ${unpushed.base}` : 'on any remote (the branch has no upstream)';
-      lines.push(`${wtPlural(commits, 'commit')} not ${where}. Removing the worktree keeps the branch ${info.branch}; deleting the branch too loses ${these}.`);
-    }
-  }
   const safe = !files && !commits && !info.operation;
-  if (safe) {
-    if (unpushed.kind === 'none') lines.push('Nothing uncommitted. There is no remote to check the commits against.');
-    else if (unpushed.kind === 'local') lines.push(`Nothing uncommitted, and every commit is in ${unpushed.base}: removing it loses no work.`);
-    else lines.push(`Nothing uncommitted, and every commit is on ${unpushed.kind === 'upstream' ? unpushed.base : 'a remote branch'}: removing it loses no work.`);
-  }
-  if (info.behind) lines.push(`${wtPlural(info.behind, 'commit')} behind ${unpushed.base || 'its upstream'}.`);
+  const lines = [operationLine(info), files ? lostWithWorktree(files, 'uncommitted file') : '', commits ? unpushedLine(info, unpushed, commits) : '', safe ? safeLine(unpushed) : '', behindLine(info.behind, unpushed.base)].filter(Boolean);
   return { safe, lines };
 }
-
-const lostWithShare = (count: number, word: string): string => `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
 
 /** A share's commits are the repository's: they stay when it goes. */
 function commitsThatStay({ unpushed }: WtChangesInfo): string {
@@ -143,8 +147,8 @@ function commitsThatStay({ unpushed }: WtChangesInfo): string {
 
 /** A share's verdict: only what its own folder holds goes with it. */
 function hgVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
-  const files = info.changesTotal ?? (info.changes || []).length;
-  const risks = [info.operation ? `A ${info.operation} is in progress here.` : '', files ? lostWithShare(files, 'uncommitted file') : '', info.shelved ? lostWithShare(info.shelved, 'shelved change') : ''].filter(Boolean);
+  const files = changedFiles(info);
+  const risks = [operationLine(info), files ? lostWithWorktree(files, 'uncommitted file') : '', info.shelved ? lostWithWorktree(info.shelved, 'shelved change') : ''].filter(Boolean);
   const safe = !risks.length;
   return { safe, lines: [...risks, safe ? 'Nothing uncommitted: removing it loses no work.' : '', commitsThatStay(info)].filter(Boolean) };
 }
@@ -161,7 +165,7 @@ export function wtChangeRowParts(change: WtChange): { name: string; dir: string;
   const name = pathBasename(change.path) || change.path;
   const slash = change.path.lastIndexOf('/');
   const dir = slash > 0 ? change.path.slice(0, slash) : '';
-  const icon = pageHas.fileIcons ? String(pageDeps.fileIconHtml(name)) : '';
+  const icon = pageHas.fileIcons ? pageDeps.fileIconHtml(name) : '';
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
   return { name, dir, title: `${renamed}\n${wtChangeState(change)}`, icon };
 }
@@ -194,11 +198,16 @@ export function wtChangesSectionParts(info: WtChangesInfo): { changes: WtChange[
   return { changes, total, meta };
 }
 
+/** The uncommitted files that are listed, and how many there are when not all of them are. */
+function changeListHtml(changes: readonly WtChange[], total: number): string {
+  const rows = changes.map((change, i) => wtChangeRowHtml(change, i)).join('');
+  const more = total > changes.length ? `<div class="add-project-hint wt-hint">The first ${changes.length} of ${total} are listed.</div>` : '';
+  return `<div class="wt-ch-list">${rows}</div>${more}`;
+}
+
 export function wtChangesSectionHtml(info: WtChangesInfo): string {
   const { changes, total, meta } = wtChangesSectionParts(info);
-  const list = changes.length
-    ? `<div class="wt-ch-list">${changes.map((change, i) => wtChangeRowHtml(change, i)).join('')}</div>${total > changes.length ? `<div class="add-project-hint wt-hint">The first ${changes.length} of ${total} are listed.</div>` : ''}`
-    : '<div class="wt-ch-empty">Nothing to commit: the working tree is clean.</div>';
+  const list = changes.length ? changeListHtml(changes, total) : '<div class="wt-ch-empty">Nothing to commit: the working tree is clean.</div>';
   return `
     <section class="wt-ch-section">
       <div class="wt-ch-head"><span class="wt-ch-title">Uncommitted changes</span><span class="wt-ch-meta">${escapeHtml(meta)}</span></div>
@@ -212,7 +221,7 @@ export function wtCommitRowParts(commit: WtCommit): { hash: string; subject: str
   const stat = [commit.files ? wtPlural(commit.files, 'file') : '', wtStatsText(commit)].filter(Boolean).join(' ');
   const title = [commit.hash, commit.time ? new Date(commit.time).toLocaleString() : '', commit.author].filter(Boolean).join('\n');
   return {
-    hash: commit.shortHash || String(commit.hash || '').slice(0, 7),
+    hash: commit.shortHash || textOr(commit.hash).slice(0, 7),
     subject: commit.subject || '(no message)',
     meta: [commit.author, when, stat].filter(Boolean).join(' · '),
     title,
@@ -248,9 +257,16 @@ export function wtCommitsSectionParts(info: WtChangesInfo): { unpushed: WtUnpush
   return { unpushed, meta, empty, commits: unpushed.commits || [] };
 }
 
+/** The unpushed commits that are listed, and how many there are when not all of them are. */
+function commitListHtml(commits: readonly WtCommit[], { truncated, total }: WtUnpushed): string {
+  const rows = commits.map(wtCommitRowHtml).join('');
+  const more = truncated ? `<div class="add-project-hint wt-hint">The latest ${commits.length} of ${total} are listed.</div>` : '';
+  return `<div class="wt-ch-list">${rows}</div>${more}`;
+}
+
 export function wtCommitsSectionHtml(info: WtChangesInfo): string {
   const { unpushed, meta, empty, commits } = wtCommitsSectionParts(info);
-  const list = commits.length ? `<div class="wt-ch-list">${commits.map(wtCommitRowHtml).join('')}</div>${unpushed.truncated ? `<div class="add-project-hint wt-hint">The latest ${commits.length} of ${unpushed.total} are listed.</div>` : ''}` : `<div class="wt-ch-empty">${escapeHtml(empty)}</div>`;
+  const list = commits.length ? commitListHtml(commits, unpushed) : `<div class="wt-ch-empty">${escapeHtml(empty)}</div>`;
   return `
     <section class="wt-ch-section">
       <div class="wt-ch-head"><span class="wt-ch-title">Unpushed commits</span><span class="wt-ch-meta">${escapeHtml(meta)}</span></div>
@@ -260,7 +276,9 @@ export function wtCommitsSectionHtml(info: WtChangesInfo): string {
 
 /** The line naming the branch (or the detached head) of the panel. */
 export function wtChangesWhere(info: WtChangesInfo): string {
-  return info.detached ? `detached at ${info.head}` : `${info.branch}${info.head ? ` · ${info.head}` : ''}`;
+  if (info.detached) return `detached at ${info.head}`;
+  const head = info.head ? ` · ${info.head}` : '';
+  return `${info.branch}${head}`;
 }
 
 export function wtChangesBodyHtml(info: WtChangesInfo): string {
@@ -276,7 +294,7 @@ export function wtChangesBodyHtml(info: WtChangesInfo): string {
 /** A unified diff as lines, the Git tab's way when it is loaded. */
 export function wtDiffHtml(diff: string | null | undefined): string {
   if (!diff) return '<div class="wt-ch-empty">No textual diff is available.</div>';
-  if (pageHas.gitDiffLines) return `<pre class="git-diff">${String(pageDeps.gitDiffLines(diff))}</pre>`;
+  if (pageHas.gitDiffLines) return `<pre class="git-diff">${pageDeps.gitDiffLines(diff)}</pre>`;
   return `<pre class="git-diff">${escapeHtml(diff)}</pre>`;
 }
 

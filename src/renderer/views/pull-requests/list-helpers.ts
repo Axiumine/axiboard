@@ -4,6 +4,7 @@
 // status and filter helpers, the merged list, plurals, the empty text, relative
 // times, Merge's block, the row menu's items, the web address. Typed functions
 // with the same outputs as the legacy ones; not wired into the page yet.
+import { textOr } from '../../../common/unknown-values';
 import { relative, type Icons } from './commits-checks-helpers';
 
 export type PrState = 'OPEN' | 'CLOSED' | 'MERGED' | (string & {});
@@ -85,7 +86,7 @@ export function prMergeLists(openItems: readonly (PullRequest | null)[] | null |
   for (const pr of [...(openItems || []), ...(pageItems || [])]) {
     if (pr && !byNumber.has(pr.number)) byNumber.set(pr.number, pr);
   }
-  return [...byNumber.values()].filter((pr) => prVisible(pr, filter)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || b.number - a.number);
+  return [...byNumber.values()].filter((pr) => prVisible(pr, filter)).sort((a, b) => textOr(b.createdAt).localeCompare(textOr(a.createdAt)) || b.number - a.number);
 }
 
 export function prFilterLabel(filter: PrFilter | null | undefined): string {
@@ -116,7 +117,7 @@ export function prEmptyText(filter: PrFilter | null | undefined, { people = [], 
   const states = prWordList(PR_FILTERS.filter(([key]) => (filter || []).includes(key)).map(([, label]) => label.toLowerCase()));
   const who = people || [];
   const by = who.length ? ` by ${prWordList(who)}` : '';
-  const matching = String(search || '').trim() ? ` matching “${String(search).trim()}”` : '';
+  const matching = textOr(search).trim() ? ` matching “${String(search).trim()}”` : '';
   return `No ${states} pull requests${by}${matching}`;
 }
 
@@ -242,7 +243,8 @@ export function prMultiSummaryText(entries: readonly Pick<MultiEntry, 'data'>[])
     open += items.length - count;
   }
   const waiting = entries.some((entry) => entry.data.loading) ? ' · reading…' : '';
-  return `${entries.length} repositories · ${open} open${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}${waiting}`;
+  const drafted = drafts ? `, ${plural(drafts, 'draft')}` : '';
+  return `${entries.length} repositories · ${open} open${drafted}${waiting}`;
 }
 
 /** The tools of an address: before Merge, and on an issue's row. */

@@ -104,11 +104,9 @@ test('the folder chips and the folder groups draw it', () => {
   assert.ok(page('shell-page.ts').includes('repoWebLinkHtml: (folderPath: string): string => repoWebLinks().repoWebLinkHtml(folderPath)'));
   assert.ok(page('shell-page.ts').includes('bindRepoWebLinks: (root: Element | null): void => repoWebLinks().bindRepoWebLinks(root)'));
   // The group headers are TypeScript since R18b (views/overview/groups.ts).
-  assert.ok(
-    fs.readFileSync(srcPaths.file('src/renderer/views/overview/groups.ts'), 'utf8').includes(
-      "repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');", // R23g: through the island's accessor; the TypeScript text of the path is the only other difference
-    ),
-  );
+  const groups = fs.readFileSync(srcPaths.file('src/renderer/views/overview/groups.ts'), 'utf8');
+  assert.ok(groups.includes('= repoWebLinks();')); // R23g: through the island's accessor
+  assert.ok(groups.includes("links.placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');"));
   // Installed by the islands bundle now, in place of repo-web-link.js; the names it declared are the tests': testing/page-names (R23g).
   const island = fs.readFileSync(path.join(__dirname, '../testing/page-names/views/project-env/island.ts'), 'utf8');
   for (const name of ['repoWebLinkHtml', 'bindRepoWebLinks', 'placeRepoWebLink']) assert.ok(island.includes(`target.${name} =`), name);

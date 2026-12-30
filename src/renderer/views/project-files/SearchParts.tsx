@@ -46,7 +46,7 @@ export interface SearchMatchRow extends RowBase {
 export type SearchRow = SearchFileRow | SearchMatchRow;
 
 /** One action button of a result row (Replace, Dismiss). */
-export function ActionButton({ act, label, icon }: { act: string; label: string; icon: string }) {
+export function ActionButton({ act, label, icon }: Readonly<{ act: string; label: string; icon: string }>) {
   return (
     <button type="button" className="ws-ghost ws-search-act" data-act={act} title={label} aria-label={label}>
       <Html html={icon} />
@@ -54,7 +54,7 @@ export function ActionButton({ act, label, icon }: { act: string; label: string;
   );
 }
 
-function MatchText({ line }: { line: MatchLine }) {
+function MatchText({ line }: Readonly<{ line: MatchLine }>) {
   const { before, text, after, replacement } = line;
   return (
     <>
@@ -72,7 +72,7 @@ function MatchText({ line }: { line: MatchLine }) {
   );
 }
 
-function Row({ row }: { row: SearchRow }) {
+function Row({ row }: Readonly<{ row: SearchRow }>) {
   if (row.kind === 'file') {
     return (
       <div className="ws-search-file" tabIndex={0} data-key={row.dataKey} role="treeitem" aria-expanded={!row.collapsed} title={row.title} onClick={row.onClick} onKeyDown={row.onKeyDown} onContextMenu={row.onContextMenu}>
@@ -110,7 +110,7 @@ export interface SearchResultsView {
 }
 
 /** The rows of the results (the matches of each file under it) and the button for the next page. */
-export function SearchResults({ rows, more }: SearchResultsView) {
+export function SearchResults({ rows, more }: Readonly<SearchResultsView>) {
   return (
     <>
       {rows.map((row) => (
@@ -126,12 +126,12 @@ export function SearchResults({ rows, more }: SearchResultsView) {
 }
 
 /** The text of the summary line. */
-export function SummaryText({ text }: { text: string }) {
+export function SummaryText({ text }: Readonly<{ text: string }>) {
   return <>{text}</>;
 }
 
 /** An option toggle of the query form (searchToggleHtml's markup). */
-function SearchToggle({ opt, label, icon, on }: { opt: string; label: string; icon: string; on: boolean }) {
+function SearchToggle({ opt, label, icon, on }: Readonly<{ opt: string; label: string; icon: string; on: boolean }>) {
   return (
     <button type="button" className={`ws-search-opt${on ? ' on' : ''}`} data-opt={opt} title={label} aria-label={label} aria-pressed={on}>
       <Html html={icon} />
@@ -161,7 +161,7 @@ export interface SearchFormProps {
  * element (each a React root of its own, drawn by search.tsx). The inputs'
  * values are their starting values (the user types in them).
  */
-export function SearchForm(p: SearchFormProps) {
+export function SearchForm(p: Readonly<SearchFormProps>) {
   return (
     <>
       <div className="ws-search-form">

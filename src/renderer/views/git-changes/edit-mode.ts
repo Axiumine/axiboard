@@ -35,7 +35,7 @@ let boundWindow: Window | null = null;
 /** The path on disk of a repository's file, as the other editors name it. */
 export function gitEditFilePath(repo: { path: string }, path: string): string {
   const sep = api().platform === 'win32' ? '\\' : '/';
-  return `${String(repo.path).replace(/[\\/]$/, '')}${sep}${path.split('/').join(sep)}`;
+  return `${repo.path.replace(/[\\/]$/, '')}${sep}${path.split('/').join(sep)}`;
 }
 
 /** Write a session's unsaved text to the draft, or drop the draft. False when it could not be written. */
@@ -67,7 +67,7 @@ export function gitFollowDraft(session: GitEditSession, { state, content }: { st
 }
 
 export function bindGitEditEvents(): void {
-  if (boundWindow === window || !window.addEventListener) return;
+  if (boundWindow === window || typeof window.addEventListener !== 'function') return;
   boundWindow = window;
   window.addEventListener('viewer-drafts-changed', (event) => {
     const detail = fieldsIn(Reflect.get(event, 'detail'));
@@ -213,6 +213,11 @@ export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item,
     return;
   }
   gitEditChanged(session);
+  await saveRefused(store, repo, item, { session, result });
+}
+
+/** A save that did not happen: the user decides about a file that changed on disk, and is told of anything else. */
+async function saveRefused(store: GitTabStore, repo: GitRepo, item: Item, { session, result }: { session: GitEditSession; result: GitEditFileAnswer | null | undefined }): Promise<void> {
   if (result && result.code === 'CHANGED') {
     const name = pathBasename(item.change.path) || item.change.path;
     const overwrite = await pageDeps.gitChangesConfirm({

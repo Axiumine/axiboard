@@ -68,8 +68,11 @@ export function reopenCoveredOverview(): boolean {
   return own.isSessionOverviewOpen();
 }
 
-/** The Overview's toggle, for the grid's header: a page without the Overview has none (the grid's goldens). */
-export function overviewToggle(): { toggleSessionOverview: typeof toggleSessionOverview } {
+/**
+ * The Overview's toggle, for the grid's header: a page without the Overview has none (the grid's goldens). The grid
+ * hands on whatever it answers, so a test's toggle may answer something.
+ */
+export function overviewToggle(): { toggleSessionOverview: () => unknown } {
   return { toggleSessionOverview };
 }
 
@@ -81,7 +84,7 @@ export function toggleSessionOverview(): void {
     own.openSessionNormally(id && openTerminals().has(id) ? id : null);
     return;
   }
-  outer.queryInPage<HTMLElement>('.sidebar-tab[data-tab="sessions"]')?.click();
+  outer.queryInPage('.sidebar-tab[data-tab="sessions"]')?.click();
   own.openSessionOverview();
 }
 
@@ -129,7 +132,7 @@ export function openSessionNormally(id: string | null): void {
     return;
   }
   own.closeSessionOverview('session');
-  const projectsTab = outer.queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
+  const projectsTab = outer.queryInPage('.sidebar-tab[data-tab="projects"]');
   if (id) {
     showOnProjectsTab(id, projectsTab);
     return;

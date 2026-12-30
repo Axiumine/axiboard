@@ -86,27 +86,24 @@ function CodeHits({ project, folder, d, r, run }: Readonly<CodeHitsProps>) {
   );
 }
 
-/** What the results box holds (legacy knSearchResultsHtml, and wireResults). */
-function SearchResults({ project, folder, d, api, run }: { project: KnProject; folder: string; d: SearchView; api: SearchApi; run: (opts?: { more?: boolean }) => Promise<void> }) {
-  const repaint = useRepaint();
-  useLayoutEffect(() => {
-    api.paint = repaint;
-    return () => {
-      api.paint = null;
-    };
-  }, [api, repaint]);
+interface SymbolHitsProps {
+  project: KnProject;
+  folder: string;
+  r: Extract<SearchPage, { kind: 'symbols' }>;
+  run: (opts?: { more?: boolean }) => Promise<void>;
+}
+
+/** The symbols a search found by name or words, then those close in meaning. */
+function SymbolHits({ project, folder, r, run }: Readonly<SymbolHitsProps>) {
   const open = (qn: string) => knOpenSymbolPanel(project, folder, qn);
-  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
-  if (d.loading && !d.results) return <div className="kn-loading">Searching…</div>;
-  const r: SearchPage | null = d.results;
-  if (!r) return <div className="kn-empty">Search the graph by name or words (“parse config”), by meaning, or the source text itself.</div>;
-  if (r.kind === 'code') return <CodeHits project={project} folder={folder} d={d} r={r} run={run} />;
   const rows = r.items.map((item, i) => <KnSymbolRow item={item} id={i} key={i} onClick={() => open(item.qn)} />);
   const semantic = r.semantic.map((item, i) => <KnSymbolRow item={item} id={`s${i}`} key={i} onClick={() => open(item.qn)} />);
+  const mode = r.mode ? ` · ${r.mode}` : '';
+  const none = semantic.length ? null : <div className="kn-empty">Nothing found.</div>;
   return (
     <>
-      <div className="kn-results-meta">{`${knNumber(r.total)} found${r.mode ? ` · ${r.mode}` : ''}`}</div>
-      {rows.length ? rows : semantic.length ? null : <div className="kn-empty">Nothing found.</div>}
+      <div className="kn-results-meta">{`${knNumber(r.total)} found${mode}`}</div>
+      {rows.length ? rows : none}
       {r.hasMore
         ? MORE(() => {
             void run({ more: true });
@@ -122,10 +119,27 @@ function SearchResults({ project, folder, d, api, run }: { project: KnProject; f
   );
 }
 
+/** What the results box holds (legacy knSearchResultsHtml, and wireResults). */
+function SearchResults({ project, folder, d, api, run }: Readonly<{ project: KnProject; folder: string; d: SearchView; api: SearchApi; run: (opts?: { more?: boolean }) => Promise<void> }>) {
+  const repaint = useRepaint();
+  useLayoutEffect(() => {
+    api.paint = repaint;
+    return () => {
+      api.paint = null;
+    };
+  }, [api, repaint]);
+  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
+  if (d.loading && !d.results) return <div className="kn-loading">Searching…</div>;
+  const r: SearchPage | null = d.results;
+  if (!r) return <div className="kn-empty">Search the graph by name or words (“parse config”), by meaning, or the source text itself.</div>;
+  if (r.kind === 'code') return <CodeHits project={project} folder={folder} d={d} r={r} run={run} />;
+  return <SymbolHits project={project} folder={folder} r={r} run={run} />;
+}
+
 /** What the form and its options hold, into the data. */
 function readSearchForm(hostRef: KnowledgeViewProps['hostRef'], d: SearchView): void {
   d.query = knField(hostRef, 'query')?.value || '';
-  const label = knField<HTMLSelectElement>(hostRef, 'label');
+  const label = knField(hostRef, 'label');
   if (label) d.label = label.value;
   const meaning = knField(hostRef, 'meaning');
   if (meaning) d.meaning = meaning.checked;
@@ -254,7 +268,7 @@ function SearchPageView({ project, folder, state: s, hostRef, api, full }: Knowl
   );
 }
 
-export function KnowledgeSearch(props: KnowledgeViewProps) {
+export function KnowledgeSearch(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   const api = useRef<SearchApi>({ paint: null });
   return <SearchPageView key={gen} {...props} api={api.current} full={full} />;

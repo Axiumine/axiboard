@@ -72,12 +72,12 @@ export class FieldState {
 
   /** A notice replaces the one before it; each goes by itself after NOTICE_MS. */
   notice(slot: string, text: string): void {
-    const token = ++this.noticeCount;
-    this.noticeTokens.set(slot, token);
+    const turn = ++this.noticeCount;
+    this.noticeTokens.set(slot, turn);
     this.notices.set(slot, text);
     setTimeout(() => {
       // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a count of the notices shown, which is no secret
-      if (this.noticeTokens.get(slot) !== token) return;
+      if (this.noticeTokens.get(slot) !== turn) return;
       this.notices.delete(slot);
       this.emit();
     }, NOTICE_MS);

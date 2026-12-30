@@ -402,8 +402,8 @@ test('the split hooks are in place', () => {
   assert.ok(hook > launch.indexOf('const options: Rec = '), launch);
   assert.ok(hook < launch.indexOf('window.api.openTerminal('), launch);
   // The session menu, before Star.
-  // (views/projects/menus-items.ts since R20a.)
-  const menu = body(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), 'export function sessionMenuItems(');
+  // (views/projects/menus-items.ts since R20a: sessionMenuItems takes these rows from sessionStateItems.)
+  const menu = body(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), 'function sessionStateItems(');
   const spread = menu.indexOf('...(E.splitMenuItems ? E.splitMenuItems(session) : []),');
   assert.ok(spread !== -1 && spread < menu.indexOf("session.starred ? 'Unpin session'"), menu);
   // The new session dialog takes a filled form and a start of the caller's.

@@ -18,14 +18,14 @@ export function WtMergedList({
   live = new Map(),
   homeDir = '',
   word = 'branch',
-}: {
+}: Readonly<{
   result: WtMergedResult;
   repo: WorktreeRepo;
   live?: ReadonlyMap<string, readonly LiveSession[]>;
   homeDir?: string;
   /** What the version control calls what a worktree is on. */
   word?: string;
-}): ReactElement {
+}>): ReactElement {
   const note = result.note ? <div className="add-project-hint">{result.note}</div> : null;
   if (!result.worktrees.length) {
     return (

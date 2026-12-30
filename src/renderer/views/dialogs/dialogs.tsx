@@ -6,7 +6,7 @@
 // Dialog rule: a click on the backdrop does nothing. These hold typed work, and
 // a stray click used to throw it away. Escape and Cancel are the ways out.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import { launchNewSession, launchOf, openSession } from '../../app/shell/open-session';
 import { launchSettingsOf } from '../../app/shell/launch-record';
 import { loadProjects } from '../../app/shell/projects';
@@ -40,7 +40,7 @@ interface SessionDialogProps {
   onClose: () => void;
 }
 
-function SessionDialog({ heading, action, model, uid, plainEnter, onSubmit, onClose }: SessionDialogProps): ReactElement {
+function SessionDialog({ heading, action, model, uid, plainEnter, onSubmit, onClose }: Readonly<SessionDialogProps>): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const latest = useRef({ onSubmit, onClose });
   latest.current = { onSubmit, onClose };
@@ -134,7 +134,7 @@ export async function showResumeSessionDialog(session: LaunchSession & { name?: 
       plainEnter
       onClose={close}
       onSubmit={(options) => {
-        (resumeWith as (session: LaunchSession, options: Values) => unknown)(session, options);
+        resumeWith(session, options);
       }}
     />
   ));
@@ -150,6 +150,15 @@ export const showContinueDialog = (sessionId: string, cli?: string): Promise<voi
 interface AddProjectDialogProps {
   onAdded?: unknown;
   onClose: () => void;
+}
+
+/** What onAdded is when the caller gave something to call with the folder. */
+const isAddedCallback = (value: unknown): value is (projectPath: unknown) => unknown => typeof value === 'function';
+
+/** Browse: the folder picked goes into the path field. */
+async function browseInto(field: RefObject<HTMLInputElement | null>): Promise<void> {
+  const folder = await window.api.browseFolder();
+  if (folder && field.current) field.current.value = folder;
 }
 
 /** The dialog's path field, its error line, what Add does and its keys. */
@@ -181,7 +190,7 @@ function useAddProject({ onAdded, onClose }: AddProjectDialogProps) {
 
     await loadProjects();
     const added = latest.current.onAdded;
-    if (typeof added === 'function') added(result.projectPath || projectPath);
+    if (isAddedCallback(added)) added(result.projectPath || projectPath);
   }
   const addRef = useRef(addProject);
   addRef.current = addProject;
@@ -197,7 +206,7 @@ function useAddProject({ onAdded, onClose }: AddProjectDialogProps) {
   return { pathInput, error, display, latest, addProject };
 }
 
-function AddProjectDialog(props: AddProjectDialogProps): ReactElement {
+function AddProjectDialog(props: Readonly<AddProjectDialogProps>): ReactElement {
   const { pathInput, error, display, latest, addProject } = useAddProject(props);
 
   return (
@@ -209,9 +218,8 @@ function AddProjectDialog(props: AddProjectDialogProps): ReactElement {
           <input type="text" id="add-project-path" ref={pathInput} placeholder="/path/to/folder" autoComplete="off" spellCheck={false} />
           <button
             className="add-project-browse-btn"
-            onClick={async () => {
-              const folder = await window.api.browseFolder();
-              if (folder && pathInput.current) pathInput.current.value = folder;
+            onClick={() => {
+              void browseInto(pathInput);
             }}
           >
             Browse

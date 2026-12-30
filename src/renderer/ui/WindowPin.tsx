@@ -7,6 +7,7 @@
 // when it renders and when it is clicked.
 import { useEffect, useState } from 'react';
 import { ICONS } from './icons';
+import { maybe } from '../../common/maybe';
 
 const api = () => window.api;
 const pinIcon = (): string => ICONS.pin(14);
@@ -19,7 +20,7 @@ export interface WindowPinProps {
   className?: string;
 }
 
-export function WindowPin({ className = 'tool-window-btn' }: WindowPinProps) {
+export function WindowPin({ className = 'tool-window-btn' }: Readonly<WindowPinProps>) {
   // null until main answers: the button as the page has it, with no title yet.
   const [onTop, setOnTop] = useState<boolean | null>(null);
 
@@ -28,7 +29,7 @@ export function WindowPin({ className = 'tool-window-btn' }: WindowPinProps) {
     api()
       .getWindowOnTop()
       .then((value) => {
-        if (live) setOnTop(!!value);
+        if (live) setOnTop(!!maybe(value));
       })
       .catch(() => {});
     return () => {
@@ -36,7 +37,11 @@ export function WindowPin({ className = 'tool-window-btn' }: WindowPinProps) {
     };
   }, []);
 
-  const title = onTop === null ? undefined : onTop ? ABOVE : BEHIND;
+  const known = onTop ? ABOVE : BEHIND;
+  const title = onTop === null ? undefined : known;
+  const toggle = async (): Promise<void> => {
+    setOnTop(!!maybe(await api().setWindowOnTop(!onTop)));
+  };
   return (
     <button
       id="tool-window-pin"
@@ -46,8 +51,8 @@ export function WindowPin({ className = 'tool-window-btn' }: WindowPinProps) {
       title={title}
       aria-label={title}
       dangerouslySetInnerHTML={{ __html: pinIcon() }}
-      onClick={async () => {
-        setOnTop(!!(await api().setWindowOnTop(!onTop)));
+      onClick={() => {
+        void toggle();
       }}
     />
   );

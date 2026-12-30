@@ -20,6 +20,7 @@ export type GenUiMatch = { id: string; start: number; end: number };
 export const GENUI_LINK_HINT = 'Open the interface';
 
 // The id is exactly ten letters and digits: a longer run is not an id.
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from GENUI_ID_PATTERN, a constant of the app: nothing from outside is in it
 const matcher = () => new RegExp(`${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g');
 
 /** Every `axiboard-ui://<id>` in a text, in order. */
@@ -31,6 +32,7 @@ export function findGenUiLinks(text: string): GenUiMatch[] {
 
 /** The id of an `axiboard-ui://<id>` URI (an OSC 8 link's), or null for any other URI. */
 export function genUiIdOfUri(uri: string): string | null {
+  // eslint-disable-next-line security/detect-non-literal-regexp -- built from GENUI_ID_PATTERN, a constant of the app: nothing from outside is in it
   const match = new RegExp(`^${GENUI_ID_PATTERN}$`).exec(uri.trim());
   return match ? present(match[1], 'id of the link') : null;
 }

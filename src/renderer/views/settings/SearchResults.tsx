@@ -9,11 +9,11 @@ import { mountIsland } from '../../app/mount';
 export type SearchEntry = { title: string; description: string; where: string };
 export type SearchLists = Record<string, SearchEntry[] | undefined>;
 
-function Marked({ text, query }: { text: string; query: string }) {
+function Marked({ text, query }: Readonly<{ text: string; query: string }>) {
   return <>{SettingsModel.searchParts(text, query).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : p.text))}</>;
 }
 
-export function SettingsSearchResults({ lists, query }: { lists: SearchLists; query: string }) {
+export function SettingsSearchResults({ lists, query }: Readonly<{ lists: SearchLists; query: string }>) {
   let index = 0;
   return (
     <>

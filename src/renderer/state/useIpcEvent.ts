@@ -9,7 +9,10 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type IpcUnsubscribe = () => void;
-export type IpcSubscribe<A extends unknown[]> = (callback: (...args: A) => void) => IpcUnsubscribe | void | undefined;
+/** An onX of the preload: what it answers is its unsubscribe, or nothing. */
+export type IpcSubscribe<A extends unknown[]> = (callback: (...args: A) => void) => unknown;
+
+const isUnsubscribe = (off: unknown): off is IpcUnsubscribe => typeof off === 'function';
 
 export function useIpcEvent<A extends unknown[]>(subscribe: IpcSubscribe<A> | undefined | null, handler: (...args: A) => void): void {
   const latest = useRef(handler);
@@ -24,7 +27,7 @@ export function useIpcEvent<A extends unknown[]>(subscribe: IpcSubscribe<A> | un
     });
     return () => {
       active = false;
-      if (typeof off === 'function') off();
+      if (isUnsubscribe(off)) off();
     };
   }, [subscribe]);
 }

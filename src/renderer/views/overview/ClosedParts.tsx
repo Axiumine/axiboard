@@ -54,7 +54,7 @@ export interface ClosedCardProps {
 }
 
 /** The children of a closed card: its header and its preview. */
-export function ClosedCard(props: ClosedCardProps) {
+export function ClosedCard(props: Readonly<ClosedCardProps>) {
   return (
     <>
       <div className="grid-card-header ov-card-header">
@@ -93,6 +93,6 @@ export function ClosedCard(props: ClosedCardProps) {
 }
 
 /** The content of a group's "+ N older" card: its label. */
-export function OlderCard({ label }: { label: string }) {
+export function OlderCard({ label }: Readonly<{ label: string }>) {
   return <>{label}</>;
 }

@@ -6,7 +6,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 /** A checkbox line of a dialog: the box, its label and, when there is one, the help under it. */
-export function WtCheck({ id, label, help = null, checked = false }: { id: string; label: ReactNode; help?: ReactNode; checked?: boolean }): ReactElement {
+export function WtCheck({ id, label, help = null, checked = false }: Readonly<{ id: string; label: ReactNode; help?: ReactNode; checked?: boolean }>): ReactElement {
   return (
     <label className="wt-check">
       <input type="checkbox" id={id} defaultChecked={checked} />
@@ -19,7 +19,7 @@ export function WtCheck({ id, label, help = null, checked = false }: { id: strin
 }
 
 /** A short scrolling list for a dialog, capped at `max` lines. */
-export function WtDialogList({ lines, max = 8 }: { lines: readonly string[]; max?: number }): ReactElement {
+export function WtDialogList({ lines, max = 8 }: Readonly<{ lines: readonly string[]; max?: number }>): ReactElement {
   const shown = lines.slice(0, max);
   const more = lines.length - shown.length;
   return (

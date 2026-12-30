@@ -23,6 +23,7 @@ import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { escapeHtml, formatDate } from '../../ui/utils';
 import * as SessionConfig from '../../../../shared/src/session-config';
+import { maybe } from '../../../common/maybe';
 import { describeNextRun, nextDueAt } from './schedule-time-globals';
 
 export type { Schedule, ScheduleLaunch };
@@ -139,13 +140,18 @@ export function scheduleLastRunLabel(schedule: Schedule): string {
 
 // --- Launching ---
 
+/** The options a scheduled session starts with: the folder's effective settings, then the schedule's own. */
+function scheduledOptions(runtimeId: string, defaults: Parameters<typeof SessionConfig.resolveOptions>[1], schedule: Schedule) {
+  return SessionConfig.resolveOptions(runtimeId, defaults, schedule.sessionConfig?.[runtimeId] || {});
+}
+
 /** Start the session for a schedule main says is due. Never steals focus. */
 export async function launchScheduledSession(launch: ScheduleLaunch | null | undefined, { unattended = false }: { unattended?: boolean } = {}): Promise<void> {
   if (!launch || launch.error || !launch.schedule || !launch.target) return;
   const { schedule, target, runtime } = launch;
   const runtimeId = runtime || 'claude';
   const defaults = await window.api.getEffectiveSettings(target.projectPath);
-  const options = SessionConfig.resolveOptions(runtimeId, defaults, schedule.sessionConfig?.[runtimeId] || {});
+  const options = scheduledOptions(runtimeId, defaults, schedule);
   options.runtime = runtimeId;
   options.initialPrompt = schedule.prompt;
   options.scheduleId = schedule.id;
@@ -205,6 +211,13 @@ export function decorateScheduleButton(btn: HTMLElement, schedules: Schedule[]):
 
 // --- The chip on a session row ---
 
+/** When the task started the session: the time for the chip, and the date and time for its tooltip; both '' when not known. */
+function startedAt(scheduledAt: string | null | undefined): { when: string; said: string } {
+  const at = Date.parse(scheduledAt || '');
+  if (!Number.isFinite(at)) return { when: '', said: '' };
+  return { when: new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }), said: ` at ${new Date(at).toLocaleString()}` };
+}
+
 /**
  * "clock Name · 9:00 AM" for a session a schedule started, else ''.
  * `compact` shows the clock alone; the task's name and time stay in the tooltip.
@@ -213,11 +226,11 @@ export function scheduleChipHtml(session: ScheduledSession | null | undefined, {
   if (!session?.scheduleId) return '';
   const schedule = scheduleById(session.scheduleId);
   const name = schedule ? schedule.name : 'Scheduled';
-  const at = Date.parse(session.scheduledAt || '');
-  const when = Number.isFinite(at) ? new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
-  const title = `Started by the scheduled task “${name}”` + (Number.isFinite(at) ? ` at ${new Date(at).toLocaleString()}` : '');
+  const { when, said } = startedAt(session.scheduledAt);
+  const title = `Started by the scheduled task “${name}”${said}`;
   if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeHtml(title)}">${PICONS.clock(11)}</span>`;
-  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${PICONS.clock(9)}${escapeHtml(name)}${when ? ` · ${escapeHtml(when)}` : ''}</span>`;
+  const suffix = when ? ` · ${escapeHtml(when)}` : '';
+  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${PICONS.clock(9)}${escapeHtml(name)}${suffix}</span>`;
 }
 
 // --- Wiring ---
@@ -231,7 +244,7 @@ export function followConditionsSwitch(): void {
 
 /** Start the session of every schedule main says is due (call once, when the page installs). */
 export function subscribeScheduleDue(): void {
-  if (typeof window !== 'undefined' && window.api?.onScheduleDue) {
+  if (typeof window !== 'undefined' && typeof maybe(window.api)?.onScheduleDue === 'function') {
     window.api.onScheduleDue((launch) => {
       launchScheduledSession(launch, { unattended: true }).catch((err: unknown) => console.error('[schedule] launch failed', err));
     });

@@ -3,8 +3,8 @@
 // The split layout model: a binary tree of panes, tiled the way Hyprland and
 // bspwm do it (dwindle): each split halves the touched pane along its longer
 // side. Pure functions with no DOM; the view (tile-view) is built on top of
-// them, and createTileStore, at the end, keeps the layouts in the storage it is
-// given. Formerly the classic script tile-layout-model.js; its names are page globals only in the tests' worlds (testing/page-names/views/tiles/tile-layout-model.ts).
+// them, and createTileStore (tile-layout-store.ts) keeps the layouts in the storage
+// it is given. Formerly the classic script tile-layout-model.js; its names are page globals only in the tests' worlds (testing/page-names/views/tiles/tile-layout-model.ts).
 //
 // A tree is `{ split: 'row' | 'col', ratio, a, b }` with leaves `{ session: id }`
 // and, for the Session Overview, one `{ cards: true }` leaf that stands for the
@@ -13,7 +13,7 @@
 // 'a' / 'b' steps from the root. Every operation returns a new tree and never
 // changes the one it is given.
 
-import type { AnyMembers, Loose, MaybeNode, StoredLayout, TileCardsLeaf, TileLayout, TileNode, TilePoint, TileRect, TileSide, TileSplit, TileSplitKind, TileStorage, TileStore } from './tile-layout-types';
+import type { AnyMembers, Loose, MaybeNode, TileCardsLeaf, TileNode, TilePoint, TileRect, TileSide, TileSplit, TileSplitKind } from './tile-layout-types';
 export type { TileSplitKind, TileSplit, TileNode, TileRect, TileLayout, TileStorage, TileStore } from './tile-layout-types';
 
 const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object';
@@ -156,21 +156,23 @@ export function placeTile(tree: MaybeNode, targetId: string, id: string, side: u
   );
 }
 
+// False for a rect with no width or height to divide by (NaN too).
+const hasArea = (rect: TileRect): boolean => rect.width > 0 && rect.height > 0;
+
 // The side of `rect` a drop at `point` takes: the edge nearest to it, measured
 // against the pane's own proportions (so a wide pane is not all left and right).
 // Null outside the pane.
 export function tileDropSide(rect: TileRect | null | undefined, point: TilePoint | null | undefined): TileSide | null {
-  if (!rect || !(rect.width > 0) || !(rect.height > 0) || !point) return null;
+  if (!rect || !hasArea(rect) || !point) return null;
   const fx = (point.x - rect.x) / rect.width;
   const fy = (point.y - rect.y) / rect.height;
   if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return null;
   const distances: [TileSide, number][] = [
-    ['left', fx],
     ['right', 1 - fx],
     ['up', fy],
     ['down', 1 - fy],
   ];
-  return distances.reduce((best, next) => (next[1] < best[1] ? next : best))[0];
+  return distances.reduce<[TileSide, number]>((best, next) => (next[1] < best[1] ? next : best), ['left', fx])[0];
 }
 
 // The half of `rect` a drop on `side` covers, for the highlight.
@@ -262,6 +264,23 @@ export function tileRects(tree: MaybeNode, rect: TileRect): Map<string, TileRect
   return rects;
 }
 
+// The length two spans share, each given by where it starts and how long it is; negative when they are apart.
+const shared = (from: number, length: number, start: number, size: number): number => Math.min(from + length, start + size) - Math.max(from, start);
+
+// How much of `from`'s edge on the side `dir` the rect `r` shares: none when it does not touch it.
+function edgeShared(from: TileRect, r: TileRect, dir: TileSide): number {
+  const horizontal = dir === 'left' || dir === 'right';
+  const edge = { left: from.x, right: from.x + from.width, up: from.y, down: from.y + from.height }[dir];
+  const touching = {
+    left: r.x + r.width,
+    right: r.x,
+    up: r.y + r.height,
+    down: r.y,
+  }[dir];
+  if (Math.abs(touching - edge) > TILE_EPSILON) return 0;
+  return horizontal ? shared(from.y, from.height, r.y, r.height) : shared(from.x, from.width, r.x, r.width);
+}
+
 // The session pane next to `fromId` in a direction ('left', 'right', 'up',
 // 'down'): of the panes that touch its edge on that side, the one that shares
 // the most of it (the first in reading order on a tie). The cards area is not a
@@ -271,20 +290,11 @@ export function tileNeighbor(tree: MaybeNode, rect: TileRect, fromId: string, di
   const from = rects.get(fromId);
   if (!from || fromId === 'cards') return null;
   if (!isDropSide(dir)) return null;
-  const horizontal = dir === 'left' || dir === 'right';
-  const edge = { left: from.x, right: from.x + from.width, up: from.y, down: from.y + from.height }[dir];
   let best: string | null = null;
   let bestOverlap = TILE_EPSILON;
   for (const [id, r] of rects) {
     if (id === fromId || id === 'cards') continue;
-    const touching = {
-      left: r.x + r.width,
-      right: r.x,
-      up: r.y + r.height,
-      down: r.y,
-    }[dir];
-    if (Math.abs(touching - edge) > TILE_EPSILON) continue;
-    const overlap = horizontal ? Math.min(from.y + from.height, r.y + r.height) - Math.max(from.y, r.y) : Math.min(from.x + from.width, r.x + r.width) - Math.max(from.x, r.x);
+    const overlap = edgeShared(from, r, dir);
     if (overlap > bestOverlap + TILE_EPSILON) {
       best = id;
       bestOverlap = overlap;
@@ -313,31 +323,42 @@ export function pruneTiles(tree: MaybeNode, keep: (id: string) => unknown): Tile
   return { split: tree.split, ratio: tree.ratio, a, b };
 }
 
+// What a saved tree has held so far: each session once, and one cards leaf at most.
+type Seen = { sessions: Set<string>; cards: number };
+
+const inRatioLimits = (ratio: unknown): ratio is number => typeof ratio === 'number' && ratio >= TILE_RATIO_LIMITS[0] && ratio <= TILE_RATIO_LIMITS[1];
+
+function readSplit(node: Loose, depth: number, seen: Seen): TileNode | null {
+  if (node.split !== 'row' && node.split !== 'col') return null;
+  const { ratio } = node;
+  if (!inRatioLimits(ratio)) return null;
+  const a = readNode(node.a, depth + 1, seen);
+  const b = a && readNode(node.b, depth + 1, seen);
+  return a && b ? { split: node.split, ratio, a, b } : null;
+}
+
+function readCards(node: Loose, seen: Seen): TileCardsLeaf | null {
+  if (node.cards !== true || ++seen.cards > 1) return null;
+  return { cards: true };
+}
+
+function readSession(node: Loose, seen: Seen): TileNode | null {
+  if (typeof node.session !== 'string' || !node.session || seen.sessions.has(node.session)) return null;
+  seen.sessions.add(node.session);
+  return { session: node.session };
+}
+
+function readNode(node: unknown, depth: number, seen: Seen): TileNode | null {
+  if (!isObject(node) || Array.isArray(node) || depth > TILE_MAX_DEPTH) return null;
+  if ('split' in node) return readSplit(node, depth, seen);
+  return 'cards' in node ? readCards(node, seen) : readSession(node, seen);
+}
+
 // Reads a saved tree: a copy of it when the shape is right (known split kinds,
 // ratios within the limits, session leaves with a non-empty id, no id twice, at
 // most one cards leaf), null otherwise.
 export function parseTileTree(value: unknown): TileNode | null {
-  const seen = new Set<string>();
-  let cards = 0;
-  const read = (node: unknown, depth: number): TileNode | null => {
-    if (!isObject(node) || Array.isArray(node) || depth > TILE_MAX_DEPTH) return null;
-    if ('split' in node) {
-      if (node.split !== 'row' && node.split !== 'col') return null;
-      const { ratio } = node;
-      if (typeof ratio !== 'number' || !(ratio >= TILE_RATIO_LIMITS[0] && ratio <= TILE_RATIO_LIMITS[1])) return null;
-      const a = read(node.a, depth + 1);
-      const b = a && read(node.b, depth + 1);
-      return a && b ? { split: node.split, ratio, a, b } : null;
-    }
-    if ('cards' in node) {
-      if (node.cards !== true || ++cards > 1) return null;
-      return { cards: true };
-    }
-    if (typeof node.session !== 'string' || !node.session || seen.has(node.session)) return null;
-    seen.add(node.session);
-    return { session: node.session };
-  };
-  return read(value, 0);
+  return readNode(value, 0, { sessions: new Set<string>(), cards: 0 });
 }
 
 // Reads the Session Overview's dock (overview.prefs.v1 `dock`): a copy of it
@@ -349,151 +370,4 @@ export function parseTileDock(value: unknown, keep?: ((id: string) => unknown) |
   if (!tree || !tileHasCards(tree)) return null;
   const kept = keep ? pruneTiles(tree, keep) : tree;
   return tileIds(kept).length > 0 ? kept : null;
-}
-
-// ---- The saved layouts ----
-
-// The Session tab's layouts (and, later, those of a session's own window):
-// { v, layouts: { id: { tree, scope, updatedAt } } }, with `scope` 'main' or
-// 'window:<id>'. The overview's dock is not kept here.
-export const TILE_LAYOUTS_KEY = 'tileLayouts.v1';
-
-const isId = (id: unknown): id is string => typeof id === 'string' && id !== '';
-
-// A saved layout when it is a good one: a tree of two sessions at least, and a scope.
-function storedLayout(value: unknown): StoredLayout | null {
-  if (!isObject(value)) return null;
-  const tree = parseTileTree(value.tree);
-  const { scope } = value;
-  if (!tree || tileIds(tree).length < 2 || !isId(scope)) return null;
-  return { tree, scope, updatedAt: Number(value.updatedAt) || 0 };
-}
-
-// The saved layouts that are good ones; a storage that throws or holds something unreadable counts as empty.
-function readLayouts(storage: TileStorage): Record<string, StoredLayout> {
-  let saved: unknown;
-  try {
-    saved = JSON.parse(storage.getItem(TILE_LAYOUTS_KEY) || 'null');
-  } catch {
-    return {};
-  }
-  const layouts = isObject(saved) && saved.layouts;
-  if (!isObject(layouts) || Array.isArray(layouts)) return {};
-  const valid: Record<string, StoredLayout> = {};
-  for (const [id, value] of Object.entries(layouts)) {
-    const layout = storedLayout(value);
-    if (layout) valid[id] = layout;
-  }
-  return valid;
-}
-
-// A layout given a new tree: kept with two sessions or more, dropped below.
-function putLayout(layouts: Record<string, StoredLayout>, id: string, tree: unknown, scope: string): void {
-  const valid = parseTileTree(tree);
-  if (valid && tileIds(valid).length >= 2) layouts[id] = { tree: valid, scope, updatedAt: Date.now() };
-  else delete layouts[id];
-}
-
-// The sessions `ids` leave the layouts of `scope` other than `kept`.
-function evictFrom(layouts: Record<string, StoredLayout>, kept: string, ids: ReadonlySet<string>, scope: string): void {
-  for (const [id, layout] of Object.entries(layouts)) {
-    if (id === kept || layout.scope !== scope || !tileIds(layout.tree).some((sid) => ids.has(sid))) continue;
-    putLayout(
-      layouts,
-      id,
-      pruneTiles(layout.tree, (sid) => !ids.has(sid)),
-      scope,
-    );
-  }
-}
-
-// A layout holds two sessions at least: a set, a re-key or a forget that leaves
-// it with fewer drops it. A session is in one layout per scope at most: a set
-// takes its sessions out of the scope's other layouts. Every call reads the
-// storage again (another window may have written it), and a storage that throws
-// or holds something unreadable counts as empty.
-export function createTileStore(storage: TileStorage): TileStore {
-  const read = (): Record<string, StoredLayout> => readLayouts(storage);
-  const write = (layouts: Record<string, StoredLayout>): void => {
-    try {
-      storage.setItem(TILE_LAYOUTS_KEY, JSON.stringify({ v: 1, layouts }));
-    } catch {}
-  };
-  const entry = (id: string, layout: StoredLayout): TileLayout => ({ id, tree: tileCopy(layout.tree), scope: layout.scope, updatedAt: layout.updatedAt });
-  // Applies `change(tree)` to every layout that holds `id`, and saves when one changed.
-  const each = (id: string, change: (tree: TileNode) => TileNode | null): void => {
-    const layouts = read();
-    const touched = Object.entries(layouts).filter(([, layout]) => tileHasSession(layout.tree, id));
-    for (const [layoutId, layout] of touched) putLayout(layouts, layoutId, change(layout.tree), layout.scope);
-    if (touched.length) write(layouts);
-  };
-
-  return {
-    layoutOf(id, scope = 'main') {
-      if (!isId(id)) return null;
-      const found = Object.entries(read()).find(([, layout]) => layout.scope === scope && tileHasSession(layout.tree, id));
-      return found ? entry(...found) : null;
-    },
-    set(layoutId, tree, scope = 'main') {
-      if (!isId(layoutId) || !isId(scope)) return;
-      const layouts = read();
-      const valid = parseTileTree(tree);
-      const ids = new Set(valid ? tileIds(valid) : []);
-      evictFrom(layouts, layoutId, ids, scope);
-      putLayout(layouts, layoutId, valid, scope);
-      write(layouts);
-    },
-    drop(layoutId) {
-      const layouts = read();
-      if (!Object.hasOwn(layouts, layoutId)) return;
-      delete layouts[layoutId];
-      write(layouts);
-    },
-    rekey(oldId, newId) {
-      if (!isId(oldId) || !isId(newId) || oldId === newId) return;
-      each(oldId, (tree) => rekeyTileTree(tree, oldId, newId));
-    },
-    forget(id) {
-      if (isId(id)) each(id, (tree) => removeTile(tree, id));
-    },
-    all() {
-      return Object.entries(read()).map(([id, layout]) => entry(id, layout));
-    },
-  };
-}
-
-// `store` that calls `changed` after a write that gave a layout other sessions,
-// or another order of them: the sidebar lists the sessions of a layout as one
-// group. A ratio is not a change (a divider is dragged many times a second).
-export function watchTileStore(store: TileStore, changed: () => void): TileStore {
-  const listed = (): string => JSON.stringify(store.all().map((l) => [l.id, l.scope, tileIds(l.tree)]));
-  const telling = (write: () => void): void => {
-    const before = listed();
-    write();
-    if (listed() !== before) changed();
-  };
-  return {
-    layoutOf: (id, scope) => store.layoutOf(id, scope),
-    all: () => store.all(),
-    set: (layoutId, tree, scope) => {
-      telling(() => {
-        store.set(layoutId, tree, scope);
-      });
-    },
-    drop: (layoutId) => {
-      telling(() => {
-        store.drop(layoutId);
-      });
-    },
-    rekey: (oldId, newId) => {
-      telling(() => {
-        store.rekey(oldId, newId);
-      });
-    },
-    forget: (id) => {
-      telling(() => {
-        store.forget(id);
-      });
-    },
-  };
 }

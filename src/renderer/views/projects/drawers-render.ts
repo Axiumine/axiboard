@@ -24,7 +24,7 @@ import { byIdInPage, queryAllInPage } from '../sidebar/owner-document';
 export function toggleProjectDrawer(projectId: string): void {
   const project = E.findTreeProject(projectId);
   const open = project ? projectDrawerOpen(project) : !!E.projectsUi.expandedProjects[projectId];
-  if (open) delete E.projectsUi.expandedProjects[projectId];
+  if (open) Reflect.deleteProperty(E.projectsUi.expandedProjects, projectId);
   else E.projectsUi.expandedProjects[projectId] = true;
   if (E.searchMatchIds !== null) E.projectsUi.searchDrawerOverride.set(projectId, !open);
   E.saveProjectsUi();
@@ -41,7 +41,6 @@ export function buildProjectDrawer(project: PProject, { rawColors = false }: { r
   return renderDetached(createElement('div', null, projectDrawerContent(project)), { rawColors });
 }
 
-let drawerRev = 0;
 /** What a project's drawer shows now (a new element: the drawer renders it afresh). */
 function projectDrawerContent(project: PProject): ReactElement {
   return createElement(SessionPaneList, { project });
@@ -87,7 +86,7 @@ export function loadProjectCounts(project: PProject): void {
   const unread = E.fileContent(project, 'plan-tracker.md') === null || E.fileContent(project, 'todos.md') === null;
   if (!unread || projectCountsLoading.has(project.id)) return;
   projectCountsLoading.add(project.id);
-  E.loadProjectFiles(project, { names: ['plan-tracker.md', 'todos.md'] })
+  void E.loadProjectFiles(project, { names: ['plan-tracker.md', 'todos.md'] })
     .finally(() => projectCountsLoading.delete(project.id))
     .then(() => refreshProjectCounts(project.id));
 }
@@ -96,7 +95,7 @@ export function loadProjectCounts(project: PProject): void {
 export function refreshProjectCounts(projectId: string): void {
   const project = E.findTreeProject(projectId);
   const row = project && byIdInPage('proj-' + projectId);
-  if (row && project) applyProjectSubline(row, project);
+  if (row) applyProjectSubline(row, project);
   standIn('refreshProjectDrawer', refreshProjectDrawer)(projectId);
 }
 
@@ -129,7 +128,7 @@ export function refreshProjectDrawers(): void {
   });
   const other = byIdInPage('proj-drawer-other');
   if (other) {
-    if (setDrawerContent(other, 'other', () => createElement(OtherSessionsList, { rev: ++drawerRev }))) changed = true;
+    if (setDrawerContent(other, 'other', () => createElement(OtherSessionsList))) changed = true;
     else replaceDrawerContent(other, buildOtherSessionsDrawer({ rawColors: true }));
   }
   if (changed) commitListModel();
@@ -144,7 +143,7 @@ export function toggleOtherSessions(): void {
 }
 
 export function buildOtherSessionsDrawer({ rawColors = false }: { rawColors?: boolean } = {}): HTMLElement {
-  return renderDetached(createElement('div', null, createElement(OtherSessionsList, { rev: ++drawerRev })), { rawColors });
+  return renderDetached(createElement('div', null, createElement(OtherSessionsList)), { rawColors });
 }
 
 /**
@@ -183,26 +182,36 @@ export function selectProject(id: string, { tab }: { tab?: string } = {}): void 
   );
 }
 
-function selectProjectNow(id: string, tab: string | undefined): void {
-  // Moving to another project drops the session that was open: it belongs to
-  // the project you left, so it must not stay focused in the one you opened.
+/**
+ * Moving to another project drops the session that was open: it belongs to
+ * the project you left, so it must not stay focused in the one you opened.
+ */
+function dropForeignSession(id: string): void {
   const active = E.activeSessionId ? E.sessionMap.get(E.activeSessionId) : null;
-  if (active && E.projectForSession(active)?.project?.id !== id) {
-    E.setActiveSession(null);
-    document.querySelectorAll('.terminal-container.visible').forEach((el) => el.classList.remove('visible'));
-    queryAllInPage('.session-item.active, .pane-session.here').forEach((el) => el.classList.remove('active', 'here'));
-    if (E.terminalHeader !== undefined) E.terminalHeader.style.display = 'none';
-  }
-  E.projectsUi.selectedProjectId = id;
-  // Opening a project that woke ends the snooze for good: the "woke" note
-  // goes and the columns clear. Until then the note marks what came back.
+  if (!active || E.projectForSession(active)?.project.id === id) return;
+  E.setActiveSession(null);
+  document.querySelectorAll('.terminal-container.visible').forEach((el) => el.classList.remove('visible'));
+  queryAllInPage('.session-item.active, .pane-session.here').forEach((el) => el.classList.remove('active', 'here'));
+  if (E.terminalHeader !== undefined) E.terminalHeader.style.display = 'none';
+}
+
+/**
+ * Opening a project that woke ends the snooze for good: the "woke" note
+ * goes and the columns clear. Until then the note marks what came back.
+ */
+function endSnooze(id: string): void {
   const opened = E.findTreeProject(id);
-  if (opened && projectWokeAt(opened, Date.now())) {
-    opened.snoozedUntil = null;
-    opened.snoozedAt = null;
-    Promise.resolve(window.api.updateProject(id, { snoozedUntil: null })).catch(() => {});
-    E.updateProjectStatusDots(); // the violet dot goes as soon as the project is opened
-  }
+  if (!opened || !projectWokeAt(opened, Date.now())) return;
+  opened.snoozedUntil = null;
+  opened.snoozedAt = null;
+  Promise.resolve(window.api.updateProject(id, { snoozedUntil: null })).catch(() => {});
+  E.updateProjectStatusDots(); // the violet dot goes as soon as the project is opened
+}
+
+function selectProjectNow(id: string, tab: string | undefined): void {
+  dropForeignSession(id);
+  E.projectsUi.selectedProjectId = id;
+  endSnooze(id);
   if (tab) {
     E.setProjectTab(id, tab);
     E.rememberProjectOverview(id);
@@ -220,14 +229,14 @@ export function setSessionGroupMode(mode: string): void {
   if (!GROUP_MODES.some(([m]) => m === mode)) return;
   E.projectsUi.groupMode = mode;
   E.saveProjectsUi();
-  const select = byIdInPage('projects-group-select') as HTMLSelectElement | null;
+  const select = byIdInPage('projects-group-select');
   if (select && select.value !== mode) select.value = mode;
   standIn('refreshProjectDrawers', refreshProjectDrawers)();
 }
 
 /** The grouping combo beside the search field (index.html), shown on the Projects tab. */
 export function wireGroupSelect(): void {
-  const select = byIdInPage('projects-group-select') as HTMLSelectElement | null;
+  const select = byIdInPage('projects-group-select');
   if (select) {
     select.value = paneGroupMode(null);
     select.onchange = () => setSessionGroupMode(select.value);

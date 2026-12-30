@@ -26,6 +26,7 @@ import { toml } from '@codemirror/legacy-modes/mode/toml';
 import { dockerFile } from '@codemirror/legacy-modes/mode/dockerfile';
 import { cypher } from '@codemirror/legacy-modes/mode/cypher';
 import { loadAddon, loadedAddon } from './addons';
+import type { LanguageAddonName } from './addons';
 import { ENV_FILE, envMode } from './env';
 import { draculaHighlightStyle } from '@ddietr/codemirror-themes/theme/dracula';
 import { tokenClassHighlighter } from './theme';
@@ -53,7 +54,7 @@ interface CodeLanguage {
   name: string;
   alias?: string[];
   extensions?: string[];
-  filename?: RegExp;
+  filename?: Pick<RegExp, 'test'>;
   support: LanguageFactory;
 }
 
@@ -65,10 +66,10 @@ const legacy =
 // loads it and colours the file then (lazyLanguage in core.mjs), a Markdown
 // code block waits for it. `addon` is 'languages' for the legacy modes
 // (editor/addons/languages.mjs), lang-<grammar> for a Lezer grammar of its own.
-const later = (name: string, addon = 'languages'): LanguageFactory =>
+const later = (name: string, addon: LanguageAddonName = 'languages'): LanguageFactory =>
   Object.assign(
     (): Extension => {
-      const loaded = loadedAddon<{ support(name: string): Extension | null }>(addon);
+      const loaded = loadedAddon(addon);
       return (loaded && loaded.support(name)) || [];
     },
     { lazy: true, addon },
@@ -189,40 +190,50 @@ const MAX_HIGHLIGHT = 512 * 1024;
 
 const escapeCode = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/**
- * `code` as HTML, one string per line, in the editor's colours for a file
- * named `filename`; null when the language is not one Axiboard highlights
- * (or the text is too long to parse here). `code` may be a piece of a file.
- * A language whose add-on is not loaded yet is null too: `waits` then gets the
- * load, true once the same call would colour.
- */
-function highlightCodeLines(code: unknown, filename?: string | null, waits?: (load: Promise<boolean>) => void): string[] | null {
-  const entry = languageEntry(filename);
-  const text = String(code ?? '');
-  if (!entry || text.length > MAX_HIGHLIGHT) return null;
-  // A language of an add-on not loaded yet has no parser: plain this time, loaded for the next.
-  const { addon } = entry.support;
-  if (addon && !loadedAddon(addon)) {
-    const load = loadAddon(addon).then(
-      () => true,
-      (err: unknown) => {
-        console.error(err);
-        return false;
-      },
-    );
-    waits?.(load);
-    return null;
-  }
+/** A diff's text as a string: nothing for null and undefined, an object as String() writes it. */
+function written(code: unknown): string {
+  const sent: unknown = code ?? '';
+  return String(sent);
+}
+
+/** Whether the parser of `entry` is here. If its add-on is not loaded yet it is loaded for the next call, and `waits` gets the load. */
+function parserReady({ support }: CodeLanguage, waits?: (load: Promise<boolean>) => void): boolean {
+  const { addon } = support;
+  if (!addon || loadedAddon(addon)) return true;
+  const load = loadAddon(addon).then(
+    () => true,
+    (err: unknown) => {
+      console.error(err);
+      return false;
+    },
+  );
+  waits?.(load);
+  return false;
+}
+
+/** The LanguageSupport of `entry`, made once. */
+function highlightSupport(entry: CodeLanguage): LanguageSupport {
   const support = highlightSupports.get(entry.name) ?? madeBy(entry.support);
   highlightSupports.set(entry.name, support);
-  // The highlight style's rules reach the page with an editor; without one yet, here.
+  return support;
+}
+
+/** The highlight style's rules reach the page with an editor; without one yet, here. */
+function mountDraculaStyle(): void {
   if (!draculaStyleMounted && draculaHighlightStyle.module && typeof document !== 'undefined') {
     StyleModule.mount(document, draculaHighlightStyle.module);
     draculaStyleMounted = true;
   }
+}
+
+/** Whether `text`, a piece of a file of `language`, begins inside a block comment. */
+function startsInComment(language: string, text: string): boolean {
   const first = text.split('\n').find((line) => line.trim());
-  const inComment = BLOCK_COMMENT_LANGUAGES.has(entry.name) && !!first && /^\s*\*/.test(first);
-  const source = inComment ? `/*\n${text}` : text;
+  return BLOCK_COMMENT_LANGUAGES.has(language) && !!first && /^\s*\*/.test(first);
+}
+
+/** `source` as parsed by `support`, one HTML string per line, each piece in its classes. */
+function paintedLines(source: string, support: LanguageSupport): string[] {
   const lines = [''];
   // The editor's classes, and the ones an app theme colours (theme.mjs).
   const themed = tokenClassHighlighter();
@@ -236,6 +247,26 @@ function highlightCodeLines(code: unknown, filename?: string | null, waits?: (lo
     },
     () => lines.push(''),
   );
+  return lines;
+}
+
+/**
+ * `code` as HTML, one string per line, in the editor's colours for a file
+ * named `filename`; null when the language is not one Axiboard highlights
+ * (or the text is too long to parse here). `code` may be a piece of a file.
+ * A language whose add-on is not loaded yet is null too: `waits` then gets the
+ * load, true once the same call would colour.
+ */
+function highlightCodeLines(code: unknown, filename?: string | null, waits?: (load: Promise<boolean>) => void): string[] | null {
+  const entry = languageEntry(filename);
+  const text = written(code);
+  if (!entry || text.length > MAX_HIGHLIGHT) return null;
+  // A language of an add-on not loaded yet has no parser: plain this time, loaded for the next.
+  if (!parserReady(entry, waits)) return null;
+  const support = highlightSupport(entry);
+  mountDraculaStyle();
+  const inComment = startsInComment(entry.name, text);
+  const lines = paintedLines(inComment ? `/*\n${text}` : text, support);
   if (inComment) lines.shift();
   return lines;
 }

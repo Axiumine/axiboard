@@ -13,20 +13,21 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import type { KnowledgeSymbol } from '../../../../shared/src/knowledge-model';
+import { textIfAny } from '../../../common/unknown-values';
 
 /** The kinds of symbol the Search view filters by (legacy KN_LABELS). */
 export const KN_LABELS = ['', 'Function', 'Method', 'Class', 'Interface', 'Type', 'Struct', 'Enum', 'Route', 'Variable', 'Constant', 'Module', 'File'];
 
 /** An error answer as the text the legacy views wrote (escapeHtml of whatever it was). */
 export function knErrorText(error: unknown): string {
-  return error == null ? '' : String(error);
+  return textIfAny(error);
 }
 
 /**
  * An option that carries the `selected` attribute when it is the one chosen, as the legacy
  * markup did (components.tsx's KnOption), with the title some of them have.
  */
-export function KnOpt({ value, label, selected, title }: { value: string; label: string; selected: boolean; title?: string | undefined }) {
+export function KnOpt({ value, label, selected, title }: Readonly<{ value: string; label: string; selected: boolean; title?: string | undefined }>) {
   return (
     <option
       value={value}
@@ -43,9 +44,16 @@ export function KnOpt({ value, label, selected, title }: { value: string; label:
   );
 }
 
+/** Where a symbol is: its file, and its first line when that is known. */
+function symbolPlace(item: KnowledgeSymbol): string {
+  if (!item.file) return '';
+  const line = item.start ? `:${item.start}` : '';
+  return `${item.file}${line}`;
+}
+
 /** A symbol as a row of a result list (legacy knSymbolRowHtml). */
-export function KnSymbolRow({ item, id, extra, onClick }: { item: KnowledgeSymbol; id: number | string; extra?: ReactNode; onClick?: (e: MouseEvent<HTMLButtonElement>) => void }) {
-  const where = item.file ? `${item.file}${item.start ? `:${item.start}` : ''}` : '';
+export function KnSymbolRow({ item, id, extra, onClick }: Readonly<{ item: KnowledgeSymbol; id: number | string; extra?: ReactNode; onClick?: (e: MouseEvent<HTMLButtonElement>) => void }>) {
+  const where = symbolPlace(item);
   return (
     <button type="button" className="kn-result" data-kn-result={id} title={item.qn} onClick={onClick}>
       <span className="kn-result-name">{item.name || item.qn}</span>
@@ -104,8 +112,8 @@ export function useOnceAfterDraw(fn: () => void): void {
     if (done.current) return;
     done.current = true;
     fn();
-    // The page is mounted afresh at each draw: its first draw is the only one.
-  }, []);
+    // The page is mounted afresh at each draw: its first draw is the only one, and `done` keeps a later `fn` out.
+  }, [fn]);
 }
 
 /**
@@ -137,7 +145,7 @@ export function viewConnected(hostRef: RefObject<HTMLDivElement | null>): boolea
   return !!hostRef.current?.isConnected;
 }
 
-/** Look for a field of the view by its data-kn-field (legacy: field(name)). */
-export function knField<T extends HTMLElement = HTMLInputElement>(hostRef: RefObject<HTMLDivElement | null>, name: string): T | null {
-  return hostRef.current?.querySelector<T>(`[data-kn-field="${name}"]`) ?? null;
+/** Look for a field of the view by its data-kn-field (legacy: field(name)). It is read as an input: a select has its `value` too. */
+export function knField(hostRef: RefObject<HTMLDivElement | null>, name: string): HTMLInputElement | null {
+  return hostRef.current?.querySelector<HTMLInputElement>(`[data-kn-field="${name}"]`) ?? null;
 }

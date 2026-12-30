@@ -93,7 +93,9 @@ function headerProps(sessionId: string, session: GridSession): CardHeaderProps {
     commandsIcon: sessionHasCommandCatalog(session) ? ICONS.commands(12) : null,
     // The prompt improver (prompt-improver-view.js), for a CLI session; hidden while it is off.
     improve: promptImproverMade() && session.type !== 'terminal' ? { icon: ICONS.sparkle(12), visible: sessionCanImprove(session) } : null,
-    onStop: () => confirmAndStopSession(sessionId),
+    onStop: () => {
+      void confirmAndStopSession(sessionId);
+    },
     onCommands: (button) => {
       if (commandPaletteOpenAt(button)) {
         closeCommandPalette();
@@ -250,7 +252,7 @@ export function showGridView(): void {
 
   // Show grid header bar with session count
   el('gridViewer').style.display = 'block';
-  el('gridViewerCount').textContent = sessionIds.length + ' session' + (sessionIds.length !== 1 ? 's' : '');
+  el('gridViewerCount').textContent = `${sessionIds.length} session${sessionIds.length !== 1 ? 's' : ''}`;
 
   // Fit all terminals after layout resolves
   for (const sid of sessionIds) {
@@ -400,12 +402,24 @@ export function isTextEditingTarget(el: (Element & { isContentEditable?: boolean
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 }
 
+const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+
 // Returns true if the key combo is a session nav shortcut (used by xterm to block without acting)
 export function isSessionNavKey(e: KeyboardEvent): boolean {
   if (sessionStep(e)) return true;
   const mod = platformIsMac() ? e.metaKey : e.ctrlKey;
   if (!mod || e.altKey) return false;
-  return !e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key);
+  return !e.shiftKey && ARROWS.includes(e.key);
+}
+
+/** Cmd+Arrow: 2D navigation in the grid; in the single view, left and up go back a session, right and down forward. */
+function followArrow(key: string): void {
+  if (app.gridViewActive) {
+    const dirMap: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    own.navigateGrid(present(dirMap[key], 'direction of the arrow'));
+    return;
+  }
+  own.navigateSession(key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1);
 }
 
 export function handleSessionNavKey(e: KeyboardEvent): boolean {
@@ -420,21 +434,10 @@ export function handleSessionNavKey(e: KeyboardEvent): boolean {
   if (!mod || e.altKey) return false;
 
   // Cmd+Arrow: in grid view: 2D grid navigation; in single view: left/right cycle sessions
-  if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-    e.preventDefault();
-    if (e.type === 'keydown') {
-      if (app.gridViewActive) {
-        const dirMap: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-        own.navigateGrid(present(dirMap[e.key], 'direction of the arrow'));
-      } else {
-        const dir = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
-        own.navigateSession(dir);
-      }
-    }
-    return true;
-  }
-
-  return false;
+  if (e.shiftKey || !ARROWS.includes(e.key)) return false;
+  e.preventDefault();
+  if (e.type === 'keydown') followArrow(e.key);
+  return true;
 }
 
 /** The functions the calls between them go through: a test's world replaces one by assigning its name (testing/page-names). */

@@ -31,6 +31,18 @@ export const LEFT_OUT_NOTICE = '\r\n\x1b[33m── output was left out ──\x1
 /** A line or an escape that starts within this many characters of the cut is where the kept output begins. */
 const BOUNDARY_WINDOW = 4096;
 
+/** A session's output waiting to be written (terminal-output.ts fills it). */
+export interface TerminalWriteBuffer {
+  chunks: string[];
+  syncDepth: number;
+  rafId: number;
+  timerId: ReturnType<typeof setTimeout> | number;
+  size?: number;
+}
+
+/** The output waiting for each session, by its id. */
+export const terminalWriteBuffers = new Map<string, TerminalWriteBuffer>();
+
 /** What a flush needs of a buffer: its frame, its timer, and nothing of its text. */
 interface Arming {
   rafId: number;

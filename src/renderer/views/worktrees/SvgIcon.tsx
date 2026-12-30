@@ -10,9 +10,16 @@ import { present } from '../../../common/present';
 import { Html } from '../project-files/HtmlNodes';
 import type { CSSProperties, ReactElement } from 'react';
 
-/** `<tag attributes>inner</tag>`, or a lone `<tag attributes>` / `<tag attributes/>`. */
-const ELEMENT = /^\s*<([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*(\/?)>(?:([\s\S]*)<\/\1>)?\s*$/;
-const ATTRIBUTE = /([^\s=]+)(?:="([^"]*)")?/g;
+// `<tag attributes>inner</tag>`, or a lone `<tag attributes>` / `<tag attributes/>`, read one piece at a time: each
+// sticky expression starts where the one before ended, so none holds a repetition inside another.
+/** `<tag` after any blanks. */
+const OPENING = /^\s*<([a-zA-Z][\w-]*)/;
+/** An attribute's name, after the blanks before it. */
+const NAME = /\s+([^\s=>/]+)/y;
+/** Its value, where it has one. */
+const VALUE = /="([^"]*)"/y;
+/** The end of the opening tag. */
+const OPENING_END = /\s*(\/?)>/y;
 const VOID = new Set(['img', 'br', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'area', 'base', 'col', 'embed', 'track']);
 
 /** SVG attribute names are camelCase in React; data- and aria- ones stay as they are. */
@@ -31,26 +38,66 @@ interface Parsed {
   inner: string | null;
 }
 
+/** The opening tag at the start of the markup, and what follows it. */
+interface Opening {
+  tag: string;
+  props: Record<string, string | boolean>;
+  selfClosed: boolean;
+  rest: string;
+}
+
 const cache = new Map<string, Parsed | null>();
+
+function readAt(pattern: RegExp, text: string, at: number): RegExpExecArray | null {
+  pattern.lastIndex = at;
+  return pattern.exec(text);
+}
+
+function readOpening(html: string): Opening | null {
+  const start = OPENING.exec(html);
+  if (!start) return null;
+  const tag = present(start[1], 'tag of the element');
+  const props: Record<string, string | boolean> = {};
+  let at = start[0].length;
+  let name = readAt(NAME, html, at);
+  while (name) {
+    at = NAME.lastIndex;
+    const value = readAt(VALUE, html, at);
+    if (value) at = VALUE.lastIndex;
+    props[propName(present(name[1], 'attribute name'))] = value ? decode(present(value[1], 'attribute value')) : true;
+    name = readAt(NAME, html, at);
+  }
+  const end = readAt(OPENING_END, html, at);
+  return end ? { tag, props, selfClosed: end[1] === '/', rest: html.slice(OPENING_END.lastIndex) } : null;
+}
+
+/** One element only: the tags of this name inside it must open and close in pairs. */
+function inPairs(inner: string, tag: string): boolean {
+  const opens = inner
+    .split(`<${tag}`)
+    .slice(1)
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested at the start, with nothing repeated
+    .filter((after) => /^[\s>/]/.test(after)).length;
+  return opens === inner.split(`</${tag}>`).length - 1;
+}
+
+/** The element the opening tag starts, when what follows it ends it, or is nothing and it needs no end. */
+function elementOf({ tag, props, selfClosed, rest }: Opening): Parsed | null {
+  const written = rest.trimEnd();
+  const close = `</${tag}>`;
+  if (written.endsWith(close)) {
+    const inner = written.slice(0, -close.length);
+    return inPairs(inner, tag) ? { tag, props, inner } : null;
+  }
+  const alone = !written && (selfClosed || VOID.has(tag.toLowerCase()));
+  return alone ? { tag, props, inner: null } : null;
+}
 
 function parse(html: string): Parsed | null {
   const found = cache.get(html);
   if (found !== undefined) return found;
-  const match = ELEMENT.exec(html);
-  let parsed: Parsed | null = null;
-  if (match) {
-    const tag = present(match[1], 'tag of the element');
-    const props: Record<string, string | boolean> = {};
-    for (const [, name, value] of present(match[2], 'attributes').matchAll(ATTRIBUTE)) props[propName(present(name, 'attribute name'))] = value === undefined ? true : decode(value);
-    const selfClosed = match[3] === '/';
-    const inner = match[4];
-    if (inner !== undefined) {
-      // One element only: the tags of this name inside it must open and close in pairs.
-      const opens = inner.match(new RegExp(`<${tag}[\\s>/]`, 'g'))?.length ?? 0;
-      const closes = inner.match(new RegExp(`</${tag}>`, 'g'))?.length ?? 0;
-      if (opens === closes) parsed = { tag, props, inner };
-    } else if (selfClosed || VOID.has(tag.toLowerCase())) parsed = { tag, props, inner: null };
-  }
+  const opening = readOpening(html);
+  const parsed = opening ? elementOf(opening) : null;
   cache.set(html, parsed);
   return parsed;
 }
@@ -63,7 +110,7 @@ export function isPlainElement(html: string): boolean {
 const CONTENTS: CSSProperties = { display: 'contents' };
 
 /** Markup that is one element, as that element in React; nothing for an empty string (more than one element sits in a wrapper that adds no box). */
-export function HtmlElement({ html }: { html: string }): ReactElement | null {
+export function HtmlElement({ html }: Readonly<{ html: string }>): ReactElement | null {
   if (!html) return null;
   const parsed = parse(html);
   if (!parsed) return <span style={CONTENTS} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -73,6 +120,6 @@ export function HtmlElement({ html }: { html: string }): ReactElement | null {
 }
 
 /** The SVG `html` as a React <svg>; nothing for an empty string. */
-export function SvgIcon({ html }: { html: string }) {
+export function SvgIcon({ html }: Readonly<{ html: string }>) {
   return <HtmlElement html={html} />;
 }

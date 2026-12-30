@@ -224,6 +224,7 @@ function useOpening({ refs, when, clis, closed, stopKeys, reload }: Parts, keyHa
   const started = useRef(false);
   useLayoutEffect(() => {
     when.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the dialog opens: `when` is made anew at each draw and update() draws, so listing it would never stop
   }, []);
   useEffect(() => {
     if (!started.current) {
@@ -243,6 +244,7 @@ function useOpening({ refs, when, clis, closed, stopKeys, reload }: Parts, keyHa
       stopKeys.current?.();
       clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the dialog opens: the parts are made anew at each draw, and running again would ask the CLIs and bind the keys again
   }, []);
 }
 
@@ -269,7 +271,8 @@ type Dialog = ReturnType<typeof useScheduleDialog>;
 
 /** What the title says the task is for. */
 function whereOf({ schedule = null, cwd = null, project = null }: DialogProps, d: Dialog): string | undefined {
-  return d.isProject ? (project ? project.name : 'this project') : shortProjectPath(schedule ? schedule.cwd : cwd);
+  if (!d.isProject) return shortProjectPath(schedule ? schedule.cwd : cwd);
+  return project ? project.name : 'this project';
 }
 
 /** The track the task belongs to, in a project. */

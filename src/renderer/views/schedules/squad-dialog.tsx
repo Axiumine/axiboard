@@ -68,7 +68,10 @@ export function squadMembersHtml(presetId: string, chosen: Record<string, string
 /** The dialog's markup, as a string (the dialog itself is SquadDialog). */
 export function squadDialogHtml(project: SquadProject): string {
   const presets = Object.entries(squadPresets())
-    .map(([id, members]) => `<option value="${escapeAttr(id)}">${escapeHtml(`${id}: ${members.map((one) => one.name).join(', ')}`)}</option>`)
+    .map(([id, members]) => {
+      const label = `${id}: ${members.map((one) => one.name).join(', ')}`;
+      return `<option value="${escapeAttr(id)}">${escapeHtml(label)}</option>`;
+    })
     .join('');
   const tracks = (project.tracks || [])
     .filter((track) => track.status !== 'done')
@@ -99,7 +102,7 @@ export function squadRequest(project: { id: string }, { presetId, goal, trackId,
 }
 
 /** One member's CLI choice: the options of every launchable CLI, `current` selected. */
-function MemberSelect({ member, current }: { member: string; current: string }): ReactElement {
+function MemberSelect({ member, current }: Readonly<{ member: string; current: string }>): ReactElement {
   return (
     <select className="settings-select" data-member={member} defaultValue={current}>
       {launchClis().map((id) => (
@@ -278,7 +281,7 @@ function membersRow(list: SquadMember[], presetId: string, members: Record<strin
   );
 }
 
-function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () => void }): ReactElement {
+function SquadDialog({ project, onClose }: Readonly<{ project: SquadProject; onClose: () => void }>): ReactElement {
   const presets = squadPresets();
   const [presetId, setPresetId] = useState('pair');
   const [members, setMembers] = useState<Record<string, string>>({});

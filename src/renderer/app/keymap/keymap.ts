@@ -36,8 +36,8 @@ export interface KeyBinding {
   windows: KeyWindows;
   /** Lower runs first within the group; equal: registration order. */
   priority?: number | undefined;
-  /** Return true when the key was taken: the group's later bindings are skipped. */
-  handler: (event: KeyboardEvent) => boolean | void;
+  /** Return true when the key was taken: the group's later bindings are skipped. Anything else it returns is ignored. */
+  handler: (event: KeyboardEvent) => unknown;
 }
 
 interface Registered extends Required<Omit<KeyBinding, 'handler' | 'type' | 'priority'>> {

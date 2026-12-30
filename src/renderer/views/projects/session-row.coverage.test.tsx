@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
 import type { SessionLaunches } from './session-launches';
-import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
+import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, keepStarColor } from './session-row';
 import { setSessionContext } from '../../state/session-context';
 import type { RowHelpers } from './session-row';
 import type { PProject, PSession } from './types';
@@ -193,7 +193,7 @@ describe('what a row shows', () => {
     const s = setup();
     const { container, rerender } = render(<s.views.SessionRow project={project()} session={session({ starred: 1 })} />);
     const pin = first(container, '.pane-pin');
-    paneStarColors.set(pin, '#00ff00');
+    keepStarColor(pin, '#00ff00');
     rerender(<s.views.SessionRow project={project()} session={session({ starred: 1 })} />);
     expect(pin.style.color).toBe('rgb(0, 255, 0)');
   });

@@ -24,7 +24,7 @@ const LEGACY = {
     install: ['installAppShell'],
   },
   'tile-layout-model.js': {
-    modules: ['views/tiles/tile-layout-model'],
+    modules: ['views/tiles/tile-layout-model', 'views/tiles/tile-layout-store'],
     names: [
       'TILE_RATIO_LIMITS',
       'TILE_CARDS',

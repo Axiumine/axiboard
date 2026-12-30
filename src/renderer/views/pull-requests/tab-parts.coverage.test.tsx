@@ -33,6 +33,12 @@ describe('an icon given as SVG text', () => {
     expect(container.querySelector('b')?.getAttribute('data-flag')).toBe('');
   });
 
+  test('a "<" that opens no tag, and a tag that never ends, are left out', () => {
+    const { container } = render(<IconSvg svg={'a < b <i x'} />);
+    expect(container.textContent).toBe('a  b i x');
+    expect(container.querySelector('i')).toBeNull();
+  });
+
   test('no text, no icon', () => {
     expect(render(<IconSvg svg="" />).container.innerHTML).toBe('');
   });

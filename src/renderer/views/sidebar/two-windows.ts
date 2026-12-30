@@ -16,6 +16,7 @@
 // Created at the end of the islands bundle (islands/index.tsx), where
 // the old sidebar-bridge.js's tag was.
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
+import { maybe } from '../../../common/maybe';
 
 type Where = 'main' | 'child';
 
@@ -124,7 +125,8 @@ export function currentSidebarBridge(): SidebarBridge | null {
  * have no sidebar to detach: there it is null.
  */
 export function installTwoWindows(win: Window = window): SidebarBridge | null {
-  const bridge = win.document && !projectWindow() && !sessionWindow() ? createSidebarBridge(win) : null;
+  // A test's window may have no document.
+  const bridge = maybe(win.document) && !projectWindow() && !sessionWindow() ? createSidebarBridge(win) : null;
   Reflect.set(win, 'sidebarBridge', bridge);
   return bridge;
 }

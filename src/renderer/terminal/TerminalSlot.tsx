@@ -36,7 +36,7 @@ export interface TerminalSlotProps {
   registry?: TerminalRegistry;
 }
 
-export function TerminalSlot({ id, className, hidden = false, fit = true, claim, children, registry = terminalRegistry }: TerminalSlotProps) {
+export function TerminalSlot({ id, className, hidden = false, fit = true, claim, children, registry = terminalRegistry }: Readonly<TerminalSlotProps>) {
   const host = useRef<HTMLDivElement>(null);
   const owner = useRef<TerminalOwnership | null>(null);
   const wasHidden = useRef(hidden);

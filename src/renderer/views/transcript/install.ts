@@ -15,6 +15,6 @@ export function installTranscript(): void {
   if (!bound.has(document)) {
     bound.add(document);
     // Installed before the sidebar bridge: this window only, as before.
-    registerKeys({ id: 'transcript-find', target: 'document', phase: 'capture', windows: 'this', handler: onJsonlFindKey as (event: KeyboardEvent) => void });
+    registerKeys({ id: 'transcript-find', target: 'document', phase: 'capture', windows: 'this', handler: onJsonlFindKey });
   }
 }

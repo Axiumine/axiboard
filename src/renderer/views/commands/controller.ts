@@ -7,6 +7,7 @@
 // React view (CommandPalette.tsx) draws its snapshot; render() makes a new one
 // where the legacy view drew, with the same focus rule: a draw that does not
 // focus the search drops the focus, as the legacy innerHTML did.
+import { createElement } from 'react';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import type { ChatInsertKind } from '../chat/chat-insert';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
@@ -14,6 +15,8 @@ import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { nodeOf } from '../../ui/event-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { ICONS } from '../../ui/icons';
+import { Icon } from '../../ui/Icon';
+import { mountIsland } from '../../app/mount';
 import { INSTALLERS_TAB, InstallersController } from './installers-controller';
 import { actOnPalette, openPaletteWindow } from './palette-act';
 import { catalogApi, readPalette, showNewerCatalog } from './palette-catalog';
@@ -114,7 +117,7 @@ function placeHeaderButton(controls: HTMLElement, btn: HTMLButtonElement, onClic
   btn.setAttribute('aria-label', 'Commands');
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = ICONS.commands(16);
+  mountIsland(btn, createElement(Icon, { svg: ICONS.commands(16) }), { sync: true });
   btn.style.display = 'none';
   btn.addEventListener('click', onClick);
   const before = document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
@@ -138,6 +141,13 @@ function newPalette(sessionId: string, cli: string | undefined, inWindow: boolea
     usage: null,
     unused: false,
   };
+}
+
+/** The CLI and the runtime a palette opens with. */
+function startOf(session: Session, asked: string | undefined, clis: readonly string[]): { cli: string | undefined; runtime: string } {
+  const isShell = session.type === 'terminal';
+  // As the legacy view: the palette is closed by now, so a shell starts on the first CLI.
+  return { cli: asked || (isShell ? clis[0] : undefined), runtime: isShell ? 'terminal' : session.runtime || 'claude' };
 }
 
 export class CommandPaletteController {
@@ -237,20 +247,22 @@ export class CommandPaletteController {
     else void this.open();
   }
 
+  /** The header's button pressed, and a click outside or a resize heard, while a palette is open. */
+  private followOpened(): void {
+    this.button?.setAttribute('aria-expanded', 'true');
+    this.button?.classList.add('active');
+    this.stopListening = [listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }), listenOnBothWindows('window', 'resize', this.onResize)];
+  }
+
   async open(options: { cli?: string; anchor?: HTMLElement | null } = {}): Promise<void> {
     const target = this.target();
     if (!target || !this.hasCatalog(target.session)) return;
     this.close();
-    const isShell = target.session.type === 'terminal';
-    // As the legacy view: the palette is closed by now, so a shell starts on the first CLI.
-    const cli = options.cli || (isShell ? this.clis[0] : undefined);
-    const runtime = isShell ? 'terminal' : target.session.runtime || 'claude';
+    const { cli, runtime } = startOf(target.session, options.cli, this.clis);
     const palette = newPalette(target.sessionId, cli, this.host.inWindow, options.anchor || null);
     this.palette = palette;
     this.emit(null);
-    this.button?.setAttribute('aria-expanded', 'true');
-    this.button?.classList.add('active');
-    this.stopListening = [listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }), listenOnBothWindows('window', 'resize', this.onResize)];
+    this.followOpened();
     const [catalog, usage] = await readPalette(target.sessionId, cli, runtime);
     if (this.palette !== palette) return;
     if (!catalog) {
@@ -262,7 +274,7 @@ export class CommandPaletteController {
     palette.catalog = catalog;
     palette.empty = null;
     palette.cli = catalog.cli;
-    palette.tab = (model().tabsFor(catalog)[0] || { id: null }).id || null;
+    palette.tab = model().tabsFor(catalog)[0]?.id || null;
     this.render(true);
   }
 

@@ -109,7 +109,7 @@ export class SettingsController {
     this.changes.stop();
     this.knowledgeChanges.stop();
     const isProject = scope === 'project';
-    const settingsKey = isProject ? 'project:' + projectPath : 'global';
+    const settingsKey = isProject ? `project:${String(projectPath)}` : 'global';
     const current = await settingsAt(settingsKey);
     const globalSettings = isProject ? await settingsAt('global') : {};
     const appDefaults =
@@ -133,7 +133,7 @@ export class SettingsController {
     }
     if (superseded()) return;
 
-    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue<FormData['accent']>('AccentColor') || null };
+    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue('AccentColor') || null };
     this.draw(token, { data, settingsKey, projectPath, shortName, superseded });
   };
 
@@ -195,7 +195,7 @@ export function settingsMain(): SettingsFunctions | null {
 
 export function setupSettings(): SettingsController {
   const made = new SettingsController(pageElement('settings-viewer-body'));
-  api()?.licenseDocuments?.onShow(made.licenses.open);
+  api()?.licenseDocuments?.onShow(() => void made.licenses.open());
   const fns: SettingsFunctions = { openSettingsViewer: made.openSettingsViewer, closeSettingsViewer: made.closeSettingsViewer, openLicensesDialog: made.licenses.open };
   mainSettings = { ...fns, openSettingsViewer: withReveal('openSettingsViewer', fns.openSettingsViewer) };
   return made;

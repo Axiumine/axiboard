@@ -24,7 +24,8 @@ function showOwnerRow(root: HTMLElement, key: string) {
   if (!row) return;
   row.scrollIntoView({ block: 'center', behavior: 'smooth' });
   row.classList.remove('pm-flash');
-  void row.offsetWidth;
+  // Reading a size draws the row without the class first: the flash starts again.
+  Reflect.get(row, 'offsetWidth');
   row.classList.add('pm-flash');
   setTimeout(() => row.classList.remove('pm-flash'), 1600);
 }
@@ -130,7 +131,7 @@ function bodyHandlers(controller: TaskManagerController, wrap: React.RefObject<H
 }
 
 /** The body of the Task Manager, drawn from the controller. */
-export function TaskManagerBody({ controller }: { controller: TaskManagerController }): React.ReactElement {
+export function TaskManagerBody({ controller }: Readonly<{ controller: TaskManagerController }>): React.ReactElement {
   const snap: Snapshot = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const wrap = React.useRef<HTMLDivElement>(null);
   const handlers = bodyHandlers(controller, wrap);
@@ -168,7 +169,7 @@ const windowApi = (): WindowApi => window.api;
  * task-manager-window.js's host: the sessions' names, read now and every
  * 20 s, and the main window to open a session or a task's output in.
  */
-export function standaloneHost(): { host: TaskManagerHost; dispose(): void } {
+export function standaloneHost(): { host: TaskManagerHost; dispose: () => void } {
   const sessions = new Map<string, SessionInfo>();
   async function loadSessions() {
     try {
@@ -219,7 +220,7 @@ export function TaskManagerWindow(): React.ReactElement | null {
 }
 
 /** Starts the loop once the body is subscribed, as the legacy view draws before it asks. */
-function Started({ controller }: { controller: TaskManagerController }): React.ReactElement {
+function Started({ controller }: Readonly<{ controller: TaskManagerController }>): React.ReactElement {
   React.useEffect(() => {
     controller.start();
   }, [controller]);

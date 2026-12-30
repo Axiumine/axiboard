@@ -124,44 +124,62 @@ function collector(symbols: DocumentSymbol[]): PushSymbol {
   };
 }
 
+/** The entries of a JSON or YAML file's own level: the node and what is around it, the child that names it and the name it reads. */
+const TOP_KEYS = [
+  { node: 'Property', inside: 'Object', under: 'JsonText', child: 'PropertyName', read: (text: string) => text.replace(/^"|"$/g, '') },
+  { node: 'Pair', inside: 'BlockMapping', under: 'Document', child: 'Key', read: (text: string) => text },
+];
+
+/** A Markdown heading's words: without the #s that open it and, after a blank, those that close it. */
+function atxTitle(line: string): string {
+  const text = line.replace(/^\s*#+\s*/, '');
+  const trimmed = text.trimEnd();
+  let start = trimmed.length;
+  while (trimmed.charAt(start - 1) === '#') start--;
+  const closed = start < trimmed.length && /\s/.test(trimmed.charAt(start - 1));
+  return closed ? trimmed.slice(0, start).trimEnd() : text;
+}
+
+/** A node of the tree as the walk meets it. */
+type TreeRef = { name: string; from: number; to: number; node: SyntaxNode };
+
+/** A CSS rule, named by its selector; the rules inside it are its own. */
+function pushRuleSet(state: EditorState, ref: TreeRef, push: PushSymbol): void {
+  const block = ref.node.getChild('Block');
+  const selector = state
+    .sliceDoc(ref.from, block ? block.from : ref.to)
+    .replace(/\s+/g, ' ')
+    .trim();
+  /* v8 ignore else -- @preserve a RuleSet starts at its selector */ if (selector) push({ name: selector, kind: 'selector', from: ref.from }, ref.node);
+}
+
+/** A declaration of SYMBOL_NODES, named by one of its children. */
+function pushDeclaration(state: EditorState, ref: TreeRef, push: PushSymbol): void {
+  const spec = SYMBOL_NODES[ref.name];
+  if (!spec) return;
+  const symbolName = childName(state, ref.node, spec.names);
+  if (symbolName) push({ name: symbolName, kind: spec.kind, from: ref.from }, ref.node);
+}
+
 /** Adds what a node of the tree names; false when its children are not walked. */
-function enterNode(state: EditorState, ref: { name: string; from: number; to: number; node: SyntaxNode }, push: PushSymbol): boolean | undefined {
-  const { name } = ref;
+function enterNode(state: EditorState, ref: TreeRef, push: PushSymbol): boolean | undefined {
+  const { name, node } = ref;
   const heading = HEADING.exec(name);
   if (heading) {
     const line = state.doc.lineAt(ref.from).text;
-    const title = name.startsWith('ATX') ? line.replace(/^\s*#+\s*/, '').replace(/\s+#+\s*$/, '') : line.trim();
+    const title = name.startsWith('ATX') ? atxTitle(line) : line.trim();
     if (title) push({ name: title, kind: 'heading', from: ref.from, depth: Number(heading[1]) - 1 });
     return false;
   }
-  const node = ref.node;
-  if (name === 'Property' && node.parent?.name === 'Object' && node.parent.parent?.name === 'JsonText') {
-    const key = node.getChild('PropertyName');
-    /* v8 ignore else -- @preserve a Property always has a PropertyName */ if (key) push({ name: nodeText(state, key).replace(/^"|"$/g, ''), kind: 'key', from: ref.from, depth: 0 });
+  const entry = TOP_KEYS.find((top) => top.node === name && node.parent?.name === top.inside && node.parent.parent?.name === top.under);
+  if (entry) {
+    const key = node.getChild(entry.child);
+    if (key) push({ name: entry.read(nodeText(state, key)), kind: 'key', from: ref.from, depth: 0 });
     return false;
   }
-  if (name === 'Pair' && node.parent?.name === 'BlockMapping' && node.parent.parent?.name === 'Document') {
-    const key = node.getChild('Key');
-    if (key) push({ name: nodeText(state, key), kind: 'key', from: ref.from, depth: 0 });
-    return false;
-  }
-  if (name === 'RuleSet') {
-    const block = node.getChild('Block');
-    const selector = state
-      .sliceDoc(ref.from, block ? block.from : ref.to)
-      .replace(/\s+/g, ' ')
-      .trim();
-    /* v8 ignore else -- @preserve a RuleSet starts at its selector */ if (selector) push({ name: selector, kind: 'selector', from: ref.from }, node);
-    return undefined;
-  }
-  if (name === 'VariableDeclaration' || name === 'PropertyDeclaration') {
-    for (const symbol of functionVariables(state, node)) push(symbol, null);
-    return undefined;
-  }
-  const spec = SYMBOL_NODES[name];
-  if (!spec) return undefined;
-  const symbolName = childName(state, node, spec.names);
-  if (symbolName) push({ name: symbolName, kind: spec.kind, from: ref.from }, node);
+  if (name === 'RuleSet') pushRuleSet(state, ref, push);
+  else if (name === 'VariableDeclaration' || name === 'PropertyDeclaration') for (const symbol of functionVariables(state, node)) push(symbol, null);
+  else pushDeclaration(state, ref, push);
   return undefined;
 }
 
@@ -181,12 +199,18 @@ function documentSymbols(state: EditorState, { timeout = 200 }: { timeout?: numb
 
 /** Languages without a syntax tree (CodeMirror's legacy modes): their symbols by line. */
 const LINE_SYMBOLS: Record<string, LineRule[]> = {
+  // `name()`, else `function name`.
   Shell: [
-    { re: /^\s*(?:function\s+)?([A-Za-z_][\w:.-]*)\s*\(\s*\)\s*\{?/, kind: 'function' },
+    { re: /^\s*([A-Za-z_][\w:.-]*)\s*\(\s*\)/, kind: 'function' },
     { re: /^\s*function\s+([A-Za-z_][\w:.-]*)/, kind: 'function' },
   ],
-  TOML: [{ re: /^\s*\[\[?\s*([^\]]+?)\s*]]?/, kind: 'module' }],
-  Dockerfile: [{ re: /^\s*FROM\s+\S+(?:\s+AS\s+(\S+))?/i, kind: 'module', whole: true }],
+  // [table] and [[array of tables]]: what is between the brackets.
+  TOML: [{ re: /^\s*\[(?:\[(?=[^\]]))?([^\]]*)]/, kind: 'module' }],
+  // A stage's name, else the whole FROM line.
+  Dockerfile: [
+    { re: /^\s*FROM\s+\S+\s+AS\s+(\S+)/i, kind: 'module' },
+    { re: /^\s*FROM\s+\S/i, kind: 'module', whole: true },
+  ],
   Diff: [{ re: /^\+\+\+ (?:b\/)?(.+)$/, kind: 'file' }],
 };
 
@@ -308,8 +332,9 @@ function render(picker: Picker): void {
 function preview({ view, list, shown, active }: Picker): void {
   const symbol = shown[active];
   list.querySelectorAll('.cm-symbol-row').forEach((row, i) => row.classList.toggle('active', i === active));
-  const row = list.children[active];
-  if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  // Not every DOM scrolls (jsdom).
+  const row: Partial<Pick<Element, 'scrollIntoView'>> | undefined = list.children[active];
+  if (row?.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
   if (symbol) view.dispatch({ effects: EditorView.scrollIntoView(symbol.from, { y: 'center' }) });
 }
 
@@ -407,7 +432,7 @@ function createSymbolPicker(parent: HTMLElement, view: EditorView): SymbolPicker
 }
 
 function openSymbolPicker(view: EditorView): boolean {
-  const parent = view.dom.parentElement as EditorParent | null;
+  const parent: EditorParent | null = view.dom.parentElement;
   if (!parent) return false;
   if (parent._cmSearchBar) parent._cmSearchBar.close({ focus: false });
   if (parent._cmGotoLine) parent._cmGotoLine.close({ focus: false });

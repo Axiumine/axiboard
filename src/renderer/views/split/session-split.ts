@@ -98,9 +98,9 @@ export async function splitSpecFor(session: SplitSourceSession): Promise<{ proje
   const project = launchSpecTarget(session);
   if (!project.projectPath && spec) project.projectPath = spec.project.projectPath;
   const source = spec ? spec.options : await resolveDefaultSessionOptions(project);
-  const { projectId, trackId, ...options } = cleanLaunchSpec(source);
-  void projectId;
-  void trackId;
+  const options = cleanLaunchSpec(source); // a copy of its own
+  delete options.projectId;
+  delete options.trackId;
   options.runtime = session.runtime || options.runtime || 'claude';
   return { project, options };
 }
@@ -151,6 +151,43 @@ export function normalizeSplitKind(kind: unknown): SplitKind {
   return kind.configure === true ? { runtime: kind.runtime, configure: true } : { runtime: kind.runtime };
 }
 
+/** A terminal in the session's folder, or in `path`, another folder of its project. */
+async function startTerminal(session: SplitSourceSession, path: string | undefined): Promise<unknown> {
+  // By name it was the opener the page publishes (views/sidebar/reveal.ts): from the detached sidebar it brings the main window forward.
+  const target = splitTargetFor(session);
+  if (path) target.projectPath = path;
+  return withReveal('launchTerminalSession', launchTerminalSession)(target, { show: false });
+}
+
+/** Another CLI, with the folder's defaults. */
+async function startCli(session: SplitSourceSession, runtime: string): Promise<unknown> {
+  const project = splitTargetFor(session);
+  const options: LaunchOptions = { ...(await resolveDefaultSessionOptions(project)) };
+  delete options.projectId;
+  delete options.trackId;
+  options.runtime = runtime;
+  return launchNewSessionNow(project, options, { focus: false });
+}
+
+/** What the session was launched with, once more. */
+async function startLike(session: SplitSourceSession): Promise<unknown> {
+  const { project, options } = await splitSpecFor(session);
+  return launchNewSessionNow(project, options, { focus: false });
+}
+
+/** Starts what `chosen` says (a "configure…" one is the form's, not this); resolves what was started. */
+function startSplit(session: SplitSourceSession, chosen: SplitKind): Promise<unknown> {
+  if ((chosen && 'terminal' in chosen) || (!chosen && session.type === 'terminal')) return startTerminal(session, chosen && 'terminal' in chosen ? chosen.path : undefined);
+  return chosen ? startCli(session, chosen.runtime) : startLike(session);
+}
+
+/** Places the new session, when one was started; its id, else null. */
+function placeStarted(newId: unknown, place: (newId: string) => void): string | null {
+  if (typeof newId !== 'string' || !newId) return null;
+  place(newId);
+  return newId;
+}
+
 /**
  * Starts a session beside `id` without taking the screen, then `place(newId)`.
  * `kind` says what it starts (normalizeSplitKind); a "configure…" one opens the
@@ -165,26 +202,8 @@ export async function splitSession(id: string, { direction = 'auto', scope = 'ma
     await calls.splitSessionWithConfiguration(id, { direction, scope, place, runtime: chosen.runtime });
     return null;
   }
-  let newId: unknown;
-  if ((chosen && 'terminal' in chosen) || (!chosen && session.type === 'terminal')) {
-    // By name it was the opener the page publishes (views/sidebar/reveal.ts): from the detached sidebar it brings the main window forward.
-    const target = splitTargetFor(session);
-    if (chosen && 'terminal' in chosen && chosen.path) target.projectPath = chosen.path;
-    newId = await withReveal('launchTerminalSession', launchTerminalSession)(target, { show: false });
-  } else if (chosen) {
-    const project = splitTargetFor(session);
-    const options: LaunchOptions = { ...(await resolveDefaultSessionOptions(project)) };
-    delete options.projectId;
-    delete options.trackId;
-    options.runtime = (chosen as { runtime: string }).runtime;
-    newId = await launchNewSessionNow(project, options, { focus: false });
-  } else {
-    const { project, options } = await splitSpecFor(session);
-    newId = await launchNewSessionNow(project, options, { focus: false });
-  }
-  if (typeof newId !== 'string' || !newId) return null;
-  (place || defaultSplitPlace(id, { direction, scope }))(newId);
-  return newId;
+  const newId = await startSplit(session, chosen);
+  return placeStarted(newId, place || defaultSplitPlace(id, { direction, scope }));
 }
 
 /** The new session dialog's fields, filled with what the session was launched with. */
@@ -194,10 +213,15 @@ export function splitFormOverrides(runtime: string, options: LaunchOptions): Lau
   for (const [key, value] of Object.entries(options)) {
     try {
       Object.assign(overrides, SessionConfig.normalizeOverrides(runtime, { [key]: value }));
-    } catch {}
+    } catch {
+      // The form refuses it: the folder's default stands.
+    }
   }
   return overrides;
 }
+
+/** The CLI a session runs: none for a plain terminal. */
+const ownCli = (session: SplitSourceSession): string | null => (session.type !== 'terminal' ? session.runtime || 'claude' : null);
 
 /**
  * A split's "configure…": the New session form for `runtime` (the session's
@@ -208,7 +232,7 @@ export function splitFormOverrides(runtime: string, options: LaunchOptions): Lau
 export async function splitSessionWithConfiguration(id: string, { direction = 'auto', scope = 'main', place, runtime }: SplitConfigureOptions = {}): Promise<void> {
   const session = splitSourceSession(id);
   if (!session) return;
-  const own = session.type !== 'terminal' ? session.runtime || 'claude' : null;
+  const own = ownCli(session);
   const cli = runtime || own;
   if (!cli) {
     await calls.splitSession(id, { direction, scope, place });
@@ -282,6 +306,12 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
   ];
 }
 
+/** The icon of a split in `direction`. */
+function directionIcon(direction: string): 'split' | 'splitRight' | 'splitDown' {
+  if (direction === 'right') return 'splitRight';
+  return direction === 'down' ? 'splitDown' : 'split';
+}
+
 /**
  * Split, Split right and Split down, each with what the split starts in a
  * submenu (splitKindItems), for a session's menu, then Open in new window.
@@ -302,7 +332,7 @@ export function splitMenuItems(session: SplitSourceSession | null | undefined): 
       .catch((err: unknown) => console.warn(`[split] ${label} failed:`, err));
   const split = (label: string, direction: string): SplitMenuItem => ({
     label,
-    icon: icon(direction === 'right' ? 'splitRight' : direction === 'down' ? 'splitDown' : 'split'),
+    icon: icon(directionIcon(direction)),
     submenu: splitKindItems(session, (kind) => run(label, () => calls.splitSession(id, { direction, scope, kind }))()),
   });
   const items = [split('Split', 'auto'), split('Split right', 'right'), split('Split down', 'down')];

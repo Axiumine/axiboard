@@ -81,7 +81,7 @@ function onCtxKey(e: KeyboardEvent): void {
 }
 
 export function placeMenu(menu: HTMLElement, { x, y, anchor }: MenuPosition): void {
-  const view = menu.ownerDocument?.defaultView || window;
+  const view = menu.ownerDocument.defaultView || window;
   const anchorRect = anchor ? anchor.getBoundingClientRect() : null;
   const { left, top } = menuPlacement({ w: menu.offsetWidth, h: menu.offsetHeight }, { x, y, anchorRect }, view);
   menu.style.left = `${left}px`;
@@ -103,6 +103,7 @@ function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
   button.className = menuSideClass(side);
   button.title = side.title || '';
   button.setAttribute('aria-label', side.title || '');
+  // eslint-disable-next-line no-unsanitized/property -- side.icon is SVG the app's code puts in its menu items, never text from outside
   button.innerHTML = side.icon || '';
   button.onclick = (e) => {
     e.stopPropagation();
@@ -116,6 +117,7 @@ function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
 function menuRow(item: MenuItem): RowElement {
   const row: RowElement = document.createElement('div');
   row.className = menuRowClass(item);
+  // eslint-disable-next-line no-unsanitized/property -- the icons are SVG of the app's own code; the label and the hint, which may come from outside, are escaped
   row.innerHTML = `<span class="ctx-icon">${item.icon || ''}</span><span class="ctx-label">${escapeHtml(item.label)}</span>` + (item.hint ? `<span class="ctx-hint">${escapeHtml(item.hint)}</span>` : '') + (item.submenu ? `<span class="ctx-arrow">${chevronRight(10)}</span>` : '');
   const side = item.side;
   if (side && !item.disabled) row.appendChild(sideButton(side));
@@ -128,7 +130,7 @@ function placeSubmenu(row: RowElement, items: readonly MenuEntry[], depth: numbe
   built.classList.add('ctx-submenu');
   placeOverlay(built, 'menu');
   const rect = row.getBoundingClientRect();
-  const view = built.ownerDocument?.defaultView || window;
+  const view = built.ownerDocument.defaultView || window;
   const { left, top } = submenuPlacement({ w: built.offsetWidth, h: built.offsetHeight }, rect, view);
   built.style.left = `${left}px`;
   built.style.top = `${top}px`;

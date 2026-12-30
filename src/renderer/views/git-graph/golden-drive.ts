@@ -59,7 +59,7 @@ export interface View {
   tick(ms: number): Promise<void>;
   run(fn: (win: PageWindow) => unknown): Promise<unknown>;
   settle(): Promise<void>;
-  unmount?(): Promise<void>;
+  unmount?: () => Promise<void>;
   close(): void;
 }
 
@@ -69,7 +69,8 @@ export interface Snapshot {
   html: string;
   overlayHtml: string;
   calls: { method: string; args: unknown[] }[];
-  stubCalls: unknown[];
+  /** The list of the stand-ins' calls, as JSON keeps it. */
+  stubCalls: unknown;
   localStorage: Record<string, unknown>;
 }
 
@@ -77,6 +78,15 @@ export interface Snapshot {
 const OWN = /Git|git|FileExternally|writeClipboard|openExternal|openPath/;
 /** What can sit on top of the tab. */
 const OVERLAYS = ['.ctx-menu', '.gg-dialog-overlay', '.gg-confirm-overlay', '#gg-cmp-overlay', '#gg-diff-host', '.project-popover'];
+
+/** A marker in `host` for a viewer of CodeMirror: what kind, and of which file. */
+function markViewer(host: HTMLElement, kind: 'diff' | 'file', path: string): void {
+  const marker = host.ownerDocument.createElement('div');
+  marker.className = 'viewer-stub';
+  marker.dataset.kind = kind;
+  marker.dataset.path = path;
+  host.replaceChildren(marker);
+}
 
 /** The stand-ins of page functions the tab calls and this golden does not run for real. */
 function installStandIns(page: Record<string, unknown>, project: GgProject): void {
@@ -94,12 +104,12 @@ function installStandIns(page: Record<string, unknown>, project: GgProject): voi
   // CodeMirror's viewers (not loaded in jsdom): a marker with what they were asked to show.
   page.createUnifiedMergeViewer = (host: HTMLElement, before: string, after: string, { filename: path, ...opts }: { filename: string }) => {
     calls.push({ createUnifiedMergeViewer: [path, before, after, opts] });
-    host.innerHTML = `<div class="viewer-stub" data-kind="diff" data-path="${path}"></div>`;
+    markViewer(host, 'diff', path);
     return null;
   };
   page.createReadOnlyViewer = (host: HTMLElement, content: string, path: string) => {
     calls.push({ createReadOnlyViewer: [path, content] });
-    host.innerHTML = `<div class="viewer-stub" data-kind="file" data-path="${path}"></div>`;
+    markViewer(host, 'file', path);
     return null;
   };
 }
@@ -119,11 +129,9 @@ function exposePageFunctions(view: View): () => void {
   };
 }
 
-/** A ViewerPanel whose every method does nothing. */
-class InertViewerPanel {
-  constructor() {
-    return new Proxy(this, { get: (target, key): unknown => (key in target ? Reflect.get(target, key) : () => undefined) });
-  }
+/** A ViewerPanel whose every method does nothing: `new` on it gives the proxy it returns. */
+function InertViewerPanel(this: object): object {
+  return new Proxy(this, { get: (target, key): unknown => (key in target ? Reflect.get(target, key) : () => undefined) });
 }
 
 /** What the page holds before its classic scripts run. */
@@ -187,7 +195,7 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
   };
   drive.fake.take();
   await drive.run((win) => {
-    const doc = win.document as Document;
+    const doc = win.document;
     const root = doc.createElement('div');
     root.id = ROOT.slice(1);
     doc.body.appendChild(root);
@@ -244,6 +252,9 @@ export interface Driver {
   row(id: string, tag?: string): string;
 }
 
+/** A copy of `calls` with what JSON keeps of them. */
+const asJson = (calls: unknown[]): unknown => JSON.parse(JSON.stringify(calls));
+
 /** Takes the scenario's snapshots into `out`: the tab, what is on top of it, and what was asked since the last one. */
 function snapshotsInto(view: View, out: Snapshot[]): (step: string) => Promise<void> {
   return async (step) => {
@@ -254,7 +265,7 @@ function snapshotsInto(view: View, out: Snapshot[]): (step: string) => Promise<v
       html: view.html(ROOT),
       overlayHtml: overlayMarkup(view),
       calls: view.fake.take().filter((call) => OWN.test(call.method)),
-      stubCalls: JSON.parse(JSON.stringify(stubs.splice(0))),
+      stubCalls: asJson(stubs.splice(0)),
       localStorage: storedPrefs(view),
     });
   };

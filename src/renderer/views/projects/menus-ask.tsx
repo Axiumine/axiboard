@@ -11,17 +11,18 @@ import { useGlobalEvent } from '../sidebar/owner-document';
 
 type RepoMode = 'in-place' | 'worktree';
 
-function RepoModeDialog({ folderPaths, branch, onFinish }: { folderPaths: string[]; branch?: string | undefined; onFinish: (value: RepoMode | null) => void }): ReactElement {
+function RepoModeDialog({ folderPaths, branch, onFinish }: Readonly<{ folderPaths: string[]; branch?: string | undefined; onFinish: (value: RepoMode | null) => void }>): ReactElement {
   // Escape closes it, as legacy: a listener on the document (heard in the sidebar's window too).
   useGlobalEvent('document', 'keydown', (e) => {
     if ('key' in e && e.key === 'Escape') onFinish(null);
   });
-  const several = folderPaths.length > 1;
+  const on = branch ? `, on ${branch}` : '';
+  const question = folderPaths.length > 1 ? `These are ${folderPaths.length} git repositories. How should the project work in them?` : `This is a git repository${on}. How should the project work in it?`;
   return (
     <div className="add-project-overlay">
       <div className="add-project-dialog ws-prompt np-ask-dialog">
         <h3>{folderPaths.map((path) => E.pathBasename(path)).join(', ')}</h3>
-        <div className="add-project-hint">{several ? `These are ${folderPaths.length} git repositories. How should the project work in them?` : `This is a git repository${branch ? `, on ${branch}` : ''}. How should the project work in it?`}</div>
+        <div className="add-project-hint">{question}</div>
         <div className="np-ask-opts">
           <div className="np-ask-opt">
             <button type="button" className="ws-btn np-ask-btn" data-mode="in-place" onClick={() => onFinish('in-place')}>

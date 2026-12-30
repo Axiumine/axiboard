@@ -11,7 +11,7 @@ import { unchecked } from '../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
 const { terminalScriptViaNode } = require('../../../testing/terminal-classic.js') as {
-  terminalScriptViaNode(opts: { names?: string[]; install?: string[] }): string;
+  terminalScriptViaNode: (opts: { names?: string[]; install?: string[] }) => string;
 };
 
 let script: string | null = null;

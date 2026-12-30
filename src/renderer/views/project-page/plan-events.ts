@@ -17,7 +17,7 @@ export function onProjectPlanChanged(projectId: unknown): void {
   if (!project) return;
   // The cached plan is kept: renderPlanTab refetches and only redraws when
   // what its tab shows actually moved, so the tab never blanks.
-  own.loadProjectFiles(project, { force: true }).then(() => {
+  void own.loadProjectFiles(project, { force: true }).then(() => {
     // The row and the drawer count plan phases and todos for any project, selected or not.
     more.refreshProjectCounts(id);
     const activeTab = lexical.activeTab();

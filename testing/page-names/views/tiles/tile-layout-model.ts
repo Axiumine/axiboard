@@ -6,10 +6,8 @@ import {
   TILE_CARDS,
   TILE_DROP_SIDES,
   TILE_EPSILON,
-  TILE_LAYOUTS_KEY,
   TILE_MAX_DEPTH,
   TILE_RATIO_LIMITS,
-  createTileStore,
   dockBesideCards,
   graftTile,
   parseTileDock,
@@ -35,6 +33,7 @@ import {
   tileReplaceLeaf,
   tileSplitKind,
 } from '../../../../src/renderer/views/tiles/tile-layout-model';
+import { TILE_LAYOUTS_KEY, createTileStore } from '../../../../src/renderer/views/tiles/tile-layout-store';
 import { pageWindow, publishValues } from '../../publish';
 import type { Target } from '../../publish';
 

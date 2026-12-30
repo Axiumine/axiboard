@@ -21,7 +21,7 @@ export function StateStrip({
   stopShown,
   onStop,
   onOpenTerminal,
-}: {
+}: Readonly<{
   activity: ChatActivity;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
@@ -31,7 +31,7 @@ export function StateStrip({
   stopShown: boolean;
   onStop: () => void;
   onOpenTerminal: () => void;
-}) {
+}>) {
   if (activity === 'attention') {
     return (
       <div className="chat-strip chat-strip-waiting" role="status">

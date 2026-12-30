@@ -6,7 +6,8 @@ import { mountIsland } from '../../app/mount';
 import { EditorTabsView } from './EditorTabsView';
 import type { EditorTabRow, EditorTabSlot, EditorTabsHandlers, EditorTabsModel } from './EditorTabsView';
 import { announceEditorTabs } from './editor-tab-model';
-import type { EditorTab, EditorTabPanel, EditorTabsOptions } from './editor-tab-model';
+import type { EditorTab, EditorTabPanel, EditorTabsOptions, StoredEditorTab } from './editor-tab-model';
+import { api } from './viewer-bridge';
 import type { ViewerHistory } from './viewer-panel';
 
 export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> {
@@ -84,6 +85,52 @@ export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> 
       if (!saved[i]) return;
       [el.scrollTop, el.scrollLeft] = saved[i];
     });
+  }
+
+  /** A tab for a remembered file, read when it is first shown. */
+  _addRemembered(file: StoredEditorTab | null | undefined): void {
+    if (typeof file?.path !== 'string' || !file.path || this.find(file.path)) return;
+    const used = Number(file.used) || 0;
+    this._used = Math.max(this._used, used);
+    this.tabs.push({
+      path: file.path,
+      data: { ...file.data },
+      used,
+      pinned: file.pinned === true,
+      loaded: false,
+      kept: !!api().getDraft?.(file.path),
+      panel: null,
+      element: null,
+    });
+  }
+
+  /** A file the other editor remembers: the tab it has here takes its place in that order, or one is made. */
+  _mirrorFile(file: StoredEditorTab | null | undefined, own: readonly EditorTab<P>[]): void {
+    const tab = own.find((t) => t.path === file?.path);
+    if (!tab || !file) {
+      this._addRemembered(file);
+      return;
+    }
+    if (this.tabs.includes(tab)) return;
+    Object.assign(tab.data, file.data);
+    tab.pinned = file.pinned === true;
+    tab.used = Number(file.used) || 0;
+    this._used = Math.max(this._used, tab.used);
+    this.tabs.push(tab);
+  }
+
+  /** Of the tabs it had here, those the other editor lacks: kept, after its own, only for their unsaved changes. */
+  _keepUnsaved(own: readonly EditorTab<P>[]): void {
+    for (const tab of own) {
+      if (this.tabs.includes(tab)) continue;
+      if (this.isDirty(tab)) {
+        tab.used = 0;
+        this.tabs.push(tab);
+      } else {
+        tab.panel?.dispose();
+        this._dropSlot(tab);
+      }
+    }
   }
 
   _persist(): void {

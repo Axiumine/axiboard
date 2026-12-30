@@ -17,7 +17,7 @@ export interface DialogProps {
   focusSelector?: string;
   /** Runs when the primary button (or Enter) is used; a throw shows its message. */
   onSubmit(dialog: HTMLElement): Promise<void>;
-  onCancel(): void;
+  onCancel: () => void;
 }
 
 export interface DialogHandle {
@@ -132,7 +132,7 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
   return (
     <OverlayPortal kind="dialog">
       <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
-        <div className="add-project-dialog gg-dialog pr-dialog act-dialog" role="dialog" aria-modal="true" aria-busy={used ? (busy ? 'true' : 'false') : undefined} ref={dialogRef}>
+        <div className="add-project-dialog gg-dialog pr-dialog act-dialog" role="dialog" aria-modal="true" aria-busy={used ? busy : undefined} ref={dialogRef}>
           <h3>{title}</h3>
           <div className="gg-dialog-body">{children}</div>
           <div className="gg-dialog-error" role="alert" hidden={!error}>

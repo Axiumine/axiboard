@@ -10,15 +10,15 @@
 // theme/paint.ts), as the INLINE observer of the runtime did until R23.
 import * as React from 'react';
 import type { AppTheme } from '../../../shared/src/app-themes';
-import type { AccentColorApi, AppFontApi, AppThemeApi, FontSetting } from './types';
+import type { FontSetting } from './types';
 import { PAINTED_ATTRIBUTES, headScriptValue, painterFor } from './paint';
 import type { Paint, Painter } from './paint';
 
 export type { Paint, Painter } from './paint';
 
-const appTheme = () => headScriptValue<AppThemeApi>('AppTheme');
-const accentColor = () => headScriptValue<AccentColorApi>('AccentColor');
-const appFont = () => headScriptValue<AppFontApi>('AppFont');
+const appTheme = () => headScriptValue('AppTheme');
+const accentColor = () => headScriptValue('AccentColor');
+const appFont = () => headScriptValue('AppFont');
 
 function onWindowEvent(name: string): (listener: () => void) => () => void {
   return (listener) => {
@@ -92,7 +92,7 @@ const RawColorsContext = React.createContext(false);
  * page that AppTheme.paint(node) gives the theme's colours before it goes on it
  * (the project list's drawers, drawers-render.ts replaceDrawerContent).
  */
-export function RawColors({ children }: { children?: React.ReactNode }): React.ReactElement {
+export function RawColors({ children }: Readonly<{ children?: React.ReactNode }>): React.ReactElement {
   return <RawColorsContext.Provider value={true}>{children}</RawColorsContext.Provider>;
 }
 
@@ -115,7 +115,7 @@ export function Painted({ tag, props, children }: { tag: string; props: Record<s
   const painter = usePainter();
   const painted: Record<string, unknown> = { ...props };
   if (isStyle(props.style)) painted.style = painter.style(props.style);
-  for (const name of PAINTED_ATTRIBUTES) if (typeof props[name] === 'string') painted[name] = painter.color(props[name] as string, name);
+  for (const name of PAINTED_ATTRIBUTES) if (typeof props[name] === 'string') painted[name] = painter.color(props[name], name);
   return React.createElement(tag, painted, ...(children || []));
 }
 
@@ -129,7 +129,7 @@ export interface ThemeState {
 const ThemeContext = React.createContext<ThemeState | null>(null);
 
 /** One subscription for a tree: what useTheme() reads under it. */
-export function ThemeProvider({ children }: { children?: React.ReactNode }): React.ReactElement {
+export function ThemeProvider({ children }: Readonly<{ children?: React.ReactNode }>): React.ReactElement {
   const theme = useAppTheme();
   const accent = useAccent();
   const fonts = useFonts();

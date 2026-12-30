@@ -110,7 +110,7 @@ function useSaveEvent(host: RefObject<HTMLDivElement | null>, onSave: (() => voi
   }, [host]);
 }
 
-function CodeEditor(props: CodeEditorProps) {
+function CodeEditor(props: Readonly<CodeEditorProps>) {
   const { doc, className, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);

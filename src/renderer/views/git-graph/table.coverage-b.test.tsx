@@ -383,7 +383,7 @@ describe('the selection of commits', () => {
     expect(container.textContent).toBe('1 selected');
     gitGraphSetSelecting(project, state, body, false);
     expect(container.textContent).toBe('');
-    gitGraphRefreshChecks(project, state, body);
+    gitGraphRefreshChecks(project, state);
     act(() => gitGraphNotify(state, 'checks'));
   });
 

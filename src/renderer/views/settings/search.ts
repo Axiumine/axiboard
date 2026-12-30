@@ -25,8 +25,11 @@ export function settingsSearchMark(text: string, query: string): string {
 
 type Entry = { field: HTMLElement; title: string; description: string; where: string };
 
+/** What was found in one group of the results: nothing in a group the search did not fill. */
+const entriesOf = (found: Partial<Record<string, Entry[]>>, key: string): Entry[] => found[key] || [];
+
 /** The results' HTML as text (SettingsSearchResults draws the same markup; the tests read this one): the title matches, then the description matches, `data-index` running over both. */
-export function settingsSearchResultsHtml(found: { titles: Entry[]; descriptions: Entry[] } & Record<string, Entry[]>, query: string): string {
+export function settingsSearchResultsHtml(found: Partial<Record<string, Entry[]>>, query: string): string {
   let index = 0;
   const group = (heading: string, entries: Entry[]) =>
     entries.length
@@ -41,7 +44,7 @@ export function settingsSearchResultsHtml(found: { titles: Entry[]; descriptions
       )
       .join('')}</div>`
       : '';
-  return SettingsModel.SEARCH_GROUPS.map(({ key, label }) => group(label, found[key] || [])).join('');
+  return SettingsModel.SEARCH_GROUPS.map(({ key, label }) => group(label, entriesOf(found, key))).join('');
 }
 
 /** An element's text on one line (a locked CLI toggle's own description, not why it is locked). */
@@ -109,7 +112,7 @@ function update(s: Search): void {
   const say = SettingsModel.searchStatus(query, s.found.length);
   if (s.status.textContent !== say) s.status.textContent = say;
   // Drawn again only when it changed (what a redraw would show), as the innerHTML version did.
-  const shown = JSON.stringify([query, SettingsModel.SEARCH_GROUPS.map(({ key }) => (lists[key] || []).map((e) => [e.where, e.title, e.description]))]);
+  const shown = JSON.stringify([query, SettingsModel.SEARCH_GROUPS.map(({ key }) => entriesOf(lists, key).map((e) => [e.where, e.title, e.description]))]);
   if (shown === s.drawn) return;
   s.drawn = shown;
   mountSettingsSearchResults(s.results, lists, query);

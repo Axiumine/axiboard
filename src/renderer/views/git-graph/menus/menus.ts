@@ -17,13 +17,15 @@ import type { GitGraphActionAnswer as ActionResult } from '../../../../common/ip
 import { present } from '../../../../common/present';
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
-import { encoded, isMenuIcon } from './menu-values';
+import { isMenuIcon } from './menu-values';
+import { gitGraphBuildIssueUrl, gitGraphBuildPullRequestUrl, gitGraphParseRemoteUrl, gitGraphResolvePullRequestUrl, gitGraphSuggestNextTagName } from './menu-suggestions';
 import { gitGraphOpenExternal, gitGraphRunImmediateAction } from './menu-outside';
 import { gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs } from './menu-rules';
-import type { GgMenuItem, GgCommit, GgFile, GgTag, IssueLinking, PullRequestProvider, MenuCtx } from './menu-types';
+import type { GgMenuItem, GgCommit, GgFile, GgTag, MenuCtx } from './menu-types';
 
 export { gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs };
 export { gitGraphOpenExternal, gitGraphRunImmediateAction };
+export { gitGraphBuildIssueUrl, gitGraphBuildPullRequestUrl, gitGraphParseRemoteUrl, gitGraphResolvePullRequestUrl, gitGraphSuggestNextTagName };
 export type { GgFile, GgMenuItem, MenuCtx } from './menu-types';
 
 type Api = ReturnType<typeof pageApi>;
@@ -49,7 +51,8 @@ const defaultsOf = (ctx: MenuCtx, key: string): unknown => ctx.dialogDefaults &&
 
 export function gitGraphCopyText(text: unknown): void {
   const api = pageApi();
-  if (api && api.writeClipboard) api.writeClipboard(text == null ? '' : String(text));
+  const sent: unknown = text ?? '';
+  if (api && api.writeClipboard) api.writeClipboard(String(sent));
 }
 
 /**
@@ -69,103 +72,6 @@ export async function gitGraphRunCreateArchive(ctx: MenuCtx, { ref, refType, rem
     return null;
   }
   return result;
-}
-
-/**
- * Best-effort "next tag" suggestion for the Add Tag dialog's Name field: of
- * the existing tag names that start with a leading integer (optionally after
- * a non-digit prefix, e.g. "v2.0"), bumps the highest one's leading number by
- * one and keeps the rest of the name as-is ("v2.0" -> "v3.0"). Returns '' when
- * no tag matches that shape, leaving the field for the user to fill in.
- */
-export function gitGraphSuggestNextTagName(existingNames: readonly (string | null | undefined)[] | null | undefined): string {
-  let best: { prefix: string; lead: number; rest: string } | null = null;
-  for (const name of existingNames || []) {
-    const m = /^(\D*)(\d+)(.*)$/.exec(name || '');
-    if (!m) continue;
-    const lead = Number(m[2]);
-    if (!best || lead > best.lead) best = { prefix: present(m[1], 'prefix of the tag name'), lead, rest: present(m[3], 'rest of the tag name') };
-  }
-  return best ? `${best.prefix}${best.lead + 1}${best.rest}` : '';
-}
-
-// --- Issue Linking / Pull Request URL building ---
-
-/** Substitutes a regex's capture groups into an "Issue URL" $1.."$8 template. */
-export function gitGraphBuildIssueUrl(issueLinking: IssueLinking | null | undefined, text: string | null | undefined): string | null {
-  if (!issueLinking || !issueLinking.regex || !issueLinking.url || !text) return null;
-  let re: RegExp;
-  try {
-    // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos -- the user's own Issue Regex, or a repository file's only after the user's yes to it
-    re = new RegExp(issueLinking.regex);
-  } catch {
-    return null;
-  }
-  const m = re.exec(text);
-  if (!m) return null;
-  return issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => m[Number(n)] ?? '');
-}
-
-export interface RemoteInfo {
-  host: string;
-  owner: string;
-  repo: string;
-}
-
-/** Best-effort {host, owner, repo} extraction from an https://, ssh://, or git@ remote URL. */
-export function gitGraphParseRemoteUrl(url: string | null | undefined): RemoteInfo | null {
-  if (!url) return null;
-  let m = /^[a-zA-Z][\w+.-]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(url);
-  if (!m) m = /^[^@]+@([^:]+):(.+?)(?:\.git)?\/?$/.exec(url);
-  if (!m) return null;
-  const host = present(m[1], 'host of the remote URL');
-  const parts = present(m[2], 'path of the remote URL').split('/').filter(Boolean);
-  const repo = parts.pop() || '';
-  const owner = parts.join('/');
-  return { host, owner, repo };
-}
-
-export type PullRequestInfo = Partial<Record<'sourceRemoteUrl' | 'sourceRemoteName' | 'sourceBranch' | 'destRemoteUrl' | 'destRemoteName' | 'destBranch', string | undefined>>;
-
-/** Built-in GitHub/GitLab/Bitbucket URL schemes, plus our own $1-$8 custom-provider mapping. */
-export function gitGraphBuildPullRequestUrl(provider: PullRequestProvider | null | undefined, info: PullRequestInfo): string | null {
-  if (!provider) return null;
-  const src: Partial<RemoteInfo> = gitGraphParseRemoteUrl(info.sourceRemoteUrl) || {};
-  const dst: Partial<RemoteInfo> = gitGraphParseRemoteUrl(info.destRemoteUrl) || src;
-  const { sourceBranch, destBranch } = info;
-  if (provider.kind === 'github') {
-    return `https://github.com/${dst.owner}/${dst.repo}/compare/${encoded(destBranch)}...${encoded(sourceBranch)}?expand=1`;
-  }
-  if (provider.kind === 'gitlab') {
-    return `https://gitlab.com/${dst.owner}/${dst.repo}/-/merge_requests/new?merge_request%5Bsource_branch%5D=${encoded(sourceBranch)}&merge_request%5Btarget_branch%5D=${encoded(destBranch)}`;
-  }
-  if (provider.kind === 'bitbucket') {
-    return `https://bitbucket.org/${dst.owner}/${dst.repo}/pull-requests/new?source=${encoded(sourceBranch)}&dest=${encoded(destBranch)}`;
-  }
-  if (provider.kind === 'custom' && provider.templateUrl) {
-    const values = [info.sourceRemoteName || '', src.owner || '', src.repo || '', sourceBranch || '', info.destRemoteName || '', dst.owner || '', dst.repo || '', destBranch || ''];
-    return provider.templateUrl.replace(/\$([1-8])/g, (_, n: string) => values[Number(n) - 1] || '');
-  }
-  return null;
-}
-
-export function gitGraphResolvePullRequestUrl(ctx: MenuCtx, branchName: string | undefined, remoteName?: string): string | null {
-  const provider = ctx.pullRequestProvider;
-  if (!provider || !ctx.remotes || !ctx.remotes.length) return null;
-  const remotes = ctx.remotes;
-  const first = present(remotes[0], 'first remote');
-  const sourceRemoteName = provider.sourceRemote || remoteName || first.name;
-  const sourceRemote = remotes.find((r) => r.name === sourceRemoteName) || first;
-  const destRemoteName = provider.destRemote || sourceRemoteName;
-  const destRemote = remotes.find((r) => r.name === destRemoteName) || sourceRemote;
-  return gitGraphBuildPullRequestUrl(provider, {
-    sourceRemoteUrl: sourceRemote.url,
-    sourceRemoteName: sourceRemote.name,
-    sourceBranch: branchName,
-    destRemoteUrl: destRemote.url,
-    destRemoteName: destRemote.name,
-    destBranch: provider.destBranch || ctx.defaultBranch || 'main',
-  });
 }
 
 // --- Commit row ---
@@ -377,6 +283,14 @@ export function gitGraphBuildStashMenu(ctx: MenuCtx): GgMenuItem[] {
 
 // --- Commit-details file row ---
 
+/** Mark a file of a Code Review as reviewed, or as not; nothing without a review. */
+function reviewItems(ctx: MenuCtx, file: Partial<GgFile>): GgMenuItem[] {
+  const review = ctx.codeReview;
+  if (!review) return [];
+  const reviewed = !!(review.reviewedPaths && review.reviewedPaths.has(String(file.path)));
+  return [{ id: 'markAsReviewed', label: reviewed ? 'Mark as Not Reviewed' : 'Mark as Reviewed', onClick: () => ctx.onMarkFileReviewed && ctx.onMarkFileReviewed(file.path, !reviewed) }];
+}
+
 export function gitGraphBuildFileMenu(ctx: MenuCtx): GgMenuItem[] {
   const file: Partial<GgFile> = ctx.file || {};
   const items: GgMenuItem[] = [
@@ -386,9 +300,7 @@ export function gitGraphBuildFileMenu(ctx: MenuCtx): GgMenuItem[] {
   if (!file.isWorkingTreeSide) items.push({ id: 'viewDiffWithWorkingFile', label: 'View Diff with Working File', onClick: () => ctx.onViewDiffWithWorkingFile && ctx.onViewDiffWithWorkingFile(file) });
   if (file.existsOnDisk) items.push({ id: 'openFile', label: 'Open File', onClick: () => ctx.onOpenFile && ctx.onOpenFile(file) });
   items.push({ sep: true });
-  const reviewed = !!(ctx.codeReview && ctx.codeReview.reviewedPaths && ctx.codeReview.reviewedPaths.has(String(file.path)));
-  if (ctx.codeReview && !reviewed) items.push({ id: 'markAsReviewed', label: 'Mark as Reviewed', onClick: () => ctx.onMarkFileReviewed && ctx.onMarkFileReviewed(file.path, true) });
-  if (ctx.codeReview && reviewed) items.push({ id: 'markAsReviewed', label: 'Mark as Not Reviewed', onClick: () => ctx.onMarkFileReviewed && ctx.onMarkFileReviewed(file.path, false) });
+  items.push(...reviewItems(ctx, file));
   items.push({ sep: true });
   if (file.isHistoricalSingleCommit)
     items.push({ id: 'resetFileToRevision', label: 'Reset File to this Revision…', danger: true, onClick: () => dialog('gitGraphShowResetFileToRevisionDialog', dialogParams(ctx, { commitHash: file.revisionHash, commitShortHash: file.revisionShortHash, relativePath: file.relativePath || file.path })) });
@@ -453,31 +365,25 @@ export function gitGraphMenuIcon(name: string, size?: number): string {
 // data-gg-kind="branch" region whose own data-gg-ref-type is "remote", both
 // route to the remote-branch menu; every other "branch" region routes local. ---
 
+/** The builder of each kind of target (a branch of a remote counts as "remote-branch"). */
+const MENU_OF_KIND = new Map<string | null, (ctx: MenuCtx) => GgMenuItem[]>([
+  ['commit', gitGraphBuildCommitMenu],
+  ['uncommitted', gitGraphBuildUncommittedMenu],
+  ['branch', gitGraphBuildLocalBranchMenu],
+  ['remote-branch', gitGraphBuildRemoteBranchMenu],
+  ['tag', gitGraphBuildTagMenu],
+  ['stash', gitGraphBuildStashMenu],
+  ['file', gitGraphBuildFileMenu],
+  ['column-header', gitGraphBuildColumnHeaderMenu],
+  ['link', gitGraphBuildLinkMenu],
+]);
+
 /** Pure: returns the item array for whichever target `el` identifies, or null for an unknown kind. */
 export function gitGraphBuildMenuItems(el: Element | null | undefined, ctx: MenuCtx): GgMenuItem[] | null {
   const target = gitGraphReadTargetAttrs(el);
-  switch (target.kind) {
-    case 'commit':
-      return gitGraphBuildCommitMenu(ctx);
-    case 'uncommitted':
-      return gitGraphBuildUncommittedMenu(ctx);
-    case 'branch':
-      return target.refType === 'remote' ? gitGraphBuildRemoteBranchMenu(ctx) : gitGraphBuildLocalBranchMenu(ctx);
-    case 'remote-branch':
-      return gitGraphBuildRemoteBranchMenu(ctx);
-    case 'tag':
-      return gitGraphBuildTagMenu(ctx);
-    case 'stash':
-      return gitGraphBuildStashMenu(ctx);
-    case 'file':
-      return gitGraphBuildFileMenu(ctx);
-    case 'column-header':
-      return gitGraphBuildColumnHeaderMenu(ctx);
-    case 'link':
-      return gitGraphBuildLinkMenu(ctx);
-    default:
-      return null;
-  }
+  const kind = target.kind === 'branch' && target.refType === 'remote' ? 'remote-branch' : target.kind;
+  const build = MENU_OF_KIND.get(kind);
+  return build ? build(ctx) : null;
 }
 
 /** Builds the right menu for `el` and opens it via the shared showContextMenu (ui/context-menu.ts, published under that name). */

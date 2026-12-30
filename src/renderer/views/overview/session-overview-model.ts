@@ -18,6 +18,7 @@
 // worlds: testing/page-names/views/overview/session-overview-model.ts). A call
 // to one of its own published functions goes through `own`, so a test's world can
 // replace it, as the classic script's page global could.
+import { maybe } from '../../../common/maybe';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type { Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession } from '../../../../shared/src/session-view-model';
 import { loadSessionListPrefs, orderRenderItems } from '../sidebar/session-list';
@@ -154,8 +155,14 @@ interface PageFunctions {
 }
 const own: PageFunctions = { overviewDefaults, overviewClamp, normalizeOverviewPrefs, overviewFiltersActive, orderCards };
 
+/** A copy of `value` as JSON keeps it: of its type where it holds only what JSON does. */
+function jsonCopy<T>(value: T): T;
+function jsonCopy(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value));
+}
+
 export function overviewDefaults(): OverviewPrefs {
-  return JSON.parse(JSON.stringify(constant('OVERVIEW_DEFAULTS')));
+  return jsonCopy(constant('OVERVIEW_DEFAULTS'));
 }
 
 // ---- Prefs ----
@@ -205,6 +212,16 @@ export function normalizeOverviewPrefs(raw: unknown): OverviewPrefs {
   };
 }
 
+/** The choices of the old Sessions tab, as the overview's prefs. */
+function sessionsTabPrefs(storage: OverviewStorage): OverviewPrefs {
+  const old = loadSessionListPrefs(storage);
+  return own.normalizeOverviewPrefs({
+    filters: { status: old.status, pinned: old.pinned },
+    sort: { by: old.order === 'priority' ? 'priority' : 'activity' },
+    group: { by: old.groupByFolders ? 'folder' : 'none' },
+  });
+}
+
 /**
  * The prefs saved in `storage` under `key`; without any yet, the old Sessions
  * tab choices carried over (the page's own key) or the defaults (a project's);
@@ -212,21 +229,14 @@ export function normalizeOverviewPrefs(raw: unknown): OverviewPrefs {
  * filter or grouping saved in them (SessionViewModel.scopeView).
  */
 export function loadOverviewPrefs(storage: OverviewStorage, key: string = OVERVIEW_PREFS_KEY): OverviewPrefs {
-  let saved: string | null | undefined = null;
+  let saved: string | null | undefined;
   try {
     saved = storage.getItem(key);
   } catch {
     return own.overviewDefaults();
   }
-  if ((saved === null || saved === undefined) && key !== OVERVIEW_PREFS_KEY) return own.overviewDefaults();
-  if (saved === null || saved === undefined) {
-    const old = loadSessionListPrefs(storage);
-    return own.normalizeOverviewPrefs({
-      filters: { status: old.status, pinned: old.pinned },
-      sort: { by: old.order === 'priority' ? 'priority' : 'activity' },
-      group: { by: old.groupByFolders ? 'folder' : 'none' },
-    });
-  }
+  // Null, or nothing at all from a storage that stands in.
+  if (saved == null) return key === OVERVIEW_PREFS_KEY ? sessionsTabPrefs(storage) : own.overviewDefaults();
   let prefs: OverviewPrefs;
   try {
     prefs = own.normalizeOverviewPrefs(JSON.parse(saved));
@@ -239,7 +249,9 @@ export function loadOverviewPrefs(storage: OverviewStorage, key: string = OVERVI
 export function saveOverviewPrefs(storage: OverviewStorage, prefs: unknown, key: string = OVERVIEW_PREFS_KEY): void {
   try {
     storage.setItem(key, JSON.stringify(own.normalizeOverviewPrefs(prefs)));
-  } catch {}
+  } catch {
+    // A storage that is full or not allowed: the prefs are not kept.
+  }
 }
 
 /** Whether a status, pinned, CLI, period or place filter is set (and so hides some sessions). Sort and group never do. */
@@ -327,7 +339,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
  * to the top instead of coming after it.
  */
 export function overviewPlaces(groups: OverviewGroup[]): Map<string, string[]> {
-  return new Map(groups.map((group) => [group.key, [...group.cards, ...group.older].flatMap((card) => [card.id, ...(card.earlierIds || [])])]));
+  return new Map(groups.map((group) => [group.key, [...group.cards, ...group.older].flatMap((card) => [card.id, ...(maybe(card.earlierIds) || [])])]));
 }
 
 // ---- Geometry ----

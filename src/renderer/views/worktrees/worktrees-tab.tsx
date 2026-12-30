@@ -92,7 +92,7 @@ interface TabProps {
 }
 
 /** An option that carries the `selected` attribute when it was the one chosen at paint time, as the legacy markup did. */
-function Option({ value, label, selected }: { value: string; label: string; selected: boolean }) {
+function Option({ value, label, selected }: Readonly<{ value: string; label: string; selected: boolean }>) {
   return (
     <option
       value={value}
@@ -316,7 +316,7 @@ function TabList({ tab: { project, state, body, repaint }, env }: Readonly<{ tab
   );
 }
 
-function WorktreesTab({ project, state, body, start }: TabProps) {
+function WorktreesTab({ project, state, body, start }: Readonly<TabProps>) {
   wtSyncSelection(state);
   // The tabs, as wtPaintTabs keeps them; the rows, as wtListHtml keeps them.
   state.tabsHtml = wtTabsHtml(project, state);

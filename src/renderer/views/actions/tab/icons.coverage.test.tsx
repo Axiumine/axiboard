@@ -16,6 +16,12 @@ test('an attribute with a dash is written in camel case in the svg, and an aria 
   expect(container.querySelector('svg')?.getAttribute('width')).toBe('10');
 });
 
+test('a word of a shape that has no value is no attribute', () => {
+  const { container } = render(icon('<path hidden d="M1 1" focusable/>', 10)());
+  const path = container.querySelector('path');
+  expect(path?.getAttributeNames()).toEqual(['d']);
+});
+
 test('a glyph can have another size, spin, fill with the colour and have no rounded ends', () => {
   const glyph = icon('<path d="M1 1"/>', 10, { fill: 'currentColor', stroke: 'x', spin: true, linecap: false, linejoin: false, ariaHidden: false });
   const { container } = render(glyph(20));

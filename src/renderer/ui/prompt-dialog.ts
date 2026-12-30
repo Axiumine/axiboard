@@ -44,6 +44,7 @@ export function showPromptDialog(options: PromptOptions): Promise<string | null>
     overlay.className = 'add-project-overlay';
     const dialog = document.createElement('div');
     dialog.className = 'add-project-dialog ws-prompt';
+    // eslint-disable-next-line no-unsanitized/property -- promptDialogHtml escapes every text it is given (escapeHtml, escapeAttr)
     dialog.innerHTML = promptDialogHtml(options);
     overlay.appendChild(dialog);
     placeOverlay(overlay, 'dialog');

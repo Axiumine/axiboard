@@ -219,6 +219,14 @@ function drawSelections(ctx: CanvasRenderingContext2D, state: EditorState, layou
   }
 }
 
+/** The column after the character `code` written at column `col`: a tab goes to the next multiple of four. */
+const columnAfter = (col: number, code: number): number => col + (code === 9 ? 4 - (col % 4) : 1);
+
+/** A run of characters as one block, from column `from` to column `to`, as far as the minimap is wide. */
+function fillRun(ctx: CanvasRenderingContext2D, from: number, to: number, top: number): void {
+  if (from < MAX_COLUMNS) ctx.fillRect(4 + from * CHAR_WIDTH, top, (Math.min(to, MAX_COLUMNS) - from) * CHAR_WIDTH, LINE_HEIGHT - 0.5);
+}
+
 class MinimapView {
   declare view: EditorView;
   declare dom: HTMLDivElement;
@@ -253,7 +261,7 @@ class MinimapView {
       this.palette = null;
       this.schedule();
     };
-    if (typeof window !== 'undefined') window.addEventListener?.(THEME_EVENT, this.onTheme);
+    if (typeof window !== 'undefined') window.addEventListener(THEME_EVENT, this.onTheme);
     this.onScroll = () => this.schedule();
     view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
     this.dom.addEventListener('pointerdown', (e: PointerEvent) => this.pointerDown(e));
@@ -348,27 +356,26 @@ class MinimapView {
     const y = (line: number): number => (line - 1) * LINE_HEIGHT - layout.offset;
 
     if (!this.palette) this.palette = canvasColors();
+    const palette = this.palette;
     // The selections, under the text.
-    ctx.fillStyle = this.palette.selection;
+    ctx.fillStyle = palette.selection;
     drawSelections(ctx, state, layout, y);
 
     this.drawText(ctx, layout, y, measured.textColor);
 
     for (const m of searchMarks(state)) {
       if (m.line < layout.firstDrawn || m.line > layout.lastDrawn) continue;
-      ctx.fillStyle = m.active ? this.palette.matchActive : this.palette.match;
+      ctx.fillStyle = m.active ? palette.matchActive : palette.match;
       const x = 4 + Math.min(MAX_COLUMNS - 2, m.fromCol) * CHAR_WIDTH;
       ctx.fillRect(x, y(m.line), Math.max(2, (m.toCol - m.fromCol) * CHAR_WIDTH), LINE_HEIGHT);
     }
-    for (const d of diffMarks(state)) {
+    // Strips beside the text: the changes of a diff on the left, the errors and warnings on the right.
+    const changes = diffMarks(state).map((d) => ({ ...d, color: palette[d.kind], x: 0 }));
+    const problems = diagnosticMarks(state).map((d) => ({ ...d, color: palette[d.severity], x: WIDTH - 4 }));
+    for (const d of [...changes, ...problems]) {
       if (d.toLine < layout.firstDrawn || d.fromLine > layout.lastDrawn) continue;
-      ctx.fillStyle = this.palette[d.kind];
-      ctx.fillRect(0, y(d.fromLine), 3, Math.max(LINE_HEIGHT, (d.toLine - d.fromLine + 1) * LINE_HEIGHT));
-    }
-    for (const d of diagnosticMarks(state)) {
-      if (d.toLine < layout.firstDrawn || d.fromLine > layout.lastDrawn) continue;
-      ctx.fillStyle = this.palette[d.severity];
-      ctx.fillRect(WIDTH - 4, y(d.fromLine), 3, Math.max(LINE_HEIGHT, (d.toLine - d.fromLine + 1) * LINE_HEIGHT));
+      ctx.fillStyle = d.color;
+      ctx.fillRect(d.x, y(d.fromLine), 3, Math.max(LINE_HEIGHT, (d.toLine - d.fromLine + 1) * LINE_HEIGHT));
     }
 
     this.slider.style.top = `${layout.sliderTop}px`;
@@ -413,17 +420,18 @@ class MinimapView {
   /** The non-blank characters of text[from, to) as blocks, tabs as four columns. */
   drawRuns(ctx: CanvasRenderingContext2D, { text, top }: { text: string; top: number }, from: number, to: number): void {
     let col = 0;
-    for (let i = 0; i < from; i++) col += text.charCodeAt(i) === 9 ? 4 - (col % 4) : 1;
+    for (let i = 0; i < from; i++) col = columnAfter(col, text.charCodeAt(i));
     let runStart = -1;
     for (let i = from; i <= to; i++) {
+      // Past the end counts as a blank: it closes the last run.
       const code = i < to ? text.charCodeAt(i) : 32;
       const blank = code === 32 || code === 9;
       if (!blank && runStart < 0) runStart = col;
       if (blank && runStart >= 0) {
-        if (runStart < MAX_COLUMNS) ctx.fillRect(4 + runStart * CHAR_WIDTH, top, (Math.min(col, MAX_COLUMNS) - runStart) * CHAR_WIDTH, LINE_HEIGHT - 0.5);
+        fillRun(ctx, runStart, col, top);
         runStart = -1;
       }
-      if (i < to) col += code === 9 ? 4 - (col % 4) : 1;
+      if (i < to) col = columnAfter(col, code);
       if (col > MAX_COLUMNS && runStart < 0) break;
     }
   }
@@ -468,7 +476,7 @@ class MinimapView {
   destroy(): void {
     this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
     this.makeRoom(false);
-    if (typeof window !== 'undefined') window.removeEventListener?.(THEME_EVENT, this.onTheme);
+    if (typeof window !== 'undefined') window.removeEventListener(THEME_EVENT, this.onTheme);
     this.dom.remove();
   }
 }

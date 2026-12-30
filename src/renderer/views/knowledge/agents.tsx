@@ -10,6 +10,7 @@
 // draw by string, knAskAgentButtonHtml.
 import { LAUNCH_CLIS, escapeAttr, escapeHtml, harnessLabel } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
+import { maybe } from '../../../common/maybe';
 import { KN_ICONS } from './icons';
 import { KnIcon } from './components';
 import { pageDeps } from './page-deps';
@@ -36,7 +37,7 @@ export function knAskAgentButtonHtml(kind: string): string {
 }
 
 /** The "Ask an agent…" button of a React view. */
-export function AskAgentButton({ kind, onClick }: { kind: KnAskKind; onClick: () => void }) {
+export function AskAgentButton({ kind, onClick }: Readonly<{ kind: KnAskKind; onClick: () => void }>) {
   return (
     <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" data-kn-act="ask-agent" data-kn-ask={kind} title={askTitle(kind)} onClick={onClick}>
       <KnIcon name="messages" size={11} />
@@ -60,11 +61,12 @@ export function knAskAgent(project: KnProject, folder: string, kind: string, def
     primaryLabel: 'Start session',
     focusSelector: review ? '[data-kn-field="change"]' : '[data-kn-field="question"]',
     onSubmit: async () => {
-      const value = (name: string): string => handle.dialog.querySelector<HTMLInputElement>(`[data-kn-field="${name}"]`)?.value?.trim() || '';
+      const value = (name: string): string => maybe(handle.dialog.querySelector<HTMLInputElement>(`[data-kn-field="${name}"]`)?.value)?.trim() || '';
       const args = review ? { change: value('change'), base_branch: value('base') } : { question: value('question') };
       if (!review && !args.question) throw new Error('Write the question first');
       const r = await knCall('knowledgePrompt', project.id, folder, review ? 'review_change_impact' : 'explore_codebase', args);
-      if (r?.error) throw new Error(r.error);
+      const failed = maybe(r)?.error;
+      if (failed) throw new Error(failed);
       const target = pageDeps.launchTargetFor(project, null);
       const options = await pageDeps.resolveDefaultSessionOptions(target);
       options.runtime = value('cli') || 'claude';
@@ -78,7 +80,7 @@ export function knAskAgent(project: KnProject, folder: string, kind: string, def
 /** The agents' integration by CBM's installer: its --dry-run in a dialog, then install. */
 export async function knInstallAgents(onDone?: (result: KnResult) => void): Promise<void> {
   const preview = await knCall('knowledgeInstallAgents', { dryRun: true });
-  if (preview?.error && !preview.output) {
+  if (maybe(preview)?.error && !preview.output) {
     alertOnTarget(preview.error);
     return;
   }
@@ -90,7 +92,11 @@ export async function knInstallAgents(onDone?: (result: KnResult) => void): Prom
     primaryLabel: 'Install',
     onSubmit: async () => {
       const r = await knCall('knowledgeInstallAgents', { dryRun: false });
-      if (r?.error) throw new Error(`${r.error}${r.output ? `\n${r.output.slice(-600)}` : ''}`);
+      const failed = maybe(r)?.error;
+      if (failed) {
+        const said = r.output ? `\n${r.output.slice(-600)}` : '';
+        throw new Error(`${failed}${said}`);
+      }
       handle.close();
       onDone?.(r);
     },

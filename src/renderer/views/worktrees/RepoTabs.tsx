@@ -17,7 +17,7 @@ export interface RepoTabsProps extends RepoTabsOpts {
    * repository shown cannot be taken away): the checkbox goes back as it was.
    * Without it a click changes nothing.
    */
-  onToggle?: ((repo: RepoTabRepo) => boolean | void) | undefined;
+  onToggle?: ((repo: RepoTabRepo) => unknown) | undefined;
   /** With `multi`, whether a repository can be shown beside others (default: each one): one that cannot has no checkbox. */
   checkable?: (repo: RepoTabRepo) => boolean;
 }
@@ -105,7 +105,7 @@ function pickerClassName(multi: boolean, isMulti: boolean): string {
 }
 
 /** The tabs, or nothing with one repository or none. */
-export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsProp, onOnly, onToggle, checkable }: RepoTabsProps) {
+export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsProp, onOnly, onToggle, checkable }: Readonly<RepoTabsProps>) {
   const painter = usePainter();
   const list = repos || [];
   if (list.length <= 1) return null;

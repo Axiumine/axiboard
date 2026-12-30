@@ -6,6 +6,7 @@
 // choice per window. ICONS (icons.js) and window.api are read when called.
 // The legacy file calls setupWindowPin at load; here the caller does.
 import { ICONS } from './icons';
+import { maybe } from '../../common/maybe';
 
 const api = () => window.api;
 
@@ -14,10 +15,13 @@ const icons = (): Record<string, (size: number) => string> & { pin: (size: numbe
 /** Make `pin` (a button, or nothing) the pin of the window this page is in. */
 export function setupWindowPin(pin: HTMLElement | null): void {
   if (!pin) return;
+  // eslint-disable-next-line no-unsanitized/property -- the icon is one of the app's own SVG table (ICONS)
   pin.innerHTML = icons().pin(14);
   const showPin = (onTop: boolean): void => {
-    pin.classList.toggle('on', !!onTop);
-    pin.setAttribute('aria-pressed', String(!!onTop));
+    // main's answer may say nothing: toggle() would then flip the class instead of taking it off.
+    const above = !!maybe(onTop);
+    pin.classList.toggle('on', above);
+    pin.setAttribute('aria-pressed', String(above));
     pin.title = onTop ? 'Kept above other windows: click to let it go behind them' : 'Keep above other windows';
     pin.setAttribute('aria-label', pin.title);
   };
@@ -25,8 +29,11 @@ export function setupWindowPin(pin: HTMLElement | null): void {
     .getWindowOnTop()
     .then(showPin)
     .catch(() => {});
-  pin.addEventListener('click', async () => {
+  const flip = async (): Promise<void> => {
     showPin(await api().setWindowOnTop(!pin.classList.contains('on')));
+  };
+  pin.addEventListener('click', () => {
+    void flip();
   });
 }
 

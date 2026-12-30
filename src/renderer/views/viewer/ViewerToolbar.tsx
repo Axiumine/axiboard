@@ -115,8 +115,7 @@ export interface ViewerToolbarProps {
   icons: { openExternal: string; reveal: string; popOut: string };
 }
 
-export type ViewerToolbarButton = ButtonKey;
-type ButtonKey = 'copyPathBtn' | 'diffToggleBtn' | 'fontSmallerBtn' | 'fontLargerBtn' | 'previewBtn' | 'copyContentBtn' | 'wrapBtn' | 'findBtn' | 'gotoLineBtn' | 'saveBtn' | 'openExternalBtn' | 'shareBtn' | 'revealBtn' | 'popOutBtn' | 'closeBtn';
+export type ViewerToolbarButton = 'copyPathBtn' | 'diffToggleBtn' | 'fontSmallerBtn' | 'fontLargerBtn' | 'previewBtn' | 'copyContentBtn' | 'wrapBtn' | 'findBtn' | 'gotoLineBtn' | 'saveBtn' | 'openExternalBtn' | 'shareBtn' | 'revealBtn' | 'popOutBtn' | 'closeBtn';
 
 const html = (markup: string) => ({ __html: markup });
 const refSetter =
@@ -129,11 +128,11 @@ const refSetter =
 /** The attributes the viewer set on a button (setButton) over the ones it is drawn with. */
 const buttonProps =
   (state: ViewerToolbarState, refs: ViewerToolbarRefs) =>
-  (key: ButtonKey, drawn: { title?: string; label?: string; style?: React.CSSProperties | undefined } = {}) => {
+  (key: ViewerToolbarButton, drawn: { title?: string; label?: string; style?: React.CSSProperties | undefined } = {}) => {
     const changed = state.buttons[key] || {};
     const style = changed.hidden === undefined ? drawn.style : { ...drawn.style, display: changed.hidden ? 'none' : '' };
     return {
-      ref: refSetter(refs)(key) as (node: HTMLButtonElement | null) => void,
+      ref: refSetter(refs)(key),
       title: changed.title ?? drawn.title,
       'aria-label': changed.label ?? drawn.label,
       'aria-pressed': changed.pressed === undefined ? undefined : changed.pressed,
@@ -226,7 +225,7 @@ function FileButtons({ flags, button, manager, icons }: Readonly<{ flags: Viewer
 }
 
 /** The toolbar's content: the info block, then the controls row. */
-export function ViewerToolbar({ flags, state = initialViewerToolbarState(), refs, isMac, manager, icons }: ViewerToolbarProps): React.ReactElement {
+export function ViewerToolbar({ flags, state = initialViewerToolbarState(), refs, isMac, manager, icons }: Readonly<ViewerToolbarProps>): React.ReactElement {
   const painter = usePainter();
   const button = buttonProps(state, refs);
   const parts = { flags, state, button, painter };

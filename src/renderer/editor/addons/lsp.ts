@@ -74,15 +74,18 @@ interface AppFile extends WorkspaceFile {
 
 // ── Files and URIs ──────────────────────────────────────────────────
 
+/** A character as a URI writes it when it may not stand for itself. */
+const percentEncoded = (c: string): string => `%${c.charCodeAt(0).toString(16).toUpperCase()}`;
+
 /**
  * A file path as a file: URI, as Node's pathToFileURL writes it (the main
  * process makes the folder's URI that way, and a server compares URIs as text):
  * what encodeURI encodes, and ? # ~ too; @ : + , ; = $ & ! ' ( ) * kept.
  */
 function fileUri(filePath: string): string {
-  let p = String(filePath).replace(/\\/g, '/');
+  let p = filePath.replace(/\\/g, '/');
   if (/^[A-Za-z]:\//.test(p)) p = `/${p}`;
-  return `file://${encodeURI(p).replace(/[?#~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+  return `file://${encodeURI(p).replace(/[?#~]/g, percentEncoded)}`;
 }
 
 /** A file: URI as a path (C:\… on Windows). */
@@ -124,19 +127,20 @@ function ipcTransport(sessionId: string): Transport {
 
 class AppWorkspace extends Workspace {
   declare files: AppFile[];
-  declare versions: Record<string, number>;
+  declare versions: Map<string, number>;
   declare opener: ((path: string) => Promise<EditorView | null>) | null;
 
   constructor(client: LSPClient) {
     super(client);
     this.files = [];
-    this.versions = Object.create(null);
+    this.versions = new Map();
     this.opener = null; // (path) → Promise<EditorView | null>, set by the editor that jumps
   }
 
   nextVersion(uri: string): number {
-    this.versions[uri] = (this.versions[uri] ?? -1) + 1;
-    return this.versions[uri];
+    const version = (this.versions.get(uri) ?? -1) + 1;
+    this.versions.set(uri, version);
+    return version;
   }
 
   override getFile(uri: string): AppFile | null {
@@ -166,7 +170,8 @@ class AppWorkspace extends Workspace {
     this.client.didOpen(file);
   }
 
-  closeFile(uri: string, view: EditorView) {
+  /** With no view, whichever editor shows the file. */
+  closeFile(uri: string, view: EditorView | null) {
     const file = this.getFile(uri);
     if (!file || (view && file.view !== view)) return;
     this.files = this.files.filter((f) => f !== file);
@@ -251,10 +256,15 @@ function clientFor(session: LspSession): ClientEntry {
 
 // ── Locations ───────────────────────────────────────────────────────
 
+/** An answer of one place, of several or of none, as a list. */
+function locationList(response: LspLocationResponse): LspLocation[] {
+  if (Array.isArray(response)) return response;
+  return response ? [response] : [];
+}
+
 /** Location | Location[] | LocationLink[] as [{ file, line, character }] (0-based line and character). */
 function locations(response: LspLocationResponse): LspPlace[] {
-  const list = Array.isArray(response) ? response : response ? [response] : [];
-  return list.flatMap((loc) => {
+  return locationList(response).flatMap((loc) => {
     const uri = loc.targetUri || loc.uri;
     const range = loc.targetSelectionRange || loc.targetRange || loc.range;
     if (!uri || !range) return [];
@@ -290,7 +300,7 @@ function editsByUri(edit: LspWorkspaceEdit | null | undefined): Map<string, LspT
   const add = (uri: string | undefined, edits: LspTextEdit[] | undefined) => {
     if (uri && edits && edits.length) out.set(uri, [...(out.get(uri) || []), ...edits]);
   };
-  for (const [uri, edits] of Object.entries(((edit && edit.changes) || {}) as Record<string, LspTextEdit[]>)) add(uri, edits);
+  for (const [uri, edits] of Object.entries((edit && edit.changes) || {})) add(uri, edits);
   for (const change of (edit && edit.documentChanges) || []) if (change && change.textDocument) add(change.textDocument.uri, change.edits);
   return out;
 }
@@ -311,7 +321,7 @@ async function renameAt(view: EditorView, plugin: LSPPlugin, newName: string): P
   const closed: Record<string, LspTextEdit[]> = {};
   for (const [uri, edits] of byUri) {
     const file = workspace.getFile(uri);
-    if (file && file.view) {
+    if (file) {
       const target = file.view;
       const doc = target.state.doc;
       const found = LSPPlugin.get(target);
@@ -345,11 +355,47 @@ function promptRename(view: EditorView): boolean {
     submitLabel: 'Rename',
     class: 'cm-lsp-rename-panel',
   });
-  result.then((form) => {
+  void result.then((form) => {
     view.dispatch({ effects: close });
     const name = form && present(form.querySelector<HTMLInputElement>('[name="name"]'), 'name field').value.trim();
     if (name && name !== current) void renameAt(view, plugin, name);
   });
+  return true;
+}
+
+// ── Format ──────────────────────────────────────────────────────────
+
+/** Whether the server says it formats what is asked: `range`, or with none the whole document. */
+function formats(client: LSPClient, range: { from: number; to: number } | null): boolean {
+  const caps: Capabilities = capabilitiesOf(client) || {};
+  return !!(range ? caps.documentRangeFormattingProvider : caps.documentFormattingProvider);
+}
+
+/** What the server is told to format: the document of `target`, or `range` of it. */
+function formattingParams(plugin: LSPPlugin, target: EditorView, range: { from: number; to: number } | null): Record<string, unknown> {
+  const options = { tabSize: target.state.tabSize, insertSpaces: !target.state.facet(indentUnit).includes('\t') };
+  const doc = target.state.doc;
+  const params: Record<string, unknown> = { textDocument: { uri: plugin.uri }, options };
+  if (range) params.range = { start: plugin.toPosition(range.from, doc), end: plugin.toPosition(range.to, doc) };
+  return params;
+}
+
+/** The server's formatting of `target` or of `range` of it: its edits applied, or false when it cannot. */
+async function formatWith(client: LSPClient, target: EditorView, range: { from: number; to: number } | null): Promise<boolean> {
+  const plugin = LSPPlugin.get(target);
+  if (!plugin || !formats(client, range)) return false;
+  plugin.client.sync();
+  const doc = target.state.doc;
+  const params = formattingParams(plugin, target, range);
+  let edits: LspTextEdit[] | null;
+  try {
+    edits = await plugin.client.request<unknown, LspTextEdit[] | null>(range ? 'textDocument/rangeFormatting' : 'textDocument/formatting', params);
+  } catch (err) {
+    plugin.reportError('Format failed', err);
+    return true;
+  }
+  if (!edits || !edits.length || target.state.doc !== doc) return true;
+  target.dispatch({ changes: edits.map((e) => ({ from: plugin.fromPosition(e.range.start, doc), to: plugin.fromPosition(e.range.end, doc), insert: e.newText })), userEvent: 'format' });
   return true;
 }
 
@@ -389,26 +435,7 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
     rename: (target: EditorView) => promptRename(target),
     canRename: () => !!capabilitiesOf(entry.client)?.renameProvider,
     /** The server's formatting of the document or of [from, to]: the edits applied, or false when it cannot. */
-    async format(target: EditorView, range: { from: number; to: number } | null = null): Promise<boolean> {
-      const plugin = LSPPlugin.get(target);
-      const caps: Capabilities = capabilitiesOf(entry.client) || {};
-      if (!plugin || !(range ? caps.documentRangeFormattingProvider : caps.documentFormattingProvider)) return false;
-      plugin.client.sync();
-      const options = { tabSize: target.state.tabSize, insertSpaces: !target.state.facet(indentUnit).includes('\t') };
-      const doc = target.state.doc;
-      const params: Record<string, unknown> = { textDocument: { uri: plugin.uri }, options };
-      if (range) params.range = { start: plugin.toPosition(range.from, doc), end: plugin.toPosition(range.to, doc) };
-      let edits: LspTextEdit[] | null;
-      try {
-        edits = await plugin.client.request<unknown, LspTextEdit[] | null>(range ? 'textDocument/rangeFormatting' : 'textDocument/formatting', params);
-      } catch (err) {
-        plugin.reportError('Format failed', err);
-        return true;
-      }
-      if (!edits || !edits.length || target.state.doc !== doc) return true;
-      target.dispatch({ changes: edits.map((e) => ({ from: plugin.fromPosition(e.range.start, doc), to: plugin.fromPosition(e.range.end, doc), insert: e.newText })), userEvent: 'format' });
-      return true;
-    },
+    format: (target: EditorView, range: { from: number; to: number } | null = null) => formatWith(entry.client, target, range),
     setOpener(opener: (path: string) => Promise<EditorView | null>) {
       present(workspaces.get(entry.client), 'workspace').opener = opener;
     },

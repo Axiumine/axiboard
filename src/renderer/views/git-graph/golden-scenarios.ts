@@ -62,6 +62,9 @@ export interface Commit {
   body?: string;
 }
 
+/** The refs that point at a commit: each list empty unless the scenario names some. */
+const refsOf = (refs: CommitOpts['refs']): Required<Refs> => ({ heads: refs?.heads ?? [], remotes: refs?.remotes ?? [], tags: refs?.tags ?? [] });
+
 /** A commit of the History: its parents are ids too. */
 export function commit(id: string, parents: string[], subject: string, opts: CommitOpts): Commit {
   const author = opts.author ?? 'Ada Lovelace';
@@ -78,7 +81,7 @@ export function commit(id: string, parents: string[], subject: string, opts: Com
     committerName: opts.committer ?? author,
     committerEmail: email,
     commitDate: ago(opts.hours),
-    refs: { heads: opts.refs?.heads ?? [], remotes: opts.refs?.remotes ?? [], tags: opts.refs?.tags ?? [] },
+    refs: refsOf(opts.refs),
     ...(opts.body ? { body: opts.body } : {}),
   };
 }
@@ -273,7 +276,7 @@ const shows = (...paths: string[]) => ({ 'gitGraph.ui.p1': JSON.stringify({ sele
 const LONG: Commit[] = Array.from({ length: 12 }, (_, i) => commit(`a${i.toString(16)}`.padEnd(2, '0'), i === 11 ? [] : [`a${(i + 1).toString(16)}`], `Change number ${i + 1}`, { hours: i * 3 + 1, head: i === 0, refs: i === 0 ? { heads: ['main'] } : undefined }));
 
 /** A repository with more commits than the first page of a merged History asks for (100). */
-const API_LONG: Commit[] = Array.from({ length: 105 }, (_, i) => commit(`${(i + 256).toString(16)}`, i === 104 ? [] : [(i + 257).toString(16)], `API change ${i + 1}`, { hours: i * 2 + 1, head: i === 0, author: 'Linus T', refs: i === 0 ? { heads: ['main'] } : undefined }));
+const API_LONG: Commit[] = Array.from({ length: 105 }, (_, i) => commit((i + 256).toString(16), i === 104 ? [] : [(i + 257).toString(16)], `API change ${i + 1}`, { hours: i * 2 + 1, head: i === 0, author: 'Linus T', refs: i === 0 ? { heads: ['main'] } : undefined }));
 
 // --- The scenarios ---
 

@@ -113,10 +113,10 @@ export interface ConfirmProps {
   detail: string;
   confirm: string;
   cancelRef: RefObject<HTMLButtonElement | null>;
-  onAnswer(value: boolean): void;
+  onAnswer: (value: boolean) => void;
 }
 
-export function GitChangesConfirmDialog({ title, detail, confirm, cancelRef, onAnswer }: ConfirmProps) {
+export function GitChangesConfirmDialog({ title, detail, confirm, cancelRef, onAnswer }: Readonly<ConfirmProps>) {
   return (
     <div className="add-project-overlay gg-dialog-overlay gg-confirm-overlay" data-react-owned="">
       <div className="add-project-dialog gg-dialog gg-confirm-dialog" role="alertdialog" aria-modal="true">

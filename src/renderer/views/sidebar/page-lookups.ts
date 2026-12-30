@@ -12,6 +12,7 @@
 //     sidebar window's while it exists, following attach and detach (`once`:
 //     once in all); listenOnThisWindow(): on this window only.
 import { currentSidebarBridge } from './two-windows';
+import { maybe } from '../../../common/maybe';
 import type { Optional } from '../../../common/maybe';
 
 export type GlobalTarget = 'window' | 'document';
@@ -37,16 +38,19 @@ function otherDocument(): Document | null {
   return other && other !== document ? other : null;
 }
 
+/** The ids of the <select>s the views look up. */
+type SelectId = 'projects-group-select' | 'files-filter-select' | 'plans-group-select' | 'plans-sort-select';
+
 /** The element with this id in this page's document, else in the sidebar window's. */
-export function byIdInPage<E extends HTMLElement = HTMLElement>(id: string): E | null;
+export function byIdInPage(id: SelectId): HTMLSelectElement | null;
+export function byIdInPage(id: string): HTMLElement | null;
 export function byIdInPage(id: string): HTMLElement | null {
   return document.getElementById(id) ?? otherDocument()?.getElementById(id) ?? null;
 }
 
-/** The first match in this page's document, else in the sidebar window's. */
-export function queryInPage<E extends Element = Element>(selector: string): E | null;
-export function queryInPage(selector: string): Element | null {
-  return document.querySelector(selector) ?? otherDocument()?.querySelector(selector) ?? null;
+/** The first match in this page's document, else in the sidebar window's: the app's selectors match HTML elements. */
+export function queryInPage(selector: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(selector) ?? otherDocument()?.querySelector<HTMLElement>(selector) ?? null;
 }
 
 /** Every match, in this page's document and then in the sidebar window's. */
@@ -74,7 +78,7 @@ export function activeElementInPage(): Element | null {
 function targetOf(win: Window, target: GlobalTarget): EventTarget {
   if (target === 'window') return win;
   // A test's fake window without a .document of its own: the global document, as the bare `document.addEventListener` it replaces.
-  return (win.document as Document | undefined) ?? document;
+  return maybe(win.document) ?? document;
 }
 
 /**
@@ -131,7 +135,7 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
  * sidebar window's; returns the unsubscribe.
  */
 export function listenOnThisWindow(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
-  const handler = listener as EventListener;
+  const handler: EventListener = listener;
   targetOf(window, target).addEventListener(type, handler, options);
   return () => targetOf(window, target).removeEventListener(type, handler, { capture: !!options.capture });
 }

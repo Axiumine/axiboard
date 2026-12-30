@@ -31,14 +31,12 @@ const api = (): StatsApi => window.api;
 /** Whether this window's api gives Codex's usage. */
 const givesCodex = (held: unknown): held is Required<Pick<StatsApi, 'getCodexUsage'>> => typeof fieldsIn(held).getCodexUsage === 'function';
 
-// The last answers, as stats-view.js keeps them for the page's life.
+// Claude's last answer, kept for the page's life: a refresh that fails shows it again.
 let cachedUsage: Usage | null = null;
-let cachedCodexUsage: Usage | null = null;
 
-/** Forgets the cached answers (a new page, or a test). */
+/** Forgets the cached answer (a new page, or a test). */
 export function resetStatsCache(): void {
   cachedUsage = null;
-  cachedCodexUsage = null;
 }
 
 export type Panel = {
@@ -58,7 +56,7 @@ type Drawn = { view: View; panels: Panel[] };
 const keys = (value: object) => Object.keys(value);
 
 /** One tab for each Claude account (its folder), when the computer has more than one. */
-function AccountTabs({ accounts, shown, onShow }: { accounts: ClaudeAccount[]; shown: string | null; onShow: (id: string) => void }): React.ReactElement {
+function AccountTabs({ accounts, shown, onShow }: Readonly<{ accounts: ClaudeAccount[]; shown: string | null; onShow: (id: string) => void }>): React.ReactElement {
   return (
     <div className="stats-accounts" role="tablist" aria-label="Claude account">
       {accounts.map((account) => (
@@ -108,8 +106,6 @@ async function readAccount(args: [] | [string]): Promise<Read> {
   } catch {
     /* as the legacy view */
   }
-  if (codexUsage && keys(codexUsage).length) cachedCodexUsage = codexUsage;
-  void cachedCodexUsage;
   return { stats, usage, statsError, codexUsage };
 }
 
@@ -119,7 +115,7 @@ function panelsOf(account: string | null, usage: Usage, codexUsage: Usage): Pane
   if (keys(usage).length) {
     next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => (account ? api().getUsage(account, true) : api().getUsage()), version: 0 });
   }
-  if (codexUsage && (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited)) {
+  if (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited) {
     next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(), version: 0 });
   }
   return next;
@@ -224,7 +220,7 @@ const SPINNER = (
  * With more than one Claude account there is a tab for each, and only the one
  * on show is read: every refresh starts a Claude process.
  */
-export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }): React.ReactElement | null {
+export function StatsBody({ onReady }: Readonly<{ onReady?: (load: LoadStats) => void }>): React.ReactElement | null {
   const { view, panels, accounts, shown, load, showAccount, replacePanel } = useStatsTabs();
 
   // A layout effect: an island mounted with { sync: true } has `load` when the mount returns.
@@ -234,8 +230,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
 
   const onFresh = React.useCallback(
     (panel: Panel, fresh: Usage) => {
-      if (panel.runtime === 'codex') cachedCodexUsage = fresh;
-      else cachedUsage = fresh;
+      if (panel.runtime !== 'codex') cachedUsage = fresh;
       replacePanel(panel, fresh);
     },
     [replacePanel],

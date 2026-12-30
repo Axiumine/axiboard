@@ -14,9 +14,17 @@ const camel = (name: string): string => (name.startsWith('aria-') ? name : name.
 /** The shapes of an inner-SVG string (`<path d="..."/>` and friends). */
 function shapes(markup: string): Shape[] {
   const out: Shape[] = [];
-  for (const m of markup.matchAll(/<(\w+)\s+([^>]*?)\/>/g)) {
+  // No value of a glyph holds a "<": stopping there keeps the search from reading the rest again at each tag.
+  for (const m of markup.matchAll(/<(\w+)\s([^<>]*)\/>/g)) {
     const attrs: Attrs = {};
-    for (const a of present(m[2], 'attributes of a shape').matchAll(/([\w-]+)="([^"]*)"/g)) attrs[present(a[1], 'name of an attribute')] = present(a[2], 'value of an attribute');
+    // The glyphs are written here: between quotes is a value, and before it its name and "=".
+    const parts = present(m[2], 'attributes of a shape').split('"');
+    for (let i = 1; i < parts.length; i += 2)
+      attrs[
+        present(parts[i - 1], 'name of an attribute')
+          .trim()
+          .slice(0, -1)
+      ] = present(parts[i], 'value of an attribute');
     out.push({ tag: present(m[1], 'tag of a shape'), attrs });
   }
   return out;

@@ -132,7 +132,7 @@ function walk(state: TreeState, node: TileNode | null, box: { rect: Rect; path: 
     walk(state, node.b, { rect: b, path: [...path, 'b'] }, drawn);
     return;
   }
-  const key = tileIsCards(node) ? 'cards' : (node as { session: string }).session;
+  const key = tileIsCards(node) ? 'cards' : node.session;
   drawn.keys.add(key);
   drawLeaf(state, key, rect, drawn.zoomOn);
 }
@@ -215,5 +215,5 @@ export function mountTileTree(container: Element, tree: TileNode | null, { rende
 export function tileHasLeaf(node: TileNode | null | undefined, key: string): boolean {
   if (!node) return false;
   if (tileIsSplit(node)) return tileHasLeaf(node.a, key) || tileHasLeaf(node.b, key);
-  return tileIsCards(node) ? key === 'cards' : (node as { session: string }).session === key;
+  return tileIsCards(node) ? key === 'cards' : node.session === key;
 }

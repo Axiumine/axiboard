@@ -129,7 +129,7 @@ export interface ListEnv {
   readonly SessionRow: ComponentType<SessionRowProps>;
   readonly ArchivedSection: ComponentType<ArchivedSectionProps>;
   // Functions of the other scripts, called by name when used.
-  projectSessionsAll(project: SessionRowProject): PSession[];
+  projectSessionsAll: (project: SessionRowProject) => PSession[];
   sessionEventTime(session: PSession): number;
   sessionState(session: PSession): string;
   fileContent(project: PProject, name: string): string | null;
@@ -142,7 +142,7 @@ export interface ListEnv {
   markButtonHtml(project: PProject, size?: number): string;
   stateDot(state: string, extraClass?: string): string;
   projectDotState(project: PProject): string;
-  isSessionRunning(sessionId: string): boolean;
+  isSessionRunning: (sessionId: string) => boolean;
   buildSessionRow(project: SessionRowProject, session: PSession, options?: SessionRowOptions): HTMLElement;
   buildArchivedSection(project: PProject, sessions: PSession[], key: string, options: { showTrack: boolean; rowClass: string }): HTMLElement;
   archivedSessionsOf(project: PProject, trackKey?: string | null): PSession[];
@@ -162,12 +162,12 @@ export interface ListEnv {
   loadProjectFiles(project: PProject, options: { names: string[] }): Promise<unknown>;
   projectSnoozedKey(projects: PProject[]): string;
   armProjectWakeTimer(projects: PProject[]): unknown;
-  isProjectSnoozed(project: PProject): boolean;
+  isProjectSnoozed: (project: PProject) => boolean;
   showNewProjectDialog(): unknown;
   leaveOutOfSearch(target: { sessionId?: string; projectId?: string }): unknown;
   chooseProjectIcon(project: PProject): unknown;
   showNewSessionPopover(folder: SessionFolder | LaunchPlace, anchor: Element): unknown;
-  selectSession(session: PSession): unknown;
+  selectSession: (session: PSession) => unknown;
   saveProjectsUi(): void;
   projectForSession(session: PSession): { project: PProject; byCwd?: boolean } | null | undefined;
   selectedProject(): PProject | null | undefined;

@@ -46,7 +46,7 @@ const inside = (e: ReactMouseEvent, selectors: string[]): boolean => {
   return selectors.some((selector) => !!target.closest(selector));
 };
 
-function ItemView({ item, ctx }: { item: ItemData; ctx: TreeContext }): ReactElement {
+function ItemView({ item, ctx }: Readonly<{ item: ItemData; ctx: TreeContext }>): ReactElement {
   if (item.kind === 'session') return <SessionRow row={item} bound={ctx.bound.get(item.sessionId)} ui={ctx.ui} generation={ctx.generation} />;
   return <SlugGroup group={item} ctx={ctx} />;
 }
@@ -96,7 +96,7 @@ function SlugHeader({ group, ui }: Readonly<{ group: SlugGroupData; ui: SidebarU
   );
 }
 
-function SlugGroup({ group, ctx }: { group: SlugGroupData; ctx: TreeContext }): ReactElement {
+function SlugGroup({ group, ctx }: Readonly<{ group: SlugGroupData; ctx: TreeContext }>): ReactElement {
   const { ui } = ctx;
   const collapsed = ui.isCollapsed(group.id);
   const className = 'slug-group' + (collapsed ? ' collapsed' : '') + (group.hasPromoted ? ' has-promoted' : '');
@@ -134,12 +134,17 @@ function SlugGroup({ group, ctx }: { group: SlugGroupData; ctx: TreeContext }): 
 }
 
 /** A folder's, a worktree's or the flat list's rows, with their "+ N older" toggle and list. */
-function SessionsList({ list, ctx, children }: { list: SessionsListData; ctx: TreeContext; children?: ReactNode }): ReactElement {
+/** The classes of a list of rows: a worktree's, the flat list of every folder's, or a folder's own. */
+function listClass(kind: SessionsListData['kind']): string {
+  if (kind === 'worktree') return 'worktree-sessions';
+  return kind === 'flat' ? 'project-sessions flat-sessions' : 'project-sessions';
+}
+
+function SessionsList({ list, ctx, children }: Readonly<{ list: SessionsListData; ctx: TreeContext; children?: ReactNode }>): ReactElement {
   const { ui } = ctx;
   const open = ui.isOlderOpen('older-' + list.folderKey);
-  const className = list.kind === 'worktree' ? 'worktree-sessions' : list.kind === 'flat' ? 'project-sessions flat-sessions' : 'project-sessions';
   return (
-    <div className={className} id={list.id}>
+    <div className={listClass(list.kind)} id={list.id}>
       {list.visible.map((item) => (
         <ItemView key={item.id} item={item} ctx={ctx} />
       ))}
@@ -181,7 +186,7 @@ function SessionsList({ list, ctx, children }: { list: SessionsListData; ctx: Tr
   );
 }
 
-function WorktreeGroup({ wt, ctx }: { wt: WorktreeData; ctx: TreeContext }): ReactElement {
+function WorktreeGroup({ wt, ctx }: Readonly<{ wt: WorktreeData; ctx: TreeContext }>): ReactElement {
   const { ui } = ctx;
   const key = 'ph-' + wt.id;
   const className = 'worktree-header' + (ui.isCollapsed(key) ? ' collapsed' : '');
@@ -249,7 +254,7 @@ function FolderButtons({ project }: Readonly<{ project: FolderData['project'] }>
   );
 }
 
-function FolderGroup({ folder, ctx }: { folder: FolderData; ctx: TreeContext }): ReactElement {
+function FolderGroup({ folder, ctx }: Readonly<{ folder: FolderData; ctx: TreeContext }>): ReactElement {
   const { ui } = ctx;
   const { project } = folder;
   const key = 'ph-' + folder.id;
@@ -318,7 +323,7 @@ export interface SessionsTreeProps {
 }
 
 /** The root: what #sidebar-content holds. */
-export function SessionsTree({ model, ui, bound, generation }: SessionsTreeProps): ReactElement {
+export function SessionsTree({ model, ui, bound, generation }: Readonly<SessionsTreeProps>): ReactElement {
   // A change of the tree's own state (a collapse, a rename) draws it again with the same model.
   useSyncExternalStore(ui.subscribe, ui.getVersion);
   const ctx: TreeContext = { ui, bound, generation };

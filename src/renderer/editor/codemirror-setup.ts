@@ -40,6 +40,7 @@ import * as lezerHtml from '@lezer/html';
 import * as lezerCss from '@lezer/css';
 import { EDITOR_PREFS, editorPrefsSync } from '../../../shared/src/settings-model';
 import type { CmEditorPrefs, EditorApi } from '../app/page-vendors';
+import { optionalApi } from '../state/optional-api';
 
 /** The saved global settings, as the main window has them (only editorPrefs is read). */
 type StoredGlobal = Parameters<typeof editorPrefsSync>[0];
@@ -73,12 +74,13 @@ export const EDITOR_SHARED_MODULES = {
 
 /** The language servers' switch is the main process's: this window follows it. */
 function followLanguageServers(): void {
-  if (window.api && window.api.getLanguageServers) {
+  const api = optionalApi();
+  if (api?.getLanguageServers) {
     const follow = (on: unknown) => {
       if (readPref('languageServers') !== !!on) setPref('languageServers', !!on, { fromApp: true });
     };
-    window.api.getLanguageServers().then(follow, () => {});
-    if (window.api.onLanguageServersChanged) window.api.onLanguageServersChanged(follow);
+    api.getLanguageServers().then(follow, () => {});
+    if (api.onLanguageServersChanged) api.onLanguageServersChanged(follow);
   }
 }
 
@@ -99,8 +101,8 @@ function editorPrefsApi() {
       // The language servers are a setting of their own, not part of editorPrefs.
       for (const { name } of EDITOR_PREFS) if (name !== 'languageServers') current[name] = readPref(name);
       const { migrate, apply } = editorPrefsSync(global || {}, current);
-      for (const [name, on] of Object.entries(apply)) setPref(name, !!on, { fromApp: true });
-      if (migrate && window.api && window.api.patchSetting) window.api.patchSetting('global', { editorPrefs: migrate });
+      for (const [name, on] of Object.entries(apply)) setPref(name, on, { fromApp: true });
+      if (migrate && optionalApi()?.patchSetting) void window.api.patchSetting('global', { editorPrefs: migrate });
     },
   } satisfies CmEditorPrefs;
 }

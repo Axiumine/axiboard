@@ -40,7 +40,7 @@ export interface ProjectHeaderProps {
 }
 
 /** A tab with the button beside it that opens the tab in a window of its own. */
-export function TabGroup({ tab, onWindow, children }: { tab: string; onWindow?: () => void; children: ReactNode }): ReactElement {
+export function TabGroup({ tab, onWindow, children }: Readonly<{ tab: string; onWindow?: () => void; children: ReactNode }>): ReactElement {
   const label = PROJECT_WINDOW_TAB_LABELS[tab];
   return (
     <span className="ws-tab-group">
@@ -167,10 +167,15 @@ function HeaderActions({ project, running }: Readonly<Pick<ProjectHeaderProps, '
   );
 }
 
-export function ProjectHeader({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, draw = 0 }: ProjectHeaderProps): ReactElement {
+export function ProjectHeader({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, draw = 0 }: Readonly<ProjectHeaderProps>): ReactElement {
   /** A tab button and the one that opens it in a window. */
   const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
-    <TabGroup tab={name} onWindow={() => own.openProjectTabWindow(project, name)}>
+    <TabGroup
+      tab={name}
+      onWindow={() => {
+        void own.openProjectTabWindow(project, name);
+      }}
+    >
       <button
         type="button"
         className={className + (tabName === name ? ' active' : '')}

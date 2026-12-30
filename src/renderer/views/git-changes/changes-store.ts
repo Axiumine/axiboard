@@ -10,7 +10,7 @@ import * as DiffModel from '../../../../shared/src/git-diff-model';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
-import type { DiffEntry, GitChange, GitRepo, GitTabState, Item } from './changes-model';
+import type { DiffEntry, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-sessions';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -20,6 +20,7 @@ import { pageDeps } from './page-deps';
 import type { GitActionAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
 import { saidOr } from '../git-graph/view-values';
 import { messageOf } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
 
 export type Project = { id: string };
 
@@ -50,12 +51,12 @@ export function tabState(projectId: string): object {
   return gitTabState(projectId);
 }
 
-export const gitCanStage = (): boolean => typeof window !== 'undefined' && typeof window.api?.stageProjectGitFiles === 'function';
-export const gitCanCommit = (): boolean => typeof window !== 'undefined' && typeof window.api?.runGitGraphAction === 'function';
-export const gitCanDiscard = (): boolean => typeof window !== 'undefined' && typeof window.api?.discardProjectGitFiles === 'function';
-export const gitCanIgnore = (): boolean => typeof window !== 'undefined' && typeof window.api?.ignoreProjectGitPaths === 'function';
-export const gitCanEdit = (change: GitChange): boolean => typeof window !== 'undefined' && typeof window.api?.readProjectGitEditFile === 'function' && editorGlobal('createUnifiedMergeViewer') !== null && !!ChangeActions.canEdit(change);
-export const gitTrashName = (): string => (typeof window !== 'undefined' && window.api?.platform === 'win32' ? 'Recycle Bin' : 'Trash');
+export const gitCanStage = (): boolean => typeof window !== 'undefined' && typeof maybe(window.api)?.stageProjectGitFiles === 'function';
+export const gitCanCommit = (): boolean => typeof window !== 'undefined' && typeof maybe(window.api)?.runGitGraphAction === 'function';
+export const gitCanDiscard = (): boolean => typeof window !== 'undefined' && typeof maybe(window.api)?.discardProjectGitFiles === 'function';
+export const gitCanIgnore = (): boolean => typeof window !== 'undefined' && typeof maybe(window.api)?.ignoreProjectGitPaths === 'function';
+export const gitCanEdit = (change: GitChange): boolean => typeof window !== 'undefined' && typeof maybe(window.api)?.readProjectGitEditFile === 'function' && editorGlobal('createUnifiedMergeViewer') !== null && ChangeActions.canEdit(change);
+export const gitTrashName = (): string => (typeof window !== 'undefined' && maybe(window.api)?.platform === 'win32' ? 'Recycle Bin' : 'Trash');
 
 type Mode = 'loading' | 'repos' | 'error';
 
@@ -207,6 +208,25 @@ export function paintRepositories(store: GitTabStore): void {
   store.body.scrollTop = scroll;
 }
 
+/** A read the user is told of: the History reads again too, and the Refresh icon turns. */
+function announceRead(store: GitTabStore, projectId: string): void {
+  pageDeps.gitGraphRefreshAfterCommit(projectId);
+  store.refreshing++;
+  if (store.body.isConnected) store.emit();
+}
+
+/** Keep the repositories just read, and draw them when the tab is still on screen, at the scroll it was at. */
+function showRead(store: GitTabStore, state: GitTabState, repositories: GitInfoAnswer['repositories'], scroll: number): void {
+  for (const entry of state.diffs.values()) entry.stale = true;
+  state.repositories = repositories || [];
+  if (!store.body.isConnected) return;
+  if (store.fixedRepo) state.selectedRepo = store.fixedRepo;
+  store.mode = 'repos';
+  prepareRepository(store, state);
+  store.emit();
+  store.body.scrollTop = scroll;
+}
+
 /**
  * Read the repositories again and redraw, keeping the selection and the
  * scroll. Staging, discarding and committing all end here, so the History
@@ -217,11 +237,7 @@ export function paintRepositories(store: GitTabStore): void {
 export async function refreshRepositories(store: GitTabStore, { quiet = false }: { quiet?: boolean } = {}): Promise<void> {
   const project = store.project;
   const state = tabState(project.id);
-  if (!quiet) {
-    pageDeps.gitGraphRefreshAfterCommit(project.id);
-    store.refreshing++;
-    if (store.body.isConnected) store.emit();
-  }
+  if (!quiet) announceRead(store, project.id);
   const scroll = store.body.scrollTop;
   let result: GitInfoAnswer | null | undefined;
   try {
@@ -234,14 +250,7 @@ export async function refreshRepositories(store: GitTabStore, { quiet = false }:
     if (!quiet && store.body.isConnected) store.emit();
     return;
   }
-  for (const entry of state.diffs.values()) entry.stale = true;
-  state.repositories = result.repositories || [];
-  if (!store.body.isConnected) return;
-  if (store.fixedRepo) state.selectedRepo = store.fixedRepo;
-  store.mode = 'repos';
-  prepareRepository(store, state);
-  store.emit();
-  store.body.scrollTop = scroll;
+  showRead(store, state, result.repositories, scroll);
 }
 
 /**
@@ -267,7 +276,7 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
   if (result && result.ok === false && result.code !== 'STALE') alertOnTarget(result.error || 'Git could not do this.');
   if (item) {
     const lists = gitSideLists(repo.changes);
-    const index = (lists[item.side] || []).findIndex((c) => c.path === item.change.path);
+    const index = lists[item.side].findIndex((c) => c.path === item.change.path);
     state.selectionHint.set(repo.path, { side: item.side, path: item.change.path, index: Math.max(0, index) });
   }
   await refreshRepositories(store);
@@ -320,13 +329,19 @@ export async function gitStageLines(store: GitTabStore, repo: GitRepo, item: Ite
 }
 
 async function confirmLegacy(question: ChangeActions.Question): Promise<boolean> {
-  return !!(await pageDeps.gitChangesConfirm(question));
+  return await pageDeps.gitChangesConfirm(question);
+}
+
+/** The files a Discard could not move to the Trash, with why. */
+function notTrashed(failed: NonNullable<GitActionAnswer['failed']>): string {
+  const lines = failed.map((item) => `${item.path}: ${item.error}`).join('\n');
+  return `These could not be moved to the ${gitTrashName()}:\n${lines}`;
 }
 
 /** What a row's action answered, to tell: its error, what could not go to the Trash, and `note`; '' when there is nothing to tell. */
 function resultNotice(result: ActionResult | null | undefined, failure: string, note: string): string {
   if (!result || result.error || result.ok === false) return result?.error || failure;
-  const failed = result.failed?.length ? `These could not be moved to the ${gitTrashName()}:\n${result.failed.map((item) => `${item.path}: ${item.error}`).join('\n')}` : '';
+  const failed = result.failed?.length ? notTrashed(result.failed) : '';
   return [failed, note].filter(Boolean).join('\n');
 }
 
@@ -373,33 +388,37 @@ interface MenuItem {
   onClick?: () => void;
 }
 
-/** The right-click menu of a file or folder row on one side of the list. */
-export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: 'merge' | 'staged' | 'unstaged'; target: ChangeTarget }, icons: { plus: string; minus: string; discard: string }): MenuItem[] {
-  const lists = gitSideLists(repo.changes);
-  const inside = (lists[side] || []).filter((change) => ChangeActions.inTarget(change.path, target));
-  const items: MenuItem[] = [];
-  if (gitCanStage() && inside.length) {
-    const stage = side !== 'staged';
-    items.push({
-      label: side === 'staged' ? 'Unstage Changes' : side === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes',
-      icon: stage ? icons.plus : icons.minus,
-      onClick: () => {
-        void gitStageFiles(store, repo, inside, { stage });
-      },
-    });
-  }
-  if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) {
-    items.push({
-      label: 'Discard Changes…',
-      icon: icons.discard,
-      danger: true,
-      onClick: () => {
-        void gitDiscard(store, repo, target);
-      },
-    });
-  }
+type MenuIcons = { plus: string; minus: string; discard: string };
+
+const STAGE_LABELS: Record<Side, string> = { merge: 'Stage (Mark as Resolved)', staged: 'Unstage Changes', unstaged: 'Stage Changes' };
+
+/** Stage (or Unstage) the changes of a row. */
+function stageItem(store: GitTabStore, repo: GitRepo, { side, inside, icons }: Readonly<{ side: Side; inside: GitChange[]; icons: MenuIcons }>): MenuItem {
+  const stage = side !== 'staged';
+  return {
+    label: STAGE_LABELS[side],
+    icon: stage ? icons.plus : icons.minus,
+    onClick: () => {
+      void gitStageFiles(store, repo, inside, { stage });
+    },
+  };
+}
+
+function discardItem(store: GitTabStore, repo: GitRepo, target: ChangeTarget, icon: string): MenuItem {
+  return {
+    label: 'Discard Changes…',
+    icon,
+    danger: true,
+    onClick: () => {
+      void gitDiscard(store, repo, target);
+    },
+  };
+}
+
+/** The rows that add a file or folder to .gitignore, none on a conflict. */
+function ignoreItems(store: GitTabStore, repo: GitRepo, { side, target }: Readonly<{ side: Side; target: ChangeTarget }>): MenuItem[] {
   const options = gitCanIgnore() && side !== 'merge' ? ChangeActions.ignoreOptions(repo.changes, target) : { ignore: false, untrack: false };
-  if ((options.ignore || options.untrack) && items.length) items.push({ sep: true });
+  const items: MenuItem[] = [];
   if (options.ignore)
     items.push({
       label: ignoreLabel(repo, target.path),
@@ -416,4 +435,15 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }
       },
     });
   return items;
+}
+
+/** The right-click menu of a file or folder row on one side of the list. */
+export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: Side; target: ChangeTarget }, icons: MenuIcons): MenuItem[] {
+  const inside = gitSideLists(repo.changes)[side].filter((change) => ChangeActions.inTarget(change.path, target));
+  const items: MenuItem[] = [];
+  if (gitCanStage() && inside.length) items.push(stageItem(store, repo, { side, inside, icons }));
+  if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) items.push(discardItem(store, repo, target, icons.discard));
+  const ignoring = ignoreItems(store, repo, { side, target });
+  if (ignoring.length && items.length) items.push({ sep: true });
+  return [...items, ...ignoring];
 }

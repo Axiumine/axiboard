@@ -31,7 +31,7 @@ export interface PlansListProps {
   onClearFilters(): void;
 }
 
-function PlanItem({ plan, props }: { plan: Plan; props: PlansListProps }) {
+function PlanItem({ plan, props }: Readonly<{ plan: Plan; props: PlansListProps }>) {
   const adopt = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     props.onAdopt(plan, event.currentTarget);
@@ -57,7 +57,7 @@ function PlanItem({ plan, props }: { plan: Plan; props: PlansListProps }) {
 }
 
 /** A group's header (arrow, name, count) over its rows; a click opens or closes it, and the choice is remembered in `collapsed`. */
-function Group({ stateKey, group, props }: { stateKey: string; group: PlanGroup; props: PlansListProps }) {
+function Group({ stateKey, group, props }: Readonly<{ stateKey: string; group: PlanGroup; props: PlansListProps }>) {
   const [closed, setClosed] = useState(props.collapsed.get(stateKey) === true);
   const toggle = () => {
     const next = !closed;
@@ -80,7 +80,7 @@ function Group({ stateKey, group, props }: { stateKey: string; group: PlanGroup;
   );
 }
 
-export function PlansList(props: PlansListProps) {
+export function PlansList(props: Readonly<PlansListProps>) {
   const { model } = props;
   if (model.kind === 'empty') {
     return (

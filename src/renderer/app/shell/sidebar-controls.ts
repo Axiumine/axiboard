@@ -43,7 +43,7 @@ let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 // session list moved, so the project page patches itself instead of rebuilding.
 export function refreshSidebar({ resort = false, reason = 'project' }: { resort?: boolean; reason?: string } = {}): void {
   // When searching, always use all projects (search ignores archive filter)
-  let projects = app.searchMatchIds !== null ? app.cachedAllProjects : app.showArchived ? app.cachedAllProjects : app.cachedProjects;
+  let projects = app.searchMatchIds !== null || app.showArchived ? app.cachedAllProjects : app.cachedProjects;
 
   if (app.searchMatchIds !== null) {
     projects = filterFoldersForSearch(projects, {
@@ -116,7 +116,7 @@ export async function stopSearchResults(): Promise<void> {
   if (!sessions.length) return;
   const busy = sessions.filter((s) => sessionBusyState.get(s.sessionId) === true);
   const running = { sessions, tasks: [], busy };
-  const query = el<HTMLInputElement>('searchInput').value.trim();
+  const query = el('searchInput').value.trim();
   if (!(await projectFlows().confirmStopWork(null, running, { where: `matching "${query}"` }))) return;
   await projectFlows().stopRunningWork(running);
   refreshSidebar();
@@ -126,12 +126,12 @@ export async function stopSearchResults(): Promise<void> {
 
 /** Show the saved choices in the controls; a filter that hides sessions lights its combo. */
 export function syncSessionListControls(): void {
-  el<HTMLSelectElement>('sessionStatusSelect').value = app.sessionListPrefs.status;
-  el<HTMLSelectElement>('sessionPinnedSelect').value = app.sessionListPrefs.pinned;
-  el<HTMLSelectElement>('sessionOrderSelect').value = app.sessionListPrefs.order;
-  el<HTMLInputElement>('groupFoldersToggle').checked = app.sessionListPrefs.groupByFolders;
-  el<HTMLSelectElement>('sessionStatusSelect').classList.toggle('is-on', app.sessionListPrefs.status !== 'all');
-  el<HTMLSelectElement>('sessionPinnedSelect').classList.toggle('is-on', app.sessionListPrefs.pinned !== 'all');
+  el('sessionStatusSelect').value = app.sessionListPrefs.status;
+  el('sessionPinnedSelect').value = app.sessionListPrefs.pinned;
+  el('sessionOrderSelect').value = app.sessionListPrefs.order;
+  el('groupFoldersToggle').checked = app.sessionListPrefs.groupByFolders;
+  el('sessionStatusSelect').classList.toggle('is-on', app.sessionListPrefs.status !== 'all');
+  el('sessionPinnedSelect').classList.toggle('is-on', app.sessionListPrefs.pinned !== 'all');
 }
 
 /** A choice changed: keep it, and sort again, as the buttons these replace did. */
@@ -158,7 +158,7 @@ export function lightWhileShown(tab: HTMLElement | null, page: HTMLElement | nul
 }
 
 export function clearSearch(): void {
-  el<HTMLInputElement>('searchInput').value = '';
+  el('searchInput').value = '';
   el('searchBar').classList.remove('has-query');
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer);
@@ -186,7 +186,7 @@ export const globals = {
 };
 
 function wireSearchResultButtons(): void {
-  pageElement('search-stop-btn').addEventListener('click', () => stopSearchResults());
+  pageElement('search-stop-btn').addEventListener('click', () => void stopSearchResults());
   pageElement('search-restore-btn').addEventListener('click', () => {
     searchExcluded.sessions.clear();
     searchExcluded.projects.clear();
@@ -204,10 +204,10 @@ function wireArchiveToggle(): void {
 }
 
 function wireSessionCombos(): void {
-  el<HTMLSelectElement>('sessionStatusSelect').addEventListener('change', () => changeSessionListPref('status', el<HTMLSelectElement>('sessionStatusSelect').value));
-  el<HTMLSelectElement>('sessionPinnedSelect').addEventListener('change', () => changeSessionListPref('pinned', el<HTMLSelectElement>('sessionPinnedSelect').value));
-  el<HTMLSelectElement>('sessionOrderSelect').addEventListener('change', () => changeSessionListPref('order', el<HTMLSelectElement>('sessionOrderSelect').value));
-  el<HTMLInputElement>('groupFoldersToggle').addEventListener('change', () => changeSessionListPref('groupByFolders', el<HTMLInputElement>('groupFoldersToggle').checked));
+  el('sessionStatusSelect').addEventListener('change', () => changeSessionListPref('status', el('sessionStatusSelect').value));
+  el('sessionPinnedSelect').addEventListener('change', () => changeSessionListPref('pinned', el('sessionPinnedSelect').value));
+  el('sessionOrderSelect').addEventListener('change', () => changeSessionListPref('order', el('sessionOrderSelect').value));
+  el('groupFoldersToggle').addEventListener('change', () => changeSessionListPref('groupByFolders', el('groupFoldersToggle').checked));
   syncSessionListControls();
 }
 
@@ -254,16 +254,19 @@ function wireSearchTitles(): void {
     }
   })();
 
-  el('searchTitlesToggle').addEventListener('click', async () => {
-    app.searchTitlesOnly = !app.searchTitlesOnly;
-    el('searchTitlesToggle').classList.toggle('active', app.searchTitlesOnly);
-    await window.api.setSetting('searchTitlesOnly', app.searchTitlesOnly);
-    // Re-run current search if there's a query
-    const query = el<HTMLInputElement>('searchInput').value.trim();
-    if (query) {
-      el<HTMLInputElement>('searchInput').dispatchEvent(new Event('input'));
-    }
-  });
+  el('searchTitlesToggle').addEventListener('click', () => void toggleSearchTitles());
+}
+
+/** The "Search titles only" toggle pressed: saved, and the search on show run again. */
+async function toggleSearchTitles(): Promise<void> {
+  app.searchTitlesOnly = !app.searchTitlesOnly;
+  el('searchTitlesToggle').classList.toggle('active', app.searchTitlesOnly);
+  await window.api.setSetting('searchTitlesOnly', app.searchTitlesOnly);
+  // Re-run current search if there's a query
+  const query = el('searchInput').value.trim();
+  if (query) {
+    el('searchInput').dispatchEvent(new Event('input'));
+  }
 }
 
 /** When title-only, the projects whose name matches show too; null when none does. */
@@ -309,7 +312,7 @@ async function searchFiles(query: string): Promise<void> {
 /** The search of the tab on show, for what the box holds once the typing paused. */
 async function runSearch(): Promise<void> {
   searchDebounceTimer = null;
-  const query = el<HTMLInputElement>('searchInput').value.trim();
+  const query = el('searchInput').value.trim();
 
   if (!query) {
     clearSearch();
@@ -334,15 +337,15 @@ async function runSearch(): Promise<void> {
 function wireSearchBox(): void {
   el('searchClear').addEventListener('click', () => {
     clearSearch();
-    el<HTMLInputElement>('searchInput').focus();
+    el('searchInput').focus();
   });
 
-  el<HTMLInputElement>('searchInput').addEventListener('input', () => {
+  el('searchInput').addEventListener('input', () => {
     // Toggle clear button visibility
-    el('searchBar').classList.toggle('has-query', el<HTMLInputElement>('searchInput').value.length > 0);
+    el('searchBar').classList.toggle('has-query', el('searchInput').value.length > 0);
 
     if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(runSearch, 200);
+    searchDebounceTimer = setTimeout(() => void runSearch(), 200);
   });
 }
 

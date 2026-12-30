@@ -51,7 +51,7 @@ function editorAvailable(): boolean {
 
 /** The editor's member `name`, or null when the page does not have it. */
 function editorGlobal<K extends EditorGlobalName>(name: K): EditorGlobals[K] | null {
-  return (pageEditor()?.[name] ?? null) as EditorGlobals[K] | null;
+  return pageEditor()?.[name] ?? null;
 }
 
 /** The editor's member `name`; throws when the page does not have the editor. */

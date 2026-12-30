@@ -15,7 +15,7 @@ import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon, PrEditorMarkup, PrdAvatar, PrdCheckDot, PrdLabel, PrdWhen, ChangeButton, str, usePrdLive } from './conversation-base';
 import { PrdCommitsGroup, PrdEvent } from './conversation-events';
 import { PrdMessage, PrdThread, prdEditorKey } from './conversation-message';
-import type { PrCommit, PrConversation, PrDetailState, PrDrafts, PrHead, PrLabel, PrListItem, PrMessage, PrPerson, PrReviewer, PrThread, PrdTab } from './conversation-types';
+import type { PrCommit, PrConversation, PrDetailState, PrDrafts, PrHead, PrLabel, PrListItem, PrMessage, PrPerson, PrReviewer, PrThread, PrTimelineItem, PrdLive, PrdTab } from './conversation-types';
 import { isCommit, isEvent } from './timeline-kinds';
 import type { EditorButton } from './pr-editor';
 
@@ -38,17 +38,24 @@ export type PrEditorButton = EditorButton;
 
 type Counts = Record<string, number | null | undefined>;
 
+/** The commits the tab counts: the ones read, else what the conversation says of the pull request, else the list. */
+function commitsCounted(pr: PrListItem, d: PrDetailState): number | null | undefined {
+  if (d.commits?.list) return d.commits.totalCount;
+  const head = d.conversation?.pr;
+  return head ? head.commitCount : (pr.commitCount ?? null);
+}
+
 function counts(pr: PrListItem, d: PrDetailState): Counts {
   const head = d.conversation?.pr;
   return {
     conversation: head ? head.comments : (pr.comments ?? null),
-    commits: d.commits?.list ? d.commits.totalCount : head ? head.commitCount : (pr.commitCount ?? null),
+    commits: commitsCounted(pr, d),
     checks: d.checks?.list ? d.checks.list.length : null,
     files: pr.changedFiles ?? null,
   };
 }
 
-export function PrdTabs({ pr, d }: { pr: PrListItem; d: PrDetailState }): ReactElement {
+export function PrdTabs({ pr, d }: Readonly<{ pr: PrListItem; d: PrDetailState }>): ReactElement {
   const live = usePrdLive();
   const n = counts(pr, d);
   return (
@@ -80,40 +87,56 @@ export function PrdTabs({ pr, d }: { pr: PrListItem; d: PrDetailState }): ReactE
 
 const UPDATE_BRANCH_TABS: PrdTab[] = ['conversation', 'commits', 'checks'];
 
-export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversation | null | undefined }): ReactElement | null {
-  if (pr.state !== 'OPEN') return null;
-  const head: PrHead = conv?.pr || {};
-  const rows: [string, string][] = [];
-  const checks = head.checks ?? pr.checks;
-  if (checks === 'SUCCESS') rows.push(['ok', 'All checks have passed']);
-  else if (checks === 'FAILURE' || checks === 'ERROR') rows.push(['fail', 'Some checks were not successful']);
-  else if (checks === 'PENDING' || checks === 'EXPECTED') rows.push(['wait', "Some checks haven't completed yet"]);
-  const decision = head.reviewDecision ?? pr.reviewDecision;
-  if (decision === 'APPROVED') rows.push(['ok', 'Changes approved']);
-  else if (decision === 'CHANGES_REQUESTED') rows.push(['fail', 'Changes requested']);
-  else if (decision === 'REVIEW_REQUIRED') rows.push(['wait', 'Review required']);
+/** A line of the status box: the kind of its dot and what it says. */
+type StatusRow = [kind: string, text: string];
+
+/** What the checks came to; null when the pull request has none. */
+function checksRow(checks: string | null | undefined): StatusRow | null {
+  if (checks === 'SUCCESS') return ['ok', 'All checks have passed'];
+  if (checks === 'FAILURE' || checks === 'ERROR') return ['fail', 'Some checks were not successful'];
+  if (checks === 'PENDING' || checks === 'EXPECTED') return ['wait', "Some checks haven't completed yet"];
+  return null;
+}
+
+/** What the reviews decided; null when none is asked for. */
+function reviewRow(decision: string | null | undefined): StatusRow | null {
+  if (decision === 'APPROVED') return ['ok', 'Changes approved'];
+  if (decision === 'CHANGES_REQUESTED') return ['fail', 'Changes requested'];
+  if (decision === 'REVIEW_REQUIRED') return ['wait', 'Review required'];
+  return null;
+}
+
+/** The lines of the status box, without the one of a branch that is behind. */
+function statusRows(pr: PrListItem, head: PrHead): StatusRow[] {
+  const rows = [checksRow(head.checks ?? pr.checks), reviewRow(head.reviewDecision ?? pr.reviewDecision)].filter((row): row is StatusRow => row !== null);
   if ((head.mergeable ?? pr.mergeable) === 'CONFLICTING') rows.push(['fail', `This branch has conflicts with ${pr.base} that must be resolved`]);
   if (pr.isDraft) rows.push(['muted', 'This pull request is still a work in progress']);
+  return rows;
+}
+
+/** The buttons that bring the base branch's changes into this one. */
+function updateBranch(pr: PrListItem, head: PrHead): ReactElement {
+  return (
+    <div className="pr-status-update">
+      <span>Merge the latest changes from {str(pr.base)} into this branch.</span>
+      <ChangeButton className="ws-btn ws-btn--sm" act="update-branch" method="MERGE" params={{ kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method: 'MERGE' }} tabs={UPDATE_BRANCH_TABS}>
+        Update with merge commit
+      </ChangeButton>
+      <ChangeButton className="ws-btn ws-btn--sm" act="update-branch" method="REBASE" params={{ kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method: 'REBASE' }} tabs={UPDATE_BRANCH_TABS}>
+        Update with rebase
+      </ChangeButton>
+    </div>
+  );
+}
+
+export function PrdStatusBox({ pr, conv }: Readonly<{ pr: PrListItem; conv?: PrConversation | null | undefined }>): ReactElement | null {
+  if (pr.state !== 'OPEN') return null;
+  const head: PrHead = conv?.pr || {};
+  const rows = statusRows(pr, head);
   const behind = (head.mergeStateStatus ?? pr.mergeStateStatus) === 'BEHIND';
-  const canUpdate = head.can ? head.can.updateBranch : pr.viewerCanUpdateBranch;
-  let update: ReactElement | null = null;
-  if (behind) {
-    rows.push(['wait', 'This branch is out-of-date with the base branch']);
-    if (canUpdate) {
-      update = (
-        <div className="pr-status-update">
-          <span>Merge the latest changes from {str(pr.base)} into this branch.</span>
-          <ChangeButton className="ws-btn ws-btn--sm" act="update-branch" method="MERGE" params={{ kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method: 'MERGE' }} tabs={UPDATE_BRANCH_TABS}>
-            Update with merge commit
-          </ChangeButton>
-          <ChangeButton className="ws-btn ws-btn--sm" act="update-branch" method="REBASE" params={{ kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method: 'REBASE' }} tabs={UPDATE_BRANCH_TABS}>
-            Update with rebase
-          </ChangeButton>
-        </div>
-      );
-    }
-  }
+  if (behind) rows.push(['wait', 'This branch is out-of-date with the base branch']);
   if (!rows.length) return null;
+  const update = behind && (head.can ? head.can.updateBranch : pr.viewerCanUpdateBranch) ? updateBranch(pr, head) : null;
   return (
     <div className="pr-status">
       {rows.map(([kind, text]) => (
@@ -127,7 +150,7 @@ export function PrdStatusBox({ pr, conv }: { pr: PrListItem; conv?: PrConversati
   );
 }
 
-export function PrdComposer({ pr, conv, drafts }: { pr: PrListItem; conv?: PrConversation | null | undefined; drafts: PrDrafts }): ReactElement {
+export function PrdComposer({ pr, conv, drafts }: Readonly<{ pr: PrListItem; conv?: PrConversation | null | undefined; drafts: PrDrafts }>): ReactElement {
   const key = `composer:${pr.number}`;
   const head: PrHead = conv?.pr || {};
   const buttons: PrEditorButton[] = [];
@@ -141,7 +164,7 @@ export function PrdComposer({ pr, conv, drafts }: { pr: PrListItem; conv?: PrCon
   );
 }
 
-export function PrdReviewerState({ state }: { state?: string | undefined }): ReactElement {
+export function PrdReviewerState({ state }: Readonly<{ state?: string | undefined }>): ReactElement {
   const table: Record<string, [string, string]> = {
     APPROVED: ['ok', 'Approved'],
     CHANGES_REQUESTED: ['fail', 'Requested changes'],
@@ -154,7 +177,7 @@ export function PrdReviewerState({ state }: { state?: string | undefined }): Rea
   return <span className={`pr-dot pr-dot--${s[0]}`} title={s[1]} aria-label={s[1]} />;
 }
 
-function SideSection({ sideKey, title, editable, items, empty }: { sideKey: string; title: string; editable: boolean; items: ReactNode; empty: string }): ReactElement {
+function SideSection({ sideKey, title, editable, items, empty }: Readonly<{ sideKey: string; title: string; editable: boolean; items: ReactNode; empty: string }>): ReactElement {
   const live = usePrdLive();
   return (
     <section className="pr-side" data-side={sideKey}>
@@ -226,7 +249,7 @@ function labelItems(labels: PrLabel[]): ReactElement | null {
   ) : null;
 }
 
-export function PrdSidebar({ head }: { head: PrHead }): ReactElement {
+export function PrdSidebar({ head }: Readonly<{ head: PrHead }>): ReactElement {
   const reviewers = head.reviewers || [];
   const assignees = head.assignees || [];
   const labels = head.labels || [];
@@ -274,16 +297,43 @@ function ReviewLine({ message, now }: Readonly<{ message: PrMessage; now: Date }
   );
 }
 
-export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: PrConversation; pr: { author?: string } } & Omit<PrdConversationProps, 'pr'>): ReactElement {
+/** What every part of the timeline is drawn with. */
+type TimelineContext = Readonly<{ prAuthor: string | undefined; now: Date; d: PrdConversationProps['d']; drafts: PrDrafts }>;
+
+/** A thread of the timeline, the `at`th part of it. */
+function threadPart(thread: PrThread, at: number, { prAuthor, now, d, drafts }: TimelineContext): ReactElement {
+  return <PrdThread key={`t${thread.id}-${at}`} thread={thread} prAuthor={prAuthor} now={now} d={d} drafts={drafts} />;
+}
+
+/** A message or a review; a review that is nothing but its threads' comments is a line, so that only they show. */
+function messagePart(item: PrTimelineItem, at: number, hasThreads: boolean, { prAuthor, now, d, drafts }: TimelineContext): ReactElement {
+  const message: PrMessage = item;
+  if (item.kind === 'review' && !(message.body ?? '').trim() && hasThreads && message.state === 'COMMENTED') {
+    return <ReviewLine key={`r${at}`} message={message} now={now} />;
+  }
+  return <PrdMessage key={`m${at}`} message={message} prAuthor={prAuthor} now={now} editing={d.editors.has(prdEditorKey(message))} draft={drafts.get(prdEditorKey(message))} shownHidden={d.shownHidden.has(message.id ?? '')} />;
+}
+
+/** The threads drawn under an item: a review's own. */
+function threadsUnder(item: PrTimelineItem, byReview: Map<string | null | undefined, PrThread[]>): PrThread[] {
+  return item.kind === 'review' ? byReview.get(item.id) || [] : [];
+}
+
+/** The threads no review has placed: at the end, once the whole timeline is there. */
+function unplacedThreads(conv: PrConversation, shown: ReadonlySet<string>): PrThread[] {
+  return conv.hasNextPage ? [] : (conv.threads || []).filter((thread) => !shown.has(thread.id));
+}
+
+/** The timeline's parts in order: consecutive commits as one group, a review's threads under it. */
+function timelineParts(conv: PrConversation, context: TimelineContext): ReactElement[] {
   const parts: ReactElement[] = [];
   const threadsByReview = threadsOfReviews(conv.threads || []);
   const shown = new Set<string>();
   let commits: PrCommit[] = [];
   const flush = (): void => {
-    if (commits.length) parts.push(<PrdCommitsGroup key={`c${parts.length}`} commits={commits} now={now} />);
+    if (commits.length) parts.push(<PrdCommitsGroup key={`c${parts.length}`} commits={commits} now={context.now} />);
     commits = [];
   };
-  const threadEl = (thread: PrThread): ReactElement => <PrdThread key={`t${thread.id}-${parts.length}`} thread={thread} prAuthor={pr.author} now={now} d={d} drafts={drafts} />;
   for (const item of conv.items || []) {
     if (isCommit(item)) {
       commits.push(item);
@@ -291,29 +341,28 @@ export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: P
     }
     flush();
     if (isEvent(item)) {
-      parts.push(<PrdEvent key={`e${parts.length}`} event={item} now={now} />);
+      parts.push(<PrdEvent key={`e${parts.length}`} event={item} now={context.now} />);
       continue;
     }
-    const message = item as PrMessage;
-    const threads = item.kind === 'review' ? threadsByReview.get(message.id) || [] : [];
-    // A review that is nothing but its threads' comments shows them only.
-    if (item.kind === 'review' && !(message.body ?? '').trim() && threads.length && message.state === 'COMMENTED') {
-      parts.push(<ReviewLine key={`r${parts.length}`} message={message} now={now} />);
-    } else {
-      parts.push(<PrdMessage key={`m${parts.length}`} message={message} prAuthor={pr.author} now={now} editing={d.editors.has(prdEditorKey(message))} draft={drafts.get(prdEditorKey(message))} shownHidden={d.shownHidden.has(message.id ?? '')} />);
-    }
+    const threads = threadsUnder(item, threadsByReview);
+    parts.push(messagePart(item, parts.length, threads.length > 0, context));
     for (const thread of threads) {
       shown.add(thread.id);
-      parts.push(threadEl(thread));
+      parts.push(threadPart(thread, parts.length, context));
     }
   }
   flush();
-  if (!conv.hasNextPage) {
-    for (const thread of conv.threads || []) {
-      if (!shown.has(thread.id)) parts.push(threadEl(thread));
-    }
-  }
-  return <>{parts}</>;
+  for (const thread of unplacedThreads(conv, shown)) parts.push(threadPart(thread, parts.length, context));
+  return parts;
+}
+
+export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: Readonly<{ conv: PrConversation; pr: { author?: string } } & Omit<PrdConversationProps, 'pr'>>): ReactElement {
+  return <>{timelineParts(conv, { prAuthor: pr.author, now, d, drafts })}</>;
+}
+
+/** `node` on an open pull request, nothing on the others. */
+function whileOpen(pr: PrListItem, node: ReactNode): ReactNode {
+  return pr.state === 'OPEN' ? node : null;
 }
 
 /** `conflicts`, on an open pull request GitHub cannot merge because of them. */
@@ -321,7 +370,30 @@ function conflictsOf(head: PrHead, pr: PrListItem, conflicts: ReactNode): ReactN
   return pr.state === 'OPEN' && (head.mergeable ?? pr.mergeable) === 'CONFLICTING' ? conflicts : null;
 }
 
-export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap, conflicts }: PrdConversationProps & { conv: PrConversation | null | undefined; overlap?: ReactNode; /** Drawn under the status box of an open pull request that has conflicts. */ conflicts?: ReactNode }): ReactElement {
+/** What stands for a conversation that could not be read. */
+function unread(error: string, live: PrdLive | null): ReactElement {
+  return (
+    <div className="pr-files-empty is-error">
+      <span>{error}</span>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="tab-retry" onClick={live?.retry ? () => live.retry?.() : undefined}>
+        Retry
+      </button>
+    </div>
+  );
+}
+
+/** Load more, under a timeline that has another page. */
+function moreOfTimeline(conv: PrConversation, live: PrdLive | null): ReactElement {
+  return (
+    <div className="pr-more">
+      <button type="button" className="ws-btn ws-btn--sm" data-act="timeline-more" disabled={conv.loadingMore ? true : undefined} onClick={live?.timelineMore ? () => live.timelineMore?.() : undefined}>
+        {conv.loadingMore ? 'Loading…' : 'Load more'}
+      </button>
+    </div>
+  );
+}
+
+export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap, conflicts }: Readonly<PrdConversationProps & { conv: PrConversation | null | undefined; overlap?: ReactNode; /** Drawn under the status box of an open pull request that has conflicts. */ conflicts?: ReactNode }>): ReactElement {
   const live = usePrdLive();
   if (!conv || (conv.loading && !conv.pr))
     return (
@@ -330,15 +402,7 @@ export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap
         Reading the conversation…
       </div>
     );
-  if (conv.error && !conv.pr)
-    return (
-      <div className="pr-files-empty is-error">
-        <span>{conv.error}</span>
-        <button type="button" className="ws-btn ws-btn--sm" data-act="tab-retry" onClick={live?.retry ? () => live.retry?.() : undefined}>
-          Retry
-        </button>
-      </div>
-    );
+  if (conv.error && !conv.pr) return unread(conv.error, live);
   const head: PrHead = conv.pr ?? {};
   const prWithState: PrListItem = { ...pr, state: head.state || pr.state };
   return (
@@ -348,14 +412,8 @@ export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap
         <div className="pr-timeline">
           <PrdTimeline conv={conv} pr={head} now={now} d={d} drafts={drafts} />
         </div>
-        {conv.hasNextPage ? (
-          <div className="pr-more">
-            <button type="button" className="ws-btn ws-btn--sm" data-act="timeline-more" disabled={conv.loadingMore ? true : undefined} onClick={live?.timelineMore ? () => live.timelineMore?.() : undefined}>
-              {conv.loadingMore ? 'Loading…' : 'Load more'}
-            </button>
-          </div>
-        ) : null}
-        {prWithState.state === 'OPEN' ? overlap : null}
+        {conv.hasNextPage ? moreOfTimeline(conv, live) : null}
+        {whileOpen(prWithState, overlap)}
         <PrdStatusBox pr={prWithState} conv={conv} />
         {conflictsOf(head, prWithState, conflicts)}
         <PrdComposer pr={prWithState} conv={conv} drafts={drafts} />

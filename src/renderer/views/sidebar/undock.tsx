@@ -23,6 +23,7 @@ import { svgElements } from '../../ui/Icon';
 import { buildSidebarPage, keepScroll } from './sidebar-page';
 import type { SidebarPage } from './sidebar-page';
 import type { SidebarBridge } from './two-windows';
+import { maybe } from '../../../common/maybe';
 
 const FRAME_NAME = 'axiboard-sidebar'; // sidebar-window.ts
 const DETACHED_KEY = 'sidebarDetached';
@@ -146,7 +147,7 @@ export class SidebarUndock {
 
   /** Back into the main window. `remember`: the next start opens it here too. */
   attach({ remember = true }: { remember?: boolean } = {}): void {
-    if (!this.sidebar.ownerDocument || this.isHere()) return;
+    if (!maybe(this.sidebar.ownerDocument) || this.isHere()) return;
     this.closeMenus();
     this.stopCopying();
     this.bridge.detach();
@@ -180,7 +181,7 @@ export class SidebarUndock {
   };
 }
 
-function WindowButton({ id, icon, label, on, pressed, onClick }: { id: string; icon: string; label: string; on?: boolean; pressed?: boolean | null; onClick(): void }) {
+function WindowButton({ id, icon, label, on, pressed, onClick }: Readonly<{ id: string; icon: string; label: string; on?: boolean; pressed?: boolean | null; onClick: () => void }>) {
   return (
     <button type="button" id={id} className={on ? 'sidebar-window-btn on' : 'sidebar-window-btn'} title={label} aria-label={label} aria-pressed={pressed === null || pressed === undefined ? undefined : pressed} onClick={onClick}>
       {svgElements(icon)}
@@ -189,7 +190,7 @@ function WindowButton({ id, icon, label, on, pressed, onClick }: { id: string; i
 }
 
 /** The pin and the detach/attach button, at the end of the strip's upper row; the rail, before the sidebar. */
-export function SidebarUndockControls({ undock, strip, railHost }: { undock: SidebarUndock; strip: Element | null; railHost: Element | null }) {
+export function SidebarUndockControls({ undock, strip, railHost }: Readonly<{ undock: SidebarUndock; strip: Element | null; railHost: Element | null }>) {
   const state = useSyncExternalStore(undock.subscribe, () => undock.current);
   const rail = useRef<HTMLDivElement | null>(null);
   // Placed once where the legacy script put it: the portal appends at the end.

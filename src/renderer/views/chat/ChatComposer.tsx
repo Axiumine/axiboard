@@ -57,7 +57,7 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
       return;
     }
     setHeld('');
-    const line = text.replace(/\s+$/, '');
+    const line = text.trimEnd();
     setChatDraft(sessionId, '');
     if (files.on) files.clear();
     void sendLine(sessionId, line, ...files.paths);
@@ -72,7 +72,7 @@ export function ChatComposer({
   activity,
   working,
   onOpenTerminal,
-}: {
+}: Readonly<{
   sessionId: string;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
@@ -80,7 +80,7 @@ export function ChatComposer({
   activity: ChatActivity;
   working?: string | undefined;
   onOpenTerminal: () => void;
-}) {
+}>) {
   // The draft stays with the session until it is sent, whatever the view does meanwhile (chat-drafts.ts).
   const text = useSyncExternalStore(subscribeChatDrafts, () => getChatDraft(sessionId));
   const files = useChatAttachments(sessionId, running);

@@ -4,6 +4,7 @@
 // title and refresh button, then the limits as bars, or the notice of an
 // error or a rate limit, and the account facts Codex reports.
 import * as React from 'react';
+import { maybe } from '../../../common/maybe';
 import type { Panel } from './StatsView';
 import type { Usage } from './types';
 
@@ -38,12 +39,13 @@ export function accountFacts(usage: Usage): string[] {
 }
 
 export function rateLimitText(usage: Usage): string {
-  if (usage._rateLimited) {
-    const secs = usage.retryAfterSeconds || 0;
+  if (!usage._rateLimited) return usage.message || 'Could not fetch usage data.';
+  const secs = usage.retryAfterSeconds || 0;
+  if (secs > 0) {
     const mins = Math.ceil(secs / 60);
-    return secs > 0 ? `Usage API rate limited. Try again in ~${mins} min${mins !== 1 ? 's' : ''}.` : 'Usage API rate limited. Try again later.';
+    return `Usage API rate limited. Try again in ~${mins} min${mins !== 1 ? 's' : ''}.`;
   }
-  return usage.message || 'Could not fetch usage data.';
+  return 'Usage API rate limited. Try again later.';
 }
 
 /** One limit as a bar; nothing for a limit with no value. */
@@ -54,24 +56,24 @@ function usageCard(item: Item, key: number): React.ReactElement | null {
     <div className="usage-card" key={key}>
       <div className="usage-card-header">
         <span className="usage-card-label">{item.label}</span>
-        <span className="usage-card-pct">{pct + '%'}</span>
+        <span className="usage-card-pct">{`${pct}%`}</span>
       </div>
       <div className="usage-track">
-        <div className={'usage-fill' + (pct >= 80 ? ' usage-fill-high' : '')} style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }}></div>
+        <div className={'usage-fill' + (pct >= 80 ? ' usage-fill-high' : '')} style={{ width: `${Math.min(Math.max(pct, 1), 100)}%` }}></div>
       </div>
       {item.reset ? <div className="usage-card-reset">{'Resets ' + item.reset}</div> : null}
     </div>
   );
 }
 
-export function UsageSection({ panel, onFresh }: { panel: Panel; onFresh: (panel: Panel, fresh: Usage) => void }): React.ReactElement {
+export function UsageSection({ panel, onFresh }: Readonly<{ panel: Panel; onFresh: (panel: Panel, fresh: Usage) => void }>): React.ReactElement {
   const { usage, runtime, title } = panel;
   const [busy, setBusy] = React.useState(false);
 
   const refresh = async () => {
     setBusy(true);
     try {
-      const fresh = await panel.refetch();
+      const fresh = maybe(await panel.refetch());
       if (fresh && Object.keys(fresh).length) onFresh(panel, fresh);
     } catch {
       /* the panel stays as it is */

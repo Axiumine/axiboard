@@ -325,7 +325,7 @@ export function overviewFolderFor(projectPath: string): CachedFolder {
  */
 export function showOverviewNewSessionPopover(folder: TaskProject, anchor: HTMLElement): void {
   showNewSessionPopover(folder, anchor);
-  const popover = typeof document !== 'undefined' ? queryInPage<HTMLElement>('.new-session-popover') : null;
+  const popover = typeof document !== 'undefined' ? queryInPage('.new-session-popover') : null;
   if (!popover) return;
   const keepInside = (): void => {
     const max = window.innerWidth - popover.offsetWidth - 8;

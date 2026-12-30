@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { present } from '../../../common/present';
+import { fieldsIn, textOr } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { activeElementInPage, useGlobalEvent } from '../sidebar/owner-document';
@@ -29,6 +30,9 @@ export interface WtFormUi {
 /** What submit returns: { error } to stay open, false to stay open silently, else the value the dialog resolves with. */
 export type WtSubmitResult<T> = T | { error: string } | false | undefined;
 
+/** What the dialog resolves with: what submit gave, true for a bare "done", null when cancelled. */
+type Outcome<T> = T | true | null;
+
 export interface WtFormOptions<T = unknown> {
   title: string;
   /** The form's markup, trusted as legacy trusts it (callers escape what they put in); `body` is the same as React elements. */
@@ -43,14 +47,15 @@ export interface WtFormOptions<T = unknown> {
 
 export interface WtFormDialogProps<T = unknown> extends WtFormOptions<T> {
   /** Called once with what the dialog resolves with (null when cancelled). */
-  onFinish: (value: T | true | null) => void;
+  onFinish: (value: Outcome<T>) => void;
 }
 
 const FIRST_FIELD = 'input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([disabled]), select, textarea';
 
+/** What was thrown, in words: its `message`, when it has one that says something, else itself. */
 function errorOf(err: unknown): string {
-  if (err && typeof err === 'object' && 'message' in err && (err as { message?: unknown }).message) return String((err as { message: unknown }).message);
-  return String(err);
+  const said: unknown = fieldsIn(err).message || err;
+  return String(said);
 }
 
 /** submit answered with a value to close with: undefined stands for a bare "done". */
@@ -146,7 +151,7 @@ async function confirmForm<T>({ state: { busyRef, labelRef, confirmOffRef, set }
     result = { error: errorOf(err) };
   }
   busyRef.current = false;
-  const error = result && typeof result === 'object' && 'error' in result && result.error ? String(result.error) : '';
+  const error = result && typeof result === 'object' && 'error' in result && result.error ? textOr(result.error) : '';
   now(() => {
     set.setBusy(false);
     confirmOffRef.current = false;
@@ -200,7 +205,7 @@ function useWtForm<T>(props: WtFormDialogProps<T>) {
   const latest = useRef(props);
   latest.current = props;
 
-  const finish = (value: T | true | null): void => {
+  const finish = (value: Outcome<T>): void => {
     if (finished.current) return;
     finished.current = true;
     latest.current.onFinish(value);
@@ -231,7 +236,7 @@ function useWtForm<T>(props: WtFormDialogProps<T>) {
   return { dialogRef, confirmRef, cancelRef, ...state.shown, cancel, onConfirm };
 }
 
-export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactElement {
+export function WtFormDialog<T = unknown>(props: Readonly<WtFormDialogProps<T>>): ReactElement {
   const { title, html = '', body, danger = false, wide = false } = props;
   const { dialogRef, confirmRef, cancelRef, error, label, confirmOff, busy, cancel, onConfirm } = useWtForm(props);
 
@@ -270,12 +275,12 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
  * committed and inside a flushSync of its own, so what it changes (setConfirm,
  * setError, a React root it mounts into the body) is in the DOM when it returns.
  */
-export function wtFormDialog<T = unknown>(options: WtFormOptions<T>): Promise<T | true | null> {
+export function wtFormDialog<T = unknown>(options: WtFormOptions<T>): Promise<Outcome<T>> {
   return new Promise((resolve) => {
     const container = document.createElement('div');
     // A container with no class: it stays in this page's body and brings nothing forward.
     appendToPageBody(container);
-    const onFinish = (value: T | true | null): void => {
+    const onFinish = (value: Outcome<T>): void => {
       unmountIsland(container);
       container.remove();
       resolve(value);

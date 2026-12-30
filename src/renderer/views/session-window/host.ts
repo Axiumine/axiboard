@@ -45,13 +45,11 @@
 // chains (a session window wraps them at DOMContentLoaded).
 // Calls between this module's own published functions go through `own` at call
 // time (a test's world replaces one by assigning its name: testing/page-names).
-import { launchNewSession } from '../../app/shell/open-session';
-import { openRawTerminalSession, tellStartFailed, tellTerminalFailed } from '../dialogs/session-launch';
+import { openRawTerminalSession } from '../dialogs/session-launch';
 import { answerOfStart } from '../../app/shell/answer-of-start';
 import { maybe } from '../../../common/maybe';
 import { createElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
-import { loadProjects } from '../../app/shell/projects';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../terminal/terminal-manager';
@@ -63,10 +61,10 @@ import { isSessionOverviewOpen, refreshSessionOverview } from '../overview/overv
 import { tileIds } from '../tiles/tile-layout-model';
 import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLayout, tileCurrentId, tileState, tileViewState } from '../tiles/tile-view';
 import { PopOutPlaceholder } from './PopOutPlaceholder';
+import { launchFor, terminalAsked, terminalStarted } from './window-start';
 import { dropClosedWindowLayouts } from './restored-window';
 import { dropStaleWindowLayouts, endTerminalReplay, holdTerminalReplies, muteTerminalInput, rememberSessionRekey } from './session-window';
 import type { OpenTerminalAnswer, SessionWindowArgs } from '../../../common/ipc/types';
-import { present } from '../../../common/present';
 import type { HostEntry, HostSession, MenuItem } from './session-window-types';
 
 // launchNewSession and openRawTerminalSession run their chains (their owners' hooks: a session window relays
@@ -78,7 +76,7 @@ const hostSessions = (): Map<string, HostSession> => sessionMap();
 
 export function sessionWindowsHere(): boolean {
   // A real window difference: only the main window moves sessions into windows of their own.
-  return typeof window !== 'undefined' && !!window.api?.openSessionWindow && !projectWindow() && !sessionWindow();
+  return typeof window !== 'undefined' && typeof maybe(window.api)?.openSessionWindow === 'function' && !projectWindow() && !sessionWindow();
 }
 
 export function runSessionWindowAction(label: string, action: () => unknown): Promise<unknown> {
@@ -245,6 +243,27 @@ export function markUnfitted(entry: HostEntry | null | undefined): void {
   });
 }
 
+/** The output of a session not yet written to its terminal: dropped, the replay brings it again. */
+function dropBufferedOutput(id: string): void {
+  const pending = terminalWriteBuffers.get(id);
+  if (!pending) return;
+  clearTimeout(pending.timerId);
+  cancelAnimationFrame(pending.rafId);
+  terminalWriteBuffers.delete(id);
+}
+
+/** What open-terminal is told of a plain terminal, so that it is listed as it was. */
+const reopenOptions = (s: HostSession) => (s.type === 'terminal' ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null);
+
+/** A session that cannot be reattached says why in its terminal, which is closed. */
+function sayNotReattached(id: string, entry: HostEntry, error: string | undefined): void {
+  const reason = error || 'it could not be reattached';
+  console.warn('[session window] Bring back failed for', id, reason);
+  entry.terminal.write(`\r\nError: ${reason}\r\n`);
+  entry.closed = true;
+  own.clearPoppedOut(entry);
+}
+
 /**
  * The session is the main window's again: what its shadow holds goes
  * (reset), it is reattached with the replay, read without answering
@@ -262,24 +281,14 @@ export async function reattachHere(id: string): Promise<OpenTerminalAnswer | nul
   if (!entry || entry.reattaching) return null;
   entry.reattaching = true;
   try {
-    const pending = terminalWriteBuffers.get(id);
-    if (pending) {
-      clearTimeout(pending.timerId);
-      cancelAnimationFrame(pending.rafId);
-      terminalWriteBuffers.delete(id);
-    }
+    dropBufferedOutput(id);
     entry.terminal.reset();
     holdTerminalReplies(entry);
     const s = entry.session;
-    const plain = s.type === 'terminal';
-    const result = maybe(await answerOfStart(() => window.api.openTerminal(s.sessionId, s.projectPath, plain, plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null)));
+    const result = maybe(await answerOfStart(() => window.api.openTerminal(s.sessionId, s.projectPath, s.type === 'terminal', reopenOptions(s))));
     endTerminalReplay(entry, result);
     if (!result?.ok) {
-      const reason = result?.error || 'it could not be reattached';
-      console.warn('[session window] Bring back failed for', id, reason);
-      entry.terminal.write(`\r\nError: ${reason}\r\n`);
-      entry.closed = true;
-      own.clearPoppedOut(entry);
+      sayNotReattached(id, entry, result?.error);
       return result;
     }
     entry.closed = false;
@@ -383,9 +392,6 @@ export function onSessionOwnerChangedHere(id: string, ownerKind: string): Promis
 /** The session goes to the window; a launch with its token, so the window knows which one it is. */
 const handOver = (id: string, windowId: unknown, token: string | null) => window.api.moveSessionToWindow(id, windowId, ...(token ? [token] : []));
 
-/** Whether the session window named a session: its row, with its id. */
-const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWindowArgs[0]> & { sessionId: string } => !!row?.sessionId;
-
 /**
  * A session window's start (session-window-run): the session starts here,
  * not shown, and moves to the window, which adopts it. A new terminal joins
@@ -397,27 +403,19 @@ export async function runForSessionWindow(name: string, args: SessionWindowArgs 
   let token: string | null = null; // of a launch: the window that asked knows it by this
   let existing: HostEntry | null = null; // a terminal it already had here, maybe laid out
   if (name === 'launchNewSession') {
-    const [project, sessionOptions, opts] = args;
-    // A start that fails is told to the window that asked for it, at once (it would wait for a session that never comes),
-    // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
-    const { relayId, ...options } = opts || {};
-    token = typeof relayId === 'string' ? relayId : null;
-    id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: (error) => tellStartFailed(windowId, token, error) });
+    const launch = launchFor(args, windowId);
+    token = launch.token;
+    id = await launch.started;
   } else if (name === 'openRawTerminalSession') {
-    const [session] = args;
-    const known = isSessionRow(session) ? session : null;
-    existing = known ? hostEntries().get(known.sessionId) || null : null;
-    const result = known ? await openRawTerminalSession(known, { show: false }) : null;
-    tellTerminalFailed(windowId, session, result);
-    if (result?.ok) {
-      id = present(known, 'session').sessionId;
-      void loadProjects();
-    }
+    const asked = terminalAsked(args, hostEntries());
+    existing = asked.existing;
+    const result = asked.known ? await openRawTerminalSession(asked.known, { show: false }) : null;
+    id = terminalStarted(windowId, asked, result);
   }
   if (typeof id !== 'string' || !id) return;
   // Started unseen: no layout here has sized a terminal made for it now.
   const entry = hostEntries().get(id);
-  if (entry !== existing) own.markUnfitted(entry);
+  if (!existing || entry !== existing) own.markUnfitted(entry);
   await handOver(tileCurrentId(id), windowId, token);
 }
 
@@ -458,8 +456,12 @@ export function installSessionWindowHost(): void {
   if (!own.sessionWindowsHere()) return;
   // The layouts of the session windows that do not come back with this main window are left from before.
   void dropClosedWindowLayouts(dropStaleWindowLayouts);
-  window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind)).catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err)));
-  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId).catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err)));
+  window.api.onSessionOwnerChanged((id, ownerKind) => {
+    void Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind)).catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err));
+  });
+  window.api.onSessionWindowRun((name, args, windowId) => {
+    void own.runForSessionWindow(name, args, windowId).catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err));
+  });
   // A session that ended is in no window: its terminal here shows how it ended.
   window.api.onProcessExited((id) => {
     const entry = hostEntries().get(id);

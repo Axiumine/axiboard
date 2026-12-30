@@ -21,6 +21,9 @@
 import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon } from '@xterm/xterm';
 import { skipHiddenRedraws } from './hidden-redraw';
+import { maybe } from '../../common/maybe';
+import type { Optional } from '../../common/maybe';
+import type { WindowApi } from '../../common/ipc/types';
 
 /** The WebGL addon, as the budget uses it. */
 export interface GpuAddon {
@@ -33,10 +36,8 @@ export interface GpuTerminal {
   loadAddon(addon: Partial<ITerminalAddon>): void;
 }
 
-type Timer = unknown;
-
 /** clearTimeout, for the timer `setTimeout` gave. */
-function clearBrowserTimer(timer: Timer): void {
+function clearBrowserTimer(timer: unknown): void {
   Reflect.apply(clearTimeout, undefined, [timer]);
 }
 
@@ -53,7 +54,7 @@ interface GpuEntry {
   addon: GpuAddon | null;
   waiting: boolean;
   unsupported: boolean;
-  retryTimer: Timer | null;
+  retryTimer: unknown;
   stopObserving: (() => void) | null;
   onFocus: () => void;
 }
@@ -70,8 +71,8 @@ export interface GpuBudgetOptions {
    * is called right after the dispose, to free the addon's WebGL context
    */
   freeContext?: (element: HTMLElement) => (() => void) | null | undefined;
-  setTimer?: (fn: () => void, ms: number) => Timer;
-  clearTimer?: (timer: Timer) => void;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (timer: unknown) => void;
   warn?: (...args: unknown[]) => void;
 }
 
@@ -247,7 +248,7 @@ function register(budget: Budget, id: string, terminal: GpuTerminal, element: HT
   budget.entries.set(id, entry);
   element.addEventListener('focusin', entry.onFocus);
   entry.stopObserving = observe(element, (visible) => {
-    entry.visible = Boolean(visible);
+    entry.visible = visible;
     rebalance(budget);
   });
 }
@@ -272,8 +273,8 @@ export function createGpuBudget({ max = TERMINAL_GPU_MAX, makeAddon, observe, fr
 // layer is left alone, and so is a canvas that does not answer.
 export function findWebglContextLoser(element: HTMLElement): (() => void) | null {
   try {
-    const canvas = [...element.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')].find((candidate) => !/-layer\b/.test(String(candidate.className)));
-    const extension = (canvas?.getContext('webgl2') as WebGL2RenderingContext | null | undefined)?.getExtension('WEBGL_lose_context');
+    const canvas = [...element.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')].find((candidate) => !/-layer\b/.test(candidate.className));
+    const extension = canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context');
     return extension ? () => extension.loseContext() : null;
   } catch {
     return null;
@@ -312,7 +313,8 @@ let pageBudget: GpuBudget | undefined;
 
 /** The page's budget, made when it is first read (when the page has IntersectionObserver then), undefined otherwise. */
 export function pageGpu(): GpuBudget | undefined {
-  return (pageBudget ??= makePageBudget());
+  pageBudget ??= makePageBudget();
+  return pageBudget;
 }
 
 /** Replaces the page's budget (what a test's world assigns to window.terminalGpu: testing/page-names/terminal). */
@@ -327,6 +329,8 @@ export function setPageGpu(budget: GpuBudget | undefined): void {
  */
 export function installTerminalGpu(): void {
   if (typeof IntersectionObserver === 'undefined') return;
-  window.api?.onSessionDetected?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
-  window.api?.onSessionForked?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
+  // A test's page may have no api, or one without these two.
+  const api = maybe<Optional<Pick<WindowApi, 'onSessionDetected' | 'onSessionForked'>>>(window.api);
+  api?.onSessionDetected?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
+  api?.onSessionForked?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
 }

@@ -26,14 +26,18 @@ export const EDITOR_TAB_VALID_ICON = '<svg viewBox="0 0 16 16" width="14" height
 export const EDITOR_TAB_INVALID_ICON =
   '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v4" stroke="#000" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#000"/></svg>';
 
+/** The "s" of `count` things. */
+const plural = (count: number): string => (count === 1 ? '' : 's');
+
 /** The title of a syntax check's mark. */
 export function editorTabSyntaxTitle(syntax: EditorSyntax): string {
-  const warnings = syntax.warnings ? ` (${syntax.warnings} warning${syntax.warnings === 1 ? '' : 's'})` : '';
-  return !syntax.errors ? `Valid syntax${warnings}` : `${syntax.errors} syntax error${syntax.errors === 1 ? '' : 's'}: ${syntax.first}`;
+  if (syntax.errors) return `${syntax.errors} syntax error${plural(syntax.errors)}: ${syntax.first}`;
+  const warnings = syntax.warnings ? ` (${syntax.warnings} warning${plural(syntax.warnings)})` : '';
+  return `Valid syntax${warnings}`;
 }
 
 /** The mark of a file's syntax check in its tab. */
-export function EditorTabSyntax({ syntax }: { syntax: EditorSyntax }): ReactElement {
+export function EditorTabSyntax({ syntax }: Readonly<{ syntax: EditorSyntax }>): ReactElement {
   const valid = !syntax.errors;
   const title = editorTabSyntaxTitle(syntax);
   return <span className={`editor-tab-syntax ${valid ? 'valid' : 'invalid'}`} title={title} role="img" aria-label={title} dangerouslySetInnerHTML={{ __html: valid ? EDITOR_TAB_VALID_ICON : EDITOR_TAB_INVALID_ICON }} />;
@@ -82,12 +86,15 @@ export interface EditorTabsHandlers<P extends EditorTabPanel = EditorTabPanel> {
   slot(tab: EditorTab<P>, element: HTMLElement): void;
 }
 
+/** The keyboard's way to a context menu. */
+const isMenuKey = (event: KeyboardEvent): boolean => event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+
 /** The keys on a tab: its menu, open, close and the arrows to its neighbours. */
 function tabKeyDown<P extends EditorTabPanel>(tab: EditorTab<P>, handlers: EditorTabsHandlers<P>) {
   return (event: KeyboardEvent<HTMLDivElement>): void => {
     const element = event.currentTarget;
     if (event.target !== element) return;
-    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+    if (isMenuKey(event)) {
       event.preventDefault();
       handlers.menu(tab, { anchor: element });
       return;
@@ -108,7 +115,7 @@ function tabKeyDown<P extends EditorTabPanel>(tab: EditorTab<P>, handlers: Edito
   };
 }
 
-function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: EditorTabRow<P>; id: number; handlers: EditorTabsHandlers<P> }): ReactElement {
+function TabElement<P extends EditorTabPanel>({ row, id, handlers }: Readonly<{ row: EditorTabRow<P>; id: number; handlers: EditorTabsHandlers<P> }>): ReactElement {
   const { tab, label, active, dirty } = row;
   const className = `editor-tab editor-tabs-${id}${active ? ' active' : ''}${dirty ? ' dirty' : ''}${tab.pinned ? ' pinned' : ''}`;
   return (
@@ -154,7 +161,7 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
 }
 
 /** The editor tabs: the bar, the empty message and the viewers' slots. */
-export function EditorTabsView<P extends EditorTabPanel>({ model, handlers }: { model: EditorTabsModel<P>; handlers: EditorTabsHandlers<P> }): ReactElement {
+export function EditorTabsView<P extends EditorTabPanel>({ model, handlers }: Readonly<{ model: EditorTabsModel<P>; handlers: EditorTabsHandlers<P> }>): ReactElement {
   const { rows } = model;
   return (
     <div className="editor-tabs" ref={(el) => handlers.part('el', el)}>

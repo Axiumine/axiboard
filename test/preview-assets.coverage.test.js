@@ -41,9 +41,11 @@ test('a request with a user name, a password, a port or another scheme is not th
   // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username, ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a fixture name of a test, not a credential
   for (const change of [
     (u) => {
+      // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a made-up user name that the preview must refuse
       u.username = 'me';
     },
     (u) => {
+      // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a made-up password that the preview must refuse
       u.password = 'secret';
     },
     (u) => {

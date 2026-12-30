@@ -151,9 +151,11 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
   const bottom = rules[rules.length - 1];
   const top = rules[rules.length - 2];
   if (bottom - top < 2 || lastFilled(rows) - bottom > 12) return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- arrows and one-character tests: the arrow pattern's repetitions cannot match the same text
   const first = rows[top + 1];
   const start = firstNonSpace(first);
   // Scrolled: the first rows (and the ❯) are above the box's top.
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- starts at an arrow, and its spaces, digits and word cannot match one another
   const partial = /[↑↓]\s*\d+\s*more/.test(rowText(rows[top])) || /[↑↓]\s*\d+\s*more/.test(rowText(rows[bottom]));
   const prompted = start >= 0 && /[❯>]/.test(first.chars[start]);
   if (!prompted && !partial) return null;
@@ -172,6 +174,7 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
 
 /** The row of "›" is an item of a menu: numbered, with what Enter does said under the items. A list the user writes has no such line. */
 function inCodexMenu(rows: Row[], at: number): boolean {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- both anchored at the start, and no repetition can match what follows it
   return /^› \d+\. /.test(rowText(rows[at])) && rows.slice(at + 1).some((row) => /^\s*(press )?enter\b/i.test(rowText(row)));
 }
 

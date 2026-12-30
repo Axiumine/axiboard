@@ -276,6 +276,7 @@ test('what the startup files and the env files of the shell export never gives t
       .filter((one) => one.includes('='))
       .map((one) => [one.slice(0, one.indexOf('=')), one.slice(one.indexOf('=') + 1)]),
   );
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- the made-up token of the test's proxy, given in place of a key
   assert.equal(got.OPENROUTER_API_KEY, 'tok1');
   assert.equal(got.GIT_ALLOW_PROTOCOL, 'none');
   assert.match(got.GH_CONFIG_DIR, /run1\/gh$/);

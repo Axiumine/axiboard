@@ -52,6 +52,7 @@ function unreached(login: HostLogin | undefined, listed: HostsResult): Status | 
   if (!login?.tokenSource || !login.error) return null;
   const failure = glabFailure({ stdout: '', stderr: login.error, code: 1 });
   if (failure.code !== 'network') return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- two fixed words, with nothing repeated
   const untrusted = /x509|certificate/i.test(login.error);
   const hint = untrusted ? ' This computer does not trust the certificate of that host: add its certificate authority to the trusted ones, then try again.' : '';
   const said = failure.error.trimEnd();

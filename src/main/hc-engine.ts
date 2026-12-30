@@ -43,6 +43,7 @@ export { KIND, createWire, frameBytes } from './hc-wire';
  */
 export function hcSessionName(dataDir?: string | null): string {
   if (!dataDir) return APP_LABEL;
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names the herdr-core session after the data folder, not a security use
   return `${APP_LABEL}-${crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 8)}`;
 }
 

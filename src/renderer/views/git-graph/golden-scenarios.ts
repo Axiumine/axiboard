@@ -201,6 +201,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 /** The commit's record, from the commits the repositories hold. */
 export function detailOf(commits: Commit[], files: unknown[] = FILES) {
   return (_projectId: string, _path: string, hash: string) => {
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
     const found = commits.find((c) => c.hash === hash);
     if (!found) return Promise.resolve({ ok: false, error: `unknown revision ${hash}` });
     return Promise.resolve({ ok: true, commit: { ...found, body: found.body ?? 'Longer text of the commit.\n\nSee https://example.com/issues/12 and **bold** and #42.' }, files });

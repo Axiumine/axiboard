@@ -312,9 +312,11 @@ test('ignorePaths writes anchored lines to the root .gitignore once, and creates
 test('ignorePaths with untrack takes tracked files out of the index and leaves them on disk', { skip }, async () => {
   const repo = await makeRepo({ 'secret.env': 'k=v\n', 'dist/a.js': 'a\n', 'dist/b.js': 'b\n' });
   try {
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up file of a temporary repository, with no secret in it
     fs.writeFileSync(path.join(repo, 'secret.env'), 'k=changed\n');
     const result = await git.ignorePaths(repo, ['secret.env', 'dist'], { untrack: true });
     assert.equal(result.untracked, 3);
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the made-up content of a file in a temporary repository, with no secret in it
     assert.equal(fs.readFileSync(path.join(repo, 'secret.env'), 'utf8'), 'k=changed\n');
     assert.ok(fs.existsSync(path.join(repo, 'dist/a.js')));
     assert.deepEqual(await statusOf(repo), { '.gitignore': '??', 'secret.env': 'D ', 'dist/a.js': 'D ', 'dist/b.js': 'D ' });

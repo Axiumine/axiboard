@@ -51,6 +51,7 @@ export function assertSafePositionalArg(value: unknown, kind?: string): string {
   if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
   if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
   const shape = SHAPES.get(label);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- each shape is anchored at the start, with one repetition at most
   if (shape && !shape.pattern.test(value)) throw new Error(`${label}: '${value}' is not ${shape.what}`);
   if (!shape && !isRefName(value)) throw new Error(`${label}: '${value}' is not a valid reference name`);
   return value;

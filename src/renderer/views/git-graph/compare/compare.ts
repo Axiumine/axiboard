@@ -128,6 +128,7 @@ export function gitGraphCmpPlain(hash: string): string {
 export function gitGraphCompareLabel(rows: readonly CompareHistoryRow[] | null | undefined, hash: string): string {
   const plain = gitGraphCmpPlain(hash);
   if (plain === GG_UNCOMMITTED_HASH) return 'Uncommitted';
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const row = (rows || []).find((r) => r.hash === hash);
   if (row && row.kind === 'stash' && row.stashIndex != null) return row.stashRef ?? `stash@{${row.stashIndex}}`;
   return (row && row.shortHash) || String(plain).slice(0, 8);
@@ -136,6 +137,7 @@ export function gitGraphCompareLabel(rows: readonly CompareHistoryRow[] | null |
 /** A commit's title, so the commits compared are told apart by more than a hash. */
 export function gitGraphCompareSubject(rows: readonly CompareHistoryRow[] | null | undefined, hash: string): string {
   if (gitGraphCmpPlain(hash) === GG_UNCOMMITTED_HASH) return 'Uncommitted Changes';
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const row = (rows || []).find((r) => r.hash === hash);
   return (row && row.subject) || '';
 }

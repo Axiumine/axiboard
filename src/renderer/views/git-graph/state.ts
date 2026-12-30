@@ -371,6 +371,7 @@ export function gitGraphCompareBase(state: GgState): { hash: string; label: stri
     hash = only;
   }
   if (gitGraphPlainHash(hash) === '#uncommitted') return { hash, label: 'Uncommitted Changes' };
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const row = rowsOf(state).find((r) => r.hash === hash);
   return { hash, label: (row && row.shortHash) || gitGraphPlainHash(hash).slice(0, 8) };
 }

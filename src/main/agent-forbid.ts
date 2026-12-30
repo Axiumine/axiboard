@@ -157,6 +157,7 @@ function firstMatch(command: string, { rules, exceptions }: RuleList): string | 
     command = command.replace(gitWrapper, '$1git ').replace(gitOptionValue, 'git').replace(gitFlag, 'git ');
   } while (previous !== command);
   for (const exception of exceptions) command = command.replace(exception, '');
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an agent's command, read under a time limit that holds it when the limit runs out (agent-guard.ts)
   const match = rules.find((rule) => rule.test(command));
   return match ? match.source : null;
 }

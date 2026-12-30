@@ -107,6 +107,7 @@ test('a file named without its whole path is found by the end of its path, in th
   fs.writeFileSync(path.join(web, 'src', 'components', 'chat', 'ChatView.tsx'), 'export {};\n');
   fs.writeFileSync(path.join(web, 'src', 'index.ts'), 'export {};\n');
   fs.writeFileSync(path.join(api, 'src', 'index.ts'), 'export {};\n');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- an empty made-up module in node_modules that the file search must not find
   fs.writeFileSync(path.join(web, 'node_modules', 'lib', 'secret.ts'), 'export {};\n');
   fs.writeFileSync(path.join(elsewhere, 'hidden.ts'), 'export {};\n');
   clearFileNameCache();

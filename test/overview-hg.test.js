@@ -92,6 +92,7 @@ function fakeHg(t, answers) {
   const { execFile } = cp;
   const asked = [];
   mock.method(cp, 'execFile', (file, args, options, done) => {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed ending of a program's path, with nothing repeated
     if (!/hg(\.exe)?$/.test(file)) return execFile(file, args, options, done);
     const command = args.find((arg) => !arg.startsWith('-'));
     asked.push([command, options.timeout]);

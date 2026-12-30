@@ -243,6 +243,7 @@ function gitGraphDropGoneUncommitted(state: GgState): void {
   // row is gone from the loaded rows, and its panel with it.
   if (gitGraphIsUncommittedOpen(state) && !state.loading && state.rows.length) {
     const hash = state.detailsData?.hash;
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- the key of a row of the History (here the uncommitted one), which is no secret
     if (!state.rows.some((r) => r.hash === hash)) {
       state.detailsData = null;
       state.selectedHash = null;

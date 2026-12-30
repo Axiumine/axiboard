@@ -337,6 +337,7 @@ function matchesLaunch(signals: LaunchSignals | null, { tag, forkFrom, projectPa
   }
 
   if (tag && signals.originator === tag) return true;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix, with nothing repeated
   if (signals.originator && /^axiboard_/.test(signals.originator)) return false;
   if (!projectPath || signals.cwd !== projectPath) return false;
   return startedAfterSpawn(signals, Number(spawnedAt));

@@ -116,6 +116,7 @@ function MessageBody({ message, editing, draft, hidden }: MessageBodyProps): Rea
       </div>
     );
   }
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- GitHub's HTML goes through DOMPurify (prSafeHtml); without it, only escaped text is shown
   if (message.body && message.body.trim()) return <div className="pr-msg-body pr-md" dangerouslySetInnerHTML={{ __html: deps.safeHtml(message.bodyHtml, message.body) }} />;
   return message.kind === 'description' ? <div className="pr-msg-body pr-muted">No description provided.</div> : null;
 }
@@ -219,6 +220,7 @@ export function PrdHunk({ hunk, lines = 5, path = '' }: Readonly<{ hunk: MaybeTe
   const tail = all.slice(head.length).slice(-lines);
   if (!tail.length) return null;
   const text = [...head, ...tail].join('\n');
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitDiffLines escapes every line of the hunk
   if (deps.diffLinesHtml) return <pre className="git-diff pr-thread-hunk" dangerouslySetInnerHTML={{ __html: deps.diffLinesHtml(text, path) }} />;
   return <pre className="git-diff pr-thread-hunk">{text}</pre>;
 }

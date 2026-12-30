@@ -11,6 +11,7 @@ export const isWebUrl = (url: string | null | undefined): boolean => /^https?:\/
 /** An icon's SVG markup in a span (the legacy puts PICONS strings inside a wrapper). */
 export function IconSpan({ className, icons, name, size, title }: Readonly<{ className: string; icons: Icons; name: string; size: number; title?: string }>): ReactElement {
   const svg = icons[name]?.(size) ?? '';
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS), asked by a name from a fixed list
   return <span className={className} title={title} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 

@@ -76,6 +76,7 @@ test('the secrets of an input and of an output are masked before they leave', ()
 
 test('a secret on the edge of what is left out is masked, whichever side it is on', () => {
   const secret = ['gh', 'p_', 'a1b2c3d4e5f6'].join('');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up token, joined on the line above, that the test proves is masked
   const { output } = read(transcript([answer('t1', `${'a'.repeat(2993)} ${secret} ${'m'.repeat(5000)} ${secret} ${'z'.repeat(2990)}`)]), 't1');
   assert.equal(output.includes('a1b2c3'), false);
   assert.equal(output.includes('5f6'), false);

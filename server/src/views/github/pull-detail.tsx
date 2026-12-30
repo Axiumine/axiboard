@@ -43,7 +43,7 @@ function PullFiles({ context, focused, onOpen }: Readonly<{ context: MessageCont
     await change.send(() => editPull(link, ref, { kind: on ? 'viewed' : 'unviewed', pullRequestId: head.id, path: file.path }), on ? 'Viewed.' : 'Not viewed.', 'GitHub did not take the change.');
     viewed.reload();
   };
-  return <State of={files}>{(answer) => <Files files={answer.files ?? []} focused={focused} onOpen={onOpen} viewed={viewed.data?.viewed} onViewed={(file, on) => void mark(file, on)} />}</State>;
+  return <State of={files}>{(answer) => <Files files={answer.files ?? []} truncated={answer.truncated} focused={focused} onOpen={onOpen} viewed={viewed.data?.viewed} onViewed={(file, on) => void mark(file, on)} />}</State>;
 }
 
 interface PageProps {

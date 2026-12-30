@@ -11,6 +11,7 @@ const { createOpencodeService, loopbackFetch, isRecentVersion, MIN_VERSION } = s
 const UID = 501;
 const STATE = '/Users/demo/.local/state';
 const FILE = `${STATE}/opencode/service.json`;
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a made-up password of the fake OpenCode service of these tests
 const PASSWORD = 'pw-0f9e8d7c6b5a';
 const CREDENTIALS = `opencode:${PASSWORD}`;
 const BASIC = `Basic ${Buffer.from(CREDENTIALS).toString('base64')}`;

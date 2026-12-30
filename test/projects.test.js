@@ -168,6 +168,7 @@ test("a phone opens the plan's files by their paths: the tracker and the todos r
       ]).ok,
       true,
     );
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only names a file's content, as the app's file version does, and secures nothing
     const sha1 = (text) => require('crypto').createHash('sha1').update(text, 'utf8').digest('hex');
 
     // The plan has no text: plan.md reads empty, and is not saved.

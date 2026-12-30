@@ -95,6 +95,7 @@ async function claudeUnder(ctx: MonitorContext, rootPid: number): Promise<TreePr
   const tree = collectTree(await snapshot(ctx), rootPid).sort((a, b) => a.depth - b.depth);
   const claude = tree.find((proc) => proc.name === 'claude');
   if (claude) return claude;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed pattern with nothing repeated
   const lines = await commandLines(
     ctx,
     tree.filter((proc) => proc.name === 'node').map((proc) => proc.pid),

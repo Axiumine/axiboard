@@ -62,6 +62,7 @@ export interface ServerMatch {
 
 /** A short stable name for a folder, for a server that wants a data directory per project. */
 export function folderKey(root: string): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a short stable name for a folder, not a security use
   return crypto.createHash('sha1').update(root).digest('hex').slice(0, 16);
 }
 

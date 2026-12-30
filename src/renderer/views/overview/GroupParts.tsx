@@ -30,7 +30,9 @@ export interface GroupActionsProps {
 export function GroupActions({ newIcon, moreIcon, onNew, onMore }: GroupActionsProps) {
   return (
     <>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.plus) */}
       <button type="button" className="ov-group-btn ov-group-new" title="New session" aria-label="New session" onClick={click(onNew)} dangerouslySetInnerHTML={{ __html: newIcon }} />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.dots) */}
       <button type="button" className="ov-group-btn ov-group-more" title="More" aria-label="More" onClick={click(onMore)} dangerouslySetInnerHTML={{ __html: moreIcon }} />
     </>
   );

@@ -271,6 +271,7 @@ export function gitDiffLines(diff: unknown, { filename = '' }: { filename?: stri
       if (line.startsWith('@@')) cls = ' hunk';
       else if (line.startsWith('+') && !line.startsWith('+++')) cls = ' add';
       else if (line.startsWith('-') && !line.startsWith('---')) cls = ' remove';
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, fixed words with no repetition
       else if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity index|rename (from|to))/.test(line)) cls = ' header';
       if (code && code[i] !== null) {
         // Inside a hunk the first character is the line's kind, whatever follows it.

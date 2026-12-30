@@ -177,6 +177,7 @@ type Registry = ReturnType<typeof createRegistry>;
 /** `~` and `~/…` as the user writes them. */
 function expandHome(written: string, home: string): string {
   if (written === '~') return home;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, two characters, with nothing repeated
   return /^~[\\/]/.test(written) ? path.join(home, written.slice(2)) : written;
 }
 

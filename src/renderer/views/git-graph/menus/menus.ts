@@ -95,6 +95,7 @@ export function gitGraphBuildIssueUrl(issueLinking: IssueLinking | null | undefi
   if (!issueLinking || !issueLinking.regex || !issueLinking.url || !text) return null;
   let re: RegExp;
   try {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos -- the user's own Issue Regex, or a repository file's only after the user's yes to it
     re = new RegExp(issueLinking.regex);
   } catch {
     return null;

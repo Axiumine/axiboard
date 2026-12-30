@@ -35,6 +35,7 @@ export interface GitHubLimit {
 
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix, with nothing repeated
 const isGitLabs = (channel: string, [, , opts]: readonly unknown[]): boolean => GITLAB_CHANNELS.test(channel) || fieldsOf(opts)['forge'] === 'gitlab';
 
 /** gh says it in GitHub's own words, the Actions with a code (actions.ts). */
@@ -121,6 +122,7 @@ export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): G
   return {
     async guard(channel, args, call) {
       if (isGitLabs(channel, args)) return call();
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored fixed words, with nothing repeated
       if (!GITHUB_CHANNELS.test(channel)) return watched(channel, call);
       await stopIfWaiting(args);
       try {

@@ -102,6 +102,7 @@ export function ensureWrappers(dir: string): string {
  * its text); returns its path.
  */
 export function ensureAccountFile(dir: string, text: string): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a file after its text, not a security use
   const file = path.join(dir, `claude-account-${crypto.createHash('sha1').update(text).digest('hex').slice(0, 12)}.sh`);
   const content = `# Written by Axiboard: the Claude account of the project this terminal is in.\n${text}\n`;
   let current: string | null = null;

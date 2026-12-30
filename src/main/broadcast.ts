@@ -20,6 +20,7 @@ function addSink(sink: Sink): () => boolean {
 /** Send an event to every destination. A destination that throws does not stop the others. */
 function emit(channel: string, ...args: unknown[]): void {
   for (const sink of sinks) {
+    // nosemgrep: ajinabraham.njsscan.generic.error_disclosure.generic_error_disclosure -- written to the main process's own console, and sent to no window or phone
     try {
       sink(channel, args);
     } catch (err) {

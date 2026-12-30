@@ -196,6 +196,7 @@ export function FormDialog(props: FormDialogProps): ReactElement {
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
       <div className={`add-project-dialog gg-dialog${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-busy={busy == null ? undefined : busy ? 'true' : 'false'} ref={dialog}>
         <h3>{title}</h3>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- no view passes bodyHtml to this component: they give React children, which are escaped */}
         {bodyHtml != null ? <div className="gg-dialog-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="gg-dialog-body">{children}</div>}
         <div className="gg-dialog-error" role="alert" hidden={!error}>
           {error || ''}

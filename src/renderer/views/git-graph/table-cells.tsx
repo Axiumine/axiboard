@@ -14,6 +14,7 @@ import { repoColorStyle } from './view-values';
 /** The graph's SVG (gitGraphRenderGraphSvg) beside the rows, clipped to their height. */
 export function GitGraphClip({ height, svg }: Readonly<{ height: string | number; svg: string }>) {
   const painter = usePainter();
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the SVG holds numbers and escaped palette colours; the painter escapes each colour it rewrites
   return <div className="gg-graph-clip" style={{ height }} dangerouslySetInnerHTML={{ __html: painter.markup(svg) }} />;
 }
 

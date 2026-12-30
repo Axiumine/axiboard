@@ -252,6 +252,7 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
  * The project's Prettier configuration when it is data:
  * { options, file } (null when there is none) or { code: file } when it is code.
  */
+// nosemgrep: ajinabraham.njsscan.eval.eval_yaml_deserialize.yaml_deserialize -- js-yaml 5's load reads with its core schema: plain data only, no type that runs code
 export function dataConfig(filePath: string, top: string | null | undefined, { readFile = (f: string) => fs.readFileSync(f, 'utf8'), exists = fs.existsSync, parseYaml = (text: string) => (require('js-yaml') as typeof import('js-yaml')).load(text) }: DataConfigDeps = {}): DataConfigResult {
   for (const dir of foldersUp(filePath, top)) {
     for (const name of CODE_CONFIGS) if (exists(path.join(dir, name))) return { code: path.join(dir, name) };

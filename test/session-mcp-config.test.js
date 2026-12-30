@@ -439,6 +439,7 @@ test('what herdr-core says is shown without tokens, what looks like one, names o
   assert.equal(withoutSecrets(`Bearer ${ofAnApp}"`), 'Bearer [token]"', 'of an app outside Axiboard');
   const kept = `${'a'.repeat(42)} ${'b'.repeat(44)} /Users/demo/app/src.js 0f3c-11 ${'d4'.repeat(31)}d`;
   assert.equal(shown(kept), kept);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a token and a hash made up from repeated characters, which the test expects masked
   assert.equal(withoutSecrets(Buffer.from(`${hash} ${token}`)), '[hash] [token]');
   assert.equal(shown(shown(`${token} ${hash} ${name}`)), '[token] [hash] AXIBOARD_MCP_TOKEN_[name]', 'and again');
 });

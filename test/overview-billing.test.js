@@ -62,10 +62,12 @@ test('Claude Code: a login is a plan, one of the Console is by use, and nothing 
   assert.equal(await claude({ config: LOGIN }), 'plan');
   assert.equal(await claude({ config: { ...LOGIN, primaryApiKey: KEY } }), 'api', 'the Console leaves its key beside the account');
   assert.equal(await claude({ config: { primaryApiKey: KEY } }), 'api', 'or alone');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- a blank string, to test that it counts as no key
   assert.equal(await claude({ config: { ...LOGIN, primaryApiKey: ' ' } }), 'plan');
   assert.equal(await claude(), 'unknown', 'no file at all');
   assert.equal(await claude({ config: {} }), 'unknown');
   assert.equal(await claude({ env: { CLAUDE_CODE_OAUTH_TOKEN: KEY } }), 'plan', 'the token of a plan');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key -- KEY is the made-up key defined at the top of this test
   assert.equal(await claude({ env: { CLAUDE_CODE_OAUTH_TOKEN: KEY }, config: { primaryApiKey: KEY } }), 'plan');
 });
 

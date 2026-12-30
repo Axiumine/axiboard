@@ -40,6 +40,7 @@ const posix = (p) => p.split(path.sep).join('/');
  * @returns {string}
  */
 export function inputKey(id, appDir) {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a module id of the build, one line: no pattern here has more than one repetition to the end
   const clean = id.replace(/^\0/, '').replace(/\?.*$/, '');
   const virtual = /^(vite|rolldown)\/(.+)$/.exec(clean);
   if (virtual) return `node_modules/${virtual[1]}/${virtual[2]}`;

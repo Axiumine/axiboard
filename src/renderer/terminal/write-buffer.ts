@@ -80,6 +80,7 @@ function keptFrom(data: string, from: number): number {
   const escape = near.indexOf('\x1b');
   const starts = [line === -1 ? -1 : line + 1, escape].filter((at) => at !== -1);
   if (starts.length) return from + Math.min(...starts);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested against one range, with nothing repeated
   return /[\udc00-\udfff]/.test(data.charAt(from)) ? from + 1 : from;
 }
 

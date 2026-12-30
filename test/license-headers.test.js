@@ -27,6 +27,7 @@ function walk(relative, out) {
   if (fs.statSync(full).isDirectory()) {
     if (SKIP.some((re) => re.test(`${relative}/`))) return out; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the patterns are the test's own, over paths of this repository
     for (const name of fs.readdirSync(full)) walk(`${relative}/${name}`, out);
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored or fixed patterns with no nested repetition, over paths of this repository
   } else if (SOURCE.test(relative) && !SKIP.some((re) => re.test(relative))) out.push(relative);
   return out;
 }

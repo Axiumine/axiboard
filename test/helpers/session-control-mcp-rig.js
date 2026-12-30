@@ -283,6 +283,7 @@ async function startApp() {
     setControlTokenHash: (id, hash) => {
       row(id).controlTokenHash = hash;
     },
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a test's fake database looked up by the SHA-256 of a token, which nobody can time
     sessionIdForTokenHash: (hash) => find((r) => r.controlTokenHash === hash)[0]?.sessionId ?? null,
   };
   const log = createLog();

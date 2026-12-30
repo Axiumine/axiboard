@@ -104,6 +104,7 @@ export class SettingsController {
 
   openSettingsViewer = async (scope: string, projectPath?: string): Promise<void> => {
     const token = ++this.openToken;
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a count of the times the panel was opened, which is no secret
     const superseded = () => token !== this.openToken;
     this.changes.stop();
     this.knowledgeChanges.stop();

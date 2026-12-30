@@ -1,7 +1,7 @@
 name: Semgrep
 description: >-
-  Semgrep (scripts/semgrep.mjs) on what is new since the last published release: the release's gate, which Integration
-  suite runs too, so that a finding is read before the tag. It needs a checkout with the tags and the history.
+  Semgrep (scripts/semgrep.mjs) on the whole repository, with no baseline: the release's gate, which Integration suite
+  runs too, so that a finding is read before the tag.
 runs:
   using: composite
   steps:
@@ -9,13 +9,9 @@ runs:
       with:
         node-version: 24
         check-latest: true
-    - id: published
-      uses: ./.github/actions/published-release
-    - name: Semgrep, against the last published release
+    - name: Semgrep, on the whole repository
       shell: bash
-      env:
-        PUBLISHED: ${{ steps.published.outputs.tag }}
-      run: node scripts/semgrep.mjs --docker --baseline "$PUBLISHED" --output "$RUNNER_TEMP/semgrep.json"
+      run: node scripts/semgrep.mjs --docker --output "$RUNNER_TEMP/semgrep.json"
     - name: Keep the result
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

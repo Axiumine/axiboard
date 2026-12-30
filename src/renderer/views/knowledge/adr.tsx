@@ -64,15 +64,18 @@ export async function knLoadAdr(project: KnProject, folder: string, d: AdrView):
 
 /** What is used of DOMPurify, which writes what it is given as text. */
 interface SanitizerApi {
-  sanitize(html: string | Promise<string>): string;
+  sanitize(html: string | Promise<string>, options: { FORBID_TAGS: string[] }): string;
 }
+
+/** An agent may write the record: a <style> in it would restyle the whole app, as ui/markdown-html.ts says. */
+const RECORD_HTML = { FORBID_TAGS: ['style', 'form'] };
 
 /** Markdown as safe HTML (legacy knMarkdownHtml): the plain text when the page has no parser or sanitizer. */
 export function knMarkdownHtml(text: unknown): string {
   const marked = pageMarked();
   const purify: SanitizerApi | null = pageDomPurify();
   const raw = marked ? marked.parse(String(text || '')) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
-  return purify ? purify.sanitize(raw) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
+  return purify ? purify.sanitize(raw, RECORD_HTML) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
 }
 
 type CodeEditorFn = EditorApi['createCodeEditor'];
@@ -250,6 +253,7 @@ function AdrRecord({ d }: Readonly<{ d: AdrView }>) {
   return (
     <div className="kn-adr">
       {toc}
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the record's Markdown goes through DOMPurify, which drops scripts, styles and forms */}
       <article className="kn-adr-body markdown-body" dangerouslySetInnerHTML={{ __html: knMarkdownHtml(d.content) }} />
     </div>
   );

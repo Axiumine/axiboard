@@ -12,6 +12,7 @@ const MB = 1024 ** 2;
 test('without parts it tells who you are and how the projects are', async () => {
   const app = createManageApp();
   assert.deepEqual(Object.keys(await app.use('read_axiboard')), ['me', 'overview']);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- "secrets" is an unknown part name that the tool must refuse, not a credential
   assert.equal(await app.refused('read_axiboard', { parts: ['secrets'] }), '"parts" must be a list of 1 to 9 of me, screen, overview, waiting, notifications, resources, quota, clis, schedules.');
 });
 

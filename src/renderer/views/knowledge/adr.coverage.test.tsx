@@ -3,6 +3,7 @@
 // The Node Knowledge tab's ADR view (adr.tsx) in the cases its golden does not draw: a record that is not text, the
 // Markdown without a parser or a sanitizer, the record written in a textarea or in the app's editor, its size against
 // the limit, Save and Cancel, and a read that ends after the view has gone.
+import DOMPurify from 'dompurify';
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { KnowledgeAdr, knMarkdownHtml } from './adr';
@@ -97,6 +98,16 @@ describe('the Markdown of a record', () => {
     expect(knMarkdownHtml(0)).toBe('[<p></p>]');
     Reflect.deleteProperty(window, 'marked');
     expect(knMarkdownHtml('x')).toBe('[<pre>x</pre>]');
+  });
+
+  test('a record cannot restyle the app, nor send a form or run a script', () => {
+    Reflect.set(window, 'marked', { parse: (text: string) => text });
+    Reflect.set(window, 'DOMPurify', DOMPurify);
+    const record = '<p>kept</p><style>body { background: url(https://example.invalid/b) }</style><form action="https://example.invalid"><input></form><img src="a.png" onerror="run()">';
+    const html = knMarkdownHtml(record);
+    expect(html).toContain('<p>kept</p>');
+    expect(html).toContain('<img src="a.png">');
+    expect(html).not.toMatch(/style|form|example\.invalid|onerror/);
   });
 });
 

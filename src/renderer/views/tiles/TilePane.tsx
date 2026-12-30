@@ -127,6 +127,7 @@ function TileButton({ name, title, icon, hidden, active, pressed, onPress }: Til
         e.stopPropagation();
         onPress(e.currentTarget);
       }}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, from its tables or written in paneIcons
       dangerouslySetInnerHTML={{ __html: icon }}
     />
   );

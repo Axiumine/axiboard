@@ -383,6 +383,7 @@ test('User Details only calls setUserDetails for the scope(s) that actually chan
   const current = { local: { name: 'Old Local', email: 'old-local@example.com' }, global: { name: 'Old Global', email: 'old-global@example.com' } };
   const promise = dialogs.gitGraphShowUserDetailsDialog({ projectId: 'p', folderPath: '/r' }, current);
   const dialog = openDialogNode();
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a made-up git user name typed into a dialog by this test
   dialog.querySelector('#gg-userdetails-local-name').value = 'New Local';
   // Global fields left exactly as pre-filled.
   dialog.querySelector('.gg-dialog-primary').onclick();

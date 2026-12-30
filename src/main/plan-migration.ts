@@ -85,6 +85,7 @@ export function readTracker(text: string): { phases: FilePhase[]; notes: string[
         return;
       }
     } else if (box && boxText) {
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character at the start of the line, with nothing repeated
       if (!/^\s/.test(line)) {
         current = { text: boxText, done: box[2] !== ' ', items: [] };
         phases.push(current);

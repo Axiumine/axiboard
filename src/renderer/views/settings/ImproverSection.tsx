@@ -103,6 +103,7 @@ function PiField({ label, help, wide, children }: Readonly<{ label: string; help
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
       <div className="settings-field-info">
         <span className="settings-label">{label}</span>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- help is a literal text of this file at every caller */}
         <div className="settings-description" dangerouslySetInnerHTML={{ __html: help }}></div>
       </div>
       <div className="settings-field-control">{children}</div>

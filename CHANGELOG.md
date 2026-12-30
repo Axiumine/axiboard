@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A pull request or merge request with conflicts can be resolved: **Resolve by hand** (for each conflict the target's lines, the branch's, both or your own text, then a merge commit pushed to the request's branch once you confirm) or **Resolve with an agent** (starts a session on it, which asks before it pushes).
+- Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
 
 ## [1.39.1] - 2026-12-29
 

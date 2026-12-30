@@ -280,8 +280,8 @@ jobs:
       contents: read
 
   # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
-  # p/secrets, on what changed since the last published release (it needs the tags and the history). A finding that is
-  # new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`.
+  # p/secrets, on the whole repository, with no baseline. A finding fails, whatever its age; one that is not a problem
+  # is accepted in the code with `// nosemgrep: <rule id> -- why`.
   semgrep:
     name: semgrep
     needs: dependency-review
@@ -1049,6 +1049,8 @@ jobs:
           Axiboard in a terminal, for a Linux server with no graphical interface (x64 and arm64, glibc 2.34 or newer): \`Axiboard-Server-${VERSION}-linux-…tar.gz\` or \`axiboard-server_${VERSION}_….deb\`. In your home folder, without root:
 
               curl -fsSL https://github.com/${REPO}/releases/latest/download/install-server.sh | sh
+
+          A small Debian or Ubuntu may lack a library it needs: \`sudo apt install libatomic1\`, once. The deb brings it by itself.
 
           With the deb: \`sudo apt install ./axiboard-server_${VERSION}_amd64.deb\`. A Docker image follows when this release is published: \`ghcr.io/axiumine/axiboard-server:${VERSION}\`.
 

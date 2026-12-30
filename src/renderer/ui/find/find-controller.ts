@@ -146,6 +146,7 @@ function typeQuery(bar: Bar, text: string): void {
   bar.historyAt = -1;
   update(bar, { query: text });
   stopTimer(bar);
+  // nosemgrep: ajinabraham.njsscan.eval.eval_node.eval_nodejs -- the timer is given a function, never a string to evaluate
   if (bar.delay > 0 && text) bar.timer = setTimeout(() => run(bar), bar.delay);
   else run(bar);
 }

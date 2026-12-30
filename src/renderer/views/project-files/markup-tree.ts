@@ -86,6 +86,7 @@ function readAttribute(reader: Reader, element: ElementNode): void {
 function readAttributes(reader: Reader, element: ElementNode): boolean {
   const { html } = reader;
   for (;;) {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested at a time, with nothing repeated
     while (reader.at < html.length && /\s/.test(html.charAt(reader.at))) reader.at += 1;
     if (reader.at >= html.length) return false;
     if (html[reader.at] === '>') {

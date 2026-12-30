@@ -73,6 +73,7 @@ export function textInTitled(notice: string, title: unknown): string {
  * 'idle'      — the turn finished and a response is waiting to be read
  */
 export function classifyNotification(message: unknown, title?: unknown): 'attention' | 'idle' | null {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed phrases, with nothing repeated
   const text = textOf(message);
   if (text.startsWith(TITLED_NOTICE)) return ASKS_IN_TITLED.test(textInTitled(text, title)) ? 'attention' : 'idle';
   // "Claude Code needs your attention", "…needs your approval for the plan",

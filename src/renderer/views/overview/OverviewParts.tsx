@@ -164,7 +164,9 @@ export interface OverviewCardHeaderProps {
 function PromptButtons({ commandsIcon, improve, sessionId, onCommands, onImprove }: Readonly<OverviewCardHeaderProps>) {
   return (
     <>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ICONS.commands) */}
       {commandsIcon !== null && <button type="button" className="grid-card-commands-btn" title="Commands" aria-label="Commands" onClick={click(onCommands)} dangerouslySetInnerHTML={{ __html: commandsIcon }} />}
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ICONS.sparkle) */}
       {improve && <button type="button" className="grid-card-improve-btn" title="Improve prompt" aria-label="Improve prompt" data-session-id={sessionId} style={{ display: improve.visible ? '' : 'none' }} onClick={click(onImprove)} dangerouslySetInnerHTML={{ __html: improve.icon }} />}
     </>
   );
@@ -174,8 +176,11 @@ function PromptButtons({ commandsIcon, improve, sessionId, onCommands, onImprove
 function PlaceButtons(props: Readonly<OverviewCardHeaderProps>) {
   return (
     <>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ICONS.popOut) */}
       <button type="button" className="ov-btn ov-btn-window" title="Open in new window" aria-label="Open in new window" hidden={props.popOutHidden} onClick={click(props.onPopOut)} dangerouslySetInnerHTML={{ __html: props.popOutIcon }} />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, a constant (OV_ICONS.split) */}
       <button type="button" className="ov-btn ov-btn-split" title="Split" aria-label="Split" hidden={props.splitHidden} onClick={click(props.onSplit)} dangerouslySetInnerHTML={{ __html: props.icons.split }} />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, a constant (OV_ICONS.maximize) */}
       <button type="button" className="ov-btn ov-btn-max" title="Maximize" aria-label="Maximize" onClick={click(props.onMaximize)} dangerouslySetInnerHTML={{ __html: props.icons.maximize }} />
     </>
   );
@@ -194,7 +199,9 @@ export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
       <span className="ov-card-spacer" />
       <PromptButtons {...props} />
       <PlaceButtons {...props} />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, a constant (OV_ICONS.stop) */}
       <button type="button" className="grid-card-stop-btn" title="Stop session" aria-label="Stop session" style={{ display: props.running ? '' : 'none' }} onClick={click(props.onStop)} dangerouslySetInnerHTML={{ __html: icons.stop }} />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.dots) */}
       <button type="button" className="ov-btn ov-btn-more" title="More" aria-label="More" onClick={click(props.onMore)} dangerouslySetInnerHTML={{ __html: icons.more }} />
     </>
   );

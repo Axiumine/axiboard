@@ -28,6 +28,15 @@ test('parseFrontmatter: flat keys, nested keys, comments and the body', () => {
   });
 });
 
+test('parseFrontmatter: a key named as a part of every object is a name as any other, and changes no object of the app', () => {
+  const { meta } = runner.parseFrontmatter('---\n__proto__:\n  polluted: yes\nconstructor:\n  polluted: yes\ncli:\n  __proto__: x\nname: n\n---\nbody');
+  assert.equal(Reflect.get({}, 'polluted'), undefined);
+  assert.equal(Reflect.get(Object, 'polluted'), undefined);
+  assert.equal(Object.getPrototypeOf(meta), Object.prototype);
+  assert.deepEqual(Object.keys(meta), ['name', '__proto__', 'constructor', 'cli']);
+  assert.deepEqual(Object.entries(meta.cli), [['__proto__', 'x']]);
+});
+
 test('parseFrontmatter: an empty key with no nested lines leaves no entry', () => {
   assert.deepEqual(runner.parseFrontmatter('---\nempty:\nname: x\n---\nbody'), { meta: { name: 'x' }, body: 'body' });
 });

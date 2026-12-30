@@ -55,19 +55,23 @@ function pairOf(line: string): [key: string, value: string] | null {
 }
 
 /** Puts an indented `key: value` line under `parent`; a comment adds nothing. */
-function takeNested(nested: Record<string, Record<string, string>>, parent: string, line: string): void {
+function takeNested(nested: Map<string, Map<string, string>>, parent: string, line: string): void {
   // A key needs a character between the indent and the colon.
   const pair = line.indexOf(':') > 1 ? pairOf(line) : null;
   if (!pair || pair[0].startsWith('#')) return;
-  const group = (nested[parent] ??= {});
-  group[pair[0]] = pair[1];
+  const group = nested.get(parent) ?? new Map<string, string>();
+  nested.set(parent, group.set(...pair));
 }
 
-/** The keys of the lines of a frontmatter: a key with nothing after it holds the indented lines that follow. */
+/**
+ * The keys of the lines of a frontmatter: a key with nothing after it holds the indented lines that follow. The file is a
+ * project's, so anybody's: its keys go through maps, where `__proto__` and `constructor` are names as any other and reach
+ * no object of the app.
+ */
 function metaOf(lines: string[]): Frontmatter {
-  const meta: Frontmatter = {};
+  const meta = new Map<string, FrontmatterValue>();
   let currentKey: string | null = null;
-  const nested: Record<string, Record<string, string>> = {};
+  const nested = new Map<string, Map<string, string>>();
 
   for (const line of lines) {
     if (currentKey && /^\s/.test(line) && line.includes(':')) {
@@ -78,12 +82,10 @@ function metaOf(lines: string[]): Frontmatter {
     if (!pair) continue;
     const [key, val] = pair;
     currentKey = val === '' ? key : null;
-    if (val !== '') meta[key] = val;
+    if (val !== '') meta.set(key, val);
   }
-  for (const [k, v] of Object.entries(nested)) {
-    meta[k] = v;
-  }
-  return meta;
+  for (const [key, group] of nested) meta.set(key, Object.fromEntries(group));
+  return Object.fromEntries(meta);
 }
 
 /** Parse YAML-like frontmatter from a markdown file (simple key: value parser). */

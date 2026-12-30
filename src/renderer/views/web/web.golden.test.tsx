@@ -34,7 +34,7 @@ export interface View {
 
 /** Gives the page's <webview> the methods Electron's has, recording into `log`; history from `nav`. */
 function arm(view: View, log: unknown[][], nav: { back: boolean; forward: boolean }) {
-  const el = view.document.querySelector('webview') as (HTMLElement & Record<string, unknown>) | null;
+  const el = view.document.querySelector<HTMLElement & Record<string, unknown>>('webview');
   if (!el || el.__armed) return el;
   el.__armed = true;
   for (const name of ['goBack', 'goForward', 'reload', 'stop', 'focus'])

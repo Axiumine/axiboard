@@ -13,7 +13,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | Stage | Check | Tool | Gate |
 |---|---|---|---|
 | pre-commit | secrets in the staged files | secretlint | zero findings |
-| pre-commit | lint of the staged files | ESLint (`eslint.config.mjs`) | zero findings outside `eslint-suppressions.json` |
+| pre-commit | lint of the staged files | ESLint (`eslint.config.mjs`) | zero findings, no baseline |
 | pre-commit | format of the staged files, `companion/`'s too | `prettier --check` (`.prettierrc.json`, `.prettierignore`) | every file as Prettier writes it |
 | pre-commit | licence header of the staged files | `scripts/hooks.ts` | every first-party file |
 | pre-commit | file, function, class, params, nesting caps | `scripts/check-code-caps.ts` | every staged file within the caps, no exceptions |
@@ -22,7 +22,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-commit, pre-push | a Node that `engines.node` accepts, found without a version manager: the PATH, then nvm, fnm, Volta, asdf, mise, nodenv, n and Homebrew | `.githooks/use-node`, `scripts/check-node.mjs` | the first one that fits goes first on the PATH; none found changes nothing |
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`tsconfig.base.json`, `shared/tsconfig.json`) | `scripts/typecheck.ts`: `tsc` over every tsconfig, side by side, each error told once | zero errors, no baseline |
-| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings, no baseline |
 | pre-push | format of the whole tree, `companion/`'s too | `npm run format:check` (`npm run format` writes it) | every file as Prettier writes it |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | zero findings, no baseline |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
@@ -79,19 +79,13 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 
 Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. Every job of the chain on our Linux runners runs on `runner3`, the machine with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
-## Ratchets: 100% as the target, never less than today
+## No baselines
 
-The code was not written against these gates, so some of them start from a baseline of what was there the day they came, and only ever tighten:
+No gate tolerates what was there before it came: each one holds every file to its target, whatever the age of the code. The lists some of them started from are gone; none is brought back, and no threshold is lowered to make a change pass.
 
-- **New code meets the target.** A new file has no cap violation and no lint finding.
-- **Old code may not get worse.** A file in a baseline may not grow its count.
-- **Improvements are locked in.** When a number gets better, the gate says so; run the update and commit the smaller baseline with the change:
+## ESLint
 
-| Baseline | Update |
-|---|---|
-| `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
-
-No update ever adds a finding. A baseline is never raised by hand to make a change pass.
+ESLint has no baseline: any finding fails. It is fixed in the code. Where the rule is wrong about a line, the line says so, for that rule alone and with the reason in the same comment (`// eslint-disable-next-line <rule> -- <reason>`), never for a whole file. The recorded snapshots (`__snapshots__`) are not linted.
 
 ## Import rules and cycles
 
@@ -150,7 +144,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 - **Zero and 100%.** `failureConditions` holds every severity at 0 (`any`, `critical`, `high`, `moderate`, `low`, `info`) and `testCoverageThresholds` at 100 (`total`, and `fresh` where Qodana runs in pull-request mode). Nothing is tolerated: the first scan (2026-12-15) found 1,474 problems, and they were fixed or left out in `qodana.yaml` with a reason each.
 - **The empty baseline.** `.qodana-baseline.sarif.json` is a report with no results, and the release job passes it as `--baseline`. That is what keeps every finding NEW: without a baseline of its own, Qodana uses the one of the project in Qodana Cloud, which tolerates whatever that report held. Never put findings in it.
 - **Coverage for Qodana.** Qodana reads `coverage/lcov.info`. `npm run test:coverage` writes one lcov report per suite (`coverage/node`, `coverage/vitest`) and `npm run coverage:lcov` (`scripts/merge-lcov.mjs`) merges them: a file in both is covered where either covers it. The release job measures before it reads the token (the install and the tests must not see `QODANA_TOKEN`).
-- **ESLint.** Qodana's own ESLint inspection is off (`qodana.yaml`): it runs our ESLint config without `eslint-suppressions.json`, so it reported all 12,806 findings that the ESLint gate tolerates.
+- **ESLint.** Qodana's own ESLint inspection is off (`qodana.yaml`): ESLint is a gate of its own, with the same config and zero findings, in the pre-push hook and in the release.
 
 ## End-to-end tests
 

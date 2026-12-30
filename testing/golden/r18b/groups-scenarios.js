@@ -87,15 +87,25 @@ function standIns(p, options = {}) {
   else w.placeRepoWebLink = undefined;
 }
 
+/** A row of a menu: a separator, or its label with its hint and the labels of its submenu. @param {import('./types').MenuItem} item */
+function menuLabel(item) {
+  if (item.sep) return '-';
+  const hint = item.hint ? ` (${item.hint})` : '';
+  const submenu = item.submenu ? ` > ${item.submenu.map((s) => s.label).join(', ')}` : '';
+  return `${item.label}${hint}${submenu}`;
+}
+
 /** The labels of the menu `showContextMenu` was last given. @param {import('./types').OverviewPage} p */
-const labels = (p) => (p.w.lastMenu || []).map((i) => (i.sep ? '-' : `${i.label}${i.hint ? ` (${i.hint})` : ''}${i.submenu ? ` > ${i.submenu.map((s) => s.label).join(', ')}` : ''}`));
+const labels = (p) => (p.w.lastMenu || []).map(menuLabel);
 
 /** The headers on the page: the group's key, its name, count and whether its actions show. @param {import('./types').OverviewPage} p */
 const headers = (p) =>
   [...p.doc.querySelectorAll('.ov-group')].map((group) => {
     const header = group.querySelector('.ov-group-header');
     const actions = header && header.querySelector('.ov-group-actions');
-    return `${group.dataset.groupKey} | ${header && header.querySelector('.ov-group-name').textContent} | ${header && header.querySelector('.ov-group-count').textContent} | actions ${actions ? (actions.hidden ? 'hidden' : 'shown') : 'none'}${group.classList.contains('collapsed') ? ' | collapsed' : ''}`;
+    let shown = 'none';
+    if (actions) shown = actions.hidden ? 'hidden' : 'shown';
+    return `${group.dataset.groupKey} | ${header && header.querySelector('.ov-group-name').textContent} | ${header && header.querySelector('.ov-group-count').textContent} | actions ${shown}${group.classList.contains('collapsed') ? ' | collapsed' : ''}`;
   });
 
 /** The header of the group with this key. @param {import('./types').OverviewPage} p @param {string} key */

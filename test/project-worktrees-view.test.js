@@ -213,7 +213,7 @@ test('a row shows when it was last modified, or created while sorted by that, wi
   const row = ctx.wtRowHtml(item, 'w0', []);
   assert.match(row, /class="wt-last" title="Last modified [^"]*\nLast commit [^"]*: Init\nCreated /);
   assert.match(row, />3h ago</);
-  assert.match(ctx.wtRowHtml(item, 'w0', [], null, 'createdDesc'), />created 5d ago</);
+  assert.match(ctx.wtRowHtml(item, 'w0', [], { order: 'createdDesc' }), />created 5d ago</);
   // From an older main, with no last modification: the last commit.
   assert.match(ctx.wtRowHtml({ ...item, modified: undefined }, 'w0', []), />2d ago</);
 });
@@ -225,7 +225,7 @@ test('a row names its folder relative to the one that holds the repository', () 
   assert.equal(ctx.wtRowPath(claude, repo), 'app/.claude/worktrees/fix');
   assert.equal(ctx.wtRowPath(main, repo), 'app');
   assert.equal(ctx.wtRowPath(wt('/other/place'), repo), '/other/place');
-  assert.match(ctx.wtRowHtml(beta, 'w0', [], repo), />app\.worktrees\/beta</);
+  assert.match(ctx.wtRowHtml(beta, 'w0', [], { repo }), />app\.worktrees\/beta</);
 });
 
 test('the row menu offers what fits: no remove or lock for the main worktree, unlock when locked', () => {

@@ -289,15 +289,22 @@ test('gitGraphSetFileReviewed adds/removes a path from the active review and per
   assert.equal(state.codeReview.reviewedPaths.has('a.js'), false);
 });
 
-test('gitGraphMarkFileReviewedIfActive is a no-op with no active review or an already-reviewed path', () => {
+test('gitGraphMarkFileReviewedIfActive is a no-op with no active review or an already-reviewed path', async () => {
+  const asked = [];
   withViewGlobals({
-    gitGraphApi: async () => {
+    gitGraphApi: async (name) => {
+      asked.push(name);
       throw new Error('should not be called');
     },
   });
-  settings.gitGraphMarkFileReviewedIfActive({ id: 'p1' }, { codeReview: null }, fakeElement(), 'a.js'); // no active review
+  const idleState = { codeReview: null };
+  settings.gitGraphMarkFileReviewedIfActive({ id: 'p1' }, idleState, fakeElement(), 'a.js'); // no active review
   const reviewedState = { codeReview: { key: 'abc', reviewedPaths: new Set(['a.js']) } };
   settings.gitGraphMarkFileReviewedIfActive({ id: 'p1' }, reviewedState, fakeElement(), 'a.js'); // already reviewed
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(asked, []);
+  assert.equal(idleState.codeReview, null);
+  assert.deepEqual([...reviewedState.codeReview.reviewedPaths], ['a.js']);
 });
 
 test('gitGraphCodeReviewControlsHtml offers Start when no review is active, End when one is, and nothing for Uncommitted alone', () => {
@@ -363,7 +370,10 @@ test('the settings drawer opens under the toolbar and still ends 12px above the 
   const at = (offsetTop) => ({ offsetTop, offsetHeight: 46 });
   let toolbar = at(0);
   const body = {
-    querySelector: (sel) => (sel === '#gg-settings-drawer' ? drawer : sel === '.gg-toolbar' ? toolbar : fakeElement()),
+    querySelector: (sel) => {
+      if (sel === '#gg-settings-drawer') return drawer;
+      return sel === '.gg-toolbar' ? toolbar : fakeElement();
+    },
     querySelectorAll: () => [],
   };
   const state = { repositories: [], selectedRepo: null, settingsTab: 'repository' };

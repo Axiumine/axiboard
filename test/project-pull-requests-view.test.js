@@ -90,8 +90,7 @@ test('before Merge, four icons copy the address and open the page here, in a win
   const open = ctx.prRowHtml(pr(4, { url }), { repo: REPO });
   const acts = [...open.matchAll(/data-act="(copy-url|view|window|browser|merge|more)"/g)].map((m) => m[1]);
   assert.deepEqual(acts, ['copy-url', 'view', 'window', 'browser', 'merge', 'more']);
-  const quoted = url.replace(/[./]/g, '\\$&');
-  assert.match(open, new RegExp(`data-act="copy-url" title="Copy the address: ${quoted}" aria-label="Copy the address: ${quoted} \\(#4\\)"><svg data-icon="link">`));
+  assert.ok(open.includes(`data-act="copy-url" title="Copy the address: ${url}" aria-label="Copy the address: ${url} (#4)"><svg data-icon="link">`), open);
   assert.match(open, /data-act="view" title="Open here" aria-label="Open here \(#4\)"><svg data-icon="panel">/);
   assert.match(open, /data-act="window" title="Open in a window of its own" aria-label="Open in a window of its own \(#4\)"><svg data-icon="popOut">/);
   assert.match(open, /data-act="browser" title="Open in the browser" aria-label="Open in the browser \(#4\)"><svg data-icon="globe">/);
@@ -138,7 +137,8 @@ test('the "…" menu: Convert to draft or Ready for review, Change base, then Cl
   const ctx = loadContext();
   const actions = { draft: () => calls.push('draft'), ready: () => calls.push('ready'), close: () => calls.push('close'), base: () => calls.push('base'), reopen: () => calls.push('reopen') };
   const open = ctx.prRowMenuItems(pr(1), REPO, actions);
-  assert.deepEqual(plain(open.map((i) => (i.sep ? '—' : `${i.label}${i.danger ? ' (danger)' : ''}${i.disabled ? ' (off)' : ''}`))), ['Convert to draft…', 'Change base…', '—', 'Close pull request… (danger)']);
+  const marks = (i) => `${i.danger ? ' (danger)' : ''}${i.disabled ? ' (off)' : ''}`;
+  assert.deepEqual(plain(open.map((i) => (i.sep ? '—' : i.label + marks(i)))), ['Convert to draft…', 'Change base…', '—', 'Close pull request… (danger)']);
   const draft = ctx.prRowMenuItems(pr(1, { isDraft: true }), REPO, actions);
   assert.equal(draft[0].label, 'Ready for review…');
   open[0].onClick();
@@ -222,9 +222,10 @@ test("a pull request's files open as a tree, every diff closed", () => {
 test("the files' tools are four icons, named in their tooltips: Expand all, Collapse all, Tree and List", () => {
   const ctx = loadContext();
   const tools = ctx.prFilesToolsHtml('tree');
-  const buttons = [...tools.matchAll(/<button[^>]*data-act="([\w-]+)"(?: data-view="(\w+)")?[^>]*title="([^"]+)" aria-label="([^"]+)"[^>]*>(.*?)<\/button>/g)].map((m) => ({
+  const buttons = [...tools.matchAll(/<button[^>]*data-act="([\w-]+)"([^>]*)title="([^"]+)" aria-label="([^"]+)"[^>]*>(.*?)<\/button>/g)].map((m) => ({
     act: m[1],
-    view: m[2] || null,
+    // The view, when the button has one, is the attribute right after its act.
+    view: /^ data-view="(\w+)"/.exec(m[2])?.[1] ?? null,
     title: m[3],
     label: m[4],
     icon: /data-icon="(\w+)"/.exec(m[5])?.[1],
@@ -261,7 +262,13 @@ test('as a list, each file says its folder; an open file shows its diff, or why 
 test('a closed folder keeps only its own row, and a chain of single folders shares one', () => {
   const ctx = loadContext();
   const files = [{ path: 'apps/web/src/a.js' }, { path: 'apps/web/src/b.js' }, { path: 'README.md' }];
-  const rows = (closed) => plain(ctx.prFileRows(files, 'tree', new Set(closed))).map((r) => (r.kind === 'folder' ? `${'  '.repeat(r.depth)}${r.name}/ (${r.count})${r.collapsed ? ' closed' : ''}` : `${'  '.repeat(r.depth)}${r.file.path}#${r.file.index}`));
+  const drawn = (r) => {
+    const indent = '  '.repeat(r.depth);
+    if (r.kind !== 'folder') return `${indent}${r.file.path}#${r.file.index}`;
+    const closed = r.collapsed ? ' closed' : '';
+    return `${indent}${r.name}/ (${r.count})${closed}`;
+  };
+  const rows = (closed) => plain(ctx.prFileRows(files, 'tree', new Set(closed))).map(drawn);
   assert.deepEqual(rows([]), ['apps/web/src/ (2)', '  apps/web/src/a.js#0', '  apps/web/src/b.js#1', 'README.md#2']);
   assert.deepEqual(rows(['apps/web/src']), ['apps/web/src/ (2) closed', 'README.md#2']);
   assert.deepEqual(
@@ -304,7 +311,10 @@ test("the Merge dialog offers the repository's merge methods and deleting the br
 test('the Merge dialog asks to delete the branch even once its busy state has disabled the checkbox', () => {
   const ctx = loadContext();
   // While gh runs, gitGraphOpenDialog disables every field: the answer is read then.
-  const dialog = (method, box) => ({ querySelector: (sel) => (sel === '#pr-merge-method' ? { value: method } : sel === '#pr-merge-delete' ? box : null) });
+  const dialog = (method, box) => {
+    const fields = { '#pr-merge-method': { value: method }, '#pr-merge-delete': box };
+    return { querySelector: (sel) => fields[sel] ?? null };
+  };
   assert.deepEqual(plain(ctx.prMergeParams(dialog('squash', { checked: true, disabled: true }), pr(8))), { action: 'merge', method: 'squash', deleteBranch: true, headOid: HEAD });
   assert.equal(ctx.prMergeParams(dialog('merge', { checked: false, disabled: true }), pr(8)).deleteBranch, false);
   // A fork's branch is never deleted, whatever the box says.

@@ -8,6 +8,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const { pgrep } = require('./helpers/programs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, NOT_STARTED, onPosix, tempDir, fakeOpencode, setUp, runScript } = require('./helpers/opencode-launch-rig');
@@ -42,6 +43,7 @@ test('the script is written once into the data folder, for this user only, and r
   assert.equal(fs.statSync(launchDir).mode & 0o777, 0o700);
   assert.equal(fs.statSync(script).mode & 0o777, 0o600);
   fs.writeFileSync(script, 'echo changed\n');
+  // eslint-disable-next-line sonarjs/file-permissions -- too open on purpose: ensureWrapper must take it away again
   fs.chmodSync(script, 0o666);
   ensureWrapper(launchDir);
   assert.equal(fs.readFileSync(script, 'utf8'), SCRIPT);
@@ -293,7 +295,7 @@ test('a version or an answer about the service that does not come in 3 s is not 
     'not started',
   );
   for (const setup of [slowVersion, slowAnswer]) {
-    assert.equal(spawnSync('pgrep', ['-f', setup.opencode], { encoding: 'utf8' }).stdout.trim(), '', 'nothing of it is left');
+    assert.equal(pgrep(['-f', setup.opencode], { encoding: 'utf8' }).stdout.trim(), '', 'nothing of it is left');
   }
 });
 
@@ -304,7 +306,7 @@ test('a service start that never ends is stopped after 5 s, and OpenCode still s
   assert.equal(result.code, 0);
   assert.ok(result.stateAt - result.started >= 4900, `${result.stateAt - result.started} ms before the app was told`);
   assert.deepEqual(setup.log().at(-1).tui, ['--session', 'ses_a']);
-  const left = spawnSync('pgrep', ['-f', setup.opencode], { encoding: 'utf8' }).stdout.trim();
+  const left = pgrep(['-f', setup.opencode], { encoding: 'utf8' }).stdout.trim();
   assert.equal(left, '', 'nothing of it is left');
 });
 
@@ -339,7 +341,7 @@ test("the command: without preLaunchCmd, the script only when the shell's openco
     [
       `{ set -- '--session' 'ses_a' '--prompt' 'it'\\''s'`,
       `case "$(command -v 'opencode')" in /*) /bin/sh '${SCRIPT_PATH}' '${FOLDER}' optional opencode "$@"`,
-      `;; *) { command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-\$HOME/.local/state}" plain >'${FOLDER}/state.plain' && command mv -f '${FOLDER}/state.plain' '${FOLDER}/state'; } 2>/dev/null; opencode "$@"`,
+      `;; *) { command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-$HOME/.local/state}" plain >'${FOLDER}/state.plain' && command mv -f '${FOLDER}/state.plain' '${FOLDER}/state'; } 2>/dev/null; opencode "$@"`,
       ';; esac',
       '}',
     ].join('\n'),

@@ -6,12 +6,12 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { gitSpawn, hasGit } = require('./helpers/programs');
 
 const search = require(srcPaths.file('project-search'));
 const textSearch = require(srcPaths.file('public/text-search'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 
 function makeFolder(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-search-'));
@@ -24,8 +24,8 @@ function makeFolder(files) {
 
 /** Make a folder a Git checkout that knows `files`. */
 function gitCheckout(root, files) {
-  spawnSync('git', ['init', '-q'], { cwd: root });
-  spawnSync('git', ['add', ...files], { cwd: root });
+  gitSpawn(['init', '-q'], { cwd: root });
+  gitSpawn(['add', ...files], { cwd: root });
 }
 
 const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
@@ -46,7 +46,7 @@ test('buildSearchRegExp: match case, whole word, regex, and a readable error', (
 });
 
 test('a regex replacement takes \\n, \\t, \\\\ and the case of a group (\\u \\l \\U \\L), as VS Code', () => {
-  const m = /(\w+)-(\w+)/.exec('foo-BAR');
+  const m = /^(\w+)-(\w+)/.exec('foo-BAR');
   assert.equal(textSearch.expandReplacement('$1\\n$2\\t\\\\', m), 'foo\nBAR\t\\');
   assert.equal(textSearch.expandReplacement('\\U$1 \\L$2', m), 'FOO bar');
   assert.equal(textSearch.expandReplacement('\\u$1 \\l$2', m), 'Foo bAR');

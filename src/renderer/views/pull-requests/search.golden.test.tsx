@@ -20,6 +20,7 @@ import { prMarkIn } from '../../../../testing/pull-requests-mark-dom';
 import { Marked as MarkedComponent } from './search-marked';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { setInnerHtml } from '../../../../testing/test-dom';
 
 const require = createRequire(import.meta.url);
 // The module, with the DOM marking the view no longer runs (testing/pull-requests-mark-dom.ts).
@@ -110,10 +111,9 @@ const LIST = [{ number: 12, title: 'Add the login page ' }, { number: 7, title: 
 // ---- The characterization: every function's outputs for these inputs ----
 
 type Api = typeof ts;
-type Json = unknown;
 
 /** A search with its patterns as plain data (a RegExp is not JSON). */
-function plainSearch(s: ReturnType<Api['prParseSearch']>): Json {
+function plainSearch(s: ReturnType<Api['prParseSearch']>): unknown {
   return { raw: s.raw, terms: s.terms.map((t) => (t.kind === 'glob' ? { ...t, re: { source: t.re.source, flags: t.re.flags } } : t)) };
 }
 
@@ -122,8 +122,8 @@ function jsdomDocument(): Document {
   return new JSDOM('<!doctype html><body></body></html>').window.document;
 }
 
-function characterize(api: Api, escape: (t: unknown) => string): Record<string, Json> {
-  const out: Record<string, Json> = {};
+function characterize(api: Api, escape: (t: unknown) => string): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
   const parsed = new Map(SEARCHES.map((s) => [s, api.prParseSearch(s)]));
 
   out.prGlobRegExp = Object.fromEntries(
@@ -146,7 +146,7 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
     return [null, undefined, 0].map((p) => api.prGlobMatches(t, p));
   })();
 
-  const match: Record<string, Json> = {};
+  const match: Record<string, unknown> = {};
   for (const [pn, pr] of Object.entries(PRS))
     for (const [tn, texts] of Object.entries(TEXTS_CASES))
       for (const s of SEARCHES) {
@@ -183,8 +183,8 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
 
   out.prSearchEscape = [...MARK_TEXTS, null, undefined, 0, '&amp; <>"'].map((t) => [t ?? null, escape(t)]);
 
-  const marks: Record<string, Json> = {};
-  const ranges: Record<string, Json> = {};
+  const marks: Record<string, unknown> = {};
+  const ranges: Record<string, unknown> = {};
   for (const s of SEARCHES)
     for (const t of MARK_TEXTS) {
       const key = `${JSON.stringify(s)} | ${JSON.stringify(t)}`;
@@ -202,12 +202,12 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
 
   out.prMarkIn = (() => {
     const doc = jsdomDocument();
-    const cases: Record<string, Json> = {};
+    const cases: Record<string, unknown> = {};
     const markupOf = ['<p>Login and <b>logout</b> &amp; LOGIN</p>', '<p>Already <mark class="pr-hit">login</mark> marked, login again</p>', '<textarea>login</textarea><input value="login"><script>login()</script><style>.login{}</style><p>login</p>', '<pre><code>function login() {}</code></pre><p>nothing here</p>', ''];
     for (const s of ['login', 'log login', '*.sql', '', '<b>'])
       markupOf.forEach((html, i) => {
         const root = doc.createElement('div');
-        root.innerHTML = html;
+        setInnerHtml(root, html);
         const count = api.prMarkIn(root, parsed.get(s) ?? api.prParseSearch(s));
         cases[`${JSON.stringify(s)} | markup ${i}`] = { count, innerHtml: root.innerHTML };
       });
@@ -236,7 +236,7 @@ function characterize(api: Api, escape: (t: unknown) => string): Record<string, 
 
   out.PR_PROMPTS = api.PR_PROMPTS;
   out.prRepoRef = Object.fromEntries(Object.entries(REPOS).map(([k, r]) => [k, api.prRepoRef(unchecked(r))]));
-  const prompts: Record<string, Json> = {};
+  const prompts: Record<string, unknown> = {};
   for (const [rn, repo] of Object.entries(REPOS))
     for (const kind of ['numbers', 'titles', 'other']) {
       prompts[`${rn} | ${kind} | list`] = api.prPromptText(kind, LIST, unchecked(repo));

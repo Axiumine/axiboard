@@ -62,7 +62,7 @@ export function GgFindWidget({ state }: Readonly<{ state: GgState }>): ReactElem
   // The controls' attributes are what the tab's draw found; typing and ticking change their live state only.
   const drawn = useMemo(
     (): Optional<{ query: string; caseSensitive: boolean; openDetails: boolean }> => ({ query: state.findQuery, caseSensitive: state.findCaseSensitive, openDetails: state.findAlsoOpenDetails }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the draw is what says to read the controls again
     [state, draw],
   );
   if (!state.findOpen) return null;

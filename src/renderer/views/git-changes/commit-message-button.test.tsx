@@ -71,9 +71,9 @@ function setup({ staged = ['a.js'], answer = { ok: true, empty: false, message: 
   });
   Object.assign(window, {
     api: {
-      getProjectGitCommitMessage: async (...args: unknown[]) => {
+      getProjectGitCommitMessage: (...args: unknown[]) => {
         calls.push(['generate', ...args]);
-        return answer;
+        return Promise.resolve(answer);
       },
     },
     ICONS: { sparkle: () => '<svg></svg>' },

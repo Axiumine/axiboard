@@ -31,6 +31,6 @@ export function installAppShell(target: Record<string, unknown> = pageWindow()):
   // launchNewSession and openSession: open-session.ts's chains (a session or project window replaces them).
   publishSessionOpeners(target);
   for (const globals of GLOBALS) {
-    for (const [name, fn] of Object.entries(globals)) target[name] = withReveal(name, fn as AnyFunction);
+    for (const [name, fn] of Object.entries(globals)) target[name] = withReveal(name, fn);
   }
 }

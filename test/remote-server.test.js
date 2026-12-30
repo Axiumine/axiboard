@@ -237,7 +237,7 @@ test('a port already in use is reported, not thrown', async () => {
   try {
     const status = await server.start(port);
     assert.equal(status.running, false);
-    assert.match(status.error, new RegExp(`Port ${port} is already in use`));
+    assert.ok(status.error.includes(`Port ${port} is already in use`), status.error);
   } finally {
     blocker.close();
   }

@@ -56,7 +56,8 @@ function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {
   // The page's global object is the window, as in the browser.
   const sandbox = {
     addEventListener: (type, fn) => {
-      (listeners.window[type] ||= []).push(fn);
+      listeners.window[type] ||= [];
+      listeners.window[type].push(fn);
     },
     api: {
       getSetting: async () => ({ navBackDepth: depth }),
@@ -67,7 +68,8 @@ function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {
     document: {
       getElementById: element,
       addEventListener: (type, fn) => {
-        (listeners.document[type] ||= []).push(fn);
+        listeners.document[type] ||= [];
+        listeners.document[type].push(fn);
       },
       querySelector: (selector) => {
         const tab = /data-tab="(\w+)"/.exec(selector)?.[1];

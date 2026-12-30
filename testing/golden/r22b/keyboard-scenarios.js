@@ -252,8 +252,13 @@ const openReact = (page) =>
 /** What the prompt answered, once it closed (null while it is open or for the React dialog). @param {import('./types').AppPage} page */
 const answered = (page) => page.w.__kbResult || null;
 
-/** The same rounds for a dialog, in the windows there are. `opened()` is how the page tells it is open. */
-async function dialogRounds(/** @type {import('./types').AppPage} */ page, /** @type {import('./types').AddStep} */ add, /** @type {string} */ when, /** @type {(page: import('./types').AppPage) => Promise<unknown>} */ open, /** @type {boolean} */ detached) {
+/**
+ * The same rounds for a dialog, in the windows there are. `open` opens it; `detached`: the sidebar has a window.
+ * @param {import('./types').AppPage} page
+ * @param {import('./types').AddStep} add
+ * @param {{ when: string, open: (page: import('./types').AppPage) => Promise<unknown>, detached: boolean }} round
+ */
+async function dialogRounds(page, add, { when, open, detached }) {
   const state = () => ({ look: look(page), answered: answered(page) });
   await open(page);
   add(`${when}: the dialog is open`, [], state());
@@ -289,19 +294,19 @@ async function dialogRounds(/** @type {import('./types').AppPage} */ page, /** @
 scenario('dialog-prompt', DETACHED(), async (page, add) => {
   await openBoth(page);
   add('two sessions open', [], { look: look(page) });
-  await dialogRounds(page, add, 'attached', openPrompt, false);
+  await dialogRounds(page, add, { when: 'attached', open: openPrompt, detached: false });
   await page.detach();
   add('the sidebar is in its own window', [], { look: look(page) });
-  await dialogRounds(page, add, 'detached', openPrompt, true);
+  await dialogRounds(page, add, { when: 'detached', open: openPrompt, detached: true });
 });
 
 scenario('dialog-react', DETACHED(), async (page, add) => {
   await openBoth(page);
   add('two sessions open', [], { look: look(page) });
-  await dialogRounds(page, add, 'attached', openReact, false);
+  await dialogRounds(page, add, { when: 'attached', open: openReact, detached: false });
   await page.detach();
   add('the sidebar is in its own window', [], { look: look(page) });
-  await dialogRounds(page, add, 'detached', openReact, true);
+  await dialogRounds(page, add, { when: 'detached', open: openReact, detached: true });
 });
 
 // ======================================================================

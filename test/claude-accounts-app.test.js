@@ -18,7 +18,7 @@ const write = (file, text) => {
   fs.writeFileSync(file, text);
   return file;
 };
-const transcript = (id, cwd) => `${JSON.stringify({ type: 'user', cwd, sessionId: id, timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: `hello ${id}` } })}\n`;
+const transcript = (id, cwd) => JSON.stringify({ type: 'user', cwd, sessionId: id, timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: `hello ${id}` } }) + '\n';
 
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'accounts-app-')));

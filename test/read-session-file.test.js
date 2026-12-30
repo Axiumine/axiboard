@@ -188,9 +188,10 @@ test('old parser state and read errors cannot produce a seemingly complete incre
     const legacy = { ...first, headHash: first.headHash.slice(3), messageCount: 999 };
     assert.equal(readSessionFile(file, FOLDER, PROJECT, legacy).messageCount, first.messageCount);
     const read = fs.readSync;
-    fs.readSync = function (fd, buf, offset, length, position) {
+    fs.readSync = function (...args) {
+      const [, , , , position] = args;
       if (position >= 256 * 1024) throw new Error('simulated read failure');
-      return read(fd, buf, offset, length, position);
+      return read(...args);
     };
     try {
       assert.equal(readSessionFile(file, FOLDER, PROJECT), null);

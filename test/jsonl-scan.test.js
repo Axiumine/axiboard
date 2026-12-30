@@ -91,9 +91,10 @@ test('a scan stops at its initial size even when the callback appends', () => {
 test('read errors propagate instead of returning a successful partial scan', () => {
   withFile('first\n' + 'x'.repeat(512 * 1024), (file) => {
     const read = fs.readSync;
-    fs.readSync = function (fd, buf, offset, length, position) {
+    fs.readSync = function (...args) {
+      const [, , , , position] = args;
       if (position >= 256 * 1024) throw new Error('simulated read failure');
-      return read(fd, buf, offset, length, position);
+      return read(...args);
     };
     try {
       assert.throws(() => scanLines(file, 0, () => {}), /simulated read failure/);

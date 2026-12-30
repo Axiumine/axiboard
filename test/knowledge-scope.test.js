@@ -387,7 +387,7 @@ test('modules says where each repository inside is: in the graph, out of it, or 
   assert.deepEqual(coverageCall.args.scopes.sort(), ['ignored', 'in-repo'], 'a module with a graph of its own is not asked about');
   // The brief routes each one.
   const brief = knowledge.briefSection('p1');
-  assert.match(brief, new RegExp(`\\| \`${path.join(parent, 'in-repo').replace(/[/\\]/g, '.')}\` \\(repository inside \`parent\`\\) \\| in \`parent\` \\|`));
+  assert.ok(brief.includes(`| \`${path.join(parent, 'in-repo')}\` (repository inside \`parent\`) | in \`parent\` |`), brief);
   assert.match(brief, /ignored` \(repository inside `parent`\) \| not indexed: read its files directly \|/);
   assert.ok(!/attached` \(repository inside/.test(brief), 'a folder of the table is not listed twice');
 });

@@ -8,12 +8,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+/** The file of one line of a stack, `... (file:line:column)` or `at file:line:column`; undefined for another line. */
+function fileOfFrame(/** @type {string} */ line) {
+  // The end alone, then the first bracket before it: one expression for both would search every bracket to the end.
+  const end = /:\d+:\d+\)$/.exec(line);
+  const open = line.indexOf('(');
+  if (end && open >= 0) return line.slice(open + 1, end.index);
+  return /at (.*):\d+:\d+$/.exec(line)?.[1];
+}
+
 /** The test file that called in here: the first stack frame outside this folder. */
 function callerFile() {
   const lines = String(new Error().stack).split('\n').slice(1);
   for (const line of lines) {
-    const m = /\((.*):\d+:\d+\)$/.exec(line) || /at (.*):\d+:\d+$/.exec(line);
-    const file = m && m[1].replace(/^file:\/\//, '');
+    const file = fileOfFrame(line)?.replace(/^file:\/\//, '');
     if (file && path.isAbsolute(file) && !file.startsWith(__dirname + path.sep)) return file;
   }
   throw new Error('golden: cannot tell the calling test file; pass {dir}');

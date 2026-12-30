@@ -291,13 +291,13 @@ scenario('keys-both-windows', {}, async (p, add) => {
   await p.detach();
   await p.listen('doc-after', 'document', 'keydown');
   await p.listen('win-after', 'window', 'keydown');
-  await p.fire('child', 'document', 'keydown', { key: 'a' }, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { key: 'a', kind: 'KeyboardEvent' });
   add("a keydown on the sidebar window's document is heard by the document and window listeners, added before or after", { html: 'none' });
-  await p.fire('child', 'window', 'keydown', { key: 'b' }, 'KeyboardEvent');
+  await p.fire('child', 'window', 'keydown', { key: 'b', kind: 'KeyboardEvent' });
   add('on the sidebar window itself: the window listeners', { html: 'none' });
-  await p.fire('child', p.el('#sidebar-collapse-btn'), 'keydown', { key: 'c' }, 'KeyboardEvent');
+  await p.fire('child', p.el('#sidebar-collapse-btn'), 'keydown', { key: 'c', kind: 'KeyboardEvent' });
   add('on an element of the sidebar: both', { html: 'none' });
-  await p.fire('main', 'document', 'keydown', { key: 'd' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { key: 'd', kind: 'KeyboardEvent' });
   add('in the main window as ever', { html: 'none' });
 });
 
@@ -306,12 +306,12 @@ scenario('keys-once', {}, async (p, add) => {
   await p.detach();
   await p.listen('once-after', 'window', 'keydown', { once: true });
   await p.listen('once-main', 'document', 'keyup', { once: true });
-  await p.fire('child', p.el('#sidebar-collapse-btn'), 'keydown', { key: 'a' }, 'KeyboardEvent');
+  await p.fire('child', p.el('#sidebar-collapse-btn'), 'keydown', { key: 'a', kind: 'KeyboardEvent' });
   add('once means once in all: the first event in the sidebar window', { html: 'none' });
-  await p.fire('main', 'document', 'keydown', { key: 'b' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { key: 'b', kind: 'KeyboardEvent' });
   add('and not again in the main window', { html: 'none' });
-  await p.fire('main', 'document', 'keyup', { key: 'c' }, 'KeyboardEvent');
-  await p.fire('child', 'document', 'keyup', { key: 'd' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keyup', { key: 'c', kind: 'KeyboardEvent' });
+  await p.fire('child', 'document', 'keyup', { key: 'd', kind: 'KeyboardEvent' });
   add('heard first in the main window: not again in the sidebar window', { html: 'none' });
 });
 
@@ -319,15 +319,15 @@ scenario('keys-remove', {}, async (p, add) => {
   await p.listen('doc', 'document', 'keydown');
   await p.listen('win', 'window', 'keydown');
   await p.detach();
-  await p.fire('child', 'document', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { kind: 'KeyboardEvent' });
   add('both heard', { html: 'none' });
   await p.unlisten('doc');
-  await p.fire('child', 'document', 'keydown', {}, 'KeyboardEvent');
-  await p.fire('main', 'document', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { kind: 'KeyboardEvent' });
+  await p.fire('main', 'document', 'keydown', { kind: 'KeyboardEvent' });
   add('the document listener removed: gone from both windows', { html: 'none' });
   await p.unlisten('win');
-  await p.fire('child', 'document', 'keydown', {}, 'KeyboardEvent');
-  await p.fire('main', 'window', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { kind: 'KeyboardEvent' });
+  await p.fire('main', 'window', 'keydown', { kind: 'KeyboardEvent' });
   add('the window listener removed too', { html: 'none' });
 });
 
@@ -336,14 +336,14 @@ scenario('keys-after-redock', {}, async (p, add) => {
   await p.listen('win', 'window', 'keydown');
   await p.detach();
   await p.redock();
-  await p.fire('child', 'document', 'keydown', {}, 'KeyboardEvent');
-  await p.fire('child', 'window', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { kind: 'KeyboardEvent' });
+  await p.fire('child', 'window', 'keydown', { kind: 'KeyboardEvent' });
   add('after the redock the sidebar window no longer reaches them', { html: 'none' });
-  await p.fire('main', 'document', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { kind: 'KeyboardEvent' });
   add('the main window does', { html: 'none' });
   await p.listen('later', 'document', 'keydown');
   await p.detach();
-  await p.fire('child', 'document', 'keydown', {}, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { kind: 'KeyboardEvent' });
   add('detached again, in a new window: all of them are mirrored there', { html: 'none' });
 });
 
@@ -353,7 +353,10 @@ scenario('keys-lookups', {}, async (p, add) => {
     const d = w.document;
     const pw = w.__pageWindows;
     const sidebar = pw.byIdInPage('sidebar');
-    const here = (/** @type {import('../r18a/types').PageElement | null} */ n) => (n ? (n.ownerDocument === d ? 'main' : 'child') : null);
+    const here = (/** @type {import('../r18a/types').PageElement | null} */ n) => {
+      if (!n) return null;
+      return n.ownerDocument === d ? 'main' : 'child';
+    };
     const all = (/** @type {string} */ s) => pw.queryAllInPage(s);
     return {
       byId: [
@@ -386,7 +389,9 @@ scenario('keys-active-element', {}, async (p, add) => {
   const active = () =>
     p.run((w) => {
       const a = w.__pageWindows.activeElementInPage();
-      return a ? `${a.localName}${a.id ? '#' + a.id : ''}` : null;
+      if (!a) return null;
+      const id = a.id ? '#' + a.id : '';
+      return `${a.localName}${id}`;
     });
   await p.detach();
   await p.run(() => p.el('#elsewhere').focus());

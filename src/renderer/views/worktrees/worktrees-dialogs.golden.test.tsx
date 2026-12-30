@@ -17,7 +17,7 @@ import type { Driver, OpenArgs, Setup } from '../../../../testing/golden/r7/work
 import { wtFormDialog } from './WtFormDialog';
 import { wtForceDeleteBranchDialog, wtLockDialog, wtMoveDialog, wtRemoveDialog } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogTabState } from './worktrees-dialogs';
-import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
+import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { must } from '../../../../testing/must';
 
@@ -38,8 +38,9 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
         setNotice: (_project, notice) => {
           effects.push({ notice });
         },
-        reload: async () => {
+        reload: () => {
           effects.push({ reload: true });
+          return Promise.resolve();
         },
         sessionsByWorktree: () => live,
       };
@@ -55,9 +56,9 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
           // Inside act (as the legacy run is), so the dialog's first render is flushed.
           return env.run(() => {
             if (args.kind === 'form') pending = wtFormDialog(args.options);
-            else if (args.kind === 'lock') pending = wtLockDialog(PROJECT, args.wt as Worktree, host);
-            else if (args.kind === 'move') pending = wtMoveDialog(PROJECT, args.wt as Worktree, host);
-            else if (args.kind === 'remove') pending = wtRemoveDialog(PROJECT, repo, args.wt as Worktree, host);
+            else if (args.kind === 'lock') pending = wtLockDialog(PROJECT, args.wt, host);
+            else if (args.kind === 'move') pending = wtMoveDialog(PROJECT, args.wt, host);
+            else if (args.kind === 'remove') pending = wtRemoveDialog(PROJECT, repo, args.wt, host);
             else pending = wtForceDeleteBranchDialog(PROJECT, repo, { branch: args.branch, why: args.why }, host);
           });
         },
@@ -100,8 +101,7 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
       await golden.settle();
       const result = await driver.result();
       steps.push({ label: 'end', calls: env.fake.take(), effects: effects.splice(0), dialogOpen: tab.dialogOpen, overlays: env.document.querySelectorAll('.add-project-overlay').length });
-      golden.matchGolden(`worktrees-dialogs-${name}`, { steps, result }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`worktrees-dialogs-${name}`, { steps, result }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

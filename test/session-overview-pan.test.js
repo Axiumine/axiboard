@@ -45,7 +45,8 @@ function element() {
       el.attributes[name] = value;
     },
     addEventListener(type, fn) {
-      (el.listeners[type] ||= []).push(fn);
+      el.listeners[type] ||= [];
+      el.listeners[type].push(fn);
     },
     dispatch(type, event = {}) {
       for (const fn of el.listeners[type] || []) fn({ preventDefault() {}, ...event });

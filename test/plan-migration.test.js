@@ -275,7 +275,8 @@ test('exportFiles writes the tracker and the todos of 1.5 and earlier into the b
 // --- Review findings ---
 
 test('a big tracker moves in one go: a phase with 250 items, and 150 phases of 2 items', (t) => {
-  for (const tracker of [`## Phase 1\n${Array.from({ length: 250 }, (_, i) => `- [ ] item ${i}`).join('\n')}\n`, Array.from({ length: 150 }, (_, i) => `## Phase ${i}\n- [ ] a${i}\n- [x] b${i}\n`).join('\n')]) {
+  const items = Array.from({ length: 250 }, (_, i) => `- [ ] item ${i}`).join('\n');
+  for (const tracker of [`## Phase 1\n${items}\n`, Array.from({ length: 150 }, (_, i) => `## Phase ${i}\n- [ ] a${i}\n- [x] b${i}\n`).join('\n')]) {
     const { migration, projects, store, root } = migrationSetup(t, { 'plan-tracker.md': tracker });
     const result = migration.migrateProject(projects[0]);
     assert.equal(result.ok, true, result.error);
@@ -293,7 +294,8 @@ test('a big tracker moves in one go: a phase with 250 items, and 150 phases of 2
 test('a straggler with more than 200 changes is read whole', (t) => {
   const { migration, projects, root, store } = migrationSetup(t, { 'todos.md': '- [ ] first\n' });
   migration.migrateProject(projects[0]);
-  fs.writeFileSync(path.join(root, 'todos.md'), `- [ ] first\n${Array.from({ length: 300 }, (_, i) => `- [ ] new ${i}`).join('\n')}\n`);
+  const added = Array.from({ length: 300 }, (_, i) => `- [ ] new ${i}`).join('\n');
+  fs.writeFileSync(path.join(root, 'todos.md'), `- [ ] first\n${added}\n`);
   assert.deepEqual(migration.importStraggler(projects[0], 'todos.md', null), { imported: true });
   assert.equal(store.snapshot('p').todos.length, 301);
 });
@@ -343,7 +345,7 @@ test('a plan file that cannot be read fails the move, deletes nothing and is sai
   try {
     result = migration.migrateProject(projects[0]);
   } finally {
-    fs.chmodSync(locked, 0o644);
+    fs.chmodSync(locked, 0o600);
   }
   assert.equal(result.ok, false);
   assert.match(result.error, /EACCES/);

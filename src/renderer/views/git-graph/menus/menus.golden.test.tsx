@@ -100,7 +100,7 @@ describe('Git Graph menus goldens', () => {
     return out;
   };
 
-  t('helpers', async () => {
+  t('helpers', () => {
     const out: Record<string, unknown> = {};
     out.isBranchSelected = [
       ['all', 'x'],
@@ -334,7 +334,7 @@ describe('Git Graph menus goldens', () => {
 
   t('link', () => menusOf('gitGraphBuildLinkMenu', { link: { link: { url: 'https://example.com/a?b=1' } }, none: { link: undefined } }));
 
-  t('dispatch', async () => {
+  t('dispatch', () => {
     const out: Record<string, unknown> = {};
     const el = (attrs: Record<string, string>, nested = false) => {
       const outer = document.createElement('div');

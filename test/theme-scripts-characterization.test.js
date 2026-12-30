@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { loadThemeScripts } = require('./helpers/theme-scripts');
+const { innermostRules } = require('./helpers/stylesheet');
 
 const GOLDEN = path.join(__dirname, 'fixtures', 'theme-scripts-golden.json');
 const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
@@ -44,6 +45,16 @@ function openPage(stored = {}) {
   return { window, document: window.document, events };
 }
 
+/** What a rule declares, by name, the later over the earlier. */
+function declarationsOf(body) {
+  const found = {};
+  for (const declaration of body.split(';')) {
+    const at = declaration.indexOf(':');
+    if (at >= 0) found[declaration.slice(0, at).trim()] = declaration.slice(at + 1).trim();
+  }
+  return found;
+}
+
 /** The declarations of `:root[data-app-theme] { … }` blocks, and the other rules, of the theme's <style>. */
 function themeStyle(document) {
   const styles = [...document.head.querySelectorAll('style[data-app-theme-vars]')];
@@ -51,17 +62,10 @@ function themeStyle(document) {
   const vars = {};
   const rules = [];
   for (const style of styles) {
-    for (const m of style.textContent.matchAll(/([^{}]+)\{([^{}]*)}/g)) {
-      const selector = m[1].trim();
-      if (selector === ':root[data-app-theme]') {
-        for (const d of m[2].split(';')) {
-          const at = d.indexOf(':');
-          if (at < 0) continue;
-          vars[d.slice(0, at).trim()] = d.slice(at + 1).trim();
-        }
-      } else {
-        rules.push(`${selector} { ${m[2].trim()} }`);
-      }
+    for (const [head, body] of innermostRules(style.textContent)) {
+      const selector = head.trim();
+      if (selector === ':root[data-app-theme]') Object.assign(vars, declarationsOf(body));
+      else rules.push(`${selector} { ${body.trim()} }`);
     }
   }
   const own = {};

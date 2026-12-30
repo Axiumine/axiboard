@@ -3,7 +3,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { gitSync } = require('./helpers/programs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -13,7 +13,7 @@ function repo(t) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-timeline-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const dir = fs.realpathSync(temp);
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' });
+  const git = (...args) => gitSync(['-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'main');
   return { dir, git };
 }

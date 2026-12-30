@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
-const { execFileSync } = require('child_process');
+const { tar } = require('./helpers/programs');
 
 const { afterPack, fetchHerdrCore, herdrTarget, resourcesDir, unzipInto, isNewerVersion, HC_VERSION } = require('../scripts/after-pack-herdr');
 
@@ -113,7 +113,7 @@ function serveRelease(t, files, { target = 'linux-x86_64' } = {}) {
     archive = zipOf(files);
   } else {
     for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
-    execFileSync('tar', ['-czf', 'hc.tar.gz', ...Object.keys(files)], { cwd: dir });
+    tar(['-czf', 'hc.tar.gz', ...Object.keys(files)], { cwd: dir });
     archive = fs.readFileSync(path.join(dir, 'hc.tar.gz'));
   }
   const sha256 = crypto.createHash('sha256').update(archive).digest('hex');
@@ -257,10 +257,8 @@ test('afterPack says when releases.herdr.dev has a newer herdr-core, as a warnin
   const options = { fetchBinary: async () => fetched, latest: async () => '9.9.9', log: (line) => lines.push(line) };
   await afterPack(context, { ...options, env: {} });
   await afterPack(context, { ...options, env: { GITHUB_ACTIONS: 'true' } });
-  assert.match(
-    lines.find((l) => l.includes('9.9.9')),
-    new RegExp(`herdr-core 9\\.9\\.9 is out, the app carries ${HC_VERSION.replace(/\./g, '\\.')}`),
-  );
+  const said = lines.find((l) => l.includes('9.9.9'));
+  assert.ok(said.includes(`herdr-core 9.9.9 is out, the app carries ${HC_VERSION}`), said);
   assert.ok(lines.some((l) => l.startsWith('::warning::herdr-core 9.9.9 is out')));
   lines.length = 0;
   await afterPack(context, { ...options, latest: async () => HC_VERSION, env: {} });

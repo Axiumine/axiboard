@@ -47,8 +47,7 @@ function twins(prefix: string, scenarios: Record<string, () => Scenario>, roots:
         names.installFiles();
         names.installNotePanel();
         const steps = await playScenario(unchecked<Env>(env), scenario, (value) => golden.cloneArg(value), roots);
-        golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS });
-        expect(true).toBe(true);
+        expect(() => golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
         await env.unmount();
       });
     }

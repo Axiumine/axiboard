@@ -296,6 +296,13 @@ test('the list for picking up sessions is the live terminals; what may be runnin
   engine.close();
 });
 
+/** A core that answers `probe` with a failure of its own words. */
+function failProbe(msg, { fail }) {
+  if (msg.method !== 'probe') return false;
+  fail('internal', 'private details');
+  return true;
+}
+
 test('each connection inventories its own terminals before revealing diagnostic details', async (t) => {
   const timers = [];
   t.mock.method(globalThis, 'setTimeout', (fn) => {
@@ -303,12 +310,7 @@ test('each connection inventories its own terminals before revealing diagnostic 
     return fn;
   });
   const unknown = [{ address: 'kept', labels: { app: 'axiboard' }, state: 'live' }];
-  const onCall = (msg, { fail }) => {
-    if (msg.method !== 'probe') return false;
-    fail('internal', 'private details');
-    return true;
-  };
-  const cores = [fakeCore({ terminals: unknown, onCall }), fakeCore({ onCall }), fakeCore({ terminals: unknown, onCall })];
+  const cores = [fakeCore({ terminals: unknown, onCall: failProbe }), fakeCore({ onCall: failProbe }), fakeCore({ terminals: unknown, onCall: failProbe })];
   const connections = [];
   const logs = [];
   const engine = await createHcEngine({
@@ -347,13 +349,8 @@ async function errorAfterReconnect(t, { spawnOptions, change = () => {} }) {
     timers.push(fn);
     return fn;
   });
-  const onCall = (msg, { fail }) => {
-    if (msg.method !== 'probe') return false;
-    fail('internal', 'private details');
-    return true;
-  };
   const terminals = [];
-  const cores = [fakeCore({ terminals, onCall }), fakeCore({ terminals, onCall })];
+  const cores = [fakeCore({ terminals, onCall: failProbe }), fakeCore({ terminals, onCall: failProbe })];
   const connections = [];
   const engine = await createHcEngine({
     connect() {

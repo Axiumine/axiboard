@@ -81,7 +81,10 @@ test('"Run workflow" waits until GitHub can read the run it started, and leaves 
     const started = JSON.stringify({ workflow_run_id: 45311767835, html_url: 'https://github.com/acme/widgets/actions/runs/45311767835' });
     const missing = { code: 1, stderr: 'gh: Not Found (HTTP 404)', stdout: '' };
     // The run is a 404 twice, then there.
-    let calls = setup((args, opts, n) => (n === 1 ? { code: 0, stderr: '', stdout: started } : n <= 3 ? missing : { code: 0, stderr: '', stdout: '45311767835' }));
+    let calls = setup((args, opts, n) => {
+      if (n === 1) return { code: 0, stderr: '', stdout: started };
+      return n <= 3 ? missing : { code: 0, stderr: '', stdout: '45311767835' };
+    });
     let result = await edits.edit(DIR, { kind: 'dispatch', workflowId: 11, ref: 'main' });
     assert.equal(result.runId, 45311767835);
     assert.equal(calls.length, 4);

@@ -29,6 +29,30 @@ const isNodeLike = (/** @type {object} */ value) => typeof Reflect.get(value, 'n
 /** A typed array (or a DataView, which Array.from copies as empty). @returns {value is ArrayBufferView & ArrayLike<unknown>} */
 const isView = (/** @type {object} */ value) => ArrayBuffer.isView(value);
 
+/** A value that is no object (and no function, and not undefined) as JSON can keep it. @returns {unknown} */
+function clonePrimitive(/** @type {unknown} */ value) {
+  if (typeof value === 'bigint') return `${value}n`;
+  if (typeof value === 'symbol') return String(value);
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
+  return value;
+}
+
+/** The copy of a list or a record (no Date, no DOM node, not seen on the way to here). @returns {unknown} */
+function cloneObject(/** @type {object} */ value, /** @type {string} */ tag, /** @type {WeakSet<object>} */ seen) {
+  if (isArray(value)) return value.map((v) => cloneArg(v, seen));
+  if (isMap(value, tag)) return [...value].map(([k, v]) => [cloneArg(k, seen), cloneArg(v, seen)]);
+  if (isSet(value, tag)) return [...value].map((v) => cloneArg(v, seen));
+  if (isView(value)) return Array.from(value);
+  /** @type {Record<string, unknown>} */
+  const copy = {};
+  for (const key of Object.keys(value)) {
+    /** @type {unknown} */
+    const item = Reflect.get(value, key);
+    if (item !== undefined) copy[key] = cloneArg(item, seen);
+  }
+  return copy;
+}
+
 /**
  * A JSON-safe deep copy of a call argument: functions become '[fn]', DOM nodes
  * '[node TAG]', Dates their ISO string, Maps and Sets arrays, cycles '[circular]',
@@ -41,33 +65,13 @@ const isView = (/** @type {object} */ value) => ArrayBuffer.isView(value);
 function cloneArg(value, seen = new WeakSet()) {
   if (typeof value === 'function') return '[fn]';
   if (value === undefined) return '[undefined]';
-  if (value === null || typeof value !== 'object') {
-    if (typeof value === 'bigint') return `${value}n`;
-    if (typeof value === 'symbol') return String(value);
-    if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
-    return value;
-  }
+  if (value === null || typeof value !== 'object') return clonePrimitive(value);
   if (seen.has(value)) return '[circular]';
   const tag = tagOf.call(value);
   if (isDate(value, tag)) return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
   if (isNodeLike(value)) return `[node ${value.nodeName}]`;
   seen.add(value);
-  /** @type {unknown} */
-  let out;
-  if (isArray(value)) out = value.map((v) => cloneArg(v, seen));
-  else if (isMap(value, tag)) out = [...value].map(([k, v]) => [cloneArg(k, seen), cloneArg(v, seen)]);
-  else if (isSet(value, tag)) out = [...value].map((v) => cloneArg(v, seen));
-  else if (isView(value)) out = Array.from(value);
-  else {
-    /** @type {Record<string, unknown>} */
-    const copy = {};
-    for (const key of Object.keys(value)) {
-      /** @type {unknown} */
-      const item = Reflect.get(value, key);
-      if (item !== undefined) copy[key] = cloneArg(item, seen);
-    }
-    out = copy;
-  }
+  const out = cloneObject(value, tag, seen);
   seen.delete(value);
   return out;
 }

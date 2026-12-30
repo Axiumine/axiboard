@@ -28,7 +28,7 @@ import { partly, unchecked } from '../../../../testing/stand-in';
 import { NOW, message, CONVERSATION, COMMITS, THREAD_CONVERSATION, answers, clone, shot, type Results, type View } from './detail-flows.scenarios';
 
 const require = createRequire(import.meta.url);
-const { LEXICAL }: { LEXICAL: string[] } = require('../../../../testing/golden/render-react.js');
+const { LEXICAL } = unchecked<{ LEXICAL: string[] }>(require('../../../../testing/golden/render-react.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -52,11 +52,7 @@ async function openView(results: Results, localStorage: Record<string, string> =
       projectTab: () => 'git',
       projectGitView: () => 'pulls',
       // projects-view.js's, the one repo-tabs.ts labels a repository with.
-      pathBasename: (p: string) =>
-        String(p || '')
-          .split(/[\\/]/)
-          .filter(Boolean)
-          .pop() || '',
+      pathBasename: (p: string | null | undefined) => (p || '').split(/[\\/]/).filter(Boolean).pop() || '',
       showContextMenu: () => undefined,
     },
     beforeScripts: (e: { window: object; dom: { getInternalVMContext(): vm.Context } }) => {

@@ -12,6 +12,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { installWorktrees } = require('../testing/worktrees-vm');
+const { setInnerHtml } = require('../testing/test-dom.ts');
 const { PICONS } = require(srcPaths.file('src/renderer/views/worktrees/worktrees-icons.ts'));
 
 const cliTable = require('../testing/page-helpers').cliTableScript();
@@ -240,7 +241,7 @@ test('Remove merged and Prune offer only the repositories shown; one shown goes 
 
 test('"Open in the file manager" has its own icon, on the row and in both menus', () => {
   const ctx = loadContext();
-  const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], API);
+  const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], { repo: API });
   assert.match(row, /data-act="open" title="Open in Finder"><svg data-icon="ICONS.folderOpen">/);
   const rowMenu = ctx.wtRowMenuItems({ id: 'p', folders: [] }, API, wt('/code/api.worktrees/feat', { branch: 'feat' }));
   assert.match(rowMenu.find((i) => i.label === 'Open in Finder').icon, /ICONS\.folderOpen/);
@@ -250,14 +251,10 @@ test('"Open in the file manager" has its own icon, on the row and in both menus'
 
 test('without the new icon the folder icon stays', () => {
   const ctx = loadContext({ ICONS: {} });
-  const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], API);
+  const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], { repo: API });
   // The icon is the real PICONS.folder now (the legacy test's stub drew `<svg data-icon="folder">`),
   // serialized by the DOM (`<path></path>` for `<path/>`) as the row's markup is.
-  const serialized = (html) => {
-    const el = ctx.document.createElement('template');
-    el.innerHTML = html;
-    return el.innerHTML;
-  };
+  const serialized = (html) => setInnerHtml(ctx.document.createElement('template'), html).innerHTML;
   assert.ok(row.includes(`data-act="open" title="Open in Finder">${serialized(PICONS.folder(13))}`), 'the plain folder icon');
   assert.doesNotMatch(row, /ICONS\./);
 });

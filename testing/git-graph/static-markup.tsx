@@ -6,6 +6,7 @@
 // node tests have none (a stand-in `document` at best).
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { JSDOM } from 'jsdom';
 
 let dom: { window: { document: unknown } } | null = null;
 
@@ -15,7 +16,6 @@ export function staticMarkup(node: ReactElement): string {
   if (holder.document && typeof holder.document.createElement === 'function' && 'content' in holder.document.createElement('template')) return renderToStaticMarkup(node);
   const before = holder.document;
   if (!dom) {
-    const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: unknown } } };
     dom = new JSDOM('<!doctype html><html><body></body></html>');
   }
   Reflect.set(holder, 'document', dom.window.document);

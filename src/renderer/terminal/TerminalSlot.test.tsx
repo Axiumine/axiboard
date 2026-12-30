@@ -124,7 +124,7 @@ describe('TerminalRegistry', () => {
     expect(registry.isOwner(token)).toBe(false);
     registry.release(token);
     registry.refit(token);
-    expect(host.childNodes.length).toBe(0);
+    expect(host.childNodes).toHaveLength(0);
   });
 
   test('a re-keyed session (Codex, a fork) is still found and refitted by its owner', () => {
@@ -198,19 +198,19 @@ describe('<TerminalSlot>', () => {
     const spy = (target: EventTarget, name: keyof typeof added) => {
       const add = target.addEventListener.bind(target);
       const remove = target.removeEventListener.bind(target);
-      target.addEventListener = ((...args: Parameters<EventTarget['addEventListener']>) => {
+      target.addEventListener = (...args: Parameters<EventTarget['addEventListener']>) => {
         added[name]++;
         add(...args);
-      }) as EventTarget['addEventListener'];
-      target.removeEventListener = ((...args: Parameters<EventTarget['removeEventListener']>) => {
+      };
+      target.removeEventListener = (...args: Parameters<EventTarget['removeEventListener']>) => {
         removed[name]++;
         remove(...args);
-      }) as EventTarget['removeEventListener'];
+      };
     };
     spy(window, 'window');
     spy(document, 'document');
     spy(element, 'element');
-    function Layout({ side }: { side: number }) {
+    function Layout({ side }: Readonly<{ side: number }>) {
       return (
         <>
           <div className="left">{side === 0 && <TerminalSlot key="left" id="s1" />}</div>
@@ -222,12 +222,12 @@ describe('<TerminalSlot>', () => {
       act(() => root.render(<Layout side={i % 2} />));
       const place = first(container, i % 2 ? '.right' : '.left');
       expect(element.parentNode?.parentNode).toBe(place);
-      expect(document.querySelectorAll('.terminal-container').length).toBe(1);
+      expect(document.querySelectorAll('.terminal-container')).toHaveLength(1);
     }
     runFrames();
     expect(must(open.get('s1')).terminal).toBe(terminal);
     expect(must(open.get('s1')).element).toBe(element);
-    expect(fits.length).toBe(50);
+    expect(fits).toHaveLength(50);
     act(() => root.unmount());
     expect(element.parentNode).toBe(terminalsEl);
     expect(added.element - removed.element).toBe(0);
@@ -237,7 +237,7 @@ describe('<TerminalSlot>', () => {
 
   test('two slots of the same session: the one mounted last holds it, and keeps it when the first unmounts', () => {
     const entry = makeEntry('s1');
-    function Both({ first }: { first: boolean }) {
+    function Both({ first }: Readonly<{ first: boolean }>) {
       return (
         <>
           {first && (

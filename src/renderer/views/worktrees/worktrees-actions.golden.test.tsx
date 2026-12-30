@@ -21,6 +21,7 @@ import type { Worktree, WorktreeRepo, WtNotice } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import type { LaunchTarget } from '../projects/types';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import { GOLDENS, block, hasLegacy, readLegacy as read } from '../../../../testing/worktrees-legacy';
 
 // --- The world both sides see: a recording page and a scripted window.api ---
@@ -70,9 +71,9 @@ function installPage(missing: string[] = []) {
     world.trace.push(['launchTerminalSession', clone(target)]);
     return 'terminal-started';
   });
-  set('resolveDefaultSessionOptions', async (target: unknown) => {
+  set('resolveDefaultSessionOptions', (target: unknown) => {
     world.trace.push(['resolveDefaultSessionOptions', clone(target)]);
-    return clone(world.sessionOptions) ?? { runtime: 'claude', worktree: true, worktreeName: 'wt-1', model: 'fast' };
+    return Promise.resolve(clone(world.sessionOptions) ?? { runtime: 'claude', worktree: true, worktreeName: 'wt-1', model: 'fast' });
   });
   set('launchNewSession', (target: unknown, options: unknown) => {
     world.trace.push(['launchNewSession', clone(target), clone(options)]);
@@ -258,7 +259,7 @@ interface Setup {
 }
 
 /** Run one scenario through an implementation and record everything it did. */
-async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtActionProject) => Promise<unknown> | unknown) {
+async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtActionProject) => unknown) {
   const project = nextProject();
   world.trace = [];
   world.apiCalls = [];
@@ -271,7 +272,7 @@ async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtAc
   installPage(setup.missingPage);
   gitTabStates.clear();
   gitGraphStates.clear();
-  document.body.innerHTML = setup.body === null ? '' : `<div id="git-workspace-view">${setup.body ?? BODY_WITH_LIST}</div>`;
+  setInnerHtml(document.body, setup.body === null ? '' : `<div id="git-workspace-view">${setup.body ?? BODY_WITH_LIST}</div>`);
   Object.assign(impl.tabState(project.id), setup.state ?? {});
   const result = await run(impl, project);
   const slot = document.querySelector('#wt-notice');
@@ -295,7 +296,7 @@ function scrub<T>(value: T, project: string): T {
 }
 
 /** Legacy run -> golden; twin run compared with it and with the golden. */
-async function check(name: string, setup: Setup, run: (impl: Impl, project: WtActionProject) => Promise<unknown> | unknown) {
+async function check(name: string, setup: Setup, run: (impl: Impl, project: WtActionProject) => unknown) {
   const goldenName = `worktrees-actions-${name}`;
   counter += 1000;
   const startCounter = counter;
@@ -336,6 +337,7 @@ describe('wtApi', () => {
     ['returns-zero', { responses: { openPath: 0 } }],
     ['throws-error', { responses: { openPath: new Error('boom <b>') } }],
     ['throws-empty-message', { responses: { openPath: new Error('') } }],
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case is a call that rejects with what is no Error
     ['rejects-string', { responses: { openPath: () => Promise.reject('plain text') } }],
     ['rejects-error', { responses: { openPath: () => Promise.reject(new Error('later')) } }],
   ];

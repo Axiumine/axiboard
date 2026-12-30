@@ -19,6 +19,22 @@ const view = require(GG_VIEW);
 global.selectedProject = () => null;
 const { gitGraphHeaderHtml, gitGraphRowsHtml } = require('../testing/git-graph/markup.tsx');
 
+/** Whether one tag of `markup` goes on from `start`, before its `>`, with `parts` in this order. */
+function tagHolds(markup, start, ...parts) {
+  return markup
+    .split(start)
+    .slice(1)
+    .some((rest) => {
+      const tag = rest.split('>')[0];
+      let from = 0;
+      return parts.every((part) => {
+        const at = tag.indexOf(part, from);
+        from = at + part.length;
+        return at !== -1;
+      });
+    });
+}
+
 // === Pure helpers: git-graph-render.js ===
 
 test('gitGraphFormatDate covers all five date-format variants', () => {
@@ -147,7 +163,7 @@ test('gitGraphRenderRefPills: a remote branch name with \', ", <, >, & never bre
   const html = render.gitGraphRenderRefPills(commit, {});
   assert.doesNotMatch(html, /data-gg-ref-name="[^"]*" onmouseover=/);
   assert.doesNotMatch(html, /<b>/);
-  assert.match(html, new RegExp(`data-gg-ref-name="${GG_HOSTILE_REF_ESCAPED_ATTR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  assert.ok(html.includes(`data-gg-ref-name="${GG_HOSTILE_REF_ESCAPED_ATTR}"`), html);
 });
 
 test('gitGraphRenderRefPills: a tag name with \', ", <, >, & never breaks out of its attributes', () => {
@@ -155,7 +171,7 @@ test('gitGraphRenderRefPills: a tag name with \', ", <, >, & never breaks out of
   const html = render.gitGraphRenderRefPills(commit, {});
   assert.doesNotMatch(html, /data-gg-ref-name="[^"]*" onmouseover=/);
   assert.doesNotMatch(html, /<b>/);
-  assert.match(html, new RegExp(`data-gg-kind="tag"[^>]*data-gg-ref-name="${GG_HOSTILE_REF_ESCAPED_ATTR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  assert.ok(tagHolds(html, 'data-gg-kind="tag"', `data-gg-ref-name="${GG_HOSTILE_REF_ESCAPED_ATTR}"`), html);
 });
 
 test('a stash message with \', ", <, >, & is escaped as inert text, both in the row list and once its base-commit HTML entities pass back through it', () => {
@@ -225,8 +241,8 @@ test('the Uncommitted Changes node and its line are grey, not the lane colour', 
   ];
   const svg = render.gitGraphRenderGraphSvg(rows, layout, { palette: ['#00ff00'] });
   const grey = render.GG_UNCOMMITTED_COLOR;
-  assert.match(svg, new RegExp(`<path [^>]*stroke="${grey}"`));
-  assert.match(svg, new RegExp(`<circle [^>]*stroke="${grey}"[^>]*gg-node-uncommitted`));
+  assert.ok(tagHolds(svg, '<path ', `stroke="${grey}"`), svg);
+  assert.ok(tagHolds(svg, '<circle ', `stroke="${grey}"`, 'gg-node-uncommitted'), svg);
   assert.match(svg, /<circle [^>]*fill="#00ff00"[^>]*gg-node-normal/, 'the commit below keeps its lane colour');
 });
 
@@ -243,8 +259,8 @@ test('the Repository column is only there with several repositories, before the 
   const rows = html.split('data-row-index').slice(1);
   assert.equal(rows.length, 2);
   const colors = global.gitRepoColors(project, state.repositories);
-  assert.match(rows[0], new RegExp(`gg-cell-repo" title="${GG_API}" style="--repo-color:${colors[GG_API]}">api</div>`));
-  assert.match(rows[1], new RegExp(`gg-cell-repo" title="${GG_WEB}" style="--repo-color:${colors[GG_WEB]}">web</div>`));
+  assert.ok(rows[0].includes(`gg-cell-repo" title="${GG_API}" style="--repo-color:${colors[GG_API]}">api</div>`), rows[0]);
+  assert.ok(rows[1].includes(`gg-cell-repo" title="${GG_WEB}" style="--repo-color:${colors[GG_WEB]}">web</div>`), rows[1]);
   for (const row of rows) assert.ok(row.indexOf('gg-cell-select') < row.indexOf('gg-cell-repo') && row.indexOf('gg-cell-repo') < row.indexOf('gg-cell-graph'));
   assert.notEqual(colors[GG_API], colors[GG_WEB]);
 
@@ -293,7 +309,11 @@ test('the Branches dropdown of several repositories has a section for each, with
   view.gitGraphOpenBranchesMenu(project, state, bodyWithMenu(menu), anchorStub());
   const html = menu.innerHTML;
   const colors = global.gitRepoColors(project, state.repositories);
-  assert.match(html, new RegExp(`<div class="gg-branches-section" data-repo="${GG_API}" style="--repo-color: ?${colors[GG_API]};?">`));
+  const sections = [...html.matchAll(/<div class="gg-branches-section" data-repo="([^"]*)" style="--repo-color: ?([^";]*);?">/g)];
+  assert.ok(
+    sections.some(([, repo, color]) => repo === GG_API && color === colors[GG_API]),
+    html,
+  );
   assert.match(html, /<span class="gg-branches-section-name" title="\/code\/web">web<\/span>/);
   assert.match(html, /data-name="ui" data-repo="\/code\/web"[^>]* checked/);
   assert.doesNotMatch(html, /data-name="ui"[^>]*data-repo="\/code\/api"/);

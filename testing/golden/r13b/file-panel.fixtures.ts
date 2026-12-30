@@ -38,14 +38,14 @@ const LISTINGS: Record<string, unknown[]> = {
 };
 
 const baseResults = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  readFileForPanel: async (filePath: string) => (filePath in FILES ? { ok: true, content: FILES[filePath] } : { ok: false, error: 'This file is gone.' }),
-  readProjectFile: async (root: string, rel: string) => {
+  readFileForPanel: (filePath: string) => Promise.resolve(filePath in FILES ? { ok: true, content: FILES[filePath] } : { ok: false, error: 'This file is gone.' }),
+  readProjectFile: (root: string, rel: string) => {
     const filePath = `${root}/${rel}`;
-    return filePath in FILES ? { ok: true, content: FILES[filePath], filePath } : { ok: false, error: 'Unable to read it.' };
+    return Promise.resolve(filePath in FILES ? { ok: true, content: FILES[filePath], filePath } : { ok: false, error: 'Unable to read it.' });
   },
-  listProjectDirectory: async (root: string, rel: string) => (root === '/proj' && rel in LISTINGS ? { ok: true, entries: LISTINGS[rel] } : { ok: false, error: 'No such folder.' }),
-  saveFileForPanel: async () => ({ ok: true }),
-  mcpDiffResponse: async () => true,
+  listProjectDirectory: (root: string, rel: string) => Promise.resolve(root === '/proj' && rel in LISTINGS ? { ok: true, entries: LISTINGS[rel] } : { ok: false, error: 'No such folder.' }),
+  saveFileForPanel: () => Promise.resolve({ ok: true }),
+  mcpDiffResponse: () => Promise.resolve(true),
   getDraft: () => null,
   ...extra,
 });
@@ -181,7 +181,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'diff-answered-second': () => ({
-    results: baseResults({ mcpDiffResponse: async () => false }),
+    results: baseResults({ mcpDiffResponse: () => Promise.resolve(false) }),
     async run(h) {
       await init(h);
       await h.call('switchPanel', 's1');
@@ -221,10 +221,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'open-errors-and-drafts': () => ({
     results: baseResults({
       getDraft: (filePath: string) => (filePath === '/proj/gone.js' ? { base: 'was here', content: 'typed here' } : null),
-      readFileForPanel: async (filePath: string) => {
-        if (filePath === '/proj/boom.js') throw new Error('disk on fire');
-        if (filePath === '/proj/binary.bin') return { ok: false, code: 'unsupported', error: 'binary' };
-        return filePath in FILES ? { ok: true, content: FILES[filePath] } : { ok: false, error: 'This file is gone.' };
+      readFileForPanel: (filePath: string) => {
+        if (filePath === '/proj/boom.js') return Promise.reject(new Error('disk on fire'));
+        if (filePath === '/proj/binary.bin') return Promise.resolve({ ok: false, code: 'unsupported', error: 'binary' });
+        return Promise.resolve(filePath in FILES ? { ok: true, content: FILES[filePath] } : { ok: false, error: 'This file is gone.' });
       },
     }),
     async run(h) {
@@ -306,20 +306,20 @@ export const SCENARIOS: Record<string, () => Scenario> = {
 
   'project-browser-errors': () => ({
     results: baseResults({
-      listProjectDirectory: async (root: string, rel: string) => {
+      listProjectDirectory: (_root: string, rel: string) => {
         if (rel === '')
-          return {
+          return Promise.resolve({
             ok: true,
             entries: [
               { name: 'bad', relativePath: 'bad', type: 'directory' },
               { name: 'throws', relativePath: 'throws', type: 'directory' },
               { name: 'f.js', relativePath: 'f.js', type: 'file', viewable: true },
             ],
-          };
-        if (rel === 'throws') throw new Error('listing failed');
-        return { ok: false, error: 'Cannot list this folder.' };
+          });
+        if (rel === 'throws') return Promise.reject(new Error('listing failed'));
+        return Promise.resolve({ ok: false, error: 'Cannot list this folder.' });
       },
-      readProjectFile: async () => ({ ok: false, error: 'Cannot preview it.' }),
+      readProjectFile: () => Promise.resolve({ ok: false, error: 'Cannot preview it.' }),
     }),
     async run(h) {
       await init(h);
@@ -339,7 +339,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'empty-folder-and-reveal': () => ({
-    results: baseResults({ listProjectDirectory: async () => ({ ok: true, entries: [] }) }),
+    results: baseResults({ listProjectDirectory: () => Promise.resolve({ ok: true, entries: [] }) }),
     async run(h) {
       await init(h);
       h.page(setSession('s1', '/proj'));
@@ -350,7 +350,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'file-actions-and-restore': () => ({
-    results: baseResults({ readFileForPanel: async (filePath: string) => ({ ok: true, content: `read ${filePath}` }) }),
+    results: baseResults({ readFileForPanel: (filePath: string) => Promise.resolve({ ok: true, content: `read ${filePath}` }) }),
     localStorage: {
       'filePanelTabs:s1': JSON.stringify([
         { path: '/proj/src/main.js', used: 1 },

@@ -19,8 +19,12 @@ import { createRequire } from 'node:module';
 import * as F from './knowledge.fixtures';
 import type { Driver, ProjectVariant, Rect } from './knowledge.fixtures';
 import type { GoldenPage } from '../../golden-api';
-import { isObject } from '../../../src/common/unknown-values';
-import { callPage, element, globalsScript, list } from '../read';
+import { fieldOf, isObject } from '../../../src/common/unknown-values';
+import { textOf } from '../../../shared/src/text-of';
+import { setInnerHtml } from '../../test-dom';
+import { callPage, element, globalsScript } from '../read';
+import { menuItems, nameOf, plain } from './knowledge-page-values';
+import type { DialogOpts, MenuItem } from './knowledge-page-values';
 import type { Answers } from './knowledge.answers';
 export { createAnswers, results } from './knowledge.answers';
 
@@ -56,39 +60,7 @@ export const TIME = F.NOW;
 /** What the driver uses of a golden env (loadLegacy's, or renderReact's on top of it). */
 export type GoldenEnv = Pick<GoldenPage, 'window' | 'document' | 'dialogs' | 'fake' | 'html' | 'click' | 'input' | 'change' | 'keydown' | 'dispatch' | 'tick' | 'emit' | 'run' | 'settle'>;
 
-/** The options the tab opens a dialog with, as far as the scaffold reads them. */
-interface DialogOpts {
-  title?: unknown;
-  bodyHtml?: unknown;
-  primaryLabel?: unknown;
-  primaryDanger?: unknown;
-  focusSelector?: unknown;
-  onSubmit?: () => unknown;
-  onCancel?: () => void;
-}
-
-interface MenuItem {
-  id?: string;
-  label?: string;
-  onClick?: () => unknown;
-}
-
-const isMenuItems = (value: unknown[]): value is MenuItem[] => value.every(isObject);
-function menuItems(value: unknown): MenuItem[] {
-  const rows = list(value);
-  if (!isMenuItems(rows)) throw new TypeError('not the items of a menu');
-  return rows;
-}
-
-const plain = (value: unknown): unknown => (value === undefined ? '(undefined)' : JSON.parse(JSON.stringify(value)));
 const normalize = (node: Node | null | undefined, opts: object = {}): string => (node ? golden.normalizeHtml(node, opts) : '');
-
-/** An element as a short name for the snapshot's focus: its tag, id and the data attribute that names it. */
-function nameOf(el: Element | null | undefined): string | null {
-  if (!el || el === el.ownerDocument.body) return null;
-  const mark = ['data-kn-field', 'data-kn-act', 'data-kn-view', 'data-kn-kind', 'data-kn-node'].map((n) => (el.hasAttribute(n) ? `[${n}=${el.getAttribute(n)}]` : '')).join('');
-  return `${el.localName}${el.id ? `#${el.id}` : ''}${mark}`;
-}
 
 /**
  * The driver for one scenario on `env`. The steps recorded by snap() are in `steps`.
@@ -156,7 +128,7 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
   Object.assign(win, {
     filesUi: () => filesUiState,
     filesState,
-    openFileInProjectEditor: (_p: unknown, rel: string, opts: { root?: string }) => {
+    openFileInProjectEditor: (_p: unknown, rel: string, opts?: { root?: string }) => {
       effects.push({ openFileInProjectEditor: [rel, opts] });
       if (editorMode === 'late') registerEditor(opts?.root, rel);
     },
@@ -176,7 +148,7 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     overlay.className = 'gg-dialog-overlay';
     const dialog = doc.createElement('div');
     dialog.className = 'gg-dialog';
-    dialog.innerHTML = String(opts.bodyHtml ?? '');
+    setInnerHtml(dialog, textOf(opts.bodyHtml ?? ''));
     overlay.appendChild(dialog);
     doc.body.appendChild(overlay);
     const entry = { opts, overlay, closed: false };
@@ -266,12 +238,12 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
   // The Lens webview: Electron's element is an unknown element here; what the tab calls on it is recorded.
   Object.assign(win.HTMLUnknownElement.prototype, {
     insertCSS(css: string) {
-      effects.push({ webview: { insertCSS: String(css).trim() } });
+      effects.push({ webview: { insertCSS: css.trim() } });
       return Promise.resolve('key');
     },
     executeJavaScript(code: string) {
       const call = /window\.__axLensRecolor\(([^;]*)\);\s*$/.exec(code);
-      effects.push({ webview: { executeJavaScript: call ? call[1] : String(code).slice(0, 80), installsRecolor: /window\.__axLensRecolor = /.test(code) } });
+      effects.push({ webview: { executeJavaScript: call ? call[1] : code.slice(0, 80), installsRecolor: /window\.__axLensRecolor = /.test(code) } });
       return Promise.resolve(0);
     },
     reload() {
@@ -386,15 +358,17 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     async event(selector, type) {
       await env.dispatch(selector, type);
     },
-    async tolerate(selector) {
+    tolerate(selector) {
       const el = doc.querySelector<HTMLElement>(selector);
       const handler = el?.onclick;
-      if (!el || typeof handler !== 'function') return;
-      el.onclick = (e) => {
-        const result: unknown = handler.call(el, e);
-        if (isObject(result) && typeof result.catch === 'function') callPage(result, 'catch', () => undefined);
-        return result;
-      };
+      if (el && typeof handler === 'function') {
+        el.onclick = (e) => {
+          const result: unknown = handler.call(el, e);
+          if (isObject(result) && typeof result.catch === 'function') callPage(result, 'catch', () => undefined);
+          return result;
+        };
+      }
+      return Promise.resolve();
     },
     async editorType(hostSelector, text) {
       const host = doc.querySelector(hostSelector);
@@ -430,8 +404,8 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
       const { onSubmit } = dialog.opts;
       // The scaffold shows what onSubmit throws in the dialog, which stays open.
       await env.run(() =>
-        Promise.resolve(onSubmit?.()).catch((error: Error) => {
-          effects.push({ dialogError: error.message });
+        Promise.resolve(onSubmit?.()).catch((error: unknown) => {
+          effects.push({ dialogError: fieldOf(error, 'message') });
         }),
       );
     },
@@ -460,7 +434,9 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     },
     async knImpactButtonHtml() {
       const html = await env.run((w) => String(callPage(w, 'knImpactButtonHtml')));
-      effects.push({ knImpactButtonHtml: normalize(doc.createRange().createContextualFragment(html)) });
+      const parsed = doc.createElement('template');
+      setInnerHtml(parsed, html);
+      effects.push({ knImpactButtonHtml: normalize(parsed.content) });
     },
     async knGitMenuItems(kind, commitHash, folder) {
       const items = await env.run((w) => menuItems(callPage(w, 'knGitMenuItems', { projectId: project.id, folderPath: folder ?? F.APP }, kind, commitHash ? { hash: commitHash } : undefined)));

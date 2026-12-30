@@ -195,7 +195,7 @@ function useWebPage({ container, url, inWindow, handle }: Readonly<{ container: 
       },
       focus: () => view.focus(),
     });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the page is made once, from the address it opened with
 
   const view = () => present(viewRef.current, 'webview');
   const hideError = () => setError(null);

@@ -7,14 +7,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const srcPaths = require('../testing/paths');
+const { importFile } = require('./helpers/import-file');
 
 const ROOT = path.resolve(__dirname, '..');
 const HASH_FILE = path.join(path.dirname(srcPaths.file('harnesses/commands')), 'commands', 'parser-hash.generated.json');
 
 test('parser-hash.generated.json matches the parser sources', async () => {
-  const { computeParserHashes, serialize } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'gen-parser-hash.mjs')).href);
+  const { computeParserHashes, serialize } = await importFile(path.join(ROOT, 'scripts', 'gen-parser-hash.mjs'));
   const expected = computeParserHashes();
   const stale = 'the parser changed: run `node scripts/gen-parser-hash.mjs`, then `node --import tsx scripts/build-command-catalog.mjs --rehash`';
   assert.equal(fs.readFileSync(HASH_FILE, 'utf8'), serialize(expected), stale);

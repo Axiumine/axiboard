@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { importFile } = require('./helpers/import-file');
 
-const load = () => import(pathToFileURL(path.join(__dirname, '../scripts/vite-license-meta.mjs')).href);
+const load = () => importFile(path.join(__dirname, '../scripts/vite-license-meta.mjs'));
 const APP = path.join(path.sep, 'work', 'app');
 
 test('an input is named by its path from the app folder, with forward slashes', async () => {

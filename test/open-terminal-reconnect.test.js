@@ -256,7 +256,10 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     stopSession: async () => ({ ok: true }),
     settingsFor,
     isCliEnabled: () => true,
-    newId: () => `squad-${(squads += 1)}`,
+    newId: () => {
+      squads += 1;
+      return `squad-${squads}`;
+    },
     log: { error: (...args) => app.errors.push(args.map(String).join(' ')) },
   });
   return app;

@@ -297,7 +297,7 @@ export function GitGraphBranchesMenu({
   useLayoutEffect(() => {
     const filter = filterRef.current;
     if (filter && ctx && filter.value !== (host.branchesFilter || '')) filter.value = host.branchesFilter || '';
-  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps -- at each draw only: between two, the filter is what is being typed
   const actions = ctx && anchor ? gitGraphBranchesMenuActions(ctx, { anchor, tab, sortDir, sections }) : null;
   const onInput = ctx ? (e: InputEvent<HTMLInputElement>) => gitGraphTypeBranchesFilter(state, e.currentTarget.value) : undefined;
   const filter = ctx ? (host.branchesFilter || '').toLowerCase() : '';

@@ -10,6 +10,7 @@ const vm = require('node:vm');
 // with the accent, the fonts and the shared catalog), in jsdom.
 const { JSDOM } = require('jsdom');
 const { loadThemeScripts } = require('./helpers/theme-scripts');
+const { innermostRules } = require('./helpers/stylesheet');
 
 // The pages, out of public/ (src/renderer/legacy) since R24: src/renderer/<page>.html.
 const PAGES = srcPaths.file('src/renderer');
@@ -123,7 +124,7 @@ test("a theme gives the sheets' variables and its own in one style, and reads no
   assert.match(css, /^:root\[data-app-theme] \{\n--axc-/, "the sheets' variables, at (0,2,0) over palette.css");
   assert.match(css, /--vs-sidebar-background: #f8f8f8;/);
   assert.match(css, /--cm-minimap-bg: #ffffff;/);
-  for (const mark of ['added', 'changed', 'deleted']) assert.match(css, new RegExp(`--cm-change-${mark}: #[0-9a-f]{6};`), mark);
+  for (const mark of [/--cm-change-added: #[0-9a-f]{6};/, /--cm-change-changed: #[0-9a-f]{6};/, /--cm-change-deleted: #[0-9a-f]{6};/]) assert.match(css, mark);
   assert.match(css, /\.sbt-0 \{ color:/);
   assert.equal((css.match(/:root\[data-app-theme] \{/g) || []).length, 1);
   assert.equal(w.storage.get(KEY), 'light-modern');
@@ -299,7 +300,7 @@ test('every page of the app paints the theme before it draws: in its head, after
 
 test("the themes' own rules match nothing with the app's own look", () => {
   const css = read('app-theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*}/g)].flatMap((m) => m[1].trim().split(/,\s*(?=:root)/));
+  const selectors = innermostRules(css).flatMap(([selector]) => selector.trim().split(/,\s*(?=:root)/));
   assert.ok(selectors.length > 20);
   for (const selector of selectors) assert.match(selector.trim(), /^:root\[data-app-theme/, selector);
 });

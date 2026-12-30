@@ -34,17 +34,17 @@ beforeEach(() => {
   project = { id: `panel-${++n}` };
   Object.assign(window, {
     api: {
-      getProjectGitInfo: async (...args: unknown[]) => {
+      getProjectGitInfo: (...args: unknown[]) => {
         calls.push(['info', ...args]);
-        return { ok: true, repositories: [repo] };
+        return Promise.resolve({ ok: true, repositories: [repo] });
       },
-      getProjectGitDiff: async (...args: unknown[]) => {
+      getProjectGitDiff: (...args: unknown[]) => {
         calls.push(['diff', ...args]);
-        return { ok: true, diff: DIFF, diffId: 'd1' };
+        return Promise.resolve({ ok: true, diff: DIFF, diffId: 'd1' });
       },
-      stageProjectGitLines: async (...args: unknown[]) => {
+      stageProjectGitLines: (...args: unknown[]) => {
         calls.push(['lines', ...args]);
-        return { ok: true };
+        return Promise.resolve({ ok: true });
       },
     },
   });
@@ -136,20 +136,20 @@ test('on the staged side the menu unstages', () => {
 
 test('Refresh reads the repository again; a window of one repository has no picker', async () => {
   const other = { ...repo, path: '/work/api', changes: [] };
-  unchecked<Record<string, unknown>>(window.api).getProjectGitInfo = async (...args: unknown[]) => {
+  unchecked<Record<string, unknown>>(window.api).getProjectGitInfo = (...args: unknown[]) => {
     calls.push(['info', ...args]);
-    return { ok: true, repositories: [other, repo] };
+    return Promise.resolve({ ok: true, repositories: [other, repo] });
   };
   const body = document.createElement('div');
   document.body.appendChild(body);
   renderProjectGitTab(project, body, { repoPath: '/work/shop' });
   await tick();
   expect(tabState(project.id).selectedRepo).toBe('/work/shop');
-  expect(body.querySelector('.git-repo-picker')).toBe(null);
+  expect(body.querySelector('.git-repo-picker')).toBeNull();
   expect(body.querySelector('.git-tab-path')?.textContent).toBe('/work/shop');
   const reads = calls.filter((c) => c[0] === 'info').length;
   must(body.querySelector<HTMLButtonElement>('.git-refresh-btn')).click();
   await tick();
-  expect(calls.filter((c) => c[0] === 'info').length).toBe(reads + 1);
+  expect(calls.filter((c) => c[0] === 'info')).toHaveLength(reads + 1);
   expect(tabState(project.id).selectedRepo).toBe('/work/shop');
 });

@@ -203,7 +203,8 @@ withEachEngine('a session started again beside its first process: the end of the
     await checks.endsOnce(app, second, label);
     world.terminals.length = 0;
     assert.deepEqual([world.files(), world.hashes(), await world.settledLocks([])], [[], 0, []], label);
-    assert.equal(app.errors.length, failedStart ? 1 : 0, label);
+    // One error for the start that fails, none for an exit.
+    assert.equal(app.errors.length, Number(failedStart), label);
     await app.crash();
   }
 });

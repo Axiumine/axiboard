@@ -10,19 +10,13 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { SCENARIOS, createWorld, installLayout, outcomeOf, placeAnchor, stepOf } from './dialogs.fixtures';
 import type { Driver, Op } from './dialogs.fixtures';
-import type { Golden } from '../types';
+import { captureTest, golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'dialogs.js'));
 
@@ -37,7 +31,7 @@ function pageFn(value: unknown, name: string): Fn {
 }
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`dialogs legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`dialogs legacy golden: ${name}`, { skip }, async () => {
     const world = createWorld();
     const legacy = await golden.loadLegacy({ html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12), globals: world.globals() });
     const win = legacy.window;
@@ -47,6 +41,15 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const outcomes: Promise<unknown>[] = [];
     const htmlOf = (selector: string) => [...legacy.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(el));
 
+    const addProject = (op: Extract<Op, { op: 'addProject' }>): unknown => {
+      if (op.onAdded === undefined) return page('showAddProjectDialog');
+      const onAdded = op.onAdded === true ? (path: unknown) => world.rec('onAdded', path) : op.onAdded;
+      return page('showAddProjectDialog', { onAdded });
+    };
+    const openRaw = (op: Extract<Op, { op: 'openRaw' }>): unknown => {
+      if (op.noOptions) return page('openRawTerminalSession', op.session);
+      return page('openRawTerminalSession', op.session, op.show === undefined ? {} : { show: op.show });
+    };
     const run = (op: Op): unknown => {
       const rec = world.rec;
       switch (op.op) {
@@ -54,16 +57,14 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
           return page('showNewSessionDialog', op.project, op.runtime, { overrides: op.overrides, onStart: op.onStart ? (options: unknown) => rec('onStart', options) : undefined });
         case 'resume':
           return page('showResumeSessionDialog', op.session, op.resumeWith ? (session: unknown, options: unknown) => rec('resumeWith', session, options) : undefined);
-        case 'addProject': {
-          const onAdded = op.onAdded === true ? (path: unknown) => rec('onAdded', path) : op.onAdded;
-          return op.onAdded === undefined ? page('showAddProjectDialog') : page('showAddProjectDialog', { onAdded });
-        }
+        case 'addProject':
+          return addProject(op);
         case 'popover':
           return page('showNewSessionPopover', op.project, placeAnchor(win, op));
         case 'launchTerminal':
           return op.show === undefined ? page('launchTerminalSession', op.project) : page('launchTerminalSession', op.project, { show: op.show });
         case 'openRaw':
-          return op.noOptions ? page('openRawTerminalSession', op.session) : page('openRawTerminalSession', op.session, op.show === undefined ? {} : { show: op.show });
+          return openRaw(op);
         case 'fork':
           return page('forkSession', op.session, op.project);
         case 'resolveDefaults':

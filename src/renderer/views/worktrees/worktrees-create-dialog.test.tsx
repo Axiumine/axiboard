@@ -13,11 +13,11 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 250));
 
 test('opens, fills the lists, creates', async () => {
   const created = { ok: true, worktree: { path: '/w/shop.worktrees/feat', branch: 'feat' }, copied: ['.env'] };
-  const createWorktree = vi.fn(async () => created);
+  const createWorktree = vi.fn(() => Promise.resolve(created));
   Reflect.set(window, 'api', {
-    listWorktreeBranches: async () => ({ ok: true, mainBranch: 'main', local: [{ name: 'main' }, { name: 'dev' }], remote: [{ name: 'origin/x', remote: 'origin' }], checkedOut: { main: '/w/shop' } }),
-    listEnvFiles: async () => ({ files: ['.env', '.env.local'], defaults: ['.env'] }),
-    suggestWorktreePath: async () => ({ ok: true, path: '/w/shop.worktrees/feat' }),
+    listWorktreeBranches: () => Promise.resolve({ ok: true, mainBranch: 'main', local: [{ name: 'main' }, { name: 'dev' }], remote: [{ name: 'origin/x', remote: 'origin' }], checkedOut: { main: '/w/shop' } }),
+    listEnvFiles: () => Promise.resolve({ files: ['.env', '.env.local'], defaults: ['.env'] }),
+    suggestWorktreePath: () => Promise.resolve({ ok: true, path: '/w/shop.worktrees/feat' }),
     createWorktree,
   });
   const repo = { id: 'r', name: 'shop', mainPath: '/w/shop', attachedFolders: ['/w/shop'], worktrees: [] };

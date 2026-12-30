@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { importFile } = require('./helpers/import-file');
 
 // The Editor section is React now (src/renderer/views/settings/sections.tsx, EditorFields).
 const React = require('react');
@@ -36,10 +36,10 @@ test('every preference of the section has its help', () => {
 });
 
 test('the add-ons take from the main bundle exactly the modules it gives them', async () => {
-  const { SHARED_MODULES, strayShared } = await import(pathToFileURL(path.join(__dirname, '../scripts/editor-chunks.mjs')).href);
+  const { SHARED_MODULES, strayShared } = await importFile(path.join(__dirname, '../scripts/editor-chunks.mjs'));
   const setup = fs.readFileSync(srcPaths.file('public/codemirror-setup.js'), 'utf8');
   const given = setup.slice(setup.indexOf('export const EDITOR_SHARED_MODULES = {'), setup.indexOf('};', setup.indexOf('export const EDITOR_SHARED_MODULES = {')));
-  const keys = [...given.matchAll(/^\s+(?:'([^']+)'|(\w+)):/gm)].map((m) => m[1] || m[2]);
+  const keys = [...given.matchAll(/^[ \t]+(?:'([^']+)'|(\w+)):/gm)].map((m) => m[1] || m[2]);
   assert.deepEqual([...keys].sort(), [...SHARED_MODULES].sort());
   assert.deepEqual(strayShared({ 'node_modules/@codemirror/state/dist/index.js': {}, 'public/editor/addons/vim.mjs': {} }), ['node_modules/@codemirror/state/dist/index.js']);
   assert.deepEqual(strayShared({ 'node_modules/@replit/codemirror-vim/dist/index.js': {} }), []);

@@ -26,8 +26,7 @@ wireTerminal();
 describe('sidebar order, TypeScript twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
     test(name, { skip, timeout: TIMEOUT }, async () => {
-      await runTwin(name, scenario, 'order');
-      expect(true).toBe(true);
+      await expect(runTwin(name, scenario, 'order')).resolves.toBeUndefined();
     });
   }
 });

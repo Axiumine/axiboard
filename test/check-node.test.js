@@ -4,9 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { importFile } = require('./helpers/import-file');
 
-const load = () => import(pathToFileURL(path.join(__dirname, '..', 'scripts', 'check-node.mjs')).href);
+const load = () => importFile(path.join(__dirname, '..', 'scripts', 'check-node.mjs'));
 
 test('a range of a minimum and an upper major', async () => {
   const { satisfies } = await load();

@@ -34,16 +34,17 @@ const rows = () =>
   [...document.querySelectorAll<HTMLElement>('.wt-ch-list .wt-ch-folder, .wt-ch-list .wt-ch-file')].map((row) => {
     const name = row.querySelector('.git-folder-name, .wt-ch-name')?.textContent;
     const count = row.querySelector('.git-folder-count')?.textContent;
-    return `${row.style.getPropertyValue('--depth')} ${name}${count ? ` (${count})` : ''}`;
+    const counted = count ? ` (${count})` : '';
+    return `${row.style.getPropertyValue('--depth')} ${name}${counted}`;
   });
 
 beforeEach(async () => {
   asked = [];
   Reflect.set(window, 'api', {
-    getWorktreeChanges: async () => ({ ok: true, branch: 'feat', head: 'abc1234', changes: CHANGES, unpushed: { kind: 'none', total: 0 } }),
-    getWorktreeFileDiff: async (_project: string, _path: string, file: string) => {
+    getWorktreeChanges: () => Promise.resolve({ ok: true, branch: 'feat', head: 'abc1234', changes: CHANGES, unpushed: { kind: 'none', total: 0 } }),
+    getWorktreeFileDiff: (_project: string, _path: string, file: string) => {
       asked.push(file);
-      return { ok: true, diff: `+diff of ${file}` };
+      return Promise.resolve({ ok: true, diff: `+diff of ${file}` });
     },
   });
   closed = wtChangesDialog({ id: 'p1' }, repo, wt, { tabState: () => ({ dialogOpen: false }), reload: vi.fn(), homeDir: () => '/home/demo' });

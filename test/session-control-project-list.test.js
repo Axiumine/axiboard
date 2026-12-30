@@ -41,7 +41,10 @@ function startWorld(t, order) {
   const cached = [];
   const activeSessions = new Map();
   let minute = 0;
-  const time = () => Date.UTC(2026, 0, 1, 0, (minute += 1));
+  const time = () => {
+    minute += 1;
+    return Date.UTC(2026, 0, 1, 0, minute);
+  };
   const world = {
     at,
     meta,

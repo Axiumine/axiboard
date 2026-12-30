@@ -224,7 +224,7 @@ thr('no line', thread({ line: null }));
 thr('line zero', thread({ line: 0 }));
 thr('no hunk', thread({ diffHunk: '' }));
 thr('hunk without header', thread({ diffHunk: 'x\n-y\n+z' }));
-thr('long hunk', thread({ diffHunk: '@@ -1 +1 @@\n' + Array.from({ length: 20 }, (_, i) => `${i % 3 === 0 ? '+' : i % 3 === 1 ? '-' : ' '}line ${i}`).join('\n'), path: 'a/b.ts' }));
+thr('long hunk', thread({ diffHunk: '@@ -1 +1 @@\n' + Array.from({ length: 20 }, (_, i) => `${'+- '.charAt(i % 3)}line ${i}`).join('\n'), path: 'a/b.ts' }));
 thr('hunk with markup', thread({ diffHunk: '@@ -1 +1 @@\n+<b>"x"</b> & y' }));
 thr('hunk as text (no diff renderer)', thread(), {}, 'plain');
 thr('path needs escaping', thread({ path: 'src/<x>&"y".js' }));
@@ -366,7 +366,13 @@ side('reviewer without a state', { reviewers: [{ login: 'x' }] });
 
 // Timeline and conversation
 const detail = (extra: Partial<State> = {}): State => freshD(extra);
-const timeline = (name: string, conv: PrConversation, d: State, drafts: Map<string, string> = new Map(), ctx: Case['ctx'] = 'purify'): void => {
+/** What a case of the timeline or of the conversation is drawn with, beyond the data. */
+interface Draw {
+  d?: State;
+  drafts?: Map<string, string>;
+  ctx?: Case['ctx'];
+}
+const timeline = (name: string, conv: PrConversation, d: State, { drafts = new Map(), ctx = 'purify' }: Draw = {}): void => {
   add(
     `timeline/${name}`,
     (b) => b.prdTimelineHtml(conv, { pr: { author: 'dev-one' }, now: NOW, d, drafts }),
@@ -406,10 +412,10 @@ timeline('review that is only its threads', { items: [message({ kind: 'review', 
 timeline('review with threads and a body', { items: [message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: 'text' })], threads: [thread(), thread({ id: 'PRRT_3', reviewId: 'PRR_1', path: 'b.js' })] }, detail());
 timeline('review with threads, approved without body', { items: [message({ kind: 'review', id: 'PRR_1', state: 'APPROVED', body: '' })], threads: [thread()] }, detail());
 timeline('review without a body and no thread', { items: [message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '' })], threads: [] }, detail());
-timeline('editors and hidden', { items: [message({ id: 'IC_1' }), message({ id: 'IC_2', minimized: 'spam' }), message({ id: 'IC_3', minimized: 'spam' })] }, detail({ editors: new Set(['edit:IC_1']), shownHidden: new Set(['IC_3']) }), new Map([['edit:IC_1', 'draft']]));
-timeline('without DOMPurify', { items: [message()] }, detail(), new Map(), 'plain');
+timeline('editors and hidden', { items: [message({ id: 'IC_1' }), message({ id: 'IC_2', minimized: 'spam' }), message({ id: 'IC_3', minimized: 'spam' })] }, detail({ editors: new Set(['edit:IC_1']), shownHidden: new Set(['IC_3']) }), { drafts: new Map([['edit:IC_1', 'draft']]) });
+timeline('without DOMPurify', { items: [message()] }, detail(), { ctx: 'plain' });
 
-const conv = (name: string, c: PrConversation | null, pr: PrListItem = PR, d: State = detail(), drafts: Map<string, string> = new Map(), ctx: Case['ctx'] = 'purify'): void => {
+const conv = (name: string, c: PrConversation | null, pr: PrListItem = PR, { d = detail(), drafts = new Map(), ctx = 'purify' }: Draw = {}): void => {
   add(
     `conversation/${name}`,
     (b) => b.prdConversationHtml(c, { pr, now: NOW, d, drafts }),
@@ -422,16 +428,16 @@ conv('loading', { loading: true });
 conv('loading with data', { loading: true, pr: HEAD, items: [], threads: [] });
 conv('error', { error: 'Could <not> read it' });
 conv('error with data', { error: 'x', pr: HEAD, items: [], threads: [] });
-conv('full', { ...FULL, pr: HEAD }, PR, detail(), new Map([['composer:7', 'draft <comment>']]));
+conv('full', { ...FULL, pr: HEAD }, PR, { drafts: new Map([['composer:7', 'draft <comment>']]) });
 conv('full, all read', { ...FULL, pr: HEAD, hasNextPage: false });
 conv('loading more', { ...FULL, pr: HEAD, loadingMore: true });
 conv('empty description', { pr: { ...HEAD, body: '' }, items: [], threads: [] });
-conv('description being edited', { pr: HEAD, items: [], threads: [] }, PR, detail({ editors: new Set(['edit:description']) }), new Map([['edit:description', 'new text']]));
+conv('description being edited', { pr: HEAD, items: [], threads: [] }, PR, { d: detail({ editors: new Set(['edit:description']) }), drafts: new Map([['edit:description', 'new text']]) });
 conv('closed pull request', { pr: { ...HEAD, state: 'CLOSED', can: { ...HEAD.can, reopen: true, close: false } }, items: [], threads: [] }, { ...PR, state: 'OPEN' });
 conv('merged pull request', { pr: { ...HEAD, state: 'MERGED' }, items: [{ kind: 'event', type: 'merged', actor: 'dev-one', commit: 'abc1234', to: 'main', createdAt: '2026-01-09T11:00:00Z' }], threads: [] });
 conv('head without a state', { pr: { ...HEAD, state: undefined }, items: [], threads: [] }, { ...PR, state: 'CLOSED' });
 conv('behind', { pr: { ...HEAD, mergeStateStatus: 'BEHIND', can: { ...HEAD.can, updateBranch: true } }, items: [], threads: [] });
-conv('without DOMPurify', { ...FULL, pr: HEAD, hasNextPage: false }, PR, detail(), new Map(), 'plain');
+conv('without DOMPurify', { ...FULL, pr: HEAD, hasNextPage: false }, PR, { ctx: 'plain' });
 
 // --- The test ---
 

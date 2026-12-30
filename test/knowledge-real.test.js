@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { gitSync } = require('./helpers/programs');
 
 const cbmLocator = require(srcPaths.file('cbm-locator'));
 const { createCbmClient } = require(srcPaths.file('cbm-client'));
@@ -19,7 +19,8 @@ const knowledge = require(srcPaths.file('knowledge'));
 const { buildPtyEnv } = require(srcPaths.file('pty-env'));
 
 const found = process.env.AXIBOARD_TEST_CBM === '1' ? cbmLocator.locateCbm() : null;
-const skip = process.env.AXIBOARD_TEST_CBM !== '1' ? 'set AXIBOARD_TEST_CBM=1 to run against the real codebase-memory-mcp' : !found?.ok ? 'no codebase-memory-mcp recent enough on this computer' : false;
+const noCbm = !found?.ok && 'no codebase-memory-mcp recent enough on this computer';
+const skip = process.env.AXIBOARD_TEST_CBM !== '1' ? 'set AXIBOARD_TEST_CBM=1 to run against the real codebase-memory-mcp' : noCbm;
 
 test('index, query, trace and delete a throwaway repository', { skip, timeout: 180000 }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-')));
@@ -32,9 +33,9 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
     ),
   );
   fs.writeFileSync(path.join(repo, 'src', 'server.js'), 'const { login } = require("./auth");\nfunction handle(req) { return login(req.user, req.password); }\nmodule.exports = { handle };\n');
-  execFileSync('git', ['init', '-q'], { cwd: repo });
-  execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.'], { cwd: repo });
-  execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-qm', 'init'], { cwd: repo });
+  gitSync(['init', '-q'], { cwd: repo });
+  gitSync(['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.'], { cwd: repo });
+  gitSync(['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'commit', '-qm', 'init'], { cwd: repo });
 
   const rows = { settings: new Map() };
   const db = {
@@ -62,7 +63,9 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
     if (name) {
       try {
         await client.call('delete_project', { project: name });
-      } catch {}
+      } catch {
+        // The test has deleted the index already, or never made it: the clean-up goes on.
+      }
     }
     client.stop();
     fs.rmSync(root, { recursive: true, force: true });
@@ -100,7 +103,7 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
 // repositories inside a folder are in its graph unless its rules leave them out.
 test('one file, one graph: the project folder, folders inside others, and repositories inside', { skip, timeout: 300000 }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-scope-')));
-  const gitc = (cwd, ...args) => execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...args], { cwd, stdio: 'pipe' });
+  const gitc = (cwd, ...args) => gitSync(['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...args], { cwd, stdio: 'pipe' });
   const js = (dir, rel, fn) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), `function ${fn}(a) { return a; }\nmodule.exports = { ${fn} };\n`);
@@ -155,7 +158,9 @@ test('one file, one graph: the project folder, folders inside others, and reposi
     for (const g of await graphsUnder().catch(() => [])) {
       try {
         await client.call('delete_project', { project: g.name });
-      } catch {}
+      } catch {
+        // A graph that will not go must not keep the others, or the folder, from being cleaned up.
+      }
     }
     // knowledge.js forgets its jobs and timers, so nothing calls (and restarts) the client after it stops.
     knowledge.init({ db: { getSetting: () => null, setSetting() {}, listProjects: () => [], getProject: () => null, listProjectFolders: () => [] }, log: console, client: { refresh: () => null, reset() {} }, projects: {} });

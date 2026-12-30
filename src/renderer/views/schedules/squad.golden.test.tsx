@@ -37,8 +37,7 @@ describe('squad dialog, React twin against the legacy goldens', () => {
       new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());
       installSquad();
       const steps = await playScenario(env, scenario);
-      golden.matchGolden(`squad-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`squad-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

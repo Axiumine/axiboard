@@ -25,6 +25,14 @@ const R17 = ['tile-layout-model.js', 'session-split.js', 'tile-view.js', 'grid-v
 /** @param {string} name */
 const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
+/** Where sessions-tab.js (R18b) comes from, when it is asked for. @param {boolean | undefined} wanted @param {object | undefined} converted its LEGACY entry */
+function tabSourceOf(wanted, converted) {
+  if (!wanted) return null;
+  if (legacyExists('sessions-tab.js')) return 'legacy';
+  if (converted) return 'converted';
+  throw new Error('r18a overview page: no sessions-tab.js (legacy file or LEGACY entry)');
+}
+
 /**
  * What is the Overview family now: for each script, where it comes from.
  * @returns {Record<string, 'legacy' | 'converted' | 'typescript'>}
@@ -90,4 +98,4 @@ function svgHash(golden, node) {
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
 }
 
-module.exports = { FAMILY, R17, legacyExists, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash };
+module.exports = { FAMILY, R17, legacyExists, tabSourceOf, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash };

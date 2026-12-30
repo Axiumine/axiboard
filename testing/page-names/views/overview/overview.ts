@@ -9,7 +9,7 @@ import { defineOwnFunctions, pageWindow, publishAccessor, publishValues } from '
 import type { Target } from '../../publish';
 
 function defineVariable(target: Target, name: string, variable: (typeof overviewPage.variables)[string]): void {
-  publishAccessor(target, name, variable.get, variable.set as (value: never) => void);
+  publishAccessor(target, name, variable.get, variable.set);
 }
 
 export function defineOverviewGlobals(target: Target): void {

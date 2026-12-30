@@ -25,12 +25,12 @@
 // fake terminal, in #terminals, as createTerminalEntry leaves it.
 const path = require('node:path');
 
-const { loadPage, sessionIds } = require('./page-helpers');
+const { loadPage, sessionIds, overviewRow } = require('./page-helpers');
 const { must } = require('../../must.ts');
 const GOLDENS = path.join(__dirname, '__goldens__');
 const { PAGE, fakeGeometry, mouse, key } = require('./overview-page-dom');
 
-const { FAMILY, R17, legacyExists, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash } = require('./overview-page-setup');
+const { FAMILY, R17, legacyExists, tabSourceOf, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash } = require('./overview-page-setup');
 /** @typedef {import('./overview-page-setup').SessionState} SessionState */
 
 /**
@@ -61,8 +61,7 @@ async function loadOverviewPage(golden, opts = {}) {
   const kind = opts.window || 'main';
   const sources = sourcesOfFamily();
   // sessions-tab.js (R18b) comes after the family in index.html: its legacy file while it exists, else its module.
-  const tabSource = !opts.sessionsTab ? null : legacyExists('sessions-tab.js') ? 'legacy' : LEGACY['sessions-tab.js'] ? 'converted' : null;
-  if (opts.sessionsTab && !tabSource) throw new Error('r18a overview page: no sessions-tab.js (legacy file or LEGACY entry)');
+  const tabSource = tabSourceOf(opts.sessionsTab, LEGACY['sessions-tab.js']);
 
   // Converted: installed before every classic script, as the islands bundle is.
   const converted = [...R17, ...FAMILY.filter((n) => sources[n] === 'converted'), ...(tabSource === 'converted' ? ['sessions-tab.js'] : [])];
@@ -229,8 +228,7 @@ async function loadOverviewPage(golden, opts = {}) {
         w.sessionWindowMenuItems = (s) => [{ label: 'Open in new window', onClick: () => log.push(`openInWindow ${short(s.sessionId)}`) }];
         w.showContextMenu = (items, at) => {
           const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-          const /** @type {(item: import('./types').MenuItem) => string} */ text = (item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.submenu ? ` > ${item.submenu.length}` : ''));
-          log.push(`menu [${items.map(text).join(' | ')}] ${where}`);
+          log.push(`menu [${items.map(overviewRow).join(' | ')}] ${where}`);
           w.lastMenu = items;
         };
         w.PICONS = new Proxy({}, { get: (_, name) => (/** @type {number} */ size) => `<svg data-picon="${String(name)}" width="${size}"></svg>` });
@@ -290,7 +288,9 @@ async function loadOverviewPage(golden, opts = {}) {
         let uuid = 0;
         try {
           Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } });
-        } catch {}
+        } catch {
+          // A window whose crypto cannot be replaced keeps its own.
+        }
 
         // The panel's own stand-ins (projects-view.js and dialogs).
         w.projectListGroups = (list, o) => ({
@@ -401,7 +401,15 @@ async function loadOverviewPage(golden, opts = {}) {
           results: ov.results && { total: ov.results.total, runningIds: ov.results.runningIds.map(short) },
           cards: [...ov.cards.values()].map((c) => short(c.dataset.sessionId)),
           groups: [...ov.groupEls.keys()],
-          layout: ov.layout && { grouped: ov.layout.grouped, carousels: ov.layout.carousels, paged: ov.layout.paged, shown: ov.layout.shown.map((s) => `${s.group.key}${s.collapsed ? ' (collapsed)' : ''}: ${s.cards.map((c) => (c.id ? short(c.id) : `older ${c.count}`)).join(',')}`) },
+          layout: ov.layout && {
+            grouped: ov.layout.grouped,
+            carousels: ov.layout.carousels,
+            paged: ov.layout.paged,
+            shown: ov.layout.shown.map((s) => {
+              const cards = s.cards.map((c) => (c.id ? short(c.id) : `older ${c.count}`));
+              return `${s.group.key}${s.collapsed ? ' (collapsed)' : ''}: ${cards.join(',')}`;
+            }),
+          },
           timer: !!ov.timer,
           frame: !!ov.frame,
           observers: { terminals: !!ov.terminalsObserver, cards: !!ov.cardsObserver, resize: !!ov.resizeObserver },
@@ -460,6 +468,7 @@ async function loadOverviewPage(golden, opts = {}) {
   const snap = (/** @type {string} */ selector = '#main') => {
     const active = doc.activeElement;
     const holder = active && active.closest ? active.closest('[data-session-id]') : null;
+    const inCard = holder ? ' in ' + short(holder.dataset.sessionId) : '';
     const html = htmlOf(selector);
     const same = lastHtml.get(selector) === html;
     lastHtml.set(selector, html);
@@ -470,7 +479,7 @@ async function loadOverviewPage(golden, opts = {}) {
       activeSessionId: w.activeSessionId,
       activeTab: w.activeTab,
       overview: overviewState(),
-      keys: active === doc.body ? 'body' : `${active.tagName.toLowerCase()}${active.id ? '#' + active.id : ''}${holder ? ' in ' + short(holder.dataset.sessionId) : ''}`,
+      keys: active === doc.body ? 'body' : `${[active.tagName.toLowerCase(), active.id].filter(Boolean).join('#')}${inCard}`,
       terminals: terminals(),
       sidebar: sidebar(),
       storage: { page: storedPrefs('overview.prefs.v1'), project: storedPrefs('overview.prefs.project.v1') },

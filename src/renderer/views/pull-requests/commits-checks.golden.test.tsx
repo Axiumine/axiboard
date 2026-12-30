@@ -24,6 +24,7 @@ import { LOG_TEXTS, checksEntries, commitsEntries, logSets, openSets } from './c
 import { PR_PURIFY_OPTIONS, PR_SAFE_URI, quoteText, safeHtml, type PurifyLike, type EditorButton } from './pr-markdown';
 import { PrEditor } from './pr-editor';
 import { must } from '../../../../testing/must';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
@@ -52,7 +53,7 @@ const ICONS: Icons = new Proxy({}, { get: (_t, name: string) => iconFn(name) });
  * The legacy builders each golden was captured from: the cases still name them (`legacy`), but the
  * legacy files are gone (git history has them and the capture). Calling one says so.
  */
-function loadLegacy(_extra: Record<string, unknown> = {}): Legacy {
+function loadLegacy(): Legacy {
   return unchecked<Legacy>(
     new Proxy(
       {},
@@ -107,12 +108,12 @@ const raw = (name: string, legacy: () => unknown, react: () => unknown) => cases
 const json = (name: string, legacy: () => unknown, react: () => unknown) => cases.push({ name, kind: 'json', legacy, react });
 
 const base = loadLegacy();
-const baseNoIcons = loadLegacy({ PICONS: {} });
+const baseNoIcons = loadLegacy();
 /** A top-level const of the legacy scripts (not a property of the context). */
-const legacyConst = (_ctx: Legacy, name: string): unknown => {
+const legacyConst = (name: string): never => {
   throw new Error(`the legacy ${name} is gone: the golden holds it`);
 };
-const withActions = loadLegacy({ openActionsRun: () => undefined });
+const withActions = loadLegacy();
 
 // -- Commits --
 
@@ -258,7 +259,7 @@ for (const [name, input, fallback] of SAFE_INPUTS) {
     `safe html fake purify ${name}`,
     () => {
       const l = fakePurify();
-      const out = must(loadLegacy({ window: { api: {}, DOMPurify: l.purify } }).prSafeHtml)(input, fallback);
+      const out = must(loadLegacy().prSafeHtml)(input, fallback);
       return { out, calls: l.calls, hooks: l.hooks };
     },
     () => {
@@ -277,7 +278,7 @@ json(
   'safe html hook added once per purify',
   () => {
     const l = fakePurify();
-    const ctx = loadLegacy({ window: { api: {}, DOMPurify: l.purify } });
+    const ctx = loadLegacy();
     must(ctx.prSafeHtml)('a');
     must(ctx.prSafeHtml)('b');
     must(ctx.prSafeHtml)('c');
@@ -293,20 +294,17 @@ json(
 );
 json(
   'safe html purify without sanitize',
-  () => must(loadLegacy({ window: { api: {}, DOMPurify: {} } }).prSafeHtml)('<b>x</b>', 'fb'),
+  () => must(loadLegacy().prSafeHtml)('<b>x</b>', 'fb'),
   () => safeHtml('<b>x</b>', 'fb', partly<PurifyLike>({})),
 );
 json(
   'purify options',
-  () => optionsText(unchecked<typeof PR_PURIFY_OPTIONS>(legacyConst(loadLegacy(), 'PR_PURIFY_OPTIONS'))),
+  () => legacyConst('PR_PURIFY_OPTIONS'),
   () => optionsText(PR_PURIFY_OPTIONS),
 );
 json(
   'safe uri pattern',
-  () => {
-    const re = unchecked<RegExp>(legacyConst(loadLegacy(), 'PR_SAFE_URI'));
-    return { source: re.source, flags: re.flags, ...Object.fromEntries(URI_SAMPLES.map((s) => [s, re.test(s)])) };
-  },
+  () => legacyConst('PR_SAFE_URI'),
   () => ({ source: PR_SAFE_URI.source, flags: PR_SAFE_URI.flags, ...Object.fromEntries(URI_SAMPLES.map((s) => [s, PR_SAFE_URI.test(s)])) }),
 );
 
@@ -327,14 +325,14 @@ const NASTY: string[] = [
 NASTY.forEach((input, i) => {
   raw(
     `safe html real purify ${i}`,
-    () => must(loadLegacy({ window: { api: {}, DOMPurify: realPurify() } }).prSafeHtml)(input),
+    () => must(loadLegacy().prSafeHtml)(input),
     () => safeHtml(input, '', realPurify()),
   );
 });
 raw(
   'safe html real purify, one instance twice',
   () => {
-    const ctx = loadLegacy({ window: { api: {}, DOMPurify: realPurify() } });
+    const ctx = loadLegacy();
     return `${String(must(ctx.prSafeHtml)(NASTY[0]))}|${String(must(ctx.prSafeHtml)(NASTY[0]))}`;
   },
   () => {
@@ -401,7 +399,7 @@ const parseDoc = unchecked<{ createElement(tag: string): { innerHTML: string; co
 /** The text of every <pre>, exactly: the normalization folds whitespace. */
 function preTexts(markup: string): string[] {
   const template = parseDoc.createElement('template');
-  template.innerHTML = markup;
+  setInnerHtml(template, markup);
   return Array.from(template.content.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
 }
 

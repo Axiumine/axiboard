@@ -64,9 +64,10 @@ function genericShim(modulePath) {
   // `export { a, b } from './x'`: the same forwarding functions (platformIsMac keeps the platform's own answer).
   for (const m of source.matchAll(/^export \{([^}]+)} from/gm)) {
     for (const part of must(m[1], 'the names a shim re-exports').split(',')) {
+      // The character before `as` keeps the search linear; what is split off with it is not the last part.
       const name = part
         .trim()
-        .split(/\s+as\s+/)
+        .split(/\S\s+as\s+/)
         .pop();
       if (!name) continue;
       lines.push(name === 'platformIsMac' ? "export function platformIsMac() { return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin'; }" : `export function ${name}(...args) { const fn = __axGlobal('${name}'); return typeof fn === 'function' ? fn(...args) : undefined; }`);
@@ -95,7 +96,7 @@ function stateShim() {
     "export function sessionWindow() { return __axGlobal('SESSION_WINDOW') ?? null; }",
   ];
   // The keys and numbers keep their values; the Maps and Sets are the page's.
-  for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*)(?:: [^=]+)? = ('[^']*'|\d+|\[[^\]]*]);/gm)) {
+  for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*)(?:: [^=]+|) = ('[^']*'|\d+|\[[^\]]*]);/gm)) {
     lines.push(`export const ${m[1]} = ${m[2]};`);
   }
   for (const m of source.matchAll(/^export const ([A-Za-z_$][\w$]*) = new (?:Map|Set)/gm)) {

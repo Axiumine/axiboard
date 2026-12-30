@@ -45,13 +45,13 @@ const scenario = (name, opts, body) => {
  * @param {import('../r18a/types').PageElement} tab
  * @param {'main'|'child'} [where]
  */
-const enter = (p, tab, where = 'main') => p.fire(where, tab, 'mouseenter', { bubbles: false }, 'MouseEvent');
+const enter = (p, tab, where = 'main') => p.fire(where, tab, 'mouseenter', { bubbles: false, kind: 'MouseEvent' });
 /**
  * @param {import('./types').WindowPage} p
  * @param {import('../r18a/types').PageElement} tab
  * @param {'main'|'child'} [where]
  */
-const leave = (p, tab, where = 'main') => p.fire(where, tab, 'mouseleave', { bubbles: false }, 'MouseEvent');
+const leave = (p, tab, where = 'main') => p.fire(where, tab, 'mouseleave', { bubbles: false, kind: 'MouseEvent' });
 
 scenario('show-after-delay', {}, async (p, step, tab) => {
   step('hidden at the start');
@@ -103,10 +103,10 @@ scenario('enter-tip-keeps', {}, async (p, step, tab) => {
   await p.tick(350);
   await leave(p, tab('Stats'));
   await p.tick(100);
-  await p.fire('main', p.el('.sidebar-tip'), 'mouseenter', { bubbles: false }, 'MouseEvent');
+  await p.fire('main', p.el('.sidebar-tip'), 'mouseenter', { bubbles: false, kind: 'MouseEvent' });
   await p.tick(1000);
   step('the pointer reached the tip: it stays');
-  await p.fire('main', p.el('.sidebar-tip'), 'mouseleave', { bubbles: false }, 'MouseEvent');
+  await p.fire('main', p.el('.sidebar-tip'), 'mouseleave', { bubbles: false, kind: 'MouseEvent' });
   await p.tick(199);
   step('leaving the tip: 199 ms');
   await p.tick(1);
@@ -142,43 +142,43 @@ scenario('click-tab-hides', {}, async (p, step, tab) => {
 });
 
 scenario('focus-visible', {}, async (p, step, tab) => {
-  await p.fire('main', tab('Projects'), 'focus', { bubbles: false }, 'FocusEvent');
+  await p.fire('main', tab('Projects'), 'focus', { bubbles: false, kind: 'FocusEvent' });
   step('focus that is not :focus-visible: nothing');
   p.state.flags.focusVisible = true;
-  await p.fire('main', tab('Projects'), 'focus', { bubbles: false }, 'FocusEvent');
+  await p.fire('main', tab('Projects'), 'focus', { bubbles: false, kind: 'FocusEvent' });
   step('keyboard focus: shown at once');
-  await p.fire('main', tab('Stats'), 'focus', { bubbles: false }, 'FocusEvent');
+  await p.fire('main', tab('Stats'), 'focus', { bubbles: false, kind: 'FocusEvent' });
   step('focus on the next tab: its tip');
 });
 
 scenario('blur-and-focusout', {}, async (p, step, tab) => {
   p.state.flags.focusVisible = true;
-  await p.fire('main', tab('Stats'), 'focus', { bubbles: false }, 'FocusEvent');
+  await p.fire('main', tab('Stats'), 'focus', { bubbles: false, kind: 'FocusEvent' });
   step('shown by focus');
-  await p.fire('main', tab('Stats'), 'blur', { bubbles: false, relatedTarget: p.el('.sidebar-tip-window') }, 'FocusEvent');
+  await p.fire('main', tab('Stats'), 'blur', { bubbles: false, relatedTarget: p.el('.sidebar-tip-window'), kind: 'FocusEvent' });
   await p.tick(1000);
   step("blur onto the tip's button: it stays");
-  await p.fire('main', p.el('.sidebar-tip'), 'focusout', { bubbles: true, relatedTarget: tab('Stats') }, 'FocusEvent');
+  await p.fire('main', p.el('.sidebar-tip'), 'focusout', { bubbles: true, relatedTarget: tab('Stats'), kind: 'FocusEvent' });
   await p.tick(1000);
   step('focusout of the tip back to its tab: it stays');
-  await p.fire('main', p.el('.sidebar-tip'), 'focusout', { bubbles: true, relatedTarget: p.el('#elsewhere') }, 'FocusEvent');
+  await p.fire('main', p.el('.sidebar-tip'), 'focusout', { bubbles: true, relatedTarget: p.el('#elsewhere'), kind: 'FocusEvent' });
   step('focusout elsewhere: going');
   await p.tick(200);
   step('200 ms: hidden');
-  await p.fire('main', tab('Plans'), 'focus', { bubbles: false }, 'FocusEvent');
-  await p.fire('main', tab('Plans'), 'blur', { bubbles: false }, 'FocusEvent');
+  await p.fire('main', tab('Plans'), 'focus', { bubbles: false, kind: 'FocusEvent' });
+  await p.fire('main', tab('Plans'), 'blur', { bubbles: false, kind: 'FocusEvent' });
   await p.tick(200);
   step('blur to nothing: hidden after 200 ms');
 });
 
 scenario('escape', {}, async (p, step, tab) => {
-  await p.fire('main', 'document', 'keydown', { key: 'Escape' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { key: 'Escape', kind: 'KeyboardEvent' });
   step('Escape with no tip: nothing');
   await enter(p, tab('Projects'));
   await p.tick(350);
-  await p.fire('main', 'document', 'keydown', { key: 'a' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { key: 'a', kind: 'KeyboardEvent' });
   step('another key: it stays');
-  await p.fire('main', 'document', 'keydown', { key: 'Escape' }, 'KeyboardEvent');
+  await p.fire('main', 'document', 'keydown', { key: 'Escape', kind: 'KeyboardEvent' });
   step('Escape: hidden');
 });
 
@@ -207,10 +207,10 @@ scenario('detached', {}, async (p, step, tab) => {
   step('a tab with a button, in the sidebar window');
   await p.click(p.el('.sidebar-tip-window'));
   step('its button: openToolWindow, hidden');
-  await p.fire('child', 'document', 'keydown', { key: 'Escape' }, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { key: 'Escape', kind: 'KeyboardEvent' });
   await enter(p, tab('Global settings'), 'child');
   await p.tick(350);
-  await p.fire('child', 'document', 'keydown', { key: 'Escape' }, 'KeyboardEvent');
+  await p.fire('child', 'document', 'keydown', { key: 'Escape', kind: 'KeyboardEvent' });
   step('Escape in the sidebar window hides it');
   await enter(p, tab('Global settings'), 'child');
   await p.tick(350);

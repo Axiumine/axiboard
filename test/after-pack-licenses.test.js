@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { tar } = require('./helpers/programs');
 const asar = require('@electron/asar');
 
 const { afterPack, fetchElectronLicenses, packedPackages } = require('../scripts/after-pack-licenses');
@@ -128,7 +128,7 @@ test('the licences of another arch come from its own Electron download', { skip:
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   write(path.join(dir, 'LICENSE'), 'Other Electron');
   write(path.join(dir, 'LICENSES.chromium.html'), 'Other Chromium');
-  execFileSync('tar', ['-a', '-cf', 'electron.zip', 'LICENSE', 'LICENSES.chromium.html'], { cwd: dir });
+  tar(['-a', '-cf', 'electron.zip', 'LICENSE', 'LICENSES.chromium.html'], { cwd: dir });
   const arch = process.arch === 'arm64' ? 'x64' : 'arm64';
   const asked = [];
   const { license, chromium } = await fetchElectronLicenses(

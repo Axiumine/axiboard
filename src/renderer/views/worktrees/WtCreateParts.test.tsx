@@ -11,6 +11,7 @@ import { CreateDialogBody } from './WtCreateParts';
 import { createDialogHtml } from './worktrees-create';
 import type { WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
+import { setInnerHtml } from '../../../../testing/test-dom';
 
 const norm = (n: Node) => golden.normalizeHtml(n, { inner: true });
 
@@ -24,7 +25,7 @@ test('the React body is the string body', () => {
     for (const current of repos) {
       for (const settings of settingsList) {
         const expected = document.createElement('div');
-        expected.innerHTML = createDialogHtml(repos, current, settings, '/home/demo');
+        setInnerHtml(expected, createDialogHtml(repos, current, settings, '/home/demo'));
         const actual = document.createElement('div');
         document.body.appendChild(actual);
         mountIsland(actual, <CreateDialogBody repos={repos} current={current} settings={settings} homeDir="/home/demo" />, { sync: true });

@@ -10,6 +10,7 @@
 import { EMPTY, HOME, NOW } from './list-world';
 import type { Driver, Scenario } from './list-world';
 import { need } from '../../need-value';
+import { setInnerHtml } from '../../test-dom';
 import { dataOf, element, jsonList, jsonOrNull } from '../read';
 
 type Json = Record<string, unknown>;
@@ -131,7 +132,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       el.innerHTML = '<b>same</b>';
       const next = (html: string): HTMLElement => {
         const n = doc.createElement('div');
-        n.innerHTML = html;
+        setInnerHtml(n, html);
         return n;
       };
       const same = await d.call('replaceDrawerContent', el, next('<b>same</b>'));

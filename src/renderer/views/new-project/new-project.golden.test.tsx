@@ -74,8 +74,9 @@ describe('new project dialog, React twin against the legacy goldens', () => {
         keydown: async (sel, key) => {
           await env.keydown(sel, key);
         },
-        focus: async (sel) => {
+        focus: (sel) => {
           instance(pick(sel), HTMLElement).focus();
+          return Promise.resolve();
         },
         act: (fn) =>
           env.run(() => {
@@ -100,8 +101,7 @@ describe('new project dialog, React twin against the legacy goldens', () => {
       await run(driver);
       await golden.settle();
       steps.push({ label: 'end', calls: env.fake.take(), effects: effects.splice(0), dialogs: env.dialogs.splice(0), overlays: env.document.querySelectorAll('.add-project-overlay').length });
-      golden.matchGolden(`new-project-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`new-project-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

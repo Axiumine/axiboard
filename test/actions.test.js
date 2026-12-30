@@ -19,21 +19,19 @@ test("gh -i's output gives the status, the headers and the body", () => {
 // --- Workflows ---
 
 test("the workflows come with the account's permission, active ones by name first, deleted ones left out", async () => {
-  const calls = setup((args) =>
-    isGraphql(args)
-      ? graphql({ repository: REPO })
-      : path(args).includes('/contents/')
-        ? { ...http(404, { message: 'Not Found' }), stderr: 'gh: Not Found (HTTP 404)' }
-        : http(200, {
-            total_count: 4,
-            workflows: [
-              { id: 1, name: 'lint', path: '.github/workflows/lint.yml', state: 'active', html_url: 'https://github.com/acme/widgets/blob/main/.github/workflows/lint.yml' },
-              { id: 2, name: 'Build', path: '.github/workflows/build.yml', state: 'disabled_manually' },
-              { id: 3, name: 'Old', path: '.github/workflows/old.yml', state: 'deleted' },
-              { id: 4, name: 'Copilot', path: 'dynamic/copilot-swe-agent/copilot', state: 'active' },
-            ],
-          }),
-  );
+  const calls = setup((args) => {
+    if (isGraphql(args)) return graphql({ repository: REPO });
+    if (path(args).includes('/contents/')) return { ...http(404, { message: 'Not Found' }), stderr: 'gh: Not Found (HTTP 404)' };
+    return http(200, {
+      total_count: 4,
+      workflows: [
+        { id: 1, name: 'lint', path: '.github/workflows/lint.yml', state: 'active', html_url: 'https://github.com/acme/widgets/blob/main/.github/workflows/lint.yml' },
+        { id: 2, name: 'Build', path: '.github/workflows/build.yml', state: 'disabled_manually' },
+        { id: 3, name: 'Old', path: '.github/workflows/old.yml', state: 'deleted' },
+        { id: 4, name: 'Copilot', path: 'dynamic/copilot-swe-agent/copilot', state: 'active' },
+      ],
+    });
+  });
   const result = await actions.workflows(DIR, {});
   assert.equal(result.ok, true);
   assert.deepEqual(

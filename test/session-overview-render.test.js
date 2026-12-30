@@ -68,7 +68,8 @@ function fakeDocument({ moveBefore = true } = {}) {
         }
       },
       addEventListener(type, fn) {
-        (el.listeners[type] ||= []).push(fn);
+        el.listeners[type] ||= [];
+        el.listeners[type].push(fn);
       },
       // The bundle's React DOM probes an element for the events it supports when it loads.
       setAttribute() {},

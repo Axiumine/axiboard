@@ -82,8 +82,7 @@ describe('worktrees tab, React against the legacy goldens', () => {
       driver.snap('end');
       const [failed] = env.errors;
       if (failed) throw failed;
-      golden.matchGolden(`worktrees-tab-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`worktrees-tab-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       Reflect.deleteProperty(globalThis, 'ICONS');
       await env.unmount();
     });

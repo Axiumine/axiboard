@@ -313,7 +313,8 @@ test('Ctrl + wheel over the editor or the Markdown preview sizes the text, a pla
   let time = 1000;
   const wheel = (target, fields) => {
     const event = new window.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -120, deltaMode: 0, ...fields });
-    Object.defineProperty(event, 'timeStamp', { value: (time += 1000) });
+    time += 1000;
+    Object.defineProperty(event, 'timeStamp', { value: time });
     target.dispatchEvent(event);
     return event.defaultPrevented;
   };

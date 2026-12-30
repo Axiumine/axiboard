@@ -439,7 +439,10 @@ test("a session's CLAUDE_CONFIG_DIR is read from its Claude process, not from it
   const monitorOf = (args, environment) =>
     createProcessMonitor({
       platform: 'darwin',
-      exec: async (file, argv) => (argv.includes('-A') ? PS : argv[0] === 'eww' ? `${args} ${environment}\n` : `${args}\n`),
+      exec: async (file, argv) => {
+        if (argv.includes('-A')) return PS;
+        return argv[0] === 'eww' ? `${args} ${environment}\n` : `${args}\n`;
+      },
     });
   const prompt = 'claude --ide use CLAUDE_CONFIG_DIR=/wrong here';
   assert.equal(await monitorOf(prompt, 'HOME=/Users/me CLAUDE_CONFIG_DIR=/Users/me/My Dir TERM=xterm').claudeConfigDir(100), '/Users/me/My Dir');

@@ -157,7 +157,7 @@ test('the conversation comes in one GraphQL read: the pull request, a page of it
   assert.equal(result.ok, true);
   assert.deepEqual(calls[0].args, ['api', 'graphql', '--hostname', 'github.com', '--input', '-']);
   assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets', number: 7, after: null, full: true });
-  for (const type of detail.TIMELINE_TYPES) assert.match(calls[0].input.query, new RegExp(type));
+  for (const type of detail.TIMELINE_TYPES) assert.ok(calls[0].input.query.includes(type), type);
 
   assert.deepEqual(result.pr.can, { update: true, react: true, close: true, reopen: false, updateBranch: true, label: true, assign: false });
   assert.equal(result.pr.bodyHtml, '<p>The <strong>why</strong></p>');
@@ -236,8 +236,14 @@ test('the next page of the timeline comes alone, without the pull request again'
 });
 
 test('of the same check in several runs of one commit (a push, a reopen, a re-run), the latest stays', () => {
-  const run = (id, runId, startedAt, bucket, name = 'test') => ({ kind: 'run', id, name, group: 'CI', event: 'pull_request', runId, startedAt, bucket });
-  const kept = detail.latestChecks([run(1, 10, '2026-01-04T10:00:00Z', 'fail'), run(2, 10, '2026-01-04T10:00:01Z', 'pass', 'lint'), run(3, 11, '2026-01-04T11:00:00Z', 'pass'), run(4, 11, '2026-01-04T11:00:01Z', 'pass', 'lint'), { ...run(5, 12, '2026-01-04T12:00:00Z', 'pass'), event: 'push' }]);
+  const run = (id, runId, { startedAt, bucket, name = 'test' }) => ({ kind: 'run', id, name, group: 'CI', event: 'pull_request', runId, startedAt, bucket });
+  const kept = detail.latestChecks([
+    run(1, 10, { startedAt: '2026-01-04T10:00:00Z', bucket: 'fail' }),
+    run(2, 10, { startedAt: '2026-01-04T10:00:01Z', bucket: 'pass', name: 'lint' }),
+    run(3, 11, { startedAt: '2026-01-04T11:00:00Z', bucket: 'pass' }),
+    run(4, 11, { startedAt: '2026-01-04T11:00:01Z', bucket: 'pass', name: 'lint' }),
+    { ...run(5, 12, { startedAt: '2026-01-04T12:00:00Z', bucket: 'pass' }), event: 'push' },
+  ]);
   assert.deepEqual(
     kept.map((c) => c.id),
     [3, 4, 5],

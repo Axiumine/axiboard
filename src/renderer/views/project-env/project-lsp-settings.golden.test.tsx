@@ -7,7 +7,7 @@
 // Goldens: testing/golden/d2d/__goldens__/lsp-*.json.
 // Run: npx vitest run src/renderer/views/project-env/project-lsp-settings.golden.test.tsx
 /// <reference types="node" />
-import { afterEach, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { renderProjectLanguageServers } from './project-lsp-settings';
@@ -55,29 +55,30 @@ interface Opts {
 function setup(opts: Opts = {}) {
   const calls: unknown[][] = [];
   const api = {
-    lspProjectServers: async (id: string) => {
+    lspProjectServers: (id: string) => {
       calls.push(['lspProjectServers', id]);
-      if (opts.rows instanceof Error) throw opts.rows;
-      return opts.rows ?? ROWS;
+      if (opts.rows instanceof Error) return Promise.reject(opts.rows);
+      return Promise.resolve(opts.rows ?? ROWS);
     },
-    lspDetect: async (id: string) => {
+    lspDetect: (id: string) => {
       calls.push(['lspDetect', id]);
-      if (opts.detect instanceof Error) throw opts.detect;
-      return opts.detect ?? ROWS.slice(2);
+      if (opts.detect instanceof Error) return Promise.reject(opts.detect);
+      return Promise.resolve(opts.detect ?? ROWS.slice(2));
     },
-    setProjectLspServer: async (id: string, server: string, on: boolean) => {
+    setProjectLspServer: (id: string, server: string, on: boolean) => {
       calls.push(['setProjectLspServer', id, server, on]);
-      return opts.toggle ?? null;
+      return Promise.resolve(opts.toggle ?? null);
     },
     writeClipboard: (text: string) => {
       calls.push(['writeClipboard', text]);
     },
-    getLanguageServers: async () => {
+    getLanguageServers: () => {
       calls.push(['getLanguageServers']);
-      return opts.on ?? true;
+      return Promise.resolve(opts.on ?? true);
     },
-    setLanguageServers: async (on: boolean) => {
+    setLanguageServers: (on: boolean) => {
       calls.push(['setLanguageServers', on]);
+      return Promise.resolve();
     },
   };
   Object.assign(window, { api });
@@ -103,7 +104,7 @@ test('lsp: the list, found first, the others folded', async () => {
   await done;
   await tick();
   t.snap('drawn');
-  golden.matchGolden('lsp-list', t.snaps, { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-list', t.snaps, { dir: GOLDENS })).not.toThrow();
 });
 
 test('lsp: nothing found, and off for the whole app, then Switch On', async () => {
@@ -114,7 +115,7 @@ test('lsp: nothing found, and off for the whole app, then Switch On', async () =
   must(t.el.querySelector<HTMLButtonElement>('.ws-lsp-off button')).click();
   await tick(8);
   t.snap('switched on');
-  golden.matchGolden('lsp-off', t.snaps, { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-off', t.snaps, { dir: GOLDENS })).not.toThrow();
 });
 
 test('lsp: errors (a reply with an error, a thrown error, off and failing)', async () => {
@@ -130,7 +131,7 @@ test('lsp: errors (a reply with an error, a thrown error, off and failing)', asy
   await c.start();
   await tick();
   c.snap('empty error');
-  golden.matchGolden('lsp-errors', [...a.snaps, ...b.snaps, ...c.snaps], { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-errors', [...a.snaps, ...b.snaps, ...c.snaps], { dir: GOLDENS })).not.toThrow();
 });
 
 test('lsp: Detect again, then a detection that fails', async () => {
@@ -142,14 +143,14 @@ test('lsp: Detect again, then a detection that fails', async () => {
   t.snap('detecting');
   await tick();
   t.snap('detected');
-  golden.matchGolden('lsp-detect', t.snaps, { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-detect', t.snaps, { dir: GOLDENS })).not.toThrow();
   const f = setup({ detect: new Error('no folders') });
   await f.start();
   await tick();
   f.btn.click();
   await tick();
   f.snap('failed');
-  golden.matchGolden('lsp-detect-fail', f.snaps, { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-detect-fail', f.snaps, { dir: GOLDENS })).not.toThrow();
 });
 
 test('lsp: a switch that saves, one that fails and goes back, the copy button', async () => {
@@ -169,5 +170,5 @@ test('lsp: a switch that saves, one that fails and goes back, the copy button', 
   must(ok.el.querySelector<HTMLButtonElement>('.ws-lsp-copy[data-install]')).click();
   await tick(1);
   ok.snap('copied');
-  golden.matchGolden('lsp-switches', [...t.snaps, ...ok.snaps], { dir: GOLDENS });
+  expect(() => golden.matchGolden('lsp-switches', [...t.snaps, ...ok.snaps], { dir: GOLDENS })).not.toThrow();
 });

@@ -114,8 +114,8 @@ test('every row starts with its checkbox, ticked when the commit is, before the 
   const state = view.gitGraphState('proj-cmp-rows');
   state.checkedHashes = new Set(['b2']);
   const showCols = { date: false, author: false, commit: false };
-  const ticked = gitGraphRowHtml({ hash: 'b2', kind: 'commit', subject: 's', refs: { heads: [], remotes: [], tags: [] } }, {}, state, showCols, 0);
-  const plain = gitGraphRowHtml({ hash: 'a1', kind: 'commit', subject: 's', refs: { heads: [], remotes: [], tags: [] } }, {}, state, showCols, 1);
+  const ticked = gitGraphRowHtml({ row: { hash: 'b2', kind: 'commit', subject: 's', refs: { heads: [], remotes: [], tags: [] } }, layoutEntry: {}, state, showCols, index: 0 });
+  const plain = gitGraphRowHtml({ row: { hash: 'a1', kind: 'commit', subject: 's', refs: { heads: [], remotes: [], tags: [] } }, layoutEntry: {}, state, showCols, index: 1 });
   assert.ok(ticked.indexOf('gg-cell-select') < ticked.indexOf('gg-cell-graph'));
   assert.match(ticked, /class="gg-select-box"[^>]*checked/);
   assert.match(ticked, /gg-row-checked/);

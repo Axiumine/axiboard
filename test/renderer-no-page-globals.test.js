@@ -34,7 +34,8 @@ const FORBIDDEN = [
   { what: 'callLegacy', re: /\bcallLegacy\b/ },
   { what: 'legacy-globals', re: /legacy-globals/ },
   { what: 'installPageGlobals', re: /\binstallPageGlobals\b/ },
-  { what: 'a declared global (declare function|const|let|var)', re: /^\s*declare\s+(?:function|const|let|var)\s/m },
+  // Indented or not: the space before is that of its own line.
+  { what: 'a declared global (declare function|const|let|var)', re: /^[\t\v\f\ufeff\p{Zs}]*declare\s+(?:function|const|let|var)\s/mu },
 ];
 
 test('no module of the renderer publishes or reads page globals by name (R23g)', () => {
@@ -54,17 +55,22 @@ test('no module of the renderer publishes or reads page globals by name (R23g)',
 });
 
 /** The vendor libraries and helpers the entries published on window until R23g (app/vendors*.ts, the editor's globals...). */
-const VENDOR_GLOBALS =
-  /\bwindow\.(?:createCodeEditor|createPlanEditor|createReadOnlyViewer|createEditableViewer|createMergeViewer|createUnifiedMergeViewer|cm[A-Z]\w*|CMEditorView|CMEditorState|CMMergeView|marked|JsoncParser|DOMPurify|__axEditorAddons|__axEditorModules|Terminal|FitAddon|WebLinksAddon|SearchAddon|UnicodeGraphemesAddon|WebglAddon|ActionIcons|terminalGpu|NavBack|SessionConfigForm)\b/;
+const VENDOR_GLOBALS = [
+  // The editor's.
+  /\bwindow\.(?:createCodeEditor|createPlanEditor|createReadOnlyViewer|createEditableViewer|createMergeViewer|createUnifiedMergeViewer|cm[A-Z]\w*|CMEditorView|CMEditorState|CMMergeView)\b/,
+  // The libraries', the terminal's and the other helpers.
+  /\bwindow\.(?:marked|JsoncParser|DOMPurify|__axEditorAddons|__axEditorModules|Terminal|FitAddon|WebLinksAddon|SearchAddon|UnicodeGraphemesAddon|WebglAddon|ActionIcons|terminalGpu|NavBack|SessionConfigForm)\b/,
+];
 
 /** `text` without its comments (good enough for the check: a string holding // only loses matches). */
-const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*/gm, '$1');
 
 test('no production module reads or writes the vendors and helpers on window (R23g)', () => {
   const found = [];
   for (const file of sources()) {
     if (/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file)) continue;
-    const match = withoutComments(fs.readFileSync(file, 'utf8')).match(VENDOR_GLOBALS);
+    const text = withoutComments(fs.readFileSync(file, 'utf8'));
+    const match = VENDOR_GLOBALS.map((vendor) => text.match(vendor)).find(Boolean);
     if (match) found.push(`${path.relative(RENDERER, file)}: ${match[0]}`);
   }
   assert.deepEqual(found, []);
@@ -155,31 +161,35 @@ const OWN_WINDOW_FILES = new Set(['theme/paint.ts', 'views/knowledge/lens.tsx', 
 /** The production sources of the renderer (not the tests, the scenarios, the goldens and the drivers). */
 const productionSources = () => sources().filter((file) => !/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file));
 
+/** A name read off window, globalThis or self. */
+const BY_NAME = /\b(?:window|globalThis|self)\??\.([A-Za-z_$][\w$]*)/g;
+/** A name read off a cast of window to a record of globals: (window as unknown as { Name?: ... }).Name. */
+const BY_CAST = /\((?:window|globalThis) as [^)]*?\{\s*([A-Za-z_$][\w$]*)\??\s*:/g;
+/** The ways to read any global at all, by a variable. */
+const BY_ANY_NAME = [/\((?:window|globalThis) as [^)]*Record<string, unknown>\)\s*\[/, /\b(?:window|globalThis)\s*\[/, /Object\.defineProperty\(\s*(?:window|globalThis)\b/, /\(0,\s*eval\)/];
+/** A helper that hands out the window typed as a bag of page globals, read as page().Name (the viewer panel's page(), the shell's win()). */
+const BY_HELPER = /\b(?:page|pg|win|G)\(\)\.([A-Za-z_$][\w$]*)/g;
+
+/** Whether one line reads a page global: a name window does not keep, or any name at all. */
+function readsAGlobal(line) {
+  if ([...line.matchAll(BY_NAME)].some(([, name]) => !WINDOW_KEEPS.has(name) && !WINDOW_NATIVE.has(name))) return true;
+  if ([...line.matchAll(BY_CAST)].some(([, name]) => !WINDOW_KEEPS.has(name))) return true;
+  return BY_ANY_NAME.some((way) => way.test(line));
+}
+
+/** Where `file` reads page globals. */
+function globalsReadIn(file) {
+  const text = withoutComments(fs.readFileSync(file, 'utf8'));
+  const name = path.relative(RENDERER, file);
+  const lines = text.split('\n').filter(readsAGlobal);
+  const bags = [...text.matchAll(BY_HELPER)].filter(([, held]) => !WINDOW_KEEPS.has(held));
+  return [...lines.map((line) => `${name}: ${line.trim().slice(0, 100)}`), ...bags.map(([read]) => `${name}: ${read}`)];
+}
+
 test('no production module reads a page global off window by name (R23g)', () => {
-  const found = [];
-  for (const file of productionSources()) {
-    if (OWN_WINDOW_FILES.has(path.relative(RENDERER, file).split(path.sep).join('/'))) continue;
-    const text = withoutComments(fs.readFileSync(file, 'utf8'));
-    const where = (line) => `${path.relative(RENDERER, file)}: ${line.trim().slice(0, 100)}`;
-    for (const line of text.split('\n')) {
-      // window.X / globalThis.X / self.X for an X that is not on the window any more.
-      for (const m of line.matchAll(/\b(?:window|globalThis|self)\??\.([A-Za-z_$][\w$]*)/g)) {
-        if (!WINDOW_KEEPS.has(m[1]) && !WINDOW_NATIVE.has(m[1])) found.push(where(line));
-      }
-      // A cast of window to a record of globals: (window as unknown as { Name?: ... }).Name, or one that reads by a variable.
-      for (const m of line.matchAll(/\((?:window|globalThis) as [^)]*?\{\s*([A-Za-z_$][\w$]*)\??\s*:/g)) {
-        if (!WINDOW_KEEPS.has(m[1])) found.push(where(line));
-      }
-      if (/\((?:window|globalThis) as [^)]*Record<string, unknown>\)\s*\[/.test(line)) found.push(where(line));
-      if (/\b(?:window|globalThis)\s*\[/.test(line)) found.push(where(line));
-      if (/Object\.defineProperty\(\s*(?:window|globalThis)\b/.test(line)) found.push(where(line));
-      if (/\(0,\s*eval\)/.test(line)) found.push(where(line));
-    }
-    // A helper that hands out the window typed as a bag of page globals, read as page().Name (the viewer panel's page(), the shell's win()).
-    for (const m of text.matchAll(/\b(?:page|pg|win|G)\(\)\.([A-Za-z_$][\w$]*)/g)) {
-      if (!WINDOW_KEEPS.has(m[1])) found.push(`${path.relative(RENDERER, file)}: ${m[0]}`);
-    }
-  }
+  const found = productionSources()
+    .filter((file) => !OWN_WINDOW_FILES.has(path.relative(RENDERER, file).split(path.sep).join('/')))
+    .flatMap(globalsReadIn);
   assert.deepEqual([...new Set(found)], []);
 });
 

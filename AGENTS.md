@@ -136,7 +136,7 @@ npm ci               # the packages (Node 24, 24.23.0 or newer: scripts/check-no
 npm test             # the node:test suite (with tsx), then vitest
 npm run typecheck    # tsc over each tsconfig, shared/ included
 npm run check        # what the pre-push hook runs: the static checks of the whole tree, then the tests with coverage and the coverage gate
-npm run lint         # ESLint, zero findings outside eslint-suppressions.json
+npm run lint         # ESLint, zero findings
 npm run format       # Prettier writes every file (.prettierrc.json); format:check is what the hooks and CI run
 npm run test:coverage && npm run coverage:check  # coverage per file (Linux): every file at 100%
 npm run bundle       # builds out/
@@ -160,4 +160,4 @@ The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.
 - The import rules have no baseline: any import cycle, or other violation of `.dependency-cruiser.cjs`, fails. Cut a cycle as `src/renderer/README.md` says ("Imports go one way"); never hide one behind `import()` or a lazy `require()`.
 - Knip has no baseline: any finding fails. Delete what nothing uses, take `export` off what only its own file uses, or say who reaches an export Knip cannot follow in a `/** @public ... */` comment (`docs/quality-gates.md`).
 - The caps (file 500 lines, function 50, class 300, 4 params, 4 levels of nesting) have no baseline: the pre-commit hook takes no file the commit brings that is over one, the pre-push hook none that changed since `origin/main`, and `npm run check` and CI none at all. Make it fit: never add a list of exceptions, and never put several statements on a line to fit.
-- Code that was there before the gates is held by a baseline (`eslint-suppressions.json`): it may not get worse, and an improvement is locked in with the update command `docs/quality-gates.md` lists, in the same pull request. Never add an entry to a baseline or raise a count to make a change pass; never add an `eslint-disable` without the reason in the same comment.
+- ESLint has no baseline: any finding fails, whatever its age. Fix it; never bring back a list of tolerated findings (`eslint-suppressions.json`), and never add an `eslint-disable` without the reason in the same comment.

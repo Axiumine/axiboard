@@ -10,7 +10,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { instance, must } from '../../../testing/must';
+import { instance } from '../../../testing/must';
+import { fillWith, query, queryOf } from '../../../testing/test-dom';
 
 const fake = vi.hoisted(() => {
   interface Options {
@@ -33,22 +34,24 @@ const fake = vi.hoisted(() => {
     constructor(container: Element, opts: Options) {
       this.opts = opts;
       state.viewer = this;
-      state.calls.push(['new', container.id, Object.keys(opts).sort(), opts.scrollContainer && instance(opts.scrollContainer, Element).id, opts.zipLimits, opts.lazySlides, opts.lazyMedia, opts.pdfjs]);
+      state.calls.push(['new', container.id, Object.keys(opts).sort((a, b) => a.localeCompare(b)), opts.scrollContainer && instance(opts.scrollContainer, Element).id, opts.zipLimits, opts.lazySlides, opts.lazyMedia, opts.pdfjs]);
     }
-    async open(buffer: ArrayBuffer, opts: { signal: AbortSignal; listOptions: unknown }) {
+    open(buffer: ArrayBuffer, opts: { signal: AbortSignal; listOptions: unknown }): Promise<void> {
       state.calls.push(['open', buffer.byteLength, opts.signal instanceof AbortSignal, opts.listOptions]);
-      if (state.openError) throw state.openError;
+      if (state.openError) return Promise.reject(state.openError);
       this.slideCount = state.slideCount;
+      return Promise.resolve();
     }
-    async goToSlide(index: number, opts: unknown) {
+    goToSlide(index: number, opts: unknown): Promise<void> {
       state.calls.push(['goToSlide', index, opts]);
-      if (state.gotoError) throw new Error('no');
+      if (state.gotoError) return Promise.reject(new Error('no'));
       this.currentSlideIndex = index;
       this.opts.onSlideChange?.();
+      return Promise.resolve();
     }
-    async setZoom(value: number) {
+    setZoom(value: number): Promise<void> {
       state.calls.push(['setZoom', value]);
-      if (state.zoomError) throw new Error('no');
+      return state.zoomError ? Promise.reject(new Error('no')) : Promise.resolve();
     }
     destroy() {
       state.calls.push(['destroy']);
@@ -61,7 +64,6 @@ vi.mock('@aiden0z/pptx-renderer/browser', () => ({ PptxViewer: fake.PptxViewer, 
 
 const HTML = fs.readFileSync(path.join(import.meta.dirname, '../pptx-preview.html'), 'utf8');
 const BODY = HTML.slice(HTML.indexOf('<body>') + 6, HTML.indexOf('</body>'));
-const SCRIPT = './pptx-preview.ts';
 
 const added: [EventTarget, string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined][] = [];
 const originals = { window: window.addEventListener, document: document.addEventListener };
@@ -69,7 +71,7 @@ const originals = { window: window.addEventListener, document: document.addEvent
 beforeEach(async () => {
   Object.assign(fake.state, { calls: [], slideCount: 3, openError: null, gotoError: false, zoomError: false, viewer: null });
   document.head.innerHTML = '';
-  document.body.innerHTML = BODY;
+  fillWith(document.body, BODY);
   // Every listener the page adds is taken away after the test, so one test's page does not answer the next one's messages.
   for (const [target, original] of [
     [window, originals.window],
@@ -78,10 +80,10 @@ beforeEach(async () => {
     (target as EventTarget).addEventListener = function (this: EventTarget, type: string, listener: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
       added.push([target, type, listener, opts]);
       Reflect.apply(original, this, [type, listener, opts]);
-    } as EventTarget['addEventListener'];
+    };
   }
   vi.resetModules();
-  await import(SCRIPT);
+  await import('./pptx-preview');
 });
 
 afterEach(() => {
@@ -98,19 +100,22 @@ function post(data: unknown, source: Window | null = window.parent) {
   window.dispatchEvent(new MessageEvent('message', { data, source }));
 }
 
-const pick = <T extends HTMLElement = HTMLElement>(sel: string) => must(document.querySelector<T>(sel));
+const pick = (sel: string): HTMLElement => query(document, sel);
+const slideBox = (): HTMLInputElement => queryOf(document, '#slide', HTMLInputElement);
+const zoomBox = (): HTMLSelectElement => queryOf(document, '#zoom', HTMLSelectElement);
+const button = (sel: string): HTMLButtonElement => queryOf(document, sel, HTMLButtonElement);
 
 function snap() {
   const status = pick('#status');
-  const slide = pick<HTMLInputElement>('#slide');
+  const slide = slideBox();
   return {
     navHidden: pick('nav').hidden,
     status: { text: status.textContent, className: status.className, hidden: status.hidden },
     slide: { value: slide.value, max: slide.max, disabled: slide.disabled },
     count: pick('#count').textContent,
-    previousDisabled: pick<HTMLButtonElement>('#previous').disabled,
-    nextDisabled: pick<HTMLButtonElement>('#next').disabled,
-    zoomDisabled: pick<HTMLSelectElement>('#zoom').disabled,
+    previousDisabled: button('#previous').disabled,
+    nextDisabled: button('#next').disabled,
+    zoomDisabled: zoomBox().disabled,
     styles: [...document.head.querySelectorAll('style')].map((s) => s.textContent),
     calls: fake.state.calls.splice(0),
   };
@@ -164,8 +169,8 @@ test('bad data, an empty deck or a failing renderer say the presentation cannot 
     ],
   ] as const) {
     vi.resetModules();
-    document.body.innerHTML = BODY;
-    await import(SCRIPT);
+    fillWith(document.body, BODY);
+    await import('./pptx-preview');
     setup();
     post({ type: 'axiboard-pptx', buffer: name === 'tooBig' ? deck(32 * 1024 * 1024 + 1) : deck() });
     await settle();
@@ -184,7 +189,7 @@ test('previous, next, the slide number and the keys go to a slide, clamped to th
   pick('#previous').click();
   await settle();
   out.previous = snap();
-  const slide = pick<HTMLInputElement>('#slide');
+  const slide = slideBox();
   slide.value = '9';
   slide.dispatchEvent(new Event('change'));
   await settle();
@@ -218,7 +223,7 @@ test('the zoom changes and keeps the slide; failures say so', async () => {
   await settle();
   snap();
   const out: Record<string, unknown> = {};
-  const zoom = pick<HTMLSelectElement>('#zoom');
+  const zoom = zoomBox();
   zoom.value = '150';
   zoom.dispatchEvent(new Event('change'));
   await settle();
@@ -236,7 +241,7 @@ test('the zoom changes and keeps the slide; failures say so', async () => {
 });
 
 test('before a deck is open, the controls do nothing but redraw', async () => {
-  const zoom = pick<HTMLSelectElement>('#zoom');
+  const zoom = zoomBox();
   zoom.value = '150';
   zoom.dispatchEvent(new Event('change'));
   pick('#scroll').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
@@ -252,7 +257,7 @@ test('a slide that fails is reported, and stays reported once the deck is open',
   expect(snap()).toMatchSnapshot();
 });
 
-test("the app's theme: its style sheet is put in the page, with the slides kept in their own colours; empty takes it away", async () => {
+test("the app's theme: its style sheet is put in the page, with the slides kept in their own colours; empty takes it away", () => {
   const out: Record<string, unknown> = {};
   post({ type: 'axiboard-theme', vars: '--bg: #111;' });
   out.dark = snap();
@@ -284,7 +289,7 @@ test('leaving the page aborts the reading and destroys the viewer, once', async 
 });
 
 test('before a deck is open, the slide number box redraws the controls for an empty deck', () => {
-  const slide = pick<HTMLInputElement>('#slide');
+  const slide = slideBox();
   slide.value = '2';
   slide.dispatchEvent(new Event('change'));
   const after = snap();

@@ -140,7 +140,7 @@ export function GitGraphRows({ project, state, live = {} }: Readonly<{ project: 
   const showCols = useMemo(
     () => gitGraphShowCols(project, state),
     // A new draw reads the columns again (the rows' Find and tick redraws do not).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the draw is what says to read the columns again
     [project, state, live.draw],
   );
   if (!state.rows.length) return <GitGraphNoRows state={state} />;
@@ -211,7 +211,7 @@ export function GitGraphTBody({ project, state }: Readonly<{ project: GgProject;
   // The ticks as the draw found them: a box's checked attribute stays that until the next draw.
   const drawnChecks = useMemo(
     () => new Set(tickedOf(state)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the draw is what says to read the ticks again
     [state, draw],
   );
   const marks = new Map(gitGraphFindMarks(state));

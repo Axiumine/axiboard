@@ -19,8 +19,9 @@ import { invoke } from '../../../../testing/git-graph/kit';
 import { app } from '../../app/shell/state';
 import { fillShellMaps } from '../../../../testing/page-doubles/shell-maps';
 import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
+const load: (id: string) => unknown = createRequire(import.meta.url);
 /** The golden harness (CommonJS, untyped), as far as this test uses it. */
 interface Harness {
   missingDeps(): string;
@@ -28,7 +29,7 @@ interface Harness {
   loadLegacy(options: object): Promise<{ window: Record<string, unknown> }>;
   renderReact(element: ReactElement, options: object): Promise<Page>;
 }
-const golden: Harness = require('../../../../testing/golden/index.js');
+const golden = unchecked<Harness>(load('../../../../testing/golden/index.js'));
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r2/__goldens__');
 const missing: string = golden.missingDeps();
@@ -315,7 +316,7 @@ export async function mainScenario(view: View, log: unknown[][]) {
 
 const MAIN_RESULTS = { getCommandCatalogClis: ok(['claude']), getCommandCatalog: ok(agentCatalog) };
 // R21: the drop zone over the sidebar was markup of index.html; the islands render it now (testing/r21-islands-classic.js).
-const { r21InstallDropZone }: { r21InstallDropZone(win: { eval(code: string): unknown }): unknown } = require('../../../../testing/r21-islands-classic.js');
+const { r21InstallDropZone } = unchecked<{ r21InstallDropZone(win: { eval(code: string): unknown }): unknown }>(load('../../../../testing/r21-islands-classic.js'));
 const indexIslands = (env: { window: { eval(code: string): unknown } }) => r21InstallDropZone(env.window);
 
 test('commands main window React equals legacy', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {

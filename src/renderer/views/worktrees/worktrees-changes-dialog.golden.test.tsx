@@ -69,14 +69,13 @@ const INFO_CLEAN = { ok: true, branch: 'main', head: 'abc1234', changes: [], unp
 
 // --- Driving: the same steps on both ---
 
-type ApiAnswer = unknown | ((...args: unknown[]) => unknown);
 interface Spec {
   wt: Worktree;
   project?: WtChangesProject;
-  /** getWorktreeChanges answers in turn, the last one repeated. */
-  changes: ApiAnswer[];
+  /** getWorktreeChanges answers in turn (a value, or a function of the call that gives one), the last one repeated. */
+  changes: unknown[];
   /** getWorktreeFileDiff answers by file path. */
-  diffs?: Record<string, ApiAnswer>;
+  diffs?: Record<string, unknown>;
   /** Leave the diff request pending until a step releases it. */
   holdDiff?: boolean;
   /** No getWorktreeFileDiff in window.api. */
@@ -87,6 +86,8 @@ interface Spec {
 
 let recorded: unknown[][] = [];
 const held: { release: (() => void) | null } = { release: null };
+/** Lets the held answer go. Outside `run`, whose `held.release = null` TypeScript would read here as still so. */
+const releaseHeld = (): void => held.release?.();
 
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -173,7 +174,7 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   for (const step of spec.steps) {
     if (step === 'escape') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     else if (step === 'other-key') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-    else if (step === 'release') (held as { release: (() => void) | null }).release?.();
+    else if (step === 'release') releaseHeld();
     else first(document, step).click();
     await flush();
     take(step);

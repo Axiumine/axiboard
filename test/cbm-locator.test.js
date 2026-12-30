@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { tar } = require('./helpers/programs');
 
 const cbm = require(srcPaths.file('cbm-locator'));
 
@@ -24,7 +24,7 @@ function fakeBin(dir, name = 'codebase-memory-mcp') {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, name);
   fs.writeFileSync(file, '#!/bin/sh\n');
-  fs.chmodSync(file, 0o755);
+  fs.chmodSync(file, 0o700);
   return file;
 }
 
@@ -275,10 +275,10 @@ fi
 exit 1
 `,
   );
-  fs.chmodSync(bin, 0o755);
+  fs.chmodSync(bin, 0o700);
   fs.writeFileSync(path.join(stage, 'LICENSE'), 'MIT');
   const archive = path.join(dir, 'codebase-memory-mcp-linux-amd64.tar.gz');
-  execFileSync('tar', ['-czf', archive, '-C', stage, 'codebase-memory-mcp', 'LICENSE']);
+  tar(['-czf', archive, '-C', stage, 'codebase-memory-mcp', 'LICENSE']);
   return fs.readFileSync(archive);
 }
 

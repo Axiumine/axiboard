@@ -24,6 +24,7 @@ import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './work
 import { EXPORTS, NOW, HOME, SHOP, API, PKG, shopWorktrees, repoShop, repoApi, project, SESSIONS, setGlobals, allRepos, allWorktrees, ORDERS, FILTERS, QUERIES, ENVS, LIST_CASES, IDLE_CASES, NOTICES, shopApi, clone, norm, renderedHtml } from './worktrees-list.golden.scenarios';
 import type { LegacyApi, FixtureSession } from './worktrees-list.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import { unchecked } from '../../../../testing/stand-in';
 import { must } from '../../../../testing/must';
 import { GOLDENS, hasLegacy, loadLegacyList, readLegacy as read } from '../../../../testing/worktrees-legacy';
@@ -58,9 +59,7 @@ function installPage() {
 
 /** The legacy markup, normalized: put into a div of this document. */
 function normalizedString(html: string): string {
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return norm(div);
+  return norm(setInnerHtml(document.createElement('div'), html));
 }
 
 let legacy: LegacyApi | null = null;
@@ -160,7 +159,7 @@ describe('pure helpers', () => {
   });
 
   test('wtSortWorktrees: every order, the main one stays first', () => {
-    const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map((repo) => [repo.name, Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map((order) => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map((w) => w.path)]))]));
+    const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map((repo) => [repo.name, Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map((order) => [order, h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map((w) => w.path)]))]));
     check('worktrees-sort', legacy ? () => run(L()) : null, () => run(twin));
     // the main worktree first, whatever the order
     for (const order of ORDERS) expect(must(twin.wtSortWorktrees(shopWorktrees, order)[0]).isMain).toBe(true);
@@ -354,7 +353,7 @@ describe('rows', () => {
         });
       }
     }
-    golden.matchGolden('worktrees-rows', { rows: out }, { dir: GOLDENS });
+    expect(() => golden.matchGolden('worktrees-rows', { rows: out }, { dir: GOLDENS })).not.toThrow();
   });
 
   test('pieces: badges, time, status, live button, changes button', () => {

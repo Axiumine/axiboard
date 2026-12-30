@@ -193,7 +193,7 @@ function useFileDiff(file: PrFile, openPaths: Set<string>, live: FilesLive | und
       alive.current = false;
     };
     // Once, when painted: the legacy wiring ran once per paint.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when painted
 
   const toggle = (): void => {
     const next = !open;

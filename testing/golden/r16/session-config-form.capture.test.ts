@@ -10,19 +10,13 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { FormRecorder, SCENARIOS } from './session-config-form.fixtures';
 import type { FormDriver, FormHandle, MountArgs } from './session-config-form.fixtures';
-import type { Golden } from '../types';
+import { captureTest, golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'session-config-form.js'));
 
@@ -31,7 +25,7 @@ const hasForm = (w: object): w is { SessionConfigForm: { mount(c: Element, o: ob
 const PAGE = '<!doctype html><html><body><script src="session-config.js"></script><script src="session-config-form.js"></script></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`session config form legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`session config form legacy golden: ${name}`, { skip }, async () => {
     const legacy = await golden.loadLegacy({ html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12) });
     const recorder = new FormRecorder();
     const hosts: string[] = [];

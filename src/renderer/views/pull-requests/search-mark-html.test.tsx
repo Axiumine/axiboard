@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 import { prParseSearch } from './search';
 import { prMarkInHtml } from './search-mark-html';
 import { prMarkIn } from '../../../../testing/pull-requests-mark-dom';
+import { setInnerHtml } from '../../../../testing/test-dom';
 
 const MARKUP = [
   '<p>Login and <b>logout</b> &amp; LOGIN</p>',
@@ -24,10 +25,10 @@ for (const query of ['login', 'log login', '*.sql', '', '<b>', 'amp']) {
     test(`marks ${JSON.stringify(query)} in markup ${i} as prMarkIn does`, () => {
       const search = prParseSearch(query);
       const viaDom = document.createElement('div');
-      viaDom.innerHTML = html;
+      setInnerHtml(viaDom, html);
       prMarkIn(viaDom, search);
       const viaString = document.createElement('div');
-      viaString.innerHTML = prMarkInHtml(html, search);
+      setInnerHtml(viaString, prMarkInHtml(html, search));
       expect(viaString.innerHTML).toBe(viaDom.innerHTML);
     });
   });

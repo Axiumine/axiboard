@@ -5,9 +5,9 @@
 // names of the legacy builders (the static markup of the components the tab's
 // live root draws, with a jsdom document where the test has none).
 import { staticMarkup as renderToStaticMarkup } from './static-markup';
-import type { GgLayoutEntry, GgProject, GgRow, GgState } from '../../src/renderer/views/git-graph/types';
+import type { GgProject, GgState } from '../../src/renderer/views/git-graph/types';
 import { GitGraphHeader, GitGraphRepoCell, GitGraphRow, GitGraphRows, GitGraphCompareSlot } from '../../src/renderer/views/git-graph/table';
-import type { GgRepoMeta, GgShowCols } from '../../src/renderer/views/git-graph/table';
+import type { GgRepoMeta, GitGraphRowProps } from '../../src/renderer/views/git-graph/table';
 import { GitGraphBranchesSection, GitGraphCommitButton, GitGraphControlBar, GitGraphHeadBranches } from '../../src/renderer/views/git-graph/control-bar';
 import { GgFindWidget } from '../../src/renderer/views/git-graph/find';
 import { GitGraphSliceErrors } from '../../src/renderer/views/git-graph/paint';
@@ -16,7 +16,7 @@ type Section = Parameters<typeof GitGraphBranchesSection>[0]['section'];
 
 export const gitGraphHeaderHtml = (state: GgState): string => renderToStaticMarkup(<GitGraphHeader state={state} />);
 export const gitGraphRowsHtml = (project: GgProject, state: GgState): string => renderToStaticMarkup(<GitGraphRows project={project} state={state} />);
-export const gitGraphRowHtml = (row: GgRow, layoutEntry: GgLayoutEntry | undefined, state: GgState, showCols: GgShowCols, index: number): string => renderToStaticMarkup(<GitGraphRow row={row} layoutEntry={layoutEntry} state={state} showCols={showCols} index={index} />);
+export const gitGraphRowHtml = (props: GitGraphRowProps): string => renderToStaticMarkup(<GitGraphRow {...props} />);
 export const gitGraphRepoCellHtml = (meta: GgRepoMeta | null | undefined): string => renderToStaticMarkup(<GitGraphRepoCell meta={meta} />);
 export const gitGraphCompareSlotHtml = (state: GgState): string => {
   // The slot's content, as the builder gave it (without the slot itself).

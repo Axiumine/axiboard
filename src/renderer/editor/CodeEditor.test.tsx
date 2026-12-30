@@ -61,7 +61,7 @@ function fakeBundle() {
     view.text = text;
     return changed;
   });
-  const createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, String(options.doc ?? '')));
+  const createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, typeof options.doc === 'string' ? options.doc : ''));
   const createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, options: Record<string, unknown> = {}) => make(parent, { original, ...options }, modified));
   const createMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string) => {
     const b = make(parent, { original, filename, layout: 'split' }, modified);
@@ -173,7 +173,7 @@ describe('<MergeView>', () => {
     expect(parent).toBe(view.container.querySelector('.diff'));
     const given = must(options);
     expect([original, modified, given.filename]).toEqual(['a', 'b', 'f.js']);
-    expect(Object.keys(given).sort()).toEqual(['collapse', 'filename', 'onDocChange', 'readOnly']);
+    expect(Object.keys(given).sort((a, b) => a.localeCompare(b))).toEqual(['collapse', 'filename', 'onDocChange', 'readOnly']);
     expect(given.readOnly).toBe(true);
     expect(given.collapse).toBe(false);
     callOption(given, 'onDocChange', 'edit');

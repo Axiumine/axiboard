@@ -11,20 +11,14 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { PROJECT, REPO, SCENARIOS } from './worktrees-dialogs.fixtures';
 import type { Driver, OpenArgs, Setup } from './worktrees-dialogs.fixtures';
-import type { Golden } from '../types';
+import { captureTest, golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R7 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'project-worktrees-view.js'));
 
@@ -50,7 +44,7 @@ const isCheckable = (el: Element | null): el is HTMLInputElement => el !== null 
 const PAGE = '<!doctype html><html><body><script src="session-config.js"></script><script src="utils.js"></script><script src="project-worktrees-view.js"></script></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`worktrees dialogs legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`worktrees dialogs legacy golden: ${name}`, { skip }, async () => {
     const legacy = await golden.loadLegacy({
       html: PAGE,
       results: scenario.results,
@@ -67,8 +61,9 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     win.wtSetNotice = (project: unknown, notice: unknown) => {
       effects.push({ notice });
     };
-    win.wtReload = async () => {
+    win.wtReload = () => {
       effects.push({ reload: true });
+      return Promise.resolve();
     };
     let live = new Map<string, unknown[]>();
     win.wtSessionsByWorktree = () => live;

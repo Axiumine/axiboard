@@ -11,6 +11,7 @@ const path = require('node:path');
 const A = require('../shared/src/app-themes.ts');
 const { JSDOM } = require('jsdom');
 const { themeBootSource } = require('./helpers/theme-scripts');
+const { axcVariables, paintedWith } = require('./helpers/stylesheet');
 const SettingsModel = require(srcPaths.file('public/settings-model'));
 
 const PUBLIC = srcPaths.file('public');
@@ -66,7 +67,7 @@ test('the 41 themes are there, built-in first, each complete', () => {
     assert.deepEqual(Object.keys(t.syntax), SYNTAX_KEYS, t.id);
     for (const value of Object.values(t.syntax)) assert.ok(A.parseColor(value), `${t.id}: ${value}`);
     assert.equal(t.ansi.length, 16, t.id);
-    for (const value of t.ansi) assert.match(value, /^#[0-9a-f]{6}([0-9a-f]{2})?$/, t.id);
+    for (const value of t.ansi) assert.match(value, /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/, t.id);
     assert.ok(Object.isFrozen(t) && Object.isFrozen(t.colors), t.id);
   }
   assert.equal(A.getAppTheme('nope'), null);
@@ -101,27 +102,27 @@ test("the app lists the themes' notices among its licences", () => {
 });
 
 test('colours are read in every format, and nothing else is', () => {
-  const is = (text, r, g, b, a = 1) => {
+  const is = (text, [r, g, b, a = 1]) => {
     const c = A.parseColor(text);
     assert.ok(c, text);
     assert.deepEqual([c.r, c.g, c.b, Math.round(c.a * 100) / 100], [r, g, b, a], text);
   };
-  is('#abc', 170, 187, 204);
-  is('#abc8', 170, 187, 204, 0.53);
-  is('#AABBCC', 170, 187, 204);
-  is('#aabbcc80', 170, 187, 204, 0.5);
-  is('rgb(1, 2, 3)', 1, 2, 3);
-  is('rgba(1,2,3,0.25)', 1, 2, 3, 0.25);
-  is('rgb(1 2 3)', 1, 2, 3);
-  is('rgb(1 2 3 / 40%)', 1, 2, 3, 0.4);
-  is('rgb(100% 0% 50%)', 255, 0, 128);
-  is('hsl(0, 100%, 50%)', 255, 0, 0);
-  is('hsla(120, 100%, 25%, 0.5)', 0, 128, 0, 0.5);
-  is('hsl(240deg 100% 50% / .2)', 0, 0, 255, 0.2);
-  is('hsl(0.5turn 100% 50%)', 0, 255, 255);
-  is('white', 255, 255, 255);
-  is('Black', 0, 0, 0);
-  is('transparent', 0, 0, 0, 0);
+  is('#abc', [170, 187, 204]);
+  is('#abc8', [170, 187, 204, 0.53]);
+  is('#AABBCC', [170, 187, 204]);
+  is('#aabbcc80', [170, 187, 204, 0.5]);
+  is('rgb(1, 2, 3)', [1, 2, 3]);
+  is('rgba(1,2,3,0.25)', [1, 2, 3, 0.25]);
+  is('rgb(1 2 3)', [1, 2, 3]);
+  is('rgb(1 2 3 / 40%)', [1, 2, 3, 0.4]);
+  is('rgb(100% 0% 50%)', [255, 0, 128]);
+  is('hsl(0, 100%, 50%)', [255, 0, 0]);
+  is('hsla(120, 100%, 25%, 0.5)', [0, 128, 0, 0.5]);
+  is('hsl(240deg 100% 50% / .2)', [0, 0, 255, 0.2]);
+  is('hsl(0.5turn 100% 50%)', [0, 255, 255]);
+  is('white', [255, 255, 255]);
+  is('Black', [0, 0, 0]);
+  is('transparent', [0, 0, 0, 0]);
   for (const bad of ['', 'red', '#ab', '#abcde', 'var(--accent)', 'currentColor', 'rgb(from var(--accent) r g b / 0.2)', 'rgb(var(--x))', 'hsl(${h}, 78%, 72%)', 'rgb(1, 2)', 'inherit', null, 4]) assert.equal(A.parseColor(bad), null, String(bad));
 });
 
@@ -208,16 +209,18 @@ test('a style sheet: readable text on solid fills, literal white boxes kept', ()
   const paper = '.qr { background: #fff; color: #000; }';
   assert.equal(recolor.text(paper), paper);
   // A tint of the accent is no solid fill: white text on it follows the theme.
-  assert.match(recolor.text('.t { background: rgb(from var(--accent) r g b / 0.2); color: #fff; }'), new RegExp(`color: ${recolor.color('#fff')};`));
+  const tint = recolor.text('.t { background: rgb(from var(--accent) r g b / 0.2); color: #fff; }');
+  assert.ok(tint.includes(`color: ${recolor.color('#fff')};`), tint);
 });
 
 test('every style sheet of the app keeps its shape in every theme', () => {
   // As palette.css paints them with the app's own look (their colours are variables, scripts/css-vars).
-  const palette = Object.fromEntries([...fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8').matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)].map((m) => [m[1], m[2]]));
+  const palette = axcVariables(fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8'));
   const sheets = fs
     .readdirSync(PUBLIC)
     .filter((f) => f.endsWith('.css') && f !== 'palette.css')
-    .map((f) => fs.readFileSync(srcPaths.file('public/' + f), 'utf8').replace(/var\((--axc-[a-z0-9-]+)\)/g, (whole, name) => palette[name] ?? whole));
+    .map((f) => paintedWith(palette, fs.readFileSync(srcPaths.file('public/' + f), 'utf8')));
+  // eslint-disable-next-line sonarjs/regex-complexity -- the colours are one alternation: what one is replaced by must not become the neighbour that another kind looks at
   const shape = (css) => css.replace(/color-scheme:\s*(?:dark|light)|#[0-9a-fA-F]{3,8}(?![-\w])|(?:rgb|rgba|hsl|hsla)\((?!from)[^()]*\)|(?<![-\w.#])(?:white|black)(?![-\w(])/g, 'C');
   for (const t of themes) {
     const recolor = A.createRecolor(t);
@@ -332,7 +335,7 @@ test('classic scripts: the data and the themes (theme-boot.js), then the setting
   // R23a took the helper scripts' tags off the page (its islands bundle publishes their globals, in their tags' order):
   // the page's scripts as the test harnesses still run them (testing/classic/pages.js).
   const page = require('../testing/classic/pages').withRemovedTags(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'), 'index');
-  const order = ['theme-boot.js', 'settings-model.js'].map((f) => page.search(new RegExp(`<script src="${f.replace('.', '\\.')}"( data-r23a)?></script>`)));
+  const order = [/<script src="theme-boot\.js"( data-r23a)?><\/script>/, /<script src="settings-model\.js"( data-r23a)?><\/script>/].map((tag) => page.search(tag));
   assert.ok(order[0] >= 0 && order[0] < order[1], 'index.html loads them in that order');
 });
 

@@ -45,7 +45,7 @@ function fixedRect(left: number, top: number, width: number, height: number): DO
     toJSON() {
       return this;
     },
-  } as DOMRect;
+  };
 }
 
 /** A menu row sits under its menu's top, one row after another. */
@@ -57,6 +57,12 @@ function rowRect(row: HTMLElement): DOMRect {
   return fixedRect(left, top, SIZES.menuW, 24);
 }
 
+/** The box of a menu or of a submenu, in this size for each; nothing else has one. */
+function menuSize(el: HTMLElement, submenu: number, menu: number): number {
+  if (el.classList.contains('ctx-submenu')) return submenu;
+  return el.classList.contains('ctx-menu') ? menu : 0;
+}
+
 export function installLayout(view: { innerWidth: number; innerHeight: number } = { innerWidth: 800, innerHeight: 600 }) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: view.innerWidth });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: view.innerHeight });
@@ -64,16 +70,16 @@ export function installLayout(view: { innerWidth: number; innerHeight: number } 
   Object.defineProperty(proto, 'offsetWidth', {
     configurable: true,
     get(this: HTMLElement) {
-      return this.classList.contains('ctx-submenu') ? SIZES.subW : this.classList.contains('ctx-menu') ? SIZES.menuW : 0;
+      return menuSize(this, SIZES.subW, SIZES.menuW);
     },
   });
   Object.defineProperty(proto, 'offsetHeight', {
     configurable: true,
     get(this: HTMLElement) {
-      return this.classList.contains('ctx-submenu') ? SIZES.subH : this.classList.contains('ctx-menu') ? SIZES.menuH : 0;
+      return menuSize(this, SIZES.subH, SIZES.menuH);
     },
   });
-  const rect = proto.getBoundingClientRect;
+  const rect = Reflect.get(proto, 'getBoundingClientRect'); // the one there was, called on the element below
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const box = this.dataset.box;
     if (box) {
@@ -129,9 +135,16 @@ function snap(api: MenuApi, note: string) {
 
 let current: MenuApi | null = null;
 
+/** The class of an event of this type, of the page. */
+function eventClass(type: string): typeof MouseEvent | typeof KeyboardEvent {
+  const view: { PointerEvent?: typeof MouseEvent } = window; // jsdom has no PointerEvent in every version
+  if (type.startsWith('pointer')) return view.PointerEvent ?? window.MouseEvent;
+  return type === 'keydown' ? window.KeyboardEvent : window.MouseEvent;
+}
+
 function dispatch(el: Element | Document | null, type: string, init: Record<string, unknown> = {}) {
   if (!el) throw new Error(`no element for ${type}`);
-  const Ctor = type.startsWith('pointer') ? window.PointerEvent || window.MouseEvent : type === 'keydown' ? window.KeyboardEvent : window.MouseEvent;
+  const Ctor = eventClass(type);
   el.dispatchEvent(new Ctor(type, { bubbles: type !== 'mouseenter', cancelable: true, ...init }));
 }
 

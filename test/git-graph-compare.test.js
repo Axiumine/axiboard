@@ -156,7 +156,11 @@ function withTreeBuilder(fn) {
       level.set(`\0${parts[parts.length - 1]}`, { kind: 'file', name: parts[parts.length - 1], change });
     }
     // Folders before files, as the real builder sorts each level.
-    const sort = (nodes) => nodes.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === 'folder' ? -1 : 1));
+    const order = (a, b) => {
+      if (a.kind === b.kind) return a.name.localeCompare(b.name);
+      return a.kind === 'folder' ? -1 : 1;
+    };
+    const sort = (nodes) => nodes.sort(order);
     const toArray = (map) => sort([...map.values()].map((n) => (n.kind === 'folder' ? { ...n, children: toArray(n.children) } : n)));
     return toArray(root);
   };

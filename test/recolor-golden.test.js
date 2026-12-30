@@ -47,7 +47,9 @@ function current() {
 
 if (process.env.RECOLOR_GOLDEN_UPDATE) {
   test('write the recolour golden', () => {
-    fs.writeFileSync(GOLDEN, JSON.stringify(current(), null, 1) + '\n');
+    const painted = current();
+    fs.writeFileSync(GOLDEN, JSON.stringify(painted, null, 1) + '\n');
+    assert.deepEqual(JSON.parse(fs.readFileSync(GOLDEN, 'utf8')), painted, 'the golden reads back as what was painted');
   });
 } else {
   test('every theme paints the 14 frozen sheets as the golden says', () => {

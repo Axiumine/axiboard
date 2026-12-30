@@ -22,6 +22,7 @@ import type { RepoColorProject, RepoSelectionState, RepoTabRepo, RepoTabsOpts, R
 import { A, OPTS, REPO_SETS, SELECTIONS } from './repo-tabs.golden.scenarios';
 import type { Sel } from './repo-tabs.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { boxesOf, clickAll, makeHandlers } from '../../../../testing/golden/r7/repo-tabs-clicks';
@@ -134,7 +135,7 @@ describe('pure helpers equal the legacy ones', () => {
     primaryNotInPaths: { selectedRepo: '/work/gamma', selectedRepos: ['/work/alpha'] },
     all: { selectedRepo: '/work/alpha', selectedRepos: ['/work/alpha', '/work/beta', '/work/gamma', '/work/delta/'] },
   };
-  const clone = (state: RepoSelectionState): RepoSelectionState => JSON.parse(JSON.stringify(state));
+  const clone = (state: RepoSelectionState): RepoSelectionState => unchecked<RepoSelectionState>(JSON.parse(JSON.stringify(state)));
 
   test('gitRepoSelectionOf, gitShownRepos, gitIsMultiRepo', () => {
     const run = (h: Pick<Legacy, 'gitRepoSelectionOf' | 'gitShownRepos' | 'gitIsMultiRepo'>) => {
@@ -205,8 +206,7 @@ describe('pure helpers equal the legacy ones', () => {
 
 /** The legacy string (the twin's, when the legacy file is gone: golden-checked above) in a container, normalized. */
 function legacyMarkup(repos: RepoTabRepo[] | null | undefined, selection: Sel, opts: RepoTabsOpts | undefined): string {
-  const container = document.createElement('div');
-  container.innerHTML = ref.gitRepoTabsHtml(repos, selection, opts);
+  const container = setInnerHtml(document.createElement('div'), ref.gitRepoTabsHtml(repos, selection, opts));
   return golden.normalizeHtml(container, { inner: true });
 }
 
@@ -248,8 +248,14 @@ describe('RepoTabs renders the legacy markup', () => {
 
 // ---- Interactions ----
 
+/** What is clicked first, and what the checkbox's handler answers. */
+interface Clicks {
+  toggleResult: ToggleResult;
+  order: 'names' | 'boxes';
+}
+
 /** Clicks every name, then every checkbox, in the legacy markup wired by gitWireRepoTabs (`api`: the legacy functions, or the twin's). */
-function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, toggleResult: ToggleResult, order: 'names' | 'boxes', api: Pick<Legacy, 'gitRepoTabsHtml' | 'gitWireRepoTabs'> = ref): Driven {
+function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, { toggleResult, order, api = ref }: Clicks & { api?: Pick<Legacy, 'gitRepoTabsHtml' | 'gitWireRepoTabs'> }): Driven {
   const host = document.createElement('div');
   const container = document.createElement('div');
   host.appendChild(container);
@@ -258,7 +264,7 @@ function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, t
   host.addEventListener('click', () => {
     calls.parentClicks++;
   });
-  container.innerHTML = api.gitRepoTabsHtml(repos, selection, opts);
+  setInnerHtml(container, api.gitRepoTabsHtml(repos, selection, opts));
   api.gitWireRepoTabs(container, repos, makeHandlers(toggleResult, calls));
   clickAll(container, order);
   const out = { calls, boxes: boxesOf(container), html: golden.normalizeHtml(container, { inner: true }) };
@@ -266,7 +272,7 @@ function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, t
   return out;
 }
 
-function driveReact(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, toggleResult: ToggleResult, order: 'names' | 'boxes'): Driven {
+function driveReact(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, { toggleResult, order }: Clicks): Driven {
   const host = document.createElement('div');
   const container = document.createElement('div');
   host.appendChild(container);
@@ -298,7 +304,7 @@ describe('gitWireRepoTabs', () => {
           for (const on of ['multiFalse', 'multi', 'multiColors']) {
             for (const result of [true, false, undefined, 'absent'] as ToggleResult[]) {
               for (const order of ['names', 'boxes'] as const) {
-                const got = driveLegacy(repos, SELECTIONS[sn], OPTS[on] || {}, result, order, api);
+                const got = driveLegacy(repos, SELECTIONS[sn], OPTS[on] || {}, { toggleResult: result, order, api });
                 out[`${rn} / ${sn} / ${on} / toggle ${String(result)} / ${order} first`] = {
                   only: got.calls.only.map((repo) => repo.path),
                   toggle: got.calls.toggle.map((repo) => repo.path),
@@ -315,6 +321,22 @@ describe('gitWireRepoTabs', () => {
     check('repo-tabs-wire', legacySide(run), () => run(twin));
   });
 });
+
+/** Drives both with the same clicks and compares them; true when the clicks called a handler. */
+function sameClicks(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, clicks: Clicks & { where: string }): boolean {
+  const { where, toggleResult } = clicks;
+  const expected = driveLegacy(repos, selection, opts, clicks);
+  const actual = driveReact(repos, selection, opts, clicks);
+  expect(actual.calls, where).toEqual(expected.calls);
+  // A box the caller refused (false, or no handler) goes back as it was in both. One it
+  // accepted (anything but false) stays flipped in legacy; in React it follows the props,
+  // which the caller changes: that is the view test below.
+  if (toggleResult === false || toggleResult === 'absent') {
+    expect(actual.boxes, where).toEqual(expected.boxes);
+    expect(actual.html, where).toEqual(expected.html);
+  }
+  return expected.calls.only.length > 0 || expected.calls.toggle.length > 0;
+}
 
 describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
   const clickable: [string, RepoTabRepo[]][] = [
@@ -334,17 +356,7 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
           for (const result of results) {
             for (const order of ['names', 'boxes'] as const) {
               const where = `${sn} / ${on} / toggle ${String(result)} / ${order} first`;
-              const expected = driveLegacy(repos, selection, opts || {}, result, order);
-              const actual = driveReact(repos, selection, opts || {}, result, order);
-              expect(actual.calls, where).toEqual(expected.calls);
-              if (expected.calls.only.length || expected.calls.toggle.length) withCalls++;
-              // A box the caller refused (false, or no handler) goes back as it was in both. One it
-              // accepted (anything but false) stays flipped in legacy; in React it follows the props,
-              // which the caller changes: that is the view test below.
-              if (result === false || result === 'absent') {
-                expect(actual.boxes, where).toEqual(expected.boxes);
-                expect(actual.html, where).toEqual(expected.html);
-              }
+              withCalls += Number(sameClicks(repos, selection, opts || {}, { toggleResult: result, order, where }));
             }
           }
         }
@@ -355,8 +367,8 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
 
   test('a name click passes the repository of that tab; a checkbox click does not reach the parent', () => {
     const repos = must(REPO_SETS.three);
-    const legacyOut = driveLegacy(repos, SELECTIONS.two, { multi: true }, true, 'names');
-    const reactOut = driveReact(repos, SELECTIONS.two, { multi: true }, true, 'names');
+    const legacyOut = driveLegacy(repos, SELECTIONS.two, { multi: true }, { toggleResult: true, order: 'names' });
+    const reactOut = driveReact(repos, SELECTIONS.two, { multi: true }, { toggleResult: true, order: 'names' });
     expect(reactOut.calls.only).toEqual(repos);
     expect(reactOut.calls.toggle).toEqual(repos);
     // 3 name clicks reach the parent, 3 checkbox clicks do not.
@@ -366,7 +378,7 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
 
   test('without checkboxes (multi off) only names are clickable', () => {
     const repos = must(REPO_SETS.three);
-    const out = driveReact(repos, SELECTIONS.one, {}, true, 'boxes');
+    const out = driveReact(repos, SELECTIONS.one, {}, { toggleResult: true, order: 'boxes' });
     expect(out.calls.toggle).toEqual([]);
     expect(out.calls.only).toEqual(repos);
   });
@@ -406,7 +418,7 @@ describe('the tabs in a view that keeps the selection', () => {
     const state: RepoSelectionState = {};
     const colors = twin.gitRepoColors({ folders: repos.map((r) => ({ path: r.path })) }, repos);
     const draw = (): void => {
-      container.innerHTML = api.gitRepoTabsHtml(repos, api.gitRepoSelectionOf(state, repos), { multi, colors });
+      setInnerHtml(container, api.gitRepoTabsHtml(repos, api.gitRepoSelectionOf(state, repos), { multi, colors }));
       api.gitWireRepoTabs(container, repos, {
         onOnly: (repo) => {
           if (api.gitRepoSelectOnly(state, repos, repo)) draw();

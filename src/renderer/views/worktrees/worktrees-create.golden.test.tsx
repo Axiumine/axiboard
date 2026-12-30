@@ -28,6 +28,7 @@ import { golden } from '../../../../testing/golden-api';
 import { narrowed } from '../../../common/narrow';
 import { first, must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import { clone, fire, flush, norm, steps, type } from '../../../../testing/golden/r7/worktrees-create-drive';
 import type { Calls, DialogOptions, Frame, Ui } from '../../../../testing/golden/r7/worktrees-create-drive';
 
@@ -116,7 +117,7 @@ const BRANCHES: WtBranches = {
     { name: 'origin/feat/remote-only', remote: 'origin' },
     { name: 'upstream/dev', remote: 'upstream' },
   ],
-  checkedOut: { main: `${SHOP}`, 'fix "login"': `${SHOP}.worktrees/fix-login` },
+  checkedOut: { main: SHOP, 'fix "login"': `${SHOP}.worktrees/fix-login` },
 };
 const NO_BRANCHES: WtBranches = { ok: true, mainBranch: null, local: [], remote: [], checkedOut: {} };
 const ENV = { files: ['.env', '.env.local', 'a<b>.json'], defaults: ['.env'] };
@@ -124,9 +125,7 @@ const ENV = { files: ['.env', '.env.local', 'a<b>.json'], defaults: ['.env'] };
 // --- Plumbing ---
 
 function normalizedString(html: string): string {
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return norm(div);
+  return norm(setInnerHtml(document.createElement('div'), html));
 }
 
 let legacy: LegacyApi | null = null;
@@ -222,7 +221,7 @@ describe('pure helpers', () => {
 
 function openFrame(opts: DialogOptions): Frame {
   const dialog = document.createElement('div');
-  dialog.innerHTML = opts.html;
+  setInnerHtml(dialog, opts.html);
   document.body.appendChild(dialog);
   const errors: string[] = [];
   const confirms: unknown[] = [];
@@ -320,7 +319,7 @@ describe('wtCreateDialog', () => {
           submit = () => d.opts.submit(d.f.ui);
           finish = async (last) => {
             // what the real frame does with the answer of the last submit, then wtCreateDialog's `then`
-            const ok = last && !(typeof last === 'object' && 'error' in (last as object));
+            const ok = last && !(typeof last === 'object' && 'error' in last);
             resolveLegacyDialog(ok ? last : null);
             const outcome = await d.pending;
             return { outcome, log: clone(d.log) };
@@ -338,17 +337,19 @@ describe('wtCreateDialog', () => {
           submit = () => handle.submit();
           finish = async (last) => {
             const log: unknown[] = [];
-            const ok = last && !(typeof last === 'object' && 'error' in (last as object));
+            const ok = last && !(typeof last === 'object' && 'error' in last);
             if (!ok) return { outcome: null, log };
             const made = narrowed(last, isOutcome, 'what Create gave');
             await twin.wtAfterCreate(project.id, made, {
               api,
               setNotice: (notice) => log.push({ notice }),
-              reload: async () => {
+              reload: () => {
                 log.push({ reload: true });
+                return Promise.resolve();
               },
-              startSession: async (wt, runtime) => {
+              startSession: (wt, runtime) => {
                 log.push({ start: [wt.path, runtime] });
+                return Promise.resolve();
               },
             });
             return { outcome: made.result, log };

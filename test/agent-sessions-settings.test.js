@@ -384,7 +384,7 @@ test("the global page draws the four controls, the section last, with the catalo
   for (const [key, { min, max }] of Object.entries(LIMITS)) {
     // React writes the attributes in its own order (type last).
     const id = `sv-agent-sessions-max-${key.slice('agentSessionsMax'.length).toLowerCase()}`;
-    const input = new RegExp(`<input [^>]*id="${id}" min="${min}" max="${max}"[^>]*>`).exec(html)?.[0] || '';
+    const input = (html.match(/<input [^<>]*>/g) || []).find((tag) => tag.includes(`id="${id}" min="${min}" max="${max}"`)) || '';
     assert.ok(/type="number"/.test(input) && input.includes(`value="${field(key).default}"`), `${key}: number input with its limits`);
   }
 });

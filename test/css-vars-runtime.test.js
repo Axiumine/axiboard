@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { JSDOM } = require('jsdom');
 const { loadThemeScripts } = require('./helpers/theme-scripts');
+const { axcDeclarations } = require('./helpers/stylesheet');
 
 const read = (name) => fs.readFileSync(srcPaths.file('public/' + name), 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync(srcPaths.file('src/renderer/theme/palette.generated.json'), 'utf8'));
@@ -31,13 +32,11 @@ function openPage() {
   return { window, head: window.document.head, links: [...window.document.querySelectorAll('link')], reads, theme: window.AppTheme, themes: window.AppThemes };
 }
 
-/** The --axc-* declarations of the page's theme style, by name. */
+/** The --axc-* declarations of the page's theme style, by name: each written as `name: value;`, with that one space. */
 function injected(head) {
   const style = head.querySelector('style[data-app-theme-vars]');
-  const out = {};
-  if (!style) return out;
-  for (const m of style.textContent.matchAll(/^\s*(--axc-[a-z0-9-]+): (.*);$/gm)) out[m[1]] = m[2];
-  return out;
+  const spaced = axcDeclarations(style?.textContent ?? '').filter(([, written]) => written.startsWith(' '));
+  return Object.fromEntries(spaced.map(([name, written]) => [name, written.slice(1)]));
 }
 
 test('every sheet of the pages is converted: each page loads palette.css first and theme-boot.js after its sheets', () => {

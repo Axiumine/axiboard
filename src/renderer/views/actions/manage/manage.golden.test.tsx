@@ -54,7 +54,7 @@ const shell = (canWrite: boolean): Results => ({
   getActionsRuns: ok({ ok: true, total: 0, runs: [] }),
 });
 
-const cache = (id: number, key: string, ref: string, size: number, extra: Record<string, unknown> = {}) => ({
+const cache = ({ id, key, ref, size }: { id: number; key: string; ref: string; size: number }, extra: Record<string, unknown> = {}) => ({
   id,
   key,
   ref,
@@ -69,10 +69,13 @@ const cachesPage = (page: number) => ({
   total: 3,
   perPage: 2,
   usage: { count: 3, size: 3 * 1024 ** 3 + 5 * 1024 ** 2 },
-  caches: page === 1 ? [cache(7, 'npm-<linux>-abc123', 'refs/heads/main', 1.5 * 1024 ** 3), cache(8, 'build-cache-"v2"', 'refs/pull/12/merge', 800 * 1024 ** 2, { lastAccessedAt: '2026-01-03T08:00:00Z' })] : [cache(9, 'pip-linux', 'refs/heads/feature/x', 5 * 1024 ** 2, { lastAccessedAt: null })],
+  caches:
+    page === 1
+      ? [cache({ id: 7, key: 'npm-<linux>-abc123', ref: 'refs/heads/main', size: 1.5 * 1024 ** 3 }), cache({ id: 8, key: 'build-cache-"v2"', ref: 'refs/pull/12/merge', size: 800 * 1024 ** 2 }, { lastAccessedAt: '2026-01-03T08:00:00Z' })]
+      : [cache({ id: 9, key: 'pip-linux', ref: 'refs/heads/feature/x', size: 5 * 1024 ** 2 }, { lastAccessedAt: null })],
 });
 
-const runner = (id: number, name: string, status: string, labels: [string, boolean][], extra: Record<string, unknown> = {}) => ({
+const runner = ({ id, name, status }: { id: number; name: string; status: string }, labels: [string, boolean][], extra: Record<string, unknown> = {}) => ({
   id,
   name,
   os: 'Linux',
@@ -84,15 +87,13 @@ const runnersAnswer = {
   ok: true,
   admin: true,
   runners: [
-    runner(1, 'builder-<01>', 'idle', [
+    runner({ id: 1, name: 'builder-<01>', status: 'idle' }, [
       ['self-hosted', false],
       ['Linux', false],
       ['gpu', true],
     ]),
     runner(
-      2,
-      'builder-02',
-      'active',
+      { id: 2, name: 'builder-02', status: 'active' },
       [
         ['self-hosted', false],
         ['X64', false],
@@ -100,9 +101,7 @@ const runnersAnswer = {
       { ephemeral: true },
     ),
     runner(
-      3,
-      'old-box',
-      'offline',
+      { id: 3, name: 'old-box', status: 'offline' },
       [
         ['self-hosted', false],
         ['arm', true],

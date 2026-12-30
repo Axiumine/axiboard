@@ -202,7 +202,8 @@ function loadTerminalPage(opts = {}) {
         if (key === 'then') return undefined;
         return (/** @type {unknown[]} */ ...args) => {
           if (/^on[A-Z]/.test(key)) {
-            (listeners[key] = listeners[key] || []).push(args[0]);
+            listeners[key] = listeners[key] || [];
+            listeners[key].push(args[0]);
             note('api.' + key);
             return () => {
               listeners[key] = listeners[key].filter((fn) => fn !== args[0]);
@@ -366,7 +367,9 @@ function loadTerminalPage(opts = {}) {
     close: () => {
       try {
         win.close();
-      } catch {}
+      } catch {
+        // A window that cannot be closed any more is as good as closed.
+      }
     },
   };
 }

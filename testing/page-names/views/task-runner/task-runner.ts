@@ -34,7 +34,7 @@ import type { Target } from '../../publish';
 
 export function installTaskRunner(target: Target = pageWindow()): void {
   publishValues(target, { taskLogViews });
-  for (const [name, variable] of Object.entries(taskRunnerPageVariables)) publishAccessor(target, name, variable.get, variable.set as (value: never) => void);
+  for (const [name, variable] of Object.entries(taskRunnerPageVariables)) publishAccessor(target, name, variable.get, variable.set);
   publishValues(target, {
     tasksByPath,
     taskViewKey,

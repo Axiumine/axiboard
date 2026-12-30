@@ -62,6 +62,9 @@ runs:
         CONFIG: ${{ steps.scope.outputs.config }}
         NICE: ${{ inputs.nice }}
         ARGS: ${{ inputs.args }}
+        # On the disk. The /tmp of our runners is in memory and counts for the 20 GB of the job, and each vitest writes there
+        # every module it converts: 8 GB after two hours, and the kernel ended Stryker (exit code 137).
+        TMPDIR: ${{ runner.temp }}
       # ARGS is split on purpose: each option is a word of its own. `exec`, so the signal of a job that is stopped reaches
       # Stryker, which then keeps what it has tested.
       run: exec nice -n "$NICE" node_modules/.bin/stryker run "$CONFIG" $ARGS

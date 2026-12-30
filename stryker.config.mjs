@@ -60,8 +60,10 @@ export default {
   ],
   coverageAnalysis: 'perTest',
   // One test runner a core, but one. Capped: each holds a jsdom and its modules, about 1 GB, and a runner of ours may use
-  // 20 GB in all. Sixteen filled them after 40 minutes, and the kernel ended Stryker (exit code 137); ten take about 16 GB.
+  // 20 GB in all, the files of a temporary folder in memory included (.github/actions/mutation puts it on the disk).
   concurrency: Math.max(1, Math.min(10, availableParallelism() - 1)),
+  // A test runner grows with each mutant: about 1.5 GB after some 900 of them. A new one takes its place before that.
+  maxTestRunnerReuse: 400,
   // A static mutant (in a top-level initialiser) needs the whole suite for each run: 6% of the mutants, 88% of the time.
   ignoreStatic: true,
   incremental: true,

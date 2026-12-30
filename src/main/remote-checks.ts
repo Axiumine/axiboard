@@ -18,6 +18,7 @@ const DRIVE_PATH = /^[A-Za-z]:[\\/]/;
  */
 export function isFullPathOn(v: unknown, platform: NodeJS.Platform): v is string {
   if (typeof v !== 'string' || !v || v.length > MAX_PATH) return false;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, with nothing repeated, on 4096 characters at most
   return platform === 'win32' ? DRIVE_PATH.test(v) : v.startsWith('/');
 }
 
@@ -28,6 +29,7 @@ export function isFullPathOn(v: unknown, platform: NodeJS.Platform): v is string
  */
 export function isRelativePathOn(v: unknown, platform: NodeJS.Platform): v is string {
   if (typeof v !== 'string' || v.length > MAX_PATH || v.startsWith('/')) return false;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, two characters, with nothing repeated
   return platform !== 'win32' || (!v.startsWith('\\') && !/^[A-Za-z]:/.test(v));
 }
 

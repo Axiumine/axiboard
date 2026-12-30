@@ -63,6 +63,7 @@ function pageUrl(protocol: string, host: string, segments: string[]): string | n
 }
 
 function sshPageUrl(sshHost: string, remotePath: string): string | null {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, with one repetition to the end of the host's name
   const lower = sshHost.toLowerCase();
   const alias = SSH_ALIAS_RE.exec(lower);
   const host: string = alias ? alias[1] : SSH_HOSTS.get(lower) || lower;

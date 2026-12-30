@@ -9,6 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { listFolders, root, createFolder, saveProjectFile, project, readProjectFileForPhone, createPhoneFiles, createRemoteApi, listDrives } = require('./helpers/remote-files-world');
 
+// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only names a file's content, as the app's file version does, and secures nothing
 const sha1 = (data) => crypto.createHash('sha1').update(data).digest('hex');
 
 test('a folder lists its subfolders, sorted, without files or hidden ones', () => {

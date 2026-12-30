@@ -260,6 +260,7 @@ export function GitGraphRow({ row, state, showCols, index, checked: checkedProp,
   const pills = kind === 'commit' || kind === 'stash' ? <GitGraphRefPills commit={row} opts={{ combineLocalAndRemote: state.combineLocalAndRemote, headBranchName: view.headBranchName }} hover={hover} tooltip={tooltip} /> : null;
   const issueLinking = view.repoConfig && view.repoConfig.issueLinking;
   // The subject is markup of the details module (links to issues): it fills its span.
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitGraphLinkifySubject escapes the subject, the match and the link's address
   const subject = <span className="gg-subject" dangerouslySetInnerHTML={{ __html: gitGraphLinkifySubject(row.subject || '', issueLinking) }} />;
   const stashBadge = kind === 'stash' ? <GitGraphStashBadge row={row} hover={hover} tooltip={tooltip} /> : null;
   const description = (
@@ -362,6 +363,7 @@ export function gitGraphHandleRowClick({ project, state, body }: GgCtx, el: HTML
   const hash = el.dataset.ggHash;
   if (!hash) return;
   if (event && event.detail > 1) return;
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
   const row = state.rows.find((r) => r.hash === hash);
   if ((event.ctrlKey || event.metaKey) && gitGraphCompareWithSelected(project, state, body, hash)) return;
   if (gitGraphIsOpenRecord(state, hash)) {
@@ -484,6 +486,7 @@ export function gitGraphOpenCompare(project: GgProject, state: GgState, { inWind
 
 export function gitGraphShowTooltip(el: HTMLElement, state: GgState): void {
   const hash = el.dataset.ggHash;
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
   const row = state.rows.find((r) => r.hash === hash);
   if (!row) return;
   el.title = gitGraphTooltipText(row);

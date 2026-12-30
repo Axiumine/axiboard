@@ -117,6 +117,7 @@ export const plainValue = (value: unknown): unknown => {
   return walk(value, 0);
 };
 
+// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only shortens an icon's SVG for the golden file, and secures nothing
 const hash = (text: string): string => `svg:${createHash('sha1').update(text).digest('hex').slice(0, 8)}`;
 
 /** A menu's rows: items, and what a menu leaves out (null, false, undefined). */

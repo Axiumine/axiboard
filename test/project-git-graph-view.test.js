@@ -53,6 +53,7 @@ test('gitGraphBuildLayoutInput keeps git order, so a rebased parent with a newer
   ];
   const stashes = [{ hash: 's1', index: 0, baseCommitHash: 'parent', message: 'WIP', date: '2024-01-06T00:00:00Z' }];
   const merged = render.gitGraphBuildLayoutInput(commits, stashes, null, 'child');
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const at = (hash) => merged.findIndex((r) => r.hash === hash);
   assert.ok(at('child') < at('parent'));
   assert.ok(at('s1') < at('parent'), 'a stash stays above the commit it was taken from');

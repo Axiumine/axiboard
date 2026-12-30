@@ -81,6 +81,7 @@ function sideButton(side: NonNullable<MenuItem['side']>, scope: MenuScope): Reac
       className={menuSideClass(side)}
       title={side.title || ''}
       aria-label={side.title || ''}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- side.icon is SVG the app's code puts in its menu items, never text from outside
       dangerouslySetInnerHTML={{ __html: side.icon || '' }}
       onClick={(e) => {
         e.stopPropagation();
@@ -98,6 +99,7 @@ function menuRow(item: MenuItem, index: number, list: ListState): ReactElement {
   const { onMouseEnter, onClick } = rowHandlers(item, index, list);
   return (
     <div key={index} className={menuRowClass(item) + (open ? ' open' : '')} onMouseEnter={onMouseEnter} onClick={onClick}>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- item.icon is SVG the app's code puts in its menu items; the label and hint are escaped text */}
       <span className="ctx-icon" dangerouslySetInnerHTML={{ __html: item.icon || '' }} />
       <span className="ctx-label">{item.label == null ? '' : String(item.label)}</span>
       {item.hint ? <span className="ctx-hint">{item.hint}</span> : null}

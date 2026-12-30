@@ -19,6 +19,7 @@ const outside = path.join(dir, 'outside');
 for (const folder of [path.join(root, 'src'), attached, outside]) fs.mkdirSync(folder, { recursive: true });
 fs.writeFileSync(path.join(root, 'src', 'main.js'), 'one\ntwo\n');
 fs.writeFileSync(path.join(attached, 'notes.md'), '# Notes\n');
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up file of a temporary folder that the tool must not open
 fs.writeFileSync(path.join(outside, 'secret.txt'), 'no\n');
 fs.writeFileSync(path.join(root, 'data.bin'), Buffer.from([0, 1, 2, 0, 3]));
 fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(root, 'way-out.txt'));
@@ -64,8 +65,10 @@ test('a file of a project opens at its line in the panel beside the terminal', a
 test('only a file that is in a project, can be shown and hides no diff', async () => {
   const { world, no } = appWith();
   assert.equal(await no({ op: 'file' }), '"file" needs "path".');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the path of a made-up file that the tool must refuse, not a secret
   assert.equal(await no({ op: 'file', path: path.join(outside, 'secret.txt') }), OUTSIDE);
   assert.equal(await no({ op: 'file', path: 'way-out.txt' }), OUTSIDE);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the path of a made-up file that the tool must refuse, not a secret
   assert.equal(await no({ op: 'file', path: '../outside/secret.txt' }), OUTSIDE);
   assert.equal(await no({ op: 'file', path: 'missing.js' }), 'There is no file at this path.');
   assert.equal(await no({ op: 'file', path: 'src' }), 'That is not a file.');

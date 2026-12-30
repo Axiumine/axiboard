@@ -24,6 +24,7 @@ const { withRemovedTags, BUILT_CLASSIC } = require('../classic/pages');
 function withAppContainers(/** @type {string} */ html, /** @type {boolean | undefined} */ islands = undefined) {
   // Only index.html itself: the comment it keeps where the markup was (a test's own page is left as it is).
   const at = /<body>\n\s*<!-- The page's containers[\s\S]*?-->\n {2}/;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one lazy run after a long literal opening, over pages of this repository and its tests
   if (islands || !at.test(html)) return html;
   const markup = fs.readFileSync(path.join(__dirname, 'r22a', 'index-body.html'), 'utf8');
   return html.replace(at, '<body>' + markup);
@@ -78,6 +79,7 @@ function scriptTags(html, root) {
 
 /** Does a tag's src name this script: the same src, or the same path ending ("donate.js", "editor/x.js"). */
 function sameScript(/** @type {string} */ src, /** @type {string | RegExp} */ wanted) {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern comes from a test of this repository and runs on one script's short src
   if (wanted instanceof RegExp) return wanted.test(src);
   const a = src.replace(/^\.\//, '');
   const b = String(wanted).replace(/^\.\//, '');

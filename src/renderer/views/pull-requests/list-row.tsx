@@ -14,6 +14,7 @@ import { PR_ICONS, PR_STATE_LABELS, plural, prMergeBlock, prRowMenuItems, prStat
 const svg = (icons: Icons, name: string, size: number): string => icons[name]?.(size) ?? '';
 
 export function Html({ tag: Tag, className, html, ...rest }: Readonly<{ tag: 'span' | 'button'; className?: string; html: string } & Record<string, unknown>>): ReactElement {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- every caller passes the app's own SVG and fixed markup, never text from outside
   return <Tag className={className} {...rest} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

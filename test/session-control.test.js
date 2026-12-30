@@ -416,6 +416,7 @@ test('an unknown folder is refused', async () => {
   const app = createApp();
   assert.equal(await app.refused({ folder: '/Users/demo/elsewhere' }), 'Axiboard does not know the folder /Users/demo/elsewhere.');
   assert.equal(await app.refused({ project: 'other', folder: '/Users/demo/elsewhere' }), 'Axiboard does not know the folder /Users/demo/elsewhere.');
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the path of a made-up folder that must be refused, not a secret
   assert.equal(await app.refused({ folder: '/Users/demo/app/secret' }), 'Axiboard does not know the folder /Users/demo/app/secret.');
   assert.equal(await app.refused({ folder: 'app' }), '"folder" must be an absolute path.');
   assert.equal(await app.refused({ folder: '' }), '"folder" must be an absolute path.');

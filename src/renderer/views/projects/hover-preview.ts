@@ -46,6 +46,7 @@ function PreviewParts({ html, clipped, more }: PreviewContent): ReactElement {
     Fragment,
     null,
     h('div', { className: 'session-turn-preview-label' }, 'Last AI message'),
+    // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- renderJsonlText sanitizes the message with DOMPurify; its fallbacks escape it
     h('div', { className: 'session-turn-preview-body' + (clipped ? ' clipped' : '') }, h('div', { className: 'session-turn-preview-text', dangerouslySetInnerHTML: { __html: html } })),
     h('div', { className: 'session-turn-preview-more', hidden: !more }, '… message continues'),
   );

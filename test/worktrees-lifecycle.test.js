@@ -215,12 +215,14 @@ test('copying: ignores apply inside a folder copied whole, and links are copied 
     fs.mkdirSync(path.join(source, 'config'), { recursive: true });
     fs.mkdirSync(target);
     fs.writeFileSync(path.join(source, 'config', 'app.json'), '{}');
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up file of a temporary folder, with no key in it
     fs.writeFileSync(path.join(source, 'config', 'secret.key'), 'no');
     fs.writeFileSync(path.join(base, 'shared.env'), 'X=1');
     fs.symlinkSync(path.join(base, 'shared.env'), path.join(source, '.env'));
     const result = worktrees.copyMatchingFiles(source, target, ['config', '.env'], ['config/secret.key']);
     assert.deepEqual(result.copied, ['.env', 'config']);
     assert.ok(fs.existsSync(path.join(target, 'config', 'app.json')));
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- checks that a made-up file the ignore list names was not copied, with no key in it
     assert.ok(!fs.existsSync(path.join(target, 'config', 'secret.key')), 'ignored inside the copied folder');
     assert.equal(fs.readlinkSync(path.join(target, '.env')), path.join(base, 'shared.env'), 'the link itself, not its target');
   } finally {

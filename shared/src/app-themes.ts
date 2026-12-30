@@ -133,7 +133,9 @@ function closeParen(text: string, open: number): number {
 /** The literal colours of a declaration's value, `offset` being where the value starts: each one's span and slot. */
 function scanValue(value: string, offset: number, slotOf: (color: string) => Slot, uses: Use[]): void {
   let i = 0;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one class repeated, tried at one place only (sticky), with nothing after it to backtrack for
   const word = /[A-Za-z0-9_\\-]+/y;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a # and one class repeated, tried at one place only (sticky): nothing to backtrack for
   const hash = /#[0-9A-Za-z_-]+/y;
   const use = (from: number, to: number, color: string): void => {
     uses.push({ start: offset + from, end: offset + to, slot: slotOf(color) });
@@ -410,6 +412,7 @@ function createRecolor(theme: AppTheme | null): Recolor {
         const next = mapColor(base, accent, parsed, name);
         const same = next.r === parsed.r && next.g === parsed.g && next.b === parsed.b && next.a === parsed.a;
         // A hex colour stays one (code may append to it), a function stays a function.
+        // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its run of spaces cannot match the letters after it
         out = same ? value : /^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next);
       }
       colors.set(slot, out);

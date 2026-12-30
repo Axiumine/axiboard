@@ -117,6 +117,7 @@ function CommitTools({ commit: c, icons, live }: Readonly<{ commit: Commit; icon
                 }
               : undefined
           }
+          // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.globe)
           dangerouslySetInnerHTML={{ __html: icons.globe?.(12) ?? '' }}
         />
       ) : null}

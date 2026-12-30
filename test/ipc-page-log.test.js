@@ -62,6 +62,7 @@ test('the lines of a message that are not calls stay out of the stack, and an er
 
 test('a JSON error does not carry the text it could not parse into the log: not in its message and not in its stack', () => {
   const { rec, lines } = rig();
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- made-up text that the test proves never reaches the log
   const secret = 'the private text of a chat';
   for (const source of [secret, `${'x'.repeat(100)}@${'y'.repeat(100)}`, `{"a": 1,\n "apikey": ${secret}, "b": 2}`, `"${secret}" "quoted"`]) {
     let error;

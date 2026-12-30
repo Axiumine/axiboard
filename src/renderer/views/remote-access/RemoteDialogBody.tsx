@@ -74,6 +74,7 @@ function PairingCode({ c, pairing }: Readonly<{ c: RemoteAccessController; pairi
   const routes = routeUrls(pairing.routes);
   return (
     <>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the app's QR library draws it: fixed tags and numbers, the link is only in the squares */}
       <div className="remote-qr" dangerouslySetInnerHTML={{ __html: pairing.qrSvg }}></div>
       <div className="add-project-hint">
         Scan it with the Axiboard app on your phone or tablet. The code works once and expires in <span className="remote-pair-expiry">{clock(Math.max(0, Math.ceil((pairing.expiresAt - Date.now()) / 1000)))}</span>.

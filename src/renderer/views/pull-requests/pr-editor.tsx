@@ -320,6 +320,7 @@ export function PrEditor({ editorKey, text = '', drafts, placeholder = 'Leave a 
         }}
         onKeyDown={(e) => editorKeyDown(e, buttons, state, { on: cancel, act: onCancel })}
       />
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- a constant, GitHub's preview made safe by DOMPurify, or an escaped error message */}
       <div className="pr-editor-preview pr-md" hidden={write} onClick={openPreviewLink} dangerouslySetInnerHTML={{ __html: previewHtml }} />
       <div className="pr-editor-error" role="alert" hidden={!state.error}>
         {state.error}

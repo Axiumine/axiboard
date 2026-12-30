@@ -28,6 +28,7 @@ export function styleObject(text: string): CSSProperties {
 
 function propName(name: string, svg: boolean): string {
   if (RENAMED[name]) return RENAMED[name];
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, two fixed words with nothing repeated
   if (/^(data|aria)-/.test(name) || name.includes(':')) return name;
   return svg ? name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()) : name;
 }

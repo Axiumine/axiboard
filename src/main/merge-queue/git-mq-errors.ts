@@ -20,6 +20,7 @@ const KNOWN: [RegExp, QueueErrorCode, string][] = [
 ];
 
 export function refusal(stderr: string, code: number | null): QueueError {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed phrases, and the one repetition stops at the next quote
   const known = KNOWN.find(([pattern]) => pattern.test(stderr));
   if (known) return new QueueError(known[1], known[2]);
   const said = stderr

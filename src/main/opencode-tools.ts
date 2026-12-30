@@ -126,6 +126,7 @@ export const STOP_DEADLINE_MS = 15_000;
  */
 export function serverName(dataDir: string, home: string): string {
   if (path.resolve(dataDir) === path.join(home, '.axiboard')) return SERVER_NAME;
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names the tools after the data folder, not a security use
   return `${SERVER_NAME}_${crypto.createHash('sha1').update(dataDir).digest('hex').slice(0, 6)}`;
 }
 

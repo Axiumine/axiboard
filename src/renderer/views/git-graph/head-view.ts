@@ -8,6 +8,7 @@ const listedBranch = (repo: GgRepo | null | undefined): string | null => (repo &
 
 /** The commit's short hash as the loaded History has it, or the start of the hash. */
 function shortHashOf(view: GgHeadView, hash: string): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const commit = (view.rawCommits || []).find((c) => c.hash === hash);
   return (commit && commit.shortHash) || hash.slice(0, 8);
 }

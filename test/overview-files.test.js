@@ -98,6 +98,7 @@ test('what leads out of the project is not read, and neither is what is not a fi
   const outside = folderWith({ 'secret.md': 'secret' });
   const root = folderWith({ 'docs/inside.md': 'inside' });
   const link = (to, name) => fs.symlinkSync(to, path.join(root, name));
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a link to a made-up file outside the project, which must not be read
   link(path.join(outside, 'secret.md'), 'out.md');
   link(path.join(root, 'docs/inside.md'), 'in.md');
   link(path.join(root, 'nowhere'), 'broken.md');

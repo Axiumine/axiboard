@@ -236,6 +236,7 @@ function DiffNote({ note, truncated }: Readonly<{ note: string | null | undefine
 
 function diffContent(actions: DiffActions, { item, cached, picked }: ShownDiff, pickable: boolean): React.ReactElement {
   if (!cached.diff) return <div className="git-diff-empty">No textual diff is available.</div>;
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitDiffLines escapes every line of the diff
   if (!pickable) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: actions.diffHtml(cached.diff) }} />;
   return <Hunks parsed={present(cached.parsed, 'parsed diff')} verb={verbOf(item.side)} picked={picked} onStage={(lines) => actions.stageLines(item, cached, lines)} />;
 }

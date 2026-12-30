@@ -165,6 +165,7 @@ async function startFakeModel(t) {
     } catch {
       /* not JSON */
     }
+    // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a test's fake model on 127.0.0.1: the header only picks a plan, and the answer is not HTML
     const sessionId = req.headers['x-opencode-session-id'] ?? null;
     requests.push({ sessionId, path: req.url, body });
     const last = body.messages?.at(-1);

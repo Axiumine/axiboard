@@ -322,6 +322,7 @@ function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, max
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is one of TOOLS above, never what an agent sends
   if (typeof value !== 'string') return false;
   if (choices) return choices.includes(value);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is from the app's own tool schemas, never from an agent, and each runs in linear time
   if (pattern && !new RegExp(pattern).test(value)) return false;
   // A JSON schema counts characters, not the two halves of an emoji.
   const length = value.length > maxLength ? [...value].length : value.length;

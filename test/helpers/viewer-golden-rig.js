@@ -143,6 +143,7 @@ function makeStubs() {
     cmNormalizeEol: (text, eol = '\n') => String(text).replace(/\r\n?|\n/g, eol),
     cmSetChangeBase: (view, base) => rec('cmSetChangeBase', { base }),
     cmSyntaxCheck: (file, text) => {
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed ending of a file name, with nothing repeated
       if (!/\.json$/.test(file)) return null;
       try {
         JSON.parse(text);

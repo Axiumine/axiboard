@@ -86,6 +86,7 @@ const defaultState = (i) => {
 /** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {typeof import('../index')} golden @param {Element} node */
 function svgHash(golden, node) {
   const text = golden.normalizeHtml(node, { whitespace: 'collapse' });
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only shortens a drawing for the golden file, so a change shows, and secures nothing
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
 }
 

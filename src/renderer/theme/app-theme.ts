@@ -171,6 +171,7 @@ function paintTree(state: ThemeState, node: Node): void {
 function paintFrame({ theme, Themes, manifest }: ThemeState, frame: HTMLIFrameElement, _name: string): void {
   const vars = theme ? Themes.themeVariables(theme, manifest) : '';
   // The sandbox has an opaque origin, so postMessage needs '*'; it carries colours alone.
+  // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration -- the sandboxed frame's opaque origin needs '*', and the message carries theme colours alone
   frame.contentWindow?.postMessage({ type: 'axiboard-theme', vars }, '*');
 }
 

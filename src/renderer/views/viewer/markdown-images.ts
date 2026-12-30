@@ -19,6 +19,7 @@ function folderUrl(filePath: string): string {
 
 /** Where the preview reads the image `href` of the Markdown file `filePath` from. */
 export function resolveImageHref(href: string, filePath: string): string {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its repetition cannot match the colon after it
   if (!filePath || !href || HAS_SCHEME.test(href) || href.startsWith('/') || href.startsWith('#')) return href;
   try {
     return new URL(href, folderUrl(filePath)).href;

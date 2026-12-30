@@ -225,6 +225,7 @@ function RowButton({ className, title, html, pressed, onPress }: RowButtonProps)
         e.stopPropagation();
         onPress();
       }}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the button's icon is the app's own SVG: the star or the close cross
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

@@ -27,6 +27,7 @@ function createDb() {
     },
     sessionIdForTokenHash(hash) {
       lookups.push(hash);
+      // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a test's in-memory table looked up by the SHA-256 of a token, which nobody can time
       return [...hashes].find(([, saved]) => saved === hash)?.[0] ?? null;
     },
   };

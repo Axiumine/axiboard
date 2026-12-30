@@ -7,6 +7,7 @@
 /** A path from the start of a disk, of this computer or of Windows. */
 const isWhole = (path: string): boolean => /^([\\/]|[A-Za-z]:)/.test(path);
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character at the start, with nothing repeated
 const isInside = (root: string, path: string): boolean => path.startsWith(root) && /^[\\/]/.test(path.slice(root.length));
 
 /**

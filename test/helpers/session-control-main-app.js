@@ -106,6 +106,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     setControlTokenHash: (id, hash) => {
       store.hashes.set(id, hash);
     },
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a test's in-memory table looked up by the SHA-256 of a token, which nobody can time
     sessionIdForTokenHash: (hash) => [...store.hashes].find(([, saved]) => saved === hash)?.[0] ?? null,
     clearControlTokenHashes() {
       fails.deleteHashes?.();

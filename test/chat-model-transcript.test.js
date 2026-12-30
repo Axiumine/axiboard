@@ -144,6 +144,7 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
   });
 
   test('text loses Claude Code wrappers; tool summaries stay one short line', () => {
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the word "secret" in a made-up reminder that must be cut out, not a credential
     assert.equal(cleanText('Do it<system-reminder>secret context</system-reminder> <b>now</b>'), 'Do it now');
     assert.equal(toolSummary('Read', { file_path: '/src/app.ts' }), '/src/app.ts');
     assert.equal(toolSummary('Grep', { pattern: 'TODO', path: '/src' }), 'TODO');

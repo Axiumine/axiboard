@@ -158,6 +158,7 @@ function gitGraphArrowKey(ctx: GgCtx, e: KeyboardEvent): void {
  * `hash` isn't in the currently loaded window.
  */
 export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
   const index = state.rows.findIndex((r) => r.hash === hash);
   if (index < 0) return null;
   if (dir > 0) {
@@ -178,6 +179,7 @@ export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: nu
  * toward a child.
  */
 export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
   const index = state.rows.findIndex((r) => r.hash === hash);
   if (index < 0) return null;
   if (dir > 0) {

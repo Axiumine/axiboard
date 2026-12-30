@@ -126,6 +126,7 @@ export function Graph({ project, sources, now, room, onAction }: OwnProps): Reac
     <>
       {hasPicker ? <Picker graphs={graphs} shown={graph.repoPath} onPick={pick} /> : null}
       <div className="ov-w-graph">
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the SVG holds numbers and escaped palette colours, no commit text; the painter escapes its colours */}
         <div className="ov-w-lanes" aria-hidden="true" dangerouslySetInnerHTML={{ __html: painter.markup(lines) }} />
         <ul className="ov-w-rows">
           {commits.map((commit) => (

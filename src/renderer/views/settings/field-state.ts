@@ -76,6 +76,7 @@ export class FieldState {
     this.noticeTokens.set(slot, token);
     this.notices.set(slot, text);
     setTimeout(() => {
+      // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a count of the notices shown, which is no secret
       if (this.noticeTokens.get(slot) !== token) return;
       this.notices.delete(slot);
       this.emit();

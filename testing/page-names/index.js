@@ -27,6 +27,7 @@ function mirrorOf(rel) {
  * @param {string} name
  */
 function exportsName(file, name) {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at a line start with literals between the spaces; name and file are from this repository
   return new RegExp(`^export\\s+(?:async\\s+)?function\\s+${name}\\b|^export\\s+const\\s+${name}\\b`, 'm').test(fs.readFileSync(file, 'utf8'));
 }
 

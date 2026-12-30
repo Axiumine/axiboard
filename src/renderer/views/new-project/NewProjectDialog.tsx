@@ -351,6 +351,7 @@ export function NewProjectDialog({ controller: c }: { controller: NewProjectCont
           </div>
           <DialogActions c={c} ready={ready} />
         </div>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- previewMarkup escapes every name and path it puts in; the icons are the app's own SVG */}
         <div className="np-preview" id="np-preview" dangerouslySetInnerHTML={{ __html: ready ? c.previewHtml() : '' }} />
       </div>
     </div>

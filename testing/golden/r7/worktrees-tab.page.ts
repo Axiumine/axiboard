@@ -220,6 +220,7 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
           rows: entriesOf(s.rows).map(([key, row]) => `${String(key)}:${String(fieldOf(fieldOf(row, 'wt'), 'path'))}`),
           repositories: isList(s.repositories) ? s.repositories.map((r) => fieldOf(r, 'name')) : null,
         }),
+        // nosemgrep: ajinabraham.njsscan.generic.logic_bypass.node_logic_bypass -- compares two DOM nodes of a golden test's page, and decides no access
         focus: nameOf(env.document.activeElement === env.document.body ? null : env.document.activeElement),
       });
     },

@@ -159,6 +159,7 @@ export function createAttachments({ dir, now = Date.now }: { dir: string; now?: 
   save(sessionId: unknown, name: unknown, buffer: Buffer | null | undefined): SavedAttachment | AttachmentFailure;
 } {
   function save(sessionId: unknown, name: unknown, buffer: Buffer | null | undefined): SavedAttachment | AttachmentFailure {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one character class of 200 at most
     if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return { ok: false, error: 'Not a session id' };
     if (!isBaseName(name)) return { ok: false, error: 'Not a file name' };
     const ext = path.extname(name);

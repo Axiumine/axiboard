@@ -27,6 +27,7 @@ test('project instructions stay in the project root and leave worktree instructi
     }
 
     fs.writeFileSync(path.join(repo, 'AGENTS.md'), '# Repo rules\nBe tidy.\n');
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the text of a made-up AGENTS.override.md, not a user name
     const userOverride = '# User override\nKeep these instructions.\n';
     fs.writeFileSync(path.join(repo, 'AGENTS.override.md'), userOverride);
     gitIn(repo, 'add', 'AGENTS.md', 'AGENTS.override.md');

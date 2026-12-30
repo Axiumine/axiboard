@@ -143,6 +143,7 @@ export function ctxOf(over: Record<string, unknown> = {}) {
     onOpenSourceControlView: note('onOpenSourceControlView'),
     onSelectForCompare: note('onSelectForCompare'),
     onCompare: note('onCompare'),
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a made-up commit hash of a test scenario, which is no secret
     isChecked: (hash: string) => hash === 'ticked',
     onViewDiff: note('onViewDiff'),
     onViewFileAtRevision: note('onViewFileAtRevision'),

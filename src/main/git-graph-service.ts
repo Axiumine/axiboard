@@ -223,6 +223,7 @@ function computeFingerprint(commonDir: string, gitDir: string = commonDir): stri
       count += 1;
     }
   }
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells whether the refs' files changed, by their paths and times: not a security use
   return crypto.createHash('sha1').update(parts.join('|')).digest('hex');
 }
 
@@ -256,6 +257,7 @@ function watchWorkingTree(dir: string, state: WatchState): void {
 async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
   let signature: string;
   try {
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells whether the status of the working tree changed, not a security use
     signature = crypto
       .createHash('sha1')
       .update(await workingTreeStatus(graph.git, folderPath))

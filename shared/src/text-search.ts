@@ -192,6 +192,7 @@ function numberedPiece(token: string, m: RegExpExecArray): { piece: string; rest
 
 /** What a group token ($&, $1, $<name>) stands for in a match, and what is left of the token after it; null when the match has no such group. */
 function groupPiece(token: string, name: string | undefined, m: RegExpExecArray): { piece: string; rest: string } | null {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- the sign after a $ in the user's replacement text, which is no secret
   if (token === '&') return { piece: m[0], rest: '' };
   if (name !== undefined) return m.groups && Object.hasOwn(m.groups, name) ? { piece: m.groups[name] ?? '', rest: '' } : null;
   return numberedPiece(token, m);
@@ -229,6 +230,7 @@ function expandReplacement(replace: string, m: RegExpExecArray): string {
     }
     i += group[0].length - 1;
     const [whole, token = '', name] = group;
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- the sign after a $ in the user's replacement text, which is no secret
     if (token === '$') {
       out += '$';
       continue;

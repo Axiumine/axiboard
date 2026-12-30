@@ -59,8 +59,9 @@ export default {
     '!src/renderer/test-setup.ts',
   ],
   coverageAnalysis: 'perTest',
-  // One test runner a core, but one. Capped: each holds a jsdom and its modules, over 1 GB.
-  concurrency: Math.max(1, Math.min(16, availableParallelism() - 1)),
+  // One test runner a core, but one. Capped: each holds a jsdom and its modules, about 1 GB, and a runner of ours may use
+  // 20 GB in all. Sixteen filled them after 40 minutes, and the kernel ended Stryker (exit code 137); ten take about 16 GB.
+  concurrency: Math.max(1, Math.min(10, availableParallelism() - 1)),
   // A static mutant (in a top-level initialiser) needs the whole suite for each run: 6% of the mutants, 88% of the time.
   ignoreStatic: true,
   incremental: true,

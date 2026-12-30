@@ -156,7 +156,8 @@ async function makeProjectIcon(file: File | null | undefined): Promise<string> {
       URL.revokeObjectURL(url);
     }
   }
-  return canvas.toDataURL('image/png').split(',')[1] as string;
+  const url = canvas.toDataURL('image/png');
+  return url.slice(url.indexOf(',') + 1);
 }
 
 /**

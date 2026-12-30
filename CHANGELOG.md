@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-30
+
 ### Added
 
 - An image opened in the file viewer, in the chat or from a transcript can be zoomed: `Ctrl` + mouse wheel (`Cmd` + wheel too on macOS, or a touchpad pinch), up to 10 times the size that fits; scroll to move around it.

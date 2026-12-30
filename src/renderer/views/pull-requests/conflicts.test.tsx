@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ConflictFile, ConflictsAsk } from '../../../common/pull-conflicts';
 import { present } from '../../../common/present';
+import { unchecked } from '../../../../testing/stand-in';
 import { flush, head, makeCtl, ctxOf, setUpWorld, tearDownWorld } from '../../../../testing/gitlab-mrs-kit';
 import { Overview } from '../gitlab/mrs/Overview';
 import { showStartItemMenu } from '../project-page/start-menu';
@@ -274,7 +275,7 @@ describe('resolving with an agent', () => {
   test('a pull request files the session under its name, with a first prompt that asks before pushing', async () => {
     const menu = vi.mocked(showStartItemMenu);
     const before = pageDeps.startMenu;
-    const ctx = { project: { id: 'p1' }, repoPath: '/repo', pr: { number: 7, head: 'feat', base: 'main' }, data: { remote: 'origin', open: { repo: { nameWithOwner: 'acme/widgets' } } }, d: {} } as never;
+    const ctx = unchecked<Parameters<typeof GithubConflicts>[0]['ctx']>({ project: { id: 'p1' }, repoPath: '/repo', pr: { number: 7, head: 'feat', base: 'main' }, data: { remote: 'origin', open: { repo: { nameWithOwner: 'acme/widgets' } } }, d: {} });
     world(hand);
     const { container } = render(<GithubConflicts ctx={ctx} />);
     await press(container, 'conflicts-agent');

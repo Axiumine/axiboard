@@ -16,7 +16,7 @@ import { pushTarget, type PushTarget } from './pull-conflict-push';
 import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
-import { fieldsIn, messageOf } from '../common/unknown-values';
+import { fieldsIn, isList, messageOf } from '../common/unknown-values';
 
 const MOVED = { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
 // What git says of a push that is not on top of the branch (not of one a hook or the server refuses).
@@ -34,12 +34,12 @@ function choiceOf(value: unknown): FileChoice | null {
   const { path: file, side, blocks } = fieldsIn(value);
   if (typeof file !== 'string' || !file) return null;
   if (isSide(side)) return { path: file, side };
-  return Array.isArray(blocks) && blocks.every(isBlockChoice) ? { path: file, blocks } : null;
+  return isList(blocks) && blocks.every(isBlockChoice) ? { path: file, blocks } : null;
 }
 
 /** The choices by path, or null when what was sent is not a list of choices. */
 function choicesOf(value: unknown): Map<string, FileChoice> | null {
-  if (!Array.isArray(value) || value.length > MAX_FILES) return null;
+  if (!isList(value) || value.length > MAX_FILES) return null;
   const choices = new Map<string, FileChoice>();
   for (const item of value) {
     const choice = choiceOf(item);

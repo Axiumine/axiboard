@@ -57,7 +57,7 @@ function cronFieldMatches(field: string, value: number): boolean {
   if (field.includes(',')) return field.split(',').some((f) => cronFieldMatches(f.trim(), value));
   if (field.includes('-')) {
     const [lo, hi] = field.split('-').map(Number);
-    return value >= (lo as number) && value <= (hi as number);
+    return lo !== undefined && hi !== undefined && value >= lo && value <= hi;
   }
   return parseInt(field, 10) === value;
 }

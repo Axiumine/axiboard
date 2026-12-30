@@ -117,7 +117,7 @@ test('runGroups does not fail a task that exits without reading its input', asyn
 });
 
 const BIN = ['eslint', 'prettier', 'secretlint'];
-const TASK_SCRIPTS = ['check-code-caps.ts', 'check-knip.ts', 'check-coverage.ts', 'check-server.ts'];
+const TASK_SCRIPTS = ['check-code-caps.ts', 'check-knip.ts', 'check-coverage.ts', 'check-type-coverage.ts', 'check-server.ts'];
 
 /**
  * A repository the hooks run in: stub tools in node_modules/.bin, stub gate scripts, and stubs of npm, shellcheck
@@ -238,6 +238,7 @@ test("pre-push runs the static checks and no test, with git's refs on the standa
       'ok   tests with coverage (node) (Ns)',
       'ok   tests with coverage (vitest) (Ns)',
       'ok   check-coverage.ts (Ns)',
+      'ok   check-type-coverage.ts (Ns)',
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
@@ -287,7 +288,7 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { root, stubs } = repository(t);
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
-  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   check-server.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   check-server.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\nok   check-type-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
   assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent format:check', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--all');
 });

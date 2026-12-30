@@ -10,6 +10,8 @@ declare const window: Record<string, unknown> | undefined;
 declare const module: { exports: unknown } | undefined;
 
 type SquadRole = 'lead' | 'dev' | 'reviewer';
+/** What stands between braces in a role's prompt. */
+type Placeholder = 'goal' | 'roster' | 'name';
 interface SquadMember {
   name: string;
   role: SquadRole;
@@ -68,7 +70,7 @@ const SQUAD_ROLES: Record<SquadRole, string> = {
     });
     const roster = members.map(({ name, runtime }) => `${name} (${runtime})`).join(', ');
     // One pass, so that the goal is never read for placeholders.
-    const fill = (text: string, values: Record<string, string>): string => text.replace(/\{(goal|roster|name)}/g, (_match, key: string) => values[key] as string);
+    const fill = (text: string, values: Record<Placeholder, string>): string => text.replace(/\{(goal|roster|name)}/g, (_match, key: Placeholder) => values[key]);
     return members.map((one) => ({ ...one, initialPrompt: fill(SQUAD_ROLES[one.role], { goal: goal.trim(), roster, name: one.name }) }));
   }
 

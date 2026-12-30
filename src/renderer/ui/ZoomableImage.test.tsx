@@ -3,6 +3,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { ZoomableImage } from './ZoomableImage';
+import { instance } from '../../../testing/must';
+import { partly } from '../../../testing/stand-in';
 
 afterEach(() => cleanup());
 
@@ -13,14 +15,14 @@ function draw(fitted = 200, laidOut = true) {
       <ZoomableImage src="a.png" alt="a" />
     </div>,
   );
-  const box = view.container.firstElementChild as HTMLDivElement;
-  const image = box.firstElementChild as HTMLImageElement;
+  const box = instance(view.container.firstElementChild, HTMLDivElement);
+  const image = instance(box.firstElementChild, HTMLImageElement);
   Object.defineProperty(box, 'scrollLeft', { value: 0, writable: true });
   Object.defineProperty(box, 'scrollTop', { value: 0, writable: true });
   Object.defineProperty(image, 'clientWidth', { value: fitted });
   image.getBoundingClientRect = () => {
     const width = laidOut ? parseFloat(image.style.width) || fitted : 0;
-    return { left: 0, top: 0, width, height: width / 2 } as DOMRect;
+    return partly<DOMRect>({ left: 0, top: 0, width, height: width / 2 });
   };
   return { view, box, image };
 }

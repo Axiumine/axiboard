@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The project, the state and the rows of the Git Graph table's coverage tests (table.coverage-a and -c).
+import { unchecked } from '../../../../testing/stand-in';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { GgDrawContext } from './root';
@@ -49,7 +50,7 @@ let n = 0;
 /** A fresh state of its own project (the states are kept by project id). */
 export function makeState(rows: GgRow[] = []): GgState {
   const state = gitGraphState(`table-cov-${n++}`);
-  state.repositories = [REPOS[0]] as GgState['repositories'];
+  state.repositories = unchecked<GgState['repositories']>(REPOS.slice(0, 1));
   state.selectedRepo = '/w/a';
   state.rows = rows;
   state.layout = rows.map((_, i) => ({ lane: 0, colorIndex: i, edges: [] }));

@@ -10,10 +10,10 @@
  *               (companion/ and server/ have their own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, ESLint,
  *               Prettier, Knip, dependency-cruiser, code caps, secrets, companion/'s own when it or shared/ changed, and
- *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
- *               CI runs the same checks again, plus type coverage.
+ *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the gates of the coverage (every file at 100%)
+ *               and of the type coverage (every tsconfig at 100%). CI runs the same checks again.
  *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
- *               ESLint on the whole tree (companion/'s and server/'s too), the tests and their coverage gate. pre-commit linted
+ *               ESLint on the whole tree (companion/'s and server/'s too), the tests and both coverage gates. pre-commit linted
  *               what changed, and the release runs them all.
  *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ and server/ checked whatever changed.
  *
@@ -185,9 +185,9 @@ function staticTasks(apps: readonly Task[], caps: Task, root: string): Task[] {
 /** The two test suites with coverage, side by side: each writes its report in a folder of its own. */
 const MEASURED: Task[] = ['node', 'vitest'].map((suite) => ({ name: `tests with coverage (${suite})`, command: 'npm', args: ['run', '--silent', `test:coverage:${suite}`] }));
 
-/** The static checks, then the tests with coverage, then the coverage gate (100% of every file). */
+/** The static checks, then the tests with coverage, then the two coverage gates: 100% of every file, and of the types, which takes memory. */
 function gated(statics: Task[]): Task[][] {
-  return [statics, MEASURED, [script('check-coverage.ts')]];
+  return [statics, MEASURED, [script('check-coverage.ts'), script('check-type-coverage.ts')]];
 }
 
 /** The checks of the apps of their own, on a push: each reads git's refs to know whether it is reached. */

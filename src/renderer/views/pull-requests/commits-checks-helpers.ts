@@ -3,6 +3,7 @@
 // Small pieces the Pull Requests detail view draws with (pull-request-detail-view.js:
 // prdWhen, prdDuration, prdLabelStyle, prdChecksSummaryText, prdLogHtml, the day
 // heading of the commits) as typed functions with the same outputs.
+import { present } from '../../../common/present';
 import { pageHas } from './page-has';
 
 /** "3m 12s", "45s", "1h 2m": how long a check ran (prdDuration). */
@@ -200,7 +201,7 @@ export function logHtml(text: string | null | undefined): string {
       if (group) return `<span class="pr-log-group">▸ ${escapeHtml(group[1])}</span>`;
       const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
       if (mark) {
-        const cls = marks[mark[1] as string];
+        const cls = marks[present(mark[1], 'kind of the mark')];
         return cls ? `<span class="${cls}">${escapeHtml(mark[2])}</span>` : escapeHtml(mark[2]);
       }
       return escapeHtml(line);

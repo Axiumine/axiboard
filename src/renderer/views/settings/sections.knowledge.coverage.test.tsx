@@ -306,10 +306,10 @@ test("CBM's settings are put into the controls, all but the field being typed in
 });
 
 function follower() {
-  const hold: { cb: (event: { reason?: string }) => Promise<void> | void } = { cb: () => {} };
+  const hold: { cb: (event: { reason?: string }) => unknown } = { cb: () => {} };
   return {
     hold,
-    follow: (cb: (event: { reason?: string }) => Promise<void> | void) => {
+    follow: (cb: (event: { reason?: string }) => unknown) => {
       hold.cb = cb;
     },
   };

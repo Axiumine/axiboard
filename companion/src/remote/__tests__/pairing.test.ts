@@ -34,6 +34,28 @@ test('a link is found in the message it was sent with', () => {
   expect(pastedLink('https://example.com')).toBe('https://example.com');
 });
 
+test('a link selected by hand in the terminal of Axiboard Server comes in rows, with a scroll bar beside some', () => {
+  const whole = link({ ...valid, ak: 'AbC_dEf-1234567890abcd' });
+  const rows = whole.match(/.{1,40}/g)!;
+  const selected = rows.map((row, at) => ` ${row}${at % 2 ? '     █' : ''}`).join('\n');
+  const texts = [
+    selected,
+    // A field of one line drops the line breaks.
+    selected.replace(/\n/g, ''),
+    // The rows can break right after the question mark, between the borders of a panel.
+    `│ axiboard://pair? │\r\n│ ${whole.slice('axiboard://pair?'.length)} ▀\n`,
+    // What is under the link was selected with it.
+    `${selected}\n This computer: 192.168.1.20, port 47100`,
+  ];
+  for (const text of texts) expect(pastedLink(text)).toBe(whole);
+});
+
+test('rows that do not make a whole link are refused', () => {
+  const half = link(valid).slice(0, 60);
+  expect(() => parsePairingLink(pastedLink(` ${half.slice(0, 30)}█\n ${half.slice(30)}█`), 1_000)).toThrow('could not be read');
+  expect(() => parsePairingLink(pastedLink('axiboard://pair?'), 1_000)).toThrow('This is not an Axiboard pairing code.');
+});
+
 test('a link of any other scheme is refused', () => {
   expect(() => parsePairingLink(link(valid, 'axiboard-x'), 1_000)).toThrow('This is not an Axiboard pairing code.');
   expect(() => parsePairingLink(link(valid, 'other'), 1_000)).toThrow('This is not an Axiboard pairing code.');

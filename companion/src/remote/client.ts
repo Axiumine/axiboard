@@ -224,7 +224,9 @@ export async function connectToDesktop(link: DesktopLink, options: ConnectOption
     }
   }
   throw new Error(
-    route === 'lan' ? `Axiboard is not reachable. Is the computer on the same network, with mobile app access turned on? (${lastError.message})` : `Axiboard is not reachable through ${ROUTE_NAMES[route]}. Is the computer on, with mobile app access and ${ROUTE_NAMES[route]} turned on? (${lastError.message})`,
+    route === 'lan'
+      ? `Axiboard is not reachable. Is the computer on the same network, with Mobile app access (in Axiboard Server: Phone access) turned on? (${lastError.message})`
+      : `Axiboard is not reachable through ${ROUTE_NAMES[route]}. Is the computer on, with Mobile app access (in Axiboard Server: Phone access) and ${ROUTE_NAMES[route]} turned on? (${lastError.message})`,
   );
 }
 
@@ -364,7 +366,7 @@ export class RemoteClient {
       this.setStatus({ state: 'rejected', reason: rejection, message: rejectionMessage(rejection, reason) });
       return;
     }
-    this.scheduleRetry(code === 1001 ? 'Mobile app access was turned off on the computer' : 'The connection was lost');
+    this.scheduleRetry(code === 1001 ? 'Access from phones was turned off on the computer' : 'The connection was lost');
   }
 
   /** Call a method on the computer. Rejects when offline, on an error reply, or after the timeout (timeoutMs for a call known to be slow). */

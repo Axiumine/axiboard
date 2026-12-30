@@ -76,6 +76,20 @@ function closeReason(payload: Buffer): ExitInfoIn | null {
   }
 }
 
+/** The screen of a pick-up: its size, and the lines still to come before what was painted has gone by. */
+interface Paint extends Size {
+  readonly left: number;
+}
+
+/**
+ * The paint after more output, or null when it has gone by: painted again, a plain terminal would then only lose lines,
+ * as the core keeps fewer than have come since the pick-up.
+ */
+function paintAfter(paint: Paint, text: string): Paint | null {
+  const left = paint.left - (text.split('\n').length - 1);
+  return left > 0 ? { ...paint, left } : null;
+}
+
 export class HcPty {
   _engine: PtyEngine;
   cols: number;
@@ -86,8 +100,8 @@ export class HcPty {
   channel: number | null;
   _foreground: string;
   _foregroundPid: number | null;
-  /** The size a pick-up was painted at, until a view of another size has had it painted again. */
-  _paint: Size | null;
+  /** What a pick-up was painted at, until a view of another size has had it painted again, or it has gone by. */
+  _paint: Paint | null;
   /** Has an attach shown anything of it? */
   _shown: boolean;
   /** While it is started, its end waits (hc-start.ts). */
@@ -308,6 +322,7 @@ export class HcPty {
       const text = this._decoder.write(payload);
       // Give the bytes back as consumed: hc stops sending past 256 KiB unacknowledged.
       this._engine._wire().credit(Number(this.channel), payload.length);
+      if (this._paint) this._paint = paintAfter(this._paint, text);
       if (text) this._emitData(text);
     } else if (kind === KIND.CLOSE) {
       this._engine._wire().unlisten(Number(this.channel));

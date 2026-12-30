@@ -69,6 +69,25 @@ test('enter and a click open a project or a session, and tab gives the view the 
   await shell.destroy();
 });
 
+test("a session chosen after a project's tab opens on a view of a session, the one used last", async () => {
+  const shell = await open();
+  await shell.click('Add the tide table');
+  // The third tab is the project's, with the session still in its target.
+  await shell.press('ctrl+]', '3');
+  assert.match(await shell.frame(), /\[git\.changes] s1 focused/);
+  await shell.press('ctrl+]', 'f');
+  await shell.click('Fix the map zoom');
+  assert.match(await shell.frame(), /\[terminal\.live] s2 focused/);
+  await shell.press('ctrl+]', '2', 'ctrl+]', '3');
+  assert.match(await shell.frame(), /\[git\.changes] s2 focused/);
+  await shell.click('Add the tide table');
+  assert.match(await shell.frame(), /\[chat\.read] s1 focused/);
+  // Its tabs are as before.
+  await shell.press('ctrl+]', '3');
+  assert.match(await shell.frame(), /\[git\.changes] s1 focused/);
+  await shell.destroy();
+});
+
 test('after the prefix one key moves the focus, the tabs and the zoom, and goes back', async () => {
   const shell = await open();
   await shell.click('Add the tide table');

@@ -205,9 +205,16 @@ left_behind() {
     session=axiboard-$(printf '%s' "$data" | sha1sum | cut -c 1-8)
   fi
   state=${XDG_STATE_HOME:-$HOME/.local/state}/herdr-core
-  say "These folders stay: $data (your data) and $HOME/Axiboard (your projects)."
+  projects=$HOME/Axiboard
+  if [ -d "$data" ] && [ -d "$projects" ]; then
+    say "These folders stay: $data (your data) and $projects (your projects)."
+  elif [ -d "$data" ]; then
+    say "This folder stays: $data (your data)."
+  elif [ -d "$projects" ]; then
+    say "This folder stays: $projects (your projects)."
+  fi
   [ -d "$state/$session" ] || return 0
-  say "$state stays too: it holds the sessions."
+  say "The folder $state stays: it holds the sessions."
   # One installed on the computer comes first, as for the program: its own installer puts it in ~/.local/bin, which may
   # not be in the PATH.
   core=$(command -v herdr-core || true)

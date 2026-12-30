@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.2] - 2026-12-30
+
 ### Added
 
 - Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
@@ -22,11 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server: Installation no longer lists dictation, the microphone and Axiboard Screen, which a server does not have.
 - Axiboard Server: a session has the same sign in the side bar and in the lists, a scheduled task that ran once says so, and quitting leaves no “is starting…” behind.
 - Axiboard Server: `install-server.sh --uninstall` says what stays and how to end the sessions still running, and the guide says how to pair a phone.
-- The deb for Linux brings the sound library Axiboard needs to start (`libasound2`), which a small Debian 13 lacks.
+- Axiboard Server: a session chosen in the side bar opens, also after a tab of its project was in view, and a long last message no longer pushes the other sessions out of the list.
+- A pairing link selected by hand in the terminal of Axiboard Server is accepted by Axiboard Mobile and Axiboard Remote.
+- The deb for Linux brings two libraries Axiboard needs to start (`libasound2` and `libgbm1`), which a small Debian lacks.
 - In Axiboard Mobile and Axiboard Remote, a tall terminal whose text is at its top no longer opens blank: the prompt and the cursor are in view when it opens, after a resize and when the keyboard opens.
 - The pairing screens of Axiboard Mobile and Axiboard Remote, and the question asked before a computer is forgotten, also say how to do it on Axiboard Server.
 - “Fit to phone” (“Fit to window” in Axiboard Remote) switches off when the computer takes the terminal's size back, instead of staying on.
+- In Axiboard Mobile on its side, the terminal has room again: the key bar is behind a button there, as it took all of it.
+- Axiboard Server: a terminal has the size of the server's own view again when a phone turns “Fit to phone” off, not 120 columns by 30 rows.
 - A terminal open in Axiboard Mobile says when the connection to the computer is lost, or when the computer has removed the phone, instead of staying as it was with no word.
+
+### Security
+
+- An architecture decision record shown in the Knowledge tab can no longer bring a style sheet or a form of its own into Axiboard's window.
+- The guard that holds dangerous commands in sessions started by other sessions denies a command it cannot read within 5 seconds. One written to take minutes to read could run unchecked, as Claude Code stops waiting for the guard.
 
 ## [1.39.1] - 2026-12-29
 

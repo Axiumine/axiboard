@@ -70,6 +70,11 @@ test('a phone attaches to a live session terminal, fits it to its screen and giv
   assert.deepEqual(resized.at(-1), [90, 20]);
   assert.equal(session.remoteFit, null);
   assert.equal(methods['unfit-terminal'](client, 'none'), null);
+  // Axiboard Server's interface, in this process, sizes the program as the desktop's window does: a phone gives that size back.
+  const own = { id: 'terminal', device: { id: 'desktop', name: 'Server' } };
+  methods['fit-terminal'](own, 'live', 136, 46);
+  methods['fit-terminal'](client, 'live', 50, 20);
+  assert.deepEqual(methods['unfit-terminal'](client, 'live'), { cols: 136, rows: 46 });
   sessionsOf(ctx).set('nopty', { exited: false });
   assert.equal(methods['unfit-terminal'](client, 'nopty'), null);
   session.remoteFit = client;

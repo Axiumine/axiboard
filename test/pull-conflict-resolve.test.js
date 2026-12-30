@@ -7,9 +7,10 @@ const srcPaths = require('../testing/paths');
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { rig, ok, refused } = require('../testing/gitlab-mr-rig');
-const { haveGit, makeRepo, addBareOrigin, rmrf } = require('./helpers/git-actions-rig');
+const { haveGit, makeRepo, rmrf } = require('./helpers/git-actions-rig');
 
 const git = require(srcPaths.file('git'));
 const pr = require(srcPaths.file('pull-requests'));
@@ -53,16 +54,22 @@ async function diverged({ start, ours, theirs }) {
   made.push(repo);
   await git.run(['config', 'commit.gpgsign', 'false'], repo);
   await commit(repo, start, 'start');
-  const bare = await addBareOrigin(repo);
-  made.push(bare);
+  // Bare repositories named as the forge names them: the project's, and someone's fork of it.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-resolve-origin-'));
+  made.push(root);
+  const bare = path.join(root, 'acme', 'widgets.git');
+  const fork = path.join(root, 'someone', 'widgets.git');
+  await git.run(['init', '-q', '--bare', '-b', 'main', bare], repo);
+  await git.run(['remote', 'add', 'origin', bare], repo);
   await git.run(['checkout', '-q', '-b', 'feature'], repo);
   await commit(repo, theirs, 'theirs');
   await git.run(['push', '-q', 'origin', 'feature', 'feature:refs/pull/7/head', 'feature:refs/merge-requests/7/head'], repo);
   await git.run(['checkout', '-q', 'main'], repo);
   await commit(repo, ours, 'ours');
   await git.run(['push', '-q', 'origin', 'main'], repo);
+  await git.run(['clone', '-q', '--bare', bare, fork], repo);
   forge();
-  return { repo, bare };
+  return { repo, bare, fork };
 }
 
 const SIMPLE = { start: { f: 'a\nb\nc\n' }, ours: { f: 'a\nM\nc\n' }, theirs: { f: 'a\nS\nc\n' } };
@@ -163,19 +170,23 @@ test('a request whose branch cannot be told or reached is refused', { skip }, as
     forge(head);
     assert.match((await send()).error, /could not be read/);
   }
-  forge({ ...HEAD, repo: 'someone/widgets' }, { url: 'https://github.com/elsewhere' });
+  forge({ ...HEAD, repo: 'someone/widgets' }, { url: 'git@github.com:other/thing.git' });
   assert.equal((await send()).code, 'no-remote');
   forge(HEAD, { result: { code: 1, stderr: 'HTTP 404', stdout: '' } });
   assert.ok((await send()).error);
 });
 
 test("a fork's branch is pushed to the fork, and a push it refuses is told", { skip }, async () => {
-  const { repo } = await diverged(SIMPLE);
+  const { repo, bare, fork } = await diverged(SIMPLE);
+  const before = await git.run(['rev-parse', 'feature'], bare);
   forge({ ...HEAD, repo: 'someone/widgets' });
-  await git.run(['config', 'url./nowhere/.insteadOf', 'git@github.com:someone/'], repo);
   const answer = await resolve(repo, pick('ours'));
-  assert.equal(answer.code, 'git-failed');
-  assert.match(answer.error, /nowhere/);
+  assert.equal(await git.run(['rev-parse', 'feature'], fork), answer.commit);
+  assert.equal(await git.run(['rev-parse', 'feature'], bare), before);
+  forge({ ...HEAD, repo: 'nobody/widgets' });
+  const refusal = await resolve(repo, pick('ours'));
+  assert.equal(refusal.code, 'git-failed');
+  assert.match(refusal.error, /nobody/);
 });
 
 test('the commit is signed when the user signs theirs', { skip }, async () => {
@@ -197,7 +208,7 @@ const gitlabRig = (mr, project = ok({ path_with_namespace: 'someone/widgets' }))
   ]);
 
 test("a merge request's branch is pushed the same way, to its fork when it has one", { skip }, async () => {
-  const { repo, bare } = await diverged(SIMPLE);
+  const { repo, bare, fork } = await diverged(SIMPLE);
   const { commits } = await conflicts(repo, ASK);
   const send = () => resolveConflicts(repo, { ...ASK, forge: 'gitlab', commits, files: pick('theirs') });
   glab = gitlabRig({ ...MR, source_project_id: 2 }, refused(404, 'Not Found'));
@@ -210,8 +221,7 @@ test("a merge request's branch is pushed the same way, to its fork when it has o
   assert.equal((await send()).code, 'closed');
   glab.stop();
   glab = gitlabRig({ ...MR, source_project_id: 2 });
-  await git.run(['config', 'url./nowhere/.insteadOf', 'git@gitlab.com:someone/'], repo);
-  assert.match((await send()).error, /nowhere/);
+  assert.equal((await send()).commit, await git.run(['rev-parse', 'feature'], fork));
   glab.stop();
   glab = gitlabRig(MR);
   assert.equal((await send()).branch, 'feature');

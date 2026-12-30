@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const drawn = async (store: KnowledgeStore, options?: { follow?: (cb: (event: { reason?: string }) => Promise<void> | void) => void }): Promise<void> => {
+const drawn = async (store: KnowledgeStore, options?: Parameters<KnowledgeStore['render']>[0]): Promise<void> => {
   await act(async () => {
     await store.render(options);
     await flushAll();

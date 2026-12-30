@@ -166,8 +166,8 @@ function AddPhaseButton({ state, redraw }: Readonly<Pick<TabProps, 'state' | 're
   );
 }
 
-/** Whether the plan on screen has archived phases. */
-const anyArchived = (state: PlanTabState): boolean => !state.error && !!state.data?.archive?.phases;
+/** The plan on screen when it has archived phases, else null. */
+const planWithArchive = (state: PlanTabState): PlanData | null => (!state.error && state.data?.archive?.phases ? state.data : null);
 
 /** The Plan tab: the phases of the plan. */
 export function PhasesView({ project, state, redraw }: Readonly<TabProps>): ReactElement {
@@ -175,7 +175,7 @@ export function PhasesView({ project, state, redraw }: Readonly<TabProps>): Reac
   const readOnly = planReadOnly(data);
   const plan = planOf(data);
   const pct = plan.total ? Math.round((plan.done / plan.total) * 100) : 0;
-  const archived = anyArchived(state);
+  const withArchive = planWithArchive(state);
   return (
     <div className="ws-plan">
       <PlanBanners project={project} state={state} tab="plan" redraw={redraw} />
@@ -184,7 +184,7 @@ export function PhasesView({ project, state, redraw }: Readonly<TabProps>): Reac
           <span className="ws-card-title">Plan</span>
           <span className="ws-card-meta">{plan.total ? `${plan.done} of ${plan.total} phases` : ''}</span>
           <span className="ws-flex"></span>
-          {archived ? <ShowArchived project={project} state={state} redraw={redraw} /> : null}
+          {withArchive ? <ShowArchived project={project} state={state} redraw={redraw} /> : null}
           {!readOnly && !state.error ? <AddPhaseButton state={state} redraw={redraw} /> : null}
           <PlanMenuButton project={project} state={state} redraw={redraw} id="plan-more" />
         </div>
@@ -194,7 +194,7 @@ export function PhasesView({ project, state, redraw }: Readonly<TabProps>): Reac
           </div>
         ) : null}
         <PhasesBody project={project} state={state} redraw={redraw} />
-        {archived && showsArchived() ? <ArchivedPhases project={project} state={state} data={data} redraw={redraw} /> : null}
+        {withArchive && showsArchived() ? <ArchivedPhases project={project} state={state} data={withArchive} redraw={redraw} /> : null}
       </div>
     </div>
   );

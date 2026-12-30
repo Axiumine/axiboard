@@ -136,7 +136,8 @@ export function PrdStatusBox({ pr, conv }: Readonly<{ pr: PrListItem; conv?: PrC
   const behind = (head.mergeStateStatus ?? pr.mergeStateStatus) === 'BEHIND';
   if (behind) rows.push(['wait', 'This branch is out-of-date with the base branch']);
   if (!rows.length) return null;
-  const update = behind && (head.can ? head.can.updateBranch : pr.viewerCanUpdateBranch) ? updateBranch(pr, head) : null;
+  const canUpdate = head.can ? head.can.updateBranch : pr.viewerCanUpdateBranch;
+  const update = behind && canUpdate ? updateBranch(pr, head) : null;
   return (
     <div className="pr-status">
       {rows.map(([kind, text]) => (

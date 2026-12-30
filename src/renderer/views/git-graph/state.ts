@@ -163,7 +163,8 @@ export function gitGraphUiKey(projectId: string): string {
 /** The saved text, taken as gitGraphSaveUiPrefs wrote it: nothing else writes the key. */
 function savedPrefs(text: string): GgUiPrefs;
 function savedPrefs(text: string): unknown {
-  return JSON.parse(text);
+  const saved: unknown = JSON.parse(text);
+  return saved;
 }
 
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {

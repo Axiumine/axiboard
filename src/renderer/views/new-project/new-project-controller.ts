@@ -113,7 +113,7 @@ const newFolder = (folderPath: string, mode: string | null = null): NpFolder => 
 });
 
 /** The markup of the folders used as they are, under what is made; nothing without any. */
-function inPlaceMarkup(c: NewProjectController, inPlace: readonly NpFolder[]): string {
+function inPlaceMarkup(c: NewProjectController, inPlace: readonly { path: string }[]): string {
   if (!inPlace.length) return '';
   const rows = inPlace.map((f) => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('');
   return `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${rows}</div>`;

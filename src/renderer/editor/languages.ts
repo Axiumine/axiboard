@@ -144,10 +144,11 @@ function madeBy(support: LanguageFactory): LanguageSupport {
   );
 }
 
-/** The same languages for Markdown code blocks, each made when a block first needs it. */
-const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ support, ...language }) =>
+/** The same languages for Markdown code blocks, which know them by name alone, each made when a block first needs it. */
+const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ name, alias = [], support }) =>
   LanguageDescription.of({
-    ...language,
+    name,
+    alias,
     load: async () => {
       if (support.addon) await loadAddon(support.addon);
       return madeBy(support);

@@ -222,6 +222,14 @@ function drawSelections(ctx: CanvasRenderingContext2D, state: EditorState, layou
 /** The column after the character `code` written at column `col`: a tab goes to the next multiple of four. */
 const columnAfter = (col: number, code: number): number => col + (code === 9 ? 4 - (col % 4) : 1);
 
+/** The column where the character at `index` of a line starts. */
+function columnAt(text: string, index: number): number {
+  let col = 0;
+  for (let i = 0; i < index; i++) col = columnAfter(col, text.charCodeAt(i));
+  return col;
+}
+const isBlank = (code: number): boolean => code === 32 || code === 9;
+
 /** A run of characters as one block, from column `from` to column `to`, as far as the minimap is wide. */
 function fillRun(ctx: CanvasRenderingContext2D, from: number, to: number, top: number): void {
   if (from < MAX_COLUMNS) ctx.fillRect(4 + from * CHAR_WIDTH, top, (Math.min(to, MAX_COLUMNS) - from) * CHAR_WIDTH, LINE_HEIGHT - 0.5);
@@ -419,13 +427,12 @@ class MinimapView {
 
   /** The non-blank characters of text[from, to) as blocks, tabs as four columns. */
   drawRuns(ctx: CanvasRenderingContext2D, { text, top }: { text: string; top: number }, from: number, to: number): void {
-    let col = 0;
-    for (let i = 0; i < from; i++) col = columnAfter(col, text.charCodeAt(i));
+    let col = columnAt(text, from);
     let runStart = -1;
     for (let i = from; i <= to; i++) {
       // Past the end counts as a blank: it closes the last run.
       const code = i < to ? text.charCodeAt(i) : 32;
-      const blank = code === 32 || code === 9;
+      const blank = isBlank(code);
       if (!blank && runStart < 0) runStart = col;
       if (blank && runStart >= 0) {
         fillRun(ctx, runStart, col, top);

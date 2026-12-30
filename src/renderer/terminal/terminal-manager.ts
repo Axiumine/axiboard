@@ -366,7 +366,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
 export { wasIntentionalExit } from '../../common/session-exit';
 
 /** The row of a session: the one of its terminal, when it has one, else the list's. */
-const rowOf = (sessionId: string, entry: TerminalEntry | undefined): TerminalSession | undefined => (entry?.session || sessionMap().get(sessionId)) as TerminalSession | undefined;
+const rowOf = (sessionId: string, entry: TerminalEntry | undefined): TerminalSession | undefined => entry?.session || sessionMap().get(sessionId);
 
 // Clean up a closed session entry (dispose terminal, remove DOM, remove from maps).
 export function destroySession(sessionId: string, { forgetPersisted = true, preserveHistory = false }: { forgetPersisted?: boolean; preserveHistory?: boolean } = {}): void {

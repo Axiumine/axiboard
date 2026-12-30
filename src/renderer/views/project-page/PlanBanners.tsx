@@ -127,7 +127,7 @@ export function PlanBanners({ project, state, tab, redraw }: Readonly<BannerProp
   const undo = undoOn(state, tab);
   const writers = state.writers || [];
   const failed = data?.store === 'files';
-  if (!failed && !writers.length && !undo && !state.notice) return null;
+  if (![failed, writers.length, undo, state.notice].some(Boolean)) return null;
 
   return (
     <div className="ws-plan-banners">

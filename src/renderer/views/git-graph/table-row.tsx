@@ -40,7 +40,7 @@ function rowKindOf(row: GgRow): 'uncommitted' | 'stash' | 'commit' {
 }
 
 /** The row's classes: what it is, then its tick, its Find mark and whether it flashes. */
-function rowClassName(row: GgRow, state: GgState, { checked, findMark, flash }: Pick<GitGraphRowProps, 'findMark' | 'flash'> & { checked: boolean }): string {
+function rowClassName(row: GgRow, state: GgState, { checked, findMark, flash }: { checked: boolean; findMark: GgFindMark | undefined; flash: boolean | undefined }): string {
   const selected = row.hash === state.selectedHash || row.hash === state.compareHash;
   let classes = gitGraphRowClasses({ ...row, selected }, state) + (checked ? ' gg-row-checked' : '');
   if (findMark) classes += findMark === 'current' ? ' gg-find-match gg-find-current' : ' gg-find-match';

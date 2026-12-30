@@ -218,9 +218,9 @@ export function gitGraphAvatarsEnabled(state: GgState, view: GgView = state): bo
   return !!app.globalFetchAvatars;
 }
 
-export function gitGraphAvatarUrlFor(state: { avatarCache?: GgState['avatarCache'] | null }, email: string | null | undefined): string | null {
+export function gitGraphAvatarUrlFor(state: { avatarCache?: GgState['avatarCache'] | null } | null | undefined, email: string | null | undefined): string | null {
   if (!email) return null;
-  return state.avatarCache?.get(email.trim().toLowerCase()) ?? null;
+  return state?.avatarCache?.get(email.trim().toLowerCase()) ?? null;
 }
 
 /**

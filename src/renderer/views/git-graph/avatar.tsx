@@ -47,7 +47,7 @@ function cachedUrl(source: GgAvatarSource | null | undefined, key: string): stri
  * the initial. `url` is what the caller knew when drawing; `source` (the tab
  * state) is where a URL that arrives later is read.
  */
-export function GitGraphAvatar({ email, url, size = 16, source }: Readonly<{ email: string | null | undefined; url?: string | null; size?: number; source?: GgAvatarSource | null }>) {
+export function GitGraphAvatar({ email, url, size = 16, source }: Readonly<{ email: string | null | undefined; url?: string | null; size?: number; source?: GgAvatarSource | null | undefined }>) {
   const key = (email || '').trim().toLowerCase();
   const read = () => cachedUrl(source, key);
   const live = useSyncExternalStore((listener) => subscribe(key, listener), read, read);

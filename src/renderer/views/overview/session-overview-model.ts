@@ -158,7 +158,8 @@ const own: PageFunctions = { overviewDefaults, overviewClamp, normalizeOverviewP
 /** A copy of `value` as JSON keeps it: of its type where it holds only what JSON does. */
 function jsonCopy<T>(value: T): T;
 function jsonCopy(value: unknown): unknown {
-  return JSON.parse(JSON.stringify(value));
+  const copy: unknown = JSON.parse(JSON.stringify(value));
+  return copy;
 }
 
 export function overviewDefaults(): OverviewPrefs {

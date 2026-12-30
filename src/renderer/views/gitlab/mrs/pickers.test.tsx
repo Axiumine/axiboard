@@ -101,7 +101,7 @@ describe('labels and people in the popover', () => {
     await opened().read('');
     opened().onClose(new Set(['9']));
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true });
-    expect((await opened().read('')).items).toEqual([]);
+    expect((await opened().read(''))?.items).toEqual([]);
   });
 });
 

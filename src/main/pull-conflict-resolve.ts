@@ -12,11 +12,15 @@ import path from 'path';
 
 import { run, runRaw } from './git-exec';
 import { resolveText } from './pull-conflict-parse';
-import { pushTarget } from './pull-conflict-push';
+import { pushTarget, type PushTarget } from './pull-conflict-push';
 import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
-import { fieldsIn } from '../common/unknown-values';
+import { fieldsIn, messageOf } from '../common/unknown-values';
+
+const MOVED = { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
+// What git says of a push that is not on top of the branch (not of one a hook or the server refuses).
+const BEHIND = /\[rejected\]|non-fast-forward|fetch first/;
 
 const isSide = (value: unknown): value is 'ours' | 'theirs' => value === 'ours' || value === 'theirs';
 
@@ -92,17 +96,29 @@ async function commitOf(dir: string, { commits, branch }: Merge, tree: string, i
   return run(['commit-tree', ...sign, tree, '-p', commits.head, '-p', commits.base, '-m', `Merge branch '${branch}' into ${into}`], dir);
 }
 
+/**
+ * Push the commit to the request's branch. Someone may have pushed to it since it was read, and GitHub moves the ref the
+ * request is read from a little later: git then refuses the push.
+ */
+async function pushed(dir: string, { source, branch }: Exclude<PushTarget, { failure: unknown }>, commit: string): Promise<ResolveAnswer> {
+  try {
+    await run(['push', '--', source, `${commit}:refs/heads/${branch}`], dir);
+  } catch (err) {
+    if (BEHIND.test(messageOf(err))) return MOVED;
+    throw err;
+  }
+  return { ok: true, branch, commit };
+}
+
 async function apply(dir: string, options: unknown, choices: Map<string, FileChoice>): Promise<ResolveAnswer> {
   const seen = fieldsIn(fieldsIn(options).commits);
   const found = await requestOf(dir, options);
   if ('failure' in found) return found.failure;
   const merge = await mergeOf(dir, found.request);
-  if (merge.commits.base !== seen.base || merge.commits.head !== seen.head) return { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
+  if (merge.commits.base !== seen.base || merge.commits.head !== seen.head) return MOVED;
   const target = await pushTarget(dir, found.request);
   if ('failure' in target) return target.failure;
-  const commit = await commitOf(dir, merge, await resolvedTree(dir, merge, choices), target.branch);
-  await run(['push', '--', target.source, `${commit}:refs/heads/${target.branch}`], dir);
-  return { ok: true, branch: target.branch, commit };
+  return pushed(dir, target, await commitOf(dir, merge, await resolvedTree(dir, merge, choices), target.branch));
 }
 
 /** What the page sends: { forge, remote, number, base, commits, files }. */

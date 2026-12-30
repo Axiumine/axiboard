@@ -190,6 +190,17 @@ test("a fork's branch is pushed to the fork, and a push it refuses is told", { s
   assert.match(refusal.error, /nobody/);
 });
 
+test('a branch that moved before the ref of the request did is not overwritten, and the answer says to read again', { skip }, async () => {
+  const { repo, bare } = await diverged(SIMPLE);
+  await git.run(['checkout', '-q', 'feature'], repo);
+  await commit(repo, { g: 'more\n' }, 'more');
+  await git.run(['push', '-q', 'origin', 'feature'], repo);
+  await git.run(['checkout', '-q', 'main'], repo);
+  const before = await git.run(['rev-parse', 'feature'], bare);
+  assert.equal((await resolve(repo, pick('ours'))).code, 'moved');
+  assert.equal(await git.run(['rev-parse', 'feature'], bare), before);
+});
+
 test('the commit is signed when the user signs theirs', { skip }, async () => {
   const { repo, bare } = await diverged(SIMPLE);
   const before = await git.run(['rev-parse', 'feature'], bare);

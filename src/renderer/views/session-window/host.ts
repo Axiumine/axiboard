@@ -459,9 +459,7 @@ export function installSessionWindowHost(): void {
   window.api.onSessionOwnerChanged((id, ownerKind) => {
     void Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind)).catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err));
   });
-  window.api.onSessionWindowRun((name, args, windowId) => {
-    void own.runForSessionWindow(name, args, windowId).catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err));
-  });
+  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId).catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err)));
   // A session that ended is in no window: its terminal here shows how it ended.
   window.api.onProcessExited((id) => {
     const entry = hostEntries().get(id);

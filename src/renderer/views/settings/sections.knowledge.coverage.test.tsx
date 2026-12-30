@@ -85,6 +85,10 @@ test('a program not found is offered for download; too old says so; an update is
   await drawn(store);
   expect(container.querySelector('.kn-mono')).not.toBeNull();
 
+  binary({ found: { version: '0.6.0', ok: true, path: '/bin/cbm' } });
+  await drawn(store);
+  expect(container.querySelector('.kn-mono')?.parentElement?.textContent).toBe('0.6.0, /bin/cbm');
+
   binary({ pinned: '0.6.0', installDir: '/opt/cbm' });
   await drawn(store);
   expect(container.textContent).toContain('download 0.6.0 into /opt/cbm');
@@ -306,10 +310,10 @@ test("CBM's settings are put into the controls, all but the field being typed in
 });
 
 function follower() {
-  const hold: { cb: (event: { reason?: string }) => Promise<void> | void } = { cb: () => {} };
+  const hold: { cb: (event: { reason?: string }) => unknown } = { cb: () => {} };
   return {
     hold,
-    follow: (cb: (event: { reason?: string }) => Promise<void> | void) => {
+    follow: (cb: (event: { reason?: string }) => unknown) => {
       hold.cb = cb;
     },
   };

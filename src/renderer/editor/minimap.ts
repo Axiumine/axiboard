@@ -269,7 +269,7 @@ class MinimapView {
       this.palette = null;
       this.schedule();
     };
-    if (typeof window !== 'undefined') window.addEventListener(THEME_EVENT, this.onTheme);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener(THEME_EVENT, this.onTheme);
     this.onScroll = () => this.schedule();
     view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
     this.dom.addEventListener('pointerdown', (e: PointerEvent) => this.pointerDown(e));
@@ -483,7 +483,7 @@ class MinimapView {
   destroy(): void {
     this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
     this.makeRoom(false);
-    if (typeof window !== 'undefined') window.removeEventListener(THEME_EVENT, this.onTheme);
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener(THEME_EVENT, this.onTheme);
     this.dom.remove();
   }
 }

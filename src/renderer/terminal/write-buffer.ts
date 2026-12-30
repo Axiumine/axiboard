@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How output waiting for a terminal is written, in a window that may draw no frames.
 //
-// The output of a session waits in a buffer (terminal-manager's terminalWriteBuffers) and is written on the next
+// The output of a session waits in a buffer (terminalWriteBuffers) and is written on the next
 // frame. A window that is minimized or covered draws none, so the buffer grew without end and one giant write
 // froze the window when it came back; and xterm throws, and loses the data, when about 50 million characters wait
 // in it unparsed. So the buffer is also written at once from the event that makes it big (terminal-output.ts), a timer

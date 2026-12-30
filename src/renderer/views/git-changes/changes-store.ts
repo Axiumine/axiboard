@@ -276,7 +276,7 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
   if (result && result.ok === false && result.code !== 'STALE') alertOnTarget(result.error || 'Git could not do this.');
   if (item) {
     const lists = gitSideLists(repo.changes);
-    const index = lists[item.side].findIndex((c) => c.path === item.change.path);
+    const index = (maybe(lists[item.side]) ?? []).findIndex((c) => c.path === item.change.path);
     state.selectionHint.set(repo.path, { side: item.side, path: item.change.path, index: Math.max(0, index) });
   }
   await refreshRepositories(store);
@@ -439,7 +439,7 @@ function ignoreItems(store: GitTabStore, repo: GitRepo, { side, target }: Readon
 
 /** The right-click menu of a file or folder row on one side of the list. */
 export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: Side; target: ChangeTarget }, icons: MenuIcons): MenuItem[] {
-  const inside = gitSideLists(repo.changes)[side].filter((change) => ChangeActions.inTarget(change.path, target));
+  const inside = (maybe(gitSideLists(repo.changes)[side]) ?? []).filter((change) => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
   if (gitCanStage() && inside.length) items.push(stageItem(store, repo, { side, inside, icons }));
   if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) items.push(discardItem(store, repo, target, icons.discard));

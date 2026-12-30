@@ -198,7 +198,7 @@ export interface WindowApi
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;
   onSessionOwnerChanged(callback: (sessionId: string, ownerKind: string, mine: boolean) => void): Unsubscribe;
   sessionWindowRun(name?: unknown, args?: unknown): Promise<unknown>;
-  onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => void): Unsubscribe;
+  onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => unknown): Unsubscribe;
   moveSessionToWindow(sessionId?: unknown, windowId?: unknown, relayId?: unknown): Promise<unknown>;
   onMoveSessionToWindow(callback: (sessionId: string, relayId?: string) => void): Unsubscribe;
   setSessionWindowViewing(sessionId?: unknown): void;

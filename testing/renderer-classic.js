@@ -16,7 +16,7 @@
 // `legacyScript('tile-layout-model.js')` is the script that stands for a
 // deleted classic script: what a test ran with vm.runInContext(read(name)).
 const path = require('node:path');
-const { buildWithShims } = require('./module-shims');
+const { buildShimmed, buildWired, buildWiredSync, wholeModule } = require('./wire-classic');
 
 const RENDERER = path.resolve(__dirname, '../src/renderer');
 
@@ -177,7 +177,7 @@ function pageGlobalImportsPlugin(modules) {
         const names = [...importedNames(args.importer, target)];
         const forwarded = names.filter((n) => {
           const [imported, local] = n.split(':');
-          if (imported === '*') return listed.has(local) || listed.has(`${local}=`);
+          if (imported === '*') return listed.has(local) || listed.has(`${local}=`) || exportNames(target).some((member) => listed.has(member));
           return listed.has(imported) || listed.has(`${imported}=`) || listed.has(`${imported}()`) || listed.has(`${imported}(=)`) || listed.has(`${imported}(wrap)`) || listed.has(`${imported}(object)`) || listed.has(`${imported}{}`) || (target === STATE_MODULE && imported in STATE_DOUBLE);
         });
         if (!forwarded.length) return undefined;
@@ -209,7 +209,7 @@ function pageGlobalImportsPlugin(modules) {
           if (name === '*') {
             // A namespace that was a page global object (window.SessionConfig): each export is the global's member.
             if (!listed.has(local) && !listed.has(`${local}=`)) {
-              lines.push(`export * from ${real};`);
+              lines.push(...wholeModule(real, exportNames(target), listed));
               continue;
             }
             for (const member of exportNames(target)) {
@@ -318,9 +318,9 @@ function modulesScript(modules, globalName) {
   if (shims.length) {
     const { write: _write, ...options } = bundleOptions(modules, globalName);
     void _write;
-    text = buildWithShims(options, shims);
+    text = buildShimmed(options, shims, modules);
   } else {
-    const result = require('esbuild').buildSync({ ...bundleOptions(modules, globalName), metafile: true });
+    const result = buildWiredSync(bundleOptions(modules, globalName));
     const inputs = Object.keys(result.metafile.inputs).map((input) => path.resolve(process.cwd(), input));
     const listed = Object.keys(PAGE_GLOBAL_IMPORTS).some((rel) => inputs.includes(path.join(RENDERER, rel)));
     const { needsForwarding } = require('./forward-globals');
@@ -344,8 +344,7 @@ function modulesScript(modules, globalName) {
  * R23c: what the app shell's modules import that the page gave them by name before (the shell's state, the other
  * shell modules, the terminals, the views). A test that runs one or a few shell modules on their own (not
  * app/shell/install, the whole shell) gives those as its context's globals: in its bundle they are shims that read
- * them by name (testing/module-shims.js). The helpers the shell imported before (reveal, page-lookups, mount, the
- * keymap, the scheduler, replaceable) stay real.
+ * them by name (testing/module-shims.js). The helpers the shell imported before (reveal, page-lookups, mount, the keymap, the scheduler, replaceable) stay real.
  */
 const SHELL_SHIMS = [
   'app/shell/state',
@@ -382,6 +381,7 @@ const SHELL_SHIMS = [
   'views/sidebar/session-list',
   'views/sidebar/sessions/model',
   'views/sidebar/sessions/render',
+  'views/split/launch-specs',
   'views/split/session-split',
   'views/stopped-session/stopped-session',
   'views/task-runner/task-runner',
@@ -478,8 +478,7 @@ module.exports = { rendererScript, legacyScript, legacyScriptViaNode, convertedS
 if (require.main === module) {
   if (process.argv[2] === '--build-json') {
     /** @type {{ options: import('esbuild').BuildOptions, own: string[] }} */ const { options, own } = JSON.parse(process.argv[3]);
-    require('esbuild')
-      .build({ ...options, write: false, plugins: testPlugins(own) })
+    buildWired({ ...options, write: false, plugins: testPlugins(own) })
       .then((result) => process.stdout.write(result.outputFiles[0].text))
       .catch((/** @type {unknown} */ error) => {
         process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));
@@ -487,8 +486,7 @@ if (require.main === module) {
       });
   } else if (process.argv[2] === '--bundle') {
     /** @type {string[]} */ const modules = JSON.parse(process.argv[3]);
-    require('esbuild')
-      .build({ ...bundleOptions(modules, process.argv[4]), plugins: testPlugins(modules) })
+    buildWired({ ...bundleOptions(modules, process.argv[4]), plugins: testPlugins(modules) })
       .then((result) => process.stdout.write(result.outputFiles[0].text))
       .catch((/** @type {unknown} */ error) => {
         process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));

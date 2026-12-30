@@ -14,7 +14,7 @@
 import type { AppSession } from './state';
 import { queryAllInPage } from '../../views/sidebar/page-lookups';
 import { SESSION_NOTICES_KEY, app, attentionSessions, projectWindow, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState, sessionWindow } from './state';
-import { refreshProjectViews } from '../../views/project-page/routing';
+import { activityPage } from './seams';
 import { projectHelpers } from '../../views/projects/helpers-island';
 
 // --- Activity tracking ---
@@ -49,7 +49,7 @@ export function bumpSessionEvent(sessionId: string): void {
   if (!sessionId) return;
   sessionEventTimes.set(sessionId, Date.now());
   saveSessionNotices();
-  refreshProjectViews({ reason: 'sessions' });
+  activityPage.routing.refreshProjectViews({ reason: 'sessions' });
 }
 
 /**

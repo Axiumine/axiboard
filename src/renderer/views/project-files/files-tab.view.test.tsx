@@ -207,7 +207,7 @@ describe('applyProjectFileAction', () => {
     Object.assign(state, { selected: 'docs/a.md', picked: new Set(['docs/a.md', 'docs/c.md']), timeline: { rel: 'docs/a.md', name: 'a.md', isDir: false, data: { ok: true }, error: null, request: 1 } });
     state.expanded.add('docs/a.md');
     state.cache.set('docs', { at: Date.now(), entries: [], error: null });
-    const files = world.tab.filesEnv.projectsUi;
+    const files = world.filesEnv.projectsUi;
     files.files.set('p1:docs/a.md', {});
     files.files.set('p1:docs/c.md', {});
     files.files.set('other:docs/a.md', {});
@@ -234,7 +234,7 @@ describe('applyProjectFileAction', () => {
   });
 
   test('a project that is gone, and a root with no tabs of its own, are skipped', async () => {
-    const ui = world.tab.filesEnv.projectsUi;
+    const ui = world.filesEnv.projectsUi;
     ui.filesByProject = { gone: { root: ROOT, roots: new Map() }, p1: partly<FilesUi>({}) };
     await expect(world.tab.applyProjectFileAction(rename)).resolves.toBeUndefined();
     delete ui.filesByProject;

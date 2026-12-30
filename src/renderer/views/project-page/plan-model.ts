@@ -10,7 +10,6 @@ import { own } from './tabs-calls';
 import { lexical } from './tabs-page';
 import type { PSession } from './tabs-page';
 import type { ShellProject } from './shell-state';
-import { rememberPlanFiles } from './project-files';
 import { active } from '../../../../shared/src/plan-entries';
 import { present } from '../../../common/present';
 import { fieldsOf, textIn } from '../../../common/unknown-values';
@@ -114,7 +113,7 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : planFailure(result);
   // The tab metas and the project rows count from the same answer.
-  rememberPlanFiles(project, state.data);
+  own.rememberPlanFiles(project, state.data);
   return state;
 }
 

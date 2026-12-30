@@ -8,6 +8,9 @@ import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { buildGitChangeTree, gitChangeCode, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSide, gitDiffSideLabel, gitEditKey, gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, newTabState, pathBasename } from './changes-model';
 import type { GitChange, GitRepo, Item } from './changes-model';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 const change = (path: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status: 'modified', ...extra });
 const repo = (extra: Partial<GitRepo> = {}): GitRepo => ({

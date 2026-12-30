@@ -21,6 +21,14 @@ import { equivGolden } from './equiv-golden';
 import { invoke } from '../../../../testing/git-graph/kit';
 import { narrowed } from '../../../common/narrow';
 import { isList } from '../../../common/unknown-values';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const require = createRequire(import.meta.url);
 const eq = equivGolden('render.equiv', ['git-graph-render.js']);

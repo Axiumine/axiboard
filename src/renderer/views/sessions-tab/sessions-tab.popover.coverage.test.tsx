@@ -20,6 +20,9 @@ vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios
 import * as tab from './sessions-tab';
 import { app } from '../../app/shell/state';
 import { must } from '../../../../testing/must';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => {
   vi.useFakeTimers();

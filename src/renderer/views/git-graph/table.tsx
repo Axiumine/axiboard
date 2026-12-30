@@ -20,12 +20,10 @@ import { GG_COMPARE_MAX } from './compare/compare';
 import type { CompareSpec } from './compare/compare';
 import { closestFrom } from './view-values';
 import { gitGraphFormatDate, gitGraphIcon, gitGraphRefName, gitGraphRenderGraphSvg, gitGraphRowClasses } from './render';
-import { gitGraphAvatarArrived } from './avatar';
+import { gitGraphQueueAvatarFetch } from './avatar-fetch';
 import { GitGraphCompareButtons } from './compare/CompareButtons';
 import { gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import type { GgDraw } from './root';
-import { gitGraphLoadGraph, gitGraphStillActive } from './data';
-import { gitGraphHandleDoubleClick, gitGraphOpenContextMenu } from './menu-ctx';
 import type { GgDoubleClickCtx } from './menu-ctx';
 import { GgInlineDetails, gitGraphCloseDetails, gitGraphLinkifySubject, gitGraphOpenDetails } from './details';
 import { GG_COLUMNS, gitGraphAvatarsEnabled, gitGraphDragColumn, gitGraphDrawGraph, gitGraphFindMarks, gitGraphFlashing, useGraphClip } from './table-holds';
@@ -56,7 +54,7 @@ export function GitGraphHeader({ state }: { state: GgState }) {
   const onContextMenu = ctx
     ? (e: ReactMouseEvent<HTMLDivElement>) => {
         e.preventDefault();
-        gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
+        pageDeps.gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
       }
     : undefined;
   return (
@@ -181,8 +179,8 @@ function gitGraphBodyPorts(ctx: GgDraw, clickCtx: GgDoubleClickCtx): GgBodyPorts
   return {
     toggle: (hash) => gitGraphToggleChecked(ctx.project, ctx.state, ctx.body, hash),
     click: (el, event) => gitGraphHandleRowClick(ctx, el, event),
-    doubleClick: (el) => gitGraphHandleDoubleClick(ctx, el, clickCtx),
-    contextMenu: (el, position) => gitGraphOpenContextMenu(ctx, el, position),
+    doubleClick: (el) => pageDeps.gitGraphHandleDoubleClick(ctx, el, clickCtx),
+    contextMenu: (el, position) => pageDeps.gitGraphOpenContextMenu(ctx, el, position),
     hover: (el) => gitGraphShowTooltip(el, ctx.state),
   };
 }
@@ -323,7 +321,7 @@ export function gitGraphRowsDrawn(project: GgProject, state: GgState, body: GgBo
 export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body: GgBody, wrap: HTMLElement): void {
   if (state.loadingMore || !state.hasMore) return;
   if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 80) {
-    void gitGraphLoadGraph(project, state, body, { reset: false });
+    void pageDeps.gitGraphLoadGraph(project, state, body, { reset: false });
   }
 }
 
@@ -332,29 +330,6 @@ export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body:
 // git-graph-render.js only turns an already-known URL into markup
 // (gitGraphAvatarHtml); this file owns the actual fetch-and-cache, exactly
 // like every other window.api call in this file.
-
-/** Fetches an avatar URL at most once per email per tab session, then every
- * avatar of that email on screen redraws itself (GitGraphAvatar) — cheaper and
- * less disruptive than a full gitGraphPaint() for what's normally a handful
- * of small image loads trickling in after the row/detail markup is already
- * on screen. */
-export function gitGraphQueueAvatarFetch({ project, state, body }: GgCtx, email: string, repoPath?: string | null): void {
-  if (!email) return;
-  const key = email.trim().toLowerCase();
-  if (!state.avatarCache) state.avatarCache = new Map();
-  if (!state.avatarPending) state.avatarPending = new Set();
-  if (state.avatarCache.has(key) || state.avatarPending.has(key)) return;
-  const repo = (state.repositories || []).find((r) => r.path === (repoPath || state.selectedRepo));
-  if (!repo) return;
-  state.avatarPending.add(key);
-  gitGraphApi('getGitGraphAvatarUrl', project.id, repo.path, email).then((r) => {
-    state.avatarPending.delete(key);
-    const url = (r && r.ok && r.url) || null;
-    state.avatarCache.set(key, url);
-    if (!body.isConnected || !gitGraphStillActive(project)) return;
-    gitGraphAvatarArrived(email);
-  });
-}
 
 /** A click opens the commit's record; on the record already open it closes it,
  * and it stays closed. The second click of a double-click (which checks the

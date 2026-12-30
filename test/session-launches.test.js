@@ -265,7 +265,7 @@ test('the page loads the script before the sidebar and the views that use it', (
   assert.ok(islands.indexOf('installSidebarSessions();') > islands.indexOf('installProjectHelpers();'));
   // The closed cards are TypeScript too (R18b): no tag; the overview page imports them (R23g: no module publishes page globals).
   assert.ok(!scripts.includes('session-overview-closed.js'));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8'), /from '\.\/closed';/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8'), /from '\.\/closed';/);
   // The overview page is TypeScript now (R18a, installed by the islands bundle before every classic script):
   // it reads launchChip when it draws, not when it loads.
   assert.ok(!scripts.includes('session-overview.js'));

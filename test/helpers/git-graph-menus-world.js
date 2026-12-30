@@ -18,6 +18,7 @@ global.showContextMenu.calls = [];
 global.window = { api: {} };
 
 const menus = require(srcPaths.file('src/renderer/views/git-graph/menus/menus.ts'));
+require(srcPaths.file('src/renderer/app/wire/git-graph.ts')).wireGitGraph();
 
 // What the Git Graph asks of the page goes through page-deps.ts: the stubs a test puts on `global` are heard.
 // This page has no knowledge links: its menus get no items from them.

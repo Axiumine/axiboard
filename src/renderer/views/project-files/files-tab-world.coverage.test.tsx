@@ -6,11 +6,18 @@
 import { must, invoke } from '../../../../testing/must';
 import { describe, expect, test, vi } from 'vitest';
 import { filesPathsCalls } from '../files-common/paths';
-import { filesEnv } from './files-tab';
+import { filesEnv } from './files-tab-env';
 import { pointFilesEnvAt } from './files-tab-world';
 import { openPage } from './files-tab.drive';
 import type { Golden, View } from './files-tab.drive';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireShell();
+wireTerminal();
 
 /** A member of filesEnv, or of the paths' calls, as the pointing left it: a stand-in of no declared type. */
 const env = (name: string): unknown => Reflect.get(filesEnv, name);

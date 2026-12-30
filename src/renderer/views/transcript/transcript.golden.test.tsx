@@ -21,6 +21,9 @@ import { installStoppedSession as publishStoppedSessionNames } from '../../../..
 import { installTranscript as publishTranscriptNames } from '../../../../testing/page-names/views/transcript/install';
 import { golden } from '../../../../testing/golden-api';
 import { instance } from '../../../../testing/must';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r15/__goldens__');
 const skip = !!golden.missingDeps();

@@ -17,6 +17,9 @@ import { pageDeps } from './page-deps';
 import type { KnowledgeViewProps } from './registry';
 import type { KnProject, KnStatus } from './state';
 import { must, pick, pickOf } from '../../../../testing/dom-query';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 const project = (folders: string[]): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map((p) => ({ path: p, mode: 'in-place' })) });

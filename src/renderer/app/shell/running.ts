@@ -8,7 +8,7 @@
 // Was legacy app.js lines 834-1010 (R22a). Its state and elements (activePtyIds,
 // activeSessionId, gridViewActive, the caches, POLL_FAST_MS, ideLostSessions,
 // terminalHeader, ...) are state.ts's; the other modules' functions are
-// imported (R23c). removeSessionFromTrees and updateProjectStatusDots are the
+// imported (R23c), or given (RunningPage). removeSessionFromTrees and updateProjectStatusDots are the
 // project helpers' (projectHelpers()); updateCommandCatalogButton and
 // updatePromptImproverButton the command palette's and the prompt improver's
 // (commandsMain(), improverMain(): none in a window without them).
@@ -18,16 +18,13 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
 import { POLL_FAST_MS, POLL_IDLE_MS, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
 import { setActiveSession } from './core';
-import { refreshSidebar, updateSearchActions } from './sidebar-controls';
 import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory } from '../../terminal/terminal-manager';
-import { syncStoppedSession } from '../../views/stopped-session/stopped-session';
 import { formatDate } from '../../ui/utils';
-import { activeTaskView } from '../../views/task-runner/task-runner';
 import { dropChatDraft } from '../../views/chat/chat-drafts';
-import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
+import { runningPage } from './seams';
 
 // --- Stop session helper ---
 /**
@@ -71,7 +68,7 @@ export function dismissSession(sessionId: string): void {
   }
   attentionSessions.delete(sessionId);
   responseReadySessions.delete(sessionId);
-  refreshSidebar();
+  runningPage.sidebar.refreshSidebar();
 }
 
 export async function confirmAndStopSession(sessionId: string): Promise<void> {
@@ -85,7 +82,7 @@ export async function confirmAndStopSession(sessionId: string): Promise<void> {
     el('terminalHeader').style.display = 'none';
     el('placeholder').style.display = '';
   }
-  refreshSidebar();
+  runningPage.sidebar.refreshSidebar();
 }
 
 // --- Poll for active PTY sessions ---
@@ -127,7 +124,7 @@ export async function pollActiveSessions(): Promise<void> {
     app.activePtyIds = new Set(ids);
     updateRunningIndicators();
     updateTerminalHeader();
-    syncStoppedSession();
+    runningPage.stoppedSessions.syncStoppedSession();
     for (const listener of afterPollListeners) listener(ids);
   } catch {}
   scheduleActiveSessionsPoll();
@@ -157,7 +154,7 @@ export function updateRunningIndicators(): void {
   });
   projectHelpers().updateProjectStatusDots();
   // Update grid card dots and status text
-  for (const [sid, card] of gridCards()) {
+  for (const [sid, card] of runningPage.grid.gridCards()) {
     const running = app.activePtyIds.has(sid);
     const busy = sessionBusyState.get(sid) || false;
     const dot = card.querySelector('.grid-card-dot');
@@ -167,7 +164,7 @@ export function updateRunningIndicators(): void {
     const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
     if (stopBtn) stopBtn.style.display = running ? '' : 'none';
   }
-  updateSearchActions();
+  runningPage.sidebar.updateSearchActions();
 }
 
 // Sessions that kept running in herdr-core while Axiboard was closed, and
@@ -209,7 +206,7 @@ export const globals = {
 export function startRunning(): void {
   // --- Terminal header controls ---
   el('terminalStopBtn').addEventListener('click', () => {
-    if (activeTaskView()) return;
+    if (runningPage.taskRunner.activeTaskView()) return;
     if (app.activeSessionId) void confirmAndStopSession(app.activeSessionId);
   });
 

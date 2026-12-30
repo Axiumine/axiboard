@@ -6,6 +6,11 @@ import { describe, expect, test } from 'vitest';
 import { promptDialogHtml } from './prompt-dialog';
 import { NewProjectController } from '../views/new-project/new-project-controller';
 import { first, must } from '../../../testing/must';
+import { wireProjectPage } from '../app/wire/project-page';
+import { wireShell } from '../app/wire/shell';
+
+wireProjectPage();
+wireShell();
 
 const HOSTILE = 'a" autofocus onfocus="alert(1)\' x=\'y';
 

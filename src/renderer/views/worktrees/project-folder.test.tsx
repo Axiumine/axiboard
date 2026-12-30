@@ -8,6 +8,9 @@ import { expect, test } from 'vitest';
 import { wtFolderFor, wtRowMenuItems } from './worktrees-menus';
 import { wtBadges } from './worktrees-list';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const ROOT = '/home/u/Axiboard/shop';
 const project = { id: 'p1', root: ROOT, folders: [{ path: '/work/app' }] };

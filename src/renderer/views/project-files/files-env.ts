@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the Files tab reads of the rest of the page. files-tab.tsx fills it in with the imports
-// (`bindFilesEnv`), and the tab's other modules read `env` when used: so none of them imports
-// anything that leads back to the tab (an import cycle), and a test that replaces an entry of
-// `filesEnv` is heard by all of them.
+// What the Files tab reads of the rest of the page. files-tab-env.ts holds it (`filesEnv`) and gives it
+// here (`bindFilesEnv`), and the tab's other modules read `env` when used: so none of them imports
+// the page, and a test that replaces an entry of `filesEnv` is heard by all of them.
 import type { ICONS, PICONS } from '../../ui/icons';
 import type { FilesProject, FilesRoot } from '../files-common/paths';
 import type { GgState } from '../git-graph/types';

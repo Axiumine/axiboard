@@ -3,8 +3,8 @@
 // The page's ListEnv (list-env.ts): what the sidebar's project list, drawers, order dragging and
 // menus read from the rest of the page, each from the module that defines it (state of the app
 // shell through state.ts, the project helpers through projectHelpers(), the flows through
-// projectFlows()). Every use is at call time, never at module load: the modules import each other
-// in cycles. installProjectList() gives it to list-env.ts. The golden tests give a stand-in.
+// projectFlows()). Every use is at call time, never at module load. installProjectList() gives it
+// to list-env.ts. The golden tests give a stand-in.
 import { clearUnread, markUnread, sessionEventTime } from '../../app/shell/activity';
 import { setActiveSession } from '../../app/shell/core';
 import { loadProjects } from '../../app/shell/projects';
@@ -43,7 +43,7 @@ import type { ListEnv } from './list-env';
 import { sessionRowViews } from './list-env';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
-/** A ListEnv function: `target` is read when it is called (the modules import each other in cycles). */
+/** A ListEnv function: `target` is read when it is called, not when this module loads. */
 const call =
   <A extends unknown[], R>(target: () => (...args: A) => R) =>
   (...args: A): R =>

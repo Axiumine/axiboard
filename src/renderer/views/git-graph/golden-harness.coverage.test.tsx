@@ -15,6 +15,12 @@ import { first, must } from '../../../../testing/must';
 import { golden } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
 import { narrowed } from '../../../common/narrow';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 /** The answer of a repository that gave its commits. */
 function pageOf<T extends object>(answer: T): Extract<T, { commits: unknown }> {

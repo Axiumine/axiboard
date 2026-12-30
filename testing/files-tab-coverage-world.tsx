@@ -80,6 +80,8 @@ export function panelOf(viewer: unknown): RecPanel {
 export interface TabWorld {
   /** The freshly loaded module. */
   tab: typeof import('../src/renderer/views/project-files/files-tab');
+  /** The fresh module's page (files-tab-env.ts). */
+  filesEnv: (typeof import('../src/renderer/views/project-files/files-tab-env'))['filesEnv'];
   project: Project;
   /** What the page stand-ins recorded, in order. */
   log: unknown[][];
@@ -132,5 +134,6 @@ export async function loadTab(over: Record<string, unknown> = {}, project: Proje
   const tab = await import('../src/renderer/views/project-files/files-tab');
   const { pointFilesEnvAt } = await import('../src/renderer/views/project-files/files-tab-world');
   pointFilesEnvAt((name) => globals[name]);
-  return { tab, project, log, globals, viewer };
+  const { filesEnv } = await import('../src/renderer/views/project-files/files-tab-env');
+  return { tab, filesEnv, project, log, globals, viewer };
 }

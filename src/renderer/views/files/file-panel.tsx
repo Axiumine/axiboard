@@ -297,7 +297,7 @@ export async function applyBrowserFileAction(change: FileActionChange): Promise<
 }
 
 bindPanelCalls({
-  // Read when asked for: file-panel-page.ts is in an import cycle with this module, which may load first.
+  // Read when asked for, not when this module loads.
   get page() {
     return page;
   },

@@ -28,6 +28,7 @@ vi.mock('./compare/compare');
 vi.mock('./data');
 vi.mock('./details');
 vi.mock('./find');
+vi.mock('./menu-ctx');
 vi.mock('./paint');
 vi.mock('./dialogs/dialogs');
 vi.mock('./menus/menus');
@@ -50,6 +51,7 @@ import * as Compare from './compare/compare';
 import * as Data from './data';
 import * as Details from './details';
 import * as Find from './find';
+import * as MenuCtx from './menu-ctx';
 import * as Paint from './paint';
 import * as Dialogs from './dialogs/dialogs';
 import * as Menus from './menus/menus';
@@ -57,6 +59,7 @@ import * as Render from './render';
 import * as Settings from './settings/settings';
 import * as State from './state';
 import { pageDeps } from './page-deps';
+import { wireGitGraph } from '../../app/wire/git-graph';
 import { callLoosely } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
 
@@ -75,6 +78,7 @@ const namespaces: Record<string, object> = {
   Data,
   Details,
   Find,
+  MenuCtx,
   Paint,
   Dialogs,
   Menus,
@@ -117,6 +121,11 @@ const RENAMED: Record<string, string> = {
   buildGitChangeTree: 'workspace.buildGitChangeTree',
   gitTreeRows: 'workspace.gitTreeRows',
 };
+
+test('before the wiring, an entry of a module that imports the seam says it is not wired', () => {
+  expect(() => pageDeps.gitGraphPaint()).toThrow(ReferenceError);
+  wireGitGraph();
+});
 
 test('every function entry calls the one function it stands for, and only that one', () => {
   const functions = Object.entries(pageDeps).filter(([name]) => !VALUES.has(name) && !['selectedProject', 'projectTab', 'setProjectTab'].includes(name));

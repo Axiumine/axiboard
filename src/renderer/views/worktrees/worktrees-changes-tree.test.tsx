@@ -6,6 +6,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act } from 'react';
 import { wtChangesDialog } from './worktrees-changes-dialog';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const wt: Worktree = { path: '/work/shop.worktrees/feat', branch: 'feat', exists: true };
 const repo: WorktreeRepo = { id: '/work/shop/.git', name: 'shop', mainPath: '/work/shop', worktrees: [wt] };

@@ -49,7 +49,9 @@ import { prEscape, prLinkClick, prSafeHtml } from './markdown';
 import { PullOverlap } from './overlap';
 import { PaintStamp } from './paint-stamp';
 import { prMarkInHtml } from './search';
-import { prApi, prAttr, prFileView, prFilesKey, prReadTextDiff, prRelative, prRemoteOpts, prRepaint, prRepoState, prSearchOf, type Project } from './tab';
+import { prApi } from './pr-api';
+import { prAttr, prFileView, prFilesKey, prReadTextDiff, prRelative, prRemoteOpts, prRepoState, prSearchOf, type Project } from './tab-model';
+import { prRepaint } from './tab-paint';
 
 export { PR_CHECKS_POLL_MS, PR_DETAIL_TAB_KEY, prBaseChoices, prDetailTab, prFindPr, prTypingIn, prdCommentType, prdDuration, prdLabelStyle, prdShape, prdState, prdStopPoll, setPrDetailTab } from './detail-model';
 export type { ChecksEntryD, CommitsEntryD, ConversationEntry, DetailCtx, DetailState } from './detail-model';

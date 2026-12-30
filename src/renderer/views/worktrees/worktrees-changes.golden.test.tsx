@@ -17,6 +17,11 @@ import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, hasLegacy, loadLegacyWorktrees } from '../../../../testing/worktrees-legacy';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
 
 type Helpers = Pick<typeof twin, 'wtChangeLetter' | 'wtChangeState' | 'wtUnpushedBase' | 'wtChangesVerdict' | 'wtStatsText' | 'wtChangeRowHtml' | 'wtChangesSectionHtml' | 'wtCommitRowHtml' | 'wtCommitsSectionHtml' | 'wtChangesBodyHtml' | 'wtDiffHtml' | 'wtPatternsText'> & {
   wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live?: Map<string, LiveSession[]>): string;

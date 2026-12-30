@@ -103,7 +103,8 @@ vi.mock('../../editor/factories', () => ({
 import { app } from '../../app/shell/state';
 import { EditorTabs } from '../viewer/editor-tabs';
 import { ViewerPanel } from '../viewer/viewer-panel';
-import { filesEnv, getFilesClipboard, setFilesClipboard } from './files-tab';
+import { getFilesClipboard, setFilesClipboard } from './files-tab';
+import { filesEnv } from './files-tab-env';
 import type { FilesProject } from '../files-common/paths';
 import { partly } from '../../../../testing/stand-in';
 import type { GgState } from '../git-graph/types';

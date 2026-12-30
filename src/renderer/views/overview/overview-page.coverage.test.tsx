@@ -8,6 +8,11 @@ import { demoSessions, installBrowserParts, mocks, resetOverviewModules, resetWo
 import { byId, must } from '../../../../testing/must';
 import { app, openSessions } from '../../app/shell/state';
 import * as ov from './overview';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 beforeAll(installBrowserParts);
 beforeEach(() => {

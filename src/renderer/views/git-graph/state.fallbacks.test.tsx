@@ -6,6 +6,12 @@ import { expect, test } from 'vitest';
 import type { GgState } from './types';
 import { gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices } from './state';
 import { stateWith } from '../../../../testing/git-graph/state-with';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 const state = (over: object = {}): GgState => stateWith(over);
 

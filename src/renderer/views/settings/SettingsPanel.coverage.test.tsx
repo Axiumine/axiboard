@@ -15,6 +15,9 @@ import { SettingsController, setupSettings, settingsMain } from './SettingsPanel
 import { openSessions } from '../../app/shell/state';
 import { byId, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 beforeEach(() => {
   resetPage();

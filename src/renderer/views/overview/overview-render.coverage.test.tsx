@@ -11,6 +11,11 @@ import { first, must } from '../../../../testing/must';
 import { nth } from '../../../../testing/nth';
 import { partly } from '../../../../testing/stand-in';
 import { queryOf } from '../../../../testing/test-dom';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const groupKeys = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-group')].map((group) => group.dataset.groupKey);
 const chips = (): string[] => [...document.querySelectorAll('.ov-filter-chip')].map((chip) => chip.firstChild?.textContent ?? '');

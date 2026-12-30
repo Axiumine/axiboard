@@ -30,6 +30,7 @@ vi.mock('../../app/shell/open-session', () => ({ launchNewSession: stubs.launchN
 vi.mock('../../app/shell/projects', () => ({ loadProjects: stubs.loadProjects }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: stubs.alertOnTarget, confirmOnTarget: stubs.confirmOnTarget }));
 
+import * as menus from './schedule-menus';
 import * as model from './schedules-model';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem } from './schedules-model';
 
@@ -192,7 +193,7 @@ function rowsOf(items: ScheduleMenuItem[]): string[] {
 }
 
 test('the menu rows of a list: one row per schedule with its submenu, then a row to add one', () => {
-  const items = model.scheduleMenuItems([A, { ...B, enabled: false }], { projectId: 'p', trackId: null }, { id: 'p' });
+  const items = menus.scheduleMenuItems([A, { ...B, enabled: false }], { projectId: 'p', trackId: null }, { id: 'p' });
   expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Alpha', 'Beta', '---', 'New scheduled task…']);
   expect(items[1]).toMatchObject({ muted: false });
   expect(items[2]).toMatchObject({ muted: true, hint: 'off' });
@@ -205,7 +206,7 @@ test('each submenu row does its job', async () => {
   const api = useApi();
   api.resolveScheduleLaunch.mockResolvedValue({ error: 'e' });
   const project = { id: 'p' };
-  const items = model.scheduleMenuItems([A], { projectId: 'p', trackId: 'tt' }, project);
+  const items = menus.scheduleMenuItems([A], { projectId: 'p', trackId: 'tt' }, project);
   const sub = items[1]?.submenu ?? [];
   sub[1]?.onClick?.();
   expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ schedule: A, project });
@@ -220,17 +221,17 @@ test('each submenu row does its job', async () => {
 });
 
 test('a menu without schedules is the add row alone', () => {
-  expect(rowsOf(model.scheduleMenuItems([], { cwd: '/w' }))).toEqual(['New scheduled task…']);
+  expect(rowsOf(menus.scheduleMenuItems([], { cwd: '/w' }))).toEqual(['New scheduled task…']);
 });
 
 test('the Sessions-tab clock opens the dialog when the folder has no schedule, else the menu', async () => {
   const anchor = document.createElement('button');
-  model.showFolderScheduleMenu('/work/dir', anchor);
+  menus.showFolderScheduleMenu('/work/dir', anchor);
   expect(stubs.showScheduleDialog).toHaveBeenCalledWith({ cwd: '/work/dir' });
   expect(stubs.showContextMenu).not.toHaveBeenCalled();
 
   await model.loadSchedules();
-  model.showFolderScheduleMenu('/work/dir', anchor);
+  menus.showFolderScheduleMenu('/work/dir', anchor);
   const [items, options] = must(stubs.showContextMenu.mock.calls[0]);
   expect(rowsOf(items)).toEqual(['Scheduled tasks', 'Gamma', '---', 'New scheduled task…', 'Calendar…']);
   expect(options.anchor).toBe(anchor);
@@ -239,7 +240,7 @@ test('the Sessions-tab clock opens the dialog when the folder has no schedule, e
 test('the project button opens the dialog when the project has none, else rows grouped by track', async () => {
   const anchor = document.createElement('button');
   const empty = { id: 'q' };
-  model.showProjectScheduleMenu(empty, anchor);
+  menus.showProjectScheduleMenu(empty, anchor);
   expect(stubs.showScheduleDialog).toHaveBeenCalledWith({ projectId: 'q', trackId: null, project: empty });
 
   await model.loadSchedules();
@@ -250,7 +251,7 @@ test('the project button opens the dialog when the project has none, else rows g
       { id: 't2', name: 'Track two' },
     ],
   };
-  model.showProjectScheduleMenu(project, anchor);
+  menus.showProjectScheduleMenu(project, anchor);
   const [items] = must(stubs.showContextMenu.mock.calls[0]);
   expect(rowsOf(items)).toEqual(['General', 'Alpha', 'Track one', 'Beta', '---', 'New scheduled task…', 'Calendar…']);
   items.at(-2)?.onClick?.();
@@ -262,29 +263,43 @@ const calendarCall = (index: number): CalendarCall => must(stubs.showScheduleCal
 test('the Calendar row opens the calendar with the schedules that are on, and how many are not shown', async () => {
   await model.loadSchedules();
   const anchor = document.createElement('button');
-  model.showFolderScheduleMenu('/work/dir', anchor);
+  menus.showFolderScheduleMenu('/work/dir', anchor);
   const [folderItems] = must(stubs.showContextMenu.mock.calls[0]);
   folderItems.at(-1)?.onClick?.();
   expect(stubs.showScheduleCalendar).toHaveBeenLastCalledWith(expect.objectContaining({ schedules: [C], skipped: 0 }));
   expect(calendarCall(0).title).toBe('work/dir');
 
   const project = { id: 'p', name: 'Demo', status: 'done' };
-  model.showProjectScheduleMenu(project, anchor);
+  menus.showProjectScheduleMenu(project, anchor);
   must(stubs.showContextMenu.mock.calls[1])[0].at(-1)?.onClick?.();
   expect(stubs.showScheduleCalendar).toHaveBeenLastCalledWith(expect.objectContaining({ schedules: [], skipped: 2, title: 'Demo' }));
   calendarCall(1).onOpen(A);
   expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ schedule: A, project });
 
-  model.showProjectScheduleMenu({ id: 'p' }, anchor);
+  menus.showProjectScheduleMenu({ id: 'p' }, anchor);
   must(stubs.showContextMenu.mock.calls[2])[0].at(-1)?.onClick?.();
   expect(calendarCall(2).title).toBe('this project');
 });
 
 test('a project without tracks lists its schedules under General', async () => {
   await model.loadSchedules();
-  model.showProjectScheduleMenu({ id: 'p' }, document.createElement('button'));
+  menus.showProjectScheduleMenu({ id: 'p' }, document.createElement('button'));
   const [items] = must(stubs.showContextMenu.mock.calls[0]);
   expect(rowsOf(items)).toEqual(['General', 'Alpha', '---', 'New scheduled task…', 'Calendar…']);
+});
+
+test('a project with no id and a track with no name: the menu adds to no project, the heading is empty', () => {
+  const anchor = document.createElement('button');
+  const empty = {};
+  menus.showProjectScheduleMenu(empty, anchor);
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ projectId: null, trackId: null, project: empty });
+
+  const project = { schedules: [B], tracks: [{ id: 't1' }] };
+  menus.showProjectScheduleMenu(project, anchor);
+  const [items] = must(stubs.showContextMenu.mock.calls[0]);
+  expect(rowsOf(items)).toEqual(['', 'Beta', '---', 'New scheduled task…', 'Calendar…']);
+  items.at(-2)?.onClick?.();
+  expect(stubs.showScheduleDialog).toHaveBeenLastCalledWith({ projectId: null, trackId: null, project });
 });
 
 test('the clock button is tinted and badged by how many schedules it has', () => {
@@ -373,7 +388,7 @@ test('a one-shot with no next run is done when it ran and missed when it did not
 test('the menu shows the last check, but not while its condition is switched off: then it only says it is paused', () => {
   const at = new Date();
   const lastCheck = { at: at.toISOString(), text: 'nothing new' };
-  const rowOf = (conditionsOff: boolean) => model.scheduleMenuItems([{ ...A, conditionsOff, lastCheck }], { projectId: 'p' }, { id: 'p' })[1];
+  const rowOf = (conditionsOff: boolean) => menus.scheduleMenuItems([{ ...A, conditionsOff, lastCheck }], { projectId: 'p' }, { id: 'p' })[1];
   const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const head = { head: `Last check ${time}: nothing new` };
   expect(must(rowOf(false)).submenu?.[1]).toEqual(head);
@@ -383,7 +398,7 @@ test('the menu shows the last check, but not while its condition is switched off
 
 test('a check of another day says which', () => {
   const lastCheck = { at: '2026-01-05T12:00:00.000Z', text: 'started: new commits' };
-  const [, row] = model.scheduleMenuItems([{ ...A, lastCheck }], { projectId: 'p' }, { id: 'p' });
+  const [, row] = menus.scheduleMenuItems([{ ...A, lastCheck }], { projectId: 'p' }, { id: 'p' });
   expect(must(must(row).submenu?.[1]).head).toMatch(/^Last check Jan 5, .*: started: new commits$/);
 });
 
@@ -414,7 +429,7 @@ test('the menu lists the skipped starts of a task that has some', () => {
     { at: day, text: 'nothing new', times: 3 },
     { at: day, text: 'the last run has not finished', times: 1 },
   ];
-  const [, row] = model.scheduleMenuItems([{ ...A, skips }], { projectId: 'p' }, { id: 'p' });
+  const [, row] = menus.scheduleMenuItems([{ ...A, skips }], { projectId: 'p' }, { id: 'p' });
   const item = must(row).submenu?.find((entry) => entry.label === 'Skipped starts…');
   must(item).onClick?.();
   expect(stubs.alertOnTarget).toHaveBeenCalledWith(expect.stringMatching(/did not start:\n\nJan 5, .*: nothing new \(3 checks in a row\)\nJan 5, .*: the last run has not finished$/));

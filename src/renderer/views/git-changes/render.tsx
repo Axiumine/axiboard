@@ -12,6 +12,7 @@ import { installGitChanges as publishGitChangesNames } from '../../../../testing
 import { installGitChanges } from './island';
 import { installGitGraphDialogs } from '../../../../testing/page-names/views/git-graph/dialogs/island';
 import { pageDeps } from './page-deps';
+import { wireGit } from '../../app/wire/git';
 
 const { r20bInstallIslands } = createRequire(import.meta.url)('../../../../testing/r20b-islands-classic.js') as { r20bInstallIslands(win: { eval(code: string): unknown }): void };
 const { bindPageDeps } = createRequire(import.meta.url)('../../../../testing/page-deps.js') as { bindPageDeps(deps: object, source?: () => unknown): () => void };
@@ -40,6 +41,7 @@ export async function renderGitChanges<V>(golden: Golden<V>, opts: { results: Re
   installGitGraphDialogs();
   installGitWorkspace();
   installGitChanges();
+  wireGit();
   publishGitChangesNames();
   // The tab asks the page through page-deps.ts: the stubs the scenarios put on the window are heard.
   bindPageDeps(pageDeps, () => window);

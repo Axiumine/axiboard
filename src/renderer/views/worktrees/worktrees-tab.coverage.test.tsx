@@ -55,10 +55,18 @@ vi.mock('./worktrees-menus', async (importActual) => ({
 import { pageDeps } from './page-deps';
 import { wtActiveBody, wtApi, wtTabState } from './worktrees-actions';
 import type { WtTabState } from './worktrees-actions';
-import { applyWorktreeSessionCounts, installWorktreesFocusRefresh, paintWorktreeList, paintWorktreesTab, renderProjectWorktreesTab, wtActions, wtSyncSelection } from './worktrees-tab';
+import { applyWorktreeSessionCounts, installWorktreesFocusRefresh, paintWorktreeList, paintWorktreesTab, renderProjectWorktreesTab, wtSyncSelection } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import type { WtProject } from './worktrees-tab';
 import type { WorktreeRepo, WorktreesState } from './worktrees-list';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const project: WtProject = { id: 'cov-tab', root: '/code/app', folders: [{ path: '/code/app' }] };
 const repoA: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [{ path: '/code/app', isMain: true, exists: true, branch: 'main' }] };

@@ -11,8 +11,9 @@ import { compareByRank } from '../../../../shared/src/pinned-order';
 import { escapeHtml, formatDate } from '../../ui/utils';
 import { projectDrawerOpen, projectDrawerStats } from './drawers-model';
 import { E, standIn } from './list-env';
+import { listActions } from './list-actions';
 import { createElement } from 'react';
-import { batchListUpdates, liveRowId, renderDetached, renderProjectList, updateListRow } from './list-render';
+import { batchListUpdates, liveRowId, renderDetached, updateListRow } from './list-model';
 import { ProjectRowView, SearchSessionRow } from './ProjectList';
 import type { PProject, PSession } from './types';
 import { queryAllInPage } from '../sidebar/owner-document';
@@ -181,11 +182,11 @@ export function projectListGroups(projects: PProject[], { isSnoozed, sortTime }:
 export async function toggleProjectStar(project: PProject): Promise<void> {
   const starred = !project.starred;
   project.starred = starred;
-  standIn('renderProjectList', renderProjectList)();
+  standIn('renderProjectList', listActions.list.renderProjectList)();
   const result = await window.api.updateProject(project.id, { starred });
   if (result?.error) {
     project.starred = !starred;
-    standIn('renderProjectList', renderProjectList)();
+    standIn('renderProjectList', listActions.list.renderProjectList)();
     alertOnTarget(result.error);
     return;
   }

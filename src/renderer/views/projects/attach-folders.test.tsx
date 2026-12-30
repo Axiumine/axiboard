@@ -10,6 +10,11 @@ import type { ListEnv } from './list-env';
 import { attachFolderAsk } from './menus-items';
 import type { PProject } from './types';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
 
 const PICKED = ['/code/web', '/code/docs', '/code/api'];
 const REPOS = ['/code/web', '/code/api'];

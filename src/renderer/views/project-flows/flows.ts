@@ -8,7 +8,7 @@
 // (flows-dialogs.tsx). The functions call each other through the returned object,
 // as the legacy ones did through the page's globals, so a test can replace one.
 // They are in flows-edit.ts, flows-work.ts, flows-done.ts and flows-snooze.ts.
-import { dialogListHtml } from '../worktrees/worktrees-dialogs';
+import { dialogListHtml } from '../../ui/dialog-list';
 import { flowDialogs } from './flows-dialogs';
 import type { FlowDialogs } from './flows-dialogs';
 import type { FlowsEnv } from './flows-env';

@@ -13,8 +13,6 @@ import type { GgView } from './state';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
 import { fieldsIn } from '../../../common/unknown-values';
-import { gitGraphLoadGraph, gitGraphReloadSlice } from './data';
-import { gitGraphPaint } from './paint';
 import { gitGraphCompareBase, gitGraphCompareWithSelected, gitGraphSetSelecting, gitGraphToggleChecked } from './table';
 import { gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphViewFileAtRevision } from './details';
 
@@ -93,7 +91,7 @@ export function gitGraphToggleBranchKey({ project, state, body }: GgCtx, key: st
   state.branchSelection = [...current];
   gitGraphSaveUiPrefs(project.id, state);
   void pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: state.branchSelection });
-  void gitGraphLoadGraph(project, state, body, { reset: true });
+  void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 /**
@@ -111,8 +109,8 @@ export function gitGraphCommitSelections({ project, state, body }: GgCtx, tab: '
     if (field === 'branchSelection') void pageDeps.gitGraphPatchRepoConfigFor(project, state, path, { branchDropdownSelection: next });
   }
   gitGraphSaveUiPrefs(project.id, state);
-  if (changes.length === 1) return gitGraphReloadSlice({ project, state, body }, changes[0].path, {});
-  return gitGraphLoadGraph(project, state, body, { reset: true });
+  if (changes.length === 1) return pageDeps.gitGraphReloadSlice({ project, state, body }, changes[0].path, {});
+  return pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 export function gitGraphDefaultRemoteName(remotes: { name: string }[] | null | undefined): string | null {
@@ -205,10 +203,10 @@ function menuRepoEntries({ project, state, body }: GgCtx, { repo, multi }: GgMen
   return {
     projectId: project.id,
     folderPath: repo.path,
-    refresh: multi ? () => gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true }) : () => gitGraphLoadGraph(project, state, body, { reset: true }),
+    refresh: multi ? () => pageDeps.gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true }) : () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }),
     onActionError: (message: string) => {
       state.error = message;
-      gitGraphPaint(project, state, body);
+      pageDeps.gitGraphPaint(project, state, body);
     },
   };
 }
@@ -258,12 +256,12 @@ function menuTableEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenu
     onColumnVisibilityChange: (col: string, visible: boolean) => {
       state.columns[col] = visible;
       void pageDeps.gitGraphPatchGlobalPrefs(state, { columnVisibility: { ...state.columns } });
-      gitGraphPaint(project, state, body);
+      pageDeps.gitGraphPaint(project, state, body);
     },
     onCommitsOrderChange: (order: string) => {
       state.order = order;
       void pageDeps.gitGraphPatchRepoConfig(project, state, { commitsOrder: order });
-      void gitGraphLoadGraph(project, state, body, { reset: true });
+      void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
     },
     // The Changes have no view of their own any more (they are this row's
     // panel): the menu's item opens them in a window of their own.
@@ -373,10 +371,10 @@ export function gitGraphHandleDoubleClick({ project, state, body }: GgCtx, targe
   const multiRow = !!gitGraphSplitKey(data.hash).tag;
   const rowRepo = multiRow ? gitGraphRowRepo(state, String(data.hash)) : null;
   const repoPath = rowRepo ? rowRepo.path : ctx.repoPath;
-  const refresh = rowRepo ? () => gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true }) : () => gitGraphLoadGraph(project, state, body, { reset: true });
+  const refresh = rowRepo ? () => pageDeps.gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true }) : () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
   const onActionError = (message: string): void => {
     state.error = message;
-    gitGraphPaint(project, state, body);
+    pageDeps.gitGraphPaint(project, state, body);
   };
   const plainHash = gitGraphPlainHash(data.hash);
   const localBranchNames = rowRepo ? new Set(((gitGraphRowView(state, String(data.hash)).refs || {}).heads || []).map((h) => h.name)) : ctx.localBranchNames;

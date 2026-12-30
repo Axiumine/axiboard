@@ -76,16 +76,19 @@ import { installNoteProject } from '../app/nav/note-project';
 import { installAppContainers, installAppShell } from '../app/shell/install';
 import { installDevBridge } from '../app/dev-bridge';
 import { step } from '../app/step';
+import { wirePage } from '../app/wire';
 
 step('installBridge', () => {
   installBridge();
 });
+// What modules that must not import each other are given of one another (app/wire/), before any install calls them.
+step('wirePage', wirePage);
 // R22a: the page's containers (index.html's markup until R22a: app/shell/Containers.tsx), rendered at once, before any
 // install looks an element up.
 step('installAppContainers', () => {
   installAppContainers();
 });
-// R22a: the app shell (was legacy/app.js): its modules (app/shell/) import each other and state.ts, and what the script
+// R22a: the app shell (was legacy/app.js): its modules (app/shell/) import what they use, state.ts too, and what the script
 // ran at its top level runs on the page's FIRST DOMContentLoaded listener, registered here before any other install
 // registers one (the old app.js ran before every DOMContentLoaded listener, and the wrappers of session-window, overview and
 // project-window wrap its functions there).

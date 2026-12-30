@@ -19,6 +19,9 @@ import { ContextMenu } from '../../ui/ContextMenu';
 import { Popover } from '../../ui/Popover';
 import { callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireShell } from '../../app/wire/shell';
+
+wireShell();
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 

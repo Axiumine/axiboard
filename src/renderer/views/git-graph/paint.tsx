@@ -16,7 +16,6 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import type { GgCtx, GgProject, GgRepo, GgSlice, GgState } from './types';
 import { gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphForgetRepository, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphSelection, gitGraphShownRepos } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphFocusPending, gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import { GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel } from './details';
 import { GitGraphControlBar, GitGraphProgressBar, GitGraphProjectFolderButton, gitGraphControlBarDrawn } from './control-bar';
@@ -59,7 +58,7 @@ export { GitGraphLoading, GitGraphNotRepo, GitGraphTabShell };
 export function GitGraphErrorState({ multi, error }: { multi: boolean; error: string }) {
   const ctx = useGgDraw();
   const title = multi ? 'Git Graph could not load these repositories' : 'Git Graph could not load this repository';
-  const retry = ctx ? () => gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: true }) : undefined;
+  const retry = ctx ? () => pageDeps.gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: true }) : undefined;
   return (
     <div className="gg-error-state">
       <div className="gg-empty-title">{title}</div>
@@ -125,7 +124,7 @@ export function GitGraphTableWrap({ project, state, multi }: { project: GgProjec
   const vars = gitGraphTableWrapVars(state, multi, draw, { measured, detailsMax });
   const style = Object.keys(vars).length ? (vars as CSSProperties) : undefined;
   const onScroll = ctx && state.loadMoreAutomatically !== false ? (e: { currentTarget: HTMLDivElement }) => gitGraphScrollAutoLoad(ctx.project, ctx.state, ctx.body, e.currentTarget) : undefined;
-  const loadMore = ctx ? () => gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: false }) : undefined;
+  const loadMore = ctx ? () => pageDeps.gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: false }) : undefined;
   return (
     <div className={className} style={style} ref={hold} onScroll={onScroll}>
       <GitGraphHeader state={state} />
@@ -392,7 +391,7 @@ export function gitGraphChangeSelection(project: GgProject, state: GgState, body
     gitGraphAdoptPrimary(state);
   }
   gitGraphSaveUiPrefs(project.id, state);
-  void gitGraphLoadGraph(project, state, body, { reset: true });
+  void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
   return true;
 }
 
@@ -405,9 +404,9 @@ export async function gitGraphRetryUnread(project: GgProject, state: GgState, bo
   state.unreadBusy = false;
   const fresh = new Map(((result?.ok && result.repositories) || []).map((repo) => [repo.path, repo]));
   state.repositories = (state.repositories || []).map((repo) => fresh.get(repo.path) || repo);
-  if (!body.isConnected || !gitGraphStillActive(project)) return;
+  if (!body.isConnected || !pageDeps.gitGraphStillActive(project)) return;
   gitGraphPaint(project, state, body, { preserveScroll: true });
-  await gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  await pageDeps.gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
 }
 
 /** The History is on screen again, drawn as it was left: what may have changed meanwhile is read. */
@@ -420,9 +419,9 @@ export function gitGraphCatchUp(project: GgProject, state: GgState, body: GgBody
 /** The same, where the repositories were just read. */
 export function gitGraphGoOn(project: GgProject, state: GgState, body: GgBody): void {
   // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-  if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
-  else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
-  else if (state.pendingFocusHash && !state.loading && !state.loadingMore) gitGraphFocusPending(project, state, body);
+  if (state.stale) void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  else if (state.pendingUncommittedRepo) pageDeps.gitGraphOpenPendingUncommitted(project, state, body);
+  else if (state.pendingFocusHash && !state.loading && !state.loadingMore) pageDeps.gitGraphFocusPending(project, state, body);
 }
 
 /**
@@ -472,7 +471,7 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
               <strong>{name}</strong>
               {` could not be read: ${slice.error}`}
             </span>
-            <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path} onClick={ctx ? () => gitGraphReloadSlice(ctx, slice.path, {}) : undefined}>
+            <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path} onClick={ctx ? () => pageDeps.gitGraphReloadSlice(ctx, slice.path, {}) : undefined}>
               Retry
             </button>
           </div>

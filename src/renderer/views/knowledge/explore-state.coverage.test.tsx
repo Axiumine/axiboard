@@ -9,6 +9,9 @@ import { knState, knTabHooks } from './state';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
 import { fieldsOf } from '../../../common/unknown-values';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

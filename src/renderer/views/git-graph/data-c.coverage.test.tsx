@@ -18,6 +18,14 @@ import { gitGraphNewSlice, gitGraphState } from './state';
 import type { GgProject, GgSlice } from './types';
 import { answerWith } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 const flush = async () => {

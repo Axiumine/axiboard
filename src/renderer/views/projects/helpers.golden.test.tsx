@@ -24,6 +24,11 @@ import type { HelpersEnv } from './env';
 import { createHoverPreview } from './hover-preview';
 import { createSessionLaunches } from './session-launches';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PLAN_TABS, PROJECT_DOT_STATES, PROJECT_WORKSPACE_TABS, createProjectsUi } from './ui-state';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r20a/__goldens__');
 const skip = !!golden.missingDeps();

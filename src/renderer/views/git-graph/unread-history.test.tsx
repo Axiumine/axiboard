@@ -17,6 +17,14 @@ import { gitGraphState } from './state';
 import type { GgProject, GgState } from './types';
 import { first, must } from '../../../../testing/must';
 import { firstOf } from '../../../../testing/git-graph/kit';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 const flush = async () => {

@@ -26,6 +26,9 @@ import { isSessionRunning } from '../sidebar/sessions/model';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireTerminal();
 
 const session = { sessionId: 't1', projectPath: '/work', type: 'terminal' };
 

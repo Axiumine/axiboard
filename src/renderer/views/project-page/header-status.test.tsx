@@ -54,7 +54,7 @@ vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: {} }));
 vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: {} }));
 vi.mock('./folder-git', () => ({ FolderChip: () => null }));
-vi.mock('../projects/list-render', () => ({
+vi.mock('../projects/list-model', () => ({
   batchListUpdates: (run: () => void) => {
     run();
   },

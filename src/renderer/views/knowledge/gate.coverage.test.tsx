@@ -9,6 +9,9 @@ import { knGate } from './gate';
 import { knState } from './state';
 import type { KnStatus } from './state';
 import { BIN, knowledgeHarness, project, ready } from './knowledge.scenarios';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 knowledgeHarness();
 

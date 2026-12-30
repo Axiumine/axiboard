@@ -21,6 +21,14 @@ import { GIT_GRAPH_MENUS_GLOBALS, installGitGraphMenus } from './island';
 import { call, itemsOf, itemsOrNone, plain, setPage, setApi, writeApi, ctxOf, describeItems, rec, DIALOGS } from './menus-page.scenarios';
 import { golden } from '../../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../../common/unknown-values';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const require = createRequire(import.meta.url);
 

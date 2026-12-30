@@ -39,6 +39,14 @@ import type { GgTargetData } from './helpers';
 import { invoke } from '../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 import type { GgProject, GgState } from './types';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const original = { ...pageDeps };
 const project: GgProject = { id: 'p' };

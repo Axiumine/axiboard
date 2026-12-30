@@ -280,6 +280,8 @@ const isItems = (/** @type {unknown} */ value) => isList(value) && value.every((
  * @returns {Record<string, Fn>} the functions (stubs of the context included)
  */
 function installProjectList(context) {
+  // The modules are given what they call of one another, as the page gives it (app/wire).
+  require(srcPaths.file('src/renderer/app/wire/index.ts')).wirePage();
   /** @type {{ PROJECT_LIST_FUNCTIONS: Record<string, Fn> }} */
   const { PROJECT_LIST_FUNCTIONS } = require(require('node:path').join(__dirname, 'page-names/views/projects/list-island.ts'));
   /** @type {Record<'GROUP_MODES' | 'PANE_GROUP_LIMIT' | 'NO_PROJECT', unknown>} */

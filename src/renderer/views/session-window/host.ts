@@ -58,7 +58,7 @@ import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../termin
 import { terminalInitialRows } from '../../terminal/terminal-zoom';
 import { ICONS } from '../../ui/icons';
 import { setSessionMcpActive } from '../files/file-panel';
-import { overviewDock, saveOverviewDock } from '../overview/dock';
+import { overviewDock, saveOverviewDock } from '../overview/dock-store';
 import { isSessionOverviewOpen, refreshSessionOverview } from '../overview/overview';
 import { tileIds } from '../tiles/tile-layout-model';
 import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLayout, tileCurrentId, tileState, tileViewState } from '../tiles/tile-view';

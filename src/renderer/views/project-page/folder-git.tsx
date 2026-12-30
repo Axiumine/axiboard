@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { pathBasename } from '../projects/helpers';
 import { htmlElements } from './html-elements';
+import { folderBranch, folderGit } from './folder-branch';
 import { call, maybe } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
@@ -20,31 +21,10 @@ import type { ShellFolder, ShellProject } from './shell-state';
 import { present } from '../../../common/present';
 
 export const GIT_STATUS_TTL_MS = 30000;
-
-/** What get-project-git-status answers for one folder. */
-interface FolderGitState {
-  git?: boolean;
-  branch?: string;
-  dirty?: boolean;
-}
+export { folderBranch, folderChipLabel, folderGit } from './folder-branch';
 
 /** The path of the folder whose row or chip holds `element`. */
 const rowPath = (element: Element): string | undefined => present(element.closest<HTMLElement>('[data-path]'), 'folder row').dataset.path;
-
-export function folderGit(project: ShellProject, folder: ShellFolder): FolderGitState | null {
-  return ui().git.get(project.id)?.byPath?.[folder.path] || null;
-}
-
-export function folderBranch(project: ShellProject, folder: ShellFolder): string {
-  if (folder.mode === 'worktree') return folder.branch || '';
-  const g = folderGit(project, folder);
-  return g?.git ? g.branch || '' : '';
-}
-
-export function folderChipLabel(project: ShellProject, folder: ShellFolder): string {
-  const branch = folderBranch(project, folder);
-  return branch ? `${pathBasename(folder.path)} · ${branch}` : pathBasename(folder.path);
-}
 
 /** Settings row: branch and dirty marker, then where the folder came from or lives. */
 export function folderSettingsText(project: ShellProject, folder: ShellFolder): string {

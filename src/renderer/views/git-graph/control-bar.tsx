@@ -21,9 +21,7 @@ import { gitGraphApi, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gi
 import { pageDeps } from './page-deps';
 import type { GgView } from './state';
 import { gitGraphIcon } from './render';
-import { gitGraphInitProjectFolder, gitGraphLoadGraph, gitGraphReloadSlice } from './data';
 import { gitGraphAllBranchKeys, gitGraphCommitSelections, gitGraphEverySelected } from './menu-ctx';
-import { gitGraphPaint } from './paint';
 import { gitGraphToggleSettings } from './find';
 import { GitGraphCompareSlot, GitGraphSelectedCount, gitGraphSelectionMenuItems } from './table';
 import { listenOnBothWindows } from '../sidebar/owner-document';
@@ -129,7 +127,7 @@ export function GitGraphProjectFolderButton({ state }: { state: GgState }) {
   const onClick =
     ctx && !busy
       ? () => {
-          void gitGraphInitProjectFolder(ctx.project, ctx.state, ctx.body);
+          void pageDeps.gitGraphInitProjectFolder(ctx.project, ctx.state, ctx.body);
         }
       : undefined;
   return (
@@ -170,7 +168,7 @@ function controlBarHandlers(ctx: GgDraw | null, repo: GgRepo | undefined) {
   const onBranches = on<HTMLButtonElement>((c, e) => gitGraphToggleBranchesMenu(c.project, c.state, c.body, e.currentTarget));
   const onFind = on<HTMLButtonElement>((c) => {
     c.state.findOpen = !c.state.findOpen;
-    gitGraphPaint(c.project, c.state, c.body);
+    pageDeps.gitGraphPaint(c.project, c.state, c.body);
   });
   const onSettings = on<HTMLButtonElement>((c) => gitGraphToggleSettings(c.project, c.state, c.body));
   const onFetch = on<HTMLButtonElement>((c) =>
@@ -182,7 +180,7 @@ function controlBarHandlers(ctx: GgDraw | null, repo: GgRepo | undefined) {
       },
     }),
   );
-  const onRefresh = on<HTMLButtonElement>((c) => gitGraphLoadGraph(c.project, c.state, c.body, { reset: true }));
+  const onRefresh = on<HTMLButtonElement>((c) => pageDeps.gitGraphLoadGraph(c.project, c.state, c.body, { reset: true }));
   const onTerminal = on<HTMLButtonElement>((c) => {
     if (repo) pageDeps.launchTerminalSession({ projectPath: repo.path, projectId: c.project.id });
   });
@@ -348,7 +346,7 @@ function commitPick({ project, state, body }: GgMenuTarget, tab: 'tags' | 'branc
   state[selKey] = next;
   gitGraphSaveUiPrefs(project.id, state);
   if (selKey === 'branchSelection') void pageDeps.gitGraphPatchRepoConfig(project, state, { branchDropdownSelection: next });
-  void gitGraphLoadGraph(project, state, body, { reset: true });
+  void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 /** Show Remote applies to every repository shown: the primary's config and the others', then everything is read again. */
@@ -359,7 +357,7 @@ function showRemoteEverywhere({ project, state, body }: GgMenuTarget, sections: 
   for (const section of sections) {
     if (section.path !== state.selectedRepo) void pageDeps.gitGraphPatchRepoConfigFor(project, state, section.path, { showRemoteBranches: checked });
   }
-  void gitGraphLoadGraph(project, state, body, { reset: true });
+  void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 /** What the dropdown's controls do (the listeners the dropdown had): each picks, sorts or switches and reads the History again or opens the dropdown again. */
@@ -456,7 +454,7 @@ export function gitGraphRunNetworkAction(project: GgProject, state: GgState, bod
   // The progress events name the folder the action runs in.
   state.progress = { actionId, text: `Running ${actionId}…`, folderPath: repo.path } as GgProgress;
   state.error = '';
-  gitGraphPaint(project, state, body);
+  pageDeps.gitGraphPaint(project, state, body);
   gitGraphApi('runGitGraphAction', project.id, repo.path, actionId, params).then((result) => {
     state.progress = null;
     if (!result || !result.ok) {
@@ -465,12 +463,12 @@ export function gitGraphRunNetworkAction(project: GgProject, state: GgState, bod
       // ever sees it — only reload (and let that reload's own outcome own
       // the error state) once the action itself actually succeeded.
       state.error = (result && result.error) || `${actionId} failed.`;
-      gitGraphPaint(project, state, body);
+      pageDeps.gitGraphPaint(project, state, body);
       return;
     }
     // Only that repository changed (a fetch, a pull): the others are left as they are.
-    if (gitGraphIsMulti(state)) void gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true });
-    else void gitGraphLoadGraph(project, state, body, { reset: true });
+    if (gitGraphIsMulti(state)) void pageDeps.gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true });
+    else void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
   });
 }
 

@@ -6,12 +6,16 @@
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import { wtTabState } from './worktrees-actions';
-import { dialogListHtml, defaultDialogHost, wtApi, wtAttr, wtCheck, wtRemoveDialog, wtWithDialog } from './worktrees-dialogs';
+import { dialogListHtml } from '../../ui/dialog-list';
+import { defaultDialogHost, wtApi, wtAttr, wtCheck, wtRemoveDialog, wtWithDialog } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogTabState } from './worktrees-dialogs';
 import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const project = { id: 'cov-dialogs' };
 const repo: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [] };

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // dependency-cruiser: the import rules of AGENTS.md ("The code"), checked on the import graph (npm run deps).
-// Violations that were in the code when this gate came are listed in .dependency-cruiser-known-violations.json
-// and tolerated; a new one fails. Regenerate that list only when one is fixed: npm run deps:baseline.
+// Any violation fails: there is no list of known ones. Where two modules would import each other, one of them is given
+// what it calls of the other (src/renderer/README.md, "Imports go one way").
 // Two modules no interface of the server loads, and so kept in the graph.
 const ELECTRON = '^electron$|(^|/)node_modules/electron/';
 const CHILD_PROCESS = '^(node:)?child_process$';

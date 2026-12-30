@@ -3,10 +3,8 @@
 // The Git workspace helpers (workspace.ts) that draw no view: a diff in the editors' colours, the entry of the page
 // and the confirm dialog. The views are in workspace.coverage.test.tsx.
 import { afterEach, describe, expect, test, vi } from 'vitest';
-// Loaded first, as in workspace.coverage.test.tsx: these modules import each other.
-import '../actions/tab/controller';
 import * as Parts from './GitWorkspaceParts';
-import { gitChangesConfirm, gitDiffLines, installGitWorkspace } from './workspace';
+import { gitChangesConfirm, gitDiffLines, installGitWorkspace, pageDeps } from './workspace';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -100,4 +98,8 @@ describe('the confirm dialog', () => {
       document.documentElement.appendChild(body);
     }
   });
+});
+
+test('before the wiring, what the views above the workspace give says it is not wired', () => {
+  expect(() => pageDeps.gitGraphState('p1')).toThrow(ReferenceError);
 });

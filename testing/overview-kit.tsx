@@ -133,7 +133,8 @@ vi.mock('../src/renderer/views/projects/menus-items', () =>
 );
 vi.mock('../src/renderer/views/projects/session-launches', () => hoisted.over({ launchChip: hoisted.launchChip, launchGroupOf: hoisted.launchGroupOf }));
 vi.mock('../src/renderer/app/shell/open-session', () => hoisted.over({ openSession: hoisted.openSession }));
-vi.mock('../src/renderer/views/schedules/schedules-model', () => hoisted.over({ scheduleMenuItems: hoisted.scheduleMenuItems, schedulesForFolder: hoisted.schedulesForFolder }));
+vi.mock('../src/renderer/views/schedules/schedule-menus', () => hoisted.over({ scheduleMenuItems: hoisted.scheduleMenuItems }));
+vi.mock('../src/renderer/views/schedules/schedules-model', () => hoisted.over({ schedulesForFolder: hoisted.schedulesForFolder }));
 vi.mock('../src/renderer/views/schedules/ScheduleDialog', () => hoisted.over({ showScheduleDialog: hoisted.showScheduleDialog }));
 vi.mock('../src/renderer/views/settings/SettingsPanel', () => hoisted.over({ settingsMain: hoisted.settingsMain }));
 vi.mock('../src/renderer/views/sidebar/sessions/actions', () => hoisted.over({ archiveFolderSessions: hoisted.archiveFolderSessions, hideWorktree: hoisted.hideWorktree }));

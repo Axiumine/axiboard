@@ -44,7 +44,7 @@ vi.mock('../../views/projects/helpers-island', () => ({
 }));
 vi.mock('../../views/settings/SettingsPanel', () => ({ settingsMain: () => (mocks.settingsOn.value ? mocks.settings : null) }));
 vi.mock('../../views/task-manager/island', () => ({ processViewerMain: () => (mocks.viewerOn.value ? mocks.viewer : null) }));
-vi.mock('../shell/tabs', () => ({ restoreTerminalArea: mocks.restoreTerminalArea }));
+vi.mock('../shell/terminal-area', () => ({ restoreTerminalArea: mocks.restoreTerminalArea }));
 vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.showSession }));
 vi.mock('../../views/project-page/routing', () => ({ showProjectHome: mocks.showProjectHome }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: mocks.selectProject }));

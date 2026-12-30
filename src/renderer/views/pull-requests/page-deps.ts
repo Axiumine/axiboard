@@ -3,13 +3,13 @@
 // What the Pull Requests view calls outside its own folder: the context menu, the project page's
 // selection, the Git workspace's helpers, the Git Graph's repository list, the web panel and the
 // Actions run opener, imported from the modules that define them. The modules of this folder call
-// them as pageDeps.X(...), looked up when used (the views import each other in a cycle), so a test
+// them as pageDeps.X(...), looked up when used, so a test
 // can stand in for one (testing/pull-requests-vm.js and testing/pr-page.ts point a key at the
 // stub the test put on its page, and put it back).
 import { PICONS } from '../../ui/icons';
 import { showContextMenu } from '../../ui/context-menu';
 import { fileIconHtml } from '../../ui/file-icons';
-import { openActionsRun } from '../actions/tab/mount';
+import type { openActionsRun } from '../actions/tab/mount';
 import { projectGitView } from '../git-workspace/workspace';
 import { gitGraphLoadRepositories, gitGraphRepoList } from '../git-graph/data';
 import { gitGraphSortRepositories } from '../git-graph/settings/settings';
@@ -42,6 +42,13 @@ export interface PrPageDeps {
   gitGraphState(projectId: string): { repositoryDropdownOrder?: string; selectedRepo?: string | null };
 }
 
+// The Actions view shows the run, and it imports this view: it is given here by app/wire/git.ts.
+let runOpener: typeof openActionsRun | null = null;
+
+export function setActionsRunOpener(given: typeof openActionsRun): void {
+  runOpener = given;
+}
+
 export const pageDeps: PrPageDeps = {
   PICONS: () => PICONS,
   showContextMenu: (items, position) => showContextMenu(items, position),
@@ -51,7 +58,10 @@ export const pageDeps: PrPageDeps = {
   pathBasename: (path) => pathBasename(path),
   fileIconHtml: (name) => fileIconHtml(name),
   openWebPagePanel: (options) => openWebPagePanel(options),
-  openActionsRun: (project, target) => openActionsRun(project, target),
+  openActionsRun: (project, target) => {
+    if (!runOpener) throw new ReferenceError('the run opener of the pull requests is not wired');
+    runOpener(project, target);
+  },
   gitGraphRepoList: (project) => gitGraphRepoList(project),
   gitGraphLoadRepositories: async (project, holder) => {
     // gitGraphLoadRepositories fills the state it is given; the view reads the list from it.

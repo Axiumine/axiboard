@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Sessions tab's list reads from the rest of the page: the app shell's state and
 // functions, the dialogs, the schedules, the task runner, the session launches... imported from the
-// modules that define them, and read when used (never when this module loads: modules import each
-// other in a cycle). The legacy code guarded some with `typeof x === 'function'`; they are always
+// modules that define them, and read when used (never when this module loads). The legacy code
+// guarded some with `typeof x === 'function'`; they are always
 // there in index.html, the only page with the list, so they are plain calls now.
 import { getExpandedSlugs, saveExpandedSlugs } from '../../../app/shell/core';
 import { clearUnread, markUnread } from '../../../app/shell/activity';
@@ -22,7 +22,8 @@ import { settingsMain } from '../../settings/SettingsPanel';
 import { selectSession } from '../../stopped-session/stopped-session';
 import { showMovePopover } from '../../project-page/move-popover';
 import { projectHelpers } from '../../projects/helpers-island';
-import { decorateScheduleButton, scheduleChipHtml, schedulesForFolder, showFolderScheduleMenu } from '../../schedules/schedules-model';
+import { showFolderScheduleMenu } from '../../schedules/schedule-menus';
+import { decorateScheduleButton, scheduleChipHtml, schedulesForFolder } from '../../schedules/schedules-model';
 import { createProjectTaskButton, showTaskPopover } from '../../task-runner/task-runner';
 import { showJsonlViewer } from '../../transcript/viewer';
 import { withReveal } from '../reveal';

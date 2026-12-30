@@ -10,7 +10,7 @@ const model = vi.hoisted(() => ({
   changes: new Array<Record<string, unknown>>(),
 }));
 
-vi.mock('./list-render', () => ({
+vi.mock('./list-model', () => ({
   liveRowId: (row: Element) => (model.live.has(instance(row, HTMLElement).dataset.projectId ?? '') ? instance(row, HTMLElement).dataset.projectId : null),
   updateListRow: (_id: string, change: (data: Record<string, unknown>) => Record<string, unknown>) => {
     model.changes.push(change(model.data));
@@ -18,8 +18,8 @@ vi.mock('./list-render', () => ({
   },
   batchListUpdates: <T,>(fn: () => T): T => fn(),
   renderDetached: vi.fn(),
-  renderProjectList: vi.fn(),
 }));
+vi.mock('./list-render', () => ({ renderProjectList: vi.fn() }));
 
 import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';

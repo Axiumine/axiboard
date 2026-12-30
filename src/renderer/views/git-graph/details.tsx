@@ -21,14 +21,13 @@ import { present } from '../../../common/present';
 import type { GgApiResult, GgBody, GgCommitDetail, GgDetailsData, GgFileChange, GgOpenFile, GgProject, GgRepo, GgRow, GgState } from './types';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphDetailsView, gitGraphRepoName, gitGraphRowRepo } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphPaint, gitGraphDetailsKey } from './paint';
-import { gitGraphAvatarsEnabled, gitGraphAvatarUrlFor, gitGraphQueueAvatarFetch } from './table';
-import { gitGraphOpenContextMenu } from './menu-ctx';
+import { gitGraphQueueAvatarFetch } from './avatar-fetch';
+import { gitGraphAvatarsEnabled, gitGraphAvatarUrlFor } from './table-holds';
 import { gitGraphFileStatusGlyph, gitGraphFormatFullDate, gitGraphIcon, gitGraphPlainHash, gitGraphLinkifyBody, gitGraphRepoKey, gitGraphSignatureBadgeHtml, gitGraphSplitKey } from './render';
-import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile, gitGraphCloseDiffHost } from './file-view';
+import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile } from './file-view';
 import { GitChangesEmbedded } from '../git-changes/GitChangesView';
 import { GgFileRowView, GgFolderRowView, uniqueKeys, type GgFileListOpts, type GgTreeRow } from './details-file-rows';
-import { GgCommitFields, GgCommitPeople, GgDiffHostView, GgLoading, GgFileViewButtons, GgFileWindowView, GgOpenFileView, GgParentLinks, GgRecordGrid, GgSubjectLinks, GgUncommittedView, type GgIssueLinking } from './details-parts';
+import { GgCommitFields, GgCommitPeople, GgLoading, GgFileViewButtons, GgOpenFileView, GgParentLinks, GgRecordGrid, GgSubjectLinks, GgUncommittedView, gitGraphOpenFileFor, type GgIssueLinking } from './details-parts';
 import { gitGraphMaybeAutoCenterDetails } from './details-scroll';
 
 export { gitGraphMaybeAutoCenterDetails, gitGraphDefaultFileView, gitGraphIsUncommittedOpen, gitGraphLinkifyBody, gitGraphLinkifySubject, GgLoading };
@@ -117,7 +116,7 @@ export function gitGraphPaintDetailsOnly(project: GgProject, state: GgState, bod
       return;
     }
   }
-  gitGraphPaint(project, state, body, { preserveScroll: true });
+  pageDeps.gitGraphPaint(project, state, body, { preserveScroll: true });
 }
 
 export function GgInlineDetails({ state }: { state: GgState }): ReactElement {
@@ -146,10 +145,6 @@ export function gitGraphRenderDetailsPanel(project: GgProject, state: GgState, b
 
 // --- The panel ---
 
-export function GgDetailsDiffNone({ message }: { message: unknown }): ReactElement {
-  return <div className="gg-details-diff-none">{text(message)}</div>;
-}
-
 function GgFileViewToggle({ fileViewType }: { fileViewType: string }): ReactElement {
   const ctx = useGgDraw();
   // Only for the record that is open: the next one opens in the default view again.
@@ -169,7 +164,7 @@ export function gitGraphToggleUncommittedMaximized(project: GgProject, state: Gg
     state.scrollBeforeMax = wrap ? wrap.scrollTop : null;
   }
   state.uncommittedMaximized = on;
-  gitGraphPaint(project, state, body, { preserveScroll: true });
+  pageDeps.gitGraphPaint(project, state, body, { preserveScroll: true });
   // Docked, the panel goes back into its host below the table.
   if (!on && state.detailsLocation === 'docked') gitGraphPaintDetailsOnly(project, state, body);
   if (!on) {
@@ -262,12 +257,6 @@ export function GgDetailsBody({ state }: { state: GgState }): ReactElement | nul
   );
 }
 
-/** The file open in the record that is open now, or null. */
-export function gitGraphOpenFileFor(state: GgState): GgOpenFile | null {
-  const file = state.openFile;
-  return file && file.detailsKey === gitGraphDetailsKey(state) ? file : null;
-}
-
 /** The file under the commit's text: its name, then Expand (over the window),
  * a window of its own and ×; its diff (or its content) fills the rest. */
 export function GgOpenFilePane({ file }: { file: GgOpenFile }): ReactElement {
@@ -292,22 +281,12 @@ export function GgOpenFilePane({ file }: { file: GgOpenFile }): ReactElement {
   );
 }
 
-/** A file in a window of its own: its commit and subject, its name, and the slot of its diff. */
-export function GgFileWindow({ file, spec }: { file: GgOpenFile; spec: { label?: string; subject?: string } }): ReactElement {
-  return <GgFileWindowView file={file} spec={spec} status={text(file.status)} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''} />;
-}
-
-/** The expanded file's overlay: its close button and the slot of the viewer (gitGraphEnsureDiffHost). */
-export function GgDiffHost(): ReactElement {
-  return <GgDiffHostView onClose={() => gitGraphCloseDiffHost()} />;
-}
-
 /** The menu of a link (its right click): the same for the subject's, the parents' and the body's. */
 function useLinkMenu(): (e: ReactMouseEvent<HTMLElement>) => void {
   const ctx = useGgDraw();
   return (e) => {
     e.preventDefault();
-    if (ctx) gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
+    if (ctx) pageDeps.gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
   };
 }
 
@@ -352,7 +331,7 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
     const link = closestFrom(e.target, '[data-gg-kind="link"][href]');
     if (!link || !e.currentTarget.contains(link)) return;
     e.preventDefault();
-    if (ctx) gitGraphOpenContextMenu(ctx, link, { x: e.clientX, y: e.clientY });
+    if (ctx) pageDeps.gitGraphOpenContextMenu(ctx, link, { x: e.clientX, y: e.clientY });
   };
   const authorDate = gitGraphFormatFullDate(commit.authorDate);
   const commitDate = gitGraphFormatFullDate(commit.commitDate);
@@ -435,7 +414,7 @@ export function GgFileRow({ file, opts = {} }: { file: GgFileChange; opts?: GgFi
       }}
       onMenu={(e) => {
         e.preventDefault();
-        if (ctx) gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
+        if (ctx) pageDeps.gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
     />
   );
@@ -472,7 +451,7 @@ export function gitGraphCloseDetails(project: GgProject, state: GgState, body: G
     gitGraphHostStyle(dock, { display: 'none' });
     gitGraphUndraw(dock);
   }
-  gitGraphPaint(project, state, body, { preserveScroll: true });
+  pageDeps.gitGraphPaint(project, state, body, { preserveScroll: true });
   if (wasMaximized) {
     const wrap = body.querySelector<HTMLElement>('.gg-table-wrap');
     if (wrap && state.scrollBeforeMax != null) wrap.scrollTop = state.scrollBeforeMax;

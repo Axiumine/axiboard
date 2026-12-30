@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the modules split out of tab.tsx take from it, and from the modules that
 // import it back (the detail, the page's globals): tab.tsx gives it when it
-// loads, so those modules import neither and no import cycle grows.
+// loads, so those modules import neither and no import cycle closes.
 import { present } from '../../../common/present';
 import type { prChangeBaseDialog } from './detail';
 import type { pageDeps } from './page-deps';

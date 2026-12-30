@@ -11,7 +11,7 @@ import { app } from '../../app/shell/state';
 import { PICONS } from '../../ui/icons';
 import { byIdInPage } from '../sidebar/owner-document';
 import { setTabFigure } from '../sidebar/tab-figures';
-import { getJsonlSearch } from '../transcript/viewer';
+import { getJsonlSearch } from '../transcript/jsonl-search';
 import { present } from '../../../common/present';
 
 /** A project of the project tree as the Plans tab needs it. */

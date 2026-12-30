@@ -16,6 +16,9 @@ import { installProjectFilesSearch } from './search-island';
 import { first, instance, must } from '../../../../testing/must';
 import { call, clone, deferred, filesUi, flush, focusOf, key, M, mountView, norm, normHtml, QUERY, SEARCH_RESULT, searchScenes, setPage, tick, type, w, world } from '../../../../testing/search-golden-world';
 import type { Json } from '../../../../testing/search-golden-world';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 // R23e: the view imports what it read as page globals; the world's stand-ins on window stand for them.
 vi.mock('./files-tab', async () => {

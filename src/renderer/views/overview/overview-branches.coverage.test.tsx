@@ -15,6 +15,11 @@ import type { OverviewEntry } from '../../../../testing/overview-stand-ins';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import type { PendingSession } from '../../app/shell/state';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map((card) => card.dataset.sessionId ?? '');
 const flush = async (): Promise<void> => {

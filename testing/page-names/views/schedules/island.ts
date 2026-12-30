@@ -12,15 +12,13 @@ import {
   scheduleById,
   scheduleChipHtml,
   scheduleLastRunLabel,
-  scheduleMenuItems,
   scheduleNextRunLabel,
   schedulePauseLabel,
   schedulesForFolder,
   schedulesForProject,
-  showFolderScheduleMenu,
-  showProjectScheduleMenu,
   toggleScheduleEnabled,
 } from '../../../../src/renderer/views/schedules/schedules-model';
+import { scheduleMenuItems, showFolderScheduleMenu, showProjectScheduleMenu } from '../../../../src/renderer/views/schedules/schedule-menus';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem, SchedulePlace, ScheduleProject, ScheduledSession } from '../../../../src/renderer/views/schedules/schedules-model';
 import { showScheduleDialog } from '../../../../src/renderer/views/schedules/ScheduleDialog';
 import type { ScheduleDialogOptions } from '../../../../src/renderer/views/schedules/ScheduleDialog';

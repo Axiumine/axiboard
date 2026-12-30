@@ -18,8 +18,8 @@ import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { registerKeys } from '../keymap/keymap';
 import { LAST_TAB_KEY, REMEMBERED_TABS, SIDEBAR_MIN_WIDTH, app, el, openSessions, pageElement } from './state';
-import { hideAllViewers, loadPlans } from '../../views/plans/controller';
-import { fitAndScroll, safeFit } from '../../terminal/terminal-manager';
+import { loadPlans } from '../../views/plans/controller';
+import { safeFit } from '../../terminal/terminal-manager';
 import { closeSessionOverview } from '../../views/overview/overview';
 import { leaveProjectViews, showProjectHome } from '../../views/project-page/routing';
 import { renderProjectList } from '../../views/projects/list-render';
@@ -27,32 +27,17 @@ import { loadFiles, restoreFilesEditor } from '../../views/files/files-view';
 import { handleSessionNavKey, initGridObservers, isSessionNavKey, isTextEditingTarget, toggleGridView } from '../../views/grid/grid-view';
 import { resetSearchExclusions, updateSearchActions } from './sidebar-controls';
 import { loadProjects } from './projects';
-import { showSession } from '../../terminal/terminal-manager';
 import { isShortcut, sessionStep } from '../shortcuts/bindings';
 import { showOverviewTab } from '../../views/overview/panel';
 import { withReveal } from '../../views/sidebar/reveal';
 import { loadStats } from '../../views/stats/island';
+import { restoreTerminalArea } from './terminal-area';
+
+export { restoreTerminalArea } from './terminal-area';
 
 // --- Tab switching ---
 // Sessions and Projects share the main area: the grid, the active terminal,
 // or the placeholder.
-export function restoreTerminalArea(): void {
-  hideAllViewers();
-  if (app.gridViewActive) {
-    // Grid is still set up — just re-show it and refit
-    el('placeholder').style.display = 'none';
-    el('terminalHeader').style.display = 'none';
-    el('gridViewer').style.display = 'block';
-    for (const entry of openSessions.values()) {
-      if (!entry.closed) fitAndScroll(entry);
-    }
-  } else if (app.activeSessionId && openSessions.has(app.activeSessionId)) {
-    showSession(app.activeSessionId);
-  } else {
-    el('placeholder').style.display = '';
-  }
-}
-
 function showStatsPageNow(): void {
   closeSessionOverview('page');
   el('placeholder').style.display = 'none';

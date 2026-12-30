@@ -13,6 +13,13 @@ import { deleteQuestion, graphTitle, groupGraphs, indexedTwice, notDeleted, with
 import type { Graph, GraphUsage } from '../../../../shared/src/graph-groups';
 import type { TaskManagerHost } from './types';
 import { callsOf, must } from '../../../../testing/must';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireSessions();
+wireShell();
 
 const GB = 1e9;
 const graph = (name: string, path: string, bytes: number, extra: Partial<Graph> = {}): Graph => ({

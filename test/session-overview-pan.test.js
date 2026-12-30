@@ -243,11 +243,11 @@ test('the page loads the hand tool after the overview, which reaches it through 
   // The hand tool too (R18b): no tag of its own; the overview page imports it (R23g: no module publishes page globals).
   assert.ok(scripts.includes('islands-index.js'));
   assert.ok(!scripts.includes('session-overview-pan.js'));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview.ts'), 'utf8'), /from '\.\/pan';/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-outer.ts'), 'utf8'), /from '\.\/pan';/);
   assert.ok(!scripts.includes('session-overview.js'));
   // The page's scope is a module of its own (overview-scope.ts): the hand tool is reset from there.
   const overview = read('session-overview.js') + fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-scope.ts'), 'utf8');
-  assert.match(overview, /!inProject\) mountOverviewPan\(root\)/);
-  assert.match(overview, /^ {2}unmountOverviewPan\(\);/m);
+  assert.match(overview, /!inProject\) outer\.mountOverviewPan\(root\)/);
+  assert.match(overview, /^ {2}outer\.unmountOverviewPan\(\);/m);
   assert.equal(overview.match(/\bresetOverviewPan\(\);/g).length, 2);
 });

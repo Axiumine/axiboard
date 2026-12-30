@@ -22,6 +22,9 @@ import { first } from '../../../testing/must';
 import { createTooltip } from '../../../shared/src/terminal-links';
 import { unchecked } from '../../../testing/stand-in';
 import { nth } from '../../../testing/nth';
+import { wireShell } from '../app/wire/shell';
+
+wireShell();
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 

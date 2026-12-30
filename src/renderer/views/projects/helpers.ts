@@ -19,7 +19,7 @@ import { createElement } from 'react';
 import { mountIsland } from '../../app/mount';
 import { toggleSessionArchive } from './archive-session';
 import { createSessionLaunches } from './session-launches';
-import { batchListUpdates } from './list-render';
+import { batchListUpdates } from './list-model';
 import { dedupTree, injectPendingIntoTree, treeTaskPaths } from './project-trees';
 import { createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
 import { currentPainter } from '../../theme/paint';

@@ -72,6 +72,7 @@ vi.mock('../../settings/SettingsPanel', () => ({ settingsMain: () => m.settings 
 vi.mock('../../stopped-session/stopped-session', () => m.stopped);
 vi.mock('../../project-page/move-popover', () => m.move);
 vi.mock('../../projects/helpers-island', () => ({ projectHelpers: () => m.helpers }));
+vi.mock('../../schedules/schedule-menus', () => m.schedules);
 vi.mock('../../schedules/schedules-model', () => m.schedules);
 vi.mock('../../task-runner/task-runner', () => m.runner);
 vi.mock('../../transcript/viewer', () => m.viewer);

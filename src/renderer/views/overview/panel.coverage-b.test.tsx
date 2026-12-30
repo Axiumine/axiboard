@@ -19,6 +19,7 @@ vi.mock('./overview', async () => (await import('../../../../testing/overview-pa
 vi.mock('../../app/shell/state', async () => (await import('../../../../testing/overview-panel-world')).stateMock());
 vi.mock('../../app/shell/activity', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.activity());
 vi.mock('../../app/shell/sidebar-controls', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.sidebarControls());
+vi.mock('../../app/shell/terminal-area', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.tabs());
 vi.mock('../../app/shell/tabs', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.tabs());
 vi.mock('../../ui/context-menu', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.contextMenu());
 vi.mock('../../ui/icons', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.icons());
@@ -29,6 +30,9 @@ vi.mock('../projects/menus-items', async () => (await import('../../../../testin
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
 import { getOverviewSearch, installOverviewPanel, keepInOverviewSearch, overviewFolderFor, overviewLeaveOutItems, overviewLeftOut, overviewPanel, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewNewSession, showOverviewNewSessionPopover, showOverviewPanelIn } from './panel';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());

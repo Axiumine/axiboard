@@ -28,7 +28,7 @@ vi.mock('../../app/shell/state', async (actual) => {
   return { ...(await actual()), app: new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? g[key] : undefined) }) };
 });
 vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: (): unknown => Reflect.get(globalThis, 'planPanel') }));
-vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: (): unknown => Reflect.get(globalThis, 'jsonlSearch') }));
+vi.mock('../transcript/jsonl-search', async (actual) => ({ ...(await actual()), getJsonlSearch: (): unknown => Reflect.get(globalThis, 'jsonlSearch') }));
 vi.mock('../../ui/icons', async (actual) => {
   const icons = await actual<typeof import('../../ui/icons')>();
   const out = { ...icons };
@@ -39,7 +39,7 @@ vi.mock('../../ui/icons', async (actual) => {
 vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['showContextMenu']) }));
 vi.mock('../project-page/routing', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['hideProjectChrome']) }));
 vi.mock('../projects/drawers-render', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['selectProject']) }));
-vi.mock('../../app/nav/nav-back', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['noteScreen']) }));
+vi.mock('../../app/nav/note-screen', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['noteScreen']) }));
 vi.mock('../overview/overview', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['closeSessionOverview']) }));
 
 const golden = unchecked<Golden & { cloneArg(value: unknown): unknown }>(harness);

@@ -15,8 +15,11 @@ vi.mock('./WtFormDialog', async (importActual) => {
 
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
 import type { WtCreateHost } from './worktrees-create-dialog';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import type { WorktreeRepo } from './worktrees-list';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', attachedFolders: ['/w/shop'], worktrees: [] };
 const win: { api?: object } = window;

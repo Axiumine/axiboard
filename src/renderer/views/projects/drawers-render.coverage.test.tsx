@@ -16,12 +16,12 @@ const bags = await vi.hoisted(async () => {
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));
-vi.mock('./list-render', () => ({
+vi.mock('./list-model', () => ({
   commitListModel: bags.render.commitListModel,
   listModel: bags.render.listModel,
   renderDetached: bags.render.renderDetached,
-  renderProjectList: bags.render.renderProjectList,
 }));
+vi.mock('./list-render', () => ({ renderProjectList: bags.render.renderProjectList }));
 vi.mock('./drawers-model', () => ({
   GROUP_MODES: [
     ['time', 'Time'],
@@ -42,6 +42,9 @@ vi.mock('./ProjectList', () => ({ OtherSessionsList: () => null, SessionPaneList
 import { buildOtherSessionsDrawer, buildProjectDrawer, buildSessionPaneList, refreshProjectDrawer, refreshProjectDrawers, renderProjectDrawer, selectProject, toggleOtherSessions, wireGroupSelect } from './drawers-render';
 import type { PProject } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const { env, render, model } = bags;
 const project = partly<PProject>({ id: 'p1', name: 'Alpha' });

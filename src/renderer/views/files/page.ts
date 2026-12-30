@@ -2,18 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Files tab and the note panel read from the rest of the page: the app
 // shell's state, the editor tabs, the viewer, the menus... imported from the
-// modules that define them, always read at call time (modules import each
-// other in a cycle). They run in index.html only (the main window, the
+// modules that define them, always read at call time, so a test can stand in
+// for one. They run in index.html only (the main window, the
 // project, session and note windows), where every one of them is there.
 import { fileIconHtml } from '../../ui/file-icons';
+import { projectChrome } from './project-chrome';
 import { app, el as appEl, openSessions, projectWindow } from '../../app/shell/state';
 import { showContextMenu } from '../../ui/context-menu';
 import { ICONS } from '../../ui/icons';
 import type { MenuEntry } from '../../ui/menu-model';
 import { formatDate } from '../../ui/utils';
 import { projectEditorStorageKey } from '../project-files/files-tab';
-import { hideProjectChrome } from '../project-page/routing';
-import { starIconSvg } from '../sidebar/sessions/model';
+import { starIconSvg } from '../../ui/star-icon';
 import { byIdInPage } from '../sidebar/page-lookups';
 import { EditorTabs, closeFileInEditors, editorProjectName, storedEditorTabs } from '../viewer/editor-tabs';
 import { openUnsupportedFile, remapFileActionPath } from '../viewer/file-actions';
@@ -142,7 +142,7 @@ export const page = {
   openUnsupportedFile: (result: { code?: string } | null | undefined, filePath: string): Promise<boolean> => openUnsupportedFile(result, filePath),
   remapFileActionPath: (path: string, change: FileActionChange): string | null | undefined => remapFileActionPath(path, change),
   editorProjectName: (filePath: string): string => editorProjectName(filePath),
-  hideProjectChrome: (): void => hideProjectChrome(),
+  hideProjectChrome: (): void => projectChrome.hideProjectChrome(),
   newEditorTabs: (host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle => editorTabs(host, options),
   newViewerPanel: (host: HTMLElement, options: PanelOptions): FilePanel => viewerPanel(host, options),
   /** An element of the page by id (the shell's element table in app/shell/state.ts names the same ones). */

@@ -11,6 +11,9 @@ import * as StateModule from './state';
 import { at, knowledgeHarness, project, settle } from './knowledge.scenarios';
 import { pick } from '../../../../testing/dom-query';
 import type { Outline } from '../../../../shared/src/knowledge-model';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

@@ -12,7 +12,6 @@ import type { GgBody, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
 import { gitGraphFindMatches } from './helpers';
 import { gitGraphRepoName } from './state';
-import { gitGraphPaint } from './paint';
 import { present } from '../../../common/present';
 import { gitGraphOpenDetails } from './details';
 import { gitGraphHostStyle, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
@@ -48,7 +47,7 @@ function findWidgetHandlers(ctx: ReturnType<typeof useGgDraw>) {
   const close = ctx
     ? () => {
         ctx.state.findOpen = false;
-        gitGraphPaint(ctx.project, ctx.state, ctx.body);
+        pageDeps.gitGraphPaint(ctx.project, ctx.state, ctx.body);
       }
     : undefined;
   return { onInput, onKeyDown, onCase, onOpenDetails, step, close };

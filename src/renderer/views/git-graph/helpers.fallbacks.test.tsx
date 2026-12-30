@@ -6,6 +6,12 @@ import { expect, test } from 'vitest';
 import { gitGraphIsEditableTarget, gitGraphReadTargetData } from './helpers';
 import { callLoosely } from '../../../../testing/git-graph/kit';
 import { closestFrom } from './view-values';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 test('what takes the keys: a text field, a text area, an editable element; anything else, or nothing, does not', () => {
   expect(gitGraphIsEditableTarget(null)).toBe(false);

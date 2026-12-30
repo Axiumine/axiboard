@@ -262,6 +262,7 @@ function makeFakeDocument() {
 
 // What the Git Graph asks of the page goes through page-deps.ts: the stubs a test puts on `global` are heard.
 require('../../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps);
+require(srcPaths.file('src/renderer/app/wire/git-graph.ts')).wireGitGraph();
 
 function setup(overrides = {}) {
   global.document = makeFakeDocument();
@@ -330,5 +331,6 @@ const GG_XSS_PAYLOAD = '<img src=x onerror=alert(1)>"\'&';
 
 // The commit dialog asks the page through git-changes/page-deps.ts: the stubs setup() puts on the window are heard.
 require('../../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-changes/page-deps.ts')).pageDeps, () => global.window);
+require(srcPaths.file('src/renderer/app/wire/git-changes.ts')).wireGitChanges();
 
 module.exports = { collectText, setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD };

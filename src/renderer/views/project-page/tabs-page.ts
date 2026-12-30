@@ -9,7 +9,6 @@ import { app, sessionMap } from '../../app/shell/state';
 import { loadProjects } from '../../app/shell/projects';
 import * as ProjectIconModule from '../../../common/project-icon';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
-import { selectSession } from '../stopped-session/stopped-session';
 import { filesState, filesUi } from '../project-files/files-tab';
 import { renderProjectLanguageServers } from '../project-env/project-lsp-settings';
 import { sessionMoveItems } from '../projects/menus-items';
@@ -20,6 +19,7 @@ import { projectFlows } from '../project-flows/island';
 import { shortProjectPath } from '../../ui/utils';
 import { snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { lazy } from './lazy';
+import { stoppedPanel } from '../stopped-session/stopped-seam';
 import type { LaunchTarget, PProject, PSession, PTrack } from '../projects/types';
 import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-session';
 import type { MenuItem } from '../../ui/menu-model';
@@ -72,7 +72,7 @@ export const more = {
   // The owner's chain, which the project and session windows wrap (wrapLaunchNewSession).
   launchNewSession: lazy<(target: LaunchTarget, options: LaunchOptions) => unknown>(() => launchNewSessionChain),
   // The owner's chain, which the project window wraps to relay to the main window (wrapSelectSession).
-  selectSession: lazy<(session: PSession) => unknown>(() => selectSession),
+  selectSession: lazy<(session: PSession) => unknown>(() => stoppedPanel.selectSession),
   cliIcon: lazy<(session: PSession, size?: number) => string>(() => projectHelpers().cliIcon),
   sessionMoveItems: lazy<(session: PSession) => MenuItem[]>(() => sessionMoveItems),
   toggleProjectDone: lazy<(project: PProject) => unknown>(() => projectFlows().toggleProjectDone),

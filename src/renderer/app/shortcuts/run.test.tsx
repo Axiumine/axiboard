@@ -17,6 +17,9 @@ import type { ListEnv } from '../../views/projects/list-env';
 import { shortcutChanges } from './bindings';
 import { installShortcuts } from './install';
 import { RUN, RUN_ELSEWHERE } from './run';
+import { wireShell } from '../wire/shell';
+
+wireShell();
 
 const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(() => true), nav: true, detached: null as Document | null, openPalette: vi.fn(), runAsked: vi.fn() }));
 vi.mock('../../views/sidebar/page-lookups', async (original) => ({

@@ -6,6 +6,17 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 import { TIMEOUT, golden, runTwin, skip } from './list-golden-driver';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireProjects();
+wireSessions();
+wireShell();
+wireTerminal();
 
 afterEach(() => {
   vi.restoreAllMocks();

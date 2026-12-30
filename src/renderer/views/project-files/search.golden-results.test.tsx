@@ -12,6 +12,9 @@ import { describe, vi } from 'vitest';
 import { first, instance, must } from '../../../../testing/must';
 import { call, clone, editors, filesUi, flush, focusOf, key, M, mountView, norm, SEARCH_RESULT, searchScenes, w, world } from '../../../../testing/search-golden-world';
 import type { Json } from '../../../../testing/search-golden-world';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 // R23e: the view imports what it read as page globals; the world's stand-ins on window stand for them.
 vi.mock('./files-tab', async () => {

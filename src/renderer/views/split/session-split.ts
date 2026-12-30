@@ -9,10 +9,10 @@
 // the folder's defaults, a plain terminal (in the session's folder, or in another
 // one of its project), or a CLI set up in the New session form ("configure…").
 //
-// What each session was launched with is remembered here, through a one-line
-// hook in launchNewSession (app/shell/open-session.ts): sessionLaunchSpecs.v1, at most 200, the
-// newest kept. Options that belong to one launch only (a new worktree, a fork,
-// a resume, a schedule's, a first prompt, a plan item) are never repeated. With
+// What each session was launched with is remembered in launch-specs.ts
+// (sessionLaunchSpecs.v1, at most 200, the newest kept), through a one-line hook in
+// launchNewSession (app/shell/open-session.ts). Options that belong to one
+// launch only (a new worktree, a fork, a resume, a schedule's, a first prompt, a plan item) are never repeated. With
 // nothing remembered (a session from before, or launched elsewhere), the
 // folder's defaults and the session's CLI are used.
 //
@@ -44,21 +44,13 @@ import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
 import type { TileLayout } from '../tiles/tile-layout-model';
 import { TILE_ICONS, placeTileSplit, tileState, tileStore } from '../tiles/tile-view';
+import { cleanLaunchSpec, isLaunchSpecObject, launchSpecTarget, readLaunchSpecs } from './launch-specs';
+import type { LaunchOptions, LaunchSpec, LaunchTarget } from './launch-specs';
 
-/** Where a session runs: its folder, project and track. */
-export interface LaunchTarget {
-  projectPath: string;
-  projectId: string | null;
-  trackId: string | null;
-}
-/** Launch options as launchNewSession takes them (the New session form's). */
-export type LaunchOptions = Record<string, unknown>;
-/** What a session was launched with, and where. */
-export interface LaunchSpec {
-  project: LaunchTarget;
-  options: LaunchOptions;
-  savedAt: number;
-}
+// What the page's tests and names read of the launch specs.
+export { LAUNCH_SPEC_ONE_OFF, SESSION_LAUNCH_SPECS_KEY, SESSION_LAUNCH_SPECS_MAX, cleanLaunchSpec, isLaunchSpecObject, launchSpecTarget, readLaunchSpecs, rekeyLaunchSpec, rememberLaunchSpec, writeLaunchSpecs } from './launch-specs';
+export type { LaunchSpec };
+
 /** What a split starts: null (like the session), a CLI with the folder's defaults, a terminal (`path`: in that folder, not the session's), or a CLI's form. */
 export type SplitKind = null | { runtime: string } | { terminal: true; path?: string } | { runtime: string; configure: true };
 /** The session a split starts from (a row of sessionMap, or an open terminal's). */
@@ -87,16 +79,6 @@ export interface SplitMenuItem {
   onClick?: () => unknown;
 }
 
-export const SESSION_LAUNCH_SPECS_KEY = 'sessionLaunchSpecs.v1';
-export const SESSION_LAUNCH_SPECS_MAX = 200;
-// Options of one launch only: a split never repeats them.
-export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'resumeExisting', 'scheduleId', 'unattended', 'initialPrompt', 'planItem', 'launch', 'continueFrom'];
-
-export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-
-/** Anything but null and undefined, whose members can be read (whatever it is). */
-const hasMembers = (value: unknown): value is Partial<Record<string, unknown>> => value !== null && value !== undefined;
-
 /** The functions that call each other (and the menus call) go through this table, at call time, so one a test replaced is the one that runs. */
 const calls = { splitSession, splitSessionWithConfiguration };
 
@@ -105,70 +87,6 @@ export const sessionSplitCalls = calls;
 
 /** launchNewSession runs its chain (open-session.ts's hook: a session window sends its launches to the main window). */
 const launchNewSessionNow: typeof launchNewSession = (...args) => launchNewSession(...args);
-
-/** A project's or track's id; null when there is none. */
-const idOf = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
-
-/** Where a session goes: its folder, project and track, and nothing else of the object given. */
-export function launchSpecTarget(place: unknown): LaunchTarget {
-  const at = hasMembers(place) ? place : {};
-  return {
-    projectPath: typeof at.projectPath === 'string' ? at.projectPath : '',
-    projectId: idOf(at.projectId),
-    trackId: idOf(at.trackId),
-  };
-}
-
-/** { id: { project, options, savedAt } }; unreadable or invalid storage reads as none. */
-export function readLaunchSpecs(): Record<string, LaunchSpec> {
-  let saved: unknown;
-  try {
-    saved = JSON.parse(localStorage.getItem(SESSION_LAUNCH_SPECS_KEY) || 'null');
-  } catch {
-    return {};
-  }
-  if (!isLaunchSpecObject(saved) || !isLaunchSpecObject(saved.specs)) return {};
-  const specs: Record<string, LaunchSpec> = {};
-  for (const [id, spec] of Object.entries(saved.specs)) {
-    if (!isLaunchSpecObject(spec) || !isLaunchSpecObject(spec.options)) continue;
-    specs[id] = { project: launchSpecTarget(spec.project), options: spec.options, savedAt: Number(spec.savedAt) || 0 };
-  }
-  return specs;
-}
-
-export function writeLaunchSpecs(specs: Record<string, LaunchSpec>): void {
-  try {
-    localStorage.setItem(SESSION_LAUNCH_SPECS_KEY, JSON.stringify({ v: 1, specs }));
-  } catch {}
-}
-
-/** A copy of launch options without those of one launch only. */
-export function cleanLaunchSpec(options: unknown): LaunchOptions {
-  const clean: LaunchOptions = { ...(isLaunchSpecObject(options) ? options : {}) };
-  for (const key of LAUNCH_SPEC_ONE_OFF) delete clean[key];
-  return clean;
-}
-
-/** launchNewSession's hook: what session `id` was launched with, and where. */
-export function rememberLaunchSpec(id: unknown, project: unknown, options: unknown): void {
-  if (typeof id !== 'string' || !id) return;
-  const specs = readLaunchSpecs();
-  specs[id] = { project: launchSpecTarget(project), options: cleanLaunchSpec(options), savedAt: Date.now() };
-  const newest = Object.entries(specs)
-    .sort((a, b) => b[1].savedAt - a[1].savedAt)
-    .slice(0, SESSION_LAUNCH_SPECS_MAX);
-  writeLaunchSpecs(Object.fromEntries(newest));
-}
-
-/** A session that changed id (Codex's real one, a fork) keeps what it was launched with. */
-export function rekeyLaunchSpec(oldId: unknown, newId: unknown): void {
-  if (typeof oldId !== 'string' || typeof newId !== 'string' || !oldId || !newId || oldId === newId) return;
-  const specs = readLaunchSpecs();
-  if (!specs[oldId]) return;
-  specs[newId] = specs[oldId];
-  delete specs[oldId];
-  writeLaunchSpecs(specs);
-}
 
 /**
  * What a split of `session` launches: where the session is now (its folder,

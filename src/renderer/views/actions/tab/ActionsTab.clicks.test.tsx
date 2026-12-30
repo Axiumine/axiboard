@@ -11,6 +11,9 @@ import { act, fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { RUN, kit, controller, settle, q, qa, click, here, open, tabLifecycle } from '../../../../../testing/actions-tab-rig';
 import { handleClick } from './ActionsTab';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
 
 tabLifecycle();
 

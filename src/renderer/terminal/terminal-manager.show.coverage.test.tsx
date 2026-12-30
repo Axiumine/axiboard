@@ -19,7 +19,7 @@ vi.mock('../views/session-window/session-window', async () => (await import('../
 vi.mock('../views/task-runner/task-runner', async () => (await import('../../../testing/terminal-neighbours')).taskRunner());
 vi.mock('../views/tiles/tile-view', async () => (await import('../../../testing/terminal-neighbours')).tiles());
 vi.mock('../views/project-page/routing', async () => (await import('../../../testing/terminal-neighbours')).routing());
-vi.mock('../app/nav/nav-back', async () => (await import('../../../testing/terminal-neighbours')).navBack());
+vi.mock('../app/nav/note-screen', async () => (await import('../../../testing/terminal-neighbours')).navBack());
 vi.mock('../views/commands/CommandPalette', async () => (await import('../../../testing/terminal-neighbours')).palette());
 vi.mock('../views/prompt-improver/PromptImproverMain', async () => (await import('../../../testing/terminal-neighbours')).improver());
 vi.mock('../views/projects/helpers-island', async () => (await import('../../../testing/terminal-neighbours')).helpers());
@@ -29,6 +29,11 @@ import { createTerminalEntry, currentShowSession, destroySession, installTermina
 import type { TerminalSession } from './terminal-manager';
 import { setPageGpu } from './terminal-gpu';
 import type { GpuBudget } from './terminal-gpu';
+import { wireSessions } from '../app/wire/sessions';
+import { wireTerminal } from '../app/wire/terminal';
+
+wireSessions();
+wireTerminal();
 
 let gpuCalls: string[];
 let frames: FrameRequestCallback[];

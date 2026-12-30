@@ -7,6 +7,9 @@ import { TaskPopoverBody } from './TaskPopover';
 import type { PopoverActions } from './TaskPopover';
 import type { ProjectTask, TaskProject } from './model';
 import { must } from '../../../../testing/must';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const stopAllTasks = vi.fn<(path: string) => Promise<void>>(() => Promise.resolve());
 const stopTask = vi.fn<(path: string, label: string) => Promise<void>>(() => Promise.resolve());

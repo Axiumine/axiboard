@@ -4435,15 +4435,12 @@
   },
   "src/renderer/views/git-changes/edit-mode.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "complexity": {
-      "count": 1
-    },
-    "sonarjs/different-types-comparison": {
       "count": 1
     }
   },
@@ -4577,7 +4574,7 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 12
+      "count": 10
     }
   },
   "src/renderer/views/git-graph/dialogs/dialogs.golden.test.tsx": {
@@ -4838,7 +4835,7 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 10
+      "count": 9
     }
   },
   "src/renderer/views/git-graph/settings/settings.golden.test.tsx": {
@@ -4884,11 +4881,8 @@
     }
   },
   "src/renderer/views/git-graph/table.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 6
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3
@@ -5347,9 +5341,6 @@
     }
   },
   "src/renderer/views/overview/dock.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     },
@@ -5357,9 +5348,6 @@
       "count": 3
     },
     "complexity": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },
@@ -6364,14 +6352,11 @@
     }
   },
   "src/renderer/views/pull-requests/tab.tsx": {
-    "@typescript-eslint/no-base-to-string": {
+    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 5
+      "count": 3
     },
     "sonarjs/no-alphabetical-sort": {
       "count": 2
@@ -6416,9 +6401,6 @@
   "src/renderer/views/schedules/schedules-model.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
     },
     "complexity": {
       "count": 2
@@ -6748,14 +6730,11 @@
     }
   },
   "src/renderer/views/split/session-split.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    },
     "@typescript-eslint/no-meaningless-void-operator": {
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -6764,7 +6743,7 @@
       "count": 2
     },
     "no-empty": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -7487,7 +7466,7 @@
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/super-linear-regex": {
       "count": 1
@@ -7554,9 +7533,6 @@
     }
   },
   "src/renderer/views/worktrees/worktrees-tab.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 2
     }

@@ -10,6 +10,9 @@ import type { KnProject } from './state';
 import { must } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 import type { FormDialogHandle, FormDialogOptions } from '../../ui/form-dialog';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const project = (folders: string[]): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map((p) => ({ path: p, mode: 'in-place' })) });
 

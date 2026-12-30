@@ -9,9 +9,12 @@ import type { ReactNode, RefObject } from 'react';
 import { useGgDraw } from '../root';
 import { present } from '../../../../common/present';
 import { AdvancedError } from './DrawerNotes';
-import { gitGraphGlobalActions, gitGraphRepositoryActions, gitGraphSelectedRepo, gitGraphSettingsActionContext, gitGraphSettingsClose, gitGraphSettingsTab } from './settings';
+import type * as Settings from './settings';
 import type { GlobalActions, RepositoryActions } from './settings';
 import type { GlobalPrefsView, RepositoryConfigView } from '../types';
+
+/** What the drawer's handlers call of settings.ts, which draws it and so gives them. Without them nothing is wired. */
+export type SettingsCalls = Pick<typeof Settings, 'gitGraphGlobalActions' | 'gitGraphRepositoryActions' | 'gitGraphSelectedRepo' | 'gitGraphSettingsClose' | 'gitGraphSettingsTab'>;
 
 export interface SelectOption {
   value: string;
@@ -146,11 +149,10 @@ const Section = ({ title, children }: { title: string; children?: ReactNode }) =
   </section>
 );
 
-export function SettingsHeader({ title, tab }: { title: string; tab: string }) {
+export function SettingsHeader({ title, tab, calls }: { title: string; tab: string; calls?: SettingsCalls }) {
   const ctx = useGgDraw();
-  const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
   const open = (name: string) => {
-    if (where) gitGraphSettingsTab(where.project, where.state, where.body, name);
+    if (ctx) calls?.gitGraphSettingsTab(ctx.project, ctx.state, ctx.body, name);
   };
   return (
     <>
@@ -160,7 +162,7 @@ export function SettingsHeader({ title, tab }: { title: string; tab: string }) {
           type="button"
           id="gg-settings-close"
           onClick={() => {
-            if (where) gitGraphSettingsClose(where.project, where.state, where.body);
+            if (ctx) calls?.gitGraphSettingsClose(ctx.project, ctx.state, ctx.body);
           }}
         >
           ×
@@ -346,13 +348,12 @@ function ConfiguredSections({ config, act }: Readonly<ConfigSectionProps>) {
   );
 }
 
-export function RepositorySettings({ config, remotes, placeholder, icon }: RepositorySettingsProps) {
+export function RepositorySettings({ config, remotes, placeholder, icon, calls }: RepositorySettingsProps & { calls?: SettingsCalls }) {
   const perRemoteVisibility = config.perRemoteVisibility || {};
   // What the handlers act on: the tab's project and state as of this draw (nothing in a static rendering).
   const ctx = useGgDraw();
-  const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
-  const repo = where ? gitGraphSelectedRepo(where.state) : undefined;
-  const act: RepositoryActions | null = where && repo ? gitGraphRepositoryActions(where.project, where.state, where.body, repo) : null;
+  const repo = ctx ? calls?.gitGraphSelectedRepo(ctx.state) : undefined;
+  const act: RepositoryActions | null = ctx && calls && repo ? calls.gitGraphRepositoryActions(ctx.project, ctx.state, ctx.body, repo) : null;
   const { plain } = repositoryRows(act);
   return (
     <>
@@ -446,10 +447,9 @@ function AdvancedSection({ advancedJson, host, act }: Readonly<{ advancedJson: s
 }
 
 /** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
-export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element }) {
+export function GlobalPreferences({ prefs, advancedJson, host, calls }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element; calls?: SettingsCalls }) {
   const ctx = useGgDraw();
-  const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
-  const act: GlobalActions | null = where ? gitGraphGlobalActions(where.project, where.state, where.body) : null;
+  const act: GlobalActions | null = ctx && calls ? calls.gitGraphGlobalActions(ctx.project, ctx.state, ctx.body) : null;
   const row = checkboxRows(act);
   const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, (on) => act && act.patch({ [key]: on }));
   return (

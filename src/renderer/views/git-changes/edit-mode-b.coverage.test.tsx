@@ -13,6 +13,9 @@ import { storeFor, tabState } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo, Item } from './changes-model';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireGitChanges } from '../../app/wire/git-changes';
+
+wireGitChanges();
 
 type Api = Record<string, unknown>;
 

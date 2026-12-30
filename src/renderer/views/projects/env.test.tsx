@@ -43,7 +43,7 @@ const world = vi.hoisted(() => {
   return { spy, table, app, state, values };
 });
 
-vi.mock('../../app/nav/nav-back', () => ({ noteScreen: world.values.noteScreen }));
+vi.mock('../../app/nav/note-screen', () => ({ noteScreen: world.values.noteScreen }));
 vi.mock('../../app/shell/projects', () => world.table('loadProjects'));
 vi.mock('../../app/shell/running', () => ({ ...world.table('confirmAndStopSession', 'dismissSession', 'pollActiveSessions'), isDismissibleSession: world.values.isDismissibleSession }));
 vi.mock('../../app/shell/state', () => ({

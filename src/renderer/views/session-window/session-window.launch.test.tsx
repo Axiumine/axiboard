@@ -38,7 +38,7 @@ vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ injectPe
 vi.mock('../../app/shell/sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
 vi.mock('../../app/shell/running', () => ({ pollActiveSessions: vi.fn(), updateTerminalHeader: vi.fn() }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
-vi.mock('../split/session-split', () => ({ rememberLaunchSpec: vi.fn(), readLaunchSpecs: doubles.readLaunchSpecs }));
+vi.mock('../split/launch-specs', () => ({ rememberLaunchSpec: vi.fn(), readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn() }));
 vi.mock('../grid/grid-view', () => ({ wrapNavigateSession: vi.fn() }));
@@ -57,6 +57,12 @@ import { launchSettingsOf } from '../../app/shell/launch-record';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import type { AppSession } from '../../app/shell/state';
 import { must } from '../../../../testing/must';
+import * as sessionLaunch from '../dialogs/session-launch';
+import { setLaunchDialogs } from '../../app/shell/seams';
+import { setReplayHooks } from '../../terminal/replay-hooks';
+
+setLaunchDialogs({ sessionLaunch });
+setReplayHooks(sw);
 
 const api = { openTerminal: vi.fn(), getSessionLaunch: vi.fn() };
 const project = { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' };

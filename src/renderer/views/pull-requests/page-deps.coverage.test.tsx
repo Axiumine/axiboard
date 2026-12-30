@@ -34,7 +34,8 @@ vi.mock('../projects/helpers', () => ({ pathBasename: stand.pathBasename }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => stand.helpers }));
 vi.mock('../web/WebPage', () => ({ openWebPagePanel: stand.openWebPagePanel }));
 
-import { pageDeps, pageHas } from './page-deps';
+import { pageDeps, pageHas, setActionsRunOpener } from './page-deps';
+import { openActionsRun } from '../actions/tab/mount';
 import type { GgRepo } from '../git-graph/types';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -66,6 +67,8 @@ describe('the seams', () => {
     expect(pageDeps.projectGitView({ id: 'p1' })).toBe('git view');
     expect(stand.projectGitView).toHaveBeenCalledWith({ id: 'p1' });
     const target = { repoPath: '/demo/a', runId: 7, jobId: null };
+    expect(() => pageDeps.openActionsRun({ id: 'p1' }, target)).toThrow(ReferenceError);
+    setActionsRunOpener(openActionsRun);
     expect(pageDeps.openActionsRun({ id: 'p1' }, target)).toBe('run');
     expect(stand.openActionsRun).toHaveBeenCalledWith({ id: 'p1' }, target);
   });

@@ -3,8 +3,7 @@
 // What the Worktrees tab calls outside its own folder: the menu, the session launchers, the
 // project page's tabs and the Git views, imported from the modules that define them. The modules
 // of this folder call them as pageDeps.X(...), looked up when used, so a test can stand in for one
-// (testing/worktrees-vm.js points a key at the test's stub for a call and puts it back after) and
-// the import cycles between the views stay harmless.
+// (testing/worktrees-vm.js points a key at the test's stub for a call and puts it back after).
 //
 // launchNewSession is app/shell/open-session.ts's, through the chain of its wrappers (a project
 // window or a session window wraps it: app/shell/replaceable.ts).

@@ -7,8 +7,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import * as Data from './data';
 import { gitGraphNewSlice } from './state';
-import { gitGraphAvatarUrlFor, gitGraphAvatarsEnabled, gitGraphIsAncestor, gitGraphQueueAvatarFetch } from './table';
+import { gitGraphAvatarUrlFor, gitGraphAvatarsEnabled, gitGraphIsAncestor } from './table';
+import { gitGraphQueueAvatarFetch } from './avatar-fetch';
 import { makeState, project, row } from './table.coverage-b.scenarios';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 beforeEach(() => {
   Reflect.set(window, 'api', {});

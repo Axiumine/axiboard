@@ -4,7 +4,7 @@
 // and ui/icons.ts, and in the main window the app's state (app/shell/state.ts)
 // and the functions it calls there. usage-chart is the shared module itself.
 import * as UsageChart from '../../../../shared/src/usage-chart';
-import { noteScreen } from '../../app/nav/nav-back';
+import { noteScreen } from '../../app/nav/note-screen';
 import { showSession } from '../../terminal/terminal-manager';
 import { setActiveSession } from '../../app/shell/core';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Session tab's layout, from the keyboard and the menus: a pane taking the focus, Maximize, and a session leaving the split.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../split/launch-specs', async () => (await import('./tile-view.scenarios')).modules['../split/launch-specs']);
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
 vi.mock('../../app/shell/core', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/core']);
@@ -27,6 +28,9 @@ import { focusTilePane, keepTileKeysAway, removeFromSplit, syncTileLayout, takeO
 import * as view from './tile-view';
 import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row', ratio, a, b });

@@ -29,6 +29,7 @@ const settings = require(srcPaths.file('src/renderer/views/git-graph/settings/se
 const compareModule = require(srcPaths.file('src/renderer/views/git-graph/compare/compare.ts'));
 
 const view = require(GG_VIEW);
+require(srcPaths.file('src/renderer/app/wire/git-graph.ts')).wireGitGraph();
 
 // escapeHtml/escapeAttr run as the *actual* public/utils.js functions, not a
 // reimplementation — a security test here must fail the moment the real

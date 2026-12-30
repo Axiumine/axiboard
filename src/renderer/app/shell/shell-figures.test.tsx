@@ -10,6 +10,9 @@ import { updateRunningIndicators } from './running';
 import { app } from './state';
 import { refreshResourceStatus, renderDefaultStatus } from './status-bar';
 import { statusBarView } from './StatusBar';
+import { wireShell } from '../wire/shell';
+
+wireShell();
 
 // The projects' rows follow the running sessions, too: not here.
 vi.mock('../../views/projects/helpers-island', async (original) => ({

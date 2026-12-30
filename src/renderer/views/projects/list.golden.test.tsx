@@ -11,6 +11,17 @@ process.env.TZ = 'UTC';
 import { describe, expect, test } from 'vitest';
 import { SCENARIOS } from '../../../../testing/golden/r20a/list.fixtures';
 import { TIMEOUT, runTwin, skip } from './list-golden-driver';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+import { wireTerminal } from '../../app/wire/terminal';
+
+wireProjectPage();
+wireProjects();
+wireSessions();
+wireShell();
+wireTerminal();
 
 describe('sidebar list, TypeScript twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {

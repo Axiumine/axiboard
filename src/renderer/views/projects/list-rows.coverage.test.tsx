@@ -14,6 +14,13 @@ import { applyProjectSubline, projectListGroups, projectRowData, projectRowStats
 import type { PProject, PSession } from './types';
 import { callsOf, first } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
 const session = (id: string): PSession => ({ sessionId: id });

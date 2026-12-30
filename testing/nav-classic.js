@@ -15,7 +15,7 @@ const path = require('node:path');
 const { buildWithShims } = require('./module-shims');
 
 /** What nav-back imports that the page's other scripts gave by name: shimmed in this test bundle. */
-const SHIMMED = ['app/shell/state', 'app/shell/tabs', 'terminal/terminal-manager', 'views/project-page/routing', 'views/projects/drawers-render', 'views/plans/controller', 'views/settings/SettingsPanel', 'views/task-manager/island', 'views/projects/helpers-island'];
+const SHIMMED = ['app/shell/state', 'app/shell/tabs', 'app/shell/terminal-area', 'terminal/terminal-manager', 'views/project-page/routing', 'views/projects/drawers-render', 'views/plans/controller', 'views/settings/SettingsPanel', 'views/task-manager/island', 'views/projects/helpers-island'];
 
 const GLOBAL = '__axNavModules';
 

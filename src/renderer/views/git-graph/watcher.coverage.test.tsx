@@ -52,6 +52,7 @@ async function load(api: Record<string, unknown> | undefined) {
   const watcher = await import('./watcher');
   const stateModule = await import('./state');
   const { pageDeps } = await import('./page-deps');
+  (await import('../../app/wire/git-graph')).wireGitGraph();
   return { watcher, stateModule, pageDeps, handlers };
 }
 const BOTH = { onGitGraphRepoChanged: true, onGitGraphActionProgress: true };

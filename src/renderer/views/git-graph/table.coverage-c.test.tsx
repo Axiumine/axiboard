@@ -9,6 +9,12 @@ import type { GgRow, GgState } from './types';
 import { makeState, project, row } from './table.scenarios';
 import { first as firstMatch } from '../../../../testing/must';
 import { firstOf } from '../../../../testing/git-graph/kit';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 afterEach(() => {
   vi.restoreAllMocks();

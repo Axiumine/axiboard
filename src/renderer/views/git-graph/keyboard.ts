@@ -16,7 +16,6 @@ import type { GgBody, GgCtx, GgEdge, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
 import { GG_ROW_HEIGHT } from './render';
 import { gitGraphHandleEscapePriority, gitGraphIsEditableTarget } from './helpers';
-import { gitGraphStillActive } from './data';
 import { gitGraphPaint } from './paint';
 import { gitGraphCloseBranchesMenu } from './control-bar';
 import { gitGraphCloseDetails, gitGraphOpenDetails, gitGraphToggleUncommittedMaximized } from './details';
@@ -43,7 +42,7 @@ export function gitGraphBindKeyboard(project: GgProject, state: GgState, body: G
 }
 
 function gitGraphHandleKey(ctx: GgCtx, e: KeyboardEvent): void {
-  if (!gitGraphStillActive(ctx.project) || !ctx.body.isConnected) return;
+  if (!pageDeps.gitGraphStillActive(ctx.project) || !ctx.body.isConnected) return;
   if (gitGraphKeyIsElsewhere(e)) return;
   if (e.key === 'Escape') {
     gitGraphEscapeKey(ctx, e);

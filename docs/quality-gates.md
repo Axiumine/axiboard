@@ -27,7 +27,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | format of the whole tree, `companion/`'s too | `npm run format:check` (`npm run format` writes it) | every file as Prettier writes it |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | zero findings, no baseline |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
-| pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
+| pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero violations, no baseline |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-commit | lint of the staged files of `companion/` | its own ESLint (`companion/eslint.config.js`), when its packages are installed | zero findings |
 | pre-push | typecheck and lint of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts` | zero errors, zero findings |
@@ -92,13 +92,16 @@ The code was not written against these gates, so some of them start from a basel
 |---|---|
 | `.strict-types-baseline.json` | `npm run typecheck:strict -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
-| `.dependency-cruiser-known-violations.json` | `npm run deps:baseline`, only after fixing a cycle: it also records new ones |
 
 No update ever adds a finding: the strict-types gate refuses to update while something is new or grown. A baseline is never raised by hand to make a change pass.
 
 `scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
 
 When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+
+## Import rules and cycles
+
+dependency-cruiser has no baseline: any violation fails, whatever its age. A cycle of value imports is cut, never listed (`src/renderer/README.md`, "Imports go one way"): a type is imported with `import type`; a function or a constant moves to the module it belongs to, or to a small one below both; a view is given what it calls where it is mounted; a low module that must call a high one gets it through a seam that `src/renderer/app/wire/` fills at start. A `import()` or a lazy `require()` never hides one.
 
 ## Knip
 

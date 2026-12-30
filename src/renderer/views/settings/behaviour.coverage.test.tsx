@@ -15,6 +15,9 @@ vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')
 import { SettingsController } from './SettingsPanel';
 import { createChangeFollower, isTyping } from './behaviour';
 import { callsOf, must } from '../../../../testing/must';
+import { wireSessions } from '../../app/wire/sessions';
+
+wireSessions();
 
 let api: Api;
 let controller: SettingsController | undefined;

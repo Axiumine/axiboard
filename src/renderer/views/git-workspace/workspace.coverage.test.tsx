@@ -25,6 +25,14 @@ import { wtTabState } from '../worktrees/worktrees-actions';
 import { publishRepoRow, readForges, resetGitBars } from './bar-state';
 import { gitTabState, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView, shownGitRepo } from './workspace';
 import { functionsOf, must } from '../../../../testing/must';
+import { wireGit } from '../../app/wire/git';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjectPage();
+wireProjects();
+
+wireGit();
 
 type Repo = { selectedRepo?: string | null; selectedRepos?: string[] };
 /** A view's drawing function, replaced by one that draws nothing: the whole module is given, so it is the one a view is looked up in. */

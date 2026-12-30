@@ -5,13 +5,16 @@
 import { reasonOf } from '../../../common/unknown-values';
 import type { RepoTabRepo } from '../../ui/RepoTabs';
 import { gitRepoTabLabel, gitShownRepos } from '../worktrees/repo-tabs';
-import { relative } from './commits-checks-helpers';
+import { relative, type Icons } from './commits-checks-helpers';
 import type { prdState } from './detail';
 import { PR_DEFAULT_FILTER, plural, type PullRequest } from './list-helpers';
 import type { Answer } from './pr-api';
 import { prSavedRemote } from './saved-remote';
 import { prParseSearch, prSearchWhereText, type PrTexts, type Search, type SearchWhere } from './search';
 import type { MergeRepo } from './tab-parts';
+import { pageDeps } from './page-deps';
+import { pageHas } from './page-has';
+import { buildGitChangeTree, gitTreeRows } from '../git-workspace/workspace';
 
 /** A pull request as getPullRequests and getPullRequestsPage give it. */
 export type Pr = PullRequest & { id?: string; title?: string; updatedAt?: string | null; authorAvatar?: string | null; viewerCanUpdate?: boolean; viewerCanClose?: boolean; [key: string]: unknown };
@@ -359,4 +362,34 @@ export function prSummaryText(data: PrRepoData): string {
 
 export function prRemoteOpts(data: Pick<PrRepoData, 'remote'>, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return data.remote ? { remote: data.remote, ...extra } : { ...extra };
+}
+
+/** PICONS of projects-view.js, read now. */
+export function picons(): Icons {
+  // The page gives them; a test's page may not.
+  const page: { PICONS(): Icons | undefined } = pageDeps;
+  return page.PICONS() ?? {};
+}
+
+/** escapeHtml leaves quotes alone; attribute values need them escaped too. */
+export function prAttr(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * A pull request's files as rows: a tree, as the Changes tab draws one
+ * (buildGitChangeTree and gitTreeRows: folders first, a chain of single folders
+ * on one row, a closed folder keeping only its own row), or a list. Each file
+ * row carries the file's index in `files`.
+ */
+export function prFileRows(files: PrFile[] | null | undefined, view = 'tree', closedFolders: Set<string> = new Set()): PrFileRow[] {
+  const indexed = (files || []).map((file, index) => ({ ...file, index }));
+  // As the legacy view: a tree only when the page has the Changes tab's helpers (pageHas.changeTree, false only in tests).
+  if (view !== 'tree' || !pageHas.changeTree) return indexed.map((file) => ({ kind: 'file', depth: 0, file }));
+  return gitTreeRows(buildGitChangeTree(indexed), closedFolders, '').map((row): PrFileRow => (row.kind === 'folder' ? { kind: 'folder', depth: row.depth, name: row.name, key: row.key, count: row.count, collapsed: row.collapsed } : { kind: 'file', depth: row.depth, file: row.change }));
 }

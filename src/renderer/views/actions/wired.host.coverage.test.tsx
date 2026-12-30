@@ -16,6 +16,9 @@ import type { RepoData } from './tab/types';
 import type { RunAnswer, RunHost, RunViewProps } from './run/types';
 import { ACTIONS_HOOKS, WiredActionsTab, renderActionsPage } from './wired';
 import { PROJECT, SCENARIOS } from './wired-scenarios';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 // The run page, as far as the tab is concerned: it keeps the props it was given.
 const shown: { props: RunViewProps | null } = { props: null };

@@ -7,6 +7,11 @@ import { expect, test, vi } from 'vitest';
 import { pageDeps } from './page-deps';
 import { wtAttr, wtChangeRowParts } from './worktrees-changes';
 import { wtFolderFor } from './worktrees-menus';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
 
 test('an empty value is an empty attribute, and the rest is escaped', () => {
   expect(wtAttr(null)).toBe('');

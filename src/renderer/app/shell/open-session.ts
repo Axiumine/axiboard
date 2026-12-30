@@ -18,14 +18,14 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { app, el, ideLostSessions, inFolder, openSessions, pendingSessions, sessionMap } from './state';
 import { cleanDisplayName, encodeProjectPath } from '../../ui/utils';
-import { readLaunchSpecs, rememberLaunchSpec } from '../../views/split/session-split';
-import type { LaunchSpec } from '../../views/split/session-split';
+import { readLaunchSpecs, rememberLaunchSpec } from '../../views/split/launch-specs';
+import type { LaunchSpec } from '../../views/split/launch-specs';
 import { createTerminalEntry, destroySession, fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
-import { openRawTerminalSession, resolveDefaultSessionOptions } from '../../views/dialogs/session-launch';
+import { launchDialogs } from './seams';
 import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
 import { projectHelpers } from '../../views/projects/helpers-island';
-import { endTerminalReplay } from '../../views/session-window/session-window';
+import { replayHooks } from '../../terminal/replay-hooks';
 import { refreshSidebar } from './sidebar-controls';
 import { pollActiveSessions, updateTerminalHeader } from './running';
 import { loadProjects } from './projects';
@@ -232,7 +232,7 @@ export async function unarchiveSession(session: AppSession): Promise<boolean> {
 
 /** The options a session is resumed with: those it is given, or the defaults of its folder, and the CLI that wrote it. */
 async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null): Promise<Rec> {
-  const options: Rec = { ...(customOptions || (await resolveDefaultSessionOptions({ projectPath: inFolder(session).projectPath }))) };
+  const options: Rec = { ...(customOptions || (await launchDialogs.sessionLaunch.resolveDefaultSessionOptions({ projectPath: inFolder(session).projectPath }))) };
   // Which CLI to resume with. Main re-reads this from the cached row and only
   // trusts the hint for sessions it has never indexed.
   if (session.runtime) options.runtime = session.runtime;
@@ -338,7 +338,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
   }
 
   if (session.type === 'terminal') {
-    await openRawTerminalSession(inFolder(session));
+    await launchDialogs.sessionLaunch.openRawTerminalSession(inFolder(session));
     void pollActiveSessions();
     return;
   }
@@ -349,7 +349,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
   // Open terminal in main process
   const pending = pendingSessions.get(sessionId);
   const result = await answerOfStart(async () => openTerminalOf(session, await launchOf(session), customOptions));
-  endTerminalReplay(entry, result);
+  replayHooks.endTerminalReplay(entry, result);
   if (!result.ok) {
     startFailed(sessionId, entry, result, { show: how?.showFailure !== false, onFailed: undefined });
     return result;

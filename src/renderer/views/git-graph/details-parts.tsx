@@ -6,7 +6,9 @@
 import { Fragment, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
 import { issueUrlOf } from './view-values';
-import type { GgOpenFile } from './types';
+import { gitGraphDetailsKey } from './inline-scrolls';
+import { gitGraphFileStatusGlyph } from './render';
+import type { GgOpenFile, GgState } from './types';
 
 type UncommittedProps = Readonly<{
   repoPath: string;
@@ -297,4 +299,19 @@ export function GgCommitFields({ hash, subject, parents, people, bodyHtml, onBod
       <div className="gg-detail-body" onContextMenu={onBodyMenu} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
     </>
   );
+}
+
+export function GgDetailsDiffNone({ message }: Readonly<{ message: string | null }>): ReactElement {
+  return <div className="gg-details-diff-none">{message}</div>;
+}
+
+/** The file open in the record that is open now, or null. */
+export function gitGraphOpenFileFor(state: GgState): GgOpenFile | null {
+  const file = state.openFile;
+  return file && file.detailsKey === gitGraphDetailsKey(state) ? file : null;
+}
+
+/** A file in a window of its own: its commit and subject, its name, and the slot of its diff. */
+export function GgFileWindow({ file, spec }: Readonly<{ file: GgOpenFile; spec: { label?: string; subject?: string } }>): ReactElement {
+  return <GgFileWindowView file={file} spec={spec} status={file.status ?? ''} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''} />;
 }

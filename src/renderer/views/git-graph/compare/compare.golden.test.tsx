@@ -21,6 +21,14 @@ import { pageDeps } from '../page-deps';
 import { GIT_GRAPH_COMPARE_GLOBALS, GIT_GRAPH_COMPARE_VALUES, installGitGraphCompare } from '../../../../../testing/page-names/views/git-graph/compare/island';
 import { byId, first, must } from '../../../../../testing/must';
 import { answerWith, callable, golden, invoke, isPromise } from '../../../../../testing/git-graph/kit';
+import { wireGitGraph } from '../../../app/wire/git-graph';
+import { wireProjectPage } from '../../../app/wire/project-page';
+import { wireShell } from '../../../app/wire/shell';
+
+wireProjectPage();
+wireShell();
+
+wireGitGraph();
 
 const require = createRequire(import.meta.url);
 

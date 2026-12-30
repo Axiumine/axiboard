@@ -21,6 +21,13 @@ import { golden } from '../../../../testing/golden-api';
 import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, hasLegacy, loadLegacyWorktrees, readLegacy } from '../../../../testing/worktrees-legacy';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 interface LegacyDialog {
   wtChangesDialog(project: WtChangesProject, repo: WorktreeRepo, wt: Worktree): Promise<unknown>;

@@ -8,6 +8,8 @@ import { afterEach, expect, test } from 'vitest';
 import { GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl } from './SettingsPanels';
 import { first } from '../../../../../testing/must';
 import { firstOf } from '../../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../../testing/git-graph/state-with';
+import { GgDrawContext } from '../root';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -23,6 +25,19 @@ test('the header and the tabs are drawn, and pressing them with no tab around do
   expect(container.querySelector('.gg-settings-tab.active')?.getAttribute('data-tab')).toBe('global');
   fireEvent.click(first(container, '#gg-settings-close'));
   for (const tab of container.querySelectorAll('.gg-settings-tab')) fireEvent.click(tab);
+  expect(container.querySelector('.gg-settings-tab.active')?.getAttribute('data-tab')).toBe('global');
+});
+
+test('under a tab but given no handlers, the drawer is drawn and pressing it does nothing', () => {
+  const ctx = { project: { id: 'p' }, state: stateWith({}), body: document.body, draw: 1 };
+  const { container } = render(
+    <GgDrawContext.Provider value={ctx}>
+      <SettingsHeader title="Repository Settings" tab="global" />
+      <RepositorySettings config={{}} remotes={[]} placeholder="shop" icon={icon} />
+      <GlobalPreferences prefs={{}} advancedJson="{}" />
+    </GgDrawContext.Provider>,
+  );
+  for (const button of container.querySelectorAll('button')) fireEvent.click(button);
   expect(container.querySelector('.gg-settings-tab.active')?.getAttribute('data-tab')).toBe('global');
 });
 

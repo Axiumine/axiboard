@@ -35,7 +35,8 @@ vi.mock('./ProjectList', () => ({
 }));
 vi.mock('../../theme/react', () => ({ RawColors: ({ children }: { children: unknown }) => <div className="raw-colors">{unchecked(children)}</div> }));
 
-import { batchListUpdates, bindProjectList, commitList, commitListModel, liveRowId, listModel, renderDetached, renderProjectList, updateListRow } from './list-render';
+import { batchListUpdates, commitList, commitListModel, liveRowId, listModel, renderDetached, updateListRow } from './list-model';
+import { bindProjectList, renderProjectList } from './list-render';
 import type { ListModel } from './ProjectList';
 import type { RowData } from './list-rows';
 import { partly, unchecked } from '../../../../testing/stand-in';

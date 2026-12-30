@@ -11,6 +11,13 @@ import { gitGraphAsk } from '../git-graph/asked';
 import { gitGraphState } from '../git-graph/state';
 import { createWorktreeActions, defaultEnv, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtApiResult } from './worktrees-actions';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+import { wireShell } from '../../app/wire/shell';
+
+wireProjectPage();
+wireProjects();
+wireShell();
 
 const project: WtActionProject = { id: 'cov-actions', folders: [{ path: '/code/app' }] };
 const win: { api?: object } = window;

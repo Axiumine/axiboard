@@ -15,6 +15,11 @@ import { renderProjectList } from './list-render';
 import { foldSplit, splitFolded } from './split-folds';
 import { first } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjectPage();
+wireProjects();
 
 let world: World;
 let before: ListEnv;

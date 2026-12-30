@@ -12,6 +12,9 @@ import { knSearchState, knState } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle } from './knowledge.scenarios';
 import { pick, pickOf } from '../../../../testing/dom-query';
 import { fieldsOf } from '../../../common/unknown-values';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const h = knowledgeHarness();
 const P = project();

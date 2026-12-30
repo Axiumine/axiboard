@@ -11,6 +11,9 @@ import { planState } from './plan-model';
 import { renderPhasesBody } from './plan-tab';
 import type { ShellProject } from './shell-state';
 import { wantPhase } from './wanted-phase';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const project = partly<ShellProject>({ id: 'wanted-row', name: 'Alpha', root: '/demo/alpha' });
 const phase = (id: string) => ({ id, line: 1, title: `Phase ${id}`, headingDone: null, done: false, ticked: 0, archivedAt: null, items: [{ id: `${id}-item`, line: 2, text: `Item of ${id}`, done: false }] });

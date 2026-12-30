@@ -6,13 +6,12 @@
 // notice line, the reload) comes through a WtDialogHost, by default the tab's
 // own state and actions, read when a dialog opens, never at module load.
 import { reasonOf } from '../../../common/unknown-values';
-import { escapeHtml } from '../../ui/utils';
 import { pathBasename, wtLabel, wtPlural, wtSessionsByWorktree, wtShortPath } from './worktrees-list';
 import type { LiveByPath, Worktree, WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
 import { wtFormDialog } from './WtFormDialog';
 import { wtTabState } from './worktrees-actions';
 import type { WtActionProject } from './worktrees-actions';
-import { wtActions } from './worktrees-tab';
+import { wtActions } from './wt-actions';
 import { WtCheck, WtDialogList } from './WtDialogParts';
 import { wtBranchWord, wtIsHg } from './worktrees-vcs';
 
@@ -83,13 +82,6 @@ export function wtAttr(value: unknown): string {
     .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-}
-
-/** A short scrolling list for a dialog, capped at `max` lines (projects-view.js, dialogListHtml). */
-export function dialogListHtml(lines: readonly string[], max = 8): string {
-  const shown = lines.slice(0, max);
-  const more = lines.length - shown.length;
-  return `<div class="np-tree mono done-running-list">${shown.map((n) => `<span class="np-tree-item">${escapeHtml(n)}</span>`).join('')}${more > 0 ? `<span class="np-tree-item"><em>+ ${more} more</em></span>` : ''}</div>`;
 }
 
 /** A checkbox line of a dialog; label and help are markup the caller escaped. */

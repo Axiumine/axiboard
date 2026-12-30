@@ -13,7 +13,6 @@
 import type { GgProject } from './types';
 import { gitGraphIsMulti, gitGraphShownRepos, gitGraphTabState } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphLoadGraph, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { gitGraphNotify } from './root';
 import { gitGraphIsUncommittedOpen } from './details';
 
@@ -40,7 +39,7 @@ export function gitGraphEnsureWatcherBound(): void {
         if (other.repositories && gitGraphShownRepos(other).some((r) => r.path === folderPath)) other.stale = true;
       }
       const project = activeProject();
-      if (!project || !gitGraphStillActive(project)) return;
+      if (!project || !pageDeps.gitGraphStillActive(project)) return;
       const state = gitGraphTabState.get(project.id);
       // Any repository shown counts; the others are left as they are.
       if (!state || !gitGraphShownRepos(state).some((r) => r.path === folderPath)) return;
@@ -51,8 +50,8 @@ export function gitGraphEnsureWatcherBound(): void {
       // So too with the Uncommitted Changes open: staging there moves the
       // index, and the panel stays where it is while the rows are read again.
       const keepScroll = !!(info && info.workingTree) || gitGraphIsUncommittedOpen(state);
-      if (gitGraphIsMulti(state)) void gitGraphReloadSlice({ project, state, body }, folderPath, { keepScroll });
-      else void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll });
+      if (gitGraphIsMulti(state)) void pageDeps.gitGraphReloadSlice({ project, state, body }, folderPath, { keepScroll });
+      else void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true, keepScroll });
     });
   }
 
@@ -64,7 +63,7 @@ export function gitGraphEnsureWatcherBound(): void {
   if (typeof api.onGitGraphActionProgress === 'function') {
     api.onGitGraphActionProgress(({ folderPath, actionId, text } = {}) => {
       const project = activeProject();
-      if (!project || !gitGraphStillActive(project)) return;
+      if (!project || !pageDeps.gitGraphStillActive(project)) return;
       const state = gitGraphTabState.get(project.id);
       if (!state || !state.progress || folderPath !== (state.progress.folderPath || state.selectedRepo) || actionId !== state.progress.actionId) return;
       state.progress.text = text;

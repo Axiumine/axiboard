@@ -19,6 +19,9 @@ import { wtBadges, type Worktree, type WorktreeRepo } from './worktrees-list';
 import { wtRepoMenuItems, wtRowMenuItems } from './worktrees-menus';
 import { paintWorktreesTab } from './worktrees-tab';
 import { wtBranchWord, wtCreateWords, wtFiltersFor, wtIsHg, wtSortsFor, wtToolName } from './worktrees-vcs';
+import { wireProjects } from '../../app/wire/projects';
+
+wireProjects();
 
 const git = { id: 'p' };
 const hg = { id: 'hg:p' };

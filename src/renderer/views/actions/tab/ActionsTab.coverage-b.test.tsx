@@ -12,6 +12,9 @@ import { REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-k
 import { RUN, REPO_INFO, WORKFLOWS, project, kit, controller, install, settle, q, qa, click, here, base, open, tabLifecycle } from '../../../../../testing/actions-tab-rig';
 import { pageDeps } from '../page-deps';
 import { ActionsTab } from './ActionsTab';
+import { wireProjectPage } from '../../../app/wire/project-page';
+
+wireProjectPage();
 
 tabLifecycle();
 

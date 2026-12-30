@@ -4,6 +4,7 @@
 // focus and Maximize, and a pane that leaves the split.
 import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../split/launch-specs', async () => (await import('./tile-view.scenarios')).modules['../split/launch-specs']);
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
 vi.mock('../../app/shell/core', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/core']);
@@ -54,6 +55,11 @@ import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
 import { must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row', ratio, a, b });

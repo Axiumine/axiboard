@@ -18,7 +18,7 @@ vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay:
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: vi.fn() }));
 vi.mock('./running', () => ({ pollActiveSessions: vi.fn(), updateTerminalHeader: vi.fn() }));
 vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
-vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: vi.fn(), readLaunchSpecs: vi.fn() }));
+vi.mock('../../views/split/launch-specs', () => ({ rememberLaunchSpec: vi.fn(), readLaunchSpecs: vi.fn() }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
 

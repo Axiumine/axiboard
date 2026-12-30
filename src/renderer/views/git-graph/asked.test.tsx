@@ -4,6 +4,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { gitGraphAsk, gitGraphDropOldAsk } from './asked';
 import { gitGraphState, gitGraphTabState } from './state';
+import { wireGitGraph } from '../../app/wire/git-graph';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
+
+wireGitGraph();
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });

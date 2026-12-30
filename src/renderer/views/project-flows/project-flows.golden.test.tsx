@@ -19,6 +19,9 @@ import type { FlowsEnv } from './flows-env';
 import { must } from '../../../../testing/must';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { wireShell } from '../../app/wire/shell';
+
+wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();

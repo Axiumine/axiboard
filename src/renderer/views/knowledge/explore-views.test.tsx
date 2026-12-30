@@ -20,6 +20,9 @@ import type { Impact } from '../../../../shared/src/knowledge-model';
 import type { TraceView } from './explore-state';
 import type { ImpactView } from './impact';
 import { partly } from '../../../../testing/stand-in';
+import { wireProjectPage } from '../../app/wire/project-page';
+
+wireProjectPage();
 
 const project: KnProject = { id: 'p1', root: '/work/proj', folders: [] };
 

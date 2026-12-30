@@ -31,9 +31,8 @@ import { createElement } from 'react';
 import { SettingsDrawerContent } from './SettingsDrawer';
 import type { DrawerPanel } from './SettingsDrawer';
 import { gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes, gitGraphSetAdvancedError } from './DrawerNotes';
-import type { RepositorySettingsProps } from './SettingsPanels';
+import type { RepositorySettingsProps, SettingsCalls } from './SettingsPanels';
 import { gitGraphDraw, gitGraphHostStyle } from '../root';
-import type { GgDraw } from '../root';
 import type { GgApiResult as ApiResult, GgProject as GgDrawProject, GgState as GgDrawState, RepoConfig } from '../types';
 import { pageDeps } from '../page-deps';
 import { fieldsIn, saidBy } from '../../../../common/unknown-values';
@@ -269,6 +268,9 @@ export function gitGraphWireCodeReviewControls(project: GgProject, state: Settin
 
 // --- Repository Settings drawer ---
 
+// The drawer's handlers, given to its components with each draw: they are drawn by this module, so they cannot import it.
+const DRAWER_CALLS: SettingsCalls = { gitGraphGlobalActions, gitGraphRepositoryActions, gitGraphSelectedRepo, gitGraphSettingsClose, gitGraphSettingsTab };
+
 /** The drawer's title and open tab. */
 export function gitGraphSettingsHeaderProps(state: SettingsState): { title: string; tab: string } {
   const tab = state.settingsTab || 'repository';
@@ -302,15 +304,10 @@ export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDr
   const panel: DrawerPanel = tab === 'global' ? { kind: 'global', ...gitGraphGlobalPreferencesProps(state) } : repo ? { kind: 'repository', props: gitGraphRepositorySettingsProps(state, repo) } : { kind: 'none' };
   // The notes of the last draw go (an export note, a parse error); the controls stay and are put back to what the draw says.
   gitGraphResetDrawerNotes(drawer);
-  gitGraphDraw(drawer, createElement(SettingsDrawerContent, { host: drawer, ...gitGraphSettingsHeaderProps(state), panel }), {
+  gitGraphDraw(drawer, createElement(SettingsDrawerContent, { host: drawer, ...gitGraphSettingsHeaderProps(state), panel, calls: DRAWER_CALLS }), {
     keep: true,
     ctx: { project, state, body },
   });
-}
-
-/** What the drawer's handlers act on: the tab's project, state and body, as this file knows them. */
-export function gitGraphSettingsActionContext(ctx: GgDraw): { project: GgDrawProject; state: GgDrawState; body: Body } {
-  return { project: ctx.project, state: ctx.state, body: ctx.body };
 }
 
 /** The × of the drawer. */

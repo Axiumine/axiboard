@@ -3,7 +3,7 @@
 // The roots of a project's Files tabs and the path helpers its explorers share (was in project-files-view.js; used by the project Files tab, and by the sidebar's Files tab and a session's file panel).
 
 import { pathBasename } from '../projects/helpers';
-import { folderChipLabel } from '../project-page/folder-git';
+import { folderChipLabel } from '../project-page/folder-branch';
 
 /** folderChipLabel as the roots call it (a method's parameters are compared both ways). */
 type ChipLabel = { of(project: FilesProject, folder: FolderRef): string }['of'];

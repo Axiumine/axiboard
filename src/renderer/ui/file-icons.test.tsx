@@ -16,6 +16,9 @@ import { pageDeps as gitChangesDeps } from '../views/git-changes/page-deps';
 import { pageDeps as worktreesDeps } from '../views/worktrees/page-deps';
 import { pageDeps as pullRequestsDeps } from '../views/pull-requests/page-deps';
 import { unchecked } from '../../../testing/stand-in';
+import { wireProjectPage } from '../app/wire/project-page';
+
+wireProjectPage();
 
 const iconOf = (html: string): string | undefined => /src="[^"]*\/([^/"]+)\.svg"/.exec(html)?.[1];
 

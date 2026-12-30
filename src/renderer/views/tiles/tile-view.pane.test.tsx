@@ -3,6 +3,7 @@
 // The panes of the Session tab's split: a pane's header and presses (createTilePane), what it says of its session, its
 // terminal coming and going (fillTilePane, disposeTilePane), Resume and Open in new window.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../split/launch-specs', async () => (await import('./tile-view.scenarios')).modules['../split/launch-specs']);
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
 vi.mock('../../app/shell/core', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/core']);
@@ -29,6 +30,11 @@ import type { TilePaneActions, TilePaneElement } from './tile-view';
 import * as view from './tile-view';
 import { must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
+import { wireSessions } from '../../app/wire/sessions';
+import { wireShell } from '../../app/wire/shell';
+
+wireSessions();
+wireShell();
 
 function actionsOf(extra: Partial<TilePaneActions> = {}): TilePaneActions {
   return {

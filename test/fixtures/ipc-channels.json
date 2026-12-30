@@ -470,6 +470,7 @@
   "resizeTask": "send task-resize",
   "resizeTerminal": "send terminal-resize",
   "resolveDocumentLink": "invoke resolve-document-link",
+  "resolvePullConflicts": "invoke resolve-pull-conflicts",
   "resolveScheduleLaunch": "invoke resolve-schedule-launch",
   "resolveTerminalFiles": "invoke resolve-terminal-files",
   "restartTask": "invoke restart-task",

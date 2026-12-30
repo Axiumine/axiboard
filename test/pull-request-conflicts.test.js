@@ -69,7 +69,8 @@ test('the conflicting files come with the lines of both branches, and the reposi
   const repo = await diverged(SIMPLE);
   const head = await git.run(['rev-parse', 'HEAD'], repo);
   const found = await conflicts(repo, ASK);
-  assert.deepEqual(found.files, [{ path: 'f', messages: ['CONFLICT (content): Merge conflict in f'], blocks: [{ line: 2, before: ['a'], ours: ['M'], base: null, theirs: ['S'], after: ['c'] }], cut: false }]);
+  assert.deepEqual(found.files, [{ path: 'f', messages: ['CONFLICT (content): Merge conflict in f'], blocks: [{ line: 2, before: ['a'], ours: ['M'], base: null, theirs: ['S'], after: ['c'] }], cut: false, editable: true, resolve: 'blocks' }]);
+  assert.match(found.commits.base, /^[0-9a-f]{40}$/);
   assert.equal(found.more, 0);
   assert.equal(await git.run(['for-each-ref', 'refs/axiboard'], repo), '');
   assert.equal(await git.run(['status', '--porcelain'], repo), '');
@@ -110,7 +111,9 @@ test('no more than a hundred files are read, and the rest are counted', { skip }
 
 test('branches that merge have no conflicting file', { skip }, async () => {
   const repo = await diverged({ start: { f: 'a\n' }, ours: { g: 'g\n' }, theirs: { h: 'h\n' } });
-  assert.deepEqual(await conflicts(repo, ASK), { ok: true, files: [], more: 0 });
+  const { commits, ...found } = await conflicts(repo, ASK);
+  assert.deepEqual(found, { ok: true, files: [], more: 0 });
+  assert.notEqual(commits.base, commits.head);
 });
 
 test('a request that is not one, or a project that cannot be told, gives the reason', { skip }, async () => {
@@ -145,24 +148,33 @@ test('the page asks through its own channel', async () => {
   assert.equal((await handlers.get('get-pull-conflicts')({}, 'p1', '/code/widgets', {})).code, 'bad-request');
 });
 
-test('what git fetches from is the remote of the repository, else that repository at the address of the remote', () => {
+test('with a default repository that no address can be made for, the remote itself is read', { skip }, async () => {
+  const repo = await diverged(SIMPLE);
+  const list = async () => [{ name: 'origin', url: 'git@github.com:other/thing.git' }];
+  pr.init({ git: { remoteList: list, configListIncludes: async () => [{ key: 'remote.origin.gh-resolved', value: 'else/repo' }] } });
+  assert.equal((await conflicts(repo, ASK)).files.length, 1);
+});
+
+test('a repository is named by its remote, else by its address written like the one of the remote in use', () => {
   const remotes = [
     { name: 'origin', slug: 'me/widgets' },
-    { name: 'upstream', slug: 'acme/widgets' },
+    { name: 'upstream', slug: 'Acme/widgets' },
   ];
-  const target = (owner, remote = 'origin') => ({ remote, owner, repo: 'widgets', remotes });
-  assert.equal(sourceOf(target('me'), 'x'), 'origin');
-  assert.equal(sourceOf(target('acme'), 'x'), 'upstream');
-  assert.equal(sourceOf(target('other'), 'git@github.com:me/widgets.git'), 'git@github.com:other/widgets.git');
-  assert.equal(sourceOf(target('other'), 'https://github.com/me/widgets/'), 'https://github.com/other/widgets.git');
-  assert.equal(sourceOf(target('other'), null), 'origin');
+  const target = { remote: 'origin', remotes };
+  assert.equal(sourceOf(target, 'me/widgets', 'x'), 'origin');
+  assert.equal(sourceOf(target, 'acme/widgets', 'x'), 'upstream');
+  assert.equal(sourceOf(target, 'other/widgets', 'git@github.com:me/widgets.git'), 'git@github.com:other/widgets.git');
+  assert.equal(sourceOf(target, 'other/widgets', 'https://github.com/Me/widgets/'), 'https://github.com/other/widgets.git');
+  assert.equal(sourceOf(target, 'other/widgets', 'https://example.test/somewhere'), null);
+  assert.equal(sourceOf(target, 'other/widgets', null), null);
+  assert.equal(sourceOf({ remote: 'gone', remotes }, 'other/widgets', 'x'), null);
 });
 
 test("merge-tree's answer is read: the tree, the paths, and what git says of each conflict", () => {
   const output = ['tree', 'f', '', '1', 'f', 'Auto-merging', 'Auto-merging f\n', '1', 'f', 'CONFLICT (contents)', 'one\n', '1', 'f', 'CONFLICT (modify/delete)', 'two\n', ''].join('\0');
   const messages = [
-    { paths: ['f'], words: 'one' },
-    { paths: ['f'], words: 'two' },
+    { kind: 'CONFLICT (contents)', paths: ['f'], words: 'one' },
+    { kind: 'CONFLICT (modify/delete)', paths: ['f'], words: 'two' },
   ];
   assert.deepEqual(parse.parseMergeTree(output), { tree: 'tree', paths: ['f'], messages });
   assert.deepEqual(parse.parseMergeTree(''), { tree: '', paths: [], messages: [] });

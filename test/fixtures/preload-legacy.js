@@ -263,6 +263,7 @@ contextBridge.exposeInMainWorld('api', {
   getPullRequestTexts: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-texts', id, folderPath, opts),
   getOverlappingPulls: (id, folderPath, opts) => ipcRenderer.invoke('get-overlapping-pulls', id, folderPath, opts),
   getPullConflicts: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-conflicts', id, folderPath, opts),
+  resolvePullConflicts: (id, folderPath, opts) => ipcRenderer.invoke('resolve-pull-conflicts', id, folderPath, opts),
   editPullRequest: (id, folderPath, params) => ipcRenderer.invoke('edit-pull-request', id, folderPath, params),
   // Actions tab (actions.js)
   getActionsWorkflows: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-workflows', id, folderPath, opts),

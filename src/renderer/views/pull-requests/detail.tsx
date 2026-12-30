@@ -34,9 +34,7 @@ import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { Checks, Commits } from './commits-checks';
-import { PullConflicts } from './conflicts';
 import type { Commit, Icons } from './commits-checks-helpers';
-import { str } from './conversation-base';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
 import { prdRerun, prdLoadCommitFiles, prdLoadLog, prdToggleViewed } from './detail-flows';
@@ -45,6 +43,7 @@ import { detailLive } from './detail-live';
 import { inLayoutEffect, prdAfterPaint, prdLoad, prdRefresh, prdRepaint, storeOf } from './detail-data';
 import { prdState, prdStopPoll, setIn, type DetailCtx, type DetailPr, type TabState } from './detail-model';
 import { PrFiles } from './files';
+import { GithubConflicts } from './github-conflicts';
 import { prEscape, prLinkClick, prSafeHtml } from './markdown';
 import { PullOverlap } from './overlap';
 import { PaintStamp } from './paint-stamp';
@@ -165,10 +164,8 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
 /** The Conversation tab, with what is read apart from it: the overlapping pull requests, and the conflicts. */
 function ConversationTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
   const { project, repoPath, pr, data, d } = ctx;
-  const ask = { forge: 'github' as const, remote: data.remote, number: pr.number };
-  const overlap = <PullOverlap projectId={project.id} folder={repoPath} ask={ask} />;
-  const conflicts = <PullConflicts projectId={project.id} folder={repoPath} head={d.conversation?.pr?.headOid} ask={{ ...ask, base: str(pr.base) }} />;
-  return <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={conflicts} />;
+  const overlap = <PullOverlap projectId={project.id} folder={repoPath} ask={{ forge: 'github', remote: data.remote, number: pr.number }} />;
+  return <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={<GithubConflicts ctx={ctx} />} />;
 }
 
 /** The Files changed tab: the pull request's files, read once per head commit, with their Viewed boxes. */

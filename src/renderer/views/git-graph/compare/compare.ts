@@ -362,15 +362,18 @@ function paintCompare(drawn: DrawnCompare): void {
   );
 }
 
+/** Why a step was not read: git's words, or ours when it gave none or did not answer; '' for one that was. */
+const stepError = (result: CompareResult | null | undefined): string => (result?.ok ? '' : result?.error || 'Could not compare these commits.');
+
 /** The files of every step, then the comparison drawn with them (or with git's error). */
 function loadCompare(drawn: DrawnCompare, key: string): void {
   const { spec, steps, view } = drawn;
   void Promise.all(steps.map((step) => gitGraphCompareCall('getGitGraphCompareDetail', spec.projectId, spec.repoPath, ...gitGraphCompareStepArgs(step)))).then((results) => {
-    const failed = results.find((result) => !maybe(result)?.ok);
-    if (failed) view.error = failed.error || 'Could not compare these commits.';
+    const error = results.map((result) => stepError(result)).find(Boolean);
+    if (error) view.error = error;
     else view.stepFiles = results.map((result) => result.files || []);
     // A failure is not kept: opening the comparison again tries again.
-    if (failed) gitGraphCompareCache.delete(key);
+    if (error) gitGraphCompareCache.delete(key);
     paintCompare(drawn);
   });
 }

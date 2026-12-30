@@ -7,31 +7,31 @@ import { present } from '../../../common/present';
 import { tagEnd } from '../../../common/tag-end';
 import { prSearchRanges, type MaybeSearch, type Search } from './search';
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: '\u00a0',
-  copy: '\u00a9',
-  reg: '\u00ae',
-  trade: '\u2122',
-  hellip: '\u2026',
-  mdash: '\u2014',
-  ndash: '\u2013',
-  lsquo: '\u2018',
-  rsquo: '\u2019',
-  ldquo: '\u201c',
-  rdquo: '\u201d',
-  bull: '\u2022',
-  middot: '\u00b7',
-  laquo: '\u00ab',
-  raquo: '\u00bb',
-  times: '\u00d7',
-  larr: '\u2190',
-  rarr: '\u2192',
-};
+const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', '\u00a0'],
+  ['copy', '\u00a9'],
+  ['reg', '\u00ae'],
+  ['trade', '\u2122'],
+  ['hellip', '\u2026'],
+  ['mdash', '\u2014'],
+  ['ndash', '\u2013'],
+  ['lsquo', '\u2018'],
+  ['rsquo', '\u2019'],
+  ['ldquo', '\u201c'],
+  ['rdquo', '\u201d'],
+  ['bull', '\u2022'],
+  ['middot', '\u00b7'],
+  ['laquo', '\u00ab'],
+  ['raquo', '\u00bb'],
+  ['times', '\u00d7'],
+  ['larr', '\u2190'],
+  ['rarr', '\u2192'],
+]);
 
 /** What stands for an entity this does not know: one character no search word can match. */
 const OPAQUE = '\ue000';
@@ -43,7 +43,7 @@ function entityCode(name: string): number {
 
 /** The character the entity `name` stands for; OPAQUE when it is not known. */
 function entityText(name: string): string {
-  if (name[0] !== '#') return NAMED_ENTITIES[name] ?? NAMED_ENTITIES[name.toLowerCase()] ?? OPAQUE;
+  if (name[0] !== '#') return NAMED_ENTITIES.get(name) ?? NAMED_ENTITIES.get(name.toLowerCase()) ?? OPAQUE;
   const code = entityCode(name);
   return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : OPAQUE;
 }
@@ -57,6 +57,18 @@ function textUnits(raw: string): Array<{ raw: string; text: string }> {
     units.push({ raw: m[0], text: name ? entityText(name) : m[0] });
   }
   return units;
+}
+
+/** The unit the character at `offset` is in, of units that start at `starts`: the last that does not start after it. */
+function unitAt(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (present(starts[middle], 'unit start') > offset) high = middle - 1;
+    else low = middle;
+  }
+  return low;
 }
 
 /**
@@ -74,16 +86,11 @@ function markPieces(raw: string, search: Search): string {
     starts.push(width);
     width += u.text.length;
   }
-  const unitAt = (offset: number): number => {
-    let i = starts.length - 1;
-    while (i > 0 && present(starts[i], 'unit start') > offset) i--;
-    return i;
-  };
   let out = '';
   let from = 0;
   for (const [start, end] of ranges) {
-    const first = Math.max(unitAt(start), from);
-    const last = unitAt(end - 1);
+    const first = Math.max(unitAt(starts, start), from);
+    const last = unitAt(starts, end - 1);
     out +=
       units
         .slice(from, first)

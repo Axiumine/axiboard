@@ -21,7 +21,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { optionalApi } from '../../state/optional-api';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-import { escapeHtml, formatDate } from '../../ui/utils';
+import { escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, nextDueAt } from './schedule-time-globals';
 
@@ -216,8 +216,8 @@ export function scheduleChipHtml(session: ScheduledSession | null | undefined, {
   const at = Date.parse(session.scheduledAt || '');
   const when = Number.isFinite(at) ? new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
   const title = `Started by the scheduled task “${name}”` + (Number.isFinite(at) ? ` at ${new Date(at).toLocaleString()}` : '');
-  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeHtml(title)}">${PICONS.clock(11)}</span>`;
-  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${PICONS.clock(9)}${escapeHtml(name)}${when ? ` · ${escapeHtml(when)}` : ''}</span>`;
+  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeAttr(title)}">${PICONS.clock(11)}</span>`;
+  return `<span class="pane-tag pane-tag--schedule" title="${escapeAttr(title)}">${PICONS.clock(9)}${escapeHtml(name)}${when ? ` · ${escapeHtml(when)}` : ''}</span>`;
 }
 
 // --- Wiring ---

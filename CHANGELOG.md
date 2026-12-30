@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - A schedule file of a project (`.claude/commands/schedule-*.md`) written on purpose can no longer change objects that all of Axiboard uses.
+- The name of a scheduled task, of a project or of a session's CLI can no longer put an attribute of its own in Axiboard's window. A schedule file of a project, written on purpose, could.
 
 ## [1.39.2] - 2026-12-30
 

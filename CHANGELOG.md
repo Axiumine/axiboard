@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An image opened in the file viewer, in the chat or from a transcript can be zoomed: `Ctrl` + mouse wheel (`Cmd` + wheel too on macOS, or a touchpad pinch), up to 10 times the size that fits; scroll to move around it.
 - Axiboard Server: the changed files of a pull request, and of one of its commits, show as a tree of folders, as on the phone: Enter closes and opens a folder, `e` and `c` all of them, `t` turns to the flat list; the line above counts the added and removed lines and the files marked as viewed, and says when GitHub lists only the first 3000 files.
 
 ## [1.39.1] - 2026-12-29

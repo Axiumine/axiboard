@@ -13,6 +13,7 @@ import type { CollapsibleView, ContentView, EntryView, ItemView, MetaView, ToolB
 import { formatDuration } from './text';
 import { pageBody } from '../../ui/overlay-target';
 import { usePainter } from '../../theme/react';
+import { ZoomableImage } from '../../ui/ZoomableImage';
 
 /** Show an image over the page; a click on the overlay takes it away. */
 export function openScreenshot(src: string): void {
@@ -23,7 +24,7 @@ export function openScreenshot(src: string): void {
     root,
     createPortal(
       <div className="jsonl-screenshot-fullscreen" onClick={close}>
-        <img src={src} />
+        <ZoomableImage src={src} />
       </div>,
       pageBody(),
     ),

@@ -3216,8 +3216,9 @@ button.cm-status-item:disabled { cursor: default; }
   z-index: 9999;
   background: var(--axc-plain-000000d9);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow: auto;
   cursor: pointer;
 }
 
@@ -8299,8 +8300,8 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 }
 .viewer-media-preview--image {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   padding: 20px;
   background: repeating-conic-gradient(var(--axc-plain-202028) 0% 25%, var(--axc-plain-262630) 0% 50%) 0 / 20px 20px;
 }

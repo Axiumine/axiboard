@@ -78,6 +78,7 @@ test('the arguments of semgrep: the five rulesets, metrics off, and --error in a
     RULESETS,
   );
   assert.deepEqual(report.slice(report.indexOf('--metrics'), report.indexOf('--metrics') + 2), ['--metrics', 'off']);
+  assert.deepEqual(report.slice(report.indexOf('--timeout'), report.indexOf('--timeout') + 2), ['--timeout', '30'], 'a rule has the time a long file takes');
   assert.ok(!report.includes('--error'));
   assert.equal(report.at(-1), '.');
 

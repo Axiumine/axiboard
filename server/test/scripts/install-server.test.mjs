@@ -134,6 +134,7 @@ test('the removal names the folders that stay, and how to end the sessions that 
   assert.ok(uninstall().includes(`  HC_SESSION=axiboard "${local}" server stop\n`));
   const own = program(join(home, 'bin', 'herdr-core'));
   const other = join(home, 'elsewhere');
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- the name the program gives the herdr-core session of a data folder, not a security use
   const session = `axiboard-${createHash('sha1').update(other).digest('hex').slice(0, 8)}`;
   mkdirSync(join(state, session), { recursive: true });
   const elsewhere = uninstall({ PATH: `${join(home, 'bin')}:/usr/bin:/bin`, AXIBOARD_DATA_DIR: `${other}/` });

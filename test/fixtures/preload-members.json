@@ -473,6 +473,7 @@
   "resizeTask": "function",
   "resizeTerminal": "function",
   "resolveDocumentLink": "function",
+  "resolvePullConflicts": "function",
   "resolveScheduleLaunch": "function",
   "resolveTerminalFiles": "function",
   "restartTask": "function",

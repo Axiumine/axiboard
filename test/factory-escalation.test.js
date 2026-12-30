@@ -33,8 +33,8 @@ test('matchesGlob: ** crosses segments, none included', () => {
 });
 
 test('matchesGlob: a dot is literal, at the start of a name too', () => {
-  assert.equal(E.matchesGlob('.knip-baseline.json', '.*-baseline.json'), true);
-  assert.equal(E.matchesGlob('xknip-baseline.json', '.*-baseline.json'), false);
+  assert.equal(E.matchesGlob('.strict-types-baseline.json', '.*-baseline.json'), true);
+  assert.equal(E.matchesGlob('xstrict-baseline.json', '.*-baseline.json'), false);
   assert.equal(E.matchesGlob('a-baseline.json', '.*-baseline.json'), false);
   assert.equal(E.matchesGlob('.hidden', '.hidden'), true);
   assert.equal(E.matchesGlob('xhidden', '.hidden'), false);
@@ -48,12 +48,12 @@ test('protectedChanges: modified, deleted, renamed, copied and added files all c
     { status: 'M', path: '.githooks/pre-push' },
     { status: 'A', path: '.githooks/new-hook' },
     { status: 'D', path: 'local.sh' },
-    { status: 'R', path: 'old/baseline.json', from: '.knip-baseline.json' },
+    { status: 'R', path: 'old/baseline.json', from: '.strict-types-baseline.json' },
     { status: 'M', path: 'src/index.ts' },
     { status: 'C', path: '.githooks/pre-commit', from: 'docs/pre-commit' },
     { status: 'A', path: '.claude/settings.json' },
   ];
-  assert.deepEqual(E.protectedChanges(changes, globs), ['.githooks/pre-push', '.githooks/new-hook', 'local.sh', '.knip-baseline.json', '.githooks/pre-commit', '.claude/settings.json']);
+  assert.deepEqual(E.protectedChanges(changes, globs), ['.githooks/pre-push', '.githooks/new-hook', 'local.sh', '.strict-types-baseline.json', '.githooks/pre-commit', '.claude/settings.json']);
 });
 
 test('protectedChanges: a rename into a protected path, and one out of it, are both seen', () => {
@@ -90,7 +90,7 @@ test('mandatoryEscalations: one reason for each kind of change', () => {
   assert.deepEqual(reasons(['.githooks/pre-push']), ['The git hooks changed.']);
   assert.deepEqual(reasons(['scripts/sign-mac.mjs']), ['A signing script changed.']);
   assert.deepEqual(reasons(['scripts/other.mjs', 'companion/shared/x.ts']), []);
-  assert.deepEqual(reasons(['.knip-baseline.json']), ['A quality baseline or lint suppression file changed.']);
+  assert.deepEqual(reasons(['.strict-types-baseline.json']), ['A quality baseline or lint suppression file changed.']);
   assert.deepEqual(reasons(['eslint-suppressions.json']), ['A quality baseline or lint suppression file changed.']);
   assert.deepEqual(reasons(['LICENSE']), ['The licence changed.']);
   assert.deepEqual(reasons(['scripts/third-party-extra.js']), ['The licence changed.']);

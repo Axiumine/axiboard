@@ -64,10 +64,52 @@ test('help, the version, a wrong argument and a terminal that cannot show it sta
 });
 
 test('an engine that does not start says why, and the program ends', async () => {
-  const { proc, errors, exits } = program();
+  const { proc, out, errors, exits } = program();
   await run({ ...unused, proc, startEngine: () => Promise.reject(new Error('The desktop app has this data folder')) });
   assert.match(errors.join(''), /The desktop app has this data folder/);
   assert.deepEqual(exits, [1]);
+  // The line that said it was starting is gone before the reason is written.
+  assert.equal(out.join('').startsWith('Axiboard Server is starting…\r\u001b[2K'), true);
+});
+
+test('a signal while the engine starts leaves no line that says it is starting', async () => {
+  const { proc, out, exits, send } = program();
+  // What the terminal holds as the program leaves: the engine has not started yet.
+  let left = '';
+  await run({
+    ...unused,
+    proc,
+    startEngine: async () => {
+      send('SIGINT');
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+      left = out.join('');
+      throw new Error('stopped');
+    },
+  });
+  assert.equal(left, 'Axiboard Server is starting…\r\u001b[2K');
+  assert.equal(exits[0], 0);
+});
+
+test('what was warned as the program loaded is told before the engine takes the listeners', async (context) => {
+  const heard: string[] = [];
+  const hear = (): void => {
+    heard.push('warning');
+  };
+  process.on('warning', hear);
+  context.after(() => process.off('warning', hear));
+  // As node:ffi does when OpenTUI is loaded: told on the next tick.
+  process.emitWarning('made up', 'ExperimentalWarning');
+  await run({
+    ...unused,
+    proc: program().proc,
+    startEngine: () => {
+      heard.push('engine');
+      return Promise.reject(new Error('no engine here'));
+    },
+  });
+  assert.deepEqual(heard, ['warning', 'engine']);
 });
 
 test('a screen that cannot be drawn says why on the terminal', async (context) => {
@@ -144,7 +186,8 @@ test('it draws the shell, keeps other writers off the screen, and gives the scre
   await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
   const said = context.mock.method(console, 'error', () => undefined);
   shell.proc.stdout.write('stray words');
-  assert.equal(shell.out.join(''), 'Axiboard Server is starting…\n');
+  // The start line was erased: the shell is not left with it when the program ends.
+  assert.equal(shell.out.join(''), 'Axiboard Server is starting…\r\u001b[2K');
   assert.equal(fs.readFileSync(path.join(shell.dataDir, 'server', 'logs', 'interface.log'), 'utf8'), 'a warning of Node. stray words');
   assert.deepEqual(shell.errors, []);
 

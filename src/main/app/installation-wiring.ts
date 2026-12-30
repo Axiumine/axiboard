@@ -11,6 +11,7 @@ import type { Shell } from 'electron';
 import { fieldsOf, isObject } from '../../common/unknown-values';
 import { voiceChoices } from '../../common/voice-choices';
 import { getAuthMode } from '../codex-auth';
+import { runsInServer } from '../data-lock';
 import { freeBytesOf } from '../disk-free';
 import { findBinary } from '../find-binary';
 import { readHosts } from '../gitlab/hosts';
@@ -126,6 +127,7 @@ export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
   const computer: Computer = { platform: process.platform, arch: process.arch, home: os.homedir() };
   return {
     ...voiceAndScreen(deps),
+    isServer: runsInServer(),
     computer,
     exists: (file) => fs.existsSync(file),
     dataDir: deps.dataDir,

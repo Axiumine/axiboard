@@ -13,7 +13,7 @@ import { PrdAvatar } from './conversation';
 import { Html } from './list';
 import { PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, prIsDefaultFilter, prMergeLists, prStatus, prToggleFilter, type PrRepo, type PullRequest } from './list-helpers';
 import type { Icons } from './commits-checks-helpers';
-import { prPeopleChoices, type PersonChoice } from './search';
+import { prPeopleChoices, prTogglePerson, type PersonChoice } from './search';
 import { activeElementInPage, useGlobalEvent } from '../sidebar/owner-document';
 
 // --- An icon in a flow of other children ---
@@ -308,7 +308,7 @@ export function PrPeopleMenu({ state, datas, onSet }: { state: { filter: string[
   };
   const items = datas.flatMap((data) => prMergeLists(data.open?.items, data.page?.items, state.filter));
   const choices = prPeopleChoices(items, state.people);
-  return <PrPeopleMenuContent choices={choices} people={state.people || []} onToggle={(login) => set(state.people.includes(login) ? state.people.filter((l) => l !== login) : [...state.people, login])} onEveryone={() => set([])} />;
+  return <PrPeopleMenuContent choices={choices} people={state.people || []} onToggle={(login) => set(prTogglePerson(state.people, login))} onEveryone={() => set([])} />;
 }
 
 /**

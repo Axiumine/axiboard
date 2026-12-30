@@ -28,8 +28,9 @@ function readLink(text: string): { payload: PairingPayload | null; error: string
 }
 
 /**
- * Pair with Axiboard on a computer: scan the QR code from its
- * Mobile app access dialog (or paste the link), then confirm. A
+ * Pair with Axiboard on a computer: scan the QR code from its Mobile app
+ * access dialog, or from Phone access in Axiboard Server (or paste the link),
+ * then confirm. A
  * axiboard://pair link opened from outside lands here too. On a computer the
  * link comes first: the code's screen and this one are seldom side by side.
  */
@@ -86,7 +87,7 @@ export default function PairScreen() {
       <View style={styles.screen}>
         <View style={styles.content}>
           <Text style={styles.heading}>Pair with {payload.desktopName}?</Text>
-          <Text style={styles.text}>This {DEVICE} will be able to see and drive Axiboard on that computer while its Mobile app access switch is on.</Text>
+          <Text style={styles.text}>This {DEVICE} will be able to see and drive Axiboard on that computer while phone access is on there.</Text>
           <Text style={styles.label}>Name of this {DEVICE}</Text>
           <TextInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textFaint} />
           <RoutePicker internet={payload.routes} value={route} onChange={setRoute} label="Pair through" />
@@ -140,8 +141,8 @@ export default function PairScreen() {
   return (
     <ScrollView style={styles.screenScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.text}>
-        On the computer, turn on the Mobile app access switch in Axiboard&apos;s sidebar. Its pairing code appears on its own the first time; later, click the phone button next to the switch and choose Add a device.
-        {ON_COMPUTER ? " There, choose Copy link and bring the link here: paste it below, or just open it. This computer's camera can read the code too." : ''}
+        On the computer, turn on the Mobile app access switch in Axiboard&apos;s sidebar. Its pairing code appears on its own the first time; later, click the phone button next to the switch and choose Add a device. In Axiboard Server, open Phone access: t turns it on, and a shows the code.
+        {ON_COMPUTER ? " There, choose Copy link (c in Axiboard Server) and bring the link here: paste it below, or just open it. This computer's camera can read the code too." : ''}
       </Text>
       {ON_COMPUTER ? null : <TryDemo />}
       {ON_COMPUTER ? paste : camera}

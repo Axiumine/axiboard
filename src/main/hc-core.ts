@@ -4,7 +4,7 @@
 // events and its diagnostics, which never show a credential.
 
 import { fieldsOf, isList } from '../common/unknown-values';
-import { answerError, type HcMessage } from './hc-answers';
+import { answerError, type ExitInfoIn, type HcMessage } from './hc-answers';
 import type { Dialing } from './hc-link';
 import type { HcLog, HcPty } from './hc-pty';
 import { GENERATION, createWire, listenEvents, type HcError, type Wire, type WireInput, type WireOutput } from './hc-wire';
@@ -18,7 +18,7 @@ export interface TerminalRecord {
   cols?: number;
   rows?: number;
   labels?: Record<string, string>;
-  foreground?: { name?: string };
+  foreground?: { name?: string; pid?: number };
   state?: string;
   reason?: string;
 }
@@ -93,16 +93,23 @@ function readDiagnostics(stderr: NonNullable<HcConnection['stderr']>, trust: Tru
 function readError({ clean }: Core, error: unknown, trust: Trust): HcError {
   if (trust.known) return answerError(error, clean);
   const safe: HcError = new Error(WITHHELD);
-  // The engine uses this protocol value to distinguish ended terminals.
-  if (fieldsOf(fieldsOf(error).data).kind === 'not_found') safe.kind = 'not_found';
+  // The engine uses these protocol values to distinguish ended terminals.
+  const { kind } = fieldsOf(fieldsOf(error).data);
+  if (kind === 'not_found' || kind === 'finished') safe.kind = kind;
   return safe;
 }
 
 function applyRecord({ live }: Core, record: TerminalRecord): void {
   const pty = live.get(record.address);
   if (!pty) return;
-  if (record.foreground?.name) pty._foreground = record.foreground.name;
+  pty._see(record.foreground);
   if (record.pid) pty.pid = record.pid;
+}
+
+/** A `foreground` event: what is in front now, which may be nothing. */
+function nowInFront(pty: HcPty, front: ExitInfoIn = {}): void {
+  pty._foreground = front.name || '';
+  pty._foregroundPid = front.pid ?? null;
 }
 
 function onEvent({ live }: Core, msg: HcMessage): void {
@@ -110,7 +117,7 @@ function onEvent({ live }: Core, msg: HcMessage): void {
   const { type, terminal, data } = msg.params || {};
   const pty = live.get(terminal);
   if (!pty) return;
-  if (type === 'foreground') pty._foreground = data?.name || '';
+  if (type === 'foreground') nowInFront(pty, data);
   else if (type === 'finished') pty._finish(data || {});
   else if (type === 'removed') pty._finish({});
 }
@@ -148,10 +155,19 @@ function createInventory(core: Core, wire: Wire, trust: Trust) {
   return { observe, inventory };
 }
 
+/**
+ * The terminals of a subscription's answer as terminal.list shows them: the answer also names those that have ended,
+ * which the core keeps until Axiboard takes them away (hc-ended.ts). One of an earlier run, whose credential nobody
+ * here knows, must not hide what the core says from now on. What is not a list stays as it is.
+ */
+function notEnded(records: unknown): unknown {
+  return isList(records) ? records.filter((record) => fieldsOf(record).state !== 'finished') : records;
+}
+
 /** Subscribes to the events of Axiboard's terminals, and takes what the answer says of them. */
 async function subscribe(core: Core, wire: Wire, observe: (records: unknown) => void): Promise<SubscribeResult> {
   const sub = await wire.call<SubscribeResult>('events.subscribe', { labels: { app: APP_LABEL } });
-  observe(sub.terminals);
+  observe(notEnded(sub.terminals));
   for (const record of sub.terminals || []) applyRecord(core, record);
   return sub;
 }

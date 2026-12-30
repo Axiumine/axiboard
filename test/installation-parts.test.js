@@ -94,6 +94,11 @@ test('a computer where all is in order says so of every part, with nothing to co
   );
 });
 
+test('Axiboard Server lists no part of what it does not have: dictation, the microphone, voice commands and the screen', () => {
+  const ids = installationParts(computerWith({ isServer: true })).map((part) => part.id);
+  assert.deepEqual(ids, ['claude', 'codex', 'opencode', 'gh', 'glab', 'cbm', 'herdr-core', 'git-mq', 'phone-access', 'data-folder']);
+});
+
 test("an agent's program is only asked its version, as a session names it to the shell it starts in", async () => {
   const specs = [];
   const shell = () => ({ path: '/bin/bash', args: ['--rcfile'], isWsl: false });

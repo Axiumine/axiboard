@@ -12,6 +12,7 @@ const { spawnSync } = require('child_process');
 const { makeFakeDb } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
+const { addedFilesAtRoot } = require(srcPaths.file('projects-files'));
 const appPaths = require(srcPaths.file('app-paths'));
 
 const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
@@ -170,20 +171,19 @@ function tempDir(t, prefix = 'axiboard-projects-cov-c-dir-') {
 test('the files dropped into a project are listed: a folder among them is not one, and a file that goes while it is looked at is left out', posix, async (t) => {
   start(t);
   const { project } = await projects.createProject({ name: 'Dropped' });
-  assert.deepEqual(projects.listAddedFiles('nobody'), { error: 'Project not found' });
   const dir = path.join(project.root, 'added-files');
   fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
   fs.writeFileSync(path.join(dir, 'b.txt'), 'b');
-  const listed = projects.listAddedFiles(project.id);
-  assert.deepEqual([listed.ok, listed.dirPath, listed.files.map((file) => file.name)], [true, dir, ['a.txt', 'b.txt']]);
+  const listed = addedFilesAtRoot(project.root);
+  assert.deepEqual([listed.dirPath, listed.files.map((file) => file.name)], [dir, ['a.txt', 'b.txt']]);
   const lstat = fs.lstatSync;
   t.mock.method(fs, 'lstatSync', (file, ...rest) => {
     if (String(file).endsWith('b.txt')) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     return lstat(file, ...rest);
   });
   assert.deepEqual(
-    projects.listAddedFiles(project.id).files.map((file) => file.name),
+    addedFilesAtRoot(project.root).files.map((file) => file.name),
     ['a.txt'],
   );
 });

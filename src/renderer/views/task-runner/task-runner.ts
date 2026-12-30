@@ -50,7 +50,7 @@ import type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
 
 export { fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
 export { runningTaskCount, taskStateText } from './model';
-export type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
+export type { ProjectTask, TaskProject, TaskRun } from './model';
 
 /** The project helpers' findTreeProject and taskPseudoProject (a page without them has none: the guards keep what the calls did). */
 const helpers = (): { findTreeProject?(id: string | null | undefined): unknown; taskPseudoProject?(node: unknown): TaskProject } => projectHelpers();

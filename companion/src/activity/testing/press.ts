@@ -21,13 +21,20 @@ function handlerAbove(fiber: Fiber | null): (() => void) | null {
   return null;
 }
 
-/** Taps the first text that says `label`; false when there is none, or what holds it is not pressable. */
-export async function pressText(renderer: Renderer, label: string): Promise<boolean> {
-  const node = renderer.container.queryAll((n) => n.type === 'Text' && n.children.join('') === label)[0];
-  const press = handlerAbove((node?.unstable_fiber as Fiber | undefined) ?? null);
+type Test = Parameters<Renderer['container']['queryAll']>[0];
+
+/** Taps the first view that `is` finds; false when there is none, or what holds it is not pressable. */
+async function pressFirst(renderer: Renderer, is: Test): Promise<boolean> {
+  const press = handlerAbove((renderer.container.queryAll(is)[0]?.unstable_fiber as Fiber | undefined) ?? null);
   if (!press) return false;
   await act(async () => {
     press();
   });
   return true;
 }
+
+/** Taps the first text that says `label`. */
+export const pressText = (renderer: Renderer, label: string): Promise<boolean> => pressFirst(renderer, (node) => node.type === 'Text' && node.children.join('') === label);
+
+/** Taps the first button without words that a screen reader calls `label`. */
+export const pressLabel = (renderer: Renderer, label: string): Promise<boolean> => pressFirst(renderer, (node) => node.props.accessibilityLabel === label);

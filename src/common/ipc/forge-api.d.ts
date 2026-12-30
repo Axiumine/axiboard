@@ -3,7 +3,7 @@
 // The part of window.api for a project's repositories and their forge: Git, the Git graph, GitHub and GitLab
 // (types.d.ts has the rest, and re-exports what is declared here).
 import type { Overlaps } from '../pr-overlap';
-import type { ConflictsAnswer } from '../pull-conflicts';
+import type { ConflictsAnswer, ResolveAnswer } from '../pull-conflicts';
 import type { Unsubscribe } from './types';
 import type { GitlabAnswer } from './gitlab-answers';
 import type { GitActionAnswer, GitCommitMessageAnswer, GitDiffAnswer, GitEditFileAnswer, GitInfoAnswer } from './git-changes-answers';
@@ -116,6 +116,7 @@ export interface ForgeApi {
   getPullRequestTexts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getOverlappingPulls(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<Overlaps | { error: string } | null | undefined>;
   getPullConflicts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<ConflictsAnswer | null | undefined>;
+  resolvePullConflicts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<ResolveAnswer | null | undefined>;
   editPullRequest(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
   getActionsWorkflows(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
   getActionsRuns(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;

@@ -28,8 +28,13 @@ test('requests made during a reconnection are sent once, in order, after the ter
   held[1]();
   assert.ok((await listed()).value);
   await soon(() => launched.channel !== null, 'the launched terminal is attached');
-  // In the order they were made. A launch takes one more step before it asks, so the list comes first.
-  assert.deepEqual(w.callsOn(1), ['list', 'attach t1', 'attach t2', 'label t1', 'kill t2', 'list', 'run new', 'label t1', 'attach t3']);
+  // In the order they were made. A launch takes one more step before it asks, so the list comes first. The terminal
+  // that was ended is taken away once its end is heard, wherever among them that falls.
+  await soon(() => w.callsOn(1).includes('rm t2'), 'the ended terminal is taken away');
+  assert.deepEqual(
+    w.callsOn(1).filter((call) => call !== 'rm t2'),
+    ['list', 'attach t1', 'attach t2', 'label t1', 'kill t2', 'list', 'run new', 'label t1', 'attach t3'],
+  );
   w.engine.close();
 });
 

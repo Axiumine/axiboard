@@ -89,6 +89,22 @@ function usePreview(sessionId: string | null): string {
   return loaded.data ?? '';
 }
 
+/** The rows the last message takes at most: more of them would push the list out of sight. */
+const PREVIEW_ROWS = 3;
+
+/** The start of a message: its blank lines are left out, and what does not fit in the rows is cut. */
+function Preview({ text }: Readonly<{ text: string }>): ReactNode {
+  const written = text
+    .split('\n')
+    .filter((line) => line.trim())
+    .join('\n');
+  return (
+    <box flexShrink={0} maxHeight={PREVIEW_ROWS} overflow="hidden">
+      <Message text={written} />
+    </box>
+  );
+}
+
 /** The session the cursor is on: its keys, and its last message when it is closed. */
 function useSelected(list: SessionList, data: Data, { inProject, actions }: { inProject: boolean; actions: ReturnType<typeof useActions> }) {
   const [selected, setSelected] = useState<SessionRowItem | null>(null);
@@ -116,7 +132,7 @@ export function SessionsView({ target, focused }: ViewProps): ReactNode {
       <Message text={summary(list, data)} />
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
       <List items={list.rows} keyOf={(row) => row.key} row={(row) => listRow(row, data.facts, data.now)} focused={focused} onSelect={selected.select} onOpen={(row) => row.kind === 'session' && actions.open(row.card.session)} filterable empty={emptyText(data)} />
-      {selected.preview ? <Message text={selected.preview} /> : null}
+      {selected.preview ? <Preview text={selected.preview} /> : null}
     </box>
   );
 }

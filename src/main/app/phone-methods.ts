@@ -6,6 +6,7 @@
 
 import { present } from '../../common/unknown-values';
 import { register as registerAttachments } from '../ipc/attachments';
+import { originOfClient } from '../local-client';
 import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
 import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
@@ -61,6 +62,8 @@ function terminalMethods({ activeSessions, terminals, terminalFanout }: PhoneMet
       const session = liveSession(sessionId);
       if (!session) throw new Error('This session is not running');
       session.remoteFit = client;
+      // Axiboard Server's own interface is what the desktop's window is there: a phone gives this size back.
+      if (originOfClient(client) === 'terminal') session.desktopSize = { cols, rows };
       resizeForRemote(session, cols, rows);
       return { cols, rows };
     },

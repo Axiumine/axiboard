@@ -275,8 +275,15 @@ export function heldMessage({ pid, app, lock, elsewhere }: DataHolder, data: str
   return lock === undefined ? said : `${said} If it is not running, delete ${lock}.`;
 }
 
+/** Which of the two apps this process is, as it said when it asked for the data folder; null before. */
+let program: DataOwner | null = null;
+
+/** Is this process Axiboard Server? It takes its data folder before it loads main.ts, so main.ts's parts can ask. */
+export const runsInServer = (): boolean => program === 'server';
+
 /** Takes the data folder until this process ends. Gives back who has it, in words, when it is not free. */
 export function holdDataFolder(app: DataOwner): string | null {
+  program = app;
   const data = dataFolder();
   const claim = claimDataFolder(data, app);
   if (claim.held) return heldMessage(claim.held, data);

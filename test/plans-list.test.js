@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { PLAN_NONE, PLAN_LIST_DEFAULTS, PLAN_LIST_STORAGE_KEYS, loadPlanListPrefs, savePlanListPrefs, activePlanFilterCount, filterPlans, sortPlans, groupPlans, planDateBucket, planFilterChoices, prunePlanFilters, planPlaceLabel, planFolderLabel } = require(srcPaths.file('public/plans-list'));
+const { PLAN_NONE, PLAN_LIST_DEFAULTS, PLAN_LIST_STORAGE_KEYS, loadPlanListPrefs, savePlanListPrefs, activePlanFilterCount, filterPlans, sortPlans, groupPlans, planDateBucket, planFilterChoices, prunePlanFilters, planPlaceLabel, planFolderLabel } = require('../src/renderer/views/plans/plans-list');
 
 // Noon on 2026-11-20, local time, so day boundaries do not depend on the zone.
 const NOW = new Date(2026, 10, 20, 12, 0, 0).getTime();

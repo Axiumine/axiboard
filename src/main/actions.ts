@@ -285,7 +285,9 @@ export { parseHttp, restGet } from './actions-rest';
 export { run } from './actions-run';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { RUN_RETRY } from './actions-run';
-export { rateNow, resetCaches } from './actions-state';
+export { rateNow } from './actions-state';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { resetCaches } from './actions-state';
 export { withTarget } from './actions-target';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { REPO_QUERY } from './actions-target';

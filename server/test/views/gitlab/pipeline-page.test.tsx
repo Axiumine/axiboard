@@ -67,7 +67,7 @@ test('a running pipeline is cancelled after a yes, and its link copied', async (
   await screen.press('return', 'y');
   assert.deepEqual(sent(), [{ kind: 'cancel-pipeline', pipelineId: 41 }]);
   await screen.press('.', 'down', 'return');
-  assert.match(await screen.frame(), /Copied|cannot copy/);
+  assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
   const before = link.callsOf('get-gitlab-pipeline').length;
   await screen.press('r');
   assert.equal(link.callsOf('get-gitlab-pipeline').length, before + 1);

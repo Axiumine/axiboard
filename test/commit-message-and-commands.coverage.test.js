@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A diff that names a binary file or a submodule is not a change of whitespace (commit-message.ts), a plugin whose
-// root is one skill (claude-local-commands.ts), and what codex-local-commands.ts hands on.
+// root is one skill (claude-local-commands.ts).
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,8 +11,6 @@ const path = require('node:path');
 
 const { generateCommitMessage, parseStagedChanges } = require(srcPaths.file('commit-message'));
 const { scanClaudeLocal } = require(srcPaths.file('claude-local-commands'));
-const codexLocal = require(srcPaths.file('codex-local-commands'));
-const claudeLocal = require(srcPaths.file('claude-local-commands'));
 
 const reindented = ['diff --git a/src/a.js b/src/a.js', 'index 1..2 100644', '--- a/src/a.js', '+++ b/src/a.js', '@@ -1,2 +1,3 @@', '-const a = {b: 1,', '-  c: 2};', '+const a = {', '+    b: 1, c: 2', '+};', ''].join('\n');
 
@@ -49,12 +47,6 @@ test('a synced plugin whose root is one skill gives it the plugin prefix, unless
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
-});
-
-test('codex-local-commands hands on the boolean reader of the claude ones', () => {
-  assert.equal(codexLocal.boolField, claudeLocal.boolField);
-  assert.equal(codexLocal.boolField('yes'), true);
-  assert.equal(codexLocal.boolField('off'), false);
 });
 
 test('a numstat record without a path counts nothing, and a path listed twice stays twice', () => {

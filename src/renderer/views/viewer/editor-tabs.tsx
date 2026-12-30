@@ -37,7 +37,6 @@ import type { EditorLabelFile, EditorTab, EditorTabData, EditorTabPanel, EditorT
 import { present } from '../../../common/present';
 import { fieldsIn } from '../../../common/unknown-values';
 
-export { EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON } from './EditorTabsView';
 export { announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from './editor-tab-model';
 export type { EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions } from './editor-tab-model';
 

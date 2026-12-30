@@ -15,7 +15,6 @@
 
 import type { AnyMembers, Loose, MaybeNode, StoredLayout, TileCardsLeaf, TileLayout, TileNode, TilePoint, TileRect, TileSide, TileSplit, TileSplitKind, TileStorage, TileStore } from './tile-layout-types';
 export type { TileSplitKind, TileSplit, TileNode, TileRect, TileLayout, TileStorage, TileStore } from './tile-layout-types';
-export type TileStep = 'a' | 'b';
 
 const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object';
 const sessionOf = (node: AnyMembers): unknown => node.session;

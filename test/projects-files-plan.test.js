@@ -167,7 +167,6 @@ test('addProjectFiles copies dropped files into added-files and preserves duplic
     fs.writeFileSync(secondSource, 'second');
 
     assert.deepEqual(project.addedFiles, []);
-    assert.equal(projects.listAddedFiles('missing').error, 'Project not found');
     assert.equal((await projects.addProjectFiles(project.id, [])).error, 'No files were dropped');
 
     const added = await projects.addProjectFiles(project.id, [firstSource, firstSource, secondSource, sources, path.join(sources, 'missing.txt'), 'relative.txt']);

@@ -30,8 +30,9 @@ export function planTools() {
   };
 }
 
-// The lists besides the plan whose items are linked too: the todos, the issues, and GitLab's merge requests and issues.
-const LINK_FILES: readonly unknown[] = ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'];
+// The lists besides the plan whose items are linked too: the todos, the issues, GitHub's pull requests, and GitLab's
+// merge requests and issues.
+const LINK_FILES: readonly unknown[] = ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues', 'github-pulls'];
 const isLinkFile = (kind: unknown): kind is string => LINK_FILES.includes(kind);
 
 /** An item a session started or finished. */

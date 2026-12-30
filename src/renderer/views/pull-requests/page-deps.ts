@@ -36,13 +36,18 @@ export interface PrPageDeps {
   fileIconHtml(name: string): string;
   openWebPagePanel(options: { url: string; title: string }): unknown;
   openActionsRun(project: Project, target: { repoPath: string; runId: number; jobId: number | null }): unknown;
+  /** The menu that starts a session on something of a pull request (island.ts sets it, to close no cycle). */
+  startMenu(project: Project, item: { kind: string; itemText: string; prompt: string }, anchor: Element): void;
   gitGraphRepoList(project: Project): { path: string }[];
   gitGraphLoadRepositories(project: Project, holder: { repositories?: GgRepo[] }): Promise<void>;
   gitGraphSortRepositories(repos: GgRepo[], order?: string): GgRepo[];
   gitGraphState(projectId: string): { repositoryDropdownOrder?: string; selectedRepo?: string | null };
 }
 
+const absent = (): void => {};
+
 export const pageDeps: PrPageDeps = {
+  startMenu: absent,
   PICONS: () => PICONS,
   showContextMenu: (items, position) => showContextMenu(items, position),
   selectedProject: () => projectHelpers().selectedProject(),
@@ -63,4 +68,3 @@ export const pageDeps: PrPageDeps = {
 };
 
 export { pageHas } from './page-has';
-export type { PrPageHas } from './page-has';

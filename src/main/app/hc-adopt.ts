@@ -55,7 +55,7 @@ export interface HcAdoptDeps {
   getHarness(id: string): unknown;
   getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
   getCachedSession(sessionId: string): { folder?: string | null } | null | undefined;
-  createTerminalActivity(options: { shellName: string; canPollProcess: boolean }): unknown;
+  createTerminalActivity(options: { shellName: string; canPollProcess: boolean; pickedUp: boolean }): unknown;
   startTerminalActivitySweep(): void;
   activeSessions: Map<string, unknown>;
   claimSessionId(id: string): void;
@@ -71,6 +71,8 @@ export interface HcAdoptDeps {
   hcEngine: {
     list(): Promise<HcRecord[]>;
     adopt(record: HcRecord, options: { history: number }): Promise<HcPty | null | undefined>;
+    /** hc-ended.ts. */
+    removeEnded?(): Promise<void>;
   } | null;
 }
 
@@ -281,6 +283,8 @@ function activityOf({ deps, labels }: Kept, isPlainTerminal: boolean): unknown {
   return deps.createTerminalActivity({
     shellName: labels.shell || 'zsh',
     canPollProcess: deps.process.platform !== 'win32',
+    // A command may be running in it already (terminal-activity.ts).
+    pickedUp: true,
   });
 }
 
@@ -364,6 +368,8 @@ async function pickUp(get: GetDeps, kept: Kept): Promise<void> {
 async function adoptHcSessions(get: GetDeps): Promise<void> {
   const deps = get();
   const hcEngine = present(deps.hcEngine, 'herdr-core engine');
+  // Those that ended while Axiboard was closed: list() does not name them.
+  void hcEngine.removeEnded?.();
   const records = await hcEngine.list();
   claimKeptClaudeIds(get, records);
   for (const record of records) {

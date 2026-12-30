@@ -12,7 +12,9 @@ import { cache, disabledHarnessIds, harnesses, notifyRendererProjectsChanged, se
 import type { FolderPlan, Harness, HarnessRegistry, SessionCacheContext, SessionCacheDb } from './session-cache-state';
 import { backgroundFolders, pendingRead, populateCacheViaWorker, resetBackgroundFailure, startBackgroundRead } from './session-cache-workers';
 
-export { buildProjectsFromCache, indexFoldersInWorker, initializeHiddenProjectTimestamps, populateCacheViaWorker, refreshHarnessTitles, sendStatus };
+export { indexFoldersInWorker, refreshHarnessTitles, sendStatus };
+/** @public main.ts takes these off the module object it requires, which Knip does not follow. */
+export { buildProjectsFromCache, initializeHiddenProjectTimestamps, populateCacheViaWorker };
 /** @public The tests read these from here, by a path knip does not follow. */
 export { notifyRendererProjectsChanged };
 export type { SessionCacheDb };
@@ -53,6 +55,7 @@ export function init(ctx: SessionCacheContext): void {
  * refresh: every folder the CLI lists, plus those only the cache still knows
  * (a project whose last session went away has to be refreshed to be dropped),
  * whose stamp moved.
+ * @public app/harness-watchers.ts and app/late-harness-watch.ts call it on the module object that main.ts hands them, which Knip does not follow.
  */
 export function changedFolders(harness: Harness): string[] {
   const metaMap = cache.db.getAllFolderMeta();
@@ -63,7 +66,10 @@ export function changedFolders(harness: Harness): string[] {
   return [...folders].filter((folder) => folderChanged(harness, folder, metaMap.get(folder)));
 }
 
-/** Refresh a single folder incrementally: only re-read changed/new transcripts */
+/**
+ * Refresh a single folder incrementally: only re-read changed/new transcripts
+ * @public main.ts takes it off the module object it requires, which Knip does not follow.
+ */
 export function refreshFolder(folder: string): unknown {
   if (cache.indexer) return cache.indexer.folder(folder);
   const plan = planFolderRefresh(folder);
@@ -118,6 +124,7 @@ function applyHere(plans: FolderPlan[], inBackground: boolean): void {
  * When the pass has more than INLINE_READ_LIMIT_BYTES to re-read, the reads
  * run on a worker and this returns a promise that settles once they are
  * written; otherwise everything is written before it returns null.
+ * @public main.ts takes it off the module object it requires, which Knip does not follow.
  */
 export function reconcileCacheFromFilesystem(): unknown {
   if (cache.indexer) return cache.indexer.reconcile();

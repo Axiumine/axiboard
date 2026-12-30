@@ -8,6 +8,11 @@ testing/classic/
 .qodana-baseline.sarif.json
 scripts/git-mq/crates.json
 
+# What a build of the phone app writes. companion/.gitignore lists it, which Prettier does not read.
+companion/android/
+companion/ios/
+companion/modules/*/android/build/
+
 # What the tests compare byte for byte.
 test/fixtures/
 testing/golden/**/__goldens__/

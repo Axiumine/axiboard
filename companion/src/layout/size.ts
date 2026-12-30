@@ -32,6 +32,9 @@ export function useWindowHeight(): number {
   return useWindowDimensions().height;
 }
 
+/** Whether a window `height` in dp is low, by Material's classes: a phone on its side, or half of a split screen. */
+export const isLowWindow = (height: number): boolean => height < 480;
+
 /** How much bigger than usual the phone asks for text to be, in its settings: 1 where it does not. */
 export function useTextScale(): number {
   return useWindowDimensions().fontScale;

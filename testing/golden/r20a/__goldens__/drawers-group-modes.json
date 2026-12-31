@@ -389,7 +389,7 @@
           },
           {
             "key": "running",
-            "title": "Running",
+            "title": "Open",
             "color": "#59d46d",
             "ids": [
               "c15"
@@ -442,7 +442,7 @@
           },
           {
             "key": "running",
-            "title": "Running",
+            "title": "Open",
             "color": "#59d46d",
             "ids": [
               "a1"

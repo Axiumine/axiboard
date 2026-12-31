@@ -16,6 +16,7 @@ import { genUiOf } from '@axiboard/shared/chat/genui';
 import { ChatSessionContext, GenUiCard } from '@/components/chat/GenUiCard';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
+import { PromptArrows } from '@/components/chat/PromptArrows';
 import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
 import { SessionKeysContext, useSessionKeys } from '@/components/chat/SessionKeys';
 import { ThinkingRow, ToolGroup, ToolRow } from '@/components/chat/ToolRows';
@@ -386,6 +387,7 @@ export function ChatView({
                     <Text style={styles.jumpText}>Jump to latest</Text>
                   </Pressable>
                 ) : null}
+                <PromptArrows list={list} rows={rows} shown={shownRows} />
                 <ImageViewer />
                 <Sheet
                   visible={menu !== null}

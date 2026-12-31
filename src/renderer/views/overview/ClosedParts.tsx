@@ -67,6 +67,9 @@ export function ClosedCard(props: Readonly<ClosedCardProps>) {
           {props.cli}
         </span>
         <span className="ov-card-spacer" />
+        <span className="ov-card-line">
+          <span className="ov-card-place" />
+        </span>
         <button type="button" className="ov-resume-btn" title="Resume this session here" disabled={props.resumeDisabled} onClick={click(() => props.onResume())}>
           <Icon svg={props.playIcon} />
           <span>Resume</span>

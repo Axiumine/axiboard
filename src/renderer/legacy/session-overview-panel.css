@@ -18,12 +18,15 @@
 .ov-filterbar [hidden] { display: none !important; }
 
 /* The same controls on the page (OverviewBar.tsx): one row that wraps, and two menus. */
-.ov-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; padding: 8px 16px; font-size: 12px; color: var(--axc-plain-a0a0b4); border-bottom: 1px solid var(--axc-border-ffffff0f); }
-.ov-filterbar .ovp-search-field { flex: 0 1 240px; }
-.ov-filterbar .ovp-field { display: flex; align-items: center; gap: 6px; }
+.ov-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; padding: 8px 16px; font-size: 12px; color: var(--axc-plain-a0a0b4); border-bottom: 1px solid var(--axc-border-ffffff0f); }
+.ov-filterbar .ovp-search-field { flex: 1 1 130px; max-width: 240px; min-width: 120px; }
+/* A filter is one control, its name inside it. */
+.ov-filterbar > .ovp-field { display: flex; align-items: center; gap: 2px; padding-left: 8px; border: 1px solid var(--axc-border-ffffff1a); border-radius: 6px; white-space: nowrap; }
+.ov-filterbar > .ovp-field:focus-within { border-color: var(--axc-border-8088ff); }
+.ov-filterbar > .ovp-field > span::after { content: ':'; }
+.ov-filterbar > .ovp-field .session-filter-select { flex: 0 1 auto; min-width: 0; max-width: 160px; field-sizing: content; border: 0; background-color: transparent; padding-left: 2px; }
 .ov-filterbar .ovp-reset-filters { align-self: center; }
 .ov-filterbar .ovp-reset-filters:disabled { display: none; }
-.ov-filterbar > .ovp-field .session-filter-select { flex: 0 1 auto; max-width: 190px; }
 .ov-filterbar > .ovp-section { flex-direction: row; align-items: center; }
 .ov-filterbar > .ovp-section > .ovp-title { display: none; }
 .ovp-bar-space { flex: 1; }

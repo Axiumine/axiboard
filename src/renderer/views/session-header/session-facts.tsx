@@ -8,7 +8,7 @@ import { cliLabel } from '../chat/session-source';
 
 const HOST = 'session-facts';
 
-function Context({ sessionId }: Readonly<{ sessionId: () => string }>) {
+export function ContextFact({ sessionId }: Readonly<{ sessionId: () => string }>) {
   const usage = useSessionContext(sessionId);
   if (!usage) return null;
   const share = contextShare(usage);
@@ -41,7 +41,7 @@ export function paintSessionFacts(parent: Element, before: Element | null, sessi
     host,
     <>
       {cliLabel(session)}
-      <Context sessionId={sessionId} />
+      <ContextFact sessionId={sessionId} />
     </>,
     { sync: true },
   );

@@ -44,17 +44,21 @@ function Menu({ name, label, children }: Readonly<{ name: string; label: string;
   );
 }
 
+/** Its name is inside the control (“Status: all”), so the choice of everything says no more than that. */
+const EVERY: Readonly<Record<string, string>> = { all: 'all', any: 'any' };
+const inline = (list: OverviewPanelProps['periods']): OverviewPanelProps['periods'] => list.map(([value, label]) => [value, EVERY[value] ?? label]);
+
 export function OverviewBar({ statusFilters, pinFilters, periods, layouts, sorts, groups, clis, place, agents, limits }: Readonly<OverviewPanelProps>): ReactElement {
   return (
     <>
       <SearchField />
-      <SelectField label="Status" name="ovp-status" list={statusFilters} />
+      <SelectField label="Status" name="ovp-status" list={inline(statusFilters)} />
       <Menu name="ovp-cli-menu" label="CLI">
         <CliBoxes clis={clis} />
       </Menu>
-      <PlaceField place={place} />
-      <SelectField label="Period" name="ovp-period" list={periods} />
-      <SelectField label="Pinned" name="ovp-pinned" list={pinFilters} />
+      <PlaceField place={{ ...place, all: 'all' }} />
+      <SelectField label="Period" name="ovp-period" list={inline(periods)} />
+      <SelectField label="Pinned" name="ovp-pinned" list={inline(pinFilters)} />
       {agents?.length ? <AgentField agents={agents} /> : null}
       <ResetFilters />
       <SearchResults />

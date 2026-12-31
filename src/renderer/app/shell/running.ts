@@ -179,6 +179,7 @@ function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement
     isRunning: (id) => app.activePtyIds.has(id),
   });
   status.dataset.state = state;
+  card.dataset.state = state;
   status.textContent = STATE_NAMES.get(state) ?? state;
 }
 

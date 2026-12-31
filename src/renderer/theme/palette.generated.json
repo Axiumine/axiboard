@@ -2024,6 +2024,14 @@
    "kind": "plain",
    "text": "#e4e4f2"
   },
+  "--axc-border-f0a050": {
+   "kind": "border",
+   "text": "#f0a050"
+  },
+  "--axc-border-8088ff": {
+   "kind": "border",
+   "text": "#8088ff"
+  },
   "--axc-plain-00000059": {
    "kind": "plain",
    "text": "rgb(0 0 0 / 0.35)"
@@ -2063,10 +2071,6 @@
   "--axc-plain-ffffff1a-2": {
    "kind": "plain",
    "text": "rgba(255,255,255,0.10)"
-  },
-  "--axc-border-f0a050": {
-   "kind": "border",
-   "text": "#f0a050"
   },
   "--axc-onfill-ffffff-on-accent-2": {
    "kind": "onFill",
@@ -2110,10 +2114,6 @@
   },
   "--axc-plain-8088ff": {
    "kind": "plain",
-   "text": "#8088ff"
-  },
-  "--axc-border-8088ff": {
-   "kind": "border",
    "text": "#8088ff"
   },
   "--axc-border-5ec46a": {

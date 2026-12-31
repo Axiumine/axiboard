@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { homeHref } from '@/needs/home';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,7 +30,7 @@ const CHAT_TERMINAL: readonly SessionsSegment[] = ['chat', 'terminal'];
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace(homeHref);
 }
 
 /**

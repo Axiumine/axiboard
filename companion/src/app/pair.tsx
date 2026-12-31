@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { homeHref } from '@/needs/home';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -73,7 +74,7 @@ export default function PairScreen() {
       await pair(payload, name.trim() || DEFAULT_NAME, route);
       // Not only this screen: the ones under it show the computer used until now.
       leaveScreens();
-      router.replace('/');
+      router.replace(homeHref);
     } catch (err: any) {
       setError(err.message);
       setPayload(null);

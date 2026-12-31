@@ -13,6 +13,7 @@
 import { keysOf } from '../../common/unknown-values';
 import type { Cli } from '../session-control-types';
 import { afterName } from '../speech/wake';
+import { agentCuts } from './agent-words';
 import { ACTIONS, MADE, PLACES, TABS, type Place, type SaidTab } from './places';
 import { AROUND, BEFORE, past, phrases, plain, skip, upTo, type Words } from './words';
 
@@ -27,8 +28,8 @@ export interface Said {
 }
 
 export type Reading =
-  /** An empty session; without `project`, in the one in front. */
-  | { do: 'start'; cli?: Cli; project?: Said }
+  /** An empty session; without `project`, in the one in front. `agent`: the name of the agent it is a session of. */
+  | { do: 'start'; cli?: Cli; project?: Said; agent?: Said }
   | { do: 'place'; place: Place; project?: never }
   /** A tab; without `project`, of the one in front. */
   | { do: 'tab'; tab: SaidTab; project?: Said }
@@ -113,6 +114,7 @@ const NOUNS: Readonly<Record<Kind, readonly Words[]>> = {
   todo: phrases('todo', 'to do'),
 };
 const TAB = phrases('scheda', 'tab', 'pagina', 'page');
+const AGENT = phrases('agente', 'agent');
 
 const CLIS: Readonly<Record<Cli, readonly string[]>> = {
   claude: ['Claude', 'Claude Code', 'Claud', 'Clode', 'Cloud Code'],
@@ -219,12 +221,24 @@ function namedAs(start: Reading & { do: 'start' }, words: Words, exactly: Pick<S
   return reading ? [reading, { ...start, project: { ...project, isExact: true } }] : [{ ...start, project: { ...project, ...exactly } }];
 }
 
+/** "Con il Test writer": of an agent, here or in the project that is named. */
+function startsAs(start: Reading & { do: 'start' }, left: Words): Reading[] {
+  return agentCuts(left, WHERE).flatMap(({ agent, project: where }): Reading[] => {
+    const names = said([...namesIn(agent), ...namedBy(AGENT, agent)]);
+    // "Con Codex" says which CLI, and no agent's name.
+    if (!names.length || CLI_SAID.some(({ said: cli }) => isOneOf(agent, [cli]))) return [];
+    if (!where || isOneOf(where.words, HERE)) return [{ ...start, agent: { names } }];
+    const project = projectIn(where.words);
+    return project ? [{ ...start, agent: { names }, project: { ...project, ...(!where.isSaid && { isExact: true }) } }] : [];
+  });
+}
+
 /** Where it opens: here, or in the project that is named. */
 function startsIn({ cli, left }: { cli: Cli | undefined; left: Words }): Reading[] {
   const start = { do: 'start', ...(cli && { cli }) } as const;
   if (!left.length || isOneOf(left, HERE)) return [start];
   const inside = past(left, WHERE);
-  return inside ? namedAs(start, inside, {}) : namedAs(start, left, { isExact: true });
+  return [...(inside ? namedAs(start, inside, {}) : namedAs(start, left, { isExact: true })), ...startsAs(start, left)];
 }
 
 // --- A place, or something by its name ---

@@ -9,6 +9,7 @@ import { EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
 import { toggleComment, toggleBlockComment } from '@codemirror/commands';
 import { foldAll, unfoldAll } from '@codemirror/language';
+import { canAsk, openAskDialog } from '../views/agent-profiles/ask-dialog';
 import { showEditorMenu } from './menu';
 import type { MenuItem } from './menu';
 import { openSearch, openGotoLine } from './find';
@@ -109,6 +110,13 @@ function editingItems(view: EditorView, run: (command: (view: EditorView) => unk
   ];
 }
 
+/** Ask an agent about the selected text. */
+function askItems(view: EditorView, hasSelection: boolean): MenuItem[] {
+  if (!hasSelection || !canAsk()) return [];
+  const filePath = view.state.facet(editorContext).file;
+  return [{ sep: true }, { label: 'Ask an agent…', run: () => openAskDialog({ selection: selectedText(view), ...(filePath && { filePath }) }) }];
+}
+
 function menuItems(view: EditorView): MenuItem[] {
   const editable = view.state.facet(EditorView.editable) && !view.state.readOnly;
   const hasSelection = view.state.selection.ranges.some((r) => !r.empty);
@@ -136,6 +144,7 @@ function menuItems(view: EditorView): MenuItem[] {
       },
     },
     editable ? { label: 'Paste', hint: keyHint('⌘V', 'Ctrl+V'), run: () => paste(view) } : null,
+    ...askItems(view, hasSelection),
   ];
   if (editable) items.push(...editingItems(view, run));
   items.push({ sep: true }, { label: 'Fold All', hint: keyHint('⌘K ⌘0', 'Ctrl+K Ctrl+0'), run: run(foldAll) }, { label: 'Unfold All', hint: keyHint('⌘K ⌘J', 'Ctrl+K Ctrl+J'), run: run(unfoldAll) }, { sep: true }, ...prefItems());

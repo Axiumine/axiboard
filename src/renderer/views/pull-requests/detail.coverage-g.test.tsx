@@ -5,10 +5,12 @@
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PrDetail, prdMessageMenuItems } from './detail';
-import { COMMITS_ENTRY, REPO, all, comment, conversationEntry, openDetail } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { COMMITS_ENTRY, REPO, all, comment, conversationEntry, listPr, openDetail } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
 import { unchecked } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
+
+vi.mock('../agent-profiles/save-as-trial', () => ({ SaveAsTrialButton: ({ request }: { request: unknown }) => <output data-trial="">{JSON.stringify(request)}</output> }));
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -54,5 +56,26 @@ describe('Quote reply on a review comment of a conversation with no threads', ()
     const items = prdMessageMenuItems(open.ctx, comment({ kind: 'review-comment', id: 'PRRC_9', body: 'rename' }));
     unchecked<{ onClick: () => void }>(items.find((item) => item.label === 'Quote reply')).onClick();
     expect(open.data.drafts.get('composer:7')).toBe('> rename\n\n');
+  });
+});
+
+describe('a pull request closed without a merge', () => {
+  const trial = (extra: Record<string, unknown>): unknown => {
+    open?.cleanup();
+    open = openDetail({ pr: listPr(extra) });
+    const shown = open.detail.querySelector('[data-trial]');
+    return shown ? JSON.parse(shown.textContent) : null;
+  };
+
+  test('offers its work as a trial, above the conversation', () => {
+    const request = trial({ state: 'CLOSED', headOid: 'abc123' });
+    expect(request).toEqual({ projectId: open?.project.id, folder: REPO, head: 'abc123', base: 'main', title: 'Add widgets' });
+    expect(open?.detail.querySelector('.pr-conv')).not.toBeNull();
+    expect(trial({ state: 'CLOSED', headOid: undefined, base: undefined, title: undefined })).toMatchObject({ head: '', base: '', title: '#7' });
+  });
+
+  test('one that is open or merged offers none', () => {
+    expect(trial({ state: 'OPEN' })).toBeNull();
+    expect(trial({ state: 'MERGED' })).toBeNull();
   });
 });

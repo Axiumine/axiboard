@@ -21,8 +21,8 @@ function drop(file: string): void {
   }
 }
 
-export function createHandoffFiles(dataDir: string) {
-  const dir = path.join(dataDir, 'handoffs');
+export function createHandoffFiles(dataDir: string, folder = 'handoffs') {
+  const dir = path.join(dataDir, folder);
   /** Where the copy of a session's conversation is; null for what cannot be an id. */
   const pathOf = (sessionId: string): string | null => (ID_PATTERN.test(sessionId) ? path.join(dir, `${sessionId}.md`) : null);
   return {

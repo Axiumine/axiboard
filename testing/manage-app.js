@@ -192,6 +192,8 @@ function sourcesOf(/** @type {World} */ world) {
       world.asked.push(['kill', pid]);
     },
     confirmations: () => (world.confirmations ??= confirmationsOf(world)),
+    // Only a task of a session with a limit is held (test/agent-schedule-tools.test.js).
+    holdAgentTask: () => {},
     markAgentPrompt: (id, prompt) => {
       world.marked.push([id, prompt]);
     },

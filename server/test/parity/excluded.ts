@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The methods a phone has that the terminal interface does not call, each with why (parity.test.ts).
+//
+// Parts of the agents that the window has and the terminal does not. None is a method of a phone, so none is listed
+// below: each has channels of the computer only, which link/agent-methods.ts does not name.
+// - Trials and duels, and the review of a branch with its verdicts and landing: no screen of the terminal shows them or
+//   compares two diffs side by side with them yet.
+// - Export and import of an agent: the computer's import and export are built on the window's file dialogs and on a
+//   preview of each file, and no screen of the terminal does either yet.
+// - Learn from a session, a phase, a project or a description: what goes to a model is shown first and its drafts are
+//   corrected before they are kept, and no screen of the terminal does that yet. What an agent proposes by itself is
+//   read and decided here.
+// - Unattended work (night shift, morning report): its settings and its reports have no screen here.
+// - Ask an agent is here, but the agent does not get to read the session it is asked from: the terminal starts sessions
+//   with launch-session, which takes no `continueFrom`. Putting the answer back in that session is not here either.
 
 const DICTATION = 'the terminal version has no dictation';
 const SPEECH = 'the models of dictation and of the voice, which the terminal version does not have';
@@ -16,10 +29,13 @@ const PREVIEWS = 'the list shows get-session-previews: the phone does not call t
 const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
 const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
 
+const AGENTS = 'the terminal is the computer: it reads the agents with the computer’s own methods (link/agent-methods.ts), which give all of them and everything of each';
+
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
+  'get-agent-page': AGENTS,
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
   'start-dictation': DICTATION,

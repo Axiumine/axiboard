@@ -6,6 +6,7 @@
 // the question is then the only one. A finished turn does not bring it back.
 import type { SetAside } from '../../common/ipc/session-later-api';
 import { fieldsOf } from '../../common/unknown-values';
+import { qualityHooks } from '../agents/quality/hooks';
 import type { createSessionAlerts } from '../session-alerts';
 import { SessionLater } from '../session-later';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
@@ -52,6 +53,7 @@ class SessionsLater {
   set(sessionId: unknown, value: unknown): { ok: true } | { error: string } {
     if (typeof sessionId !== 'string' || !sessionId) return { error: 'No session.' };
     if (value === null) {
+      // Taken out by the user, who knows where they were: no note to read on the way back.
       this.#bringBack(sessionId);
       return { ok: true };
     }
@@ -84,14 +86,21 @@ class SessionsLater {
     if (!due.length || !this.#isOn()) return;
     this.#deps.emit(CHANGED);
     for (const { sessionId, note } of due) {
+      qualityHooks.backFromLater(sessionId, note);
       if (this.#isListed(sessionId)) this.#alerts.returned(sessionId, { body: note ? `${BACK}: ${note}` : BACK, plain: BACK });
     }
   }
 
+  /** It asks something: it is back by itself, with where it was left. */
   #asked(sessionId: string): void {
-    if (this.#store.isWokenByQuestion(sessionId)) this.#bringBack(sessionId);
+    // Every date: one that just passed, not looked at yet, keeps its reason.
+    const later = this.#store.all('')[sessionId];
+    if (!later || !this.#store.isWokenByQuestion(sessionId)) return;
+    this.#bringBack(sessionId);
+    qualityHooks.backFromLater(sessionId, later.note);
   }
 
+  /** Nothing is said of one that was not set aside. */
   #bringBack(sessionId: string): void {
     if (this.#store.remove(sessionId)) this.#deps.emit(CHANGED);
   }

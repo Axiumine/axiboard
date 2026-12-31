@@ -6,6 +6,7 @@ import type { MergeQueueAction, QueueFailure, QueueItem } from '../../../common/
 import { useTabState } from '../factory/tab-state';
 import { errorMessage } from '../factory/use-request';
 import { openStartedSession } from '../activity/openers';
+import { SaveAsTrialButton } from '../agent-profiles/save-as-trial';
 import { adviceText, fixText, rejectionText } from '../../../../shared/src/merge-queue-text';
 import { SentBy } from './QueueRows';
 import type { RowsProps } from './QueueRows';
@@ -92,11 +93,13 @@ function Fixer({ item, busy, act }: Readonly<Pick<FailureCardProps, 'item' | 'bu
 export interface FailureCardProps extends Pick<RowsProps, 'project'> {
   item: QueueItem & { failure: QueueFailure };
   projectId: string;
+  /** The repository of the queue. */
+  folder: string | null;
   busy: boolean;
   act: (action: MergeQueueAction) => void;
 }
 
-export function FailureCard({ item, projectId, project, busy, act }: Readonly<FailureCardProps>): ReactElement {
+export function FailureCard({ item, projectId, folder, project, busy, act }: Readonly<FailureCardProps>): ReactElement {
   const { id, title, failure, sessionId, fix } = item;
   const withdraw = (): void => act({ op: 'cancel', entryId: id });
   return (
@@ -129,6 +132,7 @@ export function FailureCard({ item, projectId, project, busy, act }: Readonly<Fa
             Retry
           </button>
         ) : null}
+        {item.branch && folder ? <SaveAsTrialButton className="fx-btn" request={{ projectId, folder, head: item.branch, title }} /> : null}
         <button type="button" id={`mq-withdraw-${id}`} className="fx-btn fx-btn-danger" aria-label={`Withdraw ${title}`} disabled={busy} onClick={withdraw}>
           Withdraw
         </button>

@@ -6,6 +6,8 @@ import { cleanDisplayName } from '../../ui/utils';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { showSession } from '../../terminal/terminal-manager';
+import { openAgentPage } from '../agent-profiles/agents-page';
+import { agentsData } from '../agent-profiles/agents-view-state';
 import { projectViewerEl } from '../project-page/shell-state';
 import { selectProject } from '../projects/drawers-render';
 import { withReveal } from '../sidebar/reveal';
@@ -35,22 +37,33 @@ function projects(): PaletteCommand[] {
   );
 }
 
+/** The pages of the agents, in the main window. */
+function agents(): PaletteCommand[] {
+  if (projectWindow() || sessionWindow()) return [];
+  return agentsData.get().rows.map((agent) =>
+    jump(`agent:${agent.id}`, `Go to agent ${agent.name}`, 'Agents', () => {
+      openAgentPage(agent.id);
+    }),
+  );
+}
+
 /** The sessions open in this window, by the name the sidebar gives them: what >! lists. */
 export function sessionsByName(): PaletteCommand[] {
   return [...openSessions.keys()].flatMap((id) => {
     const session = sessionMap().get(id);
     const named = [session?.name, session?.aiTitle, session?.summary].find((value): value is string => typeof value === 'string' && value !== '');
     const name = cleanDisplayName(named);
-    return name
-      ? [
-          jump(`session:${id}`, name, 'Sessions', () => {
-            showSession(id);
-          }),
-        ]
-      : [];
+    if (!name) return [];
+    // Its agent's name after it, so that typing that name finds it.
+    const label = typeof session?.agentName === 'string' ? `${name} · ${session.agentName}` : name;
+    return [
+      jump(`session:${id}`, label, 'Sessions', () => {
+        showSession(id);
+      }),
+    ];
   });
 }
 
 export function paletteJumps(): PaletteCommand[] {
-  return [...projectTabs(), ...projects(), ...sessionsByName().map((session) => ({ ...session, label: `Go to session ${session.label}` }))];
+  return [...projectTabs(), ...projects(), ...agents(), ...sessionsByName().map((session) => ({ ...session, label: `Go to session ${session.label}` }))];
 }

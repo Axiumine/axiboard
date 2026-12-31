@@ -2,6 +2,7 @@
   "init": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -82,6 +83,7 @@
   "opened": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -186,6 +188,7 @@
   "expanded": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -292,6 +295,7 @@
   "result": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -414,6 +418,7 @@
   "replaced": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -476,6 +481,7 @@
   "typed": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -533,6 +539,7 @@
   "byKey": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -639,6 +646,7 @@
   "escaped": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -693,6 +701,7 @@
   "changedScreen": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -825,6 +834,7 @@
   "inserted": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -887,6 +897,7 @@
   "applyRequests": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -977,6 +988,7 @@
   "busy": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -1098,6 +1110,7 @@
   "ownWindow": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -1169,6 +1182,7 @@
   "shadow": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
@@ -1275,6 +1289,7 @@
   "disabled": {
     "controlsHtml": [
       "<div id=\"terminal-header-controls\">",
+      "  <span id=\"terminal-header-ask\"></span>",
       "  <span id=\"terminal-header-status\"></span>",
       "  <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
       "    <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",

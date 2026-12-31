@@ -10,9 +10,15 @@
 // whether it runs in a new worktree, never its permissions: every other option
 // comes from its folder's settings, and its prompt is always sent as text (see
 // startingPrompt, in session-control-worktree.ts). For what they leave out of
-// the three, the user may have made a choice (start-choice.ts).
+// the three, the user may have made a choice (start-choice.ts). With "agent" it
+// is a session of one of the user's agents (agents/): its CLI, and what the
+// launch adds of it (agents/agent-launch.ts).
 
 import { resolveOptions } from '../../shared/src/session-config';
+import { qualityHooks } from './agents/quality/hooks';
+import { withDoneWhen } from './agents/quality/report';
+import { present } from '../common/present';
+import { fieldsOf } from '../common/unknown-values';
 import { MODEL_NAME, PROVIDER_MODEL, VARIANT_NAME } from '../../shared/src/settings-work';
 import type { LaunchLimits, LimitSettings } from './launch-limits';
 import type { Destination, PlaceArgs } from './manage/destination';
@@ -41,6 +47,26 @@ export interface StartArgs extends PlaceArgs {
   worktree?: string;
   resume?: string;
   forkFrom?: string;
+  /** The slug of an agent. */
+  agent?: string;
+  /** The condition that says the work is done. */
+  done_when?: string;
+}
+
+/** What the starts, the messages and the search of sessions read of the agents (app/agent-tools-wiring.ts). */
+export interface SessionAgents {
+  /** The agent with this slug that sessions may call, or the call ends. */
+  named(slug: string): { id: string; cli: Cli; name: string };
+  /** Why its session must not start now, in words; null when it may. */
+  refusal(agentId: string, start: { cli: Cli; projectId: string | null; projectPath: string }): Promise<string | null>;
+  /** Ends the call when `sessionId` is of an agent that sessions may not call, and that is not the caller's own. */
+  checkGoOn(callerId: string, sessionId: string): void;
+  /** `text` under Axiboard's line of who speaks, when an agent speaks or is spoken to; else as it is. */
+  said(from: string, to: { agentId?: string; sessionIds?: string[] }, text: string): string;
+  /** The sessions of an agent the caller may name. */
+  sessionsOf(callerId: string, slug: string): string[];
+  /** The sessions of the caller's own agent in its project. */
+  pastOf(callerId: string): string[];
 }
 
 /** What starts a session (createSessionLauncher, in remote-launch.ts). */
@@ -52,7 +78,7 @@ export interface Launcher {
 export interface SessionStartsDeps {
   launcher: Launcher;
   db: { getMeta(id: string): SessionMeta | null | undefined };
-  live: { noteStarted(id: string): string };
+  live: { noteStarted(id: string): string; currentId(id: string): string };
   limits: Pick<LaunchLimits, 'refusalFor' | 'quotaRefusal'>;
   squadLinks: ReturnType<typeof createSquadLinks>;
   resumed: { start(caller: FollowedSession, args: ResumeArgs, call: ResumeCall): Promise<unknown> };
@@ -64,6 +90,8 @@ export interface SessionStartsDeps {
   carryClaudeAnswers: (from: string, to: string) => Promise<unknown>;
   newId: () => string;
   log: { error: (...args: unknown[]) => void };
+  /** None where there are no agent profiles. */
+  agents?: SessionAgents | undefined;
 }
 
 /** The session that asks, and the settings of its folder: its limits are the ones that hold. */
@@ -78,6 +106,7 @@ interface StartPlan extends Destination {
   options: Record<string, unknown>;
   /** The options without the model and the effort of the user's choice, which the CLI may not have (start-choice.ts). */
   fallback?: Record<string, unknown>;
+  agentId?: string | undefined;
 }
 
 /** What of the call goes on to the launch. */
@@ -98,6 +127,9 @@ const refuseIfCancelled = (signal?: AbortSignal): void => {
   if (signal?.aborted) refuse(CANCELLED);
 };
 
+const NO_AGENTS = 'There are no agents here.';
+const AGENT_KEPT = '"agent" does not go with "resume" or "forkFrom": a conversation keeps the agent it began with.';
+
 // --- What an agent may choose ---
 
 /** The agent's prompt, checked as it was written. */
@@ -117,6 +149,17 @@ function checkedEffort(cli: Cli, effort: string): string {
   if (!efforts && !VARIANT_NAME.test(effort)) refuse(`"effort" must be the name of one of the model's variants for ${cli}: letters, digits and . _ -, starting with a letter or a digit.`);
   if (efforts && !efforts.includes(effort)) refuse(`"effort" must be one of ${efforts.join(', ')} for ${cli}.`);
   return effort;
+}
+
+/**
+ * What an agent's session starts with besides: which agent, and the model and the effort the caller named, which the
+ * launch puts over the agent's.
+ */
+function withAgentOptions(options: Record<string, unknown>, cli: Cli, agentId: string | undefined, { model, effort }: StartArgs): Record<string, unknown> {
+  if (agentId === undefined) return options;
+  const keys = MODEL_OPTIONS[cli];
+  const agentOverrides = { ...(model !== undefined && { [keys.model]: model }), ...(effort !== undefined && { [keys.effort]: effort }) };
+  return { ...options, agentProfileId: agentId, agentHow: 'called', agentOverrides };
 }
 
 /** The new session's options: its folder's settings, then the model and the effort the agent chose. */
@@ -157,23 +200,55 @@ export class SessionStarts {
   private async startNow(caller: FollowedSession, args: StartArgs, signal: AbortSignal | undefined): Promise<unknown> {
     const { limits, resumed } = this.deps;
     refuseIfCancelled(signal);
-    const prompt = checkedPrompt(args.prompt);
+    const prompt = withDoneWhen(checkedPrompt(args.prompt), args.done_when);
     const asking = this.askingOf(caller.id);
-    if ((args.resume ?? args.forkFrom) !== undefined) {
-      return resumed.start(caller, args, {
-        prompt,
-        callerFolder: asking.session.projectPath,
-        callerSettings: asking.settings,
-        stillWanted: () => {
-          refuseIfCancelled(signal);
-        },
-      });
+    const source = args.resume ?? args.forkFrom;
+    if (source !== undefined) {
+      if (args.agent !== undefined) refuse(AGENT_KEPT);
+      return this.withGoal(
+        args,
+        resumed.start(caller, args, {
+          // The call may name it by an id it had before, and its agent is linked to the one it has now.
+          prompt: this.said(caller.id, { sessionIds: [this.deps.live.currentId(source)] }, prompt),
+          callerFolder: asking.session.projectPath,
+          callerSettings: asking.settings,
+          stillWanted: () => {
+            refuseIfCancelled(signal);
+          },
+        }),
+      );
     }
     refuseIf(limits.refusalFor(caller.id, asking.settings));
     const plan = this.planOf(caller.id, asking.session, args);
     refuseIf(await limits.quotaRefusal(plan.cli, plan.project?.id ?? null, asking.settings));
+    // The launch checks an agent's start too (agents/agent-launch.ts): asked here first when a worktree would be left behind.
+    if (args.worktree !== undefined) refuseIf(await this.agentRefusal(plan));
     refuseIfCancelled(signal);
-    return this.launch(caller, plan, { prompt, name: args.name, worktree: args.worktree, callerFolder: asking.session.projectPath });
+    const spoken = this.said(caller.id, { ...(plan.agentId !== undefined && { agentId: plan.agentId }) }, prompt);
+    return this.withGoal(args, this.launch(caller, plan, { prompt: spoken, name: args.name, worktree: args.worktree, callerFolder: asking.session.projectPath }));
+  }
+
+  /** Keeps the condition with the session, for its report (agents/quality/report.ts). */
+  private async withGoal({ done_when: doneWhen }: StartArgs, starting: Promise<unknown>): Promise<unknown> {
+    const started = await starting;
+    const { sessionId } = fieldsOf(started);
+    if (doneWhen?.trim() && typeof sessionId === 'string') qualityHooks.goalSet(sessionId, doneWhen.trim());
+    return started;
+  }
+
+  private said(callerId: string, to: Parameters<SessionAgents['said']>[1], prompt: string): string {
+    return this.deps.agents?.said(callerId, to, prompt) ?? prompt;
+  }
+
+  private async agentRefusal({ agentId, cli, project, folder }: StartPlan): Promise<string | null> {
+    if (agentId === undefined) return null;
+    // There is an agent only where there are agents (agentOf).
+    return present(this.deps.agents, 'agents').refusal(agentId, { cli, projectId: project?.id ?? null, projectPath: folder });
+  }
+
+  private agentOf(slug: string | undefined): ReturnType<SessionAgents['named']> | null {
+    if (slug === undefined) return null;
+    return (this.deps.agents ?? refuse(NO_AGENTS)).named(slug);
   }
 
   /** The caller, if it runs and its folder lets it start sessions. */
@@ -189,9 +264,13 @@ export class SessionStarts {
     const place = destination(callerId, session.projectPath, args);
     const settings = settingsFor(place.folder);
     if (!settings.agentSessions) refuse(TURNED_OFF);
-    const { cli, settings: chosen, fallback } = withStartChoice(args, session.runtime ?? DEFAULT_CLI, settings, isCliEnabled);
+    // An agent runs on its CLI unless the caller names another.
+    const agent = this.agentOf(args.agent);
+    const named = agent ? { ...args, cli: args.cli ?? agent.cli } : args;
+    const { cli, settings: chosen, fallback } = withStartChoice(named, session.runtime ?? DEFAULT_CLI, settings, isCliEnabled);
     if (!isCliEnabled(cli)) refuse(`${CLI_NAMES[cli]} is turned off in Axiboard's settings.`);
-    return { ...place, cli, options: launchOptions(cli, chosen, args), ...(fallback && { fallback: launchOptions(cli, fallback, args) }) };
+    const optionsOf = (from: FolderSettings): Record<string, unknown> => withAgentOptions(launchOptions(cli, from, args), cli, agent?.id, args);
+    return { ...place, cli, options: optionsOf(chosen), ...(fallback && { fallback: optionsOf(fallback) }), agentId: agent?.id };
   }
 
   /** Its name in the caller's squad, or in a new one when the caller has none yet. */

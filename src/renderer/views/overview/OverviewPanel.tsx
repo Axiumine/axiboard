@@ -25,6 +25,8 @@ export interface OverviewPanelProps {
   clis: readonly Choice[];
   /** The Place select: its first option, then the projects and folders that hold sessions. */
   place: { all: string; projects: readonly Choice[]; folders: readonly Choice[] };
+  /** The agents of the sessions, and any already chosen; no Agent select without one. */
+  agents?: readonly Choice[];
   /** The limits of the number fields and the sliders, as strings (OVERVIEW_LIMITS). */
   limits: Record<'n' | 'cols' | 'rows' | 'cardWidth' | 'cardHeight', readonly [string, string]>;
 }
@@ -162,9 +164,21 @@ function SessionsSection(): ReactElement {
   );
 }
 
-type FilterProps = Readonly<Pick<OverviewPanelProps, 'statusFilters' | 'pinFilters' | 'periods' | 'clis' | 'place'>>;
+type FilterProps = Readonly<Pick<OverviewPanelProps, 'statusFilters' | 'pinFilters' | 'periods' | 'clis' | 'place' | 'agents'>>;
 
-function FilterSection({ statusFilters, pinFilters, periods, clis, place }: FilterProps): ReactElement {
+function AgentField({ agents }: Readonly<{ agents: readonly Choice[] }>): ReactElement {
+  return (
+    <label className="ovp-field">
+      <span>Agent</span>
+      <select className="session-filter-select ovp-agent">
+        <option value="">All agents</option>
+        <Options list={agents} />
+      </select>
+    </label>
+  );
+}
+
+function FilterSection({ statusFilters, pinFilters, periods, clis, place, agents }: FilterProps): ReactElement {
   return (
     <section className="ovp-section">
       <div className="ovp-title">Filter</div>
@@ -188,6 +202,7 @@ function FilterSection({ statusFilters, pinFilters, periods, clis, place }: Filt
         </select>
       </label>
       <PlaceField place={place} />
+      {agents?.length ? <AgentField agents={agents} /> : null}
       <button type="button" className="ovp-link ovp-reset-filters">
         Reset filters
       </button>

@@ -32,6 +32,9 @@ function write(sessionId: string, text: string, kind: ChatInsertKind): void {
   setChatDraft(sessionId, kind === 'command' ? applyToDraft(draft, text) : appended(draft, text, between));
 }
 
+/** Whether this window shows the session as a Chat, on screen or not. */
+export const holdsChat = (sessionId: string): boolean => !!chatFieldOnScreen(sessionId) || chatModeSource.holds(sessionId);
+
 /** The focus in the session's Chat, now or when its box is first drawn. */
 export function focusChatField(sessionId: string): void {
   const field = chatFieldOnScreen(sessionId);

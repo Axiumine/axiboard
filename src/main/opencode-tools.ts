@@ -64,7 +64,8 @@ const isLocator = (value: unknown): value is { opencodeRegistered: Registered } 
 const cbmLocator: unknown = require('./cbm-locator');
 const { opencodeRegistered } = narrowed(cbmLocator, isLocator, 'the CBM locator');
 import { OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, ensureWrapper, createLaunchFolder, removeLaunchFolder, runsOwnServer, canUseScript, launchCommand, prepareOpencodeLaunch } from './opencode-launch';
-import type { PrepareLink, PrepareResult } from './opencode-launch';
+import type { AgentEntry, PrepareLink, PrepareResult } from './opencode-launch';
+import { AGENT_ENTRY } from './opencode-sessions';
 import { callerFor, linkFor, realOrNull, tooOld, type HostOptions, type OpencodeOwn, type OpencodeToolsOptions, type ToolsContext, type ToolsSession } from './opencode-tools-context';
 import { attach, attachLater, ensureGraph, giveTools, graphLater, hasRecordedText, isOver, makeOwn, setText, takeAwayOldText } from './opencode-tools-holds';
 import { adopted, checkMoves, close, exited, graphOff, rekey, removeOldLaunches, settingsChanged } from './opencode-tools-life';
@@ -84,6 +85,11 @@ interface ChoiceOptions {
   opencodeModel?: string;
   opencodeEffort?: string;
   customArgs?: string;
+  /** The agent of the session, and the text of it to write (agents/agent-channel.ts). */
+  agentStart?: { readOnly: boolean };
+  /** A read-only session whose agent cannot be used any more. */
+  agentReadOnly?: boolean;
+  agentInstructions?: string;
 }
 
 /** checkChoice's answer for plan, when a model or effort was chosen and nobody refused it. */
@@ -104,6 +110,7 @@ export interface Decided {
   checkedIn: string | null;
   script: string | null;
   launchFolder: string | null;
+  agent?: AgentEntry;
 }
 
 interface ChoiceRequest {
@@ -117,6 +124,7 @@ interface ChoiceRequest {
 type PlanRequest = ChoiceRequest & { choice?: PlanChoice | null; graph?: unknown };
 
 export const NOT_STARTED = 'Axiboard could not set the model for this OpenCode session, so it was not started.';
+export const AGENT_NOT_STARTED = 'Axiboard could not give this OpenCode session its agent, so it was not started. Agents need OpenCode 2.4.1 or newer, with its service on.';
 export const NEED_VERSION = "Axiboard's tools need OpenCode 2.4.1 or newer.";
 // One deadline for a Stop, under the phone's 20 s: then its requests are aborted, and the terminal closes.
 export const STOP_DEADLINE_MS = 15_000;
@@ -173,34 +181,55 @@ function settled(choice: PlanChoice | null, asked: Decided['asked']): Pick<Decid
   return { model: asked.model, variant: asked.variant, isChecked: false, checkedIn: null };
 }
 
+/** A start that cannot go through the script: refused when it must, else as it is without one. */
+const withoutScript = (decided: Decided): Decided | { error: string } => (decided.mode === 'required' ? { error: refusalOf(decided) } : decided);
+
+/**
+ * What a start writes of the session's agent: its text and its read-only permissions, or, for a resumed session whose
+ * agent is gone, the removal of the text it had. Undefined when there is nothing to write.
+ */
+function agentEntry(ctx: ToolsContext, { launchId, isNew, options }: PlanRequest): AgentEntry | undefined {
+  const start = options?.agentStart;
+  if (start) return { text: options.agentInstructions ?? null, readOnly: start.readOnly };
+  const readOnly = options?.agentReadOnly === true;
+  return readOnly || (!isNew && ctx.hadAgent(launchId)) ? { text: null, readOnly } : undefined;
+}
+
+/** A session with an agent to give, or with a model or effort, does not start without them. */
+function modeOf(asked: Decided['asked'], agent: AgentEntry | undefined): 'required' | 'optional' {
+  const hasAgent = !!agent && (agent.text !== null || agent.readOnly);
+  return asked.model || asked.variant || hasAgent ? 'required' : 'optional';
+}
+
 /** What is known of a start before its script: the model, and whether it can have the tools and the graph's server. */
-function decide(ctx: ToolsContext, { launchId, projectPath, isNew, options, choice = null, graph = null }: PlanRequest): Decided {
+function decide(ctx: ToolsContext, { launchId, projectPath, isNew, options, choice = null, graph = null }: PlanRequest, agent: AgentEntry | undefined): Decided {
   const asked = chosenIn(options);
-  const mode: 'required' | 'optional' = asked.model || asked.variant ? 'required' : 'optional';
   const canHaveTools = ctx.platform !== 'win32' && !runsOwnServer(options?.customArgs);
   const tools = canHaveTools && !!ctx.settingsFor(projectPath).agentSessions;
   // A server of its own (--server, --standalone, Windows) is not the shared service.
   const graphServer = canHaveTools && graph ? graph : null;
-  return { openCodeId: launchId, isNew, tools, graph: graphServer, canHaveTools, mode, ...settled(choice, asked), asked, script: null, launchFolder: null };
+  return { openCodeId: launchId, isNew, tools, graph: graphServer, canHaveTools, mode: modeOf(asked, agent), ...settled(choice, asked), asked, script: null, launchFolder: null, ...(agent && { agent }) };
 }
 
-/** A start that cannot go through the script: refused when it must, else as it is without one. */
-const withoutScript = (decided: Decided): Decided | { error: string } => (decided.mode === 'required' ? { error: NOT_STARTED } : decided);
+const hasNothingToWrite = ({ tools, graph, agent, mode }: Decided): boolean => !tools && !graph && !agent && mode === 'optional';
+
+/** An effort alone is for a model: a new session's would be the folder's, which the service did not give. */
+const lacksItsModel = ({ asked, model }: Decided): boolean => !!(asked.model || asked.variant) && !model;
 
 /**
  * How an OpenCode session starts, decided right before its process: { error }
  * when it must not start, or the plan for command and started. Only a session
- * with the tools, the code graph's server to add, or a model or effort, starts
- * through the script. `choice` is checkChoice's; `graph` is knowledge.js
+ * with the tools, the code graph's server to add, a model or effort, or an
+ * agent, starts through the script. `choice` is checkChoice's; `graph` is knowledge.js
  * sessionLaunch's opencodeServer, or null.
  */
 function plan(ctx: ToolsContext, request: PlanRequest): Decided | { error: string } {
-  const decided = decide(ctx, request);
   const { isNew, options, shell } = request;
-  if (!decided.tools && !decided.graph && decided.mode === 'optional') return decided;
-  // An effort alone is for a model: a new session's would be the folder's, which the service did not give.
-  if (decided.mode === 'required' && isNew && !decided.model) return { error: NOT_STARTED };
-  if (!canUseScript({ shell, platform: ctx.platform, customArgs: options?.customArgs })) return withoutScript(decided);
+  const isScripted = canUseScript({ shell, platform: ctx.platform, customArgs: options?.customArgs });
+  const decided = decide(ctx, request, isScripted ? agentEntry(ctx, request) : undefined);
+  if (hasNothingToWrite(decided)) return decided;
+  if (isNew && lacksItsModel(decided)) return { error: NOT_STARTED };
+  if (!isScripted) return withoutScript(decided);
   try {
     return { ...decided, script: ensureWrapper(ctx.launchDir), launchFolder: createLaunchFolder(ctx.launchDir) };
   } catch (err) {
@@ -236,6 +265,8 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
       choose: (input) => link.sessions.choose(input),
       state: (id, folder) => link.sessions.state(id, folder),
       setModel: (id, folder, choice) => link.sessions.setModel(id, folder, choice),
+      setAgent: (id, folder, text) => link.sessions.setInstructions(id, folder, text, { name: AGENT_ENTRY }),
+      restrict: (id) => link.sessions.restrict(id),
       async setInstructions(openCodeId: string, folder: string, text: string) {
         const written = await setText(ctx, link, { openCodeId, folder, text });
         own.hasText = written.ok;
@@ -251,6 +282,14 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
   };
 }
 
+const choseModel = ({ model, variant }: Decided['asked']): boolean => !!(model || variant);
+
+/** Only a start with something of an agent says so to its preparation. */
+const agentOf = ({ agent }: Decided): { agent?: AgentEntry } => (agent ? { agent } : {});
+
+/** What the log and the window are told of a required start that failed: a name the service does not have as it is, else what was not done. */
+const refusalOf = (decided: Decided, refusal?: string): string => refusal || (decided.agent ? AGENT_NOT_STARTED : NOT_STARTED);
+
 /**
  * The session's process has started, under `key`. Its id is tracked now, not
  * once OpenCode has written it. Returns the preparation's promise for a
@@ -260,7 +299,7 @@ function started(ctx: ToolsContext, key: string, session: ToolsSession, decided:
   const own = makeOwn(ctx, key, decided.openCodeId, {
     launchFolder: decided.launchFolder,
     canHaveTools: decided.canHaveTools,
-    usesModel: decided.mode === 'required',
+    usesModel: choseModel(decided.asked),
     graph: decided.graph,
   });
   session.opencode = own;
@@ -285,6 +324,7 @@ function started(ctx: ToolsContext, key: string, session: ToolsSession, decided:
         asked: decided.asked,
         isChecked: decided.isChecked,
         checkedIn: decided.checkedIn,
+        ...agentOf(decided),
         deadlineMs: decided.mode === 'required' ? REQUIRED_DEADLINE_MS : OPTIONAL_DEADLINE_MS,
         signal: own.ended.signal,
       },
@@ -299,7 +339,7 @@ function started(ctx: ToolsContext, key: string, session: ToolsSession, decided:
       // So can the code graph, when the preparation did not get to it.
       if (decided.mode === 'optional' && session.opencode === own) graphLater(ctx, session, own);
       // A name the service does not have is said as it is; any other failure as the design says.
-      return { ok: false, error: result.refusal || NOT_STARTED };
+      return { ok: false, error: refusalOf(decided, result.refusal) };
     });
   return decided.mode === 'required' ? done : null;
 }
@@ -328,8 +368,9 @@ function contextOf(options: OpencodeToolsOptions): ToolsContext {
     realpath = fs.realpathSync,
     hasRegistration = (stateHome: string) => fs.existsSync(path.join(stateHome, 'opencode', 'service.json')),
     hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
+    hadAgent = () => false,
   } = options;
-  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, ...partsOf(options), hasRegistration, hasGraph };
+  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, ...partsOf(options), hasRegistration, hasGraph, hadAgent };
   return callerFor({
     ...given,
     name: serverName(dataDir, home),
@@ -360,6 +401,7 @@ function contextOf(options: OpencodeToolsOptions): ToolsContext {
  *                         one, a TUI runs its own server, which ends with it
  *   hasGraph(folder)      whether OpenCode's configuration has CBM for that folder
  *                         (cbm-locator.js), the user's or the project's
+ *   hadAgent(openCodeId)  whether the session was started with an agent (agents/links.ts)
  */
 export function createOpencodeTools(options: OpencodeToolsOptions) {
   const ctx = contextOf(options);

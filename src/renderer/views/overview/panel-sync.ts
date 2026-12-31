@@ -56,6 +56,8 @@ function syncFilters(el: HTMLElement, inProject: boolean): void {
   setChoice(selectPart(el, '.ovp-period'), f.period, f.period !== 'any');
   own.syncOverviewClis(f.clis);
   own.syncOverviewPlaces(f.place, inProject);
+  const agent = el.querySelector<HTMLSelectElement>('.ovp-agent');
+  if (agent) setChoice(agent, f.agent ?? '', !!f.agent);
   present(el.querySelector<HTMLButtonElement>('.ovp-reset-filters'), '.ovp-reset-filters').disabled = !outer.overviewFiltersActive(applied);
 }
 

@@ -51,8 +51,10 @@ function useSettingJumps(): PaletteCommand[] {
 function useCommands(): PaletteCommand[] {
   const canSend = useCapability('send-notification');
   const hasVoice = useCapability('get-voice');
+  const hasAgents = useCapability('get-agents');
   return [
     command('new', 'New session', 'App', () => router.push('/new')),
+    ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push('/agents'))] : []),
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),

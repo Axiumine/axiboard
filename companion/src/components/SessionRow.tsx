@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { memoryFigure } from '@/processes/session-memory';
@@ -164,7 +165,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
       onLongPress={() => onLongPress(session)}
       style={({ pressed }) => [styles.row, inset && styles.inset, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta, ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta, ...(session.agentName ? [`agent ${session.agentName}`] : []), ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
     >
       <View style={styles.text}>
         <View style={styles.line}>
@@ -199,6 +200,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
           </Text>
           <ContextMeter usage={context} />
           <SessionMarks sessionId={session.sessionId} />
+          <AgentMark name={session.agentName} />
           <LaunchChip label={launch} />
         </View>
         {extra ? (

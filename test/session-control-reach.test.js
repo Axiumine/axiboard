@@ -10,7 +10,7 @@ async function settled(promise) {
   const pending = Symbol('pending');
   return (await Promise.race([promise, soon().then(() => pending)])) !== pending;
 }
-const NOT_READABLE = `${NOT_IN_SQUAD} The user decides what sessions can read in Settings › Agents.`;
+const NOT_READABLE = `${NOT_IN_SQUAD} The user decides what sessions can read in Settings › CLIs & sessions.`;
 
 test('scope: read_session and wait_for_sessions need a session of the squad, or the caller itself', async () => {
   const app = createSquad();

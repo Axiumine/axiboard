@@ -3,6 +3,7 @@
 // What each shortcut does (run.ts), and the keys that run it (install.ts): the
 // session's, the project's and the app's commands do what their menu rows and
 // buttons do, and nothing where those are not there.
+import { setAskDialogOpener } from '../../views/agent-profiles/ask-dialog';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { layoutRects } from '../../../../testing/apptest-layout';
 import { byId, callsOf } from '../../../../testing/must';
@@ -118,6 +119,8 @@ const api = {
   },
   answerAppCommand: vi.fn(),
   askTabWindow: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
+  // New agent opens its menu of templates.
+  getAgentTemplates: () => Promise.resolve([]),
 };
 const runs: Partial<Record<CommandId, () => unknown>> = RUN;
 const run = (id: CommandId) => {
@@ -163,6 +166,7 @@ afterEach(() => {
   setListEnv(before);
   setProjectWindowInfo(null);
   setSessionWindowInfo(null);
+  setAskDialogOpener(null);
   vi.restoreAllMocks();
 });
 
@@ -210,9 +214,12 @@ test('what is asked of the main window alone is what the other windows do not ha
   world.place = { kind: 'session', session: SESSION, project: PROJECT };
   page(
     ...['sidebar-collapse-btn', 'sidebar-detach-btn', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'search-input'].map((id) => made(id === 'search-input' ? 'input' : 'button', { id })),
-    ...['sessions', 'projects', 'plans', 'memory', 'stats'].map((tab) => made('button', { className: 'sidebar-tab' }, { tab })),
+    ...['sessions', 'projects', 'agents', 'plans', 'memory', 'stats'].map((tab) => made('button', { className: 'sidebar-tab' }, { tab })),
     ...['overview', 'session', 'plan', 'todos', 'files', 'git'].map((tab) => made('button', { className: 'ws-tab' }, { tab })),
+    made('button', { className: 'agp-new-agent' }),
   );
+  // A window that can ask an agent: ask-install.tsx puts the dialog there.
+  setAskDialogOpener(() => Promise.resolve());
   const ids = Object.keys(RUN).filter(isCommandId);
   expect(nothingFor(ids)).toEqual([]);
   setSessionWindowInfo({ sessionId: 's1' });
@@ -465,4 +472,13 @@ test('a command the main process asks for is answered with whether it was done',
   await vi.waitFor(() => {
     expect(api.answerAppCommand).toHaveBeenLastCalledWith(4, false);
   });
+});
+
+test('New agent brings out a hidden sidebar first, and does nothing where there is no Agents tab', () => {
+  const expand = vi.fn();
+  page(made('div', { id: 'sidebar', className: 'collapsed' }), made('button', { id: 'sidebar-expand-btn', onclick: expand }));
+  expect(RUN['new-agent']?.()).toBe(false);
+  expect(expand).toHaveBeenCalledTimes(1);
+  page(made('button', { className: 'agp-new-agent' }));
+  expect(RUN['new-agent']?.()).toBe(false);
 });

@@ -33,6 +33,9 @@ export interface FakeLink extends Link {
   readonly listeners: () => number;
 }
 
+/** A computer with no agents: what every view that offers them reads, unless the test says otherwise. */
+const NO_AGENTS = { 'get-agent-profiles': [], 'get-agent-defaults': { project: null, tracks: {} }, 'get-agent-actions': [] };
+
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';
 
 /**
@@ -50,7 +53,7 @@ function refusalOf(method: string, params: readonly unknown[]): Error | null {
 }
 
 export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
-  const known = new Map<string, unknown>(Object.entries({ ...answers, ...options.computer }));
+  const known = new Map<string, unknown>(Object.entries({ ...NO_AGENTS, ...answers, ...options.computer }));
   const listeners = new Set<(event: LinkEvent) => void>();
   const calls: Call[] = [];
   async function answerOf(method: string, params: readonly unknown[]): Promise<unknown> {

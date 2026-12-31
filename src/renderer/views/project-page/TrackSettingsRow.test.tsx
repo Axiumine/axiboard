@@ -36,7 +36,7 @@ import type { ShellProject, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 
 const { call, more } = bags;
-const api = { getHarnesses: vi.fn(), updateTrack: vi.fn() };
+const api = { getHarnesses: vi.fn(), updateTrack: vi.fn(), getAgentProfiles: vi.fn(), getAgentDefaults: vi.fn(), setAgentDefault: vi.fn(), onAgentProfilesChanged: vi.fn() };
 const harnesses = [
   { id: 'claude', label: 'Claude', enabled: true },
   { id: 'codex', label: 'Codex', enabled: false },
@@ -65,6 +65,9 @@ beforeEach(() => {
   call.trackColors.mockReturnValue({ fg: 'rgb(1, 2, 3)', bg: 'pink' });
   api.getHarnesses.mockResolvedValue(harnesses);
   api.updateTrack.mockResolvedValue({});
+  api.getAgentProfiles.mockResolvedValue([]);
+  api.getAgentDefaults.mockResolvedValue({ project: null, tracks: {} });
+  api.onAgentProfilesChanged.mockReturnValue(() => {});
 });
 
 describe('the row', () => {

@@ -66,7 +66,7 @@ inApp('every Claude or Codex session gets the tools, and what it gets works', as
         assert.equal(app.started.length, count + 1, label);
         const cli = world.runCli(app.started.at(-1));
         checkServers({ cli, runtime, graph, url, label });
-        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 33, label);
+        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 36, label);
         assert.deepEqual(
           (await world.use(cli, 'list_projects')).map((project) => project.id),
           ['p1'],
@@ -117,6 +117,7 @@ inApp('without the tools a session starts exactly as before', async (world) => {
         runtime,
         projectPath: folders.app,
         projectId: 'p1',
+        launchedAs: id(kind), // the id it is launched with, by which a later /clear of it is known
         ...rest,
       });
       const addDirs = { addDirs: folders['app-api'] };

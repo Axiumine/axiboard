@@ -8,6 +8,7 @@
 // IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
+import { AGENTS_TABLE } from './api-table-agents';
 import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
 import { LISTENING_TABLE } from './api-table-listening';
@@ -484,6 +485,7 @@ export const API_TABLE = {
   showLog: { kind: 'invoke', channel: 'show-log', args: [] },
   ...SESSIONS_TABLE,
   ...FACTORY_TABLE,
+  ...AGENTS_TABLE,
   ...MERGE_QUEUE_TABLE,
   ...OVERVIEW_TABLE,
   ...VOICE_TABLE,

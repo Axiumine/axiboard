@@ -12,13 +12,18 @@ export type AccountQuestion = LaunchRequest & StartOptions & ChosenCli & { envPr
 
 type Refused = { refused: OpenResult };
 
-/** The account asked for: this session's, else its project's. */
+/** The account asked for: this session's, else its project's, else its agent's. */
 function requestedAccount({ deps, isClaudeSession, sessionOptions, envProjectId }: AccountQuestion): string | null {
-  return (isClaudeSession && sessionOptions?.claudeConfigDir) || (envProjectId && deps.projects.claudeAccountOf(envProjectId)) || null;
+  const own = isClaudeSession && sessionOptions?.claudeConfigDir;
+  return own || (envProjectId && deps.projects.claudeAccountOf(envProjectId)) || (isClaudeSession && sessionOptions?.agentClaudeConfigDir) || null;
 }
 
-function goneAccount(chosen: string, forThisSession: boolean): string {
-  return forThisSession ? `The Claude folder ${chosen} is not known or no longer exists. Choose another account.` : `The Claude folder of this project, ${chosen}, no longer exists. Choose another one in the project's menu, Claude account…`;
+function goneAccount(chosen: string, sessionOptions: Options): string {
+  if (sessionOptions?.claudeConfigDir) return `The Claude folder ${chosen} is not known or no longer exists. Choose another account.`;
+  if (sessionOptions?.agentClaudeConfigDir === chosen) {
+    return `The Claude folder of the agent ${String(sessionOptions.agentStart?.name)}, ${chosen}, is not known or no longer exists. Choose another one in the agent's Settings.`;
+  }
+  return `The Claude folder of this project, ${chosen}, no longer exists. Choose another one in the project's menu, Claude account…`;
 }
 
 /** The account chosen for this session, else for its project; refused when a new one would have to use another. */
@@ -30,7 +35,7 @@ function chosenAccount(question: AccountQuestion): { account: string | null } | 
   if (deps.accounts.has(chosen)) return { account: chosen };
   // Never another account in its place: it would use that one's limits.
   if (!isClaudeSession || !startFresh || sessionOptions?.forkFrom) return { account: null };
-  return { refused: { ok: false, error: goneAccount(chosen, !!sessionOptions?.claudeConfigDir) } };
+  return { refused: { ok: false, error: goneAccount(chosen, sessionOptions) } };
 }
 
 /** The conversation that goes on, resumed or forked, and the account that keeps it. */

@@ -5,6 +5,7 @@
 
 import { cliCommand, cliEnv } from './open-terminal-command';
 import type { Prepared } from './open-terminal-prepare';
+import { originTagOf } from './open-terminal-session';
 import { reattachIfOpened, undoLaunch } from './open-terminal-undo';
 import type { Launch, Made, OpenResult, SessionPty, Started } from './open-terminal-types';
 
@@ -32,9 +33,13 @@ function makeTools(launch: Launch, { cli, graph, opencodeChoice }: Prepared, mad
 }
 
 /** What herdr-core keeps with the process, to pick the session up again. */
-function cliLabels({ sessionId, runtimeId, projectPath, sessionOptions }: Launch, { mcpServer, given }: Made): Record<string, unknown> {
+function cliLabels(launch: Launch, { mcpServer, given }: Made): Record<string, unknown> {
+  const { sessionId, runtimeId, projectPath, sessionOptions } = launch;
   return {
     sid: sessionId,
+    // Given to the process as it starts, and kept through a change of id: a later /clear or /new is told by it.
+    launchedAs: sessionId,
+    originTag: originTagOf(launch),
     kind: 'cli',
     runtime: runtimeId,
     projectPath,

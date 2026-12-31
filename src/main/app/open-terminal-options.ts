@@ -3,6 +3,7 @@
 // What a launch checks and settles before anything of the session is made: whether it starts at all, its options, its
 // CLI and the environment files its shell sources.
 
+import { agentLaunches } from '../agents/agent-launch';
 import { optionsToStart } from './open-terminal-launch';
 import { asText } from './open-terminal-plan';
 import type { ChosenCli, LaunchRequest, OpenResult, OpenTerminalDeps, Options, StartOptions } from './open-terminal-types';
@@ -86,7 +87,8 @@ export function startOptions(request: LaunchRequest, windowOptions: Options): St
 
   const sessionOptions = deps.withForkProject(optionsToStart(sessionId, windowOptions, { event, isNew, startFresh }), isPlainTerminal);
   const context = isPlainTerminal ? { sessionOptions, projectEnv: {} } : withProjectContext(request, sessionOptions);
-  return { isPlainTerminal, cachedSession, startFresh, ...context };
+  // The session's agent goes over what the folder and the project gave (agents/agent-launch.ts).
+  return agentLaunches.withAgent(request, { isPlainTerminal, cachedSession, startFresh, ...context });
 }
 
 /**

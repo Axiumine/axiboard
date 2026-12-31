@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { ScheduleAgentNote } from '@/components/agents/ScheduleAgentNote';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { ConditionFields, useCondition } from '@/components/schedules/ConditionFields';
 import { SessionSettings, type Configs } from '@/components/schedules/SessionSettings';
@@ -135,6 +136,7 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
           </Pressable>
         ) : null}
         {!projectId ? <Text style={styles.hint}>In {cwd}</Text> : null}
+        {existing ? <ScheduleAgentNote task={existing} /> : null}
         <Label>Name</Label>
         <TextInput value={name} onChangeText={setName} placeholder="Nightly check" placeholderTextColor={colors.textFaint} style={styles.input} />
         <Label>Prompt</Label>
@@ -167,7 +169,7 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
         ) : null}
         <Label>CLI</Label>
         <Chips items={[{ key: null as string | null, label: 'Default' }, ...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ key: h.id as string | null, label: h.label }))]} selected={cli} onSelect={setCli} />
-        <SessionSettings place={{ ...place, cli }} configs={configs} onChange={setConfigs} />
+        <SessionSettings place={{ ...place, cli, ...(existing?.agentProfileId ? { agentProfileId: existing.agentProfileId } : {}) }} configs={configs} onChange={setConfigs} />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Catch up on missed runs</Text>
           <Switch value={catchUp} onValueChange={setCatchUp} trackColor={{ true: colors.accent }} />

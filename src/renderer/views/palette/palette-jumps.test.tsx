@@ -37,9 +37,13 @@ vi.mock('../projects/drawers-render', () => ({
     h.selected.push(args);
   },
 }));
+const openAgentPage = vi.hoisted(() => vi.fn());
+vi.mock('../agent-profiles/agents-page', () => ({ openAgentPage }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 import { pick } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
+import { agentsData } from '../agent-profiles/agents-view-state';
 import { paletteJumps, sessionsByName } from './palette-jumps';
 
 const labels = () => paletteJumps().map((jump) => jump.label);
@@ -90,4 +94,26 @@ describe('the places', () => {
     h.sessionWindow = true;
     expect(labels()).toEqual(['Go to session Old talk']);
   });
+});
+
+describe('the agents', () => {
+  const before = agentsData.get();
+
+  test("the main window goes to an agent's page; a project or session window offers none", () => {
+    agentsData.set({ ...before, rows: [partly<(typeof before.rows)[number]>({ id: 'a1', name: 'Reviewer' })] });
+    expect(labels()).toContain('Go to agent Reviewer');
+    run('Go to agent Reviewer');
+    expect(openAgentPage).toHaveBeenCalledWith('a1');
+    for (const window of ['projectWindow', 'sessionWindow'] as const) {
+      Object.assign(h, { projectWindow: false, sessionWindow: false, [window]: true });
+      expect(labels()).not.toContain('Go to agent Reviewer');
+    }
+    agentsData.set(before);
+  });
+});
+
+test('a session of an agent is named with its agent, so that typing that name finds it', () => {
+  h.open.set('s1', {});
+  h.sessions.set('s1', { name: 'Fix login', agentName: 'Reviewer' });
+  expect(sessionsByName().map((jump) => jump.label)).toEqual(['Fix login · Reviewer']);
 });

@@ -27,7 +27,7 @@ const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
   { key: 'notifications', label: 'Notifications' },
   { key: 'features', label: 'Features' },
-  { key: 'agents', label: 'Agents' },
+  { key: 'agents', label: 'CLIs & sessions' },
   { key: 'voice', label: 'Voice' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },

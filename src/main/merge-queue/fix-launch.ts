@@ -3,6 +3,7 @@
 // The session of a fixer: its folder, the options of that repository, and the rejection as its first prompt.
 
 import { resolveOptions } from '../../../shared/src/session-config';
+import { qualityHooks } from '../agents/quality/hooks';
 import { carryAnswers, startingPrompt } from '../session-control-worktree';
 import type { CreateWorktree } from '../session-control-worktree';
 import type { WorktreeSetup } from '../worktree-setup';
@@ -19,7 +20,7 @@ export interface FixerApp {
   /** Claude Code's answers for a folder, given to another (claude-trust.ts). */
   carryAnswers: (from: string, to: string) => Promise<unknown>;
   launcher: {
-    launch(request: Record<string, unknown>, extra: { launch: Link; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId?: string }>;
+    launch(request: Record<string, unknown>, extra: { launch?: Link; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId?: string }>;
   };
 }
 
@@ -50,6 +51,9 @@ export async function launchFixer({ app, git, warn }: LaunchFixerDeps, asked: Fi
   const options: Record<string, unknown> = resolveOptions(cli, app.settingsFor(repository), {});
   // Claude's own Worktree option would make a second worktree inside this one.
   if (cli === 'claude') options.worktree = false;
+  // Which agent the user made the fixer of this project, so that it remembers the usual causes.
+  const agent = qualityHooks.projectAgent(projectId, 'fixer');
+  if (agent) Object.assign(options, { agentProfileId: agent.id, agentHow: 'started' });
   const { setup } = place;
   const launched = await app.launcher.launch(
     {

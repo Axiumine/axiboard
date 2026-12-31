@@ -2,8 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Copy and paste in a terminal on Windows and Linux: the keys xterm would turn into
 // control characters (Ctrl+C is 0x03, Ctrl+V is 0x16, and Ctrl+Shift+C is 0x03 too)
-// are read here, and the right-click menu of the terminal (Copy, Paste, Select All).
+// are read here, and the right-click menu of the terminal (Copy, Paste, Ask an agent on a selection, Select All).
 import type { Terminal } from '@xterm/xterm';
+import type { MenuEntry } from '../ui/menu-model';
+import { canAsk } from '../views/agent-profiles/ask-dialog';
+import { askMenuItem } from '../views/agent-profiles/ask-menu';
 import { showContextMenu } from '../ui/context-menu';
 import { isMac } from './platform';
 
@@ -41,12 +44,18 @@ async function pasteInto(terminal: Terminal): Promise<void> {
   }
 }
 
+/** Ask an agent about the selected text, with its own separator; nothing without a selection. */
+function askEntries(terminal: Terminal, sessionId: string): MenuEntry[] {
+  if (!canAsk() || !terminal.hasSelection()) return [];
+  return [askMenuItem({ selection: terminal.getSelection(), fromSessionId: sessionId }), { sep: true }];
+}
+
 /**
  * Right-click opens Copy, Paste and Select All. A program that asked for the mouse
  * (a full-screen TUI) keeps the plain right-click; Shift+right-click opens the menu there,
  * as Shift+drag selects there.
  */
-export function attachTerminalMenu(terminal: Terminal, container: HTMLElement): void {
+export function attachTerminalMenu(terminal: Terminal, container: HTMLElement, getSessionId: () => string): void {
   container.addEventListener('contextmenu', (e: MouseEvent) => {
     if (terminal.modes.mouseTrackingMode !== 'none' && !e.shiftKey) return;
     e.preventDefault();
@@ -71,6 +80,7 @@ export function attachTerminalMenu(terminal: Terminal, container: HTMLElement): 
           },
         },
         { sep: true },
+        ...askEntries(terminal, getSessionId()),
         {
           label: 'Select All',
           onClick: () => {

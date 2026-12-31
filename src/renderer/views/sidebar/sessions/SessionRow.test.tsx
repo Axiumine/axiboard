@@ -37,7 +37,14 @@ function root(container: HTMLElement): HTMLElement {
   return found;
 }
 
-const api = { renameSession: vi.fn(async () => {}) };
+const api = {
+  renameSession: vi.fn(async () => {}),
+  // What the warning about a file two sessions changed listens to and reads (views/checks).
+  getFileConflicts: () => Promise.resolve({}),
+  onActivityChanged: () => () => {},
+  onProcessExited: () => () => {},
+  onCliBusyState: () => () => {},
+};
 let ui: SidebarUi;
 let session: SidebarSession;
 

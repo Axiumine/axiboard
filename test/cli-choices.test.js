@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The models and the efforts of each CLI (cli-choices.ts): the one list that
-// read_axiboard gives the agents and Settings › Agents offers the user.
+// read_axiboard gives the agents and Settings › CLIs & sessions offers the user.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

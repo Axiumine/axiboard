@@ -53,13 +53,16 @@ describe('closing', () => {
   });
 });
 
-describe('listeners that outlive their menu', () => {
-  test('a menu closed before its listeners went in leaves listeners that ignore a pointerdown', () => {
+describe('a menu closed before its listeners went in', () => {
+  test('leaves none: Escape reaches who listens under it', () => {
+    const heard = vi.fn();
+    document.body.addEventListener('keydown', heard);
     showContextMenu([{ label: 'A' }]);
     closeContextMenu();
     vi.advanceTimersByTime(1);
-    expect(() => document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))).not.toThrow();
-    expect(openContextMenu()).toBeNull();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(heard).toHaveBeenCalledOnce();
+    document.body.removeEventListener('keydown', heard);
   });
 });
 

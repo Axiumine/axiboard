@@ -56,7 +56,7 @@ const READ_WORDS = {
 
 const field = (key) => M.FIELDS.find((f) => f.key === key);
 
-test('the catalog has the eight settings, in the Agents tab and in this order, after Session Launch', () => {
+test('the catalog has the eight settings, in the CLIs & sessions tab and in this order, after Session Launch', () => {
   const agents = M.FIELDS.filter((f) => f.tab === 'agents');
   const all = [...KEYS, QUOTA_KEY, READ_KEY, ...GUARD_KEYS];
   assert.deepEqual(
@@ -333,7 +333,7 @@ const golden = require('../testing/golden');
 const { CONTROL_IDS, isTyping: panelIsTyping } = require('../src/renderer/views/settings/behaviour.ts');
 const { FALLBACKS } = require('../src/renderer/views/settings/SettingsForm.tsx');
 
-/** The Agents sections of the panel, drawn for the global page or for a folder, by the React form. */
+/** The CLIs & sessions sections of the panel, drawn for the global page or for a folder, by the React form. */
 async function drawAgents(isProject) {
   const React = require('react');
   const { SettingsForm } = require('../src/renderer/views/settings/SettingsForm.tsx');
@@ -356,7 +356,7 @@ async function drawAgents(isProject) {
     {},
   );
   const form = view.container.querySelector('.settings-form');
-  // The Agents sections only: a folder's page is them; the global page has them in its Agents pane.
+  // The CLIs & sessions sections only: a folder's page is them; the global page has them in its CLIs & sessions pane.
   const html = isProject ? form.innerHTML : form.querySelector('#sv-pane-agents').innerHTML;
   await view.unmount();
   return html;

@@ -24,7 +24,7 @@ export interface ReviewDeps {
 const SESSIONS = 20;
 
 const REVIEW_OFF = "Turn on the review of the harness in the project's settings first.";
-const TOOLS_OFF = "Axiboard's tools are turned off for this project's folder: the review reads the past sessions with them. Turn them on in Settings › Agents.";
+const TOOLS_OFF = "Axiboard's tools are turned off for this project's folder: the review reads the past sessions with them. Turn them on in Settings › CLIs & sessions.";
 const NOT_STARTED = 'The review could not start.';
 const NOTHING = 'There is nothing to review yet: no session of this project has done anything Axiboard has read.';
 

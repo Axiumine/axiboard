@@ -23,6 +23,11 @@ export interface Schedule {
   sourceFile?: string | null;
   lastRunAt?: string | null;
   sessionConfig?: Record<string, Record<string, unknown>>;
+  /** The agent it runs as; its name is null once the agent is deleted. */
+  agentProfileId?: string;
+  agentName?: string | null;
+  /** Why its permissions are not the agent's of today. */
+  agentNote?: 'session' | 'wider';
   /** What must have changed for a repeating task to start; null when it starts every time. */
   condition?: ScheduleCondition | null;
   /** The last check of the condition, and what it said. */

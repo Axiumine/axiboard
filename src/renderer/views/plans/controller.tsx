@@ -7,6 +7,7 @@
 import { planKey } from './plan-key';
 import { mountIsland } from '../../app/mount';
 import { noteScreen } from '../../app/nav/note-screen';
+import { hideAgentViewer } from '../../app/shell/agent-viewer';
 import { showContextMenu } from '../../ui/context-menu';
 import { closeSessionOverview } from '../overview/overview';
 import { hideProjectChrome } from '../project-page/routing';
@@ -375,6 +376,7 @@ function hideOtherViewers(): void {
   page.el('process-viewer').style.display = 'none';
   // The message history sits over the plan's viewer when it stays shown (and takes its Cmd+F).
   page.el('jsonl-viewer').style.display = 'none';
+  hideAgentViewer();
 }
 
 /** Hide the full-page viewers and bring the terminal area back, leaving any project chrome alone. */

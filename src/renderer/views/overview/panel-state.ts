@@ -12,7 +12,7 @@ export interface OverviewPrefs {
   search: { inMessages: boolean; which: string; n: number };
   includeClosed?: boolean;
   showArchived: boolean;
-  filters: { status: string; pinned: string; clis: string[]; period: string; place: OverviewPlace };
+  filters: { status: string; pinned: string; clis: string[]; period: string; place: OverviewPlace; agent?: string };
   sort: { by: string; dir: string };
   group: { by: string; display: string; axis: string; fit: boolean };
   layout: { mode: string; cols: number; rows: number; cardWidth: number; cardHeight: number };

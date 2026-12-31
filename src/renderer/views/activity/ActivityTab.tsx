@@ -12,6 +12,7 @@ import { useTabState } from '../factory/tab-state';
 import { ActivityBar } from './ActivityBar';
 import { CostSection } from './CostSection';
 import { LargestOutputs } from './LargestOutputs';
+import { ReferencesSection } from './ReferencesSection';
 import { NO_FILTER, filterOfSignal } from './filter';
 import type { ActionFilter } from './filter';
 import { sinceOf } from './period';
@@ -105,6 +106,7 @@ export function ActivityTab({ project, body, onLeave }: Readonly<{ project: PPro
     <div className="ac-root" ref={root}>
       {failed}
       <ActivityBar project={project} overview={overview} period={period} onPeriod={setPeriod} refreshing={refreshing} />
+      <ReferencesSection projectId={project.id} />
       {empty ? <div className="ac-note">{emptyText(period, overview.progress !== null)}</div> : <Sections project={project} overview={overview} period={period} round={round} />}
     </div>
   );

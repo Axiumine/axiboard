@@ -71,7 +71,7 @@ test('with every project: all of them, or one by its name', async () => {
 
 test("another project needs the user's word, and the limit holds over titles and messages together", async () => {
   const app = createManageApp(worldWith(TEXTS));
-  assert.equal(await app.refused('search_sessions', { query: 'parser', project: 'Shop' }), 'Sessions can look at their own project only. The user decides what sessions can read in Settings › Agents.');
+  assert.equal(await app.refused('search_sessions', { query: 'parser', project: 'Shop' }), 'Sessions can look at their own project only. The user decides what sessions can read in Settings › CLIs & sessions.');
   assert.equal((await app.use('search_sessions', { query: 'parser', limit: 1 })).sessions.length, 1);
   assert.deepEqual((await app.use('search_sessions', { query: 'parser', project: 'App' })).sessions.length, 2);
 });

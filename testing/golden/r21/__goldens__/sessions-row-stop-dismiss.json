@@ -253,7 +253,34 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getFileConflicts",
+          "args": []
+        },
+        {
+          "method": "getFileConflicts",
+          "args": []
+        }
+      ],
       "log": [
         "confirmAndStopSession(\"a1\")"
       ],

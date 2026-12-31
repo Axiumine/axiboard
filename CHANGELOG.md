@@ -7,10 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An **Agents** section: make your own agents, each with its instructions, CLI, model, permissions, Claude account and the parts of Axiboard it may use, and start sessions with them. A session keeps its agent on resume, fork and continue.
+- Start a session with an agent from New session, with a first message; default agents per project and track, **Start with…** on plan items and todos, and scheduled tasks that run as an agent.
+- Sessions show their agent, and can be grouped, filtered and searched by it.
+- Agents have memories and skills of their own (you write them, or their sessions propose them and wait for your yes) and actions: named prompts with an optional shortcut.
+- **Ask an agent** about a selected text or a session, and put the answer back in your prompt without sending it.
+- A model can propose, only when you ask and after showing what is sent, memories and skills from a session or a finished phase, a new agent, or a tidier memory.
+- Sessions can ask your agents, start sessions with them, and create or change one with your yes at the computer.
+- Before a session with an agent starts, Axiboard says what is missing and where to set it right.
+- Checks with no model: what to look at in a session's branch, tests that got weaker, whether a new test failed before, who changed a file, and two sessions on the same file.
+- Reviews by an agent, a pass required before landing, the same work tried with two agents, and trials that compare two versions of an agent's instructions.
+- Unattended work: hand todos and plan items to an agent for the night, a quota reserve, a weekly token limit per agent, **Continue at** a limit's reset, send back a pull request with failed checks, a morning summary.
+- Export an agent as a readable folder, and import it, or a Claude Code subagent.
+- Agents in Axiboard Server, and in Axiboard Mobile and Axiboard Remote (to read and to start sessions with them). Apps outside Axiboard and the voice can start a session with one.
+- Share a text, a link or an image from another Android app to a new session.
+
+### Changed
+
+- **Settings › Agents** is now called **CLIs & sessions**, on the computer, on the phone and in Axiboard Server. It holds what it held.
+
 ### Fixed
 
 - A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.
 - Searching the messages of a pull request no longer slows down on a very long one.
+- Alerts and notifications no longer show a token of a known shape that is in a session's title.
+- A menu closed right after it opened no longer keeps the Escape key from what is behind it.
 
 ## [1.40.2] - 2026-12-31
 

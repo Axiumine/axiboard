@@ -13,6 +13,18 @@ const EFFORT_LEVELS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 /** An option as the argv holds it, whatever the settings stored. */
 const asText = (value: unknown): string => String(value);
 
+/** What a read-only session of an agent is not given: a help, not a barrier. A list, so it goes before the selector. */
+function readOnlyArgs(options: LaunchOptions | null | undefined): string[] {
+  return options?.agentStart?.readOnly || options?.agentReadOnly === true ? ['--disallowedTools', 'Write,Edit,NotebookEdit,Bash,PowerShell'] : [];
+}
+
+/** The text of the session's agent, and its skills. Given at every start: a resume does not keep the flags. */
+function agentArgs(options: LaunchOptions | null | undefined): string[] {
+  const agent = options?.agentStart;
+  if (!agent) return [];
+  return ['--append-system-prompt-file', agent.file, ...(agent.pluginDir ? ['--plugin-dir', agent.pluginDir] : [])];
+}
+
 /** The options that accept multiple values. */
 function listArgs(options: LaunchOptions | null | undefined): string[] {
   const args: string[] = [];
@@ -84,11 +96,11 @@ export function buildLaunchArgs(input: LaunchArgsInput): string[] {
   // as one more --add-dir value, leaving an empty interactive session.
   // --worktree is with them because its name is optional: without one, it
   // could take the prompt as its name.
-  const args = listArgs(options);
+  const args = [...readOnlyArgs(options), ...listArgs(options)];
   // The app's own hooks for a session that another one started (main.js,
   // launched-settings.js), along with the user's settings.
   if (settings) args.push('--settings', typeof settings === 'string' ? settings : JSON.stringify(settings));
-  args.push(...worktreeArgs(isNew, options), ...sessionArgs(input), ...choiceArgs(options));
+  args.push(...worktreeArgs(isNew, options), ...sessionArgs(input), ...choiceArgs(options), ...agentArgs(options));
 
   if (options?.appendSystemPrompt) {
     args.push('--append-system-prompt', asText(options.appendSystemPrompt));

@@ -4,8 +4,9 @@
 // review, Close, Reopen): each asks first, and its refusal stays in it. tab.tsx
 // gives them out.
 import { createRef, type ReactNode } from 'react';
+import { mergeAllowed } from '../agent-profiles/landing-guard';
 import { prMergeBlock } from './list-helpers';
-import { prApi, type ChangeAnswer } from './pr-api';
+import { prApi, type ChangeAnswer, type DetailAnswer } from './pr-api';
 import { host } from './tab-host';
 import { prRemoteOpts, prRepoState, type Pr, type PrTabState, type Project } from './tab-model';
 import { PR_ACTION_COPY, PrActionDialog, PrConfirmBody, PrMergeBody, type PrAction } from './tab-parts';
@@ -14,10 +15,20 @@ import { prLoad } from './tab-reading';
 /** The pull request an action is on. */
 export type PrTarget = { project: Project; state: PrTabState; repoPath: string; pr: Pr };
 
+/** What is sent for a merge, once the reviews the project asks before landing are passed, or passed over. */
+async function reviewed({ project, state, repoPath, pr }: PrTarget, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const remoteOpts = prRemoteOpts(prRepoState(project.id, state, repoPath), { number: pr.number });
+  const readHead = async (): Promise<unknown> => (await prApi<DetailAnswer>('getPullRequestChecks', project.id, repoPath, remoteOpts)).headOid;
+  const landing = await mergeAllowed(project.id, repoPath, params.headOid, readHead);
+  if ('refused' in landing) throw new Error(landing.refused);
+  return landing.commit ? { ...params, headOid: landing.commit } : params;
+}
+
 /** Run one action from its dialog: an error stays in the dialog, success closes it and reads the list again. */
 export async function prRunAction({ project, state, repoPath, pr }: PrTarget, params: Record<string, unknown>, handle: { close: () => void }): Promise<void> {
   const data = prRepoState(project.id, state, repoPath);
-  const result = await prApi<ChangeAnswer>('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, ...params }));
+  const sent = params.action === 'merge' ? await reviewed({ project, state, repoPath, pr }, params) : params;
+  const result = await prApi<ChangeAnswer>('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, ...sent }));
   if (!result.ok) throw new Error(result.error || 'GitHub did not do it.');
   handle.close();
   state.dialogOpen = false;

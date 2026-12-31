@@ -7,8 +7,9 @@
 // fits it, as before (the slot does not).
 import type { MouseEvent } from 'react';
 import { present } from '../../../common/present';
+import { showAskMenu } from '../agent-profiles/ask-session-menu';
 import { elementOf } from '../../ui/event-target';
-import { ICONS } from '../../ui/icons';
+import { ICONS, PICONS } from '../../ui/icons';
 import { showContextMenu } from '../../ui/context-menu';
 import { mountTilePane } from './TilePane';
 import type { TilePaneHandlers, TilePaneIcons } from './TilePane';
@@ -48,6 +49,7 @@ function paneIcons(): TilePaneIcons {
   return {
     commands: icon('commands', 13),
     improve: icon('sparkle', 13),
+    ask: PICONS.messages(12),
     files: icon('folderSearch', 13),
     window: icon('popOut', 12),
     split: TILE_ICONS.split(12),
@@ -72,6 +74,9 @@ function paneHandlers(pane: TilePaneElement, actions: TilePaneActions, paneId: (
     }),
     improve: onSession((_sid, button) => {
       shell.improvePrompt(button);
+    }),
+    ask: onSession((sid, button) => {
+      showAskMenu(sid, button);
     }),
     files: onSession(() => {
       shell.browseFiles();

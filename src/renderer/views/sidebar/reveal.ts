@@ -25,6 +25,7 @@ export const OPENERS: Readonly<Record<string, boolean>> = {
   showJsonlViewer: false,
   openSettingsViewer: false,
   openProcessViewer: false,
+  openAgentPage: false,
   showStatsPage: false,
 };
 

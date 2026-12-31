@@ -306,5 +306,6 @@ test('schedule-due and remote events never reach a session window', async () => 
     'sessions-later-changed',
     'prompt-improver-settings-changed',
     'confirmations-changed',
+    'agent-profiles-changed',
   ]);
 });

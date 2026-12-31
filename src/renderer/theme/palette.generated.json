@@ -23,7 +23,8 @@
   "genui-dialog.css",
   "annotations.css",
   "listening.css",
-  "screen-control.css"
+  "screen-control.css",
+  "agent-profiles.css"
  ],
  "variables": {
   "--axc-accent": {
@@ -2257,6 +2258,10 @@
   "--axc-plain-00000059-3": {
    "kind": "plain",
    "text": "rgba(0, 0, 0, 0.35)"
+  },
+  "--axc-border-d0d0e8": {
+   "kind": "border",
+   "text": "#d0d0e8"
   }
  }
 }

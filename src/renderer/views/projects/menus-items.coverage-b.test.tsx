@@ -308,7 +308,7 @@ describe('the menu of a session', () => {
     named(items, 'View messages').onClick?.();
     expect(m('showJsonlViewer')).toHaveBeenCalledWith(s);
     named(items, 'Continue in…').onClick?.();
-    expect(m('showContinueDialog')).toHaveBeenCalledWith('s1');
+    expect(m('showContinueDialog')).toHaveBeenCalledWith('s1', undefined, undefined);
     named(items, 'Unpin session').onClick?.();
     expect(m('toggleSessionStar')).toHaveBeenCalledWith(s);
     named(items, 'Rename…').onClick?.();

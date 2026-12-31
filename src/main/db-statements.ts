@@ -189,8 +189,8 @@ function scheduleStatements(db: Database.Database) {
     schedulesListByProject: db.prepare<[string], ScheduleRow>('SELECT * FROM schedules WHERE projectId = ? ORDER BY created'),
     scheduleGet: db.prepare<[string], ScheduleRow>('SELECT * FROM schedules WHERE id = ?'),
     scheduleInsert: db.prepare<Bind[]>(`
-    INSERT INTO schedules (id, name, projectId, trackId, cwd, prompt, every, atHour, atMinute, weekday, cron, cli, enabled, catchUp, sourceFile, lastRunAt, lastSessionId, created, sessionConfig, runAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO schedules (id, name, projectId, trackId, cwd, prompt, every, atHour, atMinute, weekday, cron, cli, enabled, catchUp, sourceFile, lastRunAt, lastSessionId, created, sessionConfig, runAt, agentProfileId, agentApproval)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
     scheduleDelete: db.prepare<[string]>('DELETE FROM schedules WHERE id = ?'),
     scheduleImportList: db.prepare<[], { sourceFile: string }>('SELECT sourceFile FROM legacy_schedule_imports'),

@@ -171,6 +171,16 @@ describe('a session that gets its real id', () => {
     expect(document.querySelector('[data-session-id="real-id"]')?.classList.contains('active')).toBe(true);
   });
 
+  test('a name given before the id was the real one is saved again under it', () => {
+    const opened = entry();
+    opened.session.name = 'Why was it changed?';
+    openSessions.set('temp', opened.entry);
+    pendingSessions.set('temp', { session: opened.session, projectPath: '/p' });
+    fire('onSessionDetected', 'temp', 'real-id');
+    // The stand-in keeps the first argument of each call under its name.
+    expect(callbacks.get('renameSession')).toBe('real-id');
+  });
+
   test('a session that is not the active one, with no pending entry, and a row that is not in the list yet', async () => {
     const opened = entry();
     openSessions.set('temp', opened.entry);

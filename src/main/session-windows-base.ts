@@ -32,6 +32,7 @@ export const SESSION_WINDOW_EVENTS = [
   'sessions-later-changed',
   'prompt-improver-settings-changed',
   'confirmations-changed',
+  'agent-profiles-changed',
 ];
 
 export const SESSION_WINDOW_SPEC = { title: 'Session', width: 1000, height: 700, minWidth: 420, minHeight: 280, onTop: false };

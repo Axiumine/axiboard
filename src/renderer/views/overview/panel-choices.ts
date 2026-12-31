@@ -48,6 +48,16 @@ export function overviewPlaceChoices(place: OverviewPlace | undefined): { projec
   };
 }
 
+/** The agents the sessions are of, by name, and the one chosen even when none is of it now. */
+function agentChoices(chosen: string | undefined): Choice[] {
+  const names = new Map<string, string>();
+  for (const session of outer.overviewSessions()) {
+    if (session.agentId) names.set(session.agentId, session.agentName || 'Agent');
+  }
+  if (chosen && !names.has(chosen)) names.set(chosen, 'Agent');
+  return [...names].sort(byLabel);
+}
+
 export function overviewPlaceValue(place: OverviewPlace | undefined): string {
   if (place?.kind === 'folder') return `folder:${place.path}`;
   if (place?.kind === 'project') return `project:${place.id}`;
@@ -73,6 +83,7 @@ function overviewPanelProps(): OverviewPanelProps {
   const applied = outer.overviewAppliedPrefs();
   const f = applied.filters;
   const choices = own.overviewPlaceChoices(f.place);
+  const agents = agentChoices(f.agent);
   const limit = (key: keyof typeof OVERVIEW_LIMITS): readonly [string, string] => [String(OVERVIEW_LIMITS[key][0]), String(OVERVIEW_LIMITS[key][1])];
   return {
     statusFilters: SessionViewModel.STATUS_FILTERS,
@@ -83,6 +94,7 @@ function overviewPanelProps(): OverviewPanelProps {
     groups: SessionViewModel.groupChoices(inProject, true),
     clis: own.overviewCliChoices(ovPanel.clis, f.clis).map((cli) => [cli, cliLabel(cli)] as const),
     place: { all: inProject ? 'All folders' : 'All places', projects: inProject ? [] : choices.projects, folders: choices.folders },
+    ...(agents.length ? { agents } : {}),
     limits: { n: limit('n'), cols: limit('cols'), rows: limit('rows'), cardWidth: limit('cardWidth'), cardHeight: limit('cardHeight') },
   };
 }

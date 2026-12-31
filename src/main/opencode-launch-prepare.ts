@@ -43,6 +43,12 @@ function parseState(text: unknown): LaunchState | null {
   return { stateHome, kind };
 }
 
+/** What the session's agent asks of it: its instructions, or null to take them away, and whether it only reads. */
+export interface AgentEntry {
+  text: string | null;
+  readOnly: boolean;
+}
+
 export interface PrepareOptions {
   launchFolder: string;
   openCodeId: string;
@@ -55,6 +61,7 @@ export interface PrepareOptions {
   asked?: { model?: string | undefined; variant?: string | undefined } | null;
   isChecked?: boolean;
   checkedIn?: string | null;
+  agent?: AgentEntry;
   deadlineMs: number;
   signal?: AbortSignal;
 }
@@ -78,6 +85,8 @@ export interface PrepareLink {
     setModel: (id: string, directory: string, choice: Partial<Wanted>) => Promise<StepResult>;
     create: (options: { id: string; directory: string } & Partial<Wanted>) => Promise<StepResult>;
     setInstructions: (id: string, directory: string, text: string) => Promise<StepResult>;
+    setAgent: (id: string, directory: string, text: string | null) => Promise<StepResult>;
+    restrict: (id: string) => Promise<StepResult>;
   };
   attach: (directory: string) => string | null;
   ready: (folder: string) => Promise<unknown>;
@@ -245,10 +254,21 @@ async function applyChoice(preparation: Preparation, folder: string): Promise<Ch
   return { ok: true, model, variant };
 }
 
-/** A new session created, and the instructions for the tools written. */
-async function createAndInstruct({ options, clock, link }: Preparation, folder: string, { model, variant }: Wanted): Promise<PrepareResult> {
-  const { openCodeId, isNew, tools } = options;
-  if (isNew && (tools || model !== undefined || variant !== undefined)) {
+/** The agent's instructions written or taken away, and its read-only permissions: at every start, so that both are as the agent is now. */
+async function applyAgent({ options: { openCodeId, agent }, link }: Preparation, folder: string): Promise<PrepareResult> {
+  if (!agent) return { ok: true };
+  const written = await link.sessions.setAgent(openCodeId, folder, agent.text);
+  if (!written.ok) return failed(written.error);
+  if (!agent.readOnly) return { ok: true };
+  const restricted = await link.sessions.restrict(openCodeId);
+  return restricted.ok ? { ok: true } : failed(restricted.error);
+}
+
+/** A new session created, and the instructions for the tools and of its agent written. */
+async function createAndInstruct(preparation: Preparation, folder: string, { model, variant }: Wanted): Promise<PrepareResult> {
+  const { options, clock, link } = preparation;
+  const { openCodeId, isNew, tools, agent } = options;
+  if (isNew && (tools || agent || model !== undefined || variant !== undefined)) {
     if (clock.left() <= 0) return failed('it was too late to create the session');
     const created = await link.sessions.create({ id: openCodeId, directory: folder, model, variant });
     if (!created.ok) return failed(created.error);
@@ -257,7 +277,7 @@ async function createAndInstruct({ options, clock, link }: Preparation, folder: 
     const written = await link.sessions.setInstructions(openCodeId, folder, link.instructions(folder));
     if (!written.ok) return failed(written.error);
   }
-  return { ok: true };
+  return applyAgent(preparation, folder);
 }
 
 /** The code graph waited for a moment more, then `ready`, unless the session has ended or it is too late. */

@@ -35,6 +35,8 @@ type UserNotification = {
   diffId?: string;
   /** The project whose agent setup changed, on the warning about it. */
   setup?: string;
+  /** The agent profile and the tab of its page it is about, as `<id>/<tab>`. */
+  agent?: string;
   /** What came with a 'sent' one. */
   files?: SentFile[];
   /** How many times it was raised while unread. */

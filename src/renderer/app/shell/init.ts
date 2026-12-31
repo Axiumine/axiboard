@@ -41,6 +41,8 @@ import { restartForWindow } from './restart-session';
 import { openConversation, openStartedSession } from '../../views/activity/openers';
 import { pageEditor } from '../page-vendors';
 import { step, stepAsync } from '../step';
+import { openAgentPage } from '../../views/agent-profiles/agents-page';
+import { openTrialDraft } from '../../views/agent-profiles/save-as-trial';
 
 type Rec = Record<string, unknown>;
 
@@ -160,6 +162,8 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
       launchNewSession,
       openRawTerminalSession,
       openConversation,
+      openAgentPage,
+      openTrialDraft,
       openStartedSession,
       restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
       runSessionsAction,

@@ -9,7 +9,7 @@ type Period = 'any' | 'today' | 'yesterday' | '3d' | '7d' | '30d';
 type Cli = 'claude' | 'codex' | 'opencode' | 'terminal';
 type SortBy = 'activity' | 'priority' | 'created' | 'name' | 'status' | 'place';
 type SortDir = 'desc' | 'asc';
-type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next';
+type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next' | 'agent';
 type LiveStateKey = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
 type Place = { kind: 'folder'; path: string } | { kind: 'project'; id: string };
 
@@ -20,6 +20,8 @@ type SessionFilters = {
   clis: Cli[];
   period: Period;
   place: Place | null;
+  /** The id of the one agent profile whose sessions show; left out for all. */
+  agent?: string;
 };
 
 type SessionView = {
@@ -42,6 +44,9 @@ type ViewSession = {
   modified?: string | null;
   runtime?: string | null;
   type?: string;
+  /** The agent profile it is of, when it has one, and its name. */
+  agentId?: string | null;
+  agentName?: string | null;
 };
 
 type StatusContext = { isRunning(id: string): boolean; needsInput(id: string): boolean };

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The models and the efforts of each CLI, for a session that is started: the
 // one list that read_axiboard gives the agents (src/main/manage/app-parts.ts)
-// and that Settings › Agents offers the user, on the computer and on the phone.
+// and that Settings › CLIs & sessions offers the user, on the computer and on the phone.
 // Shared with the phone app: no DOM, no Node.
 
 import { fieldsFor } from './session-config';

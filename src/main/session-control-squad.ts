@@ -15,7 +15,7 @@ import type { ControlLiveState, SessionMeta } from './session-control-types';
 import type { SquadMember } from './squad-store';
 
 const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
-type Deps = Pick<SessionControlDeps, 'db' | 'squads' | 'hasTools' | 'newId' | 'log' | 'notify' | 'wake'>;
+type Deps = Pick<SessionControlDeps, 'db' | 'squads' | 'hasTools' | 'newId' | 'log' | 'notify' | 'wake' | 'agents'>;
 
 /** What the squad's tools read of the sessions. */
 export interface SquadSessions {
@@ -90,7 +90,9 @@ function createMail(deps: Deps, storyAfterChange: (squadId: string) => void) {
   function sendMessage(caller: FollowedSession, { to, subject, body }: { to: string; subject: string; body: string }) {
     const { to: address, wakes } = addressed(deps, caller.id, to);
     const { squadId, name } = ownSquad(deps, caller.id);
-    const { number } = squads.post({ squadId, from: name, to: address, subject, body });
+    // Another session reads it under Axiboard's line of who speaks, when an agent is one of the two (agents/agent-header.ts).
+    const said = address === OWNER ? body : (deps.agents?.said(caller.id, { sessionIds: wakes.map((member) => member.sessionId) }, body) ?? body);
+    const { number } = squads.post({ squadId, from: name, to: address, subject, body: said });
     for (const member of wakes) wake(member.sessionId, wakeLine(number, name));
     const told = address === OWNER ? notify(caller.id, { kind: 'message', title: subject, body }) : null;
     storyAfterChange(squadId);

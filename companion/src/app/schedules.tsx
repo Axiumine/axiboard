@@ -5,6 +5,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { scheduleAgentName } from '@/agents/schedules';
 import { InfoRow, Section, SectionLink } from '@/components/project/Section';
 import { ScheduleCalendar } from '@/components/schedules/ScheduleCalendar';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -101,7 +102,7 @@ export default function SchedulesScreen() {
       {[...groups].map(([key, group]) => (
         <Section key={key} title={group.title}>
           {group.schedules.map((s) => (
-            <InfoRow key={s.id} title={s.name} meta={[scheduleSummary(s), s.lastCheck?.text].filter(Boolean).join(' · ')} dim={!s.enabled} onPress={() => setChosen(s)} />
+            <InfoRow key={s.id} title={s.name} meta={[scheduleSummary(s), scheduleAgentName(s), s.lastCheck?.text].filter(Boolean).join(' · ')} dim={!s.enabled} onPress={() => setChosen(s)} />
           ))}
           {!projectId && group.schedules[0].cwd ? <SectionLink label="New task in this folder" onPress={() => router.push({ pathname: '/schedule', params: { cwd: group.schedules[0].cwd as string } })} /> : null}
         </Section>

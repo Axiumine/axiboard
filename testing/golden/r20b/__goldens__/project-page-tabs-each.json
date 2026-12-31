@@ -2514,6 +2514,80 @@
           "args": []
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentLandingSettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p1"
@@ -2535,6 +2609,80 @@
           "method": "onDatabaseChanged",
           "args": [
             "[fn]"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentLandingSettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getAgentDefaults",
+          "args": [
+            "p1"
           ]
         },
         {

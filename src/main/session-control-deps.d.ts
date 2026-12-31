@@ -3,7 +3,7 @@
 // What createSessionControl (session-control.ts) takes from the app, and what a call answers.
 
 import type { CreateWorktree } from './session-control-worktree';
-import type { FolderSettings, Launcher } from './session-starts';
+import type { FolderSettings, Launcher, SessionAgents } from './session-starts';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
 import type { StopResult } from './manage/stop-session';
 import type { Message } from './session-control-read';
@@ -44,7 +44,7 @@ export interface SessionControlDeps {
     listProjects(): Project[];
     listProjectFolders(projectId: string): ProjectFolder[];
     listTracks(projectId: string): Track[];
-    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }): { target: { projectPath: string }; runtime?: string; error?: string };
+    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null; agentProfileId?: string }): { target: { projectPath: string }; runtime?: string; error?: string };
     isInside(folder: string, parent: string): boolean;
     listProjectSessions(projectId: string, archived?: boolean): ProjectSessionRow[];
     hasSessions(folder: string): boolean;
@@ -71,6 +71,8 @@ export interface SessionControlDeps {
   genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
   /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
   plans?: PlanTools;
+  /** What is read of the agent profiles; none where there are none. */
+  agents?: SessionAgents;
   /** What the tools that look at Axiboard itself read of it (manage/). */
   app?: ManageSources;
 }

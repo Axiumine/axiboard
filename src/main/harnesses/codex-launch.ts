@@ -26,6 +26,8 @@ interface CodexLaunchOptions extends LaunchOptions {
   codexEffort?: unknown;
   mcpServers?: unknown;
   addDirs?: unknown;
+  /** The developer instructions of an agent's session, merged with the user's own (agents/agent-channel.ts). */
+  agentInstructions?: unknown;
 }
 
 export interface CodexLaunchInput {
@@ -123,7 +125,17 @@ function addDirArgs(options: CodexLaunchOptions): string[] {
   return dirs.flatMap((dir) => ['--add-dir', dir]);
 }
 
-const optionArgs = (options: CodexLaunchOptions): string[] => [...permissionArgs(options), ...modelArgs(options), ...mcpArgs(options), ...addDirArgs(options)];
+// A JSON string is a TOML string. It covers the configuration's own, which the text already holds.
+function instructionArgs({ agentInstructions }: CodexLaunchOptions): string[] {
+  return typeof agentInstructions === 'string' ? ['-c', `developer_instructions=${JSON.stringify(agentInstructions)}`] : [];
+}
+
+/** An agent's read-only start comes before what the folder says of the sandbox. */
+function sandboxed(options: CodexLaunchOptions): CodexLaunchOptions {
+  return options.agentStart?.readOnly ? { ...options, codexSandbox: 'read-only', dangerouslySkipPermissions: false } : options;
+}
+
+const optionArgs = (options: CodexLaunchOptions): string[] => [...permissionArgs(options), ...modelArgs(options), ...mcpArgs(options), ...instructionArgs(options), ...addDirArgs(options)];
 
 /**
  * Argv for the codex binary.
@@ -165,7 +177,7 @@ export function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput)
   // A new session takes no subcommand — and no id, because codex will not let
   // one be pre-assigned. See harnesses/codex.js header and the detection step.
 
-  if (options) args.push(...optionArgs(options));
+  if (options) args.push(...optionArgs(sandboxed(options)));
 
   // A prompt, last: the first of a new session, or the next of a resumed or forked one.
   if (options?.initialPrompt) {

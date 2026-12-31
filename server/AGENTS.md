@@ -18,7 +18,7 @@ The build writes `dist/`, laid out as the desktop app is, so that `src/main/app-
 
 - A view speaks to the engine only through `useShell().link`. No file under `src/ui` or `src/views` imports from `src/main`, `electron` or `node:child_process`.
 - A view uses the methods a phone uses (`shared/src/remote/contract.ts`). `link.computer()` is only for the closed list of `computer-methods.ts`. The phone's own list is never widened for the terminal.
-- What the terminal version does not have: dictation, voice, the use of the screen, camera and photos. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path.
+- What the terminal version does not have: dictation, voice, the use of the screen, camera and photos, and, of the agents, trials, reviews, export and import, the questions to a model and the unattended work (`test/parity/excluded.ts`). A picture, a PDF, a PPTX or a web page shows as its name, type, size and path.
 - The models of `shared/src` first. A pure model that only `companion/src` has moves to `shared/src` (one copy, with its tests), and the phone app imports it from there.
 - Read with `useLoaded(key, read, events)`. Say in the view what is loading, what is empty and what failed; an error never empties what was already read.
 - A view's `target` is the same object while the place is the same and says the same: the shell completes it (`ui/complete-target.ts`) and keeps it, so an effect may watch it.

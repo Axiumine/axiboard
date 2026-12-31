@@ -20,8 +20,10 @@ vi.mock('../../ui/overlay-target', async (original) => ({
     h.alerts.push(message);
   },
 }));
+vi.mock('../checks/who-changed', async (original) => ({ ...(await original<typeof import('../checks/who-changed')>()), openWhoChanged: vi.fn() }));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(h.prompts.shift() ?? null) }));
 
+import { openWhoChanged } from '../checks/who-changed';
 import { must, setHtml } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab } from '../../../../testing/files-tab-coverage-world';
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
@@ -405,6 +407,8 @@ describe('explorerMenuItems', () => {
     await rowOf(rows, 'Reveal in File Manager').onClick?.();
     expect(api.manageProjectEntry).toHaveBeenCalledWith(ROOT, 'docs/a.md', 'reveal', undefined);
     rowOf(rows, 'Open Timeline').onClick?.();
+    rowOf(rows, 'Who changed it').onClick?.();
+    expect(openWhoChanged).toHaveBeenCalledWith(`${ROOT}/docs/a.md`);
     rowOf(rows, 'Cut').onClick?.();
     expect(world.tab.getFilesClipboard()?.mode).toBe('cut');
     rowOf(rows, 'Copy').onClick?.();

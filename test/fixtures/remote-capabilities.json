@@ -67,6 +67,10 @@
   "params": 1,
   "kind": "run"
  },
+ "check-agent-start": {
+  "params": 1,
+  "kind": "run"
+ },
  "check-installation-part": {
   "params": 1,
   "kind": "channel"
@@ -331,10 +335,22 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-agent-defaults": {
+  "params": 1,
+  "kind": "run"
+ },
+ "get-agent-page": {
+  "params": 2,
+  "kind": "run"
+ },
  "get-agent-setup-changes": {
   "params": 1,
   "kind": "channel",
   "channel": "get-agent-setup-changes-device"
+ },
+ "get-agents": {
+  "params": 0,
+  "kind": "run"
  },
  "get-app-version": {
   "params": 0,

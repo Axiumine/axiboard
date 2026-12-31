@@ -27,6 +27,8 @@ function rowKeys(row: PlanRow, actions: PlanActions): KeyBinding[] {
     { key: 'shift+up', label: 'move', run: () => actions.move(row, -1) },
     { key: 'shift+down', run: () => actions.move(row, 1) },
   ];
+  const { startWith } = actions;
+  if (startWith) keys.push({ key: 'shift+s', label: 'start with', run: () => startWith(row) });
   if (row.kind === 'phase') keys.push({ key: 'r', label: row.phase.archivedAt ? 'unarchive' : 'archive', run: () => actions.archive(row) });
   return keys;
 }

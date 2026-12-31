@@ -117,6 +117,38 @@ describe('the state', () => {
     expect(edited()).not.toHaveProperty('sha');
   });
 
+  const asIs = { squash: false, removeSourceBranch: false, whenPipelineSucceeds: false };
+
+  test('a rule with no pass asks first: a no sends nothing, a yes is recorded and merges', async () => {
+    world.api.checkAgentLanding.mockResolvedValue({ ok: false, reason: 'No pass.' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    expect(await merge(ctx, asIs)).toEqual({ ok: false, error: 'Not merged: the review is missing.' });
+    expect(world.api.editGitlabMergeRequest).not.toHaveBeenCalled();
+    expect((await merge(ctx, asIs)).ok).toBe(true);
+    expect(confirm).toHaveBeenLastCalledWith('No pass.\n\nMerge it anyway?');
+    expect(world.api.allowAgentLanding).toHaveBeenCalledWith({ projectId: 'p1', folderPath: PATH, commit: 'a'.repeat(40) });
+    expect(edited()).toMatchObject({ kind: 'merge', sha: 'a'.repeat(40) });
+  });
+
+  test('where a rule asks and the page knows no commit, the head is read, asked about and merged', async () => {
+    world.api.checkAgentLanding.mockResolvedValueOnce({ ok: false, reason: 'x', needsCommit: true }).mockResolvedValueOnce({ ok: true });
+    world.api.getGitlabMergeRequest.mockResolvedValue({ ok: true, head: head({ sha: 'b'.repeat(40) }) });
+    ctx = ctxOf(makeCtl().ctl, { head: { sha: '' } });
+    await merge(ctx, asIs);
+    expect(world.api.checkAgentLanding).toHaveBeenLastCalledWith({ projectId: 'p1', folderPath: PATH, commit: 'b'.repeat(40) });
+    expect(edited()).toMatchObject({ kind: 'merge', sha: 'b'.repeat(40) });
+  });
+
+  test('a head that cannot be read, or a check that cannot be made, merges nothing', async () => {
+    world.api.checkAgentLanding.mockResolvedValueOnce({ ok: false, reason: 'x', needsCommit: true });
+    world.api.getGitlabMergeRequest.mockResolvedValue({ error: 'Offline' });
+    ctx = ctxOf(makeCtl().ctl, { head: { sha: '' } });
+    expect((await merge(ctx, asIs)).error).toBe('Not merged: the last commit could not be read. Reload the page and try again.');
+    world.api.checkAgentLanding.mockResolvedValueOnce({ error: 'git could not read it.' });
+    expect((await merge(ctx, asIs)).error).toBe('git could not read it.');
+    expect(world.api.editGitlabMergeRequest).not.toHaveBeenCalled();
+  });
+
   test('who may approve: an open merge request GitLab says the user may approve, once', () => {
     expect(canApprove(head(), approvals())).toBe(true);
     expect(canApprove(head(), approvals({ userHasApproved: true }))).toBe(false);

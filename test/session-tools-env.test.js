@@ -199,7 +199,7 @@ inApp('what a CLI got works again when the app is back on the same port, and not
     app = await world.start({ engine: 'hc' });
     assert.equal(app.server.url(), url);
     for (const cli of clis) {
-      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 33);
+      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 36);
       assert.equal((await world.use(cli, 'list_projects')).length, 1);
     }
   }
@@ -248,7 +248,8 @@ inApp("a session that another one starts gets what the user's own start in the s
       .replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g, '<hash>');
   const startOf = (app, id) => {
     const { file, args, cwd, env, labels } = app.started.at(-1);
-    const options = Object.fromEntries(Object.entries(app.inputs.at(-1).options).filter(([key]) => !['launch', 'origin', 'renewTrust'].includes(key))); // but for who started it
+    // But for who started it, and which options a client's form showed (agentShown: read for a session of an agent, never given to a CLI).
+    const options = Object.fromEntries(Object.entries(app.inputs.at(-1).options).filter(([key]) => !['launch', 'origin', 'renewTrust', 'agentShown'].includes(key)));
     const mcpFile = path.join(mcpDir, `${id}.json`);
     return same(
       JSON.stringify({

@@ -50,6 +50,10 @@ export interface LaunchOptions {
   initialPrompt?: string | null;
   appendSystemPrompt?: string | null;
   dangerouslySkipPermissions?: boolean;
+  /** The agent of the session, set by main alone (agents/agent-launch.ts). */
+  agentStart?: { file: string; pluginDir: string | null; readOnly: boolean };
+  /** A read-only session, also one whose agent cannot be used any more and that has no `agentStart`. */
+  agentReadOnly?: boolean;
   [option: string]: unknown;
 }
 

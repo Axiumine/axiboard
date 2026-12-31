@@ -27,6 +27,27 @@ function sources(dir) {
   return out;
 }
 
+/** A channel's name: words with a dash between them. */
+const isChannel = (word) => word.includes('-') && /^[a-z-]+$/.test(word);
+/** How a line that registers one starts, in a file that registers them in one place. */
+const BEFORE_CHANNEL = ["handle('", "handle(ipcMain, '", "answered(ipcMain, '"];
+
+/**
+ * The channels of a file that registers them in one place (`ipcMain.handle(channel, ...)` or a table of names), which turns an
+ * error into an answer for all of them: a call of its `handle` or `answered`, or a line of its table (`'channel': ...`, `name: 'channel'`).
+ */
+function channelsOfOnePlace(code) {
+  if (!code.includes('ipcMain.handle(channel') && !code.includes('ipcMain.handle(CHANNELS[')) return [];
+  const words = code.split('\n').flatMap((line) => {
+    const [before, word, after = ''] = line.split("'");
+    if (word === undefined || !isChannel(word)) return [];
+    const isCall = BEFORE_CHANNEL.some((start) => `${before}'`.trimStart() === start);
+    const isRow = (before.trim() === '' && after.startsWith(':')) || (before.trimEnd().endsWith(':') && after === ',');
+    return isCall || isRow ? [word] : [];
+  });
+  return words.map((word) => `handle ${word}`);
+}
+
 /** "handle <channel>" / "on <channel>" for every registration outside comments, sorted. */
 function registeredChannels() {
   const out = [];
@@ -38,13 +59,14 @@ function registeredChannels() {
       .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
       .join('\n');
     for (const match of code.matchAll(/ipcMain\.(handle|on)\(\s*'([^']+)'/g)) out.push(`${match[1]} ${match[2]}`);
+    out.push(...channelsOfOnePlace(code));
   }
   return out.sort();
 }
 
 test('main registers the same IPC channels, with the same kind, as before WP-24', () => {
   const golden = JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
-  assert.deepEqual(registeredChannels(), golden);
+  assert.deepEqual(registeredChannels(), golden.toSorted());
 });
 
 /** The top-level keys of an object literal's text (shorthand or `key: value`). */

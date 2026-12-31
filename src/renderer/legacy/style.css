@@ -4272,7 +4272,7 @@ button.cm-status-item:disabled { cursor: default; }
   width: 100%;
 }
 
-/* Settings > Agents > Who does the work (WhoWorksSection.tsx): who, which model and which effort, side by side while they fit. */
+/* Settings > CLIs & sessions > Who does the work (WhoWorksSection.tsx): who, which model and which effort, side by side while they fit. */
 .sv-work { display: flex; flex-wrap: wrap; gap: 10px; }
 .sv-work-part { display: flex; flex: 1 1 150px; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; color: var(--axc-plain-8a8aa0); }
 
@@ -11340,7 +11340,7 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
 .confirm-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
-/* --- Settings › Agents › Apps outside Axiboard (views/settings/ExternalAppDialogs.tsx) --- */
+/* --- Settings › CLIs & sessions › Apps outside Axiboard (views/settings/ExternalAppDialogs.tsx) --- */
 .external-app-tick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--axc-plain-bcbccc); }
 .external-app-how p + p { margin-top: 8px; }
 .external-app-projects { max-height: 180px; overflow-y: auto; }

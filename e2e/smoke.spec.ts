@@ -33,17 +33,17 @@ test('starts one window, writes its data folder and quits with code 0', async ({
 test('draws the shell: sidebar tabs, main area and status bar', async ({ axiboard }) => {
   const { page } = axiboard;
   const tabs = page.locator('#sidebar-tabs .sidebar-tab[data-tab]');
-  await expect(tabs).toHaveCount(5);
+  await expect(tabs).toHaveCount(6);
   // Stats is in the row above the others.
-  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['stats', 'projects', 'sessions', 'plans', 'memory']);
+  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['stats', 'projects', 'sessions', 'agents', 'plans', 'memory']);
   await expect(page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]')).toHaveClass(/\bactive\b/);
   await expect.poll(() => activeTab(page)).toBe('sessions');
   for (const id of ['#sidebar', '#main', '#status-bar', '#overview-panel']) await expect(page.locator(id)).toBeVisible();
 });
 
-test('switches between the Projects, Plans and Files tabs', async ({ axiboard }) => {
+test('switches between the Projects, Agents, Plans and Files tabs', async ({ axiboard }) => {
   const { page } = axiboard;
-  const content = { projects: '#projects-content', plans: '#plans-content', memory: '#memory-content' };
+  const content = { projects: '#projects-content', agents: '#agents-content', plans: '#plans-content', memory: '#memory-content' };
   for (const [tab, selector] of Object.entries(content)) {
     await page.locator(`.sidebar-tab[data-tab="${tab}"]`).click();
     await expect.poll(() => activeTab(page)).toBe(tab);

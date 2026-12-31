@@ -19,7 +19,7 @@ export interface ScheduleRulesDeps {
     listProjects(): Project[];
     listProjectFolders(projectId: string): ProjectFolder[];
     listTracks(projectId: string): Track[];
-    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }): { target: { projectPath: string }; runtime?: string; error?: string };
+    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null; agentProfileId?: string }): { target: { projectPath: string }; runtime?: string; error?: string };
   };
   reads: { rowOf(id: string): { projectPath?: string | null }; projectOfSession(id: string): Project | null | undefined };
   scope: Pick<ReadScope, 'mayLookInto'>;
@@ -36,7 +36,7 @@ export interface Placed {
   cli: string;
 }
 
-export type Where = Pick<ScheduleInfo, 'projectId' | 'trackId' | 'cwd' | 'cli'>;
+export type Where = Pick<ScheduleInfo, 'projectId' | 'trackId' | 'cwd' | 'cli' | 'agentProfileId'>;
 
 const OWN_OPTIONS = 'That task has session options of its own, such as permissions, arguments or a command: only the user can change it, turn it on or run it.';
 const REVIEW = 'Only the user can make or run a review of the harness: they do it from the Activity tab of the project.';

@@ -6,6 +6,7 @@
 // edits it), the sessions that worked on it, a Start button that opens a menu of CLIs with the item
 // as the session's first prompt, and a "…" menu that edits, moves and deletes it. A plan that could
 // not be moved into the database yet (store 'files') is only read: no tick, no edit, no menu.
+import { canLearn, openLearnDialog } from '../agent-profiles/learn-dialog';
 import { useDraw, useDrawState } from './draw';
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
@@ -162,6 +163,12 @@ function keepFolded(state: PlanTabState, key: number | string): void {
   state.collapsed?.add(key);
 }
 
+/** "Draw the lessons…", of a phase that is done or archived. */
+function lessonRows(projectId: string, { id, title, done, archivedAt }: PlanPhase) {
+  if (!canLearn() || !id || !(done || archivedAt)) return [];
+  return [{ label: 'Draw the lessons…', icon: PICONS.messages(13), onClick: () => openLearnDialog({ mode: 'lessons' as const, projectId, phaseId: id, phaseTitle: title }) }];
+}
+
 /** Open the "…" menu of a phase: rename, move, add an item, archive or unarchive, delete. */
 function showPhaseMenu({ project, state, data, phase, id, anchor, again }: Readonly<PhaseMenu>): void {
   const isArchived = !!phase.archivedAt;
@@ -175,6 +182,15 @@ function showPhaseMenu({ project, state, data, phase, id, anchor, again }: Reado
       void applyAndReload(project, state, [{ op: isArchived ? 'unarchive' : 'archive', id }]);
     },
   };
+  const addItem = {
+    label: 'Add an item',
+    icon: PICONS.plus(13),
+    onClick: () => {
+      state.adding = phase.id;
+      keepOpen(state, key);
+      again();
+    },
+  };
   showEntryMenu({
     project,
     state,
@@ -186,20 +202,7 @@ function showPhaseMenu({ project, state, data, phase, id, anchor, again }: Reado
     moves: !isArchived,
     editLabel: 'Rename',
     deleteLabel: 'Delete the phase',
-    first: isArchived
-      ? [archiveRow]
-      : [
-          {
-            label: 'Add an item',
-            icon: PICONS.plus(13),
-            onClick: () => {
-              state.adding = phase.id;
-              keepOpen(state, key);
-              again();
-            },
-          },
-          archiveRow,
-        ],
+    first: [...lessonRows(project.id, phase), ...(isArchived ? [] : [addItem]), archiveRow],
     onEdit: () => editInRow({ project, kind: 'plan', item: titleItemOf(phase) }, { button: anchor, row: '.ws-phase-head', text: '.ws-phase-title' }, () => own.reloadPlanAndRender(project, state)),
   });
 }

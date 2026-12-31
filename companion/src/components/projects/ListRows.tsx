@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Fragment, memo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
@@ -296,7 +297,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   const track = project && session.trackId ? (project.tracks.find((t) => t.id === session.trackId) ?? null) : null;
   const tint = project ? trackTint(project, track) : null;
   const when = relativeTime(session.modified || session.created);
-  const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null];
+  const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null, session.agentName ? `agent ${session.agentName}` : null];
   const lit = state !== 'idle';
   const context = useContextUsage(session.sessionId);
   return (
@@ -328,6 +329,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
             {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
           </Text>
           <ContextMeter usage={context} />
+          <AgentMark name={session.agentName} />
           <LaunchChip label={launch} />
           <View style={styles.flex} />
           <RamText bytes={ram} />

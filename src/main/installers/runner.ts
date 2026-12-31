@@ -106,7 +106,7 @@ class InstallerRunner implements InstallerRunnerLike {
     if (!installer) return { ok: false, error: 'This entry is not in the list any more.' };
     if (this.#jobs.has(id)) return { ok: false, error: 'This is being installed already.' };
     const cli = engineFor(this.#deps.settings(), runtime);
-    if (!this.#deps.isCliEnabled(cli)) return { ok: false, error: `${cliName(cli)} is turned off in Settings → Agents.` };
+    if (!this.#deps.isCliEnabled(cli)) return { ok: false, error: `${cliName(cli)} is turned off in Settings → CLIs & sessions.` };
     const job: Job = { installer, sessionId, run: null, cancelled: false, kill: () => {} };
     this.#jobs.set(id, job);
     try {

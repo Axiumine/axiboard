@@ -5,7 +5,8 @@
 // keys as the other session dialogs (dialogs.tsx), and the same backdrop rule.
 // The launch is the caller's: this module imports nothing of the app shell.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ReactElement, RefObject } from 'react';
+import type { ReactElement } from 'react';
+import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { composeContinuationPrompt, DEFAULT_INSTRUCTIONS } from '../../../common/handoff-prompt';
 import type { HandoffPlan } from '../../../common/ipc/handoff-answers';
 import { present } from '../../../common/present';
@@ -17,13 +18,15 @@ import type { Values } from '../session-config-form/form-model';
 import { nextFormUid, SessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { openInBody } from './open-in-body';
+import { AgentSelect, CliSelect, FieldRow, formDefaultsOf, sessionOptionsOf, switchedOnClis, type CliChoice } from './agent-fields';
+import { readStartableAgents } from '../agent-profiles/agent-start';
 
 /** Starts the new session (app/shell/open-session.ts, launchNewSession). */
 export type LaunchContinuation = (place: { projectPath: string; projectId: string | null; trackId: string | null }, options: Values) => unknown;
 
-interface Cli {
-  id: string;
-  label: string;
+export interface Picked {
+  cli?: string | undefined;
+  agentId?: string | undefined;
 }
 
 /** The new session works in the old one's folder: a new worktree would not have its uncommitted changes. */
@@ -39,34 +42,37 @@ const PROVIDERS = new Map([
 interface ContinueDialogProps {
   sessionId: string;
   plan: HandoffPlan;
-  clis: Cli[];
+  clis: CliChoice[];
   /** The folder's effective settings. */
   defaults: Values;
   launch: LaunchContinuation;
-  /** The CLI picked when the window opens; the old session's when undefined. */
-  cli: string | undefined;
+  /** What is picked when the window opens: the old session's CLI and agent when undefined. */
+  picked: Picked;
+  agents: readonly AgentProfileRow[];
   onClose: () => void;
 }
 
-const formFor = (runtime: string, defaults: Values): { uid: number; model: FormModel } => ({ uid: nextFormUid(), model: new FormModel({ runtime, defaults, without: WITHOUT }) });
-
-/** The options of the new session: what the form says, in the old session's folder. */
-function optionsOf(model: FormModel, prompt: string, sessionId: string): Values {
-  // The folder's defaults put them back.
-  const options = Object.fromEntries(Object.entries(model.getOptions()).filter(([key]) => !WITHOUT.includes(key)));
-  return { ...options, runtime: model.runtime, initialPrompt: prompt, continueFrom: sessionId };
+interface Form {
+  agent: AgentProfileRow | undefined;
+  uid: number;
+  model: FormModel;
 }
 
-/** A row under the settings: its label over what it shows. */
-function WideRow({ label, children }: Readonly<{ label: string; children: ReactElement }>): ReactElement {
-  return (
-    <div className="settings-field settings-field-wide">
-      <div className="settings-field-info">
-        <span className="settings-label">{label}</span>
-      </div>
-      <div className="settings-field-control">{children}</div>
-    </div>
-  );
+/** The form of a CLI, with the choices of the agent when there is one. */
+function formFor({ plan, clis, defaults, agents }: ContinueDialogProps, agentId: string, cli: string | undefined): Form {
+  const agent = agents.find((one) => one.id === agentId);
+  // With no CLI asked for there is an agent, which brings its own.
+  const wanted = cli ?? agent?.cli;
+  const runtime = present(clis.find((one) => one.id === wanted) ?? clis[0], 'CLI').id;
+  const model = new FormModel({ runtime, defaults: formDefaultsOf(agent, runtime, defaults, plan.projectId), without: WITHOUT });
+  return { agent, uid: nextFormUid(), model };
+}
+
+/** The options of the new session: what the form says, in the old session's folder. */
+function optionsOf({ model, agent }: Form, folder: Values, continued: { prompt: string; sessionId: string }): Values {
+  // The folder's defaults put them back.
+  const options = Object.fromEntries(Object.entries(sessionOptionsOf(model, agent, folder)).filter(([key]) => !WITHOUT.includes(key)));
+  return { ...options, initialPrompt: continued.prompt, continueFrom: continued.sessionId };
 }
 
 function Notes({ plan, cli }: Readonly<{ plan: HandoffPlan; cli: string }>): ReactElement {
@@ -98,7 +104,7 @@ function Foot({ error, onCancel, onStart }: Readonly<{ error: string | null; onC
 }
 
 /** Start: the copy of the conversation is written, then the session is started. Cancel before that starts nothing. */
-function useStart({ sessionId, launch, plan, onClose }: ContinueDialogProps) {
+function useStart({ sessionId, launch, plan, defaults, onClose }: ContinueDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const cancelled = useRef(false);
@@ -108,11 +114,11 @@ function useStart({ sessionId, launch, plan, onClose }: ContinueDialogProps) {
     onClose();
   };
 
-  const start = async (model: FormModel, instructions: string): Promise<void> => {
+  const start = async (form: Form, instructions: string): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
     try {
-      const options = optionsOf(model, composeContinuationPrompt(plan.head, instructions), sessionId);
+      const options = optionsOf(form, defaults, { prompt: composeContinuationPrompt(plan.head, instructions), sessionId });
       const written = await window.api.writeHandoff(sessionId);
       if (cancelled.current) return;
       if ('error' in written) {
@@ -132,38 +138,32 @@ function useStart({ sessionId, launch, plan, onClose }: ContinueDialogProps) {
   return { error, start, cancel };
 }
 
-function AgentField({ select, value, clis, onPick }: Readonly<{ select: RefObject<HTMLSelectElement | null>; value: string; clis: Cli[]; onPick: (runtime: string) => void }>): ReactElement {
-  return (
-    <div className="settings-field">
-      <div className="settings-field-info">
-        <span className="settings-label">Agent</span>
-      </div>
-      <div className="settings-field-control">
-        <select ref={select} className="settings-select" aria-label="Agent" value={value} onChange={(e) => onPick(e.currentTarget.value)}>
-          {clis.map((cli) => (
-            <option key={cli.id} value={cli.id}>
-              {cli.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
+/** The agent and the CLI picked: another agent brings its CLI, another CLI keeps the agent. */
+function useForm(props: ContinueDialogProps) {
+  const { picked, plan, agents } = props;
+  const [form, setForm] = useState(() => {
+    const agentId = picked.agentId ?? plan.agentProfileId ?? '';
+    // An agent asked for brings its own CLI; the old session's agent goes on in the old one's.
+    const own = picked.agentId && agents.some((agent) => agent.id === picked.agentId) ? undefined : plan.cli;
+    return formFor(props, agentId, picked.cli ?? own);
+  });
+  const pickAgent = (id: string): void => setForm(formFor(props, id, id ? undefined : form.model.runtime));
+  const pickCli = (cli: string): void => setForm(formFor(props, form.agent?.id ?? '', cli));
+  return { form, pickAgent, pickCli };
 }
 
 function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
-  const { plan, clis, defaults } = props;
-  const first = props.cli ?? plan.cli;
-  const [form, setForm] = useState(() => formFor(present(clis.find((cli) => cli.id === first) ?? clis[0], 'CLI').id, defaults));
+  const { plan, clis, agents } = props;
+  const { form, pickAgent, pickCli } = useForm(props);
   const [instructions, setInstructions] = useState(DEFAULT_INSTRUCTIONS);
   const { error, start, cancel } = useStart(props);
   const submit = (): void => {
-    void start(form.model, instructions);
+    void start(form, instructions);
   };
   // Out of what opened the window, where a plain Enter would press it again: the status bar's button stays on screen.
-  const agent = useRef<HTMLSelectElement>(null);
+  const first = useRef<HTMLSelectElement>(null);
   useLayoutEffect(() => {
-    agent.current?.focus();
+    first.current?.focus();
   }, []);
   const keys = useRef({ submit, cancel });
   keys.current = { submit, cancel };
@@ -178,10 +178,11 @@ function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
       <div className="new-session-dialog continue-dialog" role="dialog" aria-modal="true">
         <h3>Continue session — {plan.title}</h3>
         <div className="session-config-fields">
-          <AgentField select={agent} value={form.model.runtime} clis={clis} onPick={(runtime) => setForm(formFor(runtime, defaults))} />
-          <WideRow label="Instructions">
+          <AgentSelect agents={agents} value={form.agent?.id ?? ''} onPick={pickAgent} />
+          <CliSelect label="CLI" select={first} value={form.model.runtime} clis={clis} onPick={pickCli} />
+          <FieldRow label="Instructions" wide>
             <textarea className="settings-input" rows={4} maxLength={4000} aria-label="Instructions" value={instructions} onChange={(e) => setInstructions(e.currentTarget.value)} />
-          </WideRow>
+          </FieldRow>
         </div>
         <Notes plan={plan} cli={form.model.runtime} />
         <div className="session-config-fields">
@@ -197,20 +198,13 @@ function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
   );
 }
 
-/** The CLIs that are switched on; the old session's own when there is no list. */
-async function clisFor(old: string): Promise<Cli[]> {
-  const list = await window.api.getHarnesses().catch(() => []);
-  const enabled = list.filter((cli) => cli.enabled);
-  return enabled.length ? enabled : [{ id: old, label: harnessLabel(old) }];
-}
-
-/** Asks what to continue `sessionId` with (`cli` picked first), then starts it through `launch`. */
-export async function openContinueDialog(sessionId: string, launch: LaunchContinuation, cli?: string): Promise<void> {
+/** Asks what to continue `sessionId` with (`picked` first), then starts it through `launch`. */
+export async function openContinueDialog(sessionId: string, launch: LaunchContinuation, picked: Picked = {}): Promise<void> {
   const plan = await window.api.planHandoff(sessionId);
   if ('error' in plan) {
     alertOnTarget(plan.error);
     return;
   }
-  const [defaults, clis] = await Promise.all([window.api.getEffectiveSettings(plan.projectPath), clisFor(plan.cli)]);
-  openInBody((close) => <ContinueDialog sessionId={sessionId} plan={plan} clis={clis} defaults={defaults} launch={launch} cli={cli} onClose={close} />);
+  const [defaults, clis, agents] = await Promise.all([window.api.getEffectiveSettings(plan.projectPath), switchedOnClis({ id: plan.cli, label: harnessLabel(plan.cli) }), readStartableAgents()]);
+  openInBody((close) => <ContinueDialog sessionId={sessionId} plan={plan} clis={clis} agents={agents} defaults={defaults} launch={launch} picked={picked} onClose={close} />);
 }

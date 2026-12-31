@@ -198,3 +198,15 @@ test('a session that is renamed to nothing, to itself or from nothing keeps its 
   await app.wait(IDLE_DELAY_MS);
   assert.deepEqual(app.written, [['s1', LINE]]);
 });
+
+test('a line that must still be said stays in front of the next ones, and is said once', async () => {
+  const app = makeDelivery();
+  app.become('s1', { busy: true });
+  app.delivery.enqueue('s1', 'keep me.', { keep: true });
+  app.delivery.enqueue('s1', 'keep me.', { keep: true });
+  app.delivery.enqueue('s1', 'and this.');
+  app.delivery.enqueue('s1', 'last.');
+  app.become('s1', {});
+  await app.wait(IDLE_DELAY_MS);
+  assert.deepEqual(app.written, [['s1', 'keep me. last.']]);
+});

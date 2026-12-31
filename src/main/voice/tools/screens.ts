@@ -34,6 +34,8 @@ const SCREENS = {
   'toggle-sidebar': { label: 'Show or hide the sidebar', said: ['barra', 'sidebar', 'side bar'] },
   'tab-sessions': { label: 'Go to Sessions', said: ['session'] },
   'tab-projects': { label: 'Go to Projects', said: ['progett', 'project'] },
+  'tab-agents': { label: 'Go to Agents', said: ['agent'] },
+  'new-agent': { label: 'New agent', said: ['nuovo agente', 'agente nuovo', 'new agent', 'crea un agente', 'create an agent'] },
   'tab-plans': { label: 'Go to Plans', said: ['pian', 'plan'] },
   'tab-files': { label: 'Go to Files', said: ['file'] },
   'tab-stats': { label: 'Go to Stats', said: ['statistic', 'stats'] },

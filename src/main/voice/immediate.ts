@@ -12,11 +12,12 @@ import type { VoiceCardRow, VoiceTurn } from '../../common/ipc/voice-api';
 import type { AppCommandAnswer } from '../app/app-commands';
 import type { OpenedBy } from '../listening/listener';
 import type { Confirmations } from '../manage/confirmations';
+import { asksOfAgents, NO_ASKS, type AgentAsks } from './agent-names';
 import type { AtOnce } from './at-once';
+import { ImmediateStarts, openInApp } from './immediate-start';
 import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
-import { answersFor } from './levels';
-import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps, type Start } from './meaning';
+import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps } from './meaning';
 import { messageToSession, type Message, type Told } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
@@ -24,14 +25,13 @@ import type { Audience, Choice, Spoken, Thinking } from './thinking';
 import { Turns, type Change } from './turns';
 import type { Permissions } from './permissions';
 import { controlIn } from './vocabulary';
-import { VOICE_ID, VOICE_NAME } from './voice-id';
 import { NotStarted, type VoiceSessions } from './voice-sessions';
 import type { Looking } from './tools/kit';
 
 export interface ImmediateDeps extends MeaningDeps {
   spoken: Pick<SpokenControl, 'hear' | 'list' | 'changeBoard'>;
   commands: { run(command: AppCommand): Promise<AppCommandAnswer> };
-  sessions: Pick<VoiceSessions, 'empty'>;
+  sessions: Pick<VoiceSessions, 'empty' | 'withTask'>;
   /** What needs no question, by how it was heard. */
   atOnce: Pick<AtOnce, 'may'>;
   permissions: Pick<Permissions, 'may'>;
@@ -46,14 +46,8 @@ export interface ImmediateDeps extends MeaningDeps {
   log: { error(...args: unknown[]): void };
 }
 
-const ANSWER_MS = 60_000;
 /** How many of a list there is a number for. */
 const SHOWN = 9;
-const NO_YES = { no: 'You said no: nothing was started.', timeout: 'There was no answer in time: nothing was started.' } as const;
-
-/** Why an empty session is asked about. */
-const WHY_ASKED = { start_empty_session_in_worktree: 'It makes a new worktree.', start_more_empty_sessions: 'With the name alone, one is opened every five minutes.' } as const;
-
 /** After these nothing that was asked before is still wanted: a list to choose from, or what the model is at. */
 const ENDS = new Set<Heard['did']>(['withdrawn', 'stopped', 'left-thinking', 'thinking']);
 const NOTHING_CHOSEN = 'Nothing was chosen.';
@@ -84,6 +78,7 @@ function rowsOf(from: readonly Offered[]): VoiceCardRow[] {
 export class Immediate {
   readonly #deps: ImmediateDeps;
   readonly #turns: Turns;
+  readonly #starts: ImmediateStarts;
   /** The list on the screen, and the turn it is of. */
   #list: { turn: number; from: readonly Offered[]; timer: NodeJS.Timeout } | null = null;
   /** The last turn that asked for something, or took it back. */
@@ -99,6 +94,15 @@ export class Immediate {
   constructor(deps: ImmediateDeps) {
     this.#deps = deps;
     this.#turns = new Turns(deps.changed);
+    this.#starts = new ImmediateStarts(deps, {
+      say: (turn, change) => {
+        this.#turns.change(turn, change);
+      },
+      isLatest: (turn) => this.#latest === turn,
+      claim: (turn) => {
+        this.#latest = turn;
+      },
+    });
   }
 
   /** What was said and what came of it, the newest last. */
@@ -145,16 +149,42 @@ export class Immediate {
     this.#follow(turn);
     const { found, isClear, near, why } = this.#leftToTheModel(await meaningOf(text, this.#deps));
     const told = await this.#toldIn(text, [...found, ...near]);
+    const agents = found.length || near.length ? NO_ASKS : await asksOfAgents(text, this.#deps);
     if (this.#latest !== turn) {
       this.#turns.change(turn, { state: 'done', outcome: 'Not done: something else was said after it.' });
       return;
     }
+    if (agents.asks.length) await this.#askOrTell(turn, said, agents, told);
+    else if (found.length || near.length) await this.#amongThose(turn, said.by, { found, isClear, near });
+    else await this.#unnamed(turn, said, told ?? agents.silent, why);
+  }
+
+  /** What there is by the name: done, or the user says which. */
+  async #amongThose(turn: number, by: OpenedBy, { found, isClear, near }: Pick<Meaning, 'found' | 'isClear' | 'near'>): Promise<void> {
     const only = found.length === 1 ? found.at(0) : undefined;
-    if (only && isClear) await this.#do(turn, only, said.by);
+    if (only && isClear) await this.#do(turn, only, by);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
-    else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
-    else if (told) await this.#tell(turn, said, told);
+    else this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
+  }
+
+  /** Nothing is called so: a message to a session, or the model's. */
+  async #unnamed(turn: number, said: Spoken, told: Told | null, why: string): Promise<void> {
+    if (told) await this.#tell(turn, said, told);
     else await this.#inNoTable(turn, said, why);
+  }
+
+  /** What is asked of an agent; where a session is called so too, the user says which. */
+  async #askOrTell(turn: number, said: Spoken, { asks, isClear }: AgentAsks, told: Told | null): Promise<void> {
+    const only = asks.at(0);
+    if (only && isClear && !told) await this.#do(turn, only, said.by);
+    else this.#offer(turn, asks.length === 1 && !told ? 'Is this what you want?' : 'Which one?', [...asks, ...this.#waysTo(turn, said, told)]);
+  }
+
+  /** The sessions a sentence may be for, as lines of a list. */
+  #waysTo(turn: number, said: Spoken, told: Told | null): Way[] {
+    const way = (session: { name: string; where: string }, message: Message): Way => ({ action: 'Write to', ...session, does: () => this.#think(turn, (audience) => this.#deps.thinking.send(message, said, audience)) });
+    if (told?.is === 'message') return [way({ name: told.message.session, where: '' }, told.message)];
+    return told?.is === 'several' ? told.choices.map(({ message, name, where }) => way({ name, where }, message)) : [];
   }
 
   /** What is only near is for the user to choose, but where more was said: with a model, that is given the whole sentence. */
@@ -178,12 +208,7 @@ export class Immediate {
   async #tell(turn: number, said: Spoken, told: Told): Promise<void> {
     const send = (message: Message): Promise<void> => this.#think(turn, (audience) => this.#deps.thinking.send(message, said, audience));
     if (told.is === 'message') await send(told.message);
-    else if (told.is === 'several')
-      this.#offer(
-        turn,
-        'Which session is it for?',
-        told.choices.map(({ message, ...session }) => ({ action: 'Write to', ...session, does: () => send(message) })),
-      );
+    else if (told.is === 'several') this.#offer(turn, 'Which session is it for?', this.#waysTo(turn, said, told));
     else this.#turns.change(turn, { state: 'asks', outcome: `What do you want to say to “${told.name}”? Say it in the same sentence, after the name. Nothing was sent.` });
   }
 
@@ -321,47 +346,11 @@ export class Immediate {
       await this.#think(turn, (audience) => doable.goesOn(audience));
       return;
     }
-    this.#turns.change(turn, 'opens' in doable ? await this.#open(doable.opens) : await this.#start(turn, doable.starts, by));
+    this.#turns.change(turn, 'opens' in doable ? await this.#open(doable.opens) : await this.#starts.start(turn, doable.starts, by));
   }
 
-  async #open(command: AppCommand): Promise<Change> {
-    const answer = await this.#deps.commands.run(command);
-    if (answer.outcome === 'done') return { state: 'done', outcome: 'Done.' };
-    return { state: 'failed', outcome: answer.outcome === 'refused' ? `The voice does not do this. ${answer.why}` : 'It could not be shown now: there is nothing here to do it on, or something is open that waits for you.' };
-  }
-
-  /** As many as the user asks for: only a model has a limit, and the app's name alone. One that makes a worktree is asked about, as it changes the repository. */
-  async #start(turn: number, asked: Start, by: OpenedBy): Promise<Change> {
-    const { start, makesWorktree, ...question } = this.#deps.sessions.empty(asked);
-    const { atOnce, permissions } = this.#deps;
-    const action = makesWorktree ? 'start_empty_session_in_worktree' : 'start_more_empty_sessions';
-    if (!permissions.may(action, { by, hasOthersText: false }) && (makesWorktree || !atOnce.may('start_empty_session', by))) {
-      const refused = await this.#refusedBy(turn, question, action);
-      if (refused) return { state: 'failed', outcome: refused };
-      // The yes was for this.
-      this.#latest = turn;
-    }
-    const { sessionId } = await start();
-    // Whoever has asked for something else since is not taken away from it.
-    const isShown = this.#latest === turn && (await this.#show(sessionId));
-    return { state: 'done', outcome: isShown ? 'The session is open.' : 'The session was started. It is in the list of sessions.' };
-  }
-
-  /** A window with many projects may need longer than one wait to read its lists again: the second time it has them. */
-  async #show(sessionId: string): Promise<boolean> {
-    const command: AppCommand = { kind: 'session', sessionId };
-    const first = await this.#open(command);
-    return (first.state === 'done' ? first : await this.#open(command)).state === 'done';
-  }
-
-  /** Why it is not to be done, or null after a yes. */
-  async #refusedBy(turn: number, question: Omit<ReturnType<VoiceSessions['empty']>, 'start' | 'makesWorktree'>, tool: keyof typeof WHY_ASKED): Promise<string | null> {
-    const asked = this.#deps.confirmations().request({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool, ...question, answers: answersFor(tool, false) }, { timeoutMs: ANSWER_MS });
-    if (!asked) return 'Another question of the voice waits for you: answer that one first.';
-    this.#turns.change(turn, { state: 'asks', outcome: `${WHY_ASKED[tool]} ${this.#deps.byHand('yes')} Allow.` });
-    const answer = await asked.answer;
-    if (answer === 'yes') return null;
-    return answer === 'no' || answer === 'timeout' ? NO_YES[answer] : 'The question was taken away: nothing was started.';
+  #open(command: AppCommand): Promise<Change> {
+    return openInApp(this.#deps.commands, command);
   }
 
   async #guarded(turn: number, act: () => Promise<void>): Promise<void> {

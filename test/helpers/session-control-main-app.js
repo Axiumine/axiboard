@@ -103,6 +103,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
 
   const db = {
     DATA_DIR: '/Users/demo/.axiboard-test', // nothing is written there: no message is sent
+    getMeta: () => null,
     setControlTokenHash: (id, hash) => {
       store.hashes.set(id, hash);
     },
@@ -117,6 +118,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   const nothing = () => {};
   const context = vm.createContext({
     ...require('../../testing/main-startup').startupImports(srcPaths),
+    ...require('../../testing/main-startup').quietLaterWires(),
     ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL,
     SettingsModel: require(srcPaths.file('public/settings-model.js')),
@@ -137,6 +139,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
     app: {
       getVersion: () => '1.2.3',
+      getPath: (name) => `/Users/demo/${name}`,
       whenReady: () => ({
         then: (fn) => {
           whenReady = fn;
@@ -177,6 +180,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       };
     },
     createSessionControl: () => ({
+      shared: { live: { currentId: (id) => id } },
       onLiveEvent: (...args) => {
         events.push(args);
       },
@@ -204,6 +208,8 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     lastMessages: nothing,
     sessionLauncher: {},
     dbModule: db,
+    // The agent profiles: none, and nothing of a start or a quit asks for one.
+    ...require('../../testing/no-agents').noAgents(),
     sessionStates: () => [],
     activeSessions: new Map(),
     buildProjectsFromCache: () => [],

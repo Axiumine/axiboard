@@ -139,7 +139,7 @@ export const env = {
   showJsonlViewer: (session: SidebarSession): unknown => withReveal('showJsonlViewer', as<(s: SidebarSession) => unknown>(showJsonlViewer))(session),
   showMovePopover: (session: SidebarSession, anchor: Element): unknown => showMovePopover(as(session), anchor),
   forkSession: (session: SidebarSession, project: SidebarFolder): unknown => withReveal('forkSession', as<(s: SidebarSession, p: SidebarFolder) => unknown>(forkSession))(session, project),
-  showContinueDialog: (session: SidebarSession): unknown => withReveal('showContinueDialog', showContinueDialog)(session.sessionId),
+  showContinueDialog: (session: SidebarSession, agentId?: string): unknown => withReveal('showContinueDialog', showContinueDialog)(session.sessionId, undefined, agentId),
   dismissSession: (sessionId: string): unknown => dismissSession(sessionId),
   showContextMenu: (items: MenuItem[], at: { anchor: Element }): unknown => showContextMenu(items, at),
   createProjectTaskButton: (project: SidebarFolder, worktree?: boolean): HTMLElement | null => createProjectTaskButton(as(project), worktree),

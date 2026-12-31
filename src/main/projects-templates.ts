@@ -33,6 +33,8 @@ function seedTemplates(): void {
   if (fs.existsSync(dir) || !fs.existsSync(BUNDLED_TEMPLATES_DIR)) return;
   try {
     copyFromArchive(BUNDLED_TEMPLATES_DIR, dir);
+    // Not a template of a project: the pages that sessions read (agents/guide-tool.ts).
+    fs.rmSync(path.join(dir, 'agent-guide'), { recursive: true, force: true });
   } catch (err) {
     state.log.error?.(`[projects] could not seed templates into ${dir}`, err);
   }

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the parts of the session cache (session-cache.ts) share: their types, and what init() and that module give them.
 
+import type Database from 'better-sqlite3';
 import type { Worker } from 'worker_threads';
 import { emit } from './broadcast';
 
@@ -119,6 +120,8 @@ export interface ActiveSession {
 }
 
 export interface SessionCacheDb {
+  /** The open database, for the agent of each session (agents/links.ts). */
+  database?: Database.Database;
   withImmediateTransaction?: <T>(fn: () => T) => T;
   deleteCachedFolder(folder: string): void;
   getCachedByFolder(folder: string): CachedRow[];

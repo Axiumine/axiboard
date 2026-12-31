@@ -78,6 +78,24 @@ function readKeys(choices: Choices, earlier: (() => Promise<void>) | null): KeyB
   return keys;
 }
 
+const FIRST_LINE = 80;
+const MOST_QUOTABLE = 40;
+
+/** "a": Ask an agent about one of the latest messages, or about a text written there. */
+function useAskKey(sessionId: string, blocks: readonly Block[]): KeyBinding[] {
+  const { link, dialogs, navigation } = useShell();
+  if (!link.has('get-agents')) return [];
+  const run = async (): Promise<void> => {
+    const latest = blocks.filter((block) => block.text.trim()).slice(-MOST_QUOTABLE);
+    const choices = latest.toReversed().map((block) => ({ id: block.key, title: block.text.trim().split('\n', 1).join('').slice(0, FIRST_LINE) }));
+    const picked = await dialogs.pick({ title: 'Ask an agent about', choices: [{ id: '', title: 'A text you write, or the session alone' }, ...choices] });
+    if (picked === null) return;
+    const text = blocks.find((block) => block.key === picked)?.text ?? '';
+    navigation.open('agents.ask', { focusOn: { from: sessionId, text } });
+  };
+  return [{ key: 'a', label: 'ask an agent', run: () => void run() }];
+}
+
 function Body({ block }: Readonly<{ block: Block }>): ReactNode {
   const theme = useTheme();
   return (
@@ -117,7 +135,7 @@ export function ChatView({ target, focused }: ViewProps): ReactNode {
   const all = blocksOf(rows, choices.expanded);
   const blocks = choices.query ? findBlocks(all, choices.query) : all;
   const earlier = useEarlier(reading);
-  useKeys(focused, [...useWriteKeys({ sessionId, running }, rows), ...readKeys(choices, earlier)]);
+  useKeys(focused, [...useWriteKeys({ sessionId, running }, rows), ...readKeys(choices, earlier), ...useAskKey(sessionId, blocks)]);
   const note = status(reading, blocks.length, choices.query);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

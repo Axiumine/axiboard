@@ -13,7 +13,7 @@ import { isRunning, listRow, movedPinned, sessionList, type SessionList, type Se
 import { openMenu, type MenuFacts } from './session-menu';
 import { change, resume, type Deps } from './session-actions';
 import { useList } from './use-list';
-import { askView, keepView, viewOf } from './view-choices';
+import { agentChoices, askView, keepView, viewOf } from './view-choices';
 
 type Data = ReturnType<typeof useList>;
 
@@ -21,8 +21,8 @@ type Data = ReturnType<typeof useList>;
 function useView(scope: string, inProject: boolean) {
   const { dialogs } = useShell();
   const [view, setView] = useState<SessionView>(() => viewOf(scope));
-  const ask = async (): Promise<void> => {
-    const next = await askView(dialogs, view, inProject);
+  const ask = async (agents: ReturnType<typeof agentChoices>): Promise<void> => {
+    const next = await askView(dialogs, view, inProject, agents);
     if (!next) return;
     keepView(scope, next);
     setView(next);
@@ -126,7 +126,14 @@ export function SessionsView({ target, focused }: ViewProps): ReactNode {
   const sessions = inProject ? data.sessions.filter((session) => session.projectId === target.projectId) : data.sessions;
   const list = sessionList(sessions, view, data.facts, { inProject, searchIds: data.search?.ids ?? null, now: data.now });
   const selected = useSelected(list, data, { inProject, actions });
-  useKeys(focused, [...keysOf(data, ask, () => navigation.open('sessions.new', inProject ? { projectId: scope } : {})), ...selected.keys]);
+  useKeys(focused, [
+    ...keysOf(
+      data,
+      () => ask(agentChoices(data.sessions)),
+      () => navigation.open('sessions.new', inProject ? { projectId: scope } : {}),
+    ),
+    ...selected.keys,
+  ]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={summary(list, data)} />

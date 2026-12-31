@@ -89,7 +89,7 @@ function accountInEnv({ deps, launchAccount }: Launch, ptyEnv: Record<string, st
 }
 
 export function cliEnv(launch: Launch, cli: LaunchHarness, made: Made, { accountPrefix, proxyPrefix }: CliCommand): Record<string, string> {
-  const { deps, sessionId, startFresh, projectEnv } = launch;
+  const { sessionOptions, deps, sessionId, startFresh, projectEnv } = launch;
   const { given, mcpServer } = made;
   const ptyEnv: Record<string, string> = {
     ...deps.cleanPtyEnv,
@@ -104,7 +104,8 @@ export function cliEnv(launch: Launch, cli: LaunchHarness, made: Made, { account
   accountInEnv(launch, ptyEnv, accountPrefix);
   // A harness that cannot be told its session id up front gets to stamp the
   // environment instead, so its transcript can be recognised afterwards.
-  if (startFresh && cli.launchEnv) Object.assign(ptyEnv, cli.launchEnv(sessionId));
+  // An agent's resumed session too: the conversations it begins are told by it (originTagOf).
+  if ((startFresh || sessionOptions?.agentStart) && cli.launchEnv) Object.assign(ptyEnv, cli.launchEnv(sessionId));
   if (mcpServer) {
     ptyEnv.CLAUDE_CODE_SSE_PORT = String(mcpServer.port);
   }

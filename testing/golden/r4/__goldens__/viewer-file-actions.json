@@ -12,6 +12,10 @@
         "label": "Reveal in Finder",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -42,6 +46,11 @@
         "label": "Reveal in Finder",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -70,6 +79,10 @@
       },
       {
         "label": "Reveal in Finder",
+        "icon": true
+      },
+      {
+        "label": "Who changed it",
         "icon": true
       },
       "---",
@@ -102,6 +115,11 @@
       {
         "label": "Reveal in Finder",
         "icon": true
+      },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
       },
       "---",
       {
@@ -135,6 +153,10 @@
         "label": "Reveal in Explorer",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -165,6 +187,11 @@
         "label": "Reveal in Explorer",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -193,6 +220,10 @@
       },
       {
         "label": "Reveal in Explorer",
+        "icon": true
+      },
+      {
+        "label": "Who changed it",
         "icon": true
       },
       "---",
@@ -225,6 +256,11 @@
       {
         "label": "Reveal in Explorer",
         "icon": true
+      },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
       },
       "---",
       {
@@ -258,6 +294,10 @@
         "label": "Reveal in File Manager",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -288,6 +328,11 @@
         "label": "Reveal in File Manager",
         "icon": true
       },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
+      },
       "---",
       {
         "label": "Copy path"
@@ -316,6 +361,10 @@
       },
       {
         "label": "Reveal in File Manager",
+        "icon": true
+      },
+      {
+        "label": "Who changed it",
         "icon": true
       },
       "---",
@@ -348,6 +397,11 @@
       {
         "label": "Reveal in File Manager",
         "icon": true
+      },
+      {
+        "label": "Who changed it",
+        "icon": true,
+        "disabled": true
       },
       "---",
       {
@@ -565,19 +619,19 @@
         "x": 15,
         "y": 25
       },
-      "items": 9
+      "items": 10
     },
     {
       "position": {
         "anchor": "entry-row"
       },
-      "items": 9
+      "items": 10
     },
     {
       "position": {
         "anchor": "entry-row"
       },
-      "items": 9
+      "items": 10
     }
   ],
   "openUnsupported": {

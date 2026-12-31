@@ -232,7 +232,7 @@ const TEMPLATES = {
   none: 'No templates folder on the computer.',
 } as const;
 
-/** The sections a folder's own settings have: the Agents fields a folder may override. */
+/** The sections a folder's own settings have: the CLIs & sessions fields a folder may override. */
 function folderFields(): { section: string; fields: SettingsField[] }[] {
   return fieldsFor('agents')
     .map(({ section, fields }) => ({ section, fields: fields.filter((f) => f.folder) }))

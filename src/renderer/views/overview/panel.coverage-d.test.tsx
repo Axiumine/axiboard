@@ -8,7 +8,7 @@ import { instance, must } from '../../../../testing/must';
 import { fieldsIn } from '../../../common/unknown-values';
 import { ovPanelOf } from '../../../../testing/overview-stand-ins';
 import { partly } from '../../../../testing/stand-in';
-import { resetWorld, world } from '../../../../testing/overview-panel-world';
+import { fns, resetWorld, world } from '../../../../testing/overview-panel-world';
 import type { WorldSession } from '../../../../testing/overview-panel-world';
 import { queryOf, setHtml } from '../../../../testing/test-dom';
 
@@ -108,6 +108,26 @@ describe('search and sessions', () => {
     n.blur();
     own.syncOverviewPanel();
     expect(n.value).toBe('7');
+  });
+});
+
+describe('the Agent filter', () => {
+  const labels = (): (string | null)[] => [...select('.ovp-agent').options].map((option) => option.textContent);
+
+  test('there is no select without a session of an agent', () => {
+    world.sessions = [session('s1')];
+    draw();
+    expect(root().querySelector('.ovp-agent')).toBeNull();
+  });
+
+  test('offers the agents by name, shows the one chosen, and a choice filters by it', () => {
+    world.sessions = [session('s1', { agentId: 'a2', agentName: 'Writer' }), session('s2', { agentId: 'a1' })];
+    draw({ filters: { agent: 'a2' } });
+    expect(labels()).toEqual(['All agents', 'Agent', 'Writer']);
+    expect(select('.ovp-agent').value).toBe('a2');
+    select('.ovp-agent').value = 'a1';
+    select('.ovp-agent').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(fns.setOverviewPrefs).toHaveBeenLastCalledWith({ filters: { agent: 'a1' } });
   });
 });
 

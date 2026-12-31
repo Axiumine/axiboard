@@ -36,7 +36,7 @@ test('the lists the model offers', () => {
   assert.deepEqual(M.DEFAULTS.sort, { by: 'activity', dir: 'desc' });
   assert.equal(M.PERIODS.length, 6);
   assert.equal(M.SORTS.length, 6);
-  assert.equal(M.GROUPS.length, 10);
+  assert.equal(M.GROUPS.length, 11);
 });
 
 test('choices: defaults is a copy, choice falls back, normalizePlace validates', () => {

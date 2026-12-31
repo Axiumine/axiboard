@@ -78,7 +78,7 @@ test('a file has the explorer menu of a code editor, without test runners or bui
   const { context, project } = setup();
   const file = { name: 'notes.md', relativePath: 'docs/notes.md', type: 'file', viewable: true };
   const items = labels(context.explorerMenuItems(project, '/code/app', file));
-  assert.deepEqual(items, ['Open to the Side', 'Open With…', 'Reveal in Finder', 'Open in Integrated Terminal', 'Select for Compare', 'Add File to Chat', 'Add File to New Chat', 'Open Timeline', 'Cut', 'Copy', 'Paste', 'Copy Path', 'Copy Relative Path', 'Rename…', 'Delete', 'Duplicate']);
+  assert.deepEqual(items, ['Open to the Side', 'Open With…', 'Who changed it', 'Reveal in Finder', 'Open in Integrated Terminal', 'Select for Compare', 'Add File to Chat', 'Add File to New Chat', 'Open Timeline', 'Cut', 'Copy', 'Paste', 'Copy Path', 'Copy Relative Path', 'Rename…', 'Delete', 'Duplicate']);
   for (const missing of ['Run Tests', 'Debug Tests', 'Run Tests with Coverage', 'Maven']) assert.ok(!items.includes(missing));
   assert.ok(!items.some((l) => /cursor/i.test(l)));
 

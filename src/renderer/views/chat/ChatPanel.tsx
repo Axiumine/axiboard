@@ -5,8 +5,10 @@
 import { useEffect, useState } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { QuietMark } from '../../ui/QuietMark';
+import { showChatSelectionMenu } from '../agent-profiles/ask-chat-menu';
 import { ChatComposer } from './ChatComposer';
 import { CodeColours } from './ChatMarkdown';
+import { LastReplyContext } from './MessageRows';
 import { ChatView } from './ChatView';
 import { QuestionCardsContext, useQuestionCards } from './QuestionCard';
 import { SessionKeysContext, useSessionKeys } from './session-keys';
@@ -32,6 +34,7 @@ export function ChatPanel({ sessionId, onOpenTerminal }: Readonly<{ sessionId: s
   const working = useWorking(lastUserTime(transcript.items), busy);
   const questionCards = useQuestionCards(session.running, onOpenTerminal);
   const typeAnswer = useSessionKeys(sessionId, session);
+  const lastReply = busy ? null : (transcript.items.findLast((item) => item.kind === 'assistant' && item.text)?.id ?? null);
 
   if (!sessionId) {
     return (
@@ -53,13 +56,15 @@ export function ChatPanel({ sessionId, onOpenTerminal }: Readonly<{ sessionId: s
     );
   }
   return (
-    <div className="chat-panel" data-session-id={sessionId}>
+    <div className="chat-panel" data-session-id={sessionId} onContextMenu={(event) => showChatSelectionMenu(event, sessionId)}>
       <ContextMeter sessionId={sessionId} className="chat-context" sentence />
       <QuietMark sessionId={sessionId} className="chat-context" sentence />
       <QuestionCardsContext.Provider value={questionCards}>
         <SessionKeysContext.Provider value={typeAnswer}>
           <CodeColours>
-            <ChatView key={sessionId} items={transcript.items} error={transcript.error} busy={busy} active={busy || session.activity === 'attention'} loading={transcript.loading} sessionId={sessionId} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} />
+            <LastReplyContext.Provider value={lastReply}>
+              <ChatView key={sessionId} items={transcript.items} error={transcript.error} busy={busy} active={busy || session.activity === 'attention'} loading={transcript.loading} sessionId={sessionId} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} />
+            </LastReplyContext.Provider>
           </CodeColours>
         </SessionKeysContext.Provider>
       </QuestionCardsContext.Provider>

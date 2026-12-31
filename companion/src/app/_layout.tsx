@@ -32,6 +32,7 @@ import { onFront } from '@/notifications/front';
 import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
+import { ShareReceiver } from '@/share/ShareReceiver';
 import { ShellCommands } from '@/shell/ShellCommands';
 import { StatusBar as ComputerStatusBar, useStatusBarShown } from '@/computer/StatusBar';
 import { ON_COMPUTER } from '@/shell/words';
@@ -89,6 +90,8 @@ export default function RootLayout() {
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
+            <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
@@ -156,6 +159,8 @@ export default function RootLayout() {
           <SidebarDivider />
         </WithDownloadBar>
         <NotificationTaps />
+        {/* What another app shares opens New session. */}
+        <ShareReceiver />
         {/* Axiboard Remote's menu, links and notifications; nothing on a phone. */}
         <ShellCommands />
         {/* A session's alert while the app is open and the system may not show notifications. */}

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How each CLI is paid for in a project: by a plan, or by use with a key. It says which of the two and nothing else: a key
 // is looked for, and no part of one, not even its length, leaves this file, in an answer, an error or the log.
+// The names a project's local.sh files set are told apart too, where the caller has them (agents/billing.ts).
 //
 // Claude Code uses the first credential it finds, in this order: a cloud provider, ANTHROPIC_AUTH_TOKEN,
 // ANTHROPIC_API_KEY, apiKeyHelper, then the token of a plan and the login, which is that of a plan or, from the Claude
@@ -17,7 +18,8 @@ import type { OverviewProject } from './reading';
 
 export type BilledCli = 'claude' | 'codex' | 'opencode';
 
-export type BillingOf = (cli: BilledCli, project: Pick<OverviewProject, 'id' | 'root'>) => Promise<Billing>;
+/** `shellSets` are the names, and no value, of the variables the project's local.sh files set, when the caller read them. */
+export type BillingOf = (cli: BilledCli, project: Pick<OverviewProject, 'id' | 'root'>, shellSets?: ReadonlySet<string>) => Promise<Billing>;
 
 export interface BillingDeps {
   /** The environment the app starts sessions with (pty-env.ts). */
@@ -65,7 +67,17 @@ function loginBilling(config: Fields, vars: Fields): Billing {
   return config.oauthAccount ? 'plan' : 'unknown';
 }
 
-async function claudeBilling({ env, accounts }: BillingDeps, account: string, root: string): Promise<Billing> {
+/**
+ * What a variable that only the shell sets makes of the billing, when it can change it: its value is not read, so a key that
+ * the CLI would ask about before using it in the place of a login, or a cloud switch that may be off, is not known.
+ */
+function shellBilling(shellSets: ReadonlySet<string>, config: Fields): Billing | null {
+  if (shellSets.has('ANTHROPIC_AUTH_TOKEN')) return 'api';
+  if (shellSets.has('ANTHROPIC_API_KEY')) return config.oauthAccount ? 'unknown' : 'api';
+  return CLOUDS.some((name) => shellSets.has(name)) ? 'unknown' : null;
+}
+
+async function claudeBilling({ env, accounts }: BillingDeps, account: string, { root, shellSets }: { root: string; shellSets: ReadonlySet<string> }): Promise<Billing> {
   const files = [accounts.settingsFile(account), path.join(root, '.claude', 'settings.json'), path.join(root, '.claude', 'settings.local.json')];
   const [config = {}, ...settings] = await Promise.all([accounts.configFile(account), ...files].map(readJson));
   // The settings of the project come over the user's, and both over the environment.
@@ -74,7 +86,7 @@ async function claudeBilling({ env, accounts }: BillingDeps, account: string, ro
   // The CLI asks before it uses a key in the place of a login: without a yes that is known, it is the login that pays.
   if (isSet(vars.ANTHROPIC_API_KEY) && (!config.oauthAccount || isApproved(vars.ANTHROPIC_API_KEY, config))) return 'api';
   if (settings.some((one) => isSet(one.apiKeyHelper))) return 'api';
-  return loginBilling(config, vars);
+  return shellBilling(shellSets, config) ?? loginBilling(config, vars);
 }
 
 const CODEX: Readonly<Record<'chatgpt' | 'apikey', Billing>> = { chatgpt: 'plan', apikey: 'api' };
@@ -99,11 +111,11 @@ export async function withBilling<T extends { cli: string }>(costs: readonly T[]
 }
 
 export function createBilling(deps: BillingDeps): BillingOf {
-  return async (cli, project) => {
+  return async (cli, project, shellSets = new Set<string>()) => {
     if (cli === 'opencode') return 'own';
     if (cli === 'codex') return codexBilling(deps);
     try {
-      return await claudeBilling(deps, deps.accountOf(project), project.root);
+      return await claudeBilling(deps, deps.accountOf(project), { root: project.root, shellSets });
     } catch {
       // An error could quote what is in the file: it is not told, and how it is paid is not known.
       return 'unknown';

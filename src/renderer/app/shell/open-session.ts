@@ -37,6 +37,9 @@ import type { StartedTerminal } from './answer-of-start';
 import { launchOptionsOf, startedLaunch } from './launch-record';
 import type { LaunchProject } from './launch-record';
 import { throttled } from '../throttle';
+import { present } from '../../../common/present';
+import { agentsData } from '../../views/agent-profiles/agents-view-state';
+import { paintSessionAgent } from '../../views/agent-profiles/session-agent';
 
 type Rec = Record<string, unknown>;
 
@@ -85,6 +88,15 @@ function newSessionRow(sessionId: string, projectPath: string, runtime: AppSessi
   };
 }
 
+/** The agent the new row is of: the one it is started with, else the one of the session it forks. */
+function markAgent(session: AppSession, options: ReturnType<typeof launchOptionsOf>): void {
+  const forked = typeof options.forkFrom === 'string' ? sessionMap().get(options.forkFrom) : undefined;
+  const agentId = options.agentProfileId ?? forked?.agentId;
+  if (typeof agentId !== 'string') return;
+  session.agentId = agentId;
+  session.agentName = agentsData.get().rows.find((row) => row.id === agentId)?.name ?? forked?.agentName;
+}
+
 /** Where the new row is filed: the project and track it was launched from, and the scheduled task that started it. */
 function fileSessionRow(session: AppSession, project: LaunchProject, options: ReturnType<typeof launchOptionsOf>): void {
   if (project.projectId) {
@@ -99,6 +111,13 @@ function fileSessionRow(session: AppSession, project: LaunchProject, options: Re
   }
 }
 
+/** A session started with a name of its own (the question of Ask) keeps it, in place of its first message. */
+export function nameSession(session: AppSession, name: unknown): void {
+  if (typeof name !== 'string' || !name) return;
+  session.name = name;
+  void window.api.renameSession(session.sessionId, name);
+}
+
 async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec | null, { focus = true, onFailed }: LaunchNewSessionOptions = {}): Promise<string | undefined> {
   // A temporary id. Claude is told to use it (--session-id); codex cannot be,
   // so main watches for its transcript and sends session-detected with the real
@@ -111,6 +130,7 @@ async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec 
   // there when it spawns, and the Projects tab shows it right away.
   const options = launchOptionsOf(project, sessionOptions);
   fileSessionRow(session, project, options);
+  markAgent(session, options);
   rememberLaunchSpec(sessionId, project, options);
 
   // Track as pending (no .jsonl yet), with its launch: a start that fails is made again as this one.
@@ -132,6 +152,7 @@ async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec 
   }
   // The session started. (The row object, not its id: the real id of a codex session may have re-keyed it.)
   pending.launch = startedLaunch(asked);
+  nameSession(session, options.sessionName);
   setSessionMcpActive(sessionId, !!result.mcpActive);
 
   // A scheduled launch runs in the background: it shows up in the lists like
@@ -186,7 +207,9 @@ function shellProfiles(): Promise<ShellProfileName[]> {
 }
 
 export async function showTerminalHeader(session: AppSession): Promise<void> {
-  el('terminalHeaderName').textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
+  const name = el('terminalHeaderName');
+  name.textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
+  paintSessionAgent(present(name.parentElement, 'the line of the header'), name, session);
   el('terminalHeaderId').textContent = session.sessionId;
   el('terminalHeader').style.display = '';
   updateTerminalHeader();

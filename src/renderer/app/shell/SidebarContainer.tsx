@@ -132,6 +132,14 @@ function SearchBar() {
         <option value="launcher">Launched by</option>
         {'\n      '}
       </select>
+      {'\n      '}
+      <select id="agents-order-select" title="Order the agents by" aria-label="Order agents by">
+        {'\n        '}
+        <option value="recent">Recent</option>
+        {'\n        '}
+        <option value="name">Name</option>
+        {'\n      '}
+      </select>
       {'\n    '}
     </div>
   );
@@ -178,6 +186,8 @@ function SidebarContents() {
       <SearchActions />
       {'\n    '}
       <div id="sidebar-content" />
+      {'\n    '}
+      <div id="agents-content" style={{ display: 'none' }} />
       {'\n    '}
       <div id="projects-content" style={{ display: 'none' }} />
       {'\n    '}

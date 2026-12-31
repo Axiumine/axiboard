@@ -36,6 +36,7 @@ export const MANAGE_TOOLS: Tool[] = [
       {
         query: text('Any case.', { minLength: 3, maxLength: 200 }),
         project: text('Only in it: name or id.'),
+        agent: text('Slug.'),
         limit: wholeNumber('At most.', 1, 50, 20),
       },
       ['query'],

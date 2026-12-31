@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Agents › Who does the work: a provider, a model and an effort for
+// Settings › CLIs & sessions › Who does the work: a provider, a model and an effort for
 // each role, saved as they change, with what a saved value can no longer do.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';

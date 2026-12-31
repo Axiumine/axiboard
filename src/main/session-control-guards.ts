@@ -21,6 +21,7 @@ const ABSENT_APP: ManageSources = {
   killTask: absent,
   confirmations: absent,
   markAgentPrompt: absent,
+  holdAgentTask: absent,
   notifications: absent,
   findText: absent,
   activity: absent,

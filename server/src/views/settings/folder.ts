@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// One folder's own settings (the desktop's Folder Settings): the Agents settings a folder may override, each
+// One folder's own settings (the desktop's Folder Settings): the CLIs & sessions settings a folder may override, each
 // following the global one until it has its own. A change is saved as it is made.
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { choiceKey, choicesFor, folderField, folderFields, type SaveNote, type SettingsField } from '@axiboard/shared/settings-fields';

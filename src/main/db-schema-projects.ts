@@ -94,7 +94,8 @@ export function createScheduleTables(db: Database.Database): void {
         .all()
         .map((c) => c.name),
     );
-    for (const column of ['sessionConfig', 'runAt']) if (!cols.has(column)) db.exec(`ALTER TABLE schedules ADD COLUMN ${column} TEXT`);
+    // agentProfileId: the agent a task runs as. agentApproval: JSON of the permissions approved for it, and by whom.
+    for (const column of ['sessionConfig', 'runAt', 'agentProfileId', 'agentApproval']) if (!cols.has(column)) db.exec(`ALTER TABLE schedules ADD COLUMN ${column} TEXT`);
   }
 }
 

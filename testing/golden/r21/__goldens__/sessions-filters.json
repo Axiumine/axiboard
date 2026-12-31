@@ -136,7 +136,34 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getFileConflicts",
+          "args": []
+        },
+        {
+          "method": "getFileConflicts",
+          "args": []
+        }
+      ],
       "log": [],
       "dialogs": [],
       "storage": {},
@@ -318,7 +345,16 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getFileConflicts",
+          "args": []
+        },
+        {
+          "method": "getFileConflicts",
+          "args": []
+        }
+      ],
       "log": [
         "refreshSidebar({\"resort\":true,\"reason\":\"project\"})"
       ],

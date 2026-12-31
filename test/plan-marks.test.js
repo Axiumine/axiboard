@@ -27,7 +27,7 @@ const SETUP = `
   const COLUMNS = 'id, projectId, kind, phaseId, position, text, done, createdAt, updatedAt';
   /** An entry as a version without the marks writes it. */
   const insert = (id, kind, phaseId, done) => sql('INSERT INTO plan_entries (' + COLUMNS + ') VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)', id, 'p1', kind, phaseId, id, done, 'c', 'c');
-  const triggers = () => database.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger' ORDER BY name").all().map(({ name }) => name);
+  const triggers = () => database.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger' AND name LIKE 'plan%' ORDER BY name").all().map(({ name }) => name);
   const datesSince = id => database.prepare('SELECT planDatesSince FROM projects WHERE id = ?').get(id).planDatesSince;
 `;
 const onDatabase = (script) => underElectron(`${SETUP}\n${script}`);

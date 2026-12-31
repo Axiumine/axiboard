@@ -11,6 +11,7 @@ import type { Dialogs, ViewTarget } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 import type { ListRow } from '../../ui/list';
 import { isRecord } from '../../ui/record';
+import { agentText } from './agent';
 
 export interface Schedules {
   readonly schedules: readonly Schedule[];
@@ -71,7 +72,7 @@ export function scheduleRow(item: ScheduleItem): ListRow {
   if (!('schedule' in item)) return { title: item.title, tone: 'accent' };
   const { schedule } = item;
   const outcome = onceOutcome(schedule);
-  const detail = [scheduleSummary(schedule), outcome, schedule.lastCheck?.text].filter(Boolean).join(' · ');
+  const detail = [scheduleSummary(schedule), agentText(schedule), outcome, schedule.lastCheck?.text].filter(Boolean).join(' · ');
   return { title: schedule.name, detail, indent: 2, ...markOf(schedule, outcome) };
 }
 

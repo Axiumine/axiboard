@@ -4,11 +4,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useHasAgents } from '@/agents/queries';
 import { SearchStopBar } from '@/components/SearchStopBar';
 import { SIDE_FIELD } from '@/computer/look';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import type { ListModel } from '@/sessions/useSessionListModel';
-import { choicesOn, cliChoices, countLabel, filterChips, placeChoices } from '@/sessions/view';
+import { agentChoices, choicesOn, cliChoices, countLabel, filterChips, placeChoices } from '@/sessions/view';
 import { sortChoices } from '@axiboard/shared/session-view-model';
 import { chrome, colors, spacing } from '@/theme';
 import { ViewSheet } from './ViewSheet';
@@ -40,6 +41,7 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
   const { projects } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const hasAgents = useHasAgents();
 
   const badge = choicesOn(applied, search.searching);
   const sortLabel = sortChoices(inProject).find(([value]) => value === applied.sort.by)?.[1] ?? '';
@@ -73,7 +75,17 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
         </ScrollView>
       </View>
       {search.searching ? <SearchStopBar results shown={list.total} running={list.runningSessions} leftOut={search.excluded.size} query={search.search} onRestore={search.restore} /> : null}
-      <ViewSheet visible={viewOpen} view={applied} onChange={update} onClose={() => setViewOpen(false)} inProject={inProject} clis={cliChoices(data.clis, applied.filters.clis)} places={placeChoices(sessions, projects, applied.filters.place)} windows={search.windows} />
+      <ViewSheet
+        visible={viewOpen}
+        view={applied}
+        onChange={update}
+        onClose={() => setViewOpen(false)}
+        inProject={inProject}
+        clis={cliChoices(data.clis, applied.filters.clis)}
+        places={placeChoices(sessions, projects, applied.filters.place)}
+        agents={hasAgents ? agentChoices(sessions, applied.filters.agent) : null}
+        windows={search.windows}
+      />
       <Sheet visible={sortOpen} title="Sort by" options={sortOptions} onClose={() => setSortOpen(false)} />
     </View>
   );
@@ -81,8 +93,8 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
 
 /** What is filtered, each with its X. */
 export function FilterChips({ model }: { model: ListModel }) {
-  const { applied, data, update } = model;
-  return filterChips(applied.filters, data.facts.projects).map((chip) => (
+  const { applied, data, update, sessions } = model;
+  return filterChips(applied.filters, data.facts.projects, agentChoices(sessions, applied.filters.agent)).map((chip) => (
     <Pressable key={chip.key} onPress={() => update({ filters: chip.clear })} style={({ pressed }) => [styles.chip, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Remove the filter ${chip.label}`}>
       <Text style={styles.chipText} numberOfLines={1}>
         {chip.label}

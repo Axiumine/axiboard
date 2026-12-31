@@ -193,7 +193,7 @@ test('a session goes on in another CLI: the computer writes the prompt, the devi
   assert.deepEqual(await ask('continue-session', ['s1', spec]), { sessionId: 'new' });
   const [[launch, trusted]] = launched;
   assert.deepEqual(trusted, { continueFrom: 's1', origin: 'phone' });
-  assert.deepEqual([launch.projectId, launch.trackId, launch.options], ['p1', 't1', { model: 'm' }], 'never in a new worktree');
+  assert.deepEqual([launch.projectId, launch.trackId, launch.options], ['p1', 't1', { model: 'm', worktree: false, worktreeName: '' }], 'never in a new worktree, whatever the agent it goes on with asks for');
   assert.ok(launch.initialPrompt.includes('Read the old one.') && launch.initialPrompt.includes('Finish it.'));
 
   plan = { projectPath: '/code/a', head: '' };

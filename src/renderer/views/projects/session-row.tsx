@@ -9,8 +9,10 @@ import { useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
 import { present } from '../../../common/present';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { SessionAgentMark, type AgentOfSession } from '../agent-profiles/session-agent';
 import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
+import { SendBackButton } from '../unattended/SendBack';
 import { QuietMark } from '../../ui/QuietMark';
 import { cliCanFork, escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import type { HelpersEnv } from './env';
@@ -39,6 +41,8 @@ export interface SessionRowModel {
   className: string;
   title: string;
   metaHtml: string;
+  /** The agent it is of, for a session that has one. */
+  agent?: AgentOfSession;
   dismissible: boolean;
   archive: boolean;
   archiveTitle: string;
@@ -227,6 +231,7 @@ function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, 
     className: rowClass + (buttons.fork ? ' has-fork' : '') + (hasRam ? ' has-ram' : ''),
     title,
     metaHtml,
+    ...(session.agentId ? { agent: { agentId: session.agentId, agentName: session.agentName } } : {}),
     ...buttons,
     stop: canStop(env, session),
     ...star,
@@ -279,9 +284,11 @@ function makeRowParts({ env, hover }: RowDeps) {
         <span className="pane-title">{model.title}</span>
         <span className="pane-meta">
           {htmlNodes(model.metaHtml)}
+          <SessionAgentMark session={model.agent} size={14} />
           <ContextMeter sessionId={model.id} />
           <QuietMark sessionId={model.id} />
           <PullRequestMark sessionId={model.id} />
+          <SendBackButton sessionId={model.id} session={model.agent} />
           <LaterMark sessionId={model.id} />
         </span>
         {model.archive && !noArchive ? (

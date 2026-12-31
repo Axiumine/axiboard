@@ -6,9 +6,12 @@
 import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import { ContextMeter } from '../../../ui/ContextMeter';
+import { SessionAgentMark } from '../../agent-profiles/session-agent';
+import { FileConflictMark } from '../../checks/FileConflictMark';
 import { ICONS } from '../../../ui/icons';
 import { LaterMark } from '../../../ui/LaterMark';
 import { PullRequestMark } from '../../../ui/PullRequestMark';
+import { SendBackButton } from '../../unattended/SendBack';
 import { QuietMark } from '../../../ui/QuietMark';
 import { htmlNodes } from '../../projects/html-nodes';
 import type { SidebarSession } from '../types';
@@ -200,10 +203,13 @@ function RowMeta({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
       <span className="session-time" title={row.timeTitle}>
         {row.timeText}
       </span>
+      <SessionAgentMark session={row.session} size={14} />
       <ContextMeter sessionId={id} />
       <QuietMark sessionId={id} />
       <PullRequestMark sessionId={id} />
+      <SendBackButton sessionId={id} session={row.session} />
       <LaterMark sessionId={id} />
+      <FileConflictMark sessionId={id} />
       {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
       {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
     </div>

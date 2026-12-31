@@ -105,7 +105,7 @@ describe('the command palette', () => {
   it('goes to the agents, only when the computer has them', async () => {
     const palette = await hook(usePaletteCommands);
     palette.current.commands.find((command) => command.id === 'app:agents')!.run();
-    expect(mockPush).toHaveBeenCalledWith('/agents');
+    expect(mockPush).toHaveBeenCalledWith('/roster');
     desktop.methods.clear();
     await palette.again();
     expect(palette.current.commands.map((command) => command.id)).not.toContain('app:agents');

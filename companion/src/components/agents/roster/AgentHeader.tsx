@@ -5,6 +5,8 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+
+import { agentsHref } from '@/agents/routes';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -87,7 +89,7 @@ function Chips({ profile, onAccount }: { profile: AgentProfile; onAccount: () =>
 
 function Buttons({ profile }: { profile: AgentProfile }) {
   const [more, setMore] = useState(false);
-  const { manage } = useAgentCommands(() => (router.canGoBack() ? router.back() : router.replace('/agents')));
+  const { manage } = useAgentCommands(() => (router.canGoBack() ? router.back() : router.replace(agentsHref)));
   const why = whyNotStartable(profile);
   return (
     <>

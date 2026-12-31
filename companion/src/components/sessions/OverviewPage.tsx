@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
+import { FAB_ROOM } from '@/components/page/NewSessionFab';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';
@@ -21,6 +22,7 @@ import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
+import { useStateChips } from './StateChips';
 
 type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
 
@@ -46,11 +48,17 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 export function OverviewPage({
   projectId,
   beside = false,
+  byChips = false,
+  controls = true,
   onShown,
 }: {
   projectId?: string;
   /** The page beside the sidebar, which has the toolbar and the search. */
   beside?: boolean;
+  /** The phone's Terminals: a chip for each thing a session does, over the cards. */
+  byChips?: boolean;
+  /** The search, the sort and "Filter & view" over them. */
+  controls?: boolean;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -63,16 +71,18 @@ export function OverviewPage({
   const size = cardWidth(width - 2 * spacing.lg, columns);
   const onLayout = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
 
+  const byState = useStateChips(list.groups, data.facts);
+  const groups = byChips ? byState.shown : list.groups;
   // With no grouping there are headings too once some are under "Later".
   const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
-    return list.groups.map((group) => {
+    return groups.map((group) => {
       const rows: Item[] = rowsOf(group.cards, columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
       if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
     });
-  }, [list.groups, grouped, applied.group.collapsed, columns]);
+  }, [groups, grouped, applied.group.collapsed, columns]);
 
   // The live cards in page order, and every card on screen (one resumed in place is live without a scroll):
   // only the live ones on screen show their terminal.
@@ -182,7 +192,8 @@ export function OverviewPage({
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      {beside ? <OverviewHeader model={model} shown={order} /> : <ListControls model={model} />}
+      {byChips ? byState.chips : null}
+      {beside ? <OverviewHeader model={model} shown={order} /> : controls || search.searching ? <ListControls model={model} /> : null}
       <SectionList
         sections={sections}
         keyExtractor={keyOf}
@@ -191,7 +202,7 @@ export function OverviewPage({
           grouped ? <GroupHeader group={section.group} background={background} collapsed={applied.group.collapsed.includes(section.group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })} onMenu={() => setGroupMenu(section.group)} /> : null
         }
         stickySectionHeadersEnabled
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={VIEWABILITY}
         keyboardShouldPersistTaps="handled"

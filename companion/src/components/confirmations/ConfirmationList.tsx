@@ -18,7 +18,7 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 type CardProps = { question: Confirmation; busy: boolean; held: boolean; onAnswer: (yes: boolean) => void };
 
-function Card({ question, busy, held, onAnswer }: CardProps) {
+export function ConfirmationCard({ question, busy, held, onAnswer }: CardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.from}>{question.from} asks</Text>
@@ -45,12 +45,11 @@ function Card({ question, busy, held, onAnswer }: CardProps) {
   );
 }
 
-export function ConfirmationList() {
-  const questions = useConfirmations();
-  const insets = useSafeAreaInsets();
+/** Answers Axiboard's own questions. `held` while what is under the finger may have just got there; `layout` is what else moves them. */
+export function useAnswerConfirmation(layout: string) {
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState(0);
-  const settled = useSettled([answered, ...questions.map((question) => question.id)].join());
+  const settled = useSettled(`${answered},${layout}`);
 
   const answer = async (id: string, yes: boolean) => {
     setBusy(true);
@@ -64,10 +63,17 @@ export function ConfirmationList() {
       setAnswered((count) => count + 1);
     }
   };
+  return { busy, held: !settled, answer };
+}
+
+export function ConfirmationList() {
+  const questions = useConfirmations();
+  const insets = useSafeAreaInsets();
+  const { busy, held, answer } = useAnswerConfirmation(questions.map((question) => question.id).join());
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-      {questions.length ? questions.map((question) => <Card key={question.id} question={question} busy={busy} held={!settled} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
+      {questions.length ? questions.map((question) => <ConfirmationCard key={question.id} question={question} busy={busy} held={held} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
     </ScrollView>
   );
 }

@@ -43,6 +43,8 @@ const HARMLESS = [
   'detach-sidebar',
   'tab-sessions',
   'tab-projects',
+  'tab-agents',
+  'new-agent',
   'tab-plans',
   'tab-files',
   'tab-stats',
@@ -75,7 +77,7 @@ const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = 
 };
 
 /** The commands that only the main window has, whichever window the user is in. */
-const OF_MAIN_WINDOW = new Set<CommandId>(['new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings']);
+const OF_MAIN_WINDOW = new Set<CommandId>(['new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-agents', 'new-agent', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings']);
 
 /** The pages of Settings by the ids of their tabs, with their names. */
 export const SETTINGS_PAGES = {
@@ -83,7 +85,7 @@ export const SETTINGS_PAGES = {
   claude: 'Claude Code',
   notifications: 'Notifications',
   features: 'Features',
-  agents: 'Agents',
+  agents: 'CLIs & sessions',
   voice: 'Voice',
   editor: 'Editor',
   knowledge: 'Node Knowledge',

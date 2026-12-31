@@ -12,6 +12,8 @@ export const TAB_BUTTONS = {
   projects: '.sidebar-tab[data-tab="projects"]',
   /** The sessions that run. */
   sessions: '.sidebar-tab[data-tab="sessions"]',
+  /** The agents that are not archived. */
+  agents: '.sidebar-tab[data-tab="agents"]',
   plans: '.sidebar-tab[data-tab="plans"]',
   /** The open files. */
   files: '.sidebar-tab[data-tab="memory"]',

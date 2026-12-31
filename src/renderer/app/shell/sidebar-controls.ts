@@ -27,6 +27,7 @@ import { projectFlows } from '../../views/project-flows/island';
 import { projectsUi } from '../../views/projects/helpers-island';
 import { searchActionsView } from './search-actions-view';
 import { sidebarPage } from './seams';
+import { setAgentQuery } from '../../views/agent-profiles/agents-view-state';
 
 /** The icon a button of the sidebar shows (icons.js's markup, as React). */
 function mountButtonIcon(button: HTMLElement, svg: string): void {
@@ -173,6 +174,8 @@ export function clearSearch(): void {
     sidebarPage.plans.setPlansSearchMatch(null);
   } else if (app.activeTab === 'memory') {
     renderFiles();
+  } else if (app.activeTab === 'agents') {
+    setAgentQuery('');
   }
 }
 
@@ -320,6 +323,7 @@ async function runSearch(): Promise<void> {
     if (app.activeTab === 'sessions' || app.activeTab === 'projects') await searchSessions(query);
     else if (app.activeTab === 'plans') await searchPlans(query);
     else if (app.activeTab === 'memory') await searchFiles(query);
+    else if (app.activeTab === 'agents') setAgentQuery(query);
   } catch {
     if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
       app.searchMatchIds = null;

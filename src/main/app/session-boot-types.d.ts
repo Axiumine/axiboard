@@ -31,7 +31,7 @@ export interface SessionHost {
   windowOfPage: ActivityWiringDeps['windowOf'];
   log: MaintenanceWiringDeps['log'] & SessionControlWiringDeps['log'];
   appUpdates: { state: { phase?: string } };
-  claudeAccounts: SessionControlWiringDeps['claudeAccounts'];
+  claudeAccounts: SessionControlWiringDeps['claudeAccounts'] & Pick<import('../claude-accounts').ClaudeAccounts, 'has'>;
   sessionStates: SessionControlWiringDeps['sessionStates'];
   getSetting: DbModule['getSetting'];
   setSetting: DbModule['setSetting'];

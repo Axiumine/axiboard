@@ -108,7 +108,7 @@ export interface AppLets {
 // ---- Keys and constants (same values as the old app.js) ----
 
 export const ACTIVE_SESSION_KEY = 'activeSessionId';
-export const REMEMBERED_TABS: readonly string[] = ['sessions', 'projects'];
+export const REMEMBERED_TABS: readonly string[] = ['sessions', 'projects', 'agents'];
 export const LAST_TAB_KEY = 'lastTab';
 export const SESSION_NOTICES_KEY = 'sessionNotices';
 export const POLL_FAST_MS = 3000;
@@ -252,6 +252,9 @@ export const ELEMENT_IDS = {
   statsViewer: 'stats-viewer',
   statsViewerBody: 'stats-viewer-body',
   memoryViewer: 'memory-viewer',
+  agentsContent: 'agents-content',
+  agentViewer: 'agent-viewer',
+  agentViewerBody: 'agent-viewer-body',
   terminalArea: 'terminal-area',
   settingsViewer: 'settings-viewer',
   processViewer: 'process-viewer',

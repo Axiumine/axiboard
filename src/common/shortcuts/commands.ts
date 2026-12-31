@@ -77,6 +77,8 @@ export const COMMANDS = list([
   { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
   { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },
   { id: 'tab-projects', group: 'App', label: 'Go to Projects', ...none },
+  { id: 'tab-agents', group: 'App', label: 'Go to Agents', ...none },
+  { id: 'new-agent', group: 'App', label: 'New agent', help: 'Opens the Agents tab with the menu of what a new agent starts from.', ...none },
   { id: 'tab-plans', group: 'App', label: 'Go to Plans', ...none },
   { id: 'tab-files', group: 'App', label: 'Go to Files', ...none },
   { id: 'tab-stats', group: 'App', label: 'Go to Stats', ...none },

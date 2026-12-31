@@ -32,6 +32,8 @@ import { showOverviewTab } from '../../views/overview/panel';
 import { withReveal } from '../../views/sidebar/reveal';
 import { loadStats } from '../../views/stats/island';
 import { restoreTerminalArea } from './terminal-area';
+import { hideAgentViewer } from './agent-viewer';
+import { showAgentPage, showAgentsList } from '../../views/agent-profiles/agents-page';
 
 export { restoreTerminalArea } from './terminal-area';
 
@@ -46,6 +48,7 @@ function showStatsPageNow(): void {
   el('memoryViewer').style.display = 'none';
   el('settingsViewer').style.display = 'none';
   el('processViewer').style.display = 'none';
+  hideAgentViewer();
   el('statsViewer').style.display = 'flex';
   void loadStats();
 }
@@ -62,10 +65,12 @@ export const globals = { restoreTerminalArea, showStatsPage: showStatsPageNow };
 function reclickTab(tabName: string, pageHadUnderline: boolean): void {
   // Already the sidebar's tab. Sessions: its page comes back over whatever
   // covers it (a session's messages, a task's log, Settings), and one on
-  // screen stays as it is. Projects and Stats: their own page comes back
-  // over the Task Manager or Global settings. Plans and Files leave the
-  // main area as it is, as when they are picked from another tab.
+  // screen stays as it is. Agents: the agent's page comes back the same way.
+  // Projects and Stats: their own page comes back over the Task Manager or
+  // Global settings. Plans and Files leave the main area as it is, as when
+  // they are picked from another tab.
   if (tabName === 'sessions') showOverviewTab();
+  else if (tabName === 'agents') showAgentPage();
   else if (pageHadUnderline) {
     if (tabName === 'projects') showProjectHome();
     else if (tabName === 'stats') showStatsPageNow();
@@ -87,6 +92,7 @@ function hideSidebarAreas(tabName: string): void {
   el('sidebarContent').style.display = 'none';
   el('projectsContent').style.display = 'none';
   el('plansContent').style.display = 'none';
+  el('agentsContent').style.display = 'none';
   el('statsContent').style.display = 'none';
   el('memoryContent').style.display = 'none';
   if (el('filesFilters')) el('filesFilters').style.display = 'none';
@@ -95,7 +101,7 @@ function hideSidebarAreas(tabName: string): void {
   byIdInPage('overview-panel')?.setAttribute('hidden', '');
   el('searchBar').style.display = 'none';
   // The grouping combo beside the field belongs to the Projects tab.
-  el('searchBar').classList.remove('with-group');
+  el('searchBar').classList.remove('with-group', 'with-order');
   // So does the box at its foot that asks for a star (views/star).
   const donateBar = el('donateBar') as HTMLElement | null;
   if (donateBar) donateBar.hidden = tabName !== 'projects';
@@ -132,6 +138,15 @@ function showPlansTab(): void {
   void loadPlans();
 }
 
+function showAgentsTab(): void {
+  el('searchBar').style.display = '';
+  // The order of the agents sits beside the field, as the grouping of the Projects tab does.
+  el('searchBar').classList.add('with-order');
+  el<HTMLInputElement>('searchInput').placeholder = 'Search agents...';
+  el('agentsContent').style.display = '';
+  showAgentsList();
+}
+
 function showStatsTab(): void {
   el('statsContent').style.display = '';
   // Immediately show stats viewer in main area
@@ -152,6 +167,7 @@ function showPickedTab(tabName: string): void {
   if (tabName === 'sessions') showSessionsTab();
   else if (tabName === 'projects') showProjectsTab();
   else if (tabName === 'plans') showPlansTab();
+  else if (tabName === 'agents') showAgentsTab();
   else if (tabName === 'stats') showStatsTab();
   else if (tabName === 'memory') showFilesTab();
 }

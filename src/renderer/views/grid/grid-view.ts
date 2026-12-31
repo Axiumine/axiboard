@@ -22,6 +22,7 @@
 // called through `own` too.
 import { unmountIsland } from '../../app/mount';
 import { setActiveSession } from '../../app/shell/core';
+import { hideAgentViewer } from '../../app/shell/agent-viewer';
 import { clearNotifications } from '../../app/shell/activity';
 import { confirmAndStopSession, updateRunningIndicators } from '../../app/shell/running';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
@@ -203,6 +204,7 @@ function showTerminalsAsGrid(): void {
   el('settingsViewer').style.display = 'none';
   el('processViewer').style.display = 'none';
   el('jsonlViewer').style.display = 'none';
+  hideAgentViewer();
   getJsonlSearch()?.close(false);
   el('terminalArea').style.display = '';
 

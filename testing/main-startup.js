@@ -30,6 +30,8 @@ function startupImports(P) {
   const launch = load('app/open-terminal-launch');
   /** @type {typeof import('../src/main/app/activity-wiring')} */
   const activity = load('app/activity-wiring');
+  /** @type {typeof import('../src/main/app/agents-wiring')} */
+  const agents = load('app/agents-wiring');
   /** @type {typeof import('../src/main/app/maintenance-wiring')} */
   const maintenance = load('app/maintenance-wiring');
   /** @type {typeof import('../src/main/app/session-control-wiring')} */
@@ -54,6 +56,7 @@ function startupImports(P) {
     createLaunchHelpers: launch.createLaunchHelpers,
     createGuardRules: launch.createGuardRules,
     createActivity: activity.createActivity,
+    createAgents: agents.createAgents,
     createMaintenance: maintenance.createMaintenance,
     SessionControlWiring: sessionControl.SessionControlWiring,
     CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,

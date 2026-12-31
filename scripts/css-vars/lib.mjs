@@ -45,6 +45,7 @@ export const SHEETS = [
   'annotations.css',
   'listening.css',
   'screen-control.css',
+  'agent-profiles.css',
 ];
 
 // What is used of the app themes' engine (shared/src/app-themes.ts), said here: an import of its types would put

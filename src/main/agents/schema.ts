@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The tables of the agent profiles. Made when missing, by the store that uses them.
+//
+// A link of a session (agent_profile_sessions) outlives its agent, with the agent's name and without its choices.
+// "by" and "on" are words of SQL: those columns are written between quotes.
+
+import type Database from 'better-sqlite3';
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS agent_profiles (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    cli TEXT NOT NULL,
+    model TEXT NOT NULL,
+    effort TEXT NOT NULL,
+    claudeConfigDir TEXT NOT NULL,
+    permissions TEXT NOT NULL,
+    toolGroups TEXT,
+    callable INTEGER NOT NULL,
+    proposes INTEGER NOT NULL,
+    icon TEXT NOT NULL,
+    color TEXT NOT NULL,
+    status TEXT NOT NULL,
+    sortOrder INTEGER NOT NULL,
+    origin TEXT NOT NULL,
+    approved INTEGER NOT NULL,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS agent_profile_revisions (
+    profileId TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    instructions TEXT NOT NULL,
+    at TEXT NOT NULL,
+    "by" TEXT NOT NULL,
+    PRIMARY KEY (profileId, revision)
+  );
+  CREATE TABLE IF NOT EXISTS agent_profile_sessions (
+    sessionId TEXT PRIMARY KEY,
+    profileId TEXT NOT NULL,
+    profileName TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    how TEXT NOT NULL,
+    fromSessionId TEXT,
+    projectId TEXT,
+    choices TEXT,
+    toolLimit TEXT,
+    startedAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_profile_sessions ON agent_profile_sessions(profileId, startedAt);
+  CREATE TABLE IF NOT EXISTS agent_profile_memory (
+    id TEXT PRIMARY KEY,
+    profileId TEXT NOT NULL,
+    projectId TEXT,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    state TEXT NOT NULL,
+    replaces TEXT,
+    removes INTEGER NOT NULL DEFAULT 0,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    "by" TEXT NOT NULL,
+    sourceSessionId TEXT,
+    evidence TEXT NOT NULL DEFAULT '[]',
+    stale INTEGER NOT NULL DEFAULT 0,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_profile_memory ON agent_profile_memory(profileId);
+  CREATE TABLE IF NOT EXISTS agent_profile_skills (
+    id TEXT PRIMARY KEY,
+    profileId TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    body TEXT NOT NULL,
+    "on" INTEGER NOT NULL DEFAULT 1,
+    approvedHash TEXT NOT NULL DEFAULT '',
+    proposal TEXT,
+    used INTEGER NOT NULL DEFAULT 0,
+    lastUsedAt TEXT,
+    source TEXT NOT NULL DEFAULT '',
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL,
+    UNIQUE (profileId, name)
+  );
+  CREATE TABLE IF NOT EXISTS agent_profile_actions (
+    id TEXT PRIMARY KEY,
+    profileId TEXT NOT NULL,
+    name TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    opens TEXT NOT NULL,
+    shortcut TEXT NOT NULL DEFAULT '',
+    sortOrder INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_profile_actions ON agent_profile_actions(profileId);
+  CREATE TABLE IF NOT EXISTS agent_profile_defaults (
+    scope TEXT NOT NULL,
+    scopeId TEXT NOT NULL,
+    projectId TEXT NOT NULL,
+    profileId TEXT NOT NULL,
+    PRIMARY KEY (scope, scopeId)
+  );
+`;
+
+/** What a project has in these tables, by its projectId. */
+const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults'];
+
+export function createAgentTables(db: Database.Database): void {
+  db.exec(SCHEMA);
+}
+
+/** A project that is deleted takes its memory, its sessions' links and its default agents. The agents stay. */
+export function forgetAgentProject(db: Database.Database, projectId: string): void {
+  createAgentTables(db);
+  for (const table of OF_PROJECT) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
+}

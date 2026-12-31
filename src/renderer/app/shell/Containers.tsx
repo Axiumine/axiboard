@@ -37,6 +37,12 @@ function MainPages() {
       {'\n    '}
       <div id="memory-viewer" style={{ display: 'none' }} />
       {'\n    '}
+      <div id="agent-viewer" style={{ display: 'none' }}>
+        {'\n      '}
+        <div id="agent-viewer-body" />
+        {'\n    '}
+      </div>
+      {'\n    '}
       <div id="plan-viewer" style={{ display: 'none' }} />
       {'\n    '}
       <div id="project-viewer" style={{ display: 'none' }} />

@@ -825,6 +825,24 @@ contextBridge.exposeInMainWorld('api', {
   onDatabaseChanged: (callback) => {
     ipcRenderer.on('database-changed', () => callback());
   },
+  getAgentProfiles: () => ipcRenderer.invoke('get-agent-profiles'),
+  getAgentProfile: (id) => ipcRenderer.invoke('get-agent-profile', id),
+  createAgentProfile: (draft) => ipcRenderer.invoke('create-agent-profile', draft),
+  updateAgentProfile: (id, change) => ipcRenderer.invoke('update-agent-profile', id, change),
+  approveAgentProfile: (id) => ipcRenderer.invoke('approve-agent-profile', id),
+  duplicateAgentProfile: (id) => ipcRenderer.invoke('duplicate-agent-profile', id),
+  setAgentProfileStatus: (id, status) => ipcRenderer.invoke('set-agent-profile-status', id, status),
+  moveAgentProfile: (id, toIndex) => ipcRenderer.invoke('move-agent-profile', id, toIndex),
+  deleteAgentProfile: (id) => ipcRenderer.invoke('delete-agent-profile', id),
+  getAgentRevisions: (id) => ipcRenderer.invoke('get-agent-revisions', id),
+  restoreAgentRevision: (id, revision) => ipcRenderer.invoke('restore-agent-revision', id, revision),
+  getAgentSessions: (id, offset) => ipcRenderer.invoke('get-agent-sessions', id, offset),
+  getAgentTemplates: () => ipcRenderer.invoke('get-agent-templates'),
+  getAgentDefaults: (projectId) => ipcRenderer.invoke('get-agent-defaults', projectId),
+  setAgentDefault: (scope, scopeId, profileId) => ipcRenderer.invoke('set-agent-default', scope, scopeId, profileId),
+  onAgentProfilesChanged: (callback) => {
+    ipcRenderer.on('agent-profiles-changed', (_event, profileId) => callback(profileId));
+  },
   getMergeQueue: (projectId) => ipcRenderer.invoke('get-merge-queue', projectId),
   getMergeQueueSetup: (projectId) => ipcRenderer.invoke('get-merge-queue-setup', projectId),
   activateMergeQueue: (projectId, request) => ipcRenderer.invoke('activate-merge-queue', projectId, request),

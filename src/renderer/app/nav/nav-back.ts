@@ -30,6 +30,8 @@ import { setNoteScreen } from './note-screen';
 import { showSession } from '../../terminal/terminal-manager';
 import { showProjectHome } from '../../views/project-page/routing';
 import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
+import { openAgentPage } from '../../views/agent-profiles/agents-page';
+import { hasAgent, selectedAgentId } from '../../views/agent-profiles/agents-view-state';
 import { selectProject } from '../../views/projects/drawers-render';
 import { currentPlan, openPlan } from '../../views/plans/controller';
 import type { Plan } from '../../views/plans/plans-list';
@@ -59,6 +61,7 @@ interface TabScreen {
   projectTab?: string;
   sessionId?: string | null;
   filename?: string | null;
+  agentId?: string | null;
 }
 
 /** The Settings page's functions, called unguarded: none (a window without the page) throws, as calling an undefined name did. */
@@ -125,6 +128,17 @@ function projectsScreen(): Screen {
   return { key: `projects:${projectId}:${projectTab}:${sessionId || ''}`, tab: 'projects', projectId, projectTab, sessionId };
 }
 
+/** The Agents tab: the agent whose page is on screen, or the session opened from its list that covers the page. */
+function agentsScreen(): Screen {
+  if (shownElement('agent-viewer')) {
+    const agentId = selectedAgentId.get();
+    return { key: `agents:${agentId || ''}`, tab: 'agents', agentId };
+  }
+  const activeSessionId = app.activeSessionId;
+  const sessionId = activeSessionId && openSessions.has(activeSessionId) ? activeSessionId : null;
+  return { key: `agents:session:${sessionId || ''}`, tab: 'agents', sessionId };
+}
+
 /** The screen on show, as an entry for the history: { key, ... }. */
 function currentScreen(): Screen {
   const page = pageOnShow();
@@ -135,6 +149,8 @@ function currentScreen(): Screen {
       return sessionsScreen();
     case 'projects':
       return projectsScreen();
+    case 'agents':
+      return agentsScreen();
     case 'plans': {
       const filename = shownElement('plan-viewer') && currentPlan.filename ? currentPlan.filename : null;
       return { key: `plans:${filename || ''}`, tab: 'plans', filename };
@@ -146,13 +162,16 @@ function currentScreen(): Screen {
 
 const tabButton = (tab: string): HTMLElement | null => queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${tab}"]`);
 
+function isProjectScreenGone(screen: TabEntry): boolean {
+  if (screen.projectId && !projectHelpers().findTreeProject(screen.projectId)) return true;
+  return screen.projectTab === 'session' && !(screen.sessionId && openSessions.has(screen.sessionId));
+}
+
 /** Whether what a tab's screen showed is gone: a closed session, a removed project or plan. */
 function tabScreenGone(screen: TabEntry, plan: Plan | undefined): boolean {
   if (screen.tab === 'sessions') return !!screen.sessionId && !openSessions.has(screen.sessionId);
-  if (screen.tab === 'projects') {
-    if (screen.projectId && !projectHelpers().findTreeProject(screen.projectId)) return true;
-    return screen.projectTab === 'session' && !(screen.sessionId && openSessions.has(screen.sessionId));
-  }
+  if (screen.tab === 'projects') return isProjectScreenGone(screen);
+  if (screen.tab === 'agents') return isAgentScreenGone(screen);
   return screen.tab === 'plans' && !!screen.filename && !plan;
 }
 
@@ -165,6 +184,18 @@ function showProjectScreen(screen: TabEntry): void {
   projectHelpers().setProjectTab(screen.projectId, String(screen.projectTab));
   if (screen.sessionId) projectNavigation(screen.projectId).sessionId = screen.sessionId;
   withReveal('selectProject', selectProject)(screen.projectId);
+}
+
+/** A session that is closed, or an agent that was deleted. */
+function isAgentScreenGone(screen: TabEntry): boolean {
+  if (screen.sessionId) return !openSessions.has(screen.sessionId);
+  return !!screen.agentId && !hasAgent(screen.agentId);
+}
+
+/** The page of an agent, or the session that covered it. */
+function showAgentScreen(screen: TabEntry): void {
+  if (screen.sessionId) showSession(screen.sessionId);
+  else openAgentPage(screen.agentId ?? null);
 }
 
 /** The plan a Plans screen showed, when it is still among the plans. */
@@ -184,6 +215,9 @@ async function restoreTabScreen(screen: TabEntry): Promise<boolean> {
       break;
     case 'projects':
       showProjectScreen(screen);
+      break;
+    case 'agents':
+      showAgentScreen(screen);
       break;
     case 'plans':
       if (plan) await withReveal('openPlan', openPlan)(plan);

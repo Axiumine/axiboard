@@ -5,6 +5,7 @@
 // of the sidebar, which only the main window has.
 import type { CommandId } from '../../../common/shortcuts/commands';
 import type { MenuItem } from '../../ui/menu-model';
+import { showNewAgentMenu } from '../../views/agent-profiles/agent-changes';
 import { switchChatAndTerminal } from '../../views/chat/chat-mode';
 import { askEdit } from '../../views/overview/edit/open-edits';
 import { selectProject } from '../../views/projects/drawers-render';
@@ -96,6 +97,15 @@ const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains
 /** Whether the sidebar is in a window of its own. */
 export const sidebarIsAway = (): boolean => (byIdInPage('sidebar')?.ownerDocument ?? document) !== document;
 
+/** The Agents tab and, on it, the menu of what a new agent starts from. */
+function newAgent(): boolean {
+  if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
+  const button = queryInPage<HTMLElement>('.agp-new-agent');
+  if (!button || !click(queryInPage<HTMLElement>('.sidebar-tab[data-tab="agents"]'))) return false;
+  void showNewAgentMenu(button);
+  return true;
+}
+
 function search(): boolean {
   if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
   const field = [queryInPage<HTMLElement>('.ax-search'), queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
@@ -156,6 +166,8 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'detach-sidebar': press('#sidebar-detach-btn'),
   'tab-sessions': press('.sidebar-tab[data-tab="sessions"]'),
   'tab-projects': press('.sidebar-tab[data-tab="projects"]'),
+  'tab-agents': press('.sidebar-tab[data-tab="agents"]'),
+  'new-agent': inMainWindow(newAgent),
   'tab-plans': press('.sidebar-tab[data-tab="plans"]'),
   'tab-files': press('.sidebar-tab[data-tab="memory"]'),
   'tab-stats': press('.sidebar-tab[data-tab="stats"]'),

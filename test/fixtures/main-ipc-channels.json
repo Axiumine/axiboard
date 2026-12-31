@@ -141,6 +141,7 @@
   "handle hand-over-tonight",
   "handle prepare-agent-learn",
   "handle prepare-red-proof",
+  "handle put-dictated",
   "handle run-red-proof",
   "handle save-unattended-settings",
   "handle send-agent-learn",

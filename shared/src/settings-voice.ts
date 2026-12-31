@@ -37,6 +37,18 @@ const mayDo = (key: string, label: string, help: string): VoiceField => ({ key, 
 const VOICE_FIELDS: readonly VoiceField[] = [
   { key: 'voiceEngine', tab: 'voice', section: 'Engine', kind: 'text', label: 'Engine', help: 'The speech model that writes what you say, on this computer. The sound never leaves it.', default: '', folder: false, maxLength: 64 },
   { key: 'voiceLanguage', tab: 'voice', section: 'Engine', kind: 'choice', label: 'Language', choices: LANGUAGES, help: 'The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.', default: '', folder: false },
+  {
+    key: 'voiceDictationButton',
+    tab: 'voice',
+    section: 'Dictation',
+    kind: 'bool',
+    label: 'Dictation button',
+    help: 'A microphone on the text field you are in, in the Chat and in the terminal. It listens until you stop it, then writes in the field that is selected, or copies to the clipboard when none is. Without it, the keys of the dictation still work.',
+    default: true,
+    folder: false,
+    where: 'computer',
+  },
+  { key: 'voiceWriteWhileSpeaking', tab: 'voice', section: 'Dictation', kind: 'bool', label: 'Write while I speak', help: 'Each sentence is written where the cursor is as soon as it is said. Off, all of it is written when you stop.', default: false, folder: false, where: 'computer' },
   { key: 'voiceShortcut', tab: 'voice', section: 'Microphone', kind: 'text', label: 'Speak a command', help: 'From any app. The microphone opens, and closes when you stop speaking.', default: 'Ctrl+Alt+KeyV', folder: false, maxLength: 64, where: 'computer' },
   { key: 'voiceMicrophone', tab: 'voice', section: 'Microphone', kind: 'text', label: 'Microphone', help: 'When it is not connected, the one your system uses.', default: '', folder: false, maxLength: 200, where: 'computer' },
   {

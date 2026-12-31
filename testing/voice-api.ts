@@ -42,7 +42,7 @@ function news<T>(): { on: (listener: (value: T) => void) => () => void; tell: (v
 
 export function fakeVoiceApi() {
   const [listening, speech, heard, settings, model] = [news<ListeningNow>(), news<undefined>(), news<DictationEvent>(), news<{ settings: Record<string, unknown> }>(), news<LocalModelState>()];
-  const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true, toDownload: null };
+  const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true, toDownload: null, dictation: { hasButton: true, isLive: false } };
   const engines: SpeechEngines = { unavailable: null, engines: [], detector: null, prepared: null };
   const models: LocalModelState = { isRunning: true, chosen: '', models: [], download: null, problem: null };
   let last = 0;
@@ -67,6 +67,8 @@ export function fakeVoiceApi() {
       closeMicrophone: vi.fn(() => Promise.resolve()),
       openDictation: vi.fn<(request: DictationRequest) => Promise<number | null>>(() => Promise.resolve(++last)),
       endDictation: vi.fn<(id: number) => Promise<void>>(() => Promise.resolve()),
+      putDictated: vi.fn<(sessionId: string, text: string) => Promise<{ error: string | null }>>(() => Promise.resolve({ error: null })),
+      writeClipboard: vi.fn<(text: string) => Promise<void>>(() => Promise.resolve()),
       onDictationHeard: heard.on,
       getSpeech: vi.fn((): Promise<SpeechEngines | null> => Promise.resolve(structuredClone(engines))),
       onSpeechChanged: (listener: () => void) => speech.on(listener),

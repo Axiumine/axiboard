@@ -35,7 +35,7 @@ export class Dictations {
     this.deps = deps;
   }
 
-  start(page: DictationPage, { sessionId, isTest = false }: DictationRequest): number {
+  start(page: DictationPage, { sessionId, isTest = false, isUntilStop = false }: DictationRequest): number {
     const { listener } = this.deps;
     const id = ++this.last;
     let isGone = false;
@@ -78,7 +78,7 @@ export class Dictations {
         });
       },
     };
-    const finish = isTest ? listener.openTest(handlers) : listener.openDictation(handlers);
+    const finish = isTest ? listener.openTest(handlers) : listener.openDictation(handlers, isUntilStop);
     this.open.set(id, { page, isTest, finish, tell: toPage });
     return id;
   }

@@ -348,19 +348,43 @@ function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }
 }
 
 // The phone's Settings have the shared tabs; these three more are the desktop's alone.
-const TABS = [...SettingsModel.DESKTOP_TABS.slice(0, 1), { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
+const TABS = [...SettingsModel.DESKTOP_TABS, { key: 'claude', label: 'Claude Code' }, { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
+
+/** The index of the page, in groups: the keys of the tabs, in the order the arrows follow. */
+const GROUPS: readonly (readonly [string, readonly string[]])[] = [
+  ['App', ['application', 'notifications', 'editor', 'shortcuts']],
+  ['Sessions', ['claude', 'agents', 'improver', 'voice']],
+  ['Tools', ['features', 'knowledge', 'installers']],
+];
+
+function Tab({ tab }: Readonly<{ tab: (typeof TABS)[number] }>) {
+  const on = tab.key === FIRST_TAB;
+  return (
+    <button type="button" className={`settings-tab${on ? ' active' : ''}`} role="tab" id={`sv-tab-${tab.key}`} data-tab={tab.key} aria-controls={`sv-pane-${tab.key}`} aria-selected={on} tabIndex={on ? 0 : -1}>
+      {tab.label}
+    </button>
+  );
+}
 
 function TabBar() {
   return (
-    <div className="settings-tabs" role="tablist" aria-label="Settings">
-      {TABS.map((t) => {
-        const on = t.key === FIRST_TAB;
-        return (
-          <button key={t.key} type="button" className={`settings-tab${on ? ' active' : ''}`} role="tab" id={`sv-tab-${t.key}`} data-tab={t.key} aria-controls={`sv-pane-${t.key}`} aria-selected={on} tabIndex={on ? 0 : -1}>
-            {t.label}
-          </button>
-        );
-      })}
+    <div className="settings-tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
+      {GROUPS.map(([name, keys]) => (
+        <React.Fragment key={name}>
+          <span className="settings-tabs-group" role="presentation">
+            {name}
+          </span>
+          {keys.map((key) => (
+            <Tab
+              key={key}
+              tab={present(
+                TABS.find((tab) => tab.key === key),
+                key,
+              )}
+            />
+          ))}
+        </React.Fragment>
+      ))}
     </div>
   );
 }

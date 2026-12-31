@@ -15,8 +15,9 @@ const change = (patch: Record<string, unknown>): void => outer.setOverviewPrefs(
 
 /** The buttons on top. */
 function bindButtons(el: HTMLElement): void {
-  const newSession = part(el, '.ovp-new');
-  newSession.addEventListener('click', () => own.showOverviewNewSession(newSession));
+  // The page's own bar has none: the page's header has New session.
+  const newSession = el.querySelector<HTMLElement>('.ovp-new');
+  newSession?.addEventListener('click', () => own.showOverviewNewSession(newSession));
   part(el, '.ovp-resort').addEventListener('click', () => outer.refreshSessionOverview({ resort: true }));
 }
 

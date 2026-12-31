@@ -333,7 +333,7 @@
       "step": "on Projects: the session search",
       "searchBarHtml": [
         "<div class=\"has-query with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"search\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"search\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",

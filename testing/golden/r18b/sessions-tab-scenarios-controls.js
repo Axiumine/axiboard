@@ -50,22 +50,22 @@ SCENARIOS['add-to-split'] = (golden) =>
 
 SCENARIOS['stop-running'] = (golden) =>
   run(golden, {}, async (p, add) => {
-    const { w, doc, env, ids } = p;
+    const { w, env, ids } = p;
     const [p1] = two(p.projects());
     focusSession(p, 0);
     w.enterWorking(p1, null);
     p.snap();
-    doc.querySelector('.ax-stop').click();
+    await w.stopProjectSessions(p1);
     await env.settle();
     add('no running session: the button is hidden and does nothing');
     p.config.running = [must(ids[0]), must(ids[2]), must(ids[4])];
     p.config.busy = [must(ids[2])];
     w.refreshSessionsBar();
-    doc.querySelector('.ax-stop').click();
+    await w.stopProjectSessions(p1);
     await env.settle();
     add('Stop 3 running: confirmed (the busy one marked), stopped, the sidebar and the bar refreshed', { tab: tab(p) });
     p.config.confirm = false;
-    doc.querySelector('.ax-stop').click();
+    await w.stopProjectSessions(p1);
     await env.settle();
     add('not confirmed: nothing is stopped');
     p.config.confirm = true;
@@ -76,7 +76,7 @@ SCENARIOS['stop-running'] = (golden) =>
     w.projectsUi.working = false;
     w.syncSessionsBar();
     p.snap();
-    doc.querySelector('.ax-stop').click();
+    await w.stopProjectSessions(p1);
     await env.settle();
     add('no project working: the button asks nobody (stopProjectSessions(null))');
   });

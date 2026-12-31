@@ -12,6 +12,7 @@ import { DictateButton } from '../listening/DictateButton';
 import { hidesPrompt } from '../prompt-improver/hides-prompt';
 import { AttachButton, AttachmentStrip } from './ChatAttachments';
 import { ComposerField } from './ComposerField';
+import { ComposerTools } from './ComposerTools';
 import { getChatDraft, setChatDraft, subscribeChatDrafts } from './chat-drafts';
 import { useAgentMentions } from './useCommandSuggestions';
 import { withAgentRequests } from '../../../../shared/src/command-catalog-model';
@@ -97,12 +98,13 @@ export function ChatComposer({
 
   return (
     <div className="chat-composer" {...files.drop.handlers}>
-      <StateStrip activity={running ? activity : 'idle'} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
+      <StateStrip sessionId={sessionId} activity={running ? activity : 'idle'} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
       <AttachmentStrip items={files.items} error={files.error} onRemove={files.remove} />
       {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
       <div className="chat-composer-row">
         {files.on ? <AttachButton disabled={!running} onFiles={files.addFiles} /> : null}
         <ComposerField sessionId={sessionId} cli={cli} running={running} text={text} onSubmit={submit} onPaste={files.onPaste} />
+        <ComposerTools disabled={!running} />
         {running ? <DictateButton sessionId={sessionId} /> : null}
         <SendButton stop={stop} disabled={!canSend} onStop={interrupt} onSend={submit} />
       </div>

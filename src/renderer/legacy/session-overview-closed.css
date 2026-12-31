@@ -18,12 +18,12 @@
   gap: 5px;
   flex-shrink: 0;
   padding: 2px 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid rgb(from var(--accent) r g b / 0.35);
   background: rgb(from var(--accent) r g b / 0.12);
   color: color-mix(in srgb, var(--accent) 75%, var(--axc-plain-ffffff));
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   cursor: pointer;
   white-space: nowrap;
@@ -58,8 +58,8 @@
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  font-size: 10px;
-  color: var(--axc-plain-777790);
+  font-size: 12px;
+  color: var(--axc-plain-9a9ab1);
   white-space: nowrap;
 }
 .ov-preview-count:empty { display: none; }
@@ -67,7 +67,7 @@
   margin-left: auto;
   padding: 1px 6px;
   border: 1px solid var(--axc-border-ffffff14);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--axc-plain-ffffff08);
   color: var(--axc-plain-9a9ab0);
   font: inherit;
@@ -84,7 +84,7 @@
   min-width: 0;
   min-height: 0;
   border: 1px dashed var(--axc-border-ffffff24);
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--axc-plain-8a8aa0);
   font: inherit;

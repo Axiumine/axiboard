@@ -226,7 +226,7 @@ test('Commit Staged Changes sits right before Find, only while files are staged'
   assert.doesNotMatch(gitGraphControlBarHtml(project, state), /gg-commit-btn/);
   state.stagedCount = 2;
   const html = gitGraphControlBarHtml(project, state);
-  assert.match(html, />Commit Staged Changes<\/button>\s*<button[^>]*id="gg-find-btn"/);
+  assert.match(html, /<span>Commit 2<\/span><\/button>\s*<button[^>]*id="gg-find-btn"/);
   assert.match(html, /title="Commit the 2 staged files of app"/);
 });
 

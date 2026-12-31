@@ -307,6 +307,7 @@ function showLogHeader(projectPath: string, label: string): void {
   el('terminalHeader').style.display = '';
   el('terminalHeaderName').textContent = label;
   el('terminalHeaderId').textContent = shortProjectPath(projectPath);
+  el('terminalHeaderId').classList.remove('is-session-id');
   el('terminalHeaderShell').textContent = 'Task';
   el('terminalHeaderShell').style.display = '';
   const ptyTitle = document.getElementById('terminal-header-pty-title');

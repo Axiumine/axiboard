@@ -60,7 +60,7 @@ test("with several repositories the toolbar shows each one's checked-out branch 
     ['docs: detached at ddddddd', colors[GG_DOCS]],
   ]);
   assert.doesNotMatch(html, /id="gg-show-remote"/);
-  assert.match(html, /Branches: Show All/);
+  assert.match(html, /<span>All branches<\/span>/);
 });
 
 test('Show Remote is in the Branches dropdown, in the row of the tabs, right before the A to Z button', () => {

@@ -227,7 +227,7 @@ test('the Commit button is there with staged files, names them and the repositor
 test("the bar's buttons act on the tab: Find, Settings, Fetch with the repository's prune options, Refresh, Terminal and the Selection menu", () => {
   const state = stateOf({ remotes: [{ name: 'origin' }], repoConfig: { fetchAndPrune: true, fetchAndPruneTags: false }, loading: true, findOpen: false });
   const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
-  expect(view.container.querySelector('#gg-branches-btn')?.textContent).toContain('Branches: Show All');
+  expect(view.container.querySelector('#gg-branches-btn')?.textContent).toContain('All branches');
   expect(view.container.querySelector('#gg-refresh-btn')?.classList.contains('gg-spin')).toBe(true);
   fireEvent.click(first(view.container, '#gg-find-btn'));
   expect(state.findOpen).toBe(true);

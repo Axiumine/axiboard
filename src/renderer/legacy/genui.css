@@ -115,7 +115,7 @@
   --openui-shadow-s: 0 1px 3px -2px var(--axc-plain-00000040-2), 0 2px 5px -2px var(--axc-plain-0000004d-2);
   --openui-shadow-m: 0 4px 6px -2px var(--axc-plain-00000040-2), 0 2px 2px -2px var(--axc-plain-0000004d-2);
   --openui-shadow-l: 0 4px 4px -2px var(--axc-plain-0000004d-2), 0 4px 8px -2px var(--axc-plain-00000047);
-  --openui-shadow-xl: 0 8px 16px -4px var(--axc-plain-00000059-2), 0 16px 32px -6px var(--axc-plain-00000066-3);
+  --openui-shadow-xl: 0 8px 16px -4px var(--axc-plain-00000059), 0 16px 32px -6px var(--axc-plain-00000066-3);
   --openui-shadow-2xl: 0 12px 24px -6px var(--axc-plain-00000066-3), 0 24px 48px -8px var(--axc-plain-00000073-2);
 
   /* Type: the app's fonts, and a scale one step smaller than OpenUI's (the app's text is 12 to 13px). */
@@ -253,7 +253,7 @@
 .genui-source-toggle {
   padding: 2px 8px;
   border: 1px solid var(--openui-border-interactive);
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--openui-text-neutral-secondary);
   font: inherit;
@@ -271,7 +271,7 @@
   margin: 0;
   padding: 8px;
   overflow: auto;
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--openui-sunk-deep);
   color: var(--openui-text-neutral-primary);
   font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);

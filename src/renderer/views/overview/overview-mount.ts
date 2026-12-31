@@ -11,7 +11,7 @@ import { unmountIsland } from '../../app/mount';
 import { elementOf } from '../../ui/event-target';
 import { EMPTY_HEADER, paintOverviewHeader } from './overview-header';
 import { headerActions } from './overview-data';
-import { OV_REFRESH_MS, outer, own, ovState, vars } from './overview-state';
+import { OV_REFRESH_MS, outer, own, ovState, panel, vars } from './overview-state';
 
 /** A project's Cards: its header, tabs and the tab's bar stay; the cards take the place of the terminal area's own content (tiles.css, .sessions-cards). */
 function takeArea(inProject: boolean): void {
@@ -47,6 +47,10 @@ export function buildPage(inProject: boolean): { root: HTMLElement; body: HTMLEl
   const cardsEl = div('ov-cards');
   body.appendChild(cardsEl);
   root.append(header, body);
+  // Every session's page has its filters and its View menu on top; a project's Cards have them in the tab's bar.
+  const filters = inProject ? null : div('ov-filterbar');
+  if (filters) header.after(filters);
+  vars.filters = filters;
   vars.header = header;
   // The header's title, count, chips, pager and New session (OverviewParts.tsx): drawn again by every render.
   paintOverviewHeader(header, EMPTY_HEADER, headerActions);
@@ -54,6 +58,7 @@ export function buildPage(inProject: boolean): { root: HTMLElement; body: HTMLEl
   (inProject ? outer.el('terminalArea') : outer.pageElement('main')).appendChild(root);
   ovState.root = root;
   ovState.cardsEl = cardsEl;
+  if (filters) panel().showOverviewPanelIn?.(filters);
   return { root, body, cardsEl };
 }
 
@@ -128,6 +133,11 @@ export function stopPage(): void {
 function unmountRoots(): void {
   if (vars.header) unmountIsland(vars.header, { sync: true });
   vars.header = null;
+  if (vars.filters) {
+    panel().hideOverviewPanelIn?.(vars.filters);
+    unmountIsland(vars.filters, { sync: true });
+  }
+  vars.filters = null;
   for (const groupEl of ovState.groupEls.values()) {
     const groupHeader = groupEl.querySelector('.ov-group-header');
     if (groupHeader) unmountIsland(groupHeader, { sync: true });

@@ -1656,6 +1656,10 @@
       ],
       "calls": [
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "getAgentResumeNote",
           "args": [
             "S1-0000-aaaa-bbbb"

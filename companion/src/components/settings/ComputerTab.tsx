@@ -13,6 +13,7 @@ import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { isDemo } from '@/demo/demo';
 import { routesOffered } from '@/remote/client';
 import { AtTheComputer } from '@/components/settings/AtTheComputer';
+import { useSettingsIndexed } from '@/components/settings/SettingsIndex';
 import { COMPUTER, addressesText, desktopVersionText, mobileVersionText, pairedText } from '@/settings/rows';
 import { useCapability, useConnection } from '@/store/connection';
 import { useNotificationPrefs } from '@/store/notificationPrefs';
@@ -50,7 +51,9 @@ export function ComputerTab() {
   const status = useConnection((s) => s.status);
   const reconnect = useConnection((s) => s.reconnect);
   const setRoute = useConnection((s) => s.setRoute);
-  const canInstallers = useCapability('save-installer');
+  // Beside an index, Installers is a page of it.
+  const indexed = useSettingsIndexed();
+  const canInstallers = useCapability('save-installer') && !indexed;
 
   if (!desktop) return null;
   if (isDemo(desktop)) return <DemoSettings />;

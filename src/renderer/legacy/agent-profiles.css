@@ -6,8 +6,8 @@
 #agents-order-select { display: none; }
 #search-bar.with-order { display: flex; align-items: flex-start; gap: 6px; }
 #search-bar.with-order #search-input { flex: 1; min-width: 0; width: auto; }
-#search-bar.with-order #search-clear { right: calc(40px + 74px); }
-#search-bar.with-order #search-titles-toggle { right: calc(22px + 74px); }
+#search-bar.with-order #search-clear { right: calc(34px + 74px); }
+#search-bar.with-order #search-titles-toggle { right: calc(16px + 74px); }
 #search-bar.with-order #agents-order-select {
   display: block;
   flex: none;

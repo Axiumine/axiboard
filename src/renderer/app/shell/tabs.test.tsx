@@ -261,7 +261,7 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(named('searchBar').style.display).toBe('');
     expect(named('searchBar').classList.contains('with-group')).toBe(true);
-    expect(searchInput().placeholder).toBe('Search projects and sessions...');
+    expect(searchInput().placeholder).toBe('Search projects and sessions');
     expect(named('projectsContent').style.display).toBe('');
     expect(doubles.renderProjectList).toHaveBeenCalledTimes(1);
     expect(doubles.showProjectHome).toHaveBeenCalledTimes(1);

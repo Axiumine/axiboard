@@ -94,9 +94,12 @@ const LIT_WITH: Partial<Record<string, string>> = { sessions: 'projects', plans:
 
 /** Lights the tab picked, in the strip and in the switch over its list. */
 function lightTabs(tabName: string): void {
+  const litWith = LIT_WITH[tabName];
   queryAllInPage<HTMLElement>('.sidebar-tab').forEach((tab) => {
-    const inStrip = !tab.closest('.list-seg');
-    tab.classList.toggle('active', tab.dataset.tab === tabName || (inStrip && tab.dataset.tab === LIT_WITH[tabName]));
+    const { tab: name } = tab.dataset;
+    // The Task Manager, the notifications and Settings are pages: they name no tab, and are lit by their own page.
+    const lit = name === tabName || (!!name && name === litWith && !tab.closest('.list-seg'));
+    tab.classList.toggle('active', lit);
   });
 }
 
@@ -134,7 +137,7 @@ function hideSidebarAreas(tabName: string): void {
 export function showSidebarList(): void {
   el('searchBar').style.display = '';
   el('searchBar').classList.add('with-group');
-  el('searchInput').placeholder = 'Search projects and sessions...';
+  el('searchInput').placeholder = 'Search projects and sessions';
   lightTabs(app.activeTab);
   paintListSwitch();
 }

@@ -71,3 +71,12 @@ test("the Stats page takes the agent's page off the main area", () => {
   tab('stats').click();
   expect(byId('agent-viewer').style.display).toBe('none');
 });
+
+test('lights the tab picked, never the buttons of the pages, which name no tab', () => {
+  byId('sidebar-tabs').insertAdjacentHTML('beforeend', '<button class="sidebar-tab" id="a-page"></button>');
+  for (const name of ['agents', 'sessions']) {
+    tab(name).click();
+    expect(tab(name).classList.contains('active')).toBe(true);
+    expect(byId('a-page').classList.contains('active')).toBe(false);
+  }
+});

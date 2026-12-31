@@ -18,8 +18,8 @@
 #remote-access-devices-btn .remote-access-count { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 8px; line-height: 1; text-align: center; }
 #remote-access-devices-btn:has(.remote-access-count:not(:empty)) > svg { mask-image: linear-gradient(#000 62.5%, transparent 62.5%), linear-gradient(to right, #000 4px, transparent 4px calc(100% - 4px), #000 calc(100% - 4px)); }
 
-/* ---- Under the search field ---- */
-#list-switch { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+/* ---- Under the search field: one left edge with it, the cards and the buttons ---- */
+#list-switch { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
 #list-switch[hidden],
 #list-switch [hidden] { display: none; }
 #list-choices { display: flex; flex-direction: column; gap: 8px; }
@@ -36,7 +36,7 @@
 #new-session-btn { border: 1px solid rgb(from var(--accent) r g b / 0.45); border-radius: 6px; padding: 6px 8px; background: rgb(from var(--accent) r g b / 0.12); color: var(--axc-plain-e6e6f4); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 #list-switch button:focus-visible,
 .list-empties input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-#session-filters { padding: 0 12px 10px; }
+#session-filters { padding: 0 10px 10px; }
 
 /* ---- All the sessions, then the projects with none ---- */
 #sidebar.all-sessions #sidebar-content { flex: 0 1 auto; min-height: 0; padding-bottom: 4px; }
@@ -45,12 +45,12 @@
 .sessions-heading { display: flex; align-items: center; gap: 8px; padding: 10px 14px 4px; }
 
 /* ---- Needs you ---- */
-.needs { padding: 0 8px 10px; flex: none; max-height: 45%; overflow-y: auto; }
+.needs { padding: 0 10px 10px; flex: none; max-height: 45%; overflow-y: auto; }
 #needs-you { display: contents; }
-.needs-head { margin: 0; padding: 0 6px 6px; font-size: 13px; font-weight: 600; color: var(--axc-plain-9090a8); }
+.needs-head { margin: 0; padding: 0 2px 6px; font-size: 13px; font-weight: 600; color: var(--axc-plain-9090a8); }
 .has-needs .needs-head { color: var(--axc-plain-f0a050); }
 .needs-count { font-size: 12px; font-weight: 500; color: var(--axc-plain-9090a8); }
-.needs-none { margin: 0; padding: 0 6px; font-size: 12px; color: var(--axc-plain-9090a8); }
+.needs-none { margin: 0; padding: 0 2px; font-size: 12px; color: var(--axc-plain-9090a8); }
 .needs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .need { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 9px; row-gap: 8px; padding: 10px; border-radius: 10px; background: rgb(from #f0a050 r g b / 0.11); }
 .need--terminal { grid-template-columns: auto minmax(0, 1fr) auto; }

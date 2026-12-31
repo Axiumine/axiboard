@@ -9,7 +9,9 @@ import { ICONS, PICONS } from '../../ui/icons';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { fieldsOfEntry, MemoryEditor, type MemoryFields } from './MemoryTab-editor';
+import { MemoryMove } from './MemoryTab-move';
 import { About } from './MemoryTab-parts';
+import { StaleNotice } from './MemoryTab-stale';
 
 interface EntryProps {
   entry: AgentMemory;
@@ -68,7 +70,7 @@ function remove(entry: AgentMemory, reload: () => void): void {
   void changing(() => window.api.removeAgentMemory(entry.id)).then(reload);
 }
 
-function Buttons({ entry, reload, onEdit }: Readonly<EntryProps & { onEdit: () => void }>): ReactElement {
+function Buttons({ entry, reload, onEdit, onMove }: Readonly<EntryProps & { onEdit: () => void; onMove: () => void }>): ReactElement {
   const pinLabel = entry.pinned ? 'Unpin' : 'Pin';
   return (
     <>
@@ -77,6 +79,9 @@ function Buttons({ entry, reload, onEdit }: Readonly<EntryProps & { onEdit: () =
       </button>
       <button type="button" className="ws-btn ws-btn--sm ws-btn--icon agp-edit" aria-label="Edit" title="Edit" onClick={onEdit}>
         <Icon svg={PICONS.pencil(12)} />
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm agp-move" title="Write it in CLAUDE.md or AGENTS.md" onClick={onMove}>
+        Move to the repository…
       </button>
       <button type="button" className="ws-btn ws-btn--sm ws-btn--icon agp-delete" aria-label="Delete" title="Delete" onClick={() => remove(entry, reload)}>
         <Icon svg={PICONS.trash(12)} />
@@ -87,16 +92,18 @@ function Buttons({ entry, reload, onEdit }: Readonly<EntryProps & { onEdit: () =
 
 export function MemoryEntry({ entry, reload }: Readonly<EntryProps>): ReactElement {
   const [isEditing, setEditing] = useState(false);
+  const [isMoving, setMoving] = useState(false);
   if (isEditing) return <MemoryEditor start={fieldsOfEntry(entry)} onSave={(fields) => change(entry, fields, reload)} onClose={() => setEditing(false)} />;
+  if (isMoving) return <MemoryMove entry={entry} reload={reload} onClose={() => setMoving(false)} />;
   return (
     <div className={`agp-item${entry.stale ? ' agp-stale' : ''}`} data-memory-id={entry.id}>
       <span className="agp-kind">{entry.kind}</span>
       <div className="agp-item-text">
-        {entry.stale ? <span className="agp-tag-warn">No longer valid: not given to sessions as a fact</span> : null}
+        <StaleNotice entry={entry} reload={reload} />
         <p>{entry.text}</p>
         <About entry={entry} />
       </div>
-      <Buttons entry={entry} reload={reload} onEdit={() => setEditing(true)} />
+      <Buttons entry={entry} reload={reload} onEdit={() => setEditing(true)} onMove={() => setMoving(true)} />
     </div>
   );
 }

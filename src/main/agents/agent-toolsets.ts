@@ -29,6 +29,7 @@ const TOOLS_OF: Readonly<Record<ToolSet, readonly string[]>> = {
     'read_action',
     'read_tasks',
     'list_agents',
+    'read_guide',
     'ui_reference',
     'show_ui',
     'open_in_axiboard',
@@ -40,7 +41,7 @@ const TOOLS_OF: Readonly<Record<ToolSet, readonly string[]>> = {
     'notify_user',
   ],
   plan: ['read_plan', 'update_plan'],
-  sessions: ['start_session', 'stop_session', 'ask_agent', 'update_sessions', 'schedule_task', 'update_schedules'],
+  sessions: ['start_session', 'stop_session', 'wait_until', 'ask_agent', 'update_sessions', 'schedule_task', 'update_schedules'],
   projects: ['update_project', 'undo_change', 'add_project_folder', 'detach_project_folder', 'run_task', 'land', 'landing_status', 'wait_for_landing', 'take_failure', 'withdraw', 'update_from_main', 'update_agent'],
   devices: ['list_devices', 'send_to_devices'],
   screen: ['look_at_screen', 'annotate_screen'],
@@ -53,6 +54,9 @@ const SET_OF: ReadonlyMap<string, ToolSet> = new Map(
     .filter(isToolSet)
     .flatMap((set) => TOOLS_OF[set].map((name) => [name, set] as const)),
 );
+
+/** The tools of a set, as the settings of an agent list them. */
+export const toolsOfSet = (set: ToolSet): readonly string[] => TOOLS_OF[set];
 
 /** The set of a tool, or undefined for one that is in none. */
 export const toolSetOf = (name: string): ToolSet | undefined => SET_OF.get(name);

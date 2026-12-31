@@ -73,7 +73,13 @@ export function createManageControl(deps: ManageControlDeps) {
   return {
     read_axiboard: async (caller: Caller, { parts = USUAL }: { parts?: Part[] }) => Object.fromEntries(await Promise.all(PARTS.filter((part) => parts.includes(part)).map((part) => readPart(part, caller)))),
     search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
-    schedule_task: createScheduleTask({ ...deps, written: (id, prompt) => deps.app.markAgentPrompt(id, prompt) }),
+    schedule_task: createScheduleTask({
+      ...deps,
+      written: (id, prompt, callerId) => {
+        deps.app.markAgentPrompt(id, prompt);
+        deps.app.holdAgentTask(id, callerId);
+      },
+    }),
     ...createChangeControl({ ...deps, folderOfSchedule: (schedule) => deps.projects.resolveScheduleContext(schedule).target.projectPath }),
     ...createConfirmControl(deps),
     open_in_axiboard: createOpenInApp(deps),

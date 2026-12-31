@@ -99,6 +99,7 @@ import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { Maybe } from './maybe';
 import type { ForgeMethods } from './contract-forges';
 import type { ComputerMethods } from './contract-computer';
+import type { AgentMethods } from './contract-agents';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -485,7 +486,7 @@ type CoreMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
 };
 
-type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods;
+type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods & AgentMethods;
 type RemoteMethod = keyof RemoteMethods;
 type Params<M extends RemoteMethod> = RemoteMethods[M]['params'];
 type Result<M extends RemoteMethod> = RemoteMethods[M]['result'];

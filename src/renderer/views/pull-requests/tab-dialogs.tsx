@@ -4,6 +4,7 @@
 // review, Close, Reopen): each asks first, and its refusal stays in it. tab.tsx
 // gives them out.
 import { createRef, type ReactNode } from 'react';
+import { mergeAllowed } from '../agent-profiles/landing-guard';
 import { prMergeBlock } from './list-helpers';
 import { prApi, type ChangeAnswer } from './pr-api';
 import { host } from './tab-host';
@@ -17,6 +18,8 @@ export type PrTarget = { project: Project; state: PrTabState; repoPath: string; 
 /** Run one action from its dialog: an error stays in the dialog, success closes it and reads the list again. */
 export async function prRunAction({ project, state, repoPath, pr }: PrTarget, params: Record<string, unknown>, handle: { close: () => void }): Promise<void> {
   const data = prRepoState(project.id, state, repoPath);
+  // A review the project asks before landing.
+  if (params.action === 'merge' && !(await mergeAllowed(project.id, repoPath, params.headOid))) throw new Error('Not merged: the review is missing.');
   const result = await prApi<ChangeAnswer>('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, ...params }));
   if (!result.ok) throw new Error(result.error || 'GitHub did not do it.');
   handle.close();

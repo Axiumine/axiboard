@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the unattended work knows of a session and does to it: what it is doing, and a word to it, typed if it runs and
+// as the first message of a resume if it does not.
+
+import type { LiveSession } from '../session-states';
+
+/** What is read of a session, running or not. */
+export interface UnattendedSession {
+  name: string;
+  projectId: string | null;
+  folder: string | null;
+  cli: string;
+  /** The Claude account it runs on, when it says one. */
+  account: string | null | undefined;
+}
+
+export interface SessionsAccess {
+  /** null for a session that neither runs nor has a saved conversation. */
+  session: (sessionId: string) => UnattendedSession | null;
+  state: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
+  /** Typed when the session waits for input. */
+  type: (sessionId: string, line: string) => void;
+  resume: (sessionId: string, line: string) => Promise<{ error?: string | undefined }>;
+}
+
+interface Running extends LiveSession {
+  claudeAccount?: string | null;
+}
+
+/** The running session with this id, under its first one or the one its CLI gave it. */
+export function runningSession<S extends Running>(active: ReadonlyMap<string, S>, sessionId: string): S | null {
+  const direct = active.get(sessionId);
+  if (direct && !direct.exited) return direct;
+  for (const session of active.values()) if (!session.exited && session.realSessionId === sessionId) return session;
+  return null;
+}
+
+export function stateOf(session: LiveSession | null): 'working' | 'waiting' | 'idle' | 'ended' {
+  if (!session || session.exited) return 'ended';
+  if (session._needsAttention || session._titleAttention || session._confirming) return 'waiting';
+  return session._cliBusy || session._subagentsBusy ? 'working' : 'idle';
+}
+
+/** Types in a running session, or resumes it with the line: why it could not, or null. */
+export async function tell(sessions: SessionsAccess, sessionId: string, line: string): Promise<string | null> {
+  if (sessions.state(sessionId) !== 'ended') {
+    sessions.type(sessionId, line);
+    return null;
+  }
+  return (await sessions.resume(sessionId, line)).error ?? null;
+}

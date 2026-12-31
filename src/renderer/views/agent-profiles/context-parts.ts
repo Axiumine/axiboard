@@ -11,6 +11,8 @@ export interface ContextPart {
 const HEADINGS = [
   ['\n\n## What you remember\n', 'Memory'],
   ['\n\n## Your skills\n', 'Skills'],
+  ['\n\n## What you did recently in this project\n', 'Recent work'],
+  ['\n\n## How to use Axiboard\n', 'How to use Axiboard'],
 ] as const;
 
 export function contextParts(text: string): ContextPart[] {

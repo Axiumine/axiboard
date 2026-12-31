@@ -80,7 +80,7 @@ function importAll(knowledge: AgentKnowledgeHub, profileId: string, paths: unkno
 
 function registerSkills(ipcMain: Ipc, knowledge: AgentKnowledgeHub): void {
   const { skillBook } = knowledge;
-  handle(ipcMain, 'get-agent-skills', (id) => skillBook.list(idOf(id)));
+  handle(ipcMain, 'get-agent-skills', (id) => knowledge.skillList(idOf(id)));
   handle(ipcMain, 'save-agent-skill', (id, draft) => told(knowledge, skillBook.save(knowledge.profile(idOf(id)).id, draft)));
   handle(ipcMain, 'decide-agent-skill', (skillId, accept) => {
     told(knowledge, skillBook.decide(idOf(skillId), yesOrNo(accept)));

@@ -12,6 +12,7 @@ import { startableAgents } from './agent-start';
 import { agentsData } from './agents-view-state';
 import { putInSession } from './ask-insert';
 import { askAgentEntries } from './ask-menu';
+import { openReview } from './quality-open';
 
 /** The text selected in the session's terminal, else in the page (its Chat). */
 function selectionOf(sessionId: string, anchor: Element): string {
@@ -38,5 +39,6 @@ function consultEntries(sessionId: string): MenuEntry[] {
 export function showAskMenu(sessionId: string, anchor: Element): void {
   const selection = selectionOf(sessionId, anchor);
   const request = { fromSessionId: sessionId, ...(selection.trim() ? { selection } : {}) };
-  showContextMenu([{ head: 'Ask about this session' }, ...askAgentEntries(request), ...consultEntries(sessionId)], { anchor });
+  const judged: MenuEntry[] = [{ sep: true }, { label: 'Ask a review of its work…', icon: PICONS.check(13), onClick: () => void openReview(sessionId) }];
+  showContextMenu([{ head: 'Ask about this session' }, ...askAgentEntries(request), ...consultEntries(sessionId), ...judged], { anchor });
 }

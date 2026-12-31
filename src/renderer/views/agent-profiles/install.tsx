@@ -10,7 +10,10 @@ import { AgentPage } from './AgentPage';
 import { registerAgentTab, type AgentTab } from './agent-tabs';
 import { syncAgentActions } from './actions-store';
 import { installAsk } from './ask-install';
+import { installLearn } from './learn-open';
+import { installBranchCheck } from '../checks/install';
 import { installAgentSchedule } from './agent-schedule';
+import { installUnattended, openedSummary } from '../unattended/install';
 import { ActionsTab } from './ActionsTab';
 import { installActionShortcuts } from './ActionsTab-shortcuts';
 import { agentsData, agentsOrder, loadAgentsOrder, setAgentsOrder } from './agents-view-state';
@@ -23,6 +26,7 @@ import { OverviewTab } from './OverviewTab';
 import { SessionsTab } from './SessionsTab';
 import { SettingsTab } from './SettingsTab';
 import { SkillsTab } from './SkillsTab';
+import { TrialsTab } from './TrialsTab';
 
 const TABS: readonly AgentTab[] = [
   { id: 'overview', label: 'Overview', order: 10, View: OverviewTab },
@@ -30,6 +34,7 @@ const TABS: readonly AgentTab[] = [
   { id: 'memory', label: 'Memory', order: 30, figure: (row) => row.figures.memory, View: MemoryTab },
   { id: 'skills', label: 'Skills', order: 40, figure: (row) => row.figures.skills, View: SkillsTab },
   { id: 'actions', label: 'Actions', order: 50, figure: (row) => row.figures.actions, View: ActionsTab },
+  { id: 'trials', label: 'Trials', order: 55, View: TrialsTab },
   { id: 'sessions', label: 'Sessions', order: 60, figure: (row) => row.figures.sessions, View: SessionsTab },
   { id: 'settings', label: 'Settings', order: 70, View: SettingsTab },
 ];
@@ -56,13 +61,17 @@ function followNames(): void {
 export function installAgentProfiles(): void {
   // Every window with a session or an editor can ask an agent.
   installAsk();
-  if (projectWindow() || sessionWindow()) {
+  installBranchCheck();
+  const hasPage = !(projectWindow() || sessionWindow());
+  installLearn(hasPage ? openAgentPage : null);
+  if (!hasPage) {
     // Their rows and headers show the mark of each session's agent.
     watchAgents();
     return;
   }
   setAgentPageOpener(openAgentPage);
   installAgentSchedule();
+  installUnattended();
   followNames();
   for (const tab of TABS) registerAgentTab(tab);
   loadDrafts();
@@ -71,6 +80,7 @@ export function installAgentProfiles(): void {
   installActionShortcuts();
   // A notification about an agent was clicked: `<id>/<tab>` of its page.
   window.api.onOpenAgentPage((target) => {
+    if (openedSummary(target)) return;
     const [id, tab] = target.split('/');
     openAgentPage(id ?? null, tab);
   });

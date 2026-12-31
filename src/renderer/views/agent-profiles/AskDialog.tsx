@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import type { Experience } from '../checks/experience';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { AskDialogRequest } from './ask-dialog';
 import { AboutField, AgentHead, Choices, QuickQuestions, QuotedField } from './ask-fields';
@@ -16,6 +17,8 @@ interface Props {
   agents: readonly AgentProfileRow[];
   request: AskDialogRequest;
   onClose: () => void;
+  /** How many sessions of each agent changed the files of the session asked from. */
+  experience?: Experience;
 }
 
 function Foot({ form, onClose }: Readonly<{ form: AskForm; onClose: () => void }>): ReactElement {
@@ -54,7 +57,7 @@ function useKeys(form: AskForm, onClose: () => void): void {
   });
 }
 
-export function AskDialog({ agents, request, onClose }: Readonly<Props>): ReactElement {
+export function AskDialog({ agents, request, onClose, experience = {} }: Readonly<Props>): ReactElement {
   const form = useAskForm(agents, request, onClose);
   const question = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -65,7 +68,7 @@ export function AskDialog({ agents, request, onClose }: Readonly<Props>): ReactE
     <div className="new-session-overlay">
       <div className="new-session-dialog agp-askdlg" role="dialog" aria-modal="true" aria-label={`Ask ${form.agent.name}`}>
         <h3>Ask {form.agent.name}</h3>
-        <AgentHead agents={agents} agent={form.agent} onPick={form.pickAgent} />
+        <AgentHead agents={agents} agent={form.agent} experience={experience} onPick={form.pickAgent} />
         <QuickQuestions form={form} />
         <label className="settings-label" htmlFor="agp-ask-question">
           Your question

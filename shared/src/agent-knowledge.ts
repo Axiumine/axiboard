@@ -9,8 +9,10 @@ type AgentMemoryKind = 'fact' | 'preference' | 'lesson';
 interface AgentMemory {
   id: string;
   profileId: string;
-  /** null = everywhere. */
+  /** null = everywhere, or wherever `repository` is attached. */
   projectId: string | null;
+  /** The key of a repository on this computer: the entry follows its folder into every project. Then projectId is null. */
+  repository: string | null;
   kind: AgentMemoryKind;
   text: string;
   state: 'proposed' | 'active';
@@ -22,11 +24,15 @@ interface AgentMemory {
   sourceSessionId: string | null;
   evidence: string[];
   stale: boolean;
+  /** What is no longer there, when stale: 'file not found: src/a.ts'. */
+  staleReason: string;
   createdAt: string;
   updatedAt: string;
 }
+/** An item of evidence a model wrote of where an entry comes from, not a file or a symbol to look for. */
+const isEvidenceNote = (one: string): boolean => one.startsWith('quote: ') || one.startsWith('source: ');
 /** What the user writes of an entry. */
-type AgentMemoryDraft = Pick<AgentMemory, 'text'> & Partial<Pick<AgentMemory, 'kind' | 'projectId' | 'pinned'>>;
+type AgentMemoryDraft = Pick<AgentMemory, 'text'> & Partial<Pick<AgentMemory, 'kind' | 'projectId' | 'repository' | 'pinned' | 'evidence'>>;
 
 interface AgentSkill {
   id: string;
@@ -36,9 +42,12 @@ interface AgentSkill {
   body: string;
   on: boolean;
   approvedHash: string;
-  proposal: { name: string; description: string; body: string; sourceSessionId: string | null; at: string } | null;
+  /** `quote`: the passage of a session it was written from (main/agents/learn.ts). */
+  proposal: { name: string; description: string; body: string; sourceSessionId: string | null; at: string; quote?: string } | null;
   used: number;
   lastUsedAt: string | null;
+  /** The files, scripts and commands of its text that are gone or keep failing. */
+  invalid?: string[];
   source: string;
   /** What the check of its text, and of the change that waits, found to look at before approving it. */
   warnings: string[];
@@ -73,6 +82,9 @@ const AGENT_MEMORY_TEXT_MAX = 500;
 const AGENT_MEMORY_BUDGET = 6000;
 /** The proposals an agent may have waiting. */
 const AGENT_PROPOSALS_MAX = 20;
+/** The files and symbols an entry may cite, and the longest one. */
+const AGENT_EVIDENCE_MAX = 8;
+const AGENT_EVIDENCE_TEXT_MAX = 200;
 const AGENT_SKILL_NAME_MAX = 64;
 const AGENT_SKILL_DESCRIPTION_MAX = 1024;
 const AGENT_SKILL_BODY_MAX = 60_000;
@@ -95,4 +107,4 @@ const isAgentSkillName = (name: string): boolean => name.length <= AGENT_SKILL_N
 
 export type { AgentMemoryKind, AgentMemory, AgentMemoryDraft, AgentSkill, AgentSkillDraft, AgentImportableSkill, AgentAction, AgentActionDraft, AgentPromptValues };
 
-export { AGENT_MEMORY_TEXT_MAX, AGENT_MEMORY_BUDGET, AGENT_PROPOSALS_MAX, isAgentSkillName, AGENT_SKILL_NAME_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_BODY_MAX, AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, fillAgentPrompt };
+export { AGENT_MEMORY_TEXT_MAX, AGENT_MEMORY_BUDGET, AGENT_PROPOSALS_MAX, AGENT_EVIDENCE_MAX, AGENT_EVIDENCE_TEXT_MAX, isEvidenceNote, isAgentSkillName, AGENT_SKILL_NAME_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_BODY_MAX, AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, fillAgentPrompt };

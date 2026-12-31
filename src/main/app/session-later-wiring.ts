@@ -6,6 +6,7 @@
 // the question is then the only one. A finished turn does not bring it back.
 import type { SetAside } from '../../common/ipc/session-later-api';
 import { fieldsOf } from '../../common/unknown-values';
+import { qualityHooks } from '../agents/quality/hooks';
 import type { createSessionAlerts } from '../session-alerts';
 import { SessionLater } from '../session-later';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
@@ -84,6 +85,7 @@ class SessionsLater {
     if (!due.length || !this.#isOn()) return;
     this.#deps.emit(CHANGED);
     for (const { sessionId, note } of due) {
+      qualityHooks.backFromLater(sessionId, note);
       if (this.#isListed(sessionId)) this.#alerts.returned(sessionId, { body: note ? `${BACK}: ${note}` : BACK, plain: BACK });
     }
   }
@@ -93,7 +95,10 @@ class SessionsLater {
   }
 
   #bringBack(sessionId: string): void {
-    if (this.#store.remove(sessionId)) this.#deps.emit(CHANGED);
+    const note = this.#store.all(nowText())[sessionId]?.note ?? '';
+    if (!this.#store.remove(sessionId)) return;
+    qualityHooks.backFromLater(sessionId, note);
+    this.#deps.emit(CHANGED);
   }
 
   /** Whether the lists still have it: one archived since is not told of. */

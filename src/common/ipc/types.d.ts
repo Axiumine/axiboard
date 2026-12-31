@@ -12,6 +12,8 @@ import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/mode
 import type { ActivityApi } from './activity-api';
 import type { AgentSetupApi } from './agent-setup-api';
 import type { AgentAskApi, AgentsApi, AgentStartApi, AgentKnowledgeApi } from './agents-api';
+import type { AgentUnattendedApi } from './agents-unattended-api';
+import type { AgentChecksApi } from './agents-checks-api';
 import type { ConfirmationsApi } from './confirmations-api';
 import type { SessionChangesApi } from './session-changes-api';
 import type { CommandsApi } from './commands-api';
@@ -116,8 +118,10 @@ export interface WindowApi
   extends
     ActivityApi,
     AgentAskApi,
+    AgentChecksApi,
     AgentSetupApi,
     AgentsApi,
+    AgentUnattendedApi,
     AgentKnowledgeApi,
     Pick<AgentStartApi, 'getAgentContext' | 'checkAgentStart'>,
     CommandsApi,

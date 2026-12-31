@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The CLIs & sessions sections of the Settings form (SettingsForm.tsx): the CLIs & sessions pane
 // of the global settings, or the whole page of a folder's.
+import { UnattendedSettingsSection } from '../unattended/UnattendedSettings';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import { Field, HarnessRow, Toggle, selectedValue, useCtx } from './fields';
@@ -221,6 +222,12 @@ function LaunchOptions() {
   );
 }
 
+/** The quota reserve and the rest are the computer's, not a project's. */
+function AwaySettings() {
+  const { d } = useCtx();
+  return d.isProject ? null : <UnattendedSettingsSection />;
+}
+
 export function AgentsSections() {
   return (
     <>
@@ -229,6 +236,7 @@ export function AgentsSections() {
       <CodexOptions />
       <LaunchOptions />
       <AgentSessionsSection />
+      <AwaySettings />
     </>
   );
 }

@@ -113,6 +113,7 @@ export const TOOLS: Tool[] = [
         resume: text('A closed session you may read, by its id: the prompt is its next message. It keeps its folder and CLI, so give no cli, folder, project, track or worktree.'),
         forkFrom: text('As "resume", but in a new session with a copy of its conversation, open or closed. Claude and Codex only.'),
         agent: text('Make it a session of this agent of the user, by its slug (list_agents): it gets its instructions, CLI and model. Not with "resume" or "forkFrom".', { minLength: 1, maxLength: 80 }),
+        done_when: text('When it is done, in a line, such as "npm test passes". wait_for_sessions then reports what Axiboard saw it do.', { minLength: 1, maxLength: 1000 }),
       },
       ['prompt'],
     ),

@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import type { AgentSessionRow } from '../../../../shared/src/agent-profile';
 import { CliIcon } from './agent-look';
+import { ResultsCard } from './ResultsCard';
 import type { AgentTabProps } from './agent-tabs';
 import { howStarted, openAgentSession, projectName, sessionAge, sessionTitleOf, useAgentSessions } from './agent-sessions';
 
@@ -29,6 +30,7 @@ export function SessionsTab({ profile }: Readonly<AgentTabProps>): ReactElement 
   const { rows, total, isRead, error, more } = useAgentSessions(profile.id);
   return (
     <div className="agp-page">
+      <ResultsCard agentId={profile.id} />
       <div className="ws-card">
         <div className="ws-card-h">
           <span className="ws-card-title">Sessions of this agent</span>

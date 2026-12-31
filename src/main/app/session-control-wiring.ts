@@ -28,7 +28,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
 import { carryClaudeAnswers, changeViewOf, taskSources } from './session-control-parts';
-import { createSessionAgents, withAgents, type ConsultHost, type SessionAgentsDeps } from './agent-tools-wiring';
+import { createSessionAgents, holdTaskLimit, withAgents, type ConsultHost, type SessionAgentsDeps } from './agent-tools-wiring';
 import type { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
@@ -164,12 +164,24 @@ type LiveRead = (id: string) => { projectId?: string | null; runtime?: string } 
 const projectFrom = (db: SessionControlWiringDeps['db'], live: LiveRead) => (id: string) => db.getMeta(id)?.projectId ?? live(id)?.projectId ?? null;
 
 /** What the agents' tools are made of: they go over every other set, with the limit of an agent's session. */
-function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
-  return { agents, consult, db, emit, isCliEnabled, log, confirmations, projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
+function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log, mainWindow }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
+  return { agents, consult, db, emit, isCliEnabled, log, confirmations, hasWindow: () => !!mainWindow(), projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
 }
 
 function sessionAgentsOf({ agents, preflight, db }: SessionControlWiringDeps, live: LiveRead): ReturnType<typeof createSessionAgents> {
   return createSessionAgents({ agents, preflight, db, projectOf: projectFrom(db, live) });
+}
+
+/** What is marked of a scheduled task that a session wrote: its prompt, and the limit of a limited session. */
+function taskMarks(deps: SessionControlWiringDeps): Pick<ManageSources, 'markAgentPrompt' | 'holdAgentTask'> {
+  return {
+    markAgentPrompt: (id, prompt) => {
+      createAgentPrompts(deps.db.database).mark(id, prompt);
+    },
+    holdAgentTask: (id, callerId) => {
+      holdTaskLimit(deps, id, callerId);
+    },
+  };
 }
 
 export class SessionControlWiring {
@@ -372,9 +384,7 @@ export class SessionControlWiring {
       runningTasks: () => taskManager.listProcesses(),
       ...taskSources(projects),
       confirmations: () => this.confirmations,
-      markAgentPrompt: (id, prompt) => {
-        createAgentPrompts(db.database).mark(id, prompt);
-      },
+      ...taskMarks(this.deps),
       schedules: () => projects.listSchedules().map((schedule) => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
       findText(query) {

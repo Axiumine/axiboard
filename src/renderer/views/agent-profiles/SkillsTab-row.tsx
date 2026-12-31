@@ -7,6 +7,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
+import { sessionAge } from './agent-sessions';
 import { Toggle } from './settings-fields';
 import { isNewSkill, sourceText, usedText } from './SkillsTab-model';
 import { Warnings } from './SkillsTab-warnings';
@@ -35,8 +36,13 @@ export function SkillRow({ skill, command, reload, onEdit }: Readonly<Props>): R
         <Warnings warnings={skill.warnings} />
         <p className="agp-mono">{skill.name}</p>
         <span>{skill.description}</span>
+        {skill.invalid?.length ? (
+          <span className="agp-tag-warn" title={skill.invalid.join('\n')}>
+            {skill.invalid.length === 1 ? '1 step' : `${skill.invalid.length} steps`} no longer valid: {skill.invalid[0]}
+          </span>
+        ) : null}
         <span className="agp-dim agp-about">
-          <span>{usedText(skill.used)}</span>
+          <span title={skill.lastUsedAt ? `Last used ${sessionAge(skill.lastUsedAt)}` : 'Times its sessions used it'}>{usedText(skill.used)}</span>
           {skill.source ? <span>{sourceText(skill.source)}</span> : null}
           {command ? <code className="agp-mono">{command}</code> : null}
         </span>

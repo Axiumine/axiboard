@@ -11,6 +11,7 @@ import { profileRows, sessionRows, type OpenSession, type SessionPage } from './
 import { copyOfProfile, newProfile, templateOf, type CliPick, type NewProfile } from './new-profile';
 import type { AgentKnowledgeHub } from './knowledge';
 import type { AgentStore } from './store';
+import type { AgentTrials } from './trials/service';
 
 export const CHANGED = 'agent-profiles-changed';
 const NO_AGENT = 'There is no such agent.';
@@ -35,6 +36,8 @@ export class AgentProfiles {
   readonly #deps: AgentProfilesDeps;
   /** What they remember and know: set by app/agents-wiring.ts, which makes both. */
   knowledge!: AgentKnowledgeHub;
+  /** Their trials and the changes of instructions that wait: set by app/agent-trials-wiring.ts. */
+  trials!: AgentTrials;
 
   constructor(deps: AgentProfilesDeps) {
     this.#deps = deps;
@@ -62,8 +65,15 @@ export class AgentProfiles {
     return this.#tell(profile);
   }
 
+  /** One a session wrote (update_agent): made only after the user's yes to its whole text, which approves it. */
+  createBySession(draft: AgentDraft, toolGroups: AgentProfile['toolGroups']): AgentProfile {
+    const profile: AgentProfile = { ...newProfile(draft, null, this.#deps, this.#fresh()), origin: 'session', toolGroups };
+    this.store.insert(profile, 'session');
+    return this.#tell(profile);
+  }
+
   /** The instructions make a new revision only when they change. A change of CLI leaves the old one's model and effort. */
-  update(id: string, change: unknown): AgentProfile {
+  update(id: string, change: unknown, by: 'user' | 'session' = 'user'): AgentProfile {
     const before = this.#existing(id);
     const draft = readAgentDraft(change);
     const isOtherCli = draft.cli !== undefined && draft.cli !== before.cli;
@@ -71,7 +81,7 @@ export class AgentProfiles {
     this.#check(after, draft);
     if (after.name !== before.name) after.slug = slugOf(after.name, this.#otherSlugs(id));
     if (after.instructions === before.instructions) this.store.save(after);
-    else this.#revise(after);
+    else this.#revise(after, by);
     return this.#tell(after);
   }
 
@@ -183,9 +193,9 @@ export class AgentProfiles {
     if (draft.claudeConfigDir && !this.#deps.isClaudeAccount(draft.claudeConfigDir)) throw new Error('This Claude folder is not known. Add it first.');
   }
 
-  #revise(profile: AgentProfile): void {
+  #revise(profile: AgentProfile, by = 'user'): void {
     profile.revision += 1;
-    this.store.save(profile, 'user');
+    this.store.save(profile, by);
   }
 
   #tell(profile: AgentProfile): AgentProfile {

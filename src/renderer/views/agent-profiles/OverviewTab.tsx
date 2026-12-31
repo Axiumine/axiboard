@@ -8,8 +8,10 @@ import { useValue } from '../../state/useStore';
 import { CLI_NAMES } from './agent-look';
 import type { AgentTabProps } from './agent-tabs';
 import { ReceivesCard } from './ContextPreview';
+import { UnattendedCards } from '../unattended/OverviewCards';
 import { useAgentSessions, type SessionList } from './agent-sessions';
 import { PERMISSIONS } from './AllowedSettings';
+import { LearningsCard } from './LearningsCard';
 import { ActionsCard, MemoryCard, NeedsYouCard } from './OverviewTab-cards';
 import { SessionLine } from './SessionsTab';
 
@@ -74,6 +76,7 @@ export function OverviewTab({ profile }: Readonly<AgentTabProps>): ReactElement 
       <div className="agp-col">
         <NeedsYouCard agent={profile} />
         <ActionsCard agent={profile} />
+        <LearningsCard agent={profile} />
         <Sessions sessions={sessions} />
       </div>
       <div className="agp-col">
@@ -81,6 +84,7 @@ export function OverviewTab({ profile }: Readonly<AgentTabProps>): ReactElement 
           <div className="ws-card-text">{profile.role || <span className="agp-dim">Not said yet: Settings › What it is for.</span>}</div>
         </Card>
         <RunsWith agent={profile} />
+        <UnattendedCards agent={profile} />
         <ReceivesCard agent={profile} />
         <MemoryCard agent={profile} />
       </div>

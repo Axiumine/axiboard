@@ -117,7 +117,8 @@ function extrasOf(session: Session, facts: ListFacts, now: number): string[] {
   const quiet = facts.live[id]?.quiet;
   const pulls = facts.pullRequests[id] ?? [];
   const later = facts.later[id];
-  return [quiet ? quietShort(quiet, now) : '', mainPullRequest(pulls) ? pullRequestShort(pulls) : '', later ? `later: ${snoozeWakeDescription(later.until, new Date(now))}` : '', launchChip(session, facts.launches) ?? '', session.archived ? 'archived' : ''].filter(Boolean);
+  const agent = session.agentName ? `◇ ${session.agentName}` : '';
+  return [agent, quiet ? quietShort(quiet, now) : '', mainPullRequest(pulls) ? pullRequestShort(pulls) : '', later ? `later: ${snoozeWakeDescription(later.until, new Date(now))}` : '', launchChip(session, facts.launches) ?? '', session.archived ? 'archived' : ''].filter(Boolean);
 }
 
 /** "Claude · harbor-app · working 44s · 5m ago" */

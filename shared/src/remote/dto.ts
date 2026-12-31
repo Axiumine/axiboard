@@ -38,6 +38,9 @@ export type Session = {
   origin?: SessionOrigin;
   /** Its name in the squad of the sessions started by sessions ('lead' for the first one). */
   squadName?: string | null;
+  /** The agent it is a session of, with the name it has or had; none for any other session, and from an older desktop. */
+  agentId?: string;
+  agentName?: string;
 };
 
 /** A folder as get-projects returns it. */
@@ -112,6 +115,10 @@ export type Schedule = {
   condition?: ScheduleCondition | null;
   lastCheck?: { at: string; text: string } | null;
   conditionsOff?: boolean;
+  /** The agent it runs as: a device shows it and does not change it. `agentNote`: it runs with the folder's permissions, or the agent may now do more than was approved. */
+  agentProfileId?: string;
+  agentName?: string | null;
+  agentNote?: 'session' | 'wider';
 };
 
 /** Any one of these being new starts a task; `command` is a command line run on the computer. */

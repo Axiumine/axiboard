@@ -9,6 +9,7 @@ import { AllowedSettings } from './AllowedSettings';
 import { LookPicker } from './LookPicker';
 import { RunsWithSettings } from './RunsWithSettings';
 import { Field, Group, TextSetting } from './settings-fields';
+import { WeeklyLimit } from '../unattended/WeeklyLimit';
 
 export function SettingsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   const save = (change: AgentDraft): Promise<boolean> => changeAgent(profile.id, change).then(Boolean);
@@ -27,6 +28,7 @@ export function SettingsTab({ profile }: Readonly<AgentTabProps>): ReactElement 
       </Group>
       <RunsWithSettings agent={profile} />
       <AllowedSettings agent={profile} />
+      <WeeklyLimit agent={profile} />
     </div>
   );
 }

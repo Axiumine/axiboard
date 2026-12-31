@@ -71,6 +71,8 @@ export interface ManageSources {
   confirmations: () => Confirmations;
   /** A session wrote the prompt of this scheduled task. */
   markAgentPrompt: (scheduleId: string, prompt: string) => void;
+  /** A scheduled task that a limited session made, changed or turned on keeps that session's limit. */
+  holdAgentTask: (scheduleId: string, callerId: string) => void;
   schedules: () => ScheduleInfo[];
   /** The unread ones, newest first. */
   notifications: () => UserNotification[];

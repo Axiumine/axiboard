@@ -6,12 +6,14 @@
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { DESKTOP } from '@axiboard/shared/send-model';
+import { AGENT_COMPUTER } from '../link/agent-methods';
 import type { ComputerMethod, ComputerParams, ComputerResult } from '../link/computer-methods';
 import type { Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
 
 /** computer-methods.ts, as a list that can be asked while the program runs: the compiler keeps the two in step. */
 const COMPUTER: Record<ComputerMethod, true> = {
+  ...AGENT_COMPUTER,
   'remote-access-status': true,
   'remote-access-set-enabled': true,
   'remote-access-set-port': true,

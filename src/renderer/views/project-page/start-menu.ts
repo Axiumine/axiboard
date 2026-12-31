@@ -6,6 +6,7 @@ import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { ICONS, PICONS } from '../../ui/icons';
 import { agentMenuIcon, agentMenuRows, defaultMenuAgent, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
 import { startAgentSession } from '../agent-profiles/agent-actions';
+import { openDuelStart } from '../agent-profiles/quality-open';
 import { cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { call } from './shell-page';
 import { more } from './tabs-page';
@@ -13,6 +14,7 @@ import type { PTrack } from './tabs-page';
 import { own } from './tabs-calls';
 import type { ShellProject } from './shell-state';
 import { actOnFactory } from '../factory/marks';
+import { openHandOver } from '../unattended/open';
 
 export interface PlanItemRef {
   file: string;
@@ -80,5 +82,7 @@ function openStartMenu(project: ShellProject, { kind, itemText, prompt }: StartI
     items.push({ sep: true }, { head: 'In a track' });
     for (const t of tracks) items.push({ label: t.name, icon: PICONS.list(13), submenu: own.startItemRows(project, t, prompt, planItem) });
   }
+  if (kind === 'plan' || kind === 'todos') items.push({ sep: true }, { label: 'Hand over tonight…', icon: PICONS.clock(13), onClick: () => void openHandOver({ projectId: project.id, itemText }) });
+  items.push({ sep: true }, { label: 'Try with two agents…', icon: ICONS.sparkle(13), onClick: () => openDuelStart(project.id, itemText, prompt, () => {}) });
   call.showContextMenu(items, { anchor });
 }

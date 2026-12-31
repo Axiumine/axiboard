@@ -6,9 +6,11 @@
 import type Database from 'better-sqlite3';
 import { readAgentDraft, type AgentProfile, type AgentRevision } from '../../../shared/src/agent-profile';
 import { AgentDefaultsStore } from './defaults';
+import { deleteQualityOfAgent } from './quality/schema';
 import { deleteKnowledge, knowledgeCounts, type KnowledgeCounts } from './knowledge-store';
 import { AgentLinks } from './links';
 import { createAgentTables } from './schema';
+import { forgetTrials } from './trials/schema';
 
 /** How many revisions of the instructions are kept. */
 export const KEPT_REVISIONS = 50;
@@ -107,6 +109,8 @@ export class AgentStore {
       this.#db.prepare<[string]>('DELETE FROM agent_profiles WHERE id = ?').run(id);
       this.#db.prepare<[string]>('DELETE FROM agent_profile_revisions WHERE profileId = ?').run(id);
       deleteKnowledge(this.#db, id);
+      forgetTrials(this.#db, id);
+      deleteQualityOfAgent(this.#db, id);
       this.defaults.forgetProfile(id);
       this.links.forgetProfile(id);
       paused = this.#db.prepare<[string]>('UPDATE schedules SET enabled = 0 WHERE agentProfileId = ? AND enabled = 1').run(id).changes;

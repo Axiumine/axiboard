@@ -137,7 +137,7 @@ function opencode({ model, effort, system, user }: CliQuestion, folder: string, 
 }
 
 /** The program with its variables set by `env`, after every file of the shell: many a .zshrc has an XDG_CONFIG_HOME of its own. Windows has no `env`. */
-function programOf(cli: WorkCli, args: string[], { env, without = [] }: Prepared, platform: NodeJS.Platform): { binary: string; args: string[] } {
+export function programOf(cli: WorkCli, args: string[], { env, without = [] }: Pick<Prepared, 'env' | 'without'>, platform: NodeJS.Platform): { binary: string; args: string[] } {
   if (platform === 'win32') return { binary: cli, args };
   return { binary: 'env', args: [...without.flatMap((name) => ['-u', name]), ...Object.entries(env).map(([name, value]) => `${name}=${value}`), cli, ...args] };
 }

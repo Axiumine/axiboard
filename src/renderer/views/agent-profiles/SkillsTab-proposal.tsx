@@ -24,6 +24,7 @@ export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; r
         <span className="ws-card-title">{isNew ? `A new skill: ${proposal.name}` : `A change to ${skill.name}`}</span>
         <span className="ws-card-meta">{proposal.sourceSessionId ? `proposed by “${sessionNameOf(proposal.sourceSessionId)}”` : `copied from ${skill.source}`}</span>
       </div>
+      {proposal.quote ? <div className="ws-card-text agp-dim">From: “{proposal.quote}”</div> : null}
       <Warnings warnings={skill.warnings} />
       <MergeView key={`${before}\u0000${after}`} className="agp-merge" original={before} modified={after} filename="SKILL.md" readOnly mergeControls={false} />
       <div className="ws-card-row agp-buttons">

@@ -16,10 +16,13 @@ const PREVIEWS = 'the list shows get-session-previews: the phone does not call t
 const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
 const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
 
+const AGENTS = 'the terminal is the computer: it reads the agents with the computer’s own methods (link/agent-methods.ts), which give all of them and everything of each';
+
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
+  'get-agent-page': AGENTS,
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
   'start-dictation': DICTATION,

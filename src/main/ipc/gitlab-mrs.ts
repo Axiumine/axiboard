@@ -4,6 +4,7 @@
 // what the pickers choose from, and every change. Each handler first checks, through the folder checker, that the folder is
 // one attached to the project; the remote a caller names passes only when it is a plain name.
 
+import { qualityHooks } from '../agents/quality/hooks';
 import { candidates } from '../gitlab/merge-request-candidates';
 import { detail } from '../gitlab/merge-request-detail';
 import { edit } from '../gitlab/merge-request-edits';
@@ -34,6 +35,12 @@ export function registerMergeRequests(ipcMain: IpcMainLike, wrappers: Pick<Wrapp
   );
   ipcMain.handle(
     'edit-gitlab-merge-request',
-    guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optionsOf(params))),
+    guarded(async (id: unknown, folderPath: unknown, params: unknown) => {
+      const folder = folderOf(id, folderPath);
+      const change = optionsOf(params);
+      // A review the project asks before landing (agents/quality/landing.ts).
+      const unreviewed = change.kind === 'merge' ? await qualityHooks.landingRefusal({ projectId: String(id), folder, commit: typeof change.sha === 'string' ? change.sha : '' }) : null;
+      return unreviewed ? { error: unreviewed } : edit(folder, change);
+    }),
   );
 }

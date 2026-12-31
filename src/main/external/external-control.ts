@@ -5,6 +5,7 @@
 // that a change in Settings holds from the next one.
 
 import type { ExternalClient } from '../../common/external-apps';
+import { callableAgents } from '../agents/agent-tools';
 import type { CallOutcome } from '../session-control';
 import { refuse } from '../session-control-messages';
 import { runTool, type RunTool } from '../manage/run-tool';
@@ -16,6 +17,7 @@ import { ClientRequests } from './client-requests';
 import { createClientReads, QuotaReads } from './client-reads';
 import { ClientSessions, type StartArgs } from './client-sessions';
 import type { ExternalClients } from './client-store';
+import { startableAgents } from './offered-agents';
 import { viewFor, type ClientView, type ExternalSources } from './client-view';
 import { instructionsFor, toolsFor } from './tool-list';
 
@@ -89,6 +91,7 @@ export class ExternalControl {
     const runs: Record<string, RunTool> = {
       ...createClientReads(this.deps, view, this.quotas),
       start_session: (args: StartArgs, signal) => this.sessions.start(view, args, () => this.viewToStart(client.id), signal),
+      list_agents: () => ({ agents: callableAgents(startableAgents()).map(({ name, slug, role }) => ({ name, slug, description: role })) }),
       check_request: ({ requestId, waitSeconds }: { requestId: string; waitSeconds: number }, signal) => this.requests.stateOf(client.id, requestId, { seconds: waitSeconds, signal }),
       wait_for_sessions: (args: Parameters<ClientSessions['wait']>[1], signal) => this.sessions.wait(view, args, signal),
       stop_session: (args: { sessionId: string }) => this.sessions.stop(view, args),

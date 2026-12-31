@@ -6,6 +6,9 @@
 // "by" and "on" are words of SQL: those columns are written between quotes.
 
 import type Database from 'better-sqlite3';
+import { createTrialTables, TRIALS_OF_PROJECT } from './trials/schema';
+import { QUALITY_OF_PROJECT, createQualityTables } from './quality/schema';
+import { createUnattendedTables } from './unattended-tables';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS agent_profiles (
@@ -67,6 +70,9 @@ const SCHEMA = `
     sourceSessionId TEXT,
     evidence TEXT NOT NULL DEFAULT '[]',
     stale INTEGER NOT NULL DEFAULT 0,
+    repository TEXT,
+    staleReason TEXT NOT NULL DEFAULT '',
+    ignored TEXT NOT NULL DEFAULT '[]',
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL
   );
@@ -107,14 +113,28 @@ const SCHEMA = `
 `;
 
 /** What a project has in these tables, by its projectId. */
-const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults'];
+const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults', 'agent_waits', 'agent_night_items', ...TRIALS_OF_PROJECT];
+
+/** The columns a table got after it was first made. */
+const ADDED: ReadonlyArray<readonly [string, string, string]> = [
+  ['agent_profile_memory', 'repository', 'TEXT'],
+  ['agent_profile_memory', 'staleReason', "TEXT NOT NULL DEFAULT ''"],
+  ['agent_profile_memory', 'ignored', "TEXT NOT NULL DEFAULT '[]'"],
+];
 
 export function createAgentTables(db: Database.Database): void {
   db.exec(SCHEMA);
+  createTrialTables(db);
+  createQualityTables(db);
+  createUnattendedTables(db);
+  for (const [table, column, type] of ADDED) {
+    const columns = db.prepare<[], { name: string }>(`PRAGMA table_info(${table})`).all();
+    if (!columns.some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
 }
 
 /** A project that is deleted takes its memory, its sessions' links and its default agents. The agents stay. */
 export function forgetAgentProject(db: Database.Database, projectId: string): void {
   createAgentTables(db);
-  for (const table of OF_PROJECT) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
+  for (const table of [...OF_PROJECT, ...QUALITY_OF_PROJECT]) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
 }

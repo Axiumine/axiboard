@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The checks without a model (src/main/checks), put together from what main.ts has: the sessions' rows and states, the
+// activity index, the squads' claims and what types into a session's terminal.
+import path from 'node:path';
+import type { AgentProfiles } from '../agents/service';
+import { runGit } from '../factory/git-run';
+import type { IpcMainLike } from '../ipc/handler-types';
+import { runAtLowPriority } from '../low-priority';
+import type { DbModule } from '../main-types';
+import { createBranchCheck } from '../checks/branch-check';
+import { fileConflicts, type RunningSession } from '../checks/conflicts';
+import { fileSessions } from '../checks/file-sessions';
+import { registerChecks } from '../checks/ipc';
+import type { ProofContext } from '../checks/red-proof';
+import { agentExperience, writesOf } from '../checks/write-history';
+import type { SessionState } from '../session-states';
+import { sessionTitle } from '../session-title';
+import { createSquadStore } from '../squad-store';
+import { createTypeIntoSession, type TypeIntoSessionDeps } from './terminal-io';
+
+/** How far back the writes of a session count when it is not known when it started. */
+const LATELY_MS = 12 * 60 * 60 * 1000;
+
+export interface ChecksWiringDeps {
+  ipcMain: Pick<IpcMainLike, 'handle'>;
+  db: Pick<DbModule, 'DATA_DIR' | 'database' | 'getMeta' | 'getCachedSessionInfo'>;
+  agents: Pick<AgentProfiles, 'store'>;
+  activeSessions: TypeIntoSessionDeps['activeSessions'];
+  states: () => SessionState[];
+  delivery: { canSendNow(sessionId: string): string | null; onUserInput(sessionId: string, data: string): void };
+  contextOf: (sessionId: string, cli: string) => Promise<ProofContext>;
+}
+
+function titleOf({ db }: ChecksWiringDeps, sessionId: string): string {
+  return sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: undefined }) || 'Untitled';
+}
+
+function folderOf({ db, states }: ChecksWiringDeps, sessionId: string): string | null {
+  const live = states().find((state) => state.sessionId === sessionId);
+  if (live?.type === 'terminal') return null;
+  return live?.projectPath ?? db.getCachedSessionInfo(sessionId)?.projectPath ?? null;
+}
+
+function running(deps: ChecksWiringDeps, squads: ReturnType<typeof createSquadStore>): RunningSession[] {
+  const live = deps.states().filter((state) => !state.exited && state.type === 'cli');
+  if (live.length < 2) return [];
+  return live.map(({ sessionId, startedAt, projectPath }) => {
+    const { squadId, squadName } = deps.db.getMeta(sessionId) ?? {};
+    const claims = squadId ? squads.claims(squadId).filter((claim) => claim.by === squadName) : [];
+    const since = new Date(startedAt ?? Date.now() - LATELY_MS).toISOString();
+    // A relative path is from the folder the session runs in, which the index may not have yet.
+    const writes = writesOf(deps.db.database, [sessionId], since).map((write) => ({ ...write, file: path.resolve(projectPath ?? '/', write.file) }));
+    return { sessionId, title: titleOf(deps, sessionId), claims: claims.map((claim) => claim.path), writes };
+  });
+}
+
+function agentOf({ agents }: ChecksWiringDeps, sessionId: string): { id: string; name: string } | null {
+  const link = agents.store.links.linkOf(sessionId);
+  return link ? { id: link.profileId, name: agents.store.get(link.profileId)?.name ?? link.profileName } : null;
+}
+
+export function wireChecks(deps: ChecksWiringDeps): void {
+  const { ipcMain, db, activeSessions, delivery, contextOf } = deps;
+  const { typeIntoSession } = createTypeIntoSession(() => ({ activeSessions }));
+  const squads = createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
+  registerChecks(ipcMain, {
+    check: createBranchCheck(),
+    folderOf: (id) => folderOf(deps, id),
+    proof: { git: runGit, run: runAtLowPriority, context: (id) => contextOf(id, deps.db.getCachedSessionInfo(id)?.runtime ?? 'claude') },
+    isReady: (id) => delivery.canSendNow(id) !== 'not-ready',
+    type: (id, data) => {
+      typeIntoSession(id, data);
+      // It is a draft now: a squad's line must not join it (send-now.ts).
+      delivery.onUserInput(id, data);
+    },
+    fileSessions: (file) =>
+      fileSessions(
+        {
+          db: db.database,
+          session: (id) => {
+            const row = db.getCachedSessionInfo(id);
+            return { title: titleOf(deps, id), cli: row?.runtime ?? 'claude', isThere: row !== null };
+          },
+          agent: (id) => agentOf(deps, id),
+        },
+        file,
+      ),
+    experience: (id) => agentExperience(db.database, id),
+    conflicts: () => fileConflicts(running(deps, squads)),
+  });
+}

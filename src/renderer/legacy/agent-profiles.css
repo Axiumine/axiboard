@@ -233,3 +233,82 @@ button.agp-session-mark { cursor: pointer; }
 
 /* The agent's actions under the choice of a scheduled task's agent. */
 .agp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* Export and import of an agent. */
+.gg-dialog.agp-package { width: 620px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow-y: auto; }
+.agp-package-check { display: flex; align-items: center; gap: 8px; }
+.agp-package-files, .agp-package-lines { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.agp-package-file > summary { cursor: pointer; }
+.agp-package-text { max-height: 220px; margin: 6px 0; overflow: auto; padding: 8px 10px; border-radius: 6px; background: rgb(from var(--accent) r g b / 0.06); font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.agp-package-subagent { width: 100%; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.agp-toolset { margin-top: 8px; }
+.agp-toolset summary { cursor: pointer; }
+.agp-toolset ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+
+/* ---- Checks without a model ---- */
+.agp-check-host { display: inline-flex; }
+.agp-check-btn { white-space: nowrap; }
+.agp-check-btn.has-findings { color: var(--axc-plain-f0a050); }
+.new-session-dialog.agp-check-dialog { width: 620px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow-y: auto; }
+.agp-check-item { margin-top: 12px; font-size: 12.5px; }
+.agp-check-files { margin: 4px 0 0; padding-left: 18px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; overflow-wrap: anywhere; }
+.agp-check-output { max-height: 220px; overflow: auto; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 6px; font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agp-check-buttons { display: flex; align-items: center; gap: 8px; }
+.agp-check-proof { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 14px; font-size: 12.5px; }
+.agp-check-proof > div { align-self: stretch; }
+.agp-check-failed-before { color: var(--axc-plain-3ecf5a); }
+.agp-check-passed-before { color: var(--axc-plain-f0a050); }
+.agp-who { margin: 10px 0; padding: 0; list-style: none; }
+.agp-who-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--axc-border-ffffff0f); font-size: 12.5px; }
+.agp-who-row .agp-link { display: block; }
+.agp-conflict { overflow: hidden; max-width: 100%; font-size: 10.5px; color: var(--axc-plain-f0a050); text-overflow: ellipsis; white-space: nowrap; }
+
+/* The questions to a model (LearnDialog.tsx). */
+.agp-learn p { margin: 8px 0; font-size: 12.5px; }
+.agp-learn > .settings-input { display: block; box-sizing: border-box; width: 100%; margin: 6px 0; }
+.agp-learn-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 12.5px; }
+.agp-learn-field .settings-input, .agp-learn-field .settings-select { box-sizing: border-box; width: 100%; }
+.agp-learn-text { max-height: 220px; overflow: auto; margin: 8px 0; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; border-left: 2px solid var(--accent); }
+.agp-learn-item { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; font-size: 12.5px; }
+.agp-learn-ticks { margin: 10px 0; padding: 0; border: 0; font-size: 12.5px; }
+.agp-learn-ticks label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; margin: 5px 0; }
+.agp-learn-ticks label > .agp-dim { grid-column: 2; }
+
+/* "Move to the repository…": the change of the file under the entry. */
+.agp-move-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--axc-border-ffffff0f); font-size: 12.5px; }
+
+/* Reviews, two-agent tries, roles and resume notes. */
+.agp-verdicts { max-height: 40vh; overflow: auto; }
+.agp-verdict { border-top: 1px solid var(--axc-border-ffffff0f); padding: 6px 0; }
+.agp-verdict-pass { color: var(--axc-success, inherit); }
+.agp-verdict-issues { color: var(--axc-warning, inherit); }
+.agp-quality-wide { width: min(1100px, 94vw); max-width: 94vw; max-height: 90vh; overflow: auto; }
+.agp-duel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.agp-duel-side { min-width: 0; overflow-wrap: anywhere; }
+.agp-duel-diff { max-height: 40vh; overflow: auto; font-size: 11px; white-space: pre; }
+.agp-resume { position: fixed; right: 16px; top: 96px; z-index: 30; max-width: 420px; padding: 10px 12px; text-align: left; background: var(--axc-plain-18181f); border: 1px solid var(--axc-border-ffffff0f); border-radius: 8px; box-shadow: 0 8px 24px var(--axc-plain-00000059-3); overflow-wrap: anywhere; }
+.tile-pane > .agp-resume { position: static; max-width: none; margin: 6px; box-shadow: none; }
+.agp-role { display: inline-flex; align-items: center; gap: 6px; }
+.agp-rules { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+
+/* ---- Trials and results ---- */
+.agp-expectation { display: flex; flex-direction: column; gap: 6px; }
+.agp-form .settings-input.agp-minutes { width: 70px; }
+.agp-trial-result { padding: 7px 14px; font-size: 12px; }
+.agp-trial-result summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; }
+.agp-check-result { margin-top: 6px; }
+.agp-check-detail { max-height: 140px; margin: 3px 0 0; overflow: auto; white-space: pre-wrap; font-size: 11.5px; color: var(--axc-plain-9898b0); }
+.agp-results-table { margin: 0 14px; border-collapse: collapse; font-size: 12px; }
+.agp-results-table th, .agp-results-table td { padding: 4px 14px 4px 0; text-align: left; font-weight: normal; }
+.agp-results-table thead th { color: var(--axc-plain-7a7a90); font-size: 11px; }
+
+/* The unattended work: the night queue, the waits, the pull request sent back. */
+.agp-un-dialog { width: min(640px, 92vw); max-height: 82vh; overflow: auto; }
+.agp-un-section, .agp-un-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.agp-un-list { max-height: 240px; overflow: auto; }
+.agp-un-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.agp-un-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agp-un-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.agp-un-times { display: flex; gap: 10px; }
+.agp-un-actions { padding: 0 14px 12px; }
+.agp-send-back { border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font-size: 10.5px; padding: 0 5px; cursor: pointer; }

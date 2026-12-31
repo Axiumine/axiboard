@@ -12,6 +12,7 @@ import { ContextMeter } from '../../ui/ContextMeter';
 import { SessionAgentMark, type AgentOfSession } from '../agent-profiles/session-agent';
 import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
+import { SendBackButton } from '../unattended/SendBack';
 import { QuietMark } from '../../ui/QuietMark';
 import { cliCanFork, escapeAttr, escapeHtml, formatDate } from '../../ui/utils';
 import type { HelpersEnv } from './env';
@@ -287,6 +288,7 @@ function makeRowParts({ env, hover }: RowDeps) {
           <ContextMeter sessionId={model.id} />
           <QuietMark sessionId={model.id} />
           <PullRequestMark sessionId={model.id} />
+          <SendBackButton sessionId={model.id} session={model.agent} />
           <LaterMark sessionId={model.id} />
         </span>
         {model.archive && !noArchive ? (

@@ -11,6 +11,7 @@ import { changing } from './agent-changes';
 import { useAgentSkills } from './agent-knowledge-reads';
 import { ReadState } from './agent-knowledge-state';
 import type { AgentTabProps } from './agent-tabs';
+import { openLearnDialog } from './learn-dialog';
 import { SkillEditor } from './SkillsTab-editor';
 import { SkillImport } from './SkillsTab-import';
 import { isNewSkill } from './SkillsTab-model';
@@ -22,13 +23,16 @@ const BLANK: AgentSkillDraft = { name: '', description: '', body: '' };
 /** What is open above the list. */
 type Open = { kind: 'edit'; draft: AgentSkillDraft } | { kind: 'import' } | null;
 
-function Toolbar({ onOpen }: Readonly<{ onOpen: (open: Open) => void }>): ReactElement {
+function Toolbar({ profileId, onOpen }: Readonly<{ profileId: string; onOpen: (open: Open) => void }>): ReactElement {
   return (
     <div className="agp-toolbar">
       <span className="agp-dim">Used only by this agent. The skills of the project and of your home stay available.</span>
       <span className="ws-flex" />
       <button type="button" className="ws-btn ws-btn--sm agp-import-open" onClick={() => onOpen({ kind: 'import' })}>
         Import…
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm agp-from-session" onClick={() => openLearnDialog({ mode: 'session', what: 'skill', profileId })}>
+        From a session…
       </button>
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-new-skill" onClick={() => onOpen({ kind: 'edit', draft: BLANK })}>
         <Icon svg={PICONS.plus(11)} /> New skill
@@ -72,7 +76,7 @@ export function SkillsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   return (
     <ReadState read={read}>
       <div className="agp-page">
-        <Toolbar onOpen={setOpen} />
+        <Toolbar profileId={profile.id} onOpen={setOpen} />
         {open?.kind === 'edit' ? <SkillEditor key={open.draft.id ?? ''} start={open.draft} taken={read.data.filter((skill) => skill.id !== open.draft.id).map((skill) => skill.name)} onSave={save} onClose={close} /> : null}
         {open?.kind === 'import' ? <SkillImport agentId={profile.id} onClose={close} onImported={read.reload} /> : null}
         {read.data.map((skill) => (

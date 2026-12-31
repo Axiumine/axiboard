@@ -174,10 +174,11 @@ function createCheckStore(database: CheckDatabase) {
 
   const skipped = skipStatements(database);
 
+  /** A task with no condition has a record only for its skipped starts, such as those of the quota reserve. */
   function get(scheduleId: string): SavedCheck | null {
     const row = select.get(scheduleId);
-    if (!row) return null;
     const skips = skipped.skips(scheduleId);
+    if (!row) return skips.length ? { condition: null, lastCheck: null, skips } : null;
     return { ...savedCheck(row), ...(skips.length ? { skips } : {}) };
   }
 

@@ -1,5 +1,6 @@
 [
  "activity-changed",
+ "agent-profiles-changed",
  "chosen-remote-changed",
  "cli-busy-state",
  "cli-subagent-state",

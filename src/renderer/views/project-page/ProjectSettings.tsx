@@ -11,6 +11,7 @@ import type { ReactElement, Ref, RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { pathBasename } from '../projects/helpers';
+import { LandingSettings } from '../agent-profiles/LandingSettings';
 import { DefaultAgentSelect, useDefaultAgent } from '../agent-profiles/DefaultAgentSelect';
 import { CwdField } from './CwdField';
 import { htmlElements } from './html-elements';
@@ -352,6 +353,7 @@ function ProjectCard({ project }: Readonly<{ project: ShellProject }>): ReactEle
       <StartFolderRow project={project} />
       <ClaudeAccountRow project={project} />
       <DefaultAgentRow project={project} />
+      <LandingSettings projectId={project.id} />
     </div>
   );
 }

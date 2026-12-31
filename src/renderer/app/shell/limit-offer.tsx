@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { fieldsIn } from '../../../common/unknown-values';
 import { sessionInFront } from '../../state/claude-accounts';
+import { ContinueAt } from '../../views/unattended/ContinueAt';
 import { ObservableValue } from '../../state/observable';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { useValue } from '../../state/useStore';
@@ -119,8 +120,13 @@ export function LimitOffer(): ReactElement | null {
   const reached = useValue(limitsReached);
   const sessionId = useValue(sessionInFront);
   // A project's and a session's window have no status bar.
-  if (!opener || !sessionId || projectWindow() || sessionWindow()) return null;
+  if (!sessionId || projectWindow() || sessionWindow()) return null;
   const cli = cliOf(sessionId);
   if ((cli !== 'claude' && cli !== 'codex') || !reached[cli]) return null;
-  return <WhenOn key={cli} sessionId={sessionId} cli={cli} open={opener} />;
+  return (
+    <>
+      <ContinueAt key={sessionId} sessionId={sessionId} />
+      {opener ? <WhenOn key={cli} sessionId={sessionId} cli={cli} open={opener} /> : null}
+    </>
+  );
 }

@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { accountLabel, claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
+import { experienceNote, type Experience } from '../checks/experience';
 import { showContextMenu } from '../../ui/context-menu';
 import { startProjects } from './agent-actions';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
@@ -23,18 +24,20 @@ interface HeadProps {
   agents: readonly AgentProfileRow[];
   agent: AgentProfileRow;
   onPick: (id: string) => void;
+  experience: Experience;
 }
 
-export function AgentHead({ agents, agent, onPick }: Readonly<HeadProps>): ReactElement {
+export function AgentHead({ agents, agent, experience, onPick }: Readonly<HeadProps>): ReactElement {
   useValue(claudeAccounts);
   const account = accountWords(agent);
+  const worked = experienceNote(experience, agent.id);
   return (
     <div className="agp-ask-head">
       <AgentMark icon={agent.icon} color={agent.color} size={30} />
       <span className="agp-ask-who">
         <b>{agent.name}</b>
         <span>
-          <CliIcon cli={agent.cli} size={11} /> {[CLI_NAMES[agent.cli], agent.model || 'default model', account].join(' · ')}
+          <CliIcon cli={agent.cli} size={11} /> {[CLI_NAMES[agent.cli], agent.model || 'default model', account, worked].filter(Boolean).join(' · ')}
         </span>
       </span>
       {agents.length > 1 ? (
@@ -43,7 +46,7 @@ export function AgentHead({ agents, agent, onPick }: Readonly<HeadProps>): React
           className="ws-btn ws-btn--sm"
           onClick={(event) =>
             showContextMenu(
-              agentMenuRows(agents, (one) => onPick(one.id)),
+              agentMenuRows(agents, (one) => onPick(one.id)).map((row, at) => ({ ...row, hint: experienceNote(experience, agents[at]?.id ?? '') })),
               { anchor: event.currentTarget },
             )
           }

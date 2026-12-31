@@ -3,7 +3,30 @@
 // The agent profiles' members of window.api, a part of API_TABLE (api-table.ts).
 // Their handlers are in src/main/agents/ipc*.ts, their types in agents-api.d.ts.
 
+import { AGENTS_LEARN_TABLE } from './api-table-agents-learn';
+import { AGENTS_PACKAGE_TABLE } from './api-table-agents-package';
+
+import { AGENTS_UNATTENDED_TABLE } from './api-table-agents-unattended';
+
+import { AGENTS_GUIDE_TABLE } from './api-table-agents-guide';
+
+import { AGENT_TRIALS_TABLE } from './api-table-agents-trials';
+
+import { AGENTS_CHECKS_TABLE } from './api-table-agents-checks';
+
+import { AGENTS_FACTS_TABLE } from './api-table-agents-facts';
+
+import { AGENTS_REVIEW_TABLE } from './api-table-agents-review';
+
 export const AGENTS_TABLE = {
+  ...AGENTS_REVIEW_TABLE,
+  ...AGENT_TRIALS_TABLE,
+  ...AGENTS_FACTS_TABLE,
+  ...AGENTS_CHECKS_TABLE,
+  ...AGENTS_GUIDE_TABLE,
+  ...AGENTS_UNATTENDED_TABLE,
+  ...AGENTS_LEARN_TABLE,
+  ...AGENTS_PACKAGE_TABLE,
   getAgentProfiles: { kind: 'invoke', channel: 'get-agent-profiles', args: [] },
   getAgentProfile: { kind: 'invoke', channel: 'get-agent-profile', args: ['id'] },
   createAgentProfile: { kind: 'invoke', channel: 'create-agent-profile', args: ['draft'] },

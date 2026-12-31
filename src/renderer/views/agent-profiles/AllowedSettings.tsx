@@ -3,18 +3,10 @@
 // What it may do: permissions, the parts of Axiboard its sessions use, and what other sessions may do with it.
 import type { ReactElement } from 'react';
 import { CODEX_APPROVAL_POLICIES, CODEX_SANDBOX_MODES, PERMISSION_MODES, type Choice } from '../../../../shared/src/session-config';
-import { AGENT_TOOL_GROUPS, type AgentPermissions, type AgentProfile, type AgentToolGroup } from '../../../../shared/src/agent-profile';
+import { type AgentPermissions, type AgentProfile } from '../../../../shared/src/agent-profile';
 import { changeAgent } from './agent-changes';
 import { Field, Group, SelectSetting, Toggle, type Option } from './settings-fields';
-
-export const GROUP_LABELS: Record<AgentToolGroup, string> = {
-  read: 'Read',
-  plan: 'Plan and todos',
-  sessions: 'Sessions',
-  projects: 'Projects',
-  devices: 'Devices',
-  screen: 'Screen',
-};
+import { ToolSettings } from './ToolSettings';
 
 /** A permission of the closed list, with the choices of its CLI. */
 interface Permission {
@@ -59,37 +51,13 @@ function PermissionField({ agent, permission }: Readonly<{ agent: AgentProfile; 
   );
 }
 
-/** The groups after one was switched; null when all are on. */
-function withGroup(groups: AgentProfile['toolGroups'], group: AgentToolGroup): AgentToolGroup[] | null {
-  const now = groups ?? [...AGENT_TOOL_GROUPS];
-  const next = AGENT_TOOL_GROUPS.filter((one) => (one === group ? !now.includes(one) : now.includes(one)));
-  return next.length === AGENT_TOOL_GROUPS.length ? null : next;
-}
-
-function ToolGroups({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
-  return (
-    <Field label="Axiboard tools" text="Which parts of Axiboard its sessions can use. It does not limit the shell." wide>
-      <span className="agp-groups">
-        {AGENT_TOOL_GROUPS.map((group) => {
-          const isOn = agent.toolGroups === null || agent.toolGroups.includes(group);
-          return (
-            <button key={group} type="button" className={`ws-chip agp-group${isOn ? ' on' : ''}`} aria-pressed={isOn} onClick={() => void changeAgent(agent.id, { toolGroups: withGroup(agent.toolGroups, group) })}>
-              {GROUP_LABELS[group]}
-            </button>
-          );
-        })}
-      </span>
-    </Field>
-  );
-}
-
 export function AllowedSettings({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   return (
     <Group title="What it may do">
       {PERMISSIONS[agent.cli].map((permission) => (
         <PermissionField key={permission.key} agent={agent} permission={permission} />
       ))}
-      <ToolGroups agent={agent} />
+      <ToolSettings agent={agent} />
       <Field label="Other sessions can ask it" text="It appears in list_agents, with its description.">
         <Toggle label="Other sessions can ask it" isOn={agent.callable} onSave={(callable) => void changeAgent(agent.id, { callable })} />
       </Field>

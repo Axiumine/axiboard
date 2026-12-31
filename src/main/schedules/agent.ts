@@ -4,7 +4,7 @@
 // (agentApproval): a later change of the agent that widens them does not reach the task until it is saved again. A task
 // whose prompt a session wrote runs with the folder's permissions, whatever was approved (app/agents-wiring.ts).
 
-import { strictest, type AgentProfile } from '../../../shared/src/agent-profile';
+import { strictest, type AgentProfile, type AgentToolGroup } from '../../../shared/src/agent-profile';
 import { readApproval } from '../agents/launch-policy';
 
 type Scheduled = Pick<AgentProfile, 'name' | 'cli' | 'status' | 'approved' | 'permissions'>;
@@ -30,15 +30,25 @@ interface AgentColumns {
 type ColumnsResult = { error: string; columns?: undefined } | { error?: undefined; columns: AgentColumns };
 
 /** The columns of a task that is saved with this agent, or why it cannot be. */
-export function agentColumns(given: unknown): ColumnsResult {
+export function agentColumns(given: unknown, toolLimit: AgentToolGroup[] | null = null): ColumnsResult {
   if (given === undefined || given === null || given === '') return { columns: { agentProfileId: null, agentApproval: null } };
   const id = typeof given === 'string' ? given : '';
   const profile = id ? profileOf(id) : null;
   if (!profile) return { error: 'This agent was deleted. Choose another one.' };
   if (profile.status === 'archived') return { error: `The agent ${profile.name} is archived. Restore it first.` };
   if (!profile.approved) return { error: `The agent ${profile.name} waits for your approval.` };
-  const approval = JSON.stringify({ by: 'user', permissions: profile.permissions, toolLimit: null });
+  const approval = JSON.stringify({ by: 'user', permissions: profile.permissions, toolLimit });
   return { columns: { agentProfileId: id, agentApproval: approval } };
+}
+
+/**
+ * The limit of a session that planned the task stays while the task keeps its agent and its prompt: saving anything else
+ * of it does not widen what that session asked for.
+ */
+export function keptLimit(row: { prompt: string; agentProfileId?: string | null; agentApproval?: string | null }, patch: { agentProfileId?: unknown; prompt?: unknown }): AgentToolGroup[] | null {
+  const isSamePrompt = typeof patch.prompt !== 'string' || patch.prompt.trim() === row.prompt.trim();
+  if (patch.agentProfileId !== row.agentProfileId || !isSamePrompt) return null;
+  return readApproval(row.agentApproval ?? null)?.toolLimit ?? null;
 }
 
 /** Whether the agent may do more today than what was approved with the task. */

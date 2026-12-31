@@ -14,6 +14,7 @@ import { pickAgent } from './agents-page';
 import { SpaceBar } from './MemoryTab-parts';
 import { usedPercent } from './MemoryTab-model';
 import { isNewSkill } from './SkillsTab-model';
+import { useTrials } from './trials-reads';
 
 function Card({ title, meta, children }: Readonly<{ title: string; meta?: string; children: ReactNode }>): ReactElement {
   return (
@@ -58,15 +59,17 @@ function Waiting({ text, button, onClick }: Readonly<{ text: string; button: str
 const proposedOf = (entries: readonly AgentMemory[]): number => entries.filter((entry) => entry.state === 'proposed').length;
 const changedOf = (skills: readonly AgentSkill[]): AgentSkill[] => skills.filter((skill) => skill.proposal);
 
-/** The approval, the memories proposed and the changes to skills; nothing when nothing waits. */
+/** The approval, the new instructions, the memories proposed and the changes to skills; nothing when nothing waits. */
 export function NeedsYouCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement | null {
   const proposed = proposedOf(useAgentMemory(agent.id).data.entries);
   const changed = changedOf(useAgentSkills(agent.id).data);
-  const count = proposed + changed.length + (agent.approved ? 0 : 1);
+  const rewritten = useTrials(agent.id).data.proposal !== null;
+  const count = proposed + changed.length + Number(rewritten) + Number(!agent.approved);
   if (!count) return null;
   return (
     <Card title="Needs you" meta={`${count} to look at`}>
       {agent.approved ? null : <Approval agent={agent} />}
+      {rewritten ? <Waiting text="A change of the instructions" button="See the change" onClick={() => void pickAgent(agent.id, 'instructions')} /> : null}
       {proposed ? <Waiting text={proposed === 1 ? '1 new memory proposed' : `${proposed} new memories proposed`} button="Review" onClick={() => void pickAgent(agent.id, 'memory')} /> : null}
       {changed.map((skill) => (
         <Waiting key={skill.id} text={isNewSkill(skill) ? `A new skill: ${skill.name}` : `A change to the skill ${skill.name}`} button="See the change" onClick={() => void pickAgent(agent.id, 'skills')} />

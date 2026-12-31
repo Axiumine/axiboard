@@ -3,9 +3,15 @@
 // What the Agents tab and the dialogs read and ask of the agent profiles. AgentsApi is part of window.api
 // (src/main/agents/ipc.ts answers it); the other interfaces join it with their handlers.
 
+import type { AgentReviewApi } from './agents-review-api';
+import type { AgentGuideApi } from './agents-guide-api';
 import type { AgentAction, AgentActionDraft, AgentImportableSkill, AgentMemory, AgentMemoryDraft, AgentSkill, AgentSkillDraft } from '../../../shared/src/agent-knowledge';
 import type { AgentCli, AgentDraft, AgentProfile, AgentProfileRow, AgentRevision, AgentSessionRow, AgentStatus } from '../../../shared/src/agent-profile';
 import type { AgentTemplate } from '../../../shared/src/agent-templates';
+import type { AgentFactsApi } from './agents-facts-api';
+import type { AgentTrialsApi } from './agents-trials-api';
+import type { AgentLearnApi } from './agents-learn-api';
+import type { AgentPackageApi } from './agents-package-api';
 
 export type AgentFailure = { error: string };
 export type AgentDone = { ok: true } | AgentFailure;
@@ -17,7 +23,7 @@ export interface AgentDefaults {
   tracks: Record<string, string>;
 }
 
-export interface AgentsApi {
+export interface AgentsApi extends AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentTrialsApi {
   /** Active and archived, in the user's order. */
   getAgentProfiles(): Promise<AgentProfileRow[]>;
   getAgentProfile(id: string): Promise<AgentProfile | null>;
@@ -67,7 +73,7 @@ export interface AgentStartApi {
 }
 
 /** Memory, skills and actions (src/main/agents/knowledge-ipc.ts). */
-export interface AgentKnowledgeApi {
+export interface AgentKnowledgeApi extends AgentFactsApi {
   getAgentMemory(id: string): Promise<{ entries: AgentMemory[]; used: number; budget: number } | AgentFailure>;
   addAgentMemory(id: string, draft: AgentMemoryDraft): Promise<AgentMemory | AgentFailure>;
   changeAgentMemory(entryId: string, change: Partial<AgentMemoryDraft>): Promise<AgentMemory | AgentFailure>;

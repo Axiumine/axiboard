@@ -4,7 +4,7 @@
 import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX, isAgentSkillName, type AgentSkill, type AgentSkillDraft } from '../../../../shared/src/agent-knowledge';
 
 export const usedText = (used: number): string => {
-  if (!used) return 'never used';
+  if (!used) return 'never';
   return used === 1 ? '1 time' : `${used} times`;
 };
 

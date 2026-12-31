@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the agent profiles add to Axiboard's tools for sessions: list_agents and ask_agent, and the limit of what a
-// session of an agent may use (agent-toolsets.ts). A tool outside the limit is left out of the list, where who asks is
+// What the agent profiles add to Axiboard's tools for sessions: list_agents, ask_agent, update_agent and read_guide,
+// and the limit of what a session of an agent may use (agent-toolsets.ts). A tool outside the limit is left out of the list, where who asks is
 // known (Claude Code, Codex), and refused when it is called, whatever the CLI.
 
 import type { AgentProfile, AgentToolGroup } from '../../../shared/src/agent-profile';
@@ -14,7 +14,9 @@ import { readArguments } from '../session-control-tools';
 import { MAKES_OTHERS_ACT, READS, schema, text, type Tool } from '../tool-schema';
 import type { Speaker } from './agent-header';
 import { isToolAllowed, toolLimitOf, toolSetOf, type ToolLimitSources } from './agent-toolsets';
+import { UPDATE_TOOL, type AgentUpdates } from './agent-update-tool';
 import { CONTEXT_MAX, QUESTION_MAX, type Consultations } from './consult';
+import { GUIDE_TOOL, readGuide } from './guide-tool';
 
 export const AGENT_SLUG_MAX = 80;
 
@@ -39,12 +41,12 @@ const ASK: Tool = {
   annotations: MAKES_OTHERS_ACT,
 };
 
-export const AGENT_TOOLS: readonly Tool[] = [LIST, ASK];
+export const AGENT_TOOLS: readonly Tool[] = [LIST, ASK, UPDATE_TOOL, GUIDE_TOOL];
 
 const INSTRUCTION = '- list_agents shows the user\'s agents you may call: ask_agent asks one a question (it sees only what you pass), and start_session with "agent" gives one a task.';
 
 /** What a session limited in its tools cannot be let start later, or go on with: it would not keep the limit. */
-const UNSCHEDULABLE = "This session's use of Axiboard is limited, and a scheduled task would not keep the limit: ask the user to schedule it.";
+const UNSCHEDULABLE = 'This session\'s use of Axiboard is limited, and a scheduled task keeps the limit only when it runs as an agent: name one with "agent", or ask the user to schedule it.';
 const WIDER = 'That session may use more of Axiboard than this one: use "forkFrom", which keeps your limit, instead of "resume".';
 
 /** The agents a session may see: the ones at work, that the user approved and lets other sessions call. */
@@ -59,6 +61,9 @@ export interface AgentToolsDeps {
   profiles: () => readonly AgentProfile[];
   consult: Pick<Consultations, 'ask'>;
   limits: ToolLimitSources;
+  updates: Pick<AgentUpdates, 'call'>;
+  /** The agent a scheduled task runs as, or null. */
+  taskAgentOf: (scheduleId: string) => string | null;
   speakerOf: (sessionId: string) => Speaker;
   callerOf: (sessionId: string) => { cli: WorkCli; projectId: string | null };
   log: { error: (...args: unknown[]) => void };
@@ -93,10 +98,21 @@ export class AgentTools {
 
   /** The ways a limited session could get a session without its limit. */
   #escapeOf(limit: readonly AgentToolGroup[], name: string, args: Record<string, unknown>): string | null {
-    if (name === 'schedule_task' || (name === 'update_schedules' && args.op !== 'disable')) return UNSCHEDULABLE;
+    if (name === 'schedule_task' || name === 'update_schedules') return this.#keepsLimit(name, args) ? null : UNSCHEDULABLE;
     if (name !== 'start_session' || typeof args.resume !== 'string') return null;
     const target = toolLimitOf(args.resume, this.#deps.limits);
     return target?.every((group) => limit.includes(group)) ? null : WIDER;
+  }
+
+  /**
+   * A task keeps a limit only with the agent it runs as (schedules/agent-limit.ts). Turning one off starts nothing, and
+   * one run now is a session the caller starts, which is limited as its others are.
+   */
+  #keepsLimit(name: string, { op, id, agent }: Record<string, unknown>): boolean {
+    if (name === 'update_schedules' && (op === 'disable' || op === 'run')) return true;
+    if (typeof agent === 'string') return agent !== '';
+    // Only these keep the agent a task has; "create" makes another task, whatever "id" says.
+    return (op === 'update' || op === 'enable') && typeof id === 'string' && this.#deps.taskAgentOf(id) !== null;
   }
 
   /** The list as this asker has it: with these tools, and without what its session may not use. */
@@ -118,15 +134,21 @@ export class AgentTools {
     const checked = readArguments(tool, args);
     if ('error' in checked) return { ok: false, error: checked.error };
     try {
-      // readArguments checked them against ASK's schema.
-      const value = tool === LIST ? this.#list() : await this.#ask(callerId, askArgsOf(checked.values), signal);
-      return { ok: true, value };
+      return { ok: true, value: await this.#run(callerId, tool.name, checked.values, signal) };
     } catch (err) {
       if (err instanceof Refusal) return { ok: false, error: err.message };
       // Never the question or the answer: they may be anything.
       this.#deps.log.error(`[agents] ${tool.name} failed`, err);
       return { ok: false, error: FAILED };
     }
+  }
+
+  /** readArguments checked the values against the tool's schema. */
+  #run(callerId: string, name: string, values: Record<string, unknown>, signal: AbortSignal): unknown {
+    if (name === ASK.name) return this.#ask(callerId, askArgsOf(values), signal);
+    if (name === UPDATE_TOOL.name) return this.#deps.updates.call(callerId, values, signal);
+    if (name === GUIDE_TOOL.name) return readGuide(typeof values.page === 'string' ? values.page : undefined);
+    return this.#list();
   }
 
   #list() {

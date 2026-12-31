@@ -12,6 +12,7 @@ const COUNTED: ReadonlyArray<readonly [keyof KnowledgeCounts, string]> = [
   ['memory', "agent_profile_memory WHERE state = 'active'"],
   ['proposals', "agent_profile_memory WHERE state = 'proposed'"],
   ['proposals', 'agent_profile_skills WHERE proposal IS NOT NULL'],
+  ['proposals', 'agent_instruction_proposals'],
   ['skills', 'agent_profile_skills'],
   ['actions', 'agent_profile_actions'],
 ];

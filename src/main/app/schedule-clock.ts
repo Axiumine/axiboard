@@ -40,6 +40,8 @@ export interface ScheduleClockDeps {
   };
   /** Why a task is not to start now, or null. */
   pausedReason: (id: string) => string | null;
+  /** The quota reserve and the agent's limit: why this start must wait, or null; null at once when neither is set. */
+  held?: (id: string) => Promise<string | null> | null;
   emit: (channel: string, launch: ScheduleLaunch) => void;
   /** Whether the main window is there. */
   windowReady: () => boolean;
@@ -75,7 +77,25 @@ class ScheduleClock {
   private launch(id: string, reason: string): void {
     const found = this.resolve(id);
     if (!found) return;
+    const asked = this.deps.held?.(id);
+    if (!asked) {
+      this.go(id, reason, found);
+      return;
+    }
+    void asked
+      .then((why) => {
+        if (why) this.deps.log.info(`[schedule] ${reason}, not started: ${found.schedule.name}: ${why}`);
+        else this.go(id, reason, found);
+      })
+      .catch((err: unknown) => {
+        this.deps.log.error(`[schedule] launching ${id} failed`, err);
+      });
+  }
+
+  private go(id: string, reason: string, found: Found): void {
     if (found.schedule.condition) this.checkFirst(id, reason);
+    // The page may have gone while the usage was read.
+    else if (!this.loaded || !this.deps.windowReady()) this.kept.set(id, reason);
     else this.send(found, reason);
   }
 

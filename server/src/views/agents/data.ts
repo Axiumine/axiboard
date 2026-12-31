@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the agent views read and ask. The computer's handlers answer a refusal as { error }: here it is thrown.
+import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { fieldsOf } from '../../../../src/common/unknown-values';
+import type { Link } from '../../link/link';
+import type { ComputerMethod, ComputerParams, ComputerResult } from '../../link/computer-methods';
+import { useLoaded, type Loaded } from '../../ui/hooks';
+
+type Answer<M extends ComputerMethod> = Exclude<Awaited<ComputerResult<M>>, { error: string }>;
+
+const isAnswer = <M extends ComputerMethod>(value: unknown): value is Answer<M> => {
+  const { error } = fieldsOf(value);
+  if (typeof error === 'string' && error) throw new Error(error);
+  return true;
+};
+
+export async function ask<M extends ComputerMethod>(link: Link, method: M, ...params: ComputerParams<M>): Promise<Answer<M>> {
+  const answer: unknown = await link.computer(method, ...params);
+  if (!isAnswer<M>(answer)) throw new Error('That did not work');
+  return answer;
+}
+
+export const CHANGES = ['agent-profiles-changed'] as const;
+
+/** Every agent, active and archived, in the user's order; none where the engine has no agents. */
+export function useAgents(): Loaded<AgentProfileRow[]> {
+  return useLoaded('agents', async (link) => (link.has('get-agents') ? ask(link, 'get-agent-profiles') : []), [...CHANGES, 'projects-changed']);
+}

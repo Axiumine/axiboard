@@ -5,14 +5,14 @@
 // touches a pinned entry, or one that holds everywhere.
 
 import type Database from 'better-sqlite3';
-import { AGENT_MEMORY_BUDGET, AGENT_MEMORY_TEXT_MAX, type AgentMemory, type AgentMemoryKind } from '../../../shared/src/agent-knowledge';
-import { fieldsOf } from '../../common/unknown-values';
+import { AGENT_EVIDENCE_MAX, AGENT_EVIDENCE_TEXT_MAX, AGENT_MEMORY_BUDGET, AGENT_MEMORY_TEXT_MAX, isEvidenceNote, type AgentMemory, type AgentMemoryKind } from '../../../shared/src/agent-knowledge';
+import { fieldsOf, isList } from '../../common/unknown-values';
 import { Refusal } from '../session-control-messages';
 import { maskSecrets, oneLine, sameWords, textOf } from './knowledge-text';
 
 const KINDS: readonly AgentMemoryKind[] = ['fact', 'preference', 'lesson'];
 const NO_ENTRY = 'There is no such memory.';
-const COLUMNS = ['id', 'profileId', 'projectId', 'kind', 'text', 'state', 'replaces', 'removes', 'pinned', 'by', 'sourceSessionId', 'evidence', 'stale', 'createdAt', 'updatedAt'];
+const COLUMNS = ['id', 'profileId', 'projectId', 'kind', 'text', 'state', 'replaces', 'removes', 'pinned', 'by', 'sourceSessionId', 'evidence', 'stale', 'repository', 'staleReason', 'createdAt', 'updatedAt'];
 const NAMES = COLUMNS.map((column) => `"${column}"`).join(', ');
 
 type Row = Omit<AgentMemory, 'removes' | 'pinned' | 'stale' | 'evidence'> & { removes: number; pinned: number; stale: number; evidence: string };
@@ -20,6 +20,8 @@ type Row = Omit<AgentMemory, 'removes' | 'pinned' | 'stale' | 'evidence'> & { re
 export interface MemoryDeps {
   db: Database.Database;
   projectExists(projectId: string): boolean;
+  /** The repositories of a project, and whether a key is one of a project's (repository-key.ts). */
+  repositories: { keysOf(projectId: string): string[]; all(): readonly { key: string }[] };
   now(): string;
   newId(): string;
 }
@@ -31,9 +33,30 @@ export interface MemoryProposal {
   sessionId: string;
 }
 
+interface LearntFrom {
+  profileId: string;
+  projectId: string | null;
+  sessionId: string | null;
+  /** 'quote: <the passage>' or 'source: <the part>': with the space, so that neither is taken for a file to check. */
+  evidence: string[];
+  isAccepted?: boolean;
+}
+
 const entryOf = (row: Row): AgentMemory => ({ ...row, removes: row.removes === 1, pinned: row.pinned === 1, stale: row.stale === 1, evidence: JSON.parse(row.evidence) as string[] });
 
 const rowOf = (entry: AgentMemory): Row => ({ ...entry, removes: Number(entry.removes), pinned: Number(entry.pinned), stale: Number(entry.stale), evidence: JSON.stringify(entry.evidence) });
+
+function evidenceOf(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!isList(value) || value.length > AGENT_EVIDENCE_MAX) throw new Refusal(`A memory cites at most ${AGENT_EVIDENCE_MAX} files and symbols.`);
+  return [...new Set(value.map((one) => textOf(one, 'file or symbol of a memory', { max: AGENT_EVIDENCE_TEXT_MAX })))];
+}
+
+/** What an entry is counted with: its project, its repository, or '' for everywhere. */
+function scopeKey(projectId: string | null, repository: string | null): string {
+  if (projectId !== null) return `p:${projectId}`;
+  return repository === null ? '' : `r:${repository}`;
+}
 
 const cleanText = (value: unknown): string => textOf(value, 'text of a memory', { max: AGENT_MEMORY_TEXT_MAX, clean: (text) => oneLine(maskSecrets(text)) });
 
@@ -62,43 +85,81 @@ export class AgentMemoryBook {
     return entry;
   }
 
-  /** The entries in use everywhere and in this project, in the order they enter the context. */
+  /** The entries in use everywhere, in this project and of its repositories, in the order they enter the context. */
   inUse(profileId: string, projectId: string | null): AgentMemory[] {
-    return this.#select("profileId = ? AND state = 'active' AND stale = 0 AND (projectId IS NULL OR projectId = ?) ORDER BY pinned DESC, updatedAt DESC, id", profileId, projectId);
+    const keys = projectId === null ? [] : this.#deps.repositories.keysOf(projectId);
+    const scope = '(projectId = ? OR (projectId IS NULL AND (repository IS NULL OR repository IN (SELECT value FROM json_each(?)))))';
+    return this.#select(`profileId = ? AND state = 'active' AND stale = 0 AND ${scope} ORDER BY pinned DESC, updatedAt DESC, id`, profileId, projectId, JSON.stringify(keys));
   }
 
-  /** How much of the budget the fullest context takes: what holds everywhere and the largest project. */
+  /** How much of the budget the fullest context takes: what holds everywhere and the largest project with its repositories. */
   used(entries: readonly AgentMemory[]): number {
-    const sizes = new Map<string | null, number>();
-    for (const { projectId, text, state, stale } of entries) if (state === 'active' && !stale) sizes.set(projectId, (sizes.get(projectId) ?? 0) + text.length);
-    const everywhere = sizes.get(null) ?? 0;
-    sizes.delete(null);
-    return everywhere + Math.max(0, ...sizes.values());
+    const sizes = new Map<string, number>();
+    const sizeOf = (key: string): number => sizes.get(key) ?? 0;
+    for (const { projectId, repository, text, state, stale } of entries) {
+      if (state !== 'active' || stale) continue;
+      const key = scopeKey(projectId, repository);
+      sizes.set(key, sizeOf(key) + text.length);
+    }
+    const scopes = [...sizes.keys()].map((key) => {
+      if (!key.startsWith('p:')) return key === '' ? 0 : sizeOf(key);
+      return this.#deps.repositories.keysOf(key.slice(2)).reduce((sum, repository) => sum + sizeOf(`r:${repository}`), sizeOf(key));
+    });
+    return sizeOf('') + Math.max(0, ...scopes);
   }
 
   /** An entry the user writes: used at once. */
   add(profileId: string, input: unknown): AgentMemory {
-    const { text, kind, projectId, pinned } = fieldsOf(input);
-    const scope = this.#scope(projectId);
-    const entry = { ...this.#blank(profileId, scope), kind: kindOf(kind), text: cleanText(text), pinned: pinned === true, state: 'active' as const, by: 'user' as const };
+    const { text, kind, projectId, repository, pinned, evidence } = fieldsOf(input);
+    const scope = this.#scope(projectId, repository);
+    const words = { kind: kindOf(kind), text: cleanText(text), evidence: evidenceOf(evidence) };
+    const entry = { ...this.#blank(profileId, scope.projectId), ...words, repository: scope.repository, pinned: pinned === true, state: 'active' as const, by: 'user' as const };
     this.#refuseSame(entry);
     return this.#insert(entry);
+  }
+
+  /** An entry that comes with an imported agent: it holds everywhere and waits for the user. */
+  offer(profileId: string, { text, kind }: { text: unknown; kind?: unknown }): AgentMemory {
+    return this.#insert({ ...this.#blank(profileId, null), kind: kindOf(kind), text: cleanText(text) });
   }
 
   /** The user's change of an entry, or of a proposal before accepting it. */
   change(id: string, input: unknown): AgentMemory {
     const before = this.get(id);
-    const { text, kind, projectId, pinned } = fieldsOf(input);
+    const { text, kind, projectId, repository, pinned, evidence } = fieldsOf(input);
+    const isScoped = projectId !== undefined || repository !== undefined;
     const after: AgentMemory = {
       ...before,
       ...(text !== undefined && { text: cleanText(text) }),
       ...(kind !== undefined && { kind: kindOf(kind) }),
-      ...(projectId !== undefined && { projectId: this.#scope(projectId) }),
+      ...(isScoped && this.#scope(projectId, repository)),
+      ...(evidence !== undefined && { evidence: [...evidenceOf(evidence), ...before.evidence.filter(isEvidenceNote)] }),
       ...(typeof pinned === 'boolean' && { pinned }),
       updatedAt: this.#deps.now(),
     };
-    this.#update(after);
-    return after;
+    // What it cites may be other now: it is looked at again, with nothing the user passed over.
+    const cites = (entry: AgentMemory): string => JSON.stringify([entry.text, entry.evidence, entry.projectId, entry.repository]);
+    if (cites(after) === cites(before)) this.#update(after);
+    else {
+      this.#update({ ...after, stale: false, staleReason: '' });
+      this.setIgnored(id, []);
+    }
+    return this.get(id);
+  }
+
+  /** What is no longer there of an entry; '' when all is. Its place in the lists stays. */
+  setStale(id: string, reason: string): void {
+    this.#deps.db.prepare<[number, string, string]>('UPDATE agent_profile_memory SET stale = ?, staleReason = ? WHERE id = ?').run(Number(reason !== ''), reason, id);
+  }
+
+  /** The references of an entry the user said to pass over, as `kind:value`. */
+  ignoredOf(id: string): string[] {
+    const row = this.#deps.db.prepare<[string], { ignored: string }>('SELECT ignored FROM agent_profile_memory WHERE id = ?').get(id);
+    return row ? (JSON.parse(row.ignored) as string[]) : [];
+  }
+
+  setIgnored(id: string, references: readonly string[]): void {
+    this.#deps.db.prepare<[string, string]>('UPDATE agent_profile_memory SET ignored = ? WHERE id = ?').run(JSON.stringify(references), id);
   }
 
   /** The user's yes or no to a proposal. */
@@ -123,15 +184,27 @@ export class AgentMemoryBook {
   }
 
   /** A new entry a session proposes; null when the agent has it already, in use or waiting. */
-  propose(from: MemoryProposal, input: { text: unknown; kind?: unknown }): AgentMemory | null {
-    const entry = { ...this.#proposal(from), kind: kindOf(input.kind), text: cleanText(input.text) };
+  propose(from: MemoryProposal, input: { text: unknown; kind?: unknown; evidence?: unknown }): AgentMemory | null {
+    const entry = { ...this.#proposal(from), kind: kindOf(input.kind), text: cleanText(input.text), evidence: evidenceOf(input.evidence) };
+    return this.#sameAs(entry) ? null : this.#insert(entry);
+  }
+
+  /**
+   * An entry a model wrote for a question of the user (learn.ts), with where it comes from: a proposal, or in use when
+   * the user ticked it. null when the agent has it already.
+   */
+  learnt(from: LearntFrom, input: { text: unknown; kind: AgentMemoryKind }): AgentMemory | null {
+    const { profileId, projectId, sessionId, evidence, isAccepted = false } = from;
+    const blank = { ...this.#blank(profileId, null), ...this.#scope(projectId, null) };
+    const entry: AgentMemory = { ...blank, kind: input.kind, text: cleanText(input.text), by: 'learn', state: isAccepted ? 'active' : 'proposed', sourceSessionId: sessionId, evidence };
     return this.#sameAs(entry) ? null : this.#insert(entry);
   }
 
   /** A session proposes another text for an entry of its project; null when that change waits already. */
-  proposeChange(from: MemoryProposal, targetId: string, input: { text: unknown; kind?: unknown }): AgentMemory | null {
+  proposeChange(from: MemoryProposal, targetId: string, input: { text: unknown; kind?: unknown; evidence?: unknown }): AgentMemory | null {
     const target = this.#changeable(from, targetId);
-    const entry = { ...this.#proposal(from), replaces: target.id, kind: input.kind === undefined ? target.kind : kindOf(input.kind), text: cleanText(input.text) };
+    const words = { kind: input.kind === undefined ? target.kind : kindOf(input.kind), text: cleanText(input.text), evidence: input.evidence === undefined ? target.evidence : evidenceOf(input.evidence) };
+    const entry = { ...this.#proposal(from), ...words, replaces: target.id };
     if (sameWords(entry.text) === sameWords(target.text) && entry.kind === target.kind) return null;
     return this.#waits(target.id, entry.text) ? null : this.#insert(entry);
   }
@@ -163,21 +236,28 @@ export class AgentMemoryBook {
       if (target) this.#delete(target.id);
       this.#delete(proposal.id);
     } else if (target) {
-      const { text, kind, by, sourceSessionId } = proposal;
-      this.#update({ ...target, text, kind, by, sourceSessionId, stale: false, updatedAt });
+      const { text, kind, by, sourceSessionId, evidence } = proposal;
+      this.#update({ ...target, text, kind, by, sourceSessionId, evidence, stale: false, staleReason: '', updatedAt });
+      this.setIgnored(target.id, []);
       this.#delete(proposal.id);
     } else this.#update({ ...proposal, state: 'active', replaces: null, updatedAt });
   }
 
-  #scope(value: unknown): string | null {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== 'string' || !this.#deps.projectExists(value)) throw new Refusal('There is no such project.');
-    return value;
+  /** A repository holds in every project that has its folder: an entry of one is in no project. */
+  #scope(project: unknown, repository: unknown): Pick<AgentMemory, 'projectId' | 'repository'> {
+    if (typeof repository === 'string' && repository !== '') {
+      if (!this.#deps.repositories.all().some((one) => one.key === repository)) throw new Refusal('There is no such repository.');
+      return { projectId: null, repository };
+    }
+    if (project === undefined || project === null) return { projectId: null, repository: null };
+    if (typeof project !== 'string' || !this.#deps.projectExists(project)) throw new Refusal('There is no such project.');
+    return { projectId: project, repository: null };
   }
 
-  #sameAs({ profileId, projectId, text }: AgentMemory): boolean {
+  #sameAs({ profileId, projectId, repository, text }: AgentMemory): boolean {
     const words = sameWords(text);
-    return this.#select('profileId = ? AND (projectId IS NULL OR projectId = ?) AND removes = 0', profileId, projectId).some((other) => sameWords(other.text) === words);
+    const scope = '((projectId IS NULL AND repository IS NULL) OR (projectId IS ? AND repository IS ?))';
+    return this.#select(`profileId = ? AND ${scope} AND removes = 0`, profileId, projectId, repository).some((other) => sameWords(other.text) === words);
   }
 
   #refuseSame(entry: AgentMemory): void {
@@ -190,7 +270,7 @@ export class AgentMemoryBook {
 
   #blank(profileId: string, projectId: string | null): AgentMemory {
     const at = this.#deps.now();
-    return { id: this.#deps.newId(), profileId, projectId, kind: 'fact', text: '', state: 'proposed', replaces: null, removes: false, pinned: false, by: 'user', sourceSessionId: null, evidence: [], stale: false, createdAt: at, updatedAt: at };
+    return { id: this.#deps.newId(), profileId, projectId, kind: 'fact', text: '', state: 'proposed', replaces: null, removes: false, pinned: false, by: 'user', sourceSessionId: null, evidence: [], stale: false, repository: null, staleReason: '', createdAt: at, updatedAt: at };
   }
 
   #select(where: string, ...args: (string | null)[]): AgentMemory[] {

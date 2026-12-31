@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the phone reads of the agents (the desktop's remote-agents.ts). A computer without the methods is asked nothing.
+
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+
+import type { AgentCli } from '@axiboard/shared/agent-profile';
+import { request, useCapability, useConnection } from '@/store/connection';
+
+/** Whether the computer has agents at all: everything about them shows only then. */
+export const useHasAgents = (): boolean => useCapability('get-agents');
+
+const useOnline = (): boolean => useConnection((s) => s.status.state === 'online');
+
+export function useAgents() {
+  const supported = useHasAgents();
+  const online = useOnline();
+  const query = useQuery({ queryKey: ['agents'], queryFn: () => request('get-agents'), enabled: supported && online });
+  return { agents: query.data?.agents ?? [], supported, read: !!query.data, loading: query.isLoading, error: query.error };
+}
+
+/** An agent's page: what it is, and its sessions, newest first, a page at a time. */
+export function useAgentPage(id: string) {
+  const supported = useHasAgents();
+  const online = useOnline();
+  return useInfiniteQuery({
+    queryKey: ['agent-page', id],
+    queryFn: async ({ pageParam }) => {
+      const answer = await request('get-agent-page', [id, pageParam]);
+      if ('error' in answer) throw new Error(answer.error);
+      return answer;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const read = pages.reduce((sum, page) => sum + page.sessions.length, 0);
+      return read < last.total && last.sessions.length ? read : undefined;
+    },
+    enabled: supported && online && !!id,
+  });
+}
+
+/** The default agents of a project; `loading` until they are read, so a start does not go without one. */
+export function useAgentDefaults(projectId: string | undefined) {
+  const supported = useCapability('get-agent-defaults');
+  const online = useOnline();
+  const query = useQuery({ queryKey: ['agent-defaults', projectId], queryFn: () => request('get-agent-defaults', [projectId!]), enabled: supported && online && !!projectId, staleTime: 0 });
+  return { defaults: query.data, loading: query.isLoading };
+}
+
+export type StartToCheck = { profileId: string; projectId: string | null; projectPath: string; cli: AgentCli | null; readOnly: boolean };
+
+/** The check before a start; null while there is nothing to check. */
+export function useAgentCheck(start: StartToCheck | null) {
+  const supported = useCapability('check-agent-start');
+  const online = useOnline();
+  const query = useQuery({
+    queryKey: ['agent-check', start],
+    queryFn: () => request('check-agent-start', [start!]),
+    enabled: supported && online && !!start,
+    staleTime: 0,
+  });
+  return { check: query.data, loading: query.isLoading, error: query.error };
+}

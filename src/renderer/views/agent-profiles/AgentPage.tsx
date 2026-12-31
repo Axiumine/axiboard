@@ -15,6 +15,7 @@ import { agentActions, newSessionWithAgent, startProjects, whyNotStartable } fro
 import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { agentTabs, type AgentTab } from './agent-tabs';
+import { openExportDialog } from './ExportDialog';
 import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
@@ -72,6 +73,7 @@ function showAgentMenu(agent: AgentProfile, anchor: Element): void {
   showContextMenu(
     [
       { label: 'Duplicate', icon: PICONS.file(13), onClick: () => void duplicateAgent(agent.id) },
+      { label: 'Export…', icon: PICONS.folder(13), onClick: () => openExportDialog(agent) },
       { label: isArchived ? 'Unarchive' : 'Archive', icon: PICONS.archive(13), onClick: () => void setAgentStatus(agent.id, isArchived ? 'active' : 'archived') },
       { sep: true },
       { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => void deleteAgent(agent) },

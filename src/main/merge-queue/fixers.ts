@@ -3,7 +3,9 @@
 // Rejected commits nobody deals with: a fixer session for one, started by the user or, where that is turned on, by
 // itself; and a notification when nobody is on one. The fixer's land takes the place of the rejected commit.
 
+import { quotaReserve } from '../agents/quota-reserve';
 import { starterIdOf } from '../../../shared/src/session-origin';
+import { qualityHooks } from '../agents/quality/hooks';
 import type { QueueFix } from '../../common/ipc/merge-queue-api';
 import { messageOf } from '../../common/unknown-values';
 import type { SentNotification } from '../notification-center-types';
@@ -206,6 +208,13 @@ export class Fixers {
   }
 
   async #startByItself(followed: Followed, entry: QueueEntry, projectId: string): Promise<void> {
+    // What starts by itself keeps to the user's quota reserve; a fixer the user starts does not.
+    const sender = senderOf(this.#sessions(), entry);
+    const held = await quotaReserve.held((sender ? this.#deps.sessions.runtimeOf(sender) : null) ?? 'claude', projectId);
+    if (held) {
+      this.#tell(followed, entry, 'A fixer waits for quota', held);
+      return;
+    }
     try {
       await this.#inTurn(projectId, followed.repository, entry);
     } catch (err) {
@@ -240,7 +249,8 @@ export class Fixers {
   /** The CLI of the sender, or the first that is on. */
   async #cliFor(projectId: string, sender: string | null): Promise<string> {
     const { sessions, quotaFull } = this.#deps;
-    const wanted = (sender ? sessions.runtimeOf(sender) : null) ?? 'claude';
+    // The project's fixer agent runs on its own CLI (agents/quality/).
+    const wanted = qualityHooks.projectAgent(projectId, 'fixer')?.cli ?? (sender ? sessions.runtimeOf(sender) : null) ?? 'claude';
     const cli = [wanted, ...CLIS].find((one) => sessions.isCliEnabled(one)) ?? refuse("No agent is turned on in Axiboard's settings.");
     if (await quotaFull(projectId, cli)) refuse('There is not enough quota left for a new session.');
     return cli;

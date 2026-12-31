@@ -334,6 +334,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: overviewLayoutKey(args[0]) });
           return;
         }
+        if (event === 'agent-profiles-changed') {
+          // An agent was made, changed or removed, or its sessions changed. A task shows its agent's name.
+          for (const key of ['agents', 'agent-page', 'agent-defaults', 'agent-check', 'schedules']) void queryClient.invalidateQueries({ queryKey: [key] });
+          return;
+        }
         if (event === 'installers-changed') {
           // An install moved, or the list or its settings changed, on the computer or from another device.
           queryClient.invalidateQueries({ queryKey: ['installers'] });

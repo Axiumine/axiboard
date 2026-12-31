@@ -70,6 +70,7 @@ export default function ProjectsScreen() {
   const canOrderStarred = useCapability('set-starred-order');
   const canOrderPinned = useCapability('set-pinned-order');
   const canSetIcon = useCapability('import-project-icon');
+  const hasAgents = useCapability('get-agents');
   const donateDue = useDonateBoxDue();
   const closeDonate = useDonate((s) => s.close);
 
@@ -264,6 +265,7 @@ export default function ProjectsScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerButtons}>
+              {hasAgents ? <HeaderButton icon="people-outline" accessibilityLabel="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
               <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
               <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
             </View>
@@ -283,6 +285,7 @@ export default function ProjectsScreen() {
         {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
       </View>
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
+      {ON_COMPUTER && hasAgents ? <SideAction label="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
       {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
       <ReorderProvider
         onOrder={(group, ids) => {

@@ -15,9 +15,21 @@ import { AgentMemoryBook, type MemoryProposal } from './agent-memory';
 import { AgentSkillBook } from './agent-skills';
 import { SkillImports, type ImportDeps } from './import-skills';
 import { materialize, sweepSkillFolders } from './materialize';
+import type { LearningDeps } from './learnings';
+import { MemoryChecks } from './memory-check';
+import type { MemoryMoveDeps } from './memory-move';
+import { recentLines } from './recent-work';
+import type { ReportDeps } from './reference-report';
+import { Repositories } from './repository-key';
+import { skillsWithFacts } from './skill-facts';
 import type { AgentStore } from './store';
 
 export interface KnowledgeDeps extends ImportDeps, Omit<ActionDeps, 'newId'> {
+  projectIds(): string[];
+  /** A session's name; '' when it has none. */
+  titleOf(sessionId: string): string;
+  /** Whether the code graphs of a project have a symbol; null when that cannot be told. */
+  hasSymbol(projectId: string, name: string): Promise<boolean | null>;
   store: AgentStore;
   /** Where the folders of the skills are made. */
   skillsRoot: string;
@@ -34,11 +46,23 @@ export class AgentKnowledgeHub implements AgentKnowledge {
   readonly skillBook: AgentSkillBook;
   readonly actions: AgentActionBook;
   readonly imports: SkillImports;
+  readonly repositories: Repositories;
+  readonly checks: MemoryChecks;
   readonly #deps: KnowledgeDeps;
 
   constructor(deps: KnowledgeDeps) {
     this.#deps = deps;
-    this.memories = new AgentMemoryBook(deps);
+    this.repositories = new Repositories(deps);
+    this.memories = new AgentMemoryBook({ ...deps, repositories: this.repositories });
+    this.checks = new MemoryChecks({
+      memories: this.memories,
+      foldersOf: (projectId) => deps.foldersOf(projectId),
+      repositoryFolders: (key) => this.repositories.foldersOfKey(key),
+      projectsOfRepository: (key) => this.repositories.all().find((one) => one.key === key)?.projectIds ?? [],
+      hasSymbol: (projectId, name) => deps.hasSymbol(projectId, name),
+      log: deps.log,
+      nowMs: () => Date.now(),
+    });
     this.skillBook = new AgentSkillBook(deps);
     this.actions = new AgentActionBook(deps);
     this.imports = new SkillImports(deps);
@@ -50,7 +74,47 @@ export class AgentKnowledgeHub implements AgentKnowledge {
   }
 
   memory(profileId: string, projectId: string | null): readonly AgentMemory[] {
+    if (projectId !== null) this.#checkMemory(profileId, projectId);
     return this.memories.inUse(profileId, projectId);
+  }
+
+  recent(profileId: string, projectId: string | null, sessionId: string): readonly string[] {
+    if (projectId === null) return [];
+    try {
+      return recentLines(this.#deps, profileId, projectId, sessionId);
+    } catch (err) {
+      this.#deps.log.error(`[agents] the recent work of ${profileId} could not be read`, err);
+      return [];
+    }
+  }
+
+  /** Its skills with how often they were used and the steps that are no longer valid. */
+  skillList(profileId: string): AgentSkill[] {
+    const facts = { db: this.#deps.db, foldersOf: (projectId: string) => this.#deps.foldersOf(projectId), nowMs: () => Date.now() };
+    return skillsWithFacts(facts, this.profile(profileId), this.skillBook.list(profileId));
+  }
+
+  get moves(): MemoryMoveDeps {
+    return { memories: this.memories, foldersOf: (projectId) => this.#deps.foldersOf(projectId), projectIds: () => this.#deps.projectIds(), repositoryFolders: (key) => this.repositories.foldersOfKey(key) };
+  }
+
+  get learning(): LearningDeps {
+    return { db: this.#deps.db, memories: this.memories, nowMs: () => Date.now() };
+  }
+
+  get report(): ReportDeps {
+    return { db: this.#deps.db, foldersOf: (projectId) => this.#deps.foldersOf(projectId), repositoryKeys: (projectId) => this.repositories.keysOf(projectId) };
+  }
+
+  /** The files are looked at before the session gets the entries; the symbols take longer and count from then on. */
+  #checkMemory(profileId: string, projectId: string): void {
+    this.checks.files(profileId, projectId);
+    void this.checks.all(profileId, projectId).then(
+      (changed) => {
+        if (changed) this.changed(profileId);
+      },
+      (err: unknown) => this.#deps.log.error(`[agents] the memory of ${profileId} could not be checked`, err),
+    );
   }
 
   skills(profileId: string): readonly AgentSkill[] {

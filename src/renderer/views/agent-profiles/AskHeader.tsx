@@ -10,6 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { showAskMenu } from './ask-session-menu';
 import { AskReturn } from './AskReturn';
+import { QualityBar } from './QualityBar';
 
 export function AskHeader(): ReactElement | null {
   const sessionId = useValue(sessionInFront);
@@ -17,6 +18,7 @@ export function AskHeader(): ReactElement | null {
   return (
     <>
       <AskReturn key={sessionId} sessionId={sessionId} />
+      <QualityBar key={`quality-${sessionId}`} sessionId={sessionId} />
       <button type="button" className="ws-btn ws-btn--sm agp-ask-btn" title="Ask an agent" onClick={(event) => showAskMenu(sessionId, event.currentTarget)}>
         <Icon svg={PICONS.messages(13)} /> Ask an agent
       </button>

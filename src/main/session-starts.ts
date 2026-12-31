@@ -15,6 +15,9 @@
 // launch adds of it (agents/agent-launch.ts).
 
 import { resolveOptions } from '../../shared/src/session-config';
+import { qualityHooks } from './agents/quality/hooks';
+import { withDoneWhen } from './agents/quality/report';
+import { fieldsOf } from '../common/unknown-values';
 import { MODEL_NAME, PROVIDER_MODEL, VARIANT_NAME } from '../../shared/src/settings-work';
 import type { LaunchLimits, LimitSettings } from './launch-limits';
 import type { Destination, PlaceArgs } from './manage/destination';
@@ -45,6 +48,8 @@ export interface StartArgs extends PlaceArgs {
   forkFrom?: string;
   /** The slug of an agent. */
   agent?: string;
+  /** The condition that says the work is done. */
+  done_when?: string;
 }
 
 /** What the starts, the messages and the search of sessions read of the agents (app/agent-tools-wiring.ts). */
@@ -192,19 +197,22 @@ export class SessionStarts {
   private async startNow(caller: FollowedSession, args: StartArgs, signal: AbortSignal | undefined): Promise<unknown> {
     const { limits, resumed } = this.deps;
     refuseIfCancelled(signal);
-    const prompt = checkedPrompt(args.prompt);
+    const prompt = withDoneWhen(checkedPrompt(args.prompt), args.done_when);
     const asking = this.askingOf(caller.id);
     const source = args.resume ?? args.forkFrom;
     if (source !== undefined) {
       if (args.agent !== undefined) refuse(AGENT_KEPT);
-      return resumed.start(caller, args, {
-        prompt: this.said(caller.id, { sessionIds: [source] }, prompt),
-        callerFolder: asking.session.projectPath,
-        callerSettings: asking.settings,
-        stillWanted: () => {
-          refuseIfCancelled(signal);
-        },
-      });
+      return this.withGoal(
+        args,
+        resumed.start(caller, args, {
+          prompt: this.said(caller.id, { sessionIds: [source] }, prompt),
+          callerFolder: asking.session.projectPath,
+          callerSettings: asking.settings,
+          stillWanted: () => {
+            refuseIfCancelled(signal);
+          },
+        }),
+      );
     }
     refuseIf(limits.refusalFor(caller.id, asking.settings));
     const plan = this.planOf(caller.id, asking.session, args);
@@ -213,7 +221,15 @@ export class SessionStarts {
     if (args.worktree !== undefined) refuseIf(await this.agentRefusal(plan));
     refuseIfCancelled(signal);
     const spoken = this.said(caller.id, { ...(plan.agentId !== undefined && { agentId: plan.agentId }) }, prompt);
-    return this.launch(caller, plan, { prompt: spoken, name: args.name, worktree: args.worktree, callerFolder: asking.session.projectPath });
+    return this.withGoal(args, this.launch(caller, plan, { prompt: spoken, name: args.name, worktree: args.worktree, callerFolder: asking.session.projectPath }));
+  }
+
+  /** Keeps the condition with the session, for its report (agents/quality/report.ts). */
+  private async withGoal({ done_when: doneWhen }: StartArgs, starting: Promise<unknown>): Promise<unknown> {
+    const started = await starting;
+    const { sessionId } = fieldsOf(started);
+    if (doneWhen?.trim() && typeof sessionId === 'string') qualityHooks.goalSet(sessionId, doneWhen.trim());
+    return started;
   }
 
   private said(callerId: string, to: Parameters<SessionAgents['said']>[1], prompt: string): string {

@@ -12,7 +12,7 @@ import { normalizeScheduleTiming } from './schedule-input';
 import { startingPrompt } from './session-control-worktree';
 import { createAgentPrompts } from './schedules/agent-prompts';
 import { createCheckStore } from './schedules/check-store';
-import { agentCliOf, agentColumns, agentFields } from './schedules/agent';
+import { agentCliOf, agentColumns, agentFields, keptLimit } from './schedules/agent';
 import { normalizeCondition } from './schedules/condition';
 import { importScheduleFiles } from './schedules/legacy-import';
 import type { ScannedSchedule } from './schedules/legacy-import';
@@ -66,7 +66,7 @@ const conditionsOff = () => db.getSetting?.('global')?.scheduleConditions === fa
 function checkFields(scheduleId: string) {
   const saved = checks?.get(scheduleId);
   if (!saved) return { condition: null, lastCheck: null, conditionsOff: false };
-  return { ...saved, conditionsOff: conditionsOff() };
+  return { ...saved, conditionsOff: !!saved.condition && conditionsOff() };
 }
 
 /** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
@@ -279,9 +279,9 @@ const flagStep: PatchStep = (clean, patch) => {
 };
 
 /** Saving the agent approves it anew, with the permissions it has today. */
-const agentStep: PatchStep = (clean, patch) => {
+const agentStep: PatchStep = (clean, patch, row) => {
   if (patch.agentProfileId === undefined) return undefined;
-  const agent = agentColumns(patch.agentProfileId);
+  const agent = agentColumns(patch.agentProfileId, keptLimit(row, patch));
   Object.assign(clean, agent.columns);
   return agent.error;
 };
@@ -343,7 +343,7 @@ export function schedulePausedReason(row: PlacedSchedule) {
   if (!row.enabled) return 'off';
   const place = row.projectId ? placePausedReason(row, row.projectId) : null;
   if (place) return place;
-  return conditionsOff() && checks?.get(row.id) ? 'conditions off' : null;
+  return conditionsOff() && checks?.get(row.id)?.condition ? 'conditions off' : null;
 }
 
 /**

@@ -29,6 +29,7 @@ import { TerminalSlot } from '../../terminal/TerminalSlot';
 import { terminalRegistry } from '../../terminal/registry';
 import { canAsk } from '../agent-profiles/ask-dialog';
 import { AskReturn } from '../agent-profiles/AskReturn';
+import { ResumeNote } from '../agent-profiles/QualityBar';
 
 /** What one paint says of a pane's session (paintTilePaneState). */
 export interface TilePanePaint {
@@ -212,6 +213,7 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: Readonly<{ mo
         <PaneTitle name={model.name} p={p} />
         <PaneButtons model={model} config={config} />
       </div>
+      {p && p.split ? <ResumeNote key={p.id} sessionId={p.id} /> : null}
       <TerminalSlot id={slot.id} claim={slot.claim} fit={false} className="tile-pane-body">
         {model.stopped && (
           <div className="tile-pane-stopped">

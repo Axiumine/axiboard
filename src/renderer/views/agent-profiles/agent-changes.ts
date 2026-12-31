@@ -4,11 +4,14 @@
 import type { AgentDraft, AgentProfile, AgentStatus } from '../../../../shared/src/agent-profile';
 import { textIn } from '../../../common/unknown-values';
 import { showContextMenu, type MenuEntry } from '../../ui/context-menu';
+import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { agentColor, agentIcon } from './agent-look';
 import { loadAgents } from './agents-store';
 import { openAgentPage } from './agents-page';
+import { openImportDialog } from './ImportDialog';
 import { dropDraft } from './instructions-draft';
+import { openLearnDialog } from './learn-dialog';
 
 /** The answer of a change, or null once the user was told why it was not made. */
 export async function changing<T extends object>(run: () => Promise<T | { error: string }>): Promise<T | null> {
@@ -61,7 +64,12 @@ function menuEntries(templates: readonly { id: string; name: string; text: strin
     onClick: () => void createAgent(template.id),
   }));
   const blank = { label: 'Blank agent', icon: agentIcon('sparkle', 13), onClick: () => void createAgent() };
-  return fromTemplate.length ? [blank, { sep: true }, { head: 'Start from' }, ...fromTemplate] : [blank];
+  const imported = { label: 'Import an agent or a subagent…', icon: PICONS.file(13), onClick: openImportDialog };
+  const asked = [
+    { label: 'Describe it, Axiboard writes it…', icon: agentIcon('pencil', 13), onClick: () => openLearnDialog({ mode: 'describe' }) },
+    { label: 'From this project…', icon: PICONS.folder(13), onClick: () => openLearnDialog({ mode: 'project' }) },
+  ];
+  return fromTemplate.length ? [blank, ...asked, imported, { sep: true }, { head: 'Start from' }, ...fromTemplate] : [blank, ...asked, imported];
 }
 
 /** The menu of New agent, under `anchor`: a blank one, or one of the ready ones. */

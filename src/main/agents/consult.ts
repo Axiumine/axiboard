@@ -8,7 +8,7 @@
 import { AGENT_MEMORY_BUDGET, type AgentMemory } from '../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import { providerLabel, type WorkCli } from '../../../shared/src/settings-work';
-import { redactProse } from '../activity/redact';
+import { maskSecrets } from './knowledge-text';
 import { ReasoningProblem } from '../reasoning/problem';
 import type { CliQuestion } from '../reasoning/cli-question';
 import { CANCELLED, refuse } from '../session-control-messages';
@@ -75,8 +75,8 @@ function systemOf({ name, role, instructions }: AgentProfile, entries: readonly 
 }
 
 function userOf({ speaker, question, context }: Consultation): string {
-  const passed = context.trim() ? `\n\nContext passed with it:\n${redactProse(context)}` : '';
-  return withAgentHeader(speaker, `Question:\n${redactProse(question)}${passed}`);
+  const passed = context.trim() ? `\n\nContext passed with it:\n${maskSecrets(context)}` : '';
+  return withAgentHeader(speaker, `Question:\n${maskSecrets(question)}${passed}`);
 }
 
 /** Another company gets the text, or may: OpenCode's is that of its model. */
@@ -131,6 +131,6 @@ export class Consultations {
       if (late.aborted && !isCancelled()) refuse(`${profile.name} took too long to answer, and was stopped.`);
       throw err;
     }
-    return { agent: profile.slug, name: profile.name, answer: redactProse(answer.slice(0, ANSWER_MAX)), note: NOTE };
+    return { agent: profile.slug, name: profile.name, answer: maskSecrets(answer.slice(0, ANSWER_MAX)), note: NOTE };
   }
 }

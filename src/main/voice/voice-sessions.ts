@@ -6,6 +6,9 @@
 // folder and the CLI, the model and the effort the user chose in Settings.
 // What the user read must still be so when it starts, or nothing does.
 
+import { agentStart, isWiderThanFolder } from '../external/agent-start';
+import { startableAgent } from '../external/offered-agents';
+import type { ConfirmationDetail } from '../../common/ipc/confirmations-api';
 import type { ControlDeps } from '../main-types';
 import { askedStart, CHANGED, detailsOf, sealOf, titleOf, type AskedStart } from '../manage/asked-start';
 import type { PlannedSession, ResolveSession, SessionToStart } from '../manage/plan-content';
@@ -61,32 +64,31 @@ export class VoiceSessions {
   }
 
   /** One with a task: what the user is to read, and its start, to be called on their yes only. */
-  withTask(asked: SessionToStart) {
+  withTask(asked: SessionAsked & { prompt: string }) {
     const prompt = checkedPrompt(asked.prompt);
-    const start = this.#startOf(asked);
-    const seal = sealOf(start);
-    return { title: titleOf(start), projectId: start.project.id, details: detailsOf(start, prompt), start: () => this.#startSealed({ ...asked, prompt, seal }) };
+    const { shown, details, seal } = this.#startOf(asked);
+    return { title: titleOf(shown), projectId: shown.project.id, details: details(prompt), start: () => this.#startSealed({ ...asked, prompt, seal }) };
   }
 
-  /** An empty one. With the Worktree setting of its folder on, the start also makes a branch. */
-  empty(asked: Omit<SessionToStart, 'prompt'>) {
-    const start = this.#startOf(asked);
-    const seal = sealOf(start);
-    const makesWorktree = start.options.worktree === true;
+  /** An empty one. With the Worktree setting of its folder on, the start also makes a branch; `widens`: of an agent that asks less than the folder. */
+  empty(asked: SessionAsked) {
+    const { shown, details, seal, widens } = this.#startOf(asked);
+    const makesWorktree = shown.options.worktree === true;
     // The last line is the prompt, which it has none of.
     return {
-      title: `${titleOf(start)}${makesWorktree ? ' in a new worktree' : ''}`,
-      projectId: start.project.id,
-      details: detailsOf(start, '').slice(0, -1),
+      title: `${titleOf(shown)}${makesWorktree ? ' in a new worktree' : ''}`,
+      projectId: shown.project.id,
+      details: details('').slice(0, -1),
       makesWorktree,
+      ...(widens && { widens }),
       start: () => this.#startSealed({ ...asked, seal }),
     };
   }
 
   /** For a plan: where its session would run and with what. */
   readonly resolve: ResolveSession = (asked) => {
-    const start = this.#startOf(asked);
-    return { project: start.project.id, details: detailsOf(start, checkedPrompt(asked.prompt)), seal: sealOf(start) };
+    const { shown, details, seal } = this.#startOf(asked);
+    return { project: shown.project.id, details: details(checkedPrompt(asked.prompt)), seal };
   };
 
   /** One that was closed does no more work: the step, begun again, starts another in its place. */
@@ -117,11 +119,18 @@ export class VoiceSessions {
     return this.#ofStep.get(key) ?? [];
   }
 
-  #startOf({ project: given, cli, model, effort }: Omit<SessionToStart, 'prompt'>): AskedStart {
+  #startOf(asked: SessionAsked): Planned {
     const { host } = this.#deps;
+    const { project: given, cli, model, effort, agent } = asked;
+    const profile = agent === undefined ? null : (startableAgent(agent) ?? refuse('That agent cannot be used any more.'));
     const project = projectNamed(host.projects.listProjects(), given) ?? refuse(`No project named "${given}".`);
     const named = { ...(cli && { cli }), ...(model === undefined ? {} : { model }), ...(effort === undefined ? {} : { effort }) };
-    return askedStart(host, { project, model, effort, choose: (settings) => withStartChoice(named, DEFAULT_CLI, settings, host.isCliEnabled) });
+    // An agent runs on its CLI, with its own model: the user's choice for work in Settings is not put over it.
+    const choose: Parameters<typeof askedStart>[1]['choose'] = (settings) => (profile ? { cli: cli ?? profile.cli, settings } : withStartChoice(named, DEFAULT_CLI, settings, host.isCliEnabled));
+    const start = askedStart(host, { project, model, effort, choose });
+    if (!profile) return { shown: start, options: start.options, details: (prompt) => detailsOf(start, prompt), seal: sealOf(start), widens: false };
+    const ofAgent = agentStart(start, profile, { model, effort });
+    return { ...ofAgent, widens: isWiderThanFolder(start, ofAgent) };
   }
 
   /** The starts run one at a time, for the whole app (session-starts.ts). */
@@ -132,8 +141,11 @@ export class VoiceSessions {
   async #launch(asked: Sealed): Promise<Started> {
     const { changes, core, launcher } = this.#deps;
     const start = this.#startOf(asked);
-    if (sealOf(start) !== asked.seal) refuse(CHANGED);
-    const { project, folder, cli, options } = start;
+    if (start.seal !== asked.seal) refuse(CHANGED);
+    const {
+      shown: { project, folder, cli },
+      options,
+    } = start;
     const launched = await launcher.launch(
       {
         mode: 'new',
@@ -153,5 +165,18 @@ export class VoiceSessions {
   }
 }
 
-/** What was approved, and what is left of it to check: without a prompt, an empty session. */
-type Sealed = Pick<PlannedSession, 'seal'> & Omit<SessionToStart, 'prompt'> & { prompt?: string };
+/** A session that is asked for; `agent`: the id of the agent it is of. Without a prompt, an empty one. */
+type SessionAsked = Omit<SessionToStart, 'prompt'> & { agent?: string; prompt?: string };
+
+interface Planned {
+  /** With the options the session will have, which the user reads. */
+  shown: AskedStart;
+  /** What the launch is given. */
+  options: Record<string, unknown>;
+  details: (prompt: string) => ConfirmationDetail[];
+  seal: string;
+  widens: boolean;
+}
+
+/** What was approved, and what is left of it to check. */
+type Sealed = Pick<PlannedSession, 'seal'> & SessionAsked;

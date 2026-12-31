@@ -74,6 +74,11 @@ async function preparePhotos(assets: ImagePicker.ImagePickerAsset[]): Promise<Pe
   return out;
 }
 
+/** An image another app shared, as it goes to the computer: the same way as a picked photo. */
+export function prepareSharedImage(image: { uri: string; width: number; height: number }): Promise<PendingAttachment> {
+  return preparePhoto({ uri: image.uri, width: image.width, height: image.height });
+}
+
 /**
  * Let the user pick up to `limit` photos or files. Cancelling gives an empty
  * list; a refused camera permission throws an error to show.

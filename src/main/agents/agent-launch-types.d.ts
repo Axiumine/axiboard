@@ -26,6 +26,8 @@ export interface AgentStart {
 export interface AgentKnowledge {
   /** The entries in use, everywhere and in this project, in the order they enter the context; none that is stale. */
   memory(profileId: string, projectId: string | null): readonly AgentMemory[];
+  /** The lines of what the agent did recently in the project, but in the session `sessionId` (recent-work.ts). */
+  recent(profileId: string, projectId: string | null, sessionId: string): readonly string[];
   /** The skills that are approved and on. */
   skills(profileId: string): readonly AgentSkill[];
   /** Writes the folder of its approved skills anew and says where it is; null when it has none. */

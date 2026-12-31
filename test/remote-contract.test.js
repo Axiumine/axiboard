@@ -23,6 +23,7 @@ const desktop = (name) => require(paths.file(name));
 const { createRemoteApi } = desktop('remote-api');
 // The modules that allow() methods and events of their own when required (main.js requires them).
 const REMOTE_MODULES = [
+  'remote-agents',
   'remote-git-graph',
   'remote-worktrees',
   'remote-knowledge',
@@ -179,7 +180,7 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   });
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
-    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts'].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
+    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts'].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
     // Where each method's parameters begin; they end at the first `]; result:` after that.
     const heads = [...source.matchAll(/^ {2}'?([\w-]+)'?: \{\s*params: \[/gm)];
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {

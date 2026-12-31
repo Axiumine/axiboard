@@ -54,7 +54,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const context = useContextUsage(session.sessionId);
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
-  const where = [project, folder, launched].filter(Boolean).join(' · ');
+  const where = [project, folder, session.agentName ? `agent ${session.agentName}` : null, launched].filter(Boolean).join(' · ');
   const dot = state === 'idle' ? (live ? colors.running : colors.textFaint) : STATE_COLORS[state];
   const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);

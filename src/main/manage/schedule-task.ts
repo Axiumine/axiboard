@@ -37,8 +37,8 @@ export interface ScheduleTaskDeps {
   checkedPrompt: (prompt: string) => string;
   /** None where there are no agent profiles. */
   agents?: Pick<SessionAgents, 'named'> | undefined;
-  /** The task's prompt is a session's: it is sent as text when the task starts. */
-  written: (scheduleId: string, prompt: string) => void;
+  /** The task's prompt is a session's: it is sent as text when the task starts. A limited session's limit goes with it. */
+  written: (scheduleId: string, prompt: string, callerId: string) => void;
 }
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the words of a refusal to an agent, not a user name or a password
@@ -101,7 +101,7 @@ export function createScheduleTask({ projects, refuse, runningSession, settingsF
     // catchUp: a task for a time must not be lost because Axiboard was closed then.
     const made = projects.createSchedule({ name: args.name, prompt, every: 'once', runAt: new Date(at).toISOString(), cli, catchUp: true, ...(agent && { agentProfileId: agent.id }), ...place });
     const schedule = made.schedule ?? refuse(made.error ?? 'Axiboard could not schedule this task.');
-    written(schedule.id, prompt);
+    written(schedule.id, prompt, caller.id);
     return { scheduleId: schedule.id, runsAt: schedule.runAt, project: project?.name ?? null, folder, cli };
   };
 }

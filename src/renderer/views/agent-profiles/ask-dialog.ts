@@ -10,6 +10,8 @@ export interface AskDialogRequest {
   selection?: string;
   fromSessionId?: string;
   projectId?: string;
+  /** The question the dialog starts with. */
+  question?: string;
 }
 
 type Opener = (request: AskDialogRequest) => Promise<void>;

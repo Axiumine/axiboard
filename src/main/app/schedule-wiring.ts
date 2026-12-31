@@ -3,6 +3,7 @@
 // The scheduled tasks, put together from what main.ts has: the clock that starts
 // them (schedule-clock.ts) and the watch of their conditions (schedules/watch.ts),
 // which reads the repositories and hears what the sessions do.
+import { quotaReserve } from '../agents/quota-reserve';
 import type { ScheduleCheckAnswer } from '../../common/ipc/p3-answers';
 import { fieldsOf } from '../../common/unknown-values';
 import type { Sink } from '../broadcast';
@@ -113,6 +114,22 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
   });
 }
 
+/** A scheduled start the reserve or the agent's limit holds: the reason goes with the task's skipped starts. */
+function holdOf({ db }: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
+  const checks = createCheckStore(db.database);
+  return (id) => {
+    const row = db.getSchedule(id);
+    if (!row) return null;
+    const asked = quotaReserve.holdStart({ cli: row.cli ?? 'claude', projectId: row.projectId ?? null, agentId: row.agentProfileId });
+    return (
+      asked?.then((why) => {
+        if (why) checks.skip(id, new Date().toISOString(), why);
+        return why;
+      }) ?? null
+    );
+  };
+}
+
 /** Tells the user of tasks that arrived off, from no session. */
 function tellImported({ notifications }: ScheduleWiringDeps, names: string[]): void {
   const one = names.length === 1;
@@ -151,6 +168,7 @@ export function createSchedules(deps: ScheduleWiringDeps): Schedules {
     emit,
     windowReady,
     log,
+    held: holdOf(deps),
     pausedReason: (id) => {
       const row = db.getSchedule(id);
       return row ? projects.schedulePausedReason(row) : null;

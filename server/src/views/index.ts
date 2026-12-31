@@ -3,6 +3,7 @@
 // Every view, in the order of the tabs. An area adds its views in its own folder: this file changes only for a new area.
 import { VIEWS as terminal } from './terminal/index';
 import { VIEWS as sessions } from './sessions/index';
+import { VIEWS as agents } from './agents/index';
 import { VIEWS as plan } from './plan/index';
 import { VIEWS as alerts } from './alerts/index';
 import { VIEWS as access } from './access/index';
@@ -31,6 +32,7 @@ import type { ViewDefinition } from '../ui/contract';
 export const ALL_VIEWS: readonly ViewDefinition[] = [
   ...terminal,
   ...sessions,
+  ...agents,
   ...plan,
   ...alerts,
   ...access,

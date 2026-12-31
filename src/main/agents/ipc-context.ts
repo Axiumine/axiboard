@@ -27,7 +27,8 @@ function contextFor({ profile, knowledge }: AgentContextDeps, id: string, projec
   if (!agent) throw new Error('There is no such agent.');
   const known = knowledge();
   const skillFolder = known?.skillFolder(agent) ?? null;
-  const context = agentContext({ profile: agent, memory: known?.memory(id, projectId) ?? [], skills: known?.skills(id) ?? [], skillFolder });
+  const recent = known?.recent(id, projectId, '') ?? [];
+  const context = agentContext({ profile: agent, memory: known?.memory(id, projectId) ?? [], skills: known?.skills(id) ?? [], skillFolder, recent });
   return { ...context, memoryBudget: AGENT_MEMORY_BUDGET };
 }
 

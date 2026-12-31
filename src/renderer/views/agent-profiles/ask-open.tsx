@@ -6,6 +6,7 @@ import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { openInBody } from '../dialogs/open-in-body';
+import { experiencedFirst, readExperience } from '../checks/experience';
 import { readStartableAgents } from './agent-start';
 import type { AskDialogRequest } from './ask-dialog';
 import { AskDialog } from './AskDialog';
@@ -28,7 +29,8 @@ export async function openAsk(request: AskDialogRequest): Promise<void> {
   const full = placed(request);
   asked += 1;
   const mine = asked;
-  const agents = await readStartableAgents();
+  const [startable, experience] = await Promise.all([readStartableAgents(), readExperience(full.fromSessionId)]);
+  const agents = experiencedFirst(startable, experience);
   if (mine !== asked) return;
   if (!agents.length) {
     alertOnTarget('No agent can start a session yet. Create or approve one in the Agents tab.');
@@ -37,6 +39,6 @@ export async function openAsk(request: AskDialogRequest): Promise<void> {
   closeOpen?.();
   openInBody((close) => {
     closeOpen = close;
-    return <AskDialog agents={agents} request={full} onClose={close} />;
+    return <AskDialog agents={agents} experience={experience} request={full} onClose={close} />;
   });
 }

@@ -9,6 +9,8 @@ import { useValue } from '../../state/useStore';
 import type { AgentTabProps } from './agent-tabs';
 import { dropDraft, drafts, saveDraft, setDraft } from './instructions-draft';
 import { InstructionsHistory } from './InstructionsHistory';
+import { InstructionsProposal } from './InstructionsProposal';
+import { changing } from './agent-changes';
 
 interface BarProps {
   agent: AgentProfile;
@@ -26,6 +28,12 @@ function ExactTextButton({ agentId }: Readonly<{ agentId: string }>): ReactEleme
   );
 }
 
+/** The draft waits as a proposal instead of being saved. */
+async function tryFirst(agentId: string): Promise<void> {
+  const text = drafts.get().get(agentId)?.text;
+  if (text !== undefined && (await changing(() => window.api.proposeAgentInstructions(agentId, text)))) dropDraft(agentId);
+}
+
 function Bar({ agent, isDirty, isHistoryShown, onHistory }: Readonly<BarProps>): ReactElement {
   return (
     <div className="agp-editor-bar">
@@ -37,6 +45,11 @@ function Bar({ agent, isDirty, isHistoryShown, onHistory }: Readonly<BarProps>):
       {isDirty ? (
         <button type="button" className="ws-btn ws-btn--sm agp-discard" onClick={() => dropDraft(agent.id)}>
           Discard
+        </button>
+      ) : null}
+      {isDirty ? (
+        <button type="button" className="ws-btn ws-btn--sm agp-try" title="Keeps the text as a proposal: run the trials on it before you accept it" onClick={() => void tryFirst(agent.id)}>
+          Try it first
         </button>
       ) : null}
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-save" disabled={!isDirty} onClick={() => void saveDraft(agent.id)}>
@@ -67,6 +80,7 @@ export function InstructionsTab({ profile, reload }: Readonly<AgentTabProps>): R
     <div className="agp-instructions">
       <div className="agp-editor">
         <Bar agent={profile} isDirty={isDirty} isHistoryShown={isHistoryShown} onHistory={() => setHistoryShown(!isHistoryShown)} />
+        <InstructionsProposal agent={profile} />
         {isStale ? (
           <div className="agp-warning" role="alert">
             The saved instructions changed after you began: Save replaces them with yours, Discard shows them.

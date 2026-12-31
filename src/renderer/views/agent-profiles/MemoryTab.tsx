@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Memory tab: how full the memory is, what its sessions propose, and the entries every new session receives.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import { Icon } from '../../ui/Icon';
@@ -11,19 +11,23 @@ import { useAgentMemory, type AgentMemoryList } from './agent-knowledge-reads';
 import { ReadState } from './agent-knowledge-state';
 import type { AgentTabProps } from './agent-tabs';
 import { MemoryEditor, newFields, type MemoryFields } from './MemoryTab-editor';
+import { openLearnDialog } from './learn-dialog';
 import { MemoryEntry, ProposalEntry } from './MemoryTab-entry';
-import { ALL, EVERYWHERE, memoryProjects, memoryShown, usedPercent } from './MemoryTab-model';
-import { scopeName, SpaceBar } from './MemoryTab-parts';
+import { ALL, EVERYWHERE, memoryProjects, memoryRepositories, memoryShown, REPOSITORY, usedPercent } from './MemoryTab-model';
+import { repositoryLabel, scopeName, SpaceBar } from './MemoryTab-parts';
 
 interface ToolbarProps {
+  profileId: string;
   memory: AgentMemoryList;
   filter: string;
   onFilter: (filter: string) => void;
   onAdd: () => void;
 }
 
-function Toolbar({ memory, filter, onFilter, onAdd }: Readonly<ToolbarProps>): ReactElement {
-  const choices = [{ id: ALL, label: 'All' }, { id: EVERYWHERE, label: 'Everywhere' }, ...memoryProjects(memory.entries).map((id) => ({ id, label: scopeName(id) }))];
+function Toolbar({ profileId, memory, filter, onFilter, onAdd }: Readonly<ToolbarProps>): ReactElement {
+  const projects = memoryProjects(memory.entries).map((id) => ({ id, label: scopeName(id) }));
+  const repositories = memoryRepositories(memory.entries).map((key) => ({ id: `${REPOSITORY}${key}`, label: repositoryLabel(key) }));
+  const choices = [{ id: ALL, label: 'All' }, { id: EVERYWHERE, label: 'Everywhere' }, ...projects, ...repositories];
   return (
     <div className="agp-toolbar">
       <div className="agp-seg" role="group" aria-label="Show">
@@ -38,6 +42,12 @@ function Toolbar({ memory, filter, onFilter, onAdd }: Readonly<ToolbarProps>): R
         {usedPercent(memory.used, memory.budget)}% of {memory.budget.toLocaleString('en-US')} characters
       </span>
       <SpaceBar used={memory.used} budget={memory.budget} />
+      <button type="button" className="ws-btn ws-btn--sm agp-from-session" onClick={() => openLearnDialog({ mode: 'session', profileId })}>
+        From a session…
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm agp-tidy" onClick={() => openLearnDialog({ mode: 'tidy', profileId })}>
+        Tidy up
+      </button>
       <button type="button" className="ws-btn ws-btn--sm agp-add" onClick={onAdd}>
         <Icon svg={PICONS.plus(11)} /> Add
       </button>
@@ -81,6 +91,10 @@ export function MemoryTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   const [filter, setFilter] = useState(ALL);
   const [isAdding, setAdding] = useState(false);
   const { proposals, inUse } = memoryShown(read.data.entries, filter);
+  // What the entries cite is looked at as the tab opens; main tells of what changed.
+  useEffect(() => {
+    void window.api.checkAgentMemory(profile.id);
+  }, [profile.id]);
   const add = async (fields: MemoryFields): Promise<boolean> => {
     const made = await changing(() => window.api.addAgentMemory(profile.id, fields));
     if (made) read.reload();
@@ -89,10 +103,10 @@ export function MemoryTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   return (
     <ReadState read={read}>
       <div className="agp-page">
-        <Toolbar memory={read.data} filter={filter} onFilter={setFilter} onAdd={() => setAdding(true)} />
+        <Toolbar profileId={profile.id} memory={read.data} filter={filter} onFilter={setFilter} onAdd={() => setAdding(true)} />
         {isAdding ? (
           <div className="ws-card">
-            <MemoryEditor start={newFields(filter === ALL || filter === EVERYWHERE ? null : filter)} onSave={add} onClose={() => setAdding(false)} />
+            <MemoryEditor start={newFields(filter)} onSave={add} onClose={() => setAdding(false)} />
           </div>
         ) : null}
         <Proposals proposals={proposals} entries={read.data.entries} reload={read.reload} />

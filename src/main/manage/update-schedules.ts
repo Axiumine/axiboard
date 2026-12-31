@@ -24,7 +24,7 @@ import { createScheduleRules, type Placed, type ScheduleRules, type ScheduleRule
 import { modelKeys, scheduleDetails, type ShownSchedule } from './schedule-words';
 
 export interface UpdateSchedulesDeps extends Omit<RunScheduleDeps, 'runningSession' | 'settingsFor' | 'refuse'>, Omit<ScheduleRulesDeps, 'app' | 'settingsFor'> {
-  app: Pick<ManageSources, 'ask' | 'schedules' | 'markAgentPrompt'>;
+  app: Pick<ManageSources, 'ask' | 'schedules' | 'markAgentPrompt' | 'holdAgentTask'>;
   projects: ScheduleRulesDeps['projects'] & { listTracks(projectId: string): Track[] };
   runningSession: (id: string) => ControlLiveState | null;
   settingsFor: (folder: string) => LimitSettings & { agentSessions?: boolean };
@@ -174,6 +174,7 @@ class UpdateSchedules {
     if (typeof made.error === 'string') refuse(made.error);
     const saved = isSaved(made.schedule) ? made.schedule : refuse('Axiboard could not make this task.');
     app.markAgentPrompt(saved.id, saved.prompt);
+    app.holdAgentTask(saved.id, caller.id);
     return { scheduleId: saved.id, folder: place.folder, cli: place.cli, changeId: this.write(caller, 'create', saved, { projectId: place.project?.id ?? null, confirmed: true }) };
   }
 
@@ -229,6 +230,7 @@ class UpdateSchedules {
     await this.save(schedule.id, patch);
     // A session that writes the prompt or chooses the agent makes the task a session's: the folder's permissions.
     if (patch.prompt !== undefined || args.agent !== undefined) this.deps.app.markAgentPrompt(schedule.id, patch.prompt ?? schedule.prompt);
+    this.deps.app.holdAgentTask(schedule.id, caller.id);
     return { scheduleId: schedule.id, changeId: this.write(caller, 'update', { ...schedule, ...patch }, { projectId: project?.id ?? null, confirmed: true }) };
   }
 
@@ -243,6 +245,7 @@ class UpdateSchedules {
     const shown = { ...current, enabled: true };
     const { schedule, project } = (await this.confirmed(caller, id, { title: 'Turn on the scheduled task', shown }, signal))();
     await this.save(schedule.id, { enabled: true });
+    this.deps.app.holdAgentTask(schedule.id, caller.id);
     return { scheduleId: schedule.id, changeId: this.write(caller, 'enable', schedule, { projectId: project?.id ?? null, confirmed: true }) };
   }
 

@@ -95,7 +95,7 @@ function useFirstAction(actions: readonly AgentAction[], actionId: string | unde
 
 function useChoices(agents: readonly AgentProfileRow[], request: AskDialogRequest) {
   const [profileId, pickAgent] = useState(() => present(agents.find((one) => one.id === request.profileId) ?? agents[0], 'agent').id);
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(request.question ?? '');
   const [actionId, setActionId] = useState<string | undefined>(request.actionId);
   const [projectId, setProjectId] = useState(() => request.projectId ?? (request.fromSessionId ? null : (startProjects()[0]?.id ?? null)));
   const [mayRead, setMayRead] = useState(false);

@@ -3,7 +3,7 @@
 // The small parts of the memory and of the Overview: the bar of the space used, where an entry comes from and the
 // scope it has.
 import type { ReactElement } from 'react';
-import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
+import { isEvidenceNote, type AgentMemory } from '../../../../shared/src/agent-knowledge';
 import { sessionMap } from '../../app/shell/state';
 import { openAgentSession, projectName, sessionAge } from './agent-sessions';
 import { usedPercent } from './MemoryTab-model';
@@ -34,13 +34,20 @@ function Source({ entry }: Readonly<{ entry: AgentMemory }>): ReactElement {
 
 export const scopeName = (projectId: string | null): string => (projectId === null ? 'Everywhere' : projectName(projectId) || 'A project that is gone');
 
-/** Scope, origin and age, under the text of an entry. */
+export const repositoryLabel = (key: string): string => `Repository ${key.split(/[\\/]/).filter(Boolean).at(-1) ?? key}`;
+
+export const entryScope = ({ projectId, repository }: Pick<AgentMemory, 'projectId' | 'repository'>): string => (repository === null ? scopeName(projectId) : repositoryLabel(repository));
+
+/** Scope, origin, age and what it cites, under the text of an entry. */
 export function About({ entry }: Readonly<{ entry: AgentMemory }>): ReactElement {
   return (
     <span className="agp-dim agp-about">
-      <span>{scopeName(entry.projectId)}</span>
+      <span>{entryScope(entry)}</span>
       <Source entry={entry} />
       <span>{sessionAge(entry.updatedAt)}</span>
+      {entry.evidence.map((one) => (
+        <span key={one}>{isEvidenceNote(one) ? one : <code className="agp-mono">{one}</code>}</span>
+      ))}
     </span>
   );
 }

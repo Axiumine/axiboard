@@ -11,6 +11,7 @@ import type { AgentPreflight, AgentStartRequest } from '../../common/ipc/agents-
 import type { AgentPresence } from '../installation/agents';
 import type { ReadUsage, UsageReading } from '../launch-quota';
 import { agentChannel } from './agent-channel';
+import { quotaReserve } from './quota-reserve';
 import type { AgentBillingAnswer, AgentBillingOf } from './billing';
 
 /** What the folder a session starts in brings to it. */
@@ -95,10 +96,13 @@ const GONE: Readonly<Record<Account['from'], { code: string; where: string }>> =
   shell: { code: 'account-gone', where: 'Choose an account for the agent in its Settings.' },
 };
 
-function agentProblems({ profile }: Start): Problem[] {
+function agentProblems({ profile, request }: Start): Problem[] {
   const problems: Problem[] = [];
   if (profile.status === 'archived') problems.push(stop('agent-archived', `${profile.name} is archived. Restore it from its page in Agents.`));
   if (!profile.approved) problems.push(stop('agent-not-approved', `${profile.name} is not approved yet. Read it and approve it on its page in Agents.`));
+  // Over its limit of the week: what a session asks for stops, what the user starts is told (agents/agent-usage.ts).
+  const over = quotaReserve.agentHeld(profile.id);
+  if (over) problems.push((request.bySession ? stop : warn)('weekly-limit', over));
   return problems;
 }
 

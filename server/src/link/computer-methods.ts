@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The methods that only the computer has: here the terminal interface is the computer. They go straight to the engine's own
 // IPC handlers. This list is closed on purpose, and the phone's (src/main/remote-api.ts) never grows because of it.
+import type { AgentComputerMethods } from './agent-methods';
 
 /** The channels, with what they take and give. The types of the answers are narrowed by the view that uses them. */
-export interface ComputerMethods {
+export interface ComputerMethods extends AgentComputerMethods {
   'remote-access-status': () => unknown;
   'remote-access-set-enabled': (enabled: boolean) => unknown;
   'remote-access-set-port': (port: number) => unknown;

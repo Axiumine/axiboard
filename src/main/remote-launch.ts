@@ -6,6 +6,7 @@
 // the caller knows it before the PTY writes anything.
 
 import crypto from 'crypto';
+import { agentCliOf } from './schedules/agent';
 import { findOpenSession } from './session-launch';
 import { withSetup, type WorktreeSetup } from './worktree-setup';
 import type { SessionOrigin } from '../../shared/src/session-origin';
@@ -145,10 +146,17 @@ function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   return { sessionId: crypto.randomUUID(), projectPath, isNew: true, options };
 }
 
+/** A session of an agent goes over the folder's options, and runs on the agent's CLI when none is named. */
+function withRuntime(deps: SessionLauncherDeps, spec: LaunchSpec, projectPath: string): SessionOptions {
+  const agent = spec.options?.['agentProfileId'];
+  if (typeof agent !== 'string' || !agent) return { ...(spec.options || folderDefaults(deps, projectPath)), runtime: spec.runtime || 'claude' };
+  return { ...folderDefaults(deps, projectPath), ...spec.options, runtime: spec.runtime || agentCliOf(agent) || 'claude' };
+}
+
 /** The options of a new session's CLI, or of a plain terminal. */
 function cliOptions(deps: SessionLauncherDeps, spec: LaunchSpec, projectPath: string): SessionOptions {
   if (spec.runtime === 'terminal') return { type: 'terminal' };
-  const options: SessionOptions = { ...(spec.options || folderDefaults(deps, projectPath)), runtime: spec.runtime || 'claude' };
+  const options = withRuntime(deps, spec, projectPath);
   if (spec.scheduleId) options.scheduleId = spec.scheduleId;
   return options;
 }

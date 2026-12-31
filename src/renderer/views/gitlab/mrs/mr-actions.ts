@@ -3,6 +3,7 @@
 // What the page of an open merge request does to it, one function for each thing a button or a menu offers: each is a
 // change to GitLab (mr-controller.ts, change) and then the page read again. They answer { ok } or { error }, so what
 // asked can show the error where it was asked.
+import { mergeAllowed } from '../../agent-profiles/landing-guard';
 import { confirmDestructive } from '../../../ui/form-dialog';
 import type { MrsController } from './controller';
 import { changeMr } from './mr-controller';
@@ -86,7 +87,11 @@ export interface MergeOptions {
 }
 
 /** The merge, for the commit the page was read at: GitLab refuses it when new commits came since. */
-export const merge = (ctx: MrCtx, options: MergeOptions): Promise<Answer> => run(ctx, { kind: 'merge', ...options, ...(ctx.head.sha && { sha: ctx.head.sha }) });
+export async function merge(ctx: MrCtx, options: MergeOptions): Promise<Answer> {
+  // A review the project asks before landing.
+  if (!(await mergeAllowed(ctx.ctl.project.id, ctx.ctl.path, ctx.head.sha))) return { ok: false, error: 'Not merged: the review is missing.' };
+  return run(ctx, { kind: 'merge', ...options, ...(ctx.head.sha && { sha: ctx.head.sha }) });
+}
 
 export const setPeople = (ctx: MrCtx, kind: 'assignees' | 'reviewers', people: Person[]): Promise<Answer> => run(ctx, { kind, userIds: people.map((person) => person.id) });
 

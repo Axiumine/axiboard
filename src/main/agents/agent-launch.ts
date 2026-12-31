@@ -147,10 +147,12 @@ function linkOfStart(deps: AgentLaunchDeps, { request, options, starter, bound, 
 }
 
 /** The text of the agent, written to the session's file. */
-function contextOf(deps: AgentLaunchDeps, { request, cli, projectId }: Starting, profile: AgentProfile): Pick<AgentStart, 'text' | 'file' | 'pluginDir'> {
+function contextOf(deps: AgentLaunchDeps, { request, cli, projectId }: Starting, profile: AgentProfile, toolLimit: AgentToolGroup[] | null): Pick<AgentStart, 'text' | 'file' | 'pluginDir'> {
   const knowledge = deps.knowledge();
   const skillFolder = knowledge?.skillFolder(profile) ?? null;
-  const { text } = agentContext({ profile, memory: knowledge?.memory(profile.id, projectId) ?? [], skills: knowledge?.skills(profile.id) ?? [], skillFolder });
+  const told = { ...profile, toolGroups: narrowest([profile.toolGroups, toolLimit]) };
+  const recent = knowledge?.recent(profile.id, projectId, request.sessionId) ?? [];
+  const { text } = agentContext({ profile: told, memory: knowledge?.memory(profile.id, projectId) ?? [], skills: knowledge?.skills(profile.id) ?? [], skillFolder, recent });
   return { text, file: deps.files.write(request.sessionId, text), pluginDir: cli === 'claude' ? skillFolder : null };
 }
 
@@ -170,12 +172,13 @@ function startAs(deps: AgentLaunchDeps, starting: Starting, profile: AgentProfil
   const { start, cli, starter, bound } = starting;
   const link = bound.own ?? bound.source;
   const policy = agentPolicy({ options: starting.options, cli, profile, saved: link?.choices ?? null, starter });
+  const agentLink = linkOfStart(deps, starting, profile, policy);
   const agentStart: AgentStart = {
     profileId: profile.id,
     slug: profile.slug,
     name: profile.name,
     revision: profile.revision,
-    ...contextOf(deps, starting, profile),
+    ...contextOf(deps, starting, profile, agentLink.toolLimit),
     readOnly: policy.readOnly,
     born: !!link || (start.startFresh && !starting.options.forkFrom),
   };
@@ -183,7 +186,7 @@ function startAs(deps: AgentLaunchDeps, starting: Starting, profile: AgentProfil
   return {
     ...start,
     sessionOptions: withFileNamed({ ...policy.options, ...account, agentStart }, cli, agentStart),
-    agentLink: linkOfStart(deps, starting, profile, policy),
+    agentLink,
     agentBySession: !starter.trusted,
   };
 }

@@ -50,6 +50,9 @@ export function readSkillWords(input: unknown, clean: (body: string) => string =
   };
 }
 
+/** Where a proposal comes from: a session, or the passage a question of the user quoted (learn.ts). */
+const writtenFrom = (sessionId: string, quote: string) => ({ sourceSessionId: sessionId || null, ...(quote && { quote }) });
+
 export class AgentSkillBook {
   readonly #deps: SkillDeps;
 
@@ -126,6 +129,11 @@ export class AgentSkillBook {
     return skill;
   }
 
+  /** A session read it with the agent_skills tool; the other uses are counted by the activity index. */
+  noteRead(id: string): void {
+    this.#deps.db.prepare<[string, string]>('UPDATE agent_profile_skills SET used = used + 1, lastUsedAt = ? WHERE id = ?').run(this.#deps.now(), id);
+  }
+
   remove(id: string): AgentSkill {
     const skill = this.get(id);
     this.#deps.db.prepare<[string]>('DELETE FROM agent_profile_skills WHERE id = ?').run(id);
@@ -133,14 +141,14 @@ export class AgentSkillBook {
   }
 
   /** A change of a skill, or a new one, that a session proposes; null when it says what the agent has already. */
-  propose(profileId: string, sessionId: string, input: unknown): AgentSkill | null {
+  propose(profileId: string, sessionId: string, input: unknown, quote = ''): AgentSkill | null {
     const words = readSkillWords(input, (body) => maskSecrets(seenText(body)));
     const before = this.named(profileId, words.name);
     if (before && skillHash(before) === skillHash(words)) return null;
     const waiting = before?.proposal;
     if (waiting && skillHash(waiting) === skillHash(words)) return null;
     if (waiting && waiting.sourceSessionId !== sessionId) throw new Refusal('A change of this skill already waits for the user.');
-    const proposal = { ...words, sourceSessionId: sessionId, at: this.#deps.now() };
+    const proposal = { ...words, ...writtenFrom(sessionId, quote), at: this.#deps.now() };
     if (!before) return this.#insert({ ...this.#blank(profileId), name: words.name, description: words.description, proposal, source: 'session' });
     this.#update({ ...before, proposal });
     return this.get(before.id);

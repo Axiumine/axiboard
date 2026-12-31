@@ -4,7 +4,7 @@
 // in use; what they write is a proposal that waits for the user, offered only where the agent takes them.
 
 import type { AgentMemory } from '../../../shared/src/agent-knowledge';
-import { AGENT_MEMORY_TEXT_MAX, AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX } from '../../../shared/src/agent-knowledge';
+import { AGENT_EVIDENCE_MAX, AGENT_EVIDENCE_TEXT_MAX, AGENT_MEMORY_TEXT_MAX, AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX } from '../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import { runTool } from '../manage/run-tool';
 import type { Asker } from '../merge-queue/session-bridge';
@@ -33,6 +33,7 @@ function memoryTool(proposes: boolean): Tool {
           text: text('The memory, one line. For propose and propose_change.', { maxLength: AGENT_MEMORY_TEXT_MAX }),
           kind: choice('fact if left out.', ['fact', 'preference', 'lesson']),
           id: text('The memory to change or remove.', { maxLength: 100 }),
+          evidence: { type: 'array', description: 'Files and symbols it rests on.', maxItems: AGENT_EVIDENCE_MAX, items: { type: 'string', maxLength: AGENT_EVIDENCE_TEXT_MAX } },
         }),
       },
       ['action'],
@@ -88,11 +89,16 @@ interface MemoryArgs {
   text?: string;
   kind?: string;
   id?: string;
+  evidence?: string[];
 }
 
-const shownMemory = ({ id, kind, text: said, projectId, pinned }: AgentMemory): object => ({ id, kind, text: said, scope: projectId === null ? 'everywhere' : 'this project', ...(pinned && { pinned }) });
+const scopeOf = ({ projectId, repository }: AgentMemory): string => {
+  if (repository !== null) return 'this repository';
+  return projectId === null ? 'everywhere' : 'this project';
+};
+const shownMemory = (entry: AgentMemory): object => ({ id: entry.id, kind: entry.kind, text: entry.text, scope: scopeOf(entry), ...(entry.pinned && { pinned: true }) });
 
-function memory({ profile, knowledge, sessionId, projectId: projectOfCaller }: Caller, { action, text: said, kind, id }: MemoryArgs): unknown {
+function memory({ profile, knowledge, sessionId, projectId: projectOfCaller }: Caller, { action, text: said, kind, id, evidence }: MemoryArgs): unknown {
   const projectId = projectOfCaller();
   if (action === 'list') return { memories: knowledge.memory(profile.id, projectId).map(shownMemory) };
   // What a session writes stays in its project.
@@ -101,8 +107,8 @@ function memory({ profile, knowledge, sessionId, projectId: projectOfCaller }: C
   const { memories } = knowledge;
   const target = (): string => id ?? refuse('Give the id of the memory, as list shows it.');
   const made = knowledge.propose(from, 'memory', () => {
-    if (action === 'propose') return memories.propose(from, { text: said, kind });
-    if (action === 'propose_change') return memories.proposeChange(from, target(), { text: said, kind });
+    if (action === 'propose') return memories.propose(from, { text: said, kind, evidence });
+    if (action === 'propose_change') return memories.proposeChange(from, target(), { text: said, kind, evidence });
     return memories.proposeRemoval(from, target());
   });
   return { status: made ? WAITS : NOTHING_NEW };
@@ -120,6 +126,7 @@ function skills({ profile, knowledge, sessionId }: Caller, { action, name, descr
   if (action === 'list') return { skills: inUse.map((skill) => ({ name: skill.name, description: skill.description })) };
   if (action === 'read') {
     const skill = inUse.find((one) => one.name === name) ?? refuse('This agent has no skill with this name. list shows those it has.');
+    knowledge.skillBook.noteRead(skill.id);
     return { name: skill.name, description: skill.description, body: skill.body };
   }
   const made = knowledge.propose({ profileId: profile.id, sessionId }, 'skills', () => knowledge.skillBook.propose(profile.id, sessionId, { name, description, body }));

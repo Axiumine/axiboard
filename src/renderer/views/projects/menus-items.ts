@@ -5,6 +5,7 @@
 // project tab, fork, and Attach folder with its repository question. They return item lists for
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
 import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
+import { learnMenuItems } from '../agent-profiles/learn-menu';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { maybe } from '../../../common/maybe';
@@ -375,6 +376,7 @@ function sessionActionItems(session: PSession, running: boolean): MenuEntry[] {
     agent ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
     hasSessionChanges(session.sessionId) ? { label: 'Changes it made', icon: PICONS.clock(14), onClick: () => showSessionChanges(session.sessionId, E.sessionTitle(session)) } : null,
     agent ? continueItem({ label: 'Continue in…', icon: PICONS.rebase(14) }, (agentId) => E.showContinueDialog(session.sessionId, undefined, agentId)) : null,
+    ...learnMenuItems(session),
   ].filter(Boolean);
 }
 

@@ -4,12 +4,15 @@
 // (agents/agent-tools.ts, then agents/agent-own-tools.ts), the questions to an agent (agents/consult.ts), and what the
 // starts and the messages of sessions read of the agents.
 
+import { waitTools, withWaitTools } from '../agents/wait-tools';
 import { starterIdOf } from '../../../shared/src/session-origin';
 import { isWorkCli, providerLabel, type WorkCli } from '../../../shared/src/settings-work';
 import { withAgentHeader, type Speaker } from '../agents/agent-header';
 import { withAgentOwnTools } from '../agents/agent-own-tools';
+import { withGoalReports } from '../agents/quality/goal-reports';
 import { AgentTools, agentNamed, withAgentTools } from '../agents/agent-tools';
-import type { ToolLimitSources } from '../agents/agent-toolsets';
+import { toolLimitOf, type ToolLimitSources } from '../agents/agent-toolsets';
+import { AgentUpdates } from '../agents/agent-update-tool';
 import { Consultations, type Consultation } from '../agents/consult';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
@@ -20,13 +23,14 @@ import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
 import { Consent } from '../reasoning/consent';
 import type { SessionControl } from '../session-control';
 import type { SessionAgents } from '../session-starts';
+import { holdScheduleLimit } from '../schedules/agent-limit';
 import { runThroughShell } from '../shell-run';
 import type { Tool } from '../tool-schema';
 
 /** What a closed question to an agent needs of main.ts. */
 export type ConsultHost = Pick<CliQuestionDeps, 'contextOf' | 'newOpencodeId' | 'hideSession' | 'tmpDir'>;
 
-type StoreDb = Pick<DbModule, 'getMeta' | 'getCachedSessionInfo' | 'getSetting' | 'setSetting'>;
+type StoreDb = Pick<DbModule, 'database' | 'getMeta' | 'getCachedSessionInfo' | 'getSetting' | 'setSetting'>;
 
 export interface SessionAgentsDeps {
   agents: AgentProfiles;
@@ -44,6 +48,8 @@ export interface AgentToolsWiringDeps extends Pick<SessionAgentsDeps, 'agents' |
   confirmations: () => Pick<Confirmations, 'request'>;
   isCliEnabled: (cli: string) => boolean;
   emit: (channel: string, ...args: unknown[]) => void;
+  /** Whether there is a window on the computer to ask the user in. */
+  hasWindow: () => boolean;
   log: { error(...args: unknown[]): void };
 }
 
@@ -132,6 +138,33 @@ function limitsOf({ agents, db }: Pick<AgentToolsWiringDeps, 'agents' | 'db'>): 
   };
 }
 
+/** A scheduled task of a limited session keeps its limit (schedules/agent-limit.ts). */
+export function holdTaskLimit({ agents, db }: Pick<AgentToolsWiringDeps, 'agents' | 'db'>, scheduleId: string, callerId: string): void {
+  const limit = toolLimitOf(callerId, limitsOf({ agents, db }));
+  if (limit) holdScheduleLimit(db.database, scheduleId, limit);
+}
+
+/** update_agent, with what it asks the user and reads of the session that calls. */
+function updatesOf({ agents, db, confirmations, hasWindow }: AgentToolsWiringDeps, control: Pick<SessionControl, 'checkCaller'>): AgentUpdates {
+  return new AgentUpdates({
+    agents: () => agents,
+    confirmations,
+    hasWindow,
+    nameOf: (id) => db.getMeta(id)?.name || db.getMeta(id)?.squadName || 'A session',
+    agentOf: (id) => agents.store.links.linkOf(id)?.profileId ?? null,
+    limitOf: (id) => toolLimitOf(id, limitsOf({ agents, db })),
+    gone(id) {
+      const caller = control.checkCaller(id);
+      return caller.ok ? null : caller.error;
+    },
+  });
+}
+
+const taskAgentIn =
+  ({ database }: StoreDb) =>
+  (scheduleId: string): string | null =>
+    database.prepare<[string], { agentProfileId: string | null }>('SELECT agentProfileId FROM schedules WHERE id = ?').get(scheduleId)?.agentProfileId ?? null;
+
 type Core = SessionControl & { toolsFor(asker: Asker): Promise<Tool[]>; instructionsFor(asker: Asker): Promise<string> };
 
 /** The control core with what the agents add to it. It goes over every other set of tools. */
@@ -141,10 +174,14 @@ export function withAgents<Control extends Core>(control: Control, deps: AgentTo
     profiles: () => agents.store.list(),
     consult: consultationsOf(deps),
     limits: limitsOf(deps),
+    updates: updatesOf(deps, control),
+    taskAgentOf: taskAgentIn(db),
     speakerOf: (id) => speakerOf(deps, id),
     callerOf: (id) => ({ cli: workCli(runtimeOf(id) ?? db.getCachedSessionInfo(id)?.runtime), projectId: projectOf(id) }),
     log,
   });
   const ownTools = { agents: () => agents, projectOf, log };
-  return withAgentOwnTools(withAgentTools(control, tools), ownTools);
+  // wait_until goes under the agents' tools, so that the limit of an agent's session holds for it too.
+  const waiting = withWaitTools(control, () => waitTools.deps);
+  return withGoalReports(withAgentOwnTools(withAgentTools(waiting, tools), ownTools));
 }

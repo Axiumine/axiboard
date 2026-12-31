@@ -18,15 +18,20 @@ import { onScheduleAgent } from '../schedules/agent';
 import { createAgentWatch } from '../agents/agent-watch';
 import { registerAgents } from '../agents/ipc';
 import { registerAgentContext } from '../agents/ipc-context';
+import { registerAgentToolSets } from '../agents/ipc-toolsets';
 import { readApproval } from '../agents/launch-policy';
+import { registerAgentFacts } from '../agents/facts-ipc';
 import { AgentKnowledgeHub } from '../agents/knowledge';
 import { registerAgentKnowledge } from '../agents/knowledge-ipc';
 import { AgentProfiles } from '../agents/service';
+import { hasSymbol } from '../agents/symbol-check';
 import type { OpenSession } from '../agents/figures';
 import { AgentStore } from '../agents/store';
 import { scanClaudeLocal } from '../claude-local-commands';
 import { scanCodexLocal } from '../codex-local-commands';
 import type { IpcMainLike } from '../ipc/handler-types';
+import { knowledgeFolders } from '../knowledge-folders';
+import { query } from '../knowledge-query';
 import type { DbModule } from '../main-types';
 import type { NotificationCenterLike } from '../notification-center-types';
 import { scanOpencodeLocal } from '../opencode-local-commands';
@@ -44,7 +49,7 @@ export interface AgentLiveSession {
 
 export interface AgentsWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle'>;
-  db: Pick<DbModule, 'database' | 'getSetting' | 'getMeta' | 'getCachedSessionInfo' | 'getProject' | 'getTrack' | 'listProjectFolders'>;
+  db: Pick<DbModule, 'database' | 'getSetting' | 'getMeta' | 'getCachedSessionInfo' | 'getProject' | 'getTrack' | 'listProjectFolders' | 'listProjects'>;
   /** Where the folders of the agents' skills and the files of their context are made. */
   userDataDir: string;
   notifications: Pick<NotificationCenterLike, 'send'>;
@@ -59,7 +64,7 @@ export interface AgentsWiringDeps {
 }
 
 /** The CLI the user's sessions start with when the settings name one, else the first that is on. */
-function defaultCliOf({ db, isCliEnabled }: Pick<AgentsWiringDeps, 'db' | 'isCliEnabled'>): AgentCli {
+export function defaultCliOf({ db, isCliEnabled }: Pick<AgentsWiringDeps, 'db' | 'isCliEnabled'>): AgentCli {
   const { provider } = workChoice('workSessions', fieldsOf(db.getSetting('global')));
   const chosen = AGENT_CLIS.find((cli) => cli === provider && isCliEnabled(cli));
   return chosen ?? AGENT_CLIS.find((cli) => isCliEnabled(cli)) ?? 'claude';
@@ -76,6 +81,11 @@ function foldersOf(db: AgentsWiringDeps['db'], projectId: string): string[] {
   return project ? [...new Set([project.root, ...db.listProjectFolders(projectId).map((folder) => folder.path)])] : [];
 }
 
+const titleOf = ({ db, activeSessions }: AgentsWiringDeps, sessionId: string): string => sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: activeSessions.get(sessionId) });
+
+/** Asked to the code graphs the app keeps (knowledge.ts). */
+const hasSymbolInGraphs = (projectId: string, name: string): Promise<boolean | null> => hasSymbol({ folders: (id) => knowledgeFolders(id).map((folder) => folder.path), search: (id, folder, args) => query(id, folder, 'search_graph', args) }, projectId, name).catch(() => null);
+
 /** The memory, the skills and the actions of the agents (agents/knowledge.ts), and what the windows ask of them. */
 function createKnowledge(deps: AgentsWiringDeps, agents: AgentProfiles): AgentKnowledgeHub {
   const { db, notifications, userDataDir, log } = deps;
@@ -85,6 +95,9 @@ function createKnowledge(deps: AgentsWiringDeps, agents: AgentProfiles): AgentKn
     skillsRoot: path.join(userDataDir, 'agent-skills'),
     projectExists: (projectId) => db.getProject(projectId) !== null,
     foldersOf: (projectId) => foldersOf(db, projectId),
+    projectIds: () => db.listProjects().map((project) => project.id),
+    titleOf: (sessionId) => titleOf(deps, sessionId),
+    hasSymbol: hasSymbolInGraphs,
     // What the command catalog finds: its skills are those an agent can copy.
     scan: (folder) => [...scanClaudeLocal({ cwd: folder }), ...scanCodexLocal({ cwd: folder }), ...scanOpencodeLocal({ cwd: folder })],
     shortcutChanges: () => readChanges(db.getSetting('shortcuts')),
@@ -96,6 +109,7 @@ function createKnowledge(deps: AgentsWiringDeps, agents: AgentProfiles): AgentKn
     newId: () => randomUUID(),
   });
   registerAgentKnowledge(deps.ipcMain, knowledge);
+  registerAgentFacts(deps.ipcMain, knowledge);
   return knowledge;
 }
 
@@ -154,7 +168,7 @@ export function createAgents(deps: AgentsWiringDeps): AgentProfiles {
     isCliEnabled,
     isClaudeAccount,
     openSessions: () => openSessions(activeSessions),
-    titleOf: (sessionId) => sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: activeSessions.get(sessionId) }),
+    titleOf: (sessionId) => titleOf(deps, sessionId),
     projectExists: (projectId) => db.getProject(projectId) !== null,
     projectOfTrack: (trackId) => db.getTrack(trackId)?.projectId ?? null,
     emit,
@@ -163,6 +177,7 @@ export function createAgents(deps: AgentsWiringDeps): AgentProfiles {
     newId: () => randomUUID(),
   });
   registerAgents(deps.ipcMain, agents);
+  registerAgentToolSets(deps.ipcMain);
   onScheduleAgent((id) => agents.store.get(id));
   agents.knowledge = createKnowledge(deps, agents);
   connectLaunches(deps, agents);

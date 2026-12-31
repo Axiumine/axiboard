@@ -100,6 +100,8 @@ export interface InstallersDeps {
 
 export interface InstallersIpcModule {
   installersForDevice: () => unknown;
+  exportTextForDevice: () => { ok: false; error: string } | { ok: true; text: string; count: number };
+  importTextFromDevice: (text: string) => { ok: false; error: string } | { ok: true; added: number; duplicates: number; invalid: number };
   installerPrompt: (id: string, cli: string) => { prompt: string } | { ok: false; error: string };
   registerInstallers: (ipcMain: Pick<IpcMainLike, 'handle'>, get: () => InstallersDeps) => void;
   /** What tells every window that the list, a run or the settings changed. */

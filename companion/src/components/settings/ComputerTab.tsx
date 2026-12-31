@@ -14,7 +14,7 @@ import { isDemo } from '@/demo/demo';
 import { routesOffered } from '@/remote/client';
 import { AtTheComputer } from '@/components/settings/AtTheComputer';
 import { COMPUTER, addressesText, desktopVersionText, mobileVersionText, pairedText } from '@/settings/rows';
-import { useConnection } from '@/store/connection';
+import { useCapability, useConnection } from '@/store/connection';
 import { useNotificationPrefs } from '@/store/notificationPrefs';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
 import { colors, spacing } from '@/theme';
@@ -50,6 +50,7 @@ export function ComputerTab() {
   const status = useConnection((s) => s.status);
   const reconnect = useConnection((s) => s.reconnect);
   const setRoute = useConnection((s) => s.setRoute);
+  const canInstallers = useCapability('save-installer');
 
   if (!desktop) return null;
   if (isDemo(desktop)) return <DemoSettings />;
@@ -100,6 +101,12 @@ export function ComputerTab() {
           <Text style={[styles.value, styles.link]}>{COMPUTER.licensesHelp}</Text>
         </Pressable>
       </SettingRow>
+      {canInstallers ? (
+        <Pressable onPress={() => router.push('/installers')} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Installers">
+          <Text style={styles.label}>Installers</Text>
+          <Text style={[styles.value, styles.link]}>Entries, install prompt, import and export</Text>
+        </Pressable>
+      ) : null}
       {hello ? <Row id="device" label={COMPUTER.device} value={hello.device.name} /> : null}
       <Row id="addresses" label={COMPUTER.addresses} value={addressesText(desktop)} />
       <Row id="paired" label={COMPUTER.paired} value={pairedText(desktop)} />

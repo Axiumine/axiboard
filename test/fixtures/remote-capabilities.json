@@ -331,6 +331,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "export-installers-text": {
+  "params": 0,
+  "kind": "run"
+ },
  "factory-action": {
   "params": 2,
   "kind": "run"
@@ -1085,6 +1089,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "import-installers-text": {
+  "params": 1,
+  "kind": "run"
+ },
  "import-project-icon": {
   "params": 3,
   "kind": "channel"
@@ -1541,6 +1549,10 @@
  "save-factory-settings": {
   "params": 2,
   "kind": "run"
+ },
+ "save-installer": {
+  "params": 2,
+  "kind": "channel"
  },
  "save-listed-file": {
   "params": 3,

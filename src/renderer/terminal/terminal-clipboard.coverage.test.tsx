@@ -7,6 +7,10 @@ import { need } from '../../../testing/need-value';
 import * as platform from './platform';
 import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
 
+const asking = vi.hoisted(() => ({ can: false, item: vi.fn(() => ({ label: 'Ask an agent' })) }));
+vi.mock('../views/agent-profiles/ask-dialog', () => ({ canAsk: () => asking.can }));
+vi.mock('../views/agent-profiles/ask-menu', () => ({ askMenuItem: asking.item }));
+
 let terminal: FakeTerminal;
 
 const key = (init: Partial<KeyboardEvent> & { key: string }) => copyPasteKey({ type: 'keydown', ctrlKey: true, shiftKey: false, altKey: false, metaKey: false, ...init }, terminal);
@@ -123,6 +127,17 @@ describe('the right-click menu', () => {
     row(1).click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(terminal.pasted).toEqual([]);
+  });
+
+  test('with a selection, a window that can ask offers to ask an agent about it, for this session', () => {
+    asking.can = true;
+    rightClick();
+    expect(labels()).toEqual(['Copy', 'Paste', 'Select All']);
+    terminal.selection = 'picked';
+    rightClick();
+    expect(labels()).toContain('Ask an agent');
+    expect(asking.item).toHaveBeenCalledWith({ selection: 'picked', fromSessionId: 's1' });
+    asking.can = false;
   });
 
   test('a program that asked for the mouse keeps the right-click; Shift+right-click still opens the menu', () => {

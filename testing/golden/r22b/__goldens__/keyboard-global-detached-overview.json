@@ -21,6 +21,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "onListeningChanged",
           "args": [
             "[fn]"
@@ -98,6 +135,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -326,7 +400,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "overview: the navigation keys in the main window's body",
@@ -357,6 +431,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -378,6 +489,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -411,7 +559,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "overview: keys that are not shortcuts in the main window's body",
@@ -448,7 +596,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "overview: Cmd+Shift+G twice in the main window's body",
@@ -537,7 +685,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 22
     },
     {
       "step": "overview: _handled keys in the main window's body",
@@ -566,7 +714,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 22
     },
     {
       "step": "overview: the navigation keys in the sidebar window's body",
@@ -597,6 +745,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -618,6 +803,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -651,7 +873,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 22
+      "pendingTimers": 24
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's body",
@@ -688,7 +910,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 22
+      "pendingTimers": 24
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's body",
@@ -777,7 +999,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 29
+      "pendingTimers": 31
     },
     {
       "step": "overview: _handled keys in the sidebar window's body",
@@ -806,7 +1028,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 29
+      "pendingTimers": 31
     },
     {
       "step": "overview: the navigation keys in the sidebar window's search box",
@@ -834,6 +1056,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -880,6 +1139,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -1006,7 +1302,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 35
+      "pendingTimers": 37
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's search box",
@@ -1298,7 +1594,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1387,7 +1683,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 17
+      "pendingTimers": 19
     },
     {
       "step": "overview: _handled keys in the sidebar window's search box",
@@ -1416,7 +1712,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 17
+      "pendingTimers": 19
     },
     {
       "step": "overview: the navigation keys in a textarea in the sidebar window",
@@ -1444,6 +1740,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -1490,6 +1823,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -1616,7 +1986,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 23
+      "pendingTimers": 25
     },
     {
       "step": "overview: keys that are not shortcuts in a textarea in the sidebar window",
@@ -1858,7 +2228,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "overview: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -1947,7 +2317,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 17
+      "pendingTimers": 19
     },
     {
       "step": "overview: _handled keys in a textarea in the sidebar window",
@@ -1976,7 +2346,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 17
+      "pendingTimers": 19
     }
   ]
 }

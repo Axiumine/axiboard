@@ -27,16 +27,16 @@ const PATTERN_MAX = 300;
 
 const globOf = (pattern: string): string => (pattern.endsWith('/') ? `${pattern}**` : pattern);
 
-/** The files the commit brings; null when this folder cannot tell. */
+/** The files the commit brings; null when this folder cannot tell, as when git shows none. */
 async function filesOf(git: RunGit, { folder, commit, target }: LandingAsked): Promise<string[] | null> {
   const { code } = await git(['cat-file', '-e', `${commit}^{commit}`], folder);
   if (code !== 0) return null;
   const changes = await changesOf(git, folder, await baseOf(git, folder, target, commit), commit);
-  return changes.flatMap(({ path, from }) => (from ? [from, path] : [path]));
+  return changes.length ? changes.flatMap(({ path, from }) => (from ? [from, path] : [path])) : null;
 }
 
 /** The agents whose pass this change needs. With unknown files every rule holds. */
-export function requiredOf(rules: readonly AgentLandingRule[], files: readonly string[] | null): string[] {
+function requiredOf(rules: readonly AgentLandingRule[], files: readonly string[] | null): string[] {
   const holds = ({ pattern }: AgentLandingRule): boolean => !pattern || files === null || files.some((file) => matchesGlob(file, globOf(pattern)));
   return [...new Set(rules.filter(holds).map((rule) => rule.profileId))];
 }

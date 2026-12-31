@@ -3,6 +3,7 @@
 // An agent's page: who it is, and its sections. "[" and "]" or a digit change section.
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { createElement, useState, type ComponentType, type ReactNode } from 'react';
+import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
 import { Message, State, Tabs } from '../../ui/kit';
@@ -75,7 +76,10 @@ function Page({ agent, row, focused, reload }: Readonly<TabProps>): ReactNode {
   const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approveAgent(deps, agent.id) }];
   const starts: KeyBinding[] = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
   useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
-  const Section = SECTIONS.find((one) => one.id === section)?.component ?? OverviewTab;
+  const Section = present(
+    SECTIONS.find((one) => one.id === section),
+    section,
+  ).component;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Header agent={agent} row={row} />

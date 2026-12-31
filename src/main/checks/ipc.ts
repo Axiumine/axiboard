@@ -63,9 +63,9 @@ async function lookAt(deps: ChecksDeps, sessionId: unknown, asked: unknown): Pro
   const asks = (wanted.length ? wanted : repositories).map(async (repository) => ({ repository, read: await deps.check(repository) }));
   const reads = await Promise.allSettled(asks);
   const found = reads.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : [])).sort((a, b) => weight(b.read) - weight(a.read));
-  // With none read, waiting again for the first one throws what went wrong there.
-  const [best = await asks[0]] = found;
-  if (!best) throw new Error('This session does not work in a git repository.');
+  const [best] = found;
+  // With none read, what went wrong with the first one is said.
+  if (!best) throw (reads[0] as PromiseRejectedResult).reason;
   return { id, folder, repositories, ...best };
 }
 
@@ -97,7 +97,7 @@ function redProof(deps: ChecksDeps) {
   async function planFor(sessionId: unknown, repository: unknown): Promise<{ plan: ReturnType<typeof planOf>; read: BranchRead; context: ProofContext }> {
     const { id, read } = await lookAt(deps, sessionId, repository);
     const context = await deps.proof.context(id);
-    return { plan: planOf(read, context.launch.shell ?? ''), read, context };
+    return { plan: planOf(read), read, context };
   }
 
   async function run(sessionId: unknown, command: unknown, repository: unknown) {

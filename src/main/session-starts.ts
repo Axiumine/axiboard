@@ -17,6 +17,7 @@
 import { resolveOptions } from '../../shared/src/session-config';
 import { qualityHooks } from './agents/quality/hooks';
 import { withDoneWhen } from './agents/quality/report';
+import { present } from '../common/present';
 import { fieldsOf } from '../common/unknown-values';
 import { MODEL_NAME, PROVIDER_MODEL, VARIANT_NAME } from '../../shared/src/settings-work';
 import type { LaunchLimits, LimitSettings } from './launch-limits';
@@ -77,7 +78,7 @@ export interface Launcher {
 export interface SessionStartsDeps {
   launcher: Launcher;
   db: { getMeta(id: string): SessionMeta | null | undefined };
-  live: { noteStarted(id: string): string };
+  live: { noteStarted(id: string): string; currentId(id: string): string };
   limits: Pick<LaunchLimits, 'refusalFor' | 'quotaRefusal'>;
   squadLinks: ReturnType<typeof createSquadLinks>;
   resumed: { start(caller: FollowedSession, args: ResumeArgs, call: ResumeCall): Promise<unknown> };
@@ -207,7 +208,8 @@ export class SessionStarts {
       return this.withGoal(
         args,
         resumed.start(caller, args, {
-          prompt: this.said(caller.id, { sessionIds: [source] }, prompt),
+          // The call may name it by an id it had before, and its agent is linked to the one it has now.
+          prompt: this.said(caller.id, { sessionIds: [this.deps.live.currentId(source)] }, prompt),
           callerFolder: asking.session.projectPath,
           callerSettings: asking.settings,
           stillWanted: () => {
@@ -240,7 +242,8 @@ export class SessionStarts {
 
   private async agentRefusal({ agentId, cli, project, folder }: StartPlan): Promise<string | null> {
     if (agentId === undefined) return null;
-    return (this.deps.agents ?? refuse(NO_AGENTS)).refusal(agentId, { cli, projectId: project?.id ?? null, projectPath: folder });
+    // There is an agent only where there are agents (agentOf).
+    return present(this.deps.agents, 'agents').refusal(agentId, { cli, projectId: project?.id ?? null, projectPath: folder });
   }
 
   private agentOf(slug: string | undefined): ReturnType<SessionAgents['named']> | null {

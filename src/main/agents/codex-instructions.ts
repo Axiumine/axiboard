@@ -36,7 +36,7 @@ function wordsOf(customArgs: string): string[] {
   for (const piece of customArgs.matchAll(/"[^"]*"|'[^']*'|[^\s"']+/g)) {
     const text = piece[0].replace(/^(["'])(.*)\1$/s, '$2');
     // Pieces that touch are one word, as a shell reads them.
-    if (words.length && piece.index === next) words.push(`${words.pop() ?? ''}${text}`);
+    if (words.length && piece.index === next) words.push(words.splice(-1).join('') + text);
     else words.push(text);
     next = piece.index + piece[0].length;
   }
@@ -140,7 +140,7 @@ function mainCheckout(root: string, io: Io): string | null {
   try {
     const gitdir = /^gitdir:(.+)$/m.exec(io.readFile(path.join(root, '.git')))?.[1]?.trim();
     const at = gitdir ? path.resolve(root, gitdir).split(`${path.sep}.git${path.sep}worktrees${path.sep}`) : [];
-    return at.length === 2 ? (at[0] ?? null) : null;
+    return at.length === 2 ? String(at[0]) : null;
   } catch {
     return null; // .git is a folder: the checkout is the main one
   }

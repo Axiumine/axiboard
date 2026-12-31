@@ -45,7 +45,7 @@ export function agentStart(base: AskedStart, profile: AgentProfile, { model, eff
   };
 }
 
-/** Whether the agent asks less of the user than the folder does. */
+/** Whether the agent's permissions are not the folder's: looser ones, or stricter ones. */
 export function isWiderThanFolder(base: AskedStart, { shown }: AgentStart): boolean {
   return ['permissionMode', 'dangerouslySkipPermissions', 'codexSandbox', 'codexApproval'].some((key) => (shown.options[key] ?? null) !== (base.options[key] ?? null));
 }

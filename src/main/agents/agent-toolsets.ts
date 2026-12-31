@@ -79,10 +79,9 @@ export function toolLimitOf(sessionId: string, { linkOf, groupsOf, launchersOf }
   return held.length ? AGENT_TOOL_GROUPS.filter((group) => held.every((limit) => limit.includes(group))) : null;
 }
 
-/** Whether a session with this limit, of an agent or not, may use a tool. */
+/** Whether a session with this limit, of an agent or not, may use a tool. One that is in no set is lost only to who has a limit. */
 export function isToolAllowed(name: string, limit: readonly AgentToolGroup[] | null, isOfAgent: boolean): boolean {
   const set = toolSetOf(name);
-  if (set === undefined) return false;
   if (set === 'own') return isOfAgent;
-  return limit === null || limit.includes(set);
+  return limit === null || (set !== undefined && limit.includes(set));
 }

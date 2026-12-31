@@ -182,7 +182,7 @@ function settled(choice: PlanChoice | null, asked: Decided['asked']): Pick<Decid
 }
 
 /** A start that cannot go through the script: refused when it must, else as it is without one. */
-const withoutScript = (decided: Decided): Decided | { error: string } => (decided.mode === 'required' ? { error: NOT_STARTED } : decided);
+const withoutScript = (decided: Decided): Decided | { error: string } => (decided.mode === 'required' ? { error: refusalOf(decided) } : decided);
 
 /**
  * What a start writes of the session's agent: its text and its read-only permissions, or, for a resumed session whose
@@ -288,7 +288,7 @@ const choseModel = ({ model, variant }: Decided['asked']): boolean => !!(model |
 const agentOf = ({ agent }: Decided): { agent?: AgentEntry } => (agent ? { agent } : {});
 
 /** What the log and the window are told of a required start that failed: a name the service does not have as it is, else what was not done. */
-const refusalOf = (decided: Decided, refusal: string | undefined): string => refusal || (decided.agent ? AGENT_NOT_STARTED : NOT_STARTED);
+const refusalOf = (decided: Decided, refusal?: string): string => refusal || (decided.agent ? AGENT_NOT_STARTED : NOT_STARTED);
 
 /**
  * The session's process has started, under `key`. Its id is tracked now, not

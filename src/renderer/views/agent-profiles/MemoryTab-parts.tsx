@@ -22,9 +22,12 @@ export function sessionNameOf(sessionId: string): string {
   return session?.name || session?.summary || 'a session';
 }
 
+const WITHOUT_SESSION: Readonly<Record<AgentMemory['by'], string>> = { user: 'from you', session: 'from a session', learn: 'drafted by Axiboard' };
+
 function Source({ entry }: Readonly<{ entry: AgentMemory }>): ReactElement {
   const { sourceSessionId, by } = entry;
-  if (!sourceSessionId) return <span>from {by === 'user' ? 'you' : 'a session'}</span>;
+  // A draft Axiboard made (a note of what was counted, the lessons of a phase) has no session behind it.
+  if (!sourceSessionId) return <span>{WITHOUT_SESSION[by]}</span>;
   return (
     <button type="button" className="agp-link" onClick={() => openAgentSession(sourceSessionId)}>
       from {sessionNameOf(sourceSessionId)}

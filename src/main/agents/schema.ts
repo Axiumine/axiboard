@@ -137,4 +137,6 @@ export function createAgentTables(db: Database.Database): void {
 export function forgetAgentProject(db: Database.Database, projectId: string): void {
   createAgentTables(db);
   for (const table of [...OF_PROJECT, ...QUALITY_OF_PROJECT]) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
+  // A calibration names its project and repository inside its run, which has no projectId of its own.
+  db.prepare<[string]>("DELETE FROM agent_trial_runs WHERE json_extract(data, '$.projectId') = ?").run(projectId);
 }

@@ -93,16 +93,16 @@ class SessionsLater {
 
   /** It asks something: it is back by itself, with where it was left. */
   #asked(sessionId: string): void {
-    if (!this.#store.isWokenByQuestion(sessionId)) return;
-    const note = this.#store.all(nowText())[sessionId]?.note ?? '';
-    if (this.#bringBack(sessionId)) qualityHooks.backFromLater(sessionId, note);
+    // Every date: one that just passed, not looked at yet, keeps its reason.
+    const later = this.#store.all('')[sessionId];
+    if (!later || !this.#store.isWokenByQuestion(sessionId)) return;
+    this.#bringBack(sessionId);
+    qualityHooks.backFromLater(sessionId, later.note);
   }
 
-  /** false when it was not set aside. */
-  #bringBack(sessionId: string): boolean {
-    if (!this.#store.remove(sessionId)) return false;
-    this.#deps.emit(CHANGED);
-    return true;
+  /** Nothing is said of one that was not set aside. */
+  #bringBack(sessionId: string): void {
+    if (this.#store.remove(sessionId)) this.#deps.emit(CHANGED);
   }
 
   /** Whether the lists still have it: one archived since is not told of. */

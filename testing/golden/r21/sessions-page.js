@@ -191,7 +191,8 @@ async function loadSessionsPage(golden, opts = {}) {
     primitives: false,
     localStorage: opts.localStorage || {},
     sessionStorage: opts.sessionStorage || {},
-    results: opts.results || {},
+    // The rows warn about a file two sessions changed (views/checks): none here.
+    results: { getFileConflicts: () => Promise.resolve({}), ...opts.results },
     dialogs: opts.dialogs || {},
     beforeScripts: (/** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */ page) => {
       const w = page.window;

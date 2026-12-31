@@ -39,14 +39,12 @@ export function SessionsTab({ agent, focused }: TabProps): ReactNode {
   const loaded = useLoaded(`sessions:${agent.id}`, (link) => readSessions(link, agent.id, want), [...CHANGES, 'projects-changed']);
   const names = new Map(projects.map((project) => [project.id, project.name]));
   const data = loaded.data;
-  const more = !!data && data.rows.length < data.total;
-  const next = (): void => setWant((data?.rows.length ?? 0) + 1);
   const { reload } = loaded;
   // Read again once the larger number is in.
   useEffect(() => {
     if (want > 1) reload();
   }, [want, reload]);
-  useKeys(focused, more ? [{ key: 'm', label: 'more', run: next }] : []);
+  useKeys(focused, data && data.rows.length < data.total ? [{ key: 'm', label: 'more', run: () => setWant(data.rows.length + 1) }] : []);
   const open = (session: AgentSessionRow): void => navigation.open(session.running ? 'terminal.live' : 'sessions.chat', { sessionId: session.sessionId });
   return (
     <State of={loaded}>

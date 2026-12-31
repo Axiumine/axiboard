@@ -12,10 +12,12 @@ export interface LearnJob {
   state: LearnState;
   error: string;
   prepare: (request: AgentLearnRequest) => void;
-  send: () => void;
+  /** Sends the question on screen. */
+  send: (preview: AgentLearnPreview) => void;
   /** Stops the question and goes back to what is asked. */
   back: () => void;
-  apply: (choice: AgentLearnChoice) => Promise<string | null>;
+  /** Makes what was picked of an answer: the agent it went to, or null when main refused. */
+  apply: (jobId: string, choice: AgentLearnChoice) => Promise<string | null>;
 }
 
 type Answer<T> = T | { error: string };
@@ -42,7 +44,11 @@ async function prepareJob({ turn, job, setState, setError }: Turn, request: Agen
   const mine = turn.current;
   setState({ at: 'preparing' });
   const preview = await answerOf(() => window.api.prepareAgentLearn(request));
-  if (mine !== turn.current) return;
+  if (mine !== turn.current) {
+    // Left while it was read: the dialog never knew its id, so it is forgotten here.
+    if (!isError(preview)) void window.api.cancelAgentLearn(preview.jobId);
+    return;
+  }
   if (isError(preview)) {
     setError(preview.error);
     setState({ at: 'setup' });
@@ -83,19 +89,17 @@ export function useLearnJob(): LearnJob {
     leave();
     void prepareJob(current, request);
   };
-  const send = (): void => {
-    if (state.at !== 'ready') return;
+  const send = (preview: AgentLearnPreview): void => {
     setError('');
-    void sendJob(current, state.preview);
+    void sendJob(current, preview);
   };
   const back = (): void => {
     leave();
     setState({ at: 'setup' });
   };
-  const apply = async (choice: AgentLearnChoice): Promise<string | null> => {
-    if (state.at !== 'result') return null;
+  const apply = async (jobId: string, choice: AgentLearnChoice): Promise<string | null> => {
     setError('');
-    const done = await answerOf(() => window.api.applyAgentLearn(state.jobId, choice));
+    const done = await answerOf(() => window.api.applyAgentLearn(jobId, choice));
     if (!isError(done)) return done.profileId;
     setError(done.error);
     return null;

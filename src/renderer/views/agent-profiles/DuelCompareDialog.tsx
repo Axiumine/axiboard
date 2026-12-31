@@ -57,9 +57,8 @@ function useDuel(sessionId: string) {
   useEffect(() => {
     void read();
   }, [read]);
-  const keep = async (slot: number): Promise<void> => {
-    if (!duel) return;
-    const answer = await window.api.keepAgentDuel(duel.id, slot);
+  const keep = async (duelId: string, slot: number): Promise<void> => {
+    const answer = await window.api.keepAgentDuel(duelId, slot);
     if ('error' in answer) setError(answer.error);
     else await read();
   };
@@ -78,7 +77,7 @@ export function DuelCompareDialog({ sessionId, onClose }: Readonly<{ sessionId: 
       {duel ? <p>{duel.title}</p> : <p>Reading…</p>}
       <div className="agp-duel">
         {duel?.sides.map((side) => (
-          <Side key={side.slot} side={side} kept={duel.kept} onKeep={() => void keep(side.slot)} />
+          <Side key={side.slot} side={side} kept={duel.kept} onKeep={() => void keep(duel.id, side.slot)} />
         ))}
       </div>
       {duel && duel.kept !== null ? <div className="agp-ask-note">The other session is archived. Nothing was deleted: its worktree stays until you remove it in the Worktrees tab.</div> : null}

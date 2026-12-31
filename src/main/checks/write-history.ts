@@ -28,18 +28,19 @@ interface Row {
 
 const SELECT = 'SELECT a.sessionId, a.target, s.projectPath AS cwd, COUNT(*) AS edits, MAX(a.at) AS at FROM activity_actions a LEFT JOIN activity_sessions s USING (sessionId)';
 
-function writeOf({ sessionId, target, cwd, edits, at }: Row): Write[] {
-  if (!target || (!path.isAbsolute(target) && !cwd)) return [];
-  return [{ sessionId, file: path.resolve(cwd ?? '/', target), edits, at }];
+function writeOf({ sessionId, target, cwd, edits, at }: Row, folder: string | null = null): Write[] {
+  const from = cwd ?? folder;
+  if (!target || (!path.isAbsolute(target) && !from)) return [];
+  return [{ sessionId, file: path.resolve(from ?? '/', target), edits, at }];
 }
 
 /** The path a file has in its repository's own checkout, whichever worktree it was written in. */
 export const inCheckout = (file: string): string => file.replaceAll('\\', '/').replace(WORKTREE, '');
 
-/** What some sessions wrote, from a time on. */
-export function writesOf(db: Database.Database, sessionIds: readonly string[], since = ''): Write[] {
+/** What some sessions wrote, from a time on; `folder` is where a relative path is from when the index says none. */
+export function writesOf(db: Database.Database, sessionIds: readonly string[], since = '', folder: string | null = null): Write[] {
   const query = db.prepare<[string, string], Row>(`${SELECT} WHERE a.sessionId IN (SELECT value FROM json_each(?)) AND a.at >= ? AND ${WRITERS} GROUP BY a.sessionId, a.target`);
-  return query.all(JSON.stringify(sessionIds), since).flatMap(writeOf);
+  return query.all(JSON.stringify(sessionIds), since).flatMap((row) => writeOf(row, folder));
 }
 
 /** Every write of one file, by any session, in any worktree of its repository. */
@@ -47,11 +48,11 @@ export function writesTo(db: Database.Database, file: string): Write[] {
   const name = path.basename(file);
   const escaped = name.replace(/[\\%_]/g, (char) => ['\\', char].join(''));
   const suffix = `%/${escaped}`;
-  const query = db.prepare<[string, string], Row>(`${SELECT} WHERE ${WRITERS} AND (a.target = ? OR a.target LIKE ? ESCAPE '\\') GROUP BY a.sessionId, a.target`);
+  const query = db.prepare<[string, string], Row>(`${SELECT} WHERE ${WRITERS} AND (a.target = ? OR replace(a.target, '\\', '/') LIKE ? ESCAPE '\\') GROUP BY a.sessionId, a.target`);
   const wanted = inCheckout(file);
   return query
     .all(name, suffix)
-    .flatMap(writeOf)
+    .flatMap((row) => writeOf(row))
     .filter((write) => inCheckout(write.file) === wanted);
 }
 
@@ -63,9 +64,6 @@ export function agentExperience(db: Database.Database, sessionId: string): Recor
   const agentOf = new Map(links.map((link) => [link.sessionId, link.profileId]));
   const touching = new Set(writesOf(db, [...agentOf.keys()]).flatMap((write) => (files.has(inCheckout(write.file)) ? [write.sessionId] : [])));
   const counts: Record<string, number> = {};
-  for (const id of touching) {
-    const profile = agentOf.get(id) ?? '';
-    counts[profile] = (counts[profile] ?? 0) + 1;
-  }
+  for (const { profileId } of links.filter((link) => touching.has(link.sessionId))) counts[profileId] = (counts[profileId] ?? 0) + 1;
   return counts;
 }

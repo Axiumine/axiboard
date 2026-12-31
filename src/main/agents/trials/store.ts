@@ -57,14 +57,22 @@ export class TrialStore {
     const data = this.#latest(profileId, 'trials');
     if (data === null) return null;
     const head = JSON.parse(data) as TrialRunHead;
-    return { ...head, results: this.#results<TrialResult>(head.id) };
+    return { ...head, results: this.resultsOf(head.id) };
   }
 
   latestCalibration(profileId: string): CalibrationRun | null {
     const data = this.#latest(profileId, 'calibration');
     if (data === null) return null;
     const head = JSON.parse(data) as CalibrationHead;
-    return { ...head, rows: this.#results<CalibrationRow>(head.id) };
+    return { ...head, rows: this.rowsOf(head.id) };
+  }
+
+  resultsOf(runId: string): TrialResult[] {
+    return this.#results(runId);
+  }
+
+  rowsOf(runId: string): CalibrationRow[] {
+    return this.#results(runId);
   }
 
   /** What was running when the app closed did not end. */

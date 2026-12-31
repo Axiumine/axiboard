@@ -31,7 +31,8 @@ const KNOWN_TEXT = 6000;
 interface Target {
   profile: AgentProfile;
   projectId: string | null;
-  sessionId: string | null;
+  /** '' for the lessons of a phase, which are of many sessions and are never skills. */
+  sessionId: string;
   /** What was sent: a quote must be in it. */
   sent: string;
 }
@@ -76,7 +77,7 @@ const quoted = (value: unknown, sent: string): string => {
 function saveMemory(deps: LearnDeps, target: Target, item: { text: string; kind: unknown; quote: string }): AgentLearnProposal | null {
   const { profile, projectId, sessionId } = target;
   const kind: AgentMemoryKind = item.kind === 'preference' || item.kind === 'lesson' ? item.kind : 'fact';
-  const made = deps.knowledge().memories.learnt({ profileId: profile.id, projectId, sessionId, evidence: [`quote: ${item.quote}`] }, { text: item.text, kind });
+  const made = deps.knowledge().memories.learnt({ profileId: profile.id, projectId, sessionId: sessionId || null, evidence: [`quote: ${item.quote}`] }, { text: item.text, kind });
   return made && { type: 'memory', title: made.text, quote: item.quote };
 }
 
@@ -106,7 +107,7 @@ function save(deps: LearnDeps, target: Target, value: unknown): AgentLearnPropos
   const words = skillWords(item);
   if (!words) return null;
   try {
-    const made = deps.knowledge().skillBook.propose(target.profile.id, target.sessionId ?? '', words, quote);
+    const made = deps.knowledge().skillBook.propose(target.profile.id, target.sessionId, words, quote);
     return made && { type: 'skill', title: words.name, quote };
   } catch (err) {
     // A change of this skill waits already: this one is left out.
@@ -117,6 +118,8 @@ function save(deps: LearnDeps, target: Target, value: unknown): AgentLearnPropos
 
 function saveAll(deps: LearnDeps, target: Target, values: unknown[]): LearnOutcome {
   const { profile } = target;
+  // Deleted while the question was out: its proposals would belong to nobody.
+  if (!deps.agents.profile(profile.id)) throw new Refusal('There is no such agent.');
   const room = Math.max(0, AGENT_PROPOSALS_MAX - deps.agents.waiting(profile.id));
   const items = values.slice(0, room).flatMap((value) => save(deps, target, value) ?? []);
   if (items.length) deps.knowledge().changed(profile.id);
@@ -176,10 +179,10 @@ export async function planLessons(deps: LearnDeps, { projectId, phaseId, profile
   if (!phase.isClosed) throw new Refusal('Lessons are drawn from a phase that is done or archived.');
   const sessions = await phaseSessions(deps, phase.sessionIds);
   const plan = conversationText([{ role: 'user', text: phaseText(phase) }]);
-  const sent = [phaseText(phase), sessions.text].join('\n\n');
+  const sent = [plan.text, sessions.text].join('\n\n');
   const parts = [about(profile), envelope('HAS ALREADY', known(deps, profile, projectId), () => deps.randomId()), envelope('PHASE', plan.text, () => deps.randomId())];
   if (sessions.text) parts.push(envelope('SESSIONS', sessions.text, () => deps.randomId()));
-  const target: Target = { profile, projectId, sessionId: null, sent };
+  const target: Target = { profile, projectId, sessionId: '', sent };
   const finish = (answer: string): LearnOutcome => {
     const lessons = itemsOf(jsonIn(answer).lessons, MOST).map((one) => ({ ...fieldsOf(one), type: 'memory', kind: 'lesson' }));
     return saveAll(deps, target, lessons);

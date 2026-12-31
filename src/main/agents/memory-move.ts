@@ -76,19 +76,20 @@ function proseOf(lines: readonly string[]): { isProse: boolean[]; open: number }
 /** The text with the entry as a line of its notes, added at the end of that section or in a new one. */
 export function withNote(before: string, note: string): string {
   const line = `- ${note}`;
-  const lines = before.trimEnd().split('\n');
+  const eol = before.includes('\r\n') ? '\r\n' : '\n';
+  const lines = before.trimEnd().split(/\r?\n/);
   const { isProse, open } = proseOf(lines);
   const start = lines.findIndex((one, index) => isProse[index] && one.trim() === HEADING);
   if (start === -1) {
-    const above = lines.slice(0, open).join('\n').trimEnd();
+    const above = lines.slice(0, open).join(eol).trimEnd();
     const rest = lines.slice(open);
-    return [...(above ? [above, ''] : []), HEADING, '', line, '', ...(rest.length ? [...rest, ''] : [])].join('\n');
+    return [...(above ? [above, ''] : []), HEADING, '', line, '', ...(rest.length ? [...rest, ''] : [])].join(eol);
   }
   const next = lines.findIndex((one, index) => index > start && isProse[index] && /^#{1,2} |^<!-- /.test(one));
   let end = next === -1 ? open : next;
   while (end > start + 1 && lines[end - 1]?.trim() === '') end -= 1;
   lines.splice(end, 0, ...(end === start + 1 ? ['', line] : [line]));
-  return `${lines.join('\n')}\n`;
+  return `${lines.join(eol)}${eol}`;
 }
 
 function foldersFor(deps: MemoryMoveDeps, { projectId, repository }: AgentMemory): readonly string[] {

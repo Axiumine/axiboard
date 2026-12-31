@@ -84,7 +84,8 @@ function findingsOf(value: unknown): Finding[] {
   });
 }
 
-const names = (finding: Finding, planted: Planted): boolean => finding.file !== '' && planted.file.endsWith(finding.file.replace(/^[ab]\//, '')) && Math.abs(finding.line - planted.line) <= NEAR;
+/** The finding's file is the planted one, or the end of its path from a folder on: `a.js` is not `data.js`. */
+const names = (finding: Finding, planted: Planted): boolean => finding.file !== '' && `/${planted.file}`.endsWith(`/${finding.file.replace(/^[ab]\//, '')}`) && Math.abs(finding.line - planted.line) <= NEAR;
 
 export function reviewRow(answer: string, about: { commit: string; subject: string }, planted: Planted | null): CalibrationRow {
   const { verdict, findings } = jsonOf(answer);

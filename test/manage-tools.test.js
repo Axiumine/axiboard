@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { MANAGE_TOOLS } = require(srcPaths.file('src/main/manage/manage-tools'));
+const { withoutAgentArgument } = require(srcPaths.file('src/main/agents/agent-tools'));
 const { TOOLS } = require(srcPaths.file('session-control-tools'));
 
 /** For the ten tools of the design, as tools/list sends them. */
@@ -16,7 +17,8 @@ const NOT_OF_THE_TEN = new Set(['search_actions', 'read_activity', 'read_action'
 
 test("the tools that manage Axiboard are among the sessions' own, and all together stay in their limit", () => {
   for (const tool of MANAGE_TOOLS) assert.ok(TOOLS.includes(tool), tool.name);
-  const size = JSON.stringify(MANAGE_TOOLS.filter((tool) => !NOT_OF_THE_TEN.has(tool.name))).length;
+  // As a session gets them while the user has no agent it may call: with one, two of them take its slug too.
+  const size = JSON.stringify(MANAGE_TOOLS.filter((tool) => !NOT_OF_THE_TEN.has(tool.name)).map(withoutAgentArgument)).length;
   assert.ok(size <= BUDGET, `${size} characters of ${BUDGET}`);
 });
 

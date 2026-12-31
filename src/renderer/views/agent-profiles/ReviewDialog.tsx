@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { AgentReview, AgentReviewPreview, AgentReviewRequest } from '../../../common/ipc/agents-review-api';
+import { present } from '../../../common/present';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { QualityDialog } from './QualityDialog';
 import { ReviewVerdicts } from './ReviewVerdicts';
@@ -16,8 +17,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** The reviewer's template first, else the first agent. */
-const firstReviewer = (agents: readonly AgentProfileRow[]): string => (agents.find((agent) => /review/i.test(agent.name)) ?? agents[0])?.id ?? '';
+/** The reviewer's template first, else the first agent: the dialog is opened with one at least. */
+const firstReviewer = (agents: readonly AgentProfileRow[]): string => present(agents.find((agent) => /review/i.test(agent.name)) ?? agents[0], 'agent').id;
 
 function useReview(sessionId: string, agents: readonly AgentProfileRow[]) {
   const [profileId, setProfile] = useState(() => firstReviewer(agents));

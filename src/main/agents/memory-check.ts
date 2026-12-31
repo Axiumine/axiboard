@@ -120,7 +120,7 @@ export class MemoryChecks {
     const missing: Reference[] = [];
     let isTold = true;
     for (const symbol of symbols) {
-      const found = projectId === undefined ? null : await this.#ask(projectId, symbol.value.split('.').at(-1) ?? symbol.value, until);
+      const found = projectId === undefined ? null : await this.#ask(projectId, symbol.value.slice(symbol.value.lastIndexOf('.') + 1), until);
       if (found === false) missing.push(symbol);
       isTold &&= found !== null;
     }

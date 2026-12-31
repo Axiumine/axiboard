@@ -1077,7 +1077,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getFileConflicts",
+          "args": []
+        }
+      ],
       "terminal": [],
       "windowCloses": [],
       "dialogs": [],

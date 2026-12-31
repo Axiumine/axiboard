@@ -115,9 +115,9 @@ export function UnattendedDialog({ onClose }: Readonly<{ onClose: () => void }>)
       <Section
         title="Since the last summary"
         empty="Nothing to tell."
-        rows={summary.map((row) => (
-          <Row key={`${row.kind}-${row.text}`} text={row.text} detail={KINDS[row.kind]}>
-            {row.sessionId ? <Button label="Open session" onClick={() => open(row.sessionId ?? '', onClose)} /> : null}
+        rows={summary.map(({ kind, text, sessionId }) => (
+          <Row key={`${kind}-${text}`} text={text} detail={KINDS[kind]}>
+            {sessionId ? <Button label="Open session" onClick={() => open(sessionId, onClose)} /> : null}
           </Row>
         ))}
       />

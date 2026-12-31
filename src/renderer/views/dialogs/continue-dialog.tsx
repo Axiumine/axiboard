@@ -61,7 +61,8 @@ interface Form {
 /** The form of a CLI, with the choices of the agent when there is one. */
 function formFor({ plan, clis, defaults, agents }: ContinueDialogProps, agentId: string, cli: string | undefined): Form {
   const agent = agents.find((one) => one.id === agentId);
-  const wanted = cli ?? agent?.cli ?? plan.cli;
+  // With no CLI asked for there is an agent, which brings its own.
+  const wanted = cli ?? agent?.cli;
   const runtime = present(clis.find((one) => one.id === wanted) ?? clis[0], 'CLI').id;
   const model = new FormModel({ runtime, defaults: formDefaultsOf(agent, runtime, defaults, plan.projectId), without: WITHOUT });
   return { agent, uid: nextFormUid(), model };

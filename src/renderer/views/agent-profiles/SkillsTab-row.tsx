@@ -9,7 +9,7 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { sessionAge } from './agent-sessions';
 import { Toggle } from './settings-fields';
-import { isNewSkill, sourceText, usedText } from './SkillsTab-model';
+import { sourceText, usedText } from './SkillsTab-model';
 import { Warnings } from './SkillsTab-warnings';
 
 interface Props {
@@ -20,9 +20,7 @@ interface Props {
   onEdit: () => void;
 }
 
-export function SkillRow({ skill, command, reload, onEdit }: Readonly<Props>): ReactElement | null {
-  // A new skill has nothing to list until it is accepted.
-  if (isNewSkill(skill)) return null;
+export function SkillRow({ skill, command, reload, onEdit }: Readonly<Props>): ReactElement {
   const setOn = (on: boolean): void => {
     void changing(() => window.api.setAgentSkillOn(skill.id, on)).then(reload);
   };

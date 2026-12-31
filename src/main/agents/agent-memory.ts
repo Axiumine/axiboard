@@ -183,10 +183,7 @@ export class AgentMemoryBook {
   /** The user removes an entry, with what waits to change it. */
   remove(id: string): AgentMemory {
     const entry = this.get(id);
-    this.#deps.db.transaction(() => {
-      this.#deps.db.prepare<[string]>('DELETE FROM agent_profile_memory WHERE replaces = ?').run(id);
-      this.#delete(id);
-    })();
+    this.#deps.db.transaction(() => this.#deleteWithChanges(id))();
     return entry;
   }
 
@@ -237,17 +234,16 @@ export class AgentMemoryBook {
   }
 
   #accept(proposal: AgentMemory): void {
-    const [target] = proposal.replaces === null ? [] : this.#select('id = ?', proposal.replaces);
     const updatedAt = this.#deps.now();
-    if (proposal.removes) {
-      if (target) this.#delete(target.id);
-      this.#delete(proposal.id);
-    } else if (target) {
+    if (proposal.replaces === null) this.#update({ ...proposal, state: 'active', updatedAt });
+    else if (proposal.removes) this.#deleteWithChanges(proposal.replaces);
+    else {
+      const target = this.get(proposal.replaces);
       const { text, kind, by, sourceSessionId, evidence } = proposal;
       this.#update({ ...target, text, kind, by, sourceSessionId, evidence, stale: false, staleReason: '', updatedAt });
       this.setIgnored(target.id, []);
       this.#delete(proposal.id);
-    } else this.#update({ ...proposal, state: 'active', replaces: null, updatedAt });
+    }
   }
 
   /** A repository holds in every project that has its folder: an entry of one is in no project. */
@@ -298,6 +294,12 @@ export class AgentMemoryBook {
       .map((column) => `"${column}" = @${column}`)
       .join(', ');
     this.#deps.db.prepare<[Row]>(`UPDATE agent_profile_memory SET ${set} WHERE id = @id`).run(rowOf(entry));
+  }
+
+  /** The entry and what waits to change it: the proposals die with what they are about. */
+  #deleteWithChanges(id: string): void {
+    this.#deps.db.prepare<[string]>('DELETE FROM agent_profile_memory WHERE replaces = ?').run(id);
+    this.#delete(id);
   }
 
   #delete(id: string): void {

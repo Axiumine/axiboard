@@ -5,6 +5,7 @@
 
 import { AGENT_TOOL_GROUPS } from '../../../shared/src/agent-profile';
 import type { AgentToolSet } from '../../common/ipc/agents-guide-api';
+import { present } from '../../common/present';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { QUEUE_TOOLS } from '../merge-queue/session-tools';
 import { SCREEN_TOOLS } from '../screen/screen-tools';
@@ -13,11 +14,11 @@ import { AGENT_TOOLS } from './agent-tools';
 import { toolsOfSet } from './agent-toolsets';
 import { WAIT_TOOL } from './wait-tools';
 
-const firstSentence = (description: string): string => description.split(/(?<=\.)\s/, 1)[0] ?? description;
+const firstSentence = (description: string): string => description.replace(/(?<=\.)\s[^]*$/, '');
 
 export function agentToolSets(): AgentToolSet[] {
   const described = new Map([...TOOLS, ...AGENT_TOOLS, ...SCREEN_TOOLS, ...QUEUE_TOOLS, WAIT_TOOL].map(({ name, description }) => [name, firstSentence(description)]));
-  return AGENT_TOOL_GROUPS.map((group) => ({ group, tools: toolsOfSet(group).map((name) => ({ name, what: described.get(name) ?? '' })) }));
+  return AGENT_TOOL_GROUPS.map((group) => ({ group, tools: toolsOfSet(group).map((name) => ({ name, what: present(described.get(name), `description of ${name}`) })) }));
 }
 
 export function registerAgentToolSets(ipcMain: Pick<IpcMainLike, 'handle'>): void {

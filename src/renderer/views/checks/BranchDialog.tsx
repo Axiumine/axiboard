@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a branch changed that a person should look at: the risky files, the tests that got weaker, with the message for
 // the session as a draft, and the proof that a new test failed before.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { SessionBranchReport } from '../../../common/ipc/agents-checks-api';
 import { findingsCount, findingsText } from '../../../common/checks/findings-text';
@@ -27,10 +27,9 @@ function Files({ files }: Readonly<{ files: readonly string[] }>): ReactElement 
 }
 
 /** The message about the weaker tests: a draft in the session, never sent. OpenCode gets it from the clipboard. */
-function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: SessionBranchReport }>): ReactElement | null {
+function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: SessionBranchReport }>): ReactElement {
   const [done, setDone] = useState('');
   const text = findingsText(report);
-  if (!text) return null;
   const canType = sessionMap().get(sessionId)?.runtime !== 'opencode';
   const copy = async (): Promise<void> => {
     await window.api.writeClipboard(text);
@@ -85,18 +84,22 @@ function Repository({ report, onPick }: Readonly<{ report: SessionBranchReport; 
 function useRepository(sessionId: string, opened: SessionBranchReport) {
   const [report, setReport] = useState(opened);
   const [error, setError] = useState('');
+  // How many times one was picked: only the answer to the last one is shown, and none of the first reading after a pick.
+  const picks = useRef(0);
   const pick = async (repository: string): Promise<void> => {
+    picks.current += 1;
+    const mine = picks.current;
     const read = await readReport(sessionId, repository);
+    if (mine !== picks.current) return;
     setError(read.error);
     if (read.report) setReport(read.report);
   };
   useEffect(() => {
     let isCurrent = true;
     void readReport(sessionId, opened.repository).then((read) => {
-      if (!isCurrent) return;
+      if (!isCurrent || picks.current) return;
       setError(read.error);
-      // Not over a repository picked meanwhile.
-      if (read.report) setReport((now) => (now === opened ? (read.report ?? now) : now));
+      if (read.report) setReport(read.report);
     });
     return () => {
       isCurrent = false;

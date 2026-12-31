@@ -3,6 +3,7 @@
 // The name, the prompt, the place and the shortcut of an action, new or changed.
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, RefObject } from 'react';
+import { present } from '../../../common/present';
 import { AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, type AgentActionDraft } from '../../../../shared/src/agent-knowledge';
 import { shortcutChanges } from '../../app/shortcuts/bindings';
 import { useValue } from '../../state/useStore';
@@ -27,10 +28,9 @@ type Change = (change: Partial<ActionFields>) => void;
 
 function Placeholders({ prompt, area, set }: Readonly<{ prompt: string; area: RefObject<HTMLTextAreaElement | null>; set: Change }>): ReactElement {
   const insert = (placeholder: string): void => {
-    const from = area.current?.selectionStart ?? prompt.length;
-    const to = area.current?.selectionEnd ?? from;
-    set({ prompt: `${prompt.slice(0, from)}${placeholder}${prompt.slice(to)}` });
-    area.current?.focus();
+    const field = present(area.current, 'prompt field');
+    set({ prompt: `${prompt.slice(0, field.selectionStart)}${placeholder}${prompt.slice(field.selectionEnd)}` });
+    field.focus();
   };
   return (
     <ul className="agp-placeholders">

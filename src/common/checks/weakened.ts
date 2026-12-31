@@ -52,6 +52,7 @@ const isAlwaysTrue = matching(ALWAYS_TRUE);
 const isAssert = (line: string): boolean => !isImport(line) && !isAlwaysTrue(line) && hasAssert(line);
 const isSkip = matching(SKIPS);
 const isSuppression = matching(SUPPRESSIONS);
+const skipsOf = (n: number): string => (n === 1 ? '1 skip or only' : `${n} skips or onlys`);
 const plural = (n: number, word: string): string => (n === 1 ? `${n} ${word}` : `${n} ${word}s`);
 
 function testFindings({ path, added, removed }: PatchedFile): Weakening[] {
@@ -59,7 +60,7 @@ function testFindings({ path, added, removed }: PatchedFile): Weakening[] {
   const asserts = count(removed, isAssert) - count(added, isAssert);
   const skips = count(added, isSkip) - count(removed, isSkip);
   const empty = count(added, isAlwaysTrue) - count(removed, isAlwaysTrue);
-  return [...found(path, 'asserts', asserts, `removed ${plural(asserts, 'assert')}`), ...found(path, 'trivial', empty, `added ${plural(empty, 'assert')} that cannot fail`), ...found(path, 'skips', skips, `added ${plural(skips, 'skip or only')}`)];
+  return [...found(path, 'asserts', asserts, `removed ${plural(asserts, 'assert')}`), ...found(path, 'trivial', empty, `added ${plural(empty, 'assert')} that cannot fail`), ...found(path, 'skips', skips, `added ${skipsOf(skips)}`)];
 }
 
 function found(file: string, kind: WeakeningKind, n: number, what: string): Weakening[] {
@@ -101,8 +102,17 @@ export function weakenings(files: readonly PatchedFile[]): Weakening[] {
   return files.flatMap((file) => [...testFindings(file), ...suppressions(file), ...lowered(file)]);
 }
 
+const ESCAPES: Readonly<Record<string, string>> = { a: '\u0007', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' };
+const unescaped = (_all: string, code: string): string => (code.length > 1 ? String.fromCharCode(Number.parseInt(code, 8)) : (ESCAPES[code] ?? code));
+
 /** A path as the `---` or `+++` line of a patch gives it, without its `a/` or `b/`. */
-const headerPath = (line: string): string => line.slice(6).replace(/\t$/, '');
+function headerPath(line: string): string {
+  const written = line.slice(4).replace(/\t$/, '');
+  // Git writes a name with a quote, a backslash or a control character in it between quotes, escaped as in C.
+  const isQuoted = written.startsWith('"') && written.endsWith('"');
+  const name = isQuoted ? written.slice(1, -1).replace(/\\([0-7]{3}|.)/g, unescaped) : written;
+  return name.slice(2);
+}
 
 interface Reading {
   files: PatchedFile[];

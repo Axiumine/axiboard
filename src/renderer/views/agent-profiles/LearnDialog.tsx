@@ -54,7 +54,7 @@ function Setup({ request, agents, job, description, setDescription }: Readonly<P
 
 function Result({ job, description, openPage, onClose }: Readonly<Props & Step>): ReactElement | null {
   if (job.state.at !== 'result') return null;
-  const { result } = job.state;
+  const { result, jobId } = job.state;
   const open = (profileId: string, tab: string): void => {
     onClose();
     openPage?.(profileId, tab);
@@ -62,10 +62,10 @@ function Result({ job, description, openPage, onClose }: Readonly<Props & Step>)
   if (result.kind === 'questions') return <AnswersSetup questions={result.questions} description={description} onAsk={job.prepare} />;
   if (result.kind === 'draft') return <DraftResult result={result} onCreated={(id) => open(id, 'settings')} />;
   if (result.kind === 'project') {
-    return <ProjectResult result={result} onCreate={(choice) => void job.apply({ kind: 'create', ...choice }).then((id) => id && open(id, 'overview'))} />;
+    return <ProjectResult result={result} onCreate={(choice) => void job.apply(jobId, { kind: 'create', ...choice }).then((id) => id && open(id, 'overview'))} />;
   }
   if (result.kind === 'skill') return <SkillResult result={result} onClose={onClose} />;
-  if (result.kind === 'tidy') return <TidyResult result={result} onApply={async (index) => !!(await job.apply({ kind: 'change', index }))} />;
+  if (result.kind === 'tidy') return <TidyResult result={result} onApply={async (index) => !!(await job.apply(jobId, { kind: 'change', index }))} />;
   return <ProposalsResult result={result} onReview={openPage ? (tab) => open(result.profileId, tab) : null} />;
 }
 
@@ -81,12 +81,13 @@ function Asking({ job }: Readonly<{ job: LearnJob }>): ReactElement | null {
 /** Back and Send of the text on screen, on the line of Cancel. */
 function SendButtons({ job }: Readonly<{ job: LearnJob }>): ReactElement | null {
   if (job.state.at !== 'ready') return null;
+  const { preview } = job.state;
   return (
     <>
       <button type="button" className="ws-btn ws-btn--sm" onClick={job.back}>
         Back
       </button>
-      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-send" onClick={job.send}>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-send" onClick={() => job.send(preview)}>
         Send
       </button>
     </>

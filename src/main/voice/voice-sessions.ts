@@ -70,7 +70,7 @@ export class VoiceSessions {
     return { title: titleOf(shown), projectId: shown.project.id, details: details(prompt), start: () => this.#startSealed({ ...asked, prompt, seal }) };
   }
 
-  /** An empty one. With the Worktree setting of its folder on, the start also makes a branch; `widens`: of an agent that asks less than the folder. */
+  /** An empty one. With the Worktree setting of its folder on, the start also makes a branch; `widens`: of an agent whose permissions are not the folder's. */
   empty(asked: SessionAsked) {
     const { shown, details, seal, widens } = this.#startOf(asked);
     const makesWorktree = shown.options.worktree === true;

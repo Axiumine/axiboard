@@ -73,6 +73,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -103,6 +107,43 @@
           "method": "setFrontSession",
           "args": [
             "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "00000000-0000-4000-8000-000000000001",
+            "[undefined]"
           ]
         },
         {
@@ -236,7 +277,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "onSessionDetected: everything moves to the real id (active session, pending entry, terminal map, header), the sidebar reloads",
@@ -311,6 +352,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -333,6 +378,43 @@
           "method": "setFrontSession",
           "args": [
             "real-1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "real-1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "real-1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "real-1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "real-1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "real-1",
+            "[undefined]"
           ]
         },
         {
@@ -498,7 +580,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 16
     }
   ]
 }

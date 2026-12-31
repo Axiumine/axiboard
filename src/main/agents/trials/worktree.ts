@@ -3,7 +3,8 @@
 // The worktree of one trial: the repository as it was at the case's commit, in a folder of the app's own, removed
 // after. The hooks of the repository are not run to make it.
 
-import { rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { isSecretPath } from '../../../common/factory/escalation';
 
 /** git as the app runs it (git-exec.ts): its trimmed answer, or an error with git's own words. */
@@ -25,6 +26,19 @@ export async function commitAt(git: Git, folder: string, ref: string): Promise<s
 
 export async function addWorktree(git: Git, folder: string, commit: string, dir: string): Promise<void> {
   await git([...NO_HOOKS, 'worktree', 'add', '--detach', dir, commit], folder);
+}
+
+/**
+ * The file that says which repository the worktree is of, kept before the session and put back after it: one the
+ * session wrote could give the app's own git a configuration that runs a program, outside the session's limits.
+ */
+export async function keepPointer(dir: string): Promise<() => Promise<void>> {
+  const file = path.join(dir, '.git');
+  const text = await readFile(file, 'utf8');
+  return async () => {
+    await rm(file, { recursive: true, force: true });
+    await writeFile(file, text);
+  };
 }
 
 /** What the session changed: every file, new ones too. */

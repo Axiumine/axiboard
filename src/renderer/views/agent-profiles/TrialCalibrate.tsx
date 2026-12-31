@@ -72,7 +72,7 @@ export function TrialCalibrate({ agent, trials, reload }: Readonly<{ agent: Agen
         <span className="ws-card-meta">planted errors and clean diffs</span>
       </div>
       <div className="agp-form">
-        <TrialPlace projectId={place.projectId} folder={place.folder} onPick={(next) => setPlace({ projectId: next.projectId ?? place.projectId, folder: next.folder })} onFolder={(folder) => setPlace((before) => ({ ...before, folder }))} />
+        <TrialPlace projectId={place.projectId} folder={place.folder} onPick={setPlace} onFolder={(folder) => setPlace((before) => ({ ...before, folder }))} />
         <div className="agp-buttons">
           {isRunning ? (
             <button type="button" className="ws-btn ws-btn--sm agp-stop" onClick={() => void changing(() => window.api.stopAgentTrials()).then(reload)}>

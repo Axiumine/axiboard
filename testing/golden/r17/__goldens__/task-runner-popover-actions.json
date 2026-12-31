@@ -1901,7 +1901,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "deploy\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "deploy\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -2089,7 +2089,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          Exited 2",
+          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          \n          Exited 2",
           "class": "",
           "style": ""
         },
@@ -2451,7 +2451,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          Exited 2",
+          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          \n          Exited 2",
           "class": "",
           "style": ""
         },
@@ -2740,7 +2740,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          Exited 2",
+          "text": "test\n          \n          ~/shop\n          Task\n        \n        \n          \n          Exited 2",
           "class": "",
           "style": ""
         },

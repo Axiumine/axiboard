@@ -43,6 +43,13 @@ import type { ShellProject } from './shell-state';
 import { must, pick, pickOf } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 
+// The rows about agents are not there: the project has none (DefaultAgentSelect and LandingSettings have their tests).
+const noAgents = {
+  getAgentProfiles: () => Promise.resolve([]),
+  getAgentDefaults: () => Promise.resolve({ project: null, tracks: {} }),
+  getAgentLandingSettings: () => Promise.resolve({ rules: [] }),
+  onAgentProfilesChanged: () => () => {},
+};
 let api: { updateProject: Mock; openPath: Mock };
 const flush = () =>
   act(async () => {
@@ -74,7 +81,7 @@ beforeEach(() => {
   h.alerts = [];
   h.more.isProjectSnoozed.mockReturnValue(false);
   api = { updateProject: vi.fn().mockResolvedValue({}), openPath: vi.fn() };
-  window.api = partly<typeof window.api>(api);
+  window.api = partly<typeof window.api>({ ...api, ...noAgents } as unknown as Partial<typeof window.api>);
   claudeAccounts.set([]);
 });
 afterEach(() => {
@@ -308,5 +315,18 @@ describe('foot', () => {
     h.more.isProjectSnoozed.mockReturnValue(true);
     render(<ProjectSettings project={makeProject({ status: 'done' })} />);
     expect(h.more.snoozeWakeDescription).toHaveBeenCalledWith('');
+  });
+});
+
+describe('the default agent of the project', () => {
+  test('is a row while an agent can start a session', async () => {
+    Object.assign(window.api, {
+      getAgentProfiles: () => Promise.resolve([{ id: 'a1', name: 'Reviewer', status: 'active', approved: true }]),
+      getAgentDefaults: () => Promise.resolve({ project: 'a1', tracks: {} }),
+    });
+    const view = render(<ProjectSettings project={makeProject()} />);
+    await flush();
+    expect(view.container.textContent).toContain('Default agent');
+    expect(view.container.textContent).toContain('Reviewer');
   });
 });

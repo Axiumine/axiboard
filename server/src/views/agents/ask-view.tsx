@@ -32,11 +32,11 @@ interface Asking {
 /** The folder of the session asked from, else the place picked in the form. */
 function placeOf({ store, target }: Asking, values: FormValues): { place: Place | undefined; fields: Field[] } {
   const from = target.focusOn?.['from'];
-  if (from) {
-    const session = store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === from);
-    if (!session) return { place: undefined, fields: [] };
-    const { projectPath, projectId, trackId } = session;
-    return { place: { key: from, label: '', hint: '', projectPath, ...(projectId ? { projectId } : {}), ...(trackId ? { trackId } : {}) }, fields: [] };
+  // An archived session is not in the lists: its folder is picked, as for a question from no session.
+  const session = from ? store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === from) : undefined;
+  if (session) {
+    const { sessionId, projectPath, projectId, trackId } = session;
+    return { place: { key: sessionId, label: '', hint: '', projectPath, ...(projectId ? { projectId } : {}), ...(trackId ? { trackId } : {}) }, fields: [] };
   }
   const places = placesOf(store.projects, store.folders, target);
   const key = textOf(values, 'place') || firstPlace(places, target);
@@ -49,6 +49,8 @@ function placeOf({ store, target }: Asking, values: FormValues): { place: Place 
 
 interface Filled {
   readonly agent: AgentProfileRow | undefined;
+  /** The id of the agent meant, '' for the first. */
+  readonly wanted: string;
   readonly written: Written;
   readonly readOnly: boolean;
 }
@@ -60,7 +62,7 @@ function filledOf({ agents, target }: Asking, values: FormValues): Filled {
   // One asked for that cannot be asked is not replaced by another in silence.
   const agent = wanted ? agents.find((one) => one.id === wanted) : agents[0];
   const written = { profileId: agent?.id ?? '', question: textOf(values, 'question'), text: textOf(values, 'text', opened['text']), from: opened['from'] ?? null };
-  return { agent, written, readOnly: values['readOnly'] !== false };
+  return { agent, wanted, written, readOnly: values['readOnly'] !== false };
 }
 
 function fieldsOfAsk(agents: readonly AgentProfileRow[], { agent, written, readOnly }: Filled, where: readonly Field[]): Field[] {
@@ -115,7 +117,7 @@ function Ask({ asking, focused }: Readonly<{ asking: Asking; focused: boolean }>
   const [preview, setPreview] = useState<Preview | null>(null);
   const form = formOf(asking, values);
   const show = async (written: Written): Promise<void> => {
-    if (!form.agent) dialogs.notice(unusableAgent(asking.all, asking.target.focusOn?.['agent'] ?? '') || 'Choose an agent', 'error');
+    if (!form.agent) dialogs.notice(unusableAgent(asking.all, form.wanted), 'error');
     else if (!written.question.trim()) dialogs.notice('Write your question.', 'error');
     else if (!form.place) dialogs.notice('Choose a folder', 'error');
     else await attempt(dialogs, async () => setPreview(await previewAsk(link, written)));

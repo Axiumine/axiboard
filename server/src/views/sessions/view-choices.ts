@@ -52,9 +52,9 @@ function sortSettings(view: SessionView, inProject: boolean): Setting[] {
   ];
 }
 
-/** Offered when a session of the list was run by an agent. */
+/** Offered when a session of the list was run by an agent, or the list is filtered by one, so that it can be taken off. */
 function agentSetting(filters: SessionView['filters'], agents: readonly Choice[]): Setting[] {
-  if (!agents.length) return [];
+  if (!agents.length && !filters.agent) return [];
   const set = (was: SessionView, id: string): SessionView => {
     const filters = { ...was.filters };
     if (id) filters.agent = id;

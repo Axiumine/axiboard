@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:",
+          "agents:",
           "plans:active",
           "memory:"
         ],
@@ -65,6 +66,7 @@
         "  <div class=\"sidebar-lists\">",
         "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
         "    <button aria-label=\"Plans\" class=\"active sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "    <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
@@ -80,6 +82,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -99,6 +105,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -295,7 +338,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 16
     },
     {
       "step": "back on Sessions: the session area comes back",
@@ -337,6 +380,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -362,6 +406,7 @@
         "  <div class=\"sidebar-lists\">",
         "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
         "    <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "    <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
@@ -483,7 +528,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 19
     }
   ]
 }

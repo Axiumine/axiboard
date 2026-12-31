@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { present } from '../../../common/present';
 import type { AgentLearnRequest } from '../../../common/ipc/agents-learn-api';
 import { sessionMap } from '../../app/shell/state';
 import { startProjects } from './agent-actions';
@@ -83,7 +84,7 @@ const WHATS: readonly Option[] = [
 /** The agent, the draft and the session, from the request and then as the user picks them. */
 function useSessionPick({ sessionId, profileId, what }: SetupProps<'session'>['request'], agents: readonly AgentProfileRow[]) {
   // The agent of the session may be archived: then the first of those offered.
-  const [agent, setAgent] = useState(() => agents.find((one) => one.id === profileId)?.id ?? agents[0]?.id ?? '');
+  const [agent, setAgent] = useState(() => agents.find((one) => one.id === profileId)?.id ?? present(agents[0], 'agent').id);
   const [draft, setDraft] = useState<string>(what ?? 'session');
   const [picked, setPicked] = useState(sessionId ?? '');
   const choices = useSessionChoices(sessionId ? '' : agent);
@@ -99,19 +100,19 @@ export function SessionSetup({ request, agents, onAsk }: Readonly<SetupProps<'se
       <Select label="For the agent" value={agent} options={agents} onPick={setAgent} />
       <Select label="Draft" value={draft} options={WHATS} onPick={setDraft} />
       <p className="agp-dim">The words of the session are sent, without what its tools answered.</p>
-      <Continue isReady={!!session && !!agent} onClick={ask} />
+      <Continue isReady={!!session} onClick={ask} />
     </>
   );
 }
 
 export function LessonsSetup({ request, agents, onAsk }: Readonly<SetupProps<'lessons'>>): ReactElement {
-  const [profileId, setProfile] = useState(agents[0]?.id ?? '');
+  const [profileId, setProfile] = useState(() => present(agents[0], 'agent').id);
   const { projectId, phaseId, phaseTitle } = request;
   return (
     <>
       <p>The phase “{phaseTitle}”, its items and what was said in its latest sessions.</p>
       <Select label="For the agent" value={profileId} options={agents} onPick={setProfile} />
-      <Continue isReady={!!profileId} onClick={() => onAsk({ kind: 'lessons', projectId, phaseId, profileId })} />
+      <Continue isReady onClick={() => onAsk({ kind: 'lessons', projectId, phaseId, profileId })} />
     </>
   );
 }

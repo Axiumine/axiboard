@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:active",
           "sessions:",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -52,6 +53,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -169,7 +207,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "expanded",
@@ -211,6 +249,7 @@
           "global-settings-btn:",
           "projects:active",
           "sessions:",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -229,7 +268,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "drag started",
@@ -248,7 +287,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "moved to x=100",
@@ -264,7 +303,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "moved to x=480",
@@ -280,7 +319,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "moved to x=900",
@@ -296,7 +335,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "dropped: the width saved in the global settings, the terminal refitted",
@@ -340,7 +379,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "moves and ups without a drag do nothing",
@@ -356,7 +395,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     }
   ]
 }

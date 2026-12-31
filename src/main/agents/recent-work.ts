@@ -54,7 +54,7 @@ function pullsOf(db: Database.Database, sessionId: string): string {
     .slice(0, MOST_PULLS)
     .map(({ url, state }) => {
       const outcome = state && state !== 'GONE' ? ` ${state.toLowerCase()}` : '';
-      return `; PR #${url.split('/').at(-1) ?? ''}${outcome}`;
+      return `; PR #${url.slice(url.lastIndexOf('/') + 1)}${outcome}`;
     })
     .join('');
 }

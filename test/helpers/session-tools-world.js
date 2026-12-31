@@ -90,6 +90,7 @@ function createWorld(root, base, coreCode) {
     cut("// The helpers open-terminal uses for a session's launch", '\n  return {'),
     cut('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
     // The launcher and Axiboard's tools for sessions (app/session-boot.ts).
+    cut('function agentStartCheck(', 'export function bootLauncher('),
     cut('const sessionLauncher = createSessionLauncher({', '\n  return {'),
     cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
     cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),

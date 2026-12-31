@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentImportPreview } from '../../../common/ipc/agents-package-api';
+import { present } from '../../../common/present';
 import { FormDialog } from '../../ui/FormDialog';
 import { openInBody } from '../dialogs/open-in-body';
 import { CLI_NAMES } from './agent-look';
@@ -35,8 +36,8 @@ function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; on
 function ImportDialog({ onClose }: Readonly<{ onClose: () => void }>): ReactElement {
   const [preview, setPreview] = useState<AgentImportPreview | null>(null);
   const make = async (): Promise<void> => {
-    if (!preview) return;
-    const answer = await window.api.importAgent(preview.token);
+    // canSubmit: only what is shown is imported.
+    const answer = await window.api.importAgent(present(preview, 'preview').token);
     if ('error' in answer) throw new Error(answer.error);
     await loadAgents();
     onClose();

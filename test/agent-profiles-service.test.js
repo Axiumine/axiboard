@@ -4,6 +4,8 @@
 // (src/main/app/agents-wiring.ts), on Node's own SQLite.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
+const path = require('node:path');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
@@ -29,7 +31,14 @@ function setup({ global = {}, enabled = ['claude', 'codex', 'opencode'] } = {}) 
       getCachedSessionInfo: (id) => (id === 'read' ? { aiTitle: 'From the transcript', summary: null } : null),
       getProject: (id) => (id === 'p1' ? { id } : null),
       getTrack: (id) => (id === 't1' ? { id, projectId: 'p1' } : null),
+      listProjects: () => [{ id: 'p1' }],
+      listProjectFolders: () => [],
     },
+    // Nothing is written there: no agent here has a skill.
+    userDataDir: path.join(os.tmpdir(), 'agent-profiles-service'),
+    addSink: () => () => {},
+    log: { info() {}, warn() {}, error() {} },
+    notifications: { send() {} },
     activeSessions: active,
     emit: (...args) => events.push(args),
     isCliEnabled: (cli) => on.has(cli),

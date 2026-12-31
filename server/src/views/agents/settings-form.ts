@@ -24,7 +24,7 @@ const FOLDER = 'folder';
 /** The CLI's own default, where the value the CLI takes is null or ''. */
 const USUAL = 'default';
 
-const GROUP_NAMES: Readonly<Record<string, string>> = { read: 'Read', plan: 'Plan and todos', sessions: 'Sessions', projects: 'Projects', devices: 'Devices', screen: 'Screen' };
+const GROUP_NAMES: Readonly<Record<(typeof AGENT_TOOL_GROUPS)[number], string>> = { read: 'Read', plan: 'Plan and todos', sessions: 'Sessions', projects: 'Projects', devices: 'Devices', screen: 'Screen' };
 
 interface PermissionField {
   readonly key: keyof AgentPermissions;
@@ -78,7 +78,8 @@ function accountField(agent: AgentProfile, accounts: readonly ClaudeAccount[]): 
 
 function permissionFields(agent: AgentProfile, cli: string): Field[] {
   return (PERMISSIONS[cli] ?? []).map((field): Field => {
-    const value = agent.permissions[field.key];
+    // Bypassing was asked of the agent's own CLI: it never carries over to another one.
+    const value = agent.cli === cli ? agent.permissions[field.key] : undefined;
     const choices = [{ id: FOLDER, title: 'Same as the folder' }, ...field.choices.map((choice) => ({ id: idOfValue(choice.value), title: choice.label }))];
     return { kind: 'choice', id: `${cli}:${field.key}`, label: field.label, value: value === undefined ? FOLDER : idOfValue(value), choices, help: 'For the sessions you start. One that another session calls gets the folder’s.' };
   });
@@ -87,7 +88,7 @@ function permissionFields(agent: AgentProfile, cli: string): Field[] {
 function toolFields(agent: AgentProfile, toolSets: readonly ToolSet[]): Field[] {
   return AGENT_TOOL_GROUPS.map((group): Field => {
     const tools = toolSets.find((set) => set.group === group)?.tools.map((tool) => tool.name) ?? [];
-    return { kind: 'switch', id: `tools:${group}`, label: `Axiboard tools: ${GROUP_NAMES[group] ?? group}`, value: agent.toolGroups?.includes(group) ?? true, help: tools.join(', ') };
+    return { kind: 'switch', id: `tools:${group}`, label: `Axiboard tools: ${GROUP_NAMES[group]}`, value: agent.toolGroups?.includes(group) ?? true, help: tools.join(', ') };
   });
 }
 

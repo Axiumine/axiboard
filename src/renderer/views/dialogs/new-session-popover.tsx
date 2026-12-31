@@ -41,7 +41,8 @@ interface PopoverOption {
   className: string;
   /** A title over the rows that follow it; a row without one of these two is a button. */
   head?: boolean;
-  onClick: () => void;
+  /** A row of a button; a title or a rule has none. */
+  onClick?: () => void;
 }
 
 /** How many agents the popover lists before "All agents…". */
@@ -145,7 +146,7 @@ function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[]
   }));
   const [first] = agents;
   const all = first && agents.length > MOST_AGENTS ? [{ key: 'agents-all', className: 'popover-option-agent', html: 'All agents…', onClick: () => open(first, '') }] : [];
-  const head: PopoverOption = { key: 'agents-head', head: true, className: 'popover-head', html: 'With an agent', onClick: () => {} };
+  const head: PopoverOption = { key: 'agents-head', head: true, className: 'popover-head', html: 'With an agent' };
   return [head, ...rows, ...all];
 }
 
@@ -210,7 +211,7 @@ function closeOnOutside(popover: () => HTMLDivElement | null, anchorEl: HTMLElem
 /** The rows with the agents', which are added at the end away from the button: under the others, or over them. */
 function withAgents(own: PopoverOption[], added: PopoverOption[], above: boolean | null): PopoverOption[] {
   if (!added.length) return own;
-  const rule: PopoverOption = { key: 'agents-end', head: true, className: 'popover-sep', html: '', onClick: () => {} };
+  const rule: PopoverOption = { key: 'agents-end', head: true, className: 'popover-sep', html: '' };
   return above ? [...added, rule, ...own] : [...own, rule, ...added];
 }
 

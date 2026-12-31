@@ -7,6 +7,7 @@ import type Database from 'better-sqlite3';
 import type { AgentDuelSide, AgentDuelView } from '../../../common/ipc/agents-review-api';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import { isSecretPath, mandatoryEscalations } from '../../../common/factory/escalation';
+import { present } from '../../../common/present';
 import { fieldsOf, isList, messageOf } from '../../../common/unknown-values';
 import { maskSecrets } from '../knowledge-text';
 import type { RunGit } from '../../merge-queue/worktree-git';
@@ -88,8 +89,8 @@ export async function startDuel(deps: DuelDeps, request: unknown): Promise<{ ses
 }
 
 function costOfSession(db: Database.Database, sessionId: string): { costUsd: number | null; tokens: number } {
-  const row = db.prepare<[string], { costUsd: number | null; tokens: number }>('SELECT CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd, TOTAL(input + output + cacheRead + cacheWrite5m + cacheWrite1h) AS tokens FROM activity_usage WHERE sessionId = ?').get(sessionId);
-  return row ?? { costUsd: null, tokens: 0 };
+  const row = db.prepare<[string], { costUsd: number | null; tokens: number }>('SELECT CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd, TOTAL(input + output + cacheRead + cacheWrite) AS tokens FROM activity_usage WHERE sessionId = ?').get(sessionId);
+  return present(row, 'the usage of a session');
 }
 
 async function sideOf(deps: DuelDeps, run: DuelRun): Promise<AgentDuelSide> {

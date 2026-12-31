@@ -63,7 +63,7 @@ const isHumped = (code: string): boolean => IDENTIFIER.test(code) && HUMP.test(c
 /** Without what follows a path in prose: the dot or colon that ends a sentence, a line number. */
 function bare(word: string): string {
   const parts = word.split(':');
-  while (parts.length > 1 && /^\d*\.?$/.test(parts.at(-1) ?? '')) parts.pop();
+  while (parts.length > 1 && /^\d*\.?$/.test(String(parts.at(-1)))) parts.pop();
   let value = parts.join(':');
   while (value.endsWith('.')) value = value.slice(0, -1);
   return value;
@@ -73,14 +73,14 @@ function bare(word: string): string {
 function isPath(value: string): boolean {
   const segments = value.split('/').filter(Boolean);
   if (segments.length < 2 || value.startsWith('//') || !segments.every((segment) => SEGMENT.test(segment))) return false;
-  return EXTENSION.test(path.posix.extname(segments.at(-1) ?? ''));
+  return EXTENSION.test(path.posix.extname(value));
 }
 
 /** The spans of code of a Markdown text: between backticks, and the lines of its fences. */
 export function codeOfText(text: string): string[] {
   const parts = text.split(/^ {0,3}(?:```|~~~)[^\n]*$/m);
   const fenced = parts.filter((_part, index) => index % 2 === 1).flatMap((part) => part.split('\n'));
-  const inline = parts.filter((_part, index) => index % 2 === 0).flatMap((part) => [...part.matchAll(/`([^`\n]+)`/g)].map((found) => found[1] ?? ''));
+  const inline = parts.filter((_part, index) => index % 2 === 0).flatMap((part) => [...part.matchAll(/`([^`\n]+)`/g)].map((found) => String(found[1])));
   return [...inline, ...fenced].map((line) => line.trim()).filter(Boolean);
 }
 
@@ -89,7 +89,7 @@ const named = (value: string): Reference => ({ kind: 'symbol', value: value.ends
 /** The script of `npm run x` or `npm x`, or null. */
 function scriptOf(value: string): string | null {
   const [runner, first, second, ...more] = value.split(' ');
-  if (!['npm', 'pnpm', 'yarn'].includes(runner ?? '') || more.length) return null;
+  if (!['npm', 'pnpm', 'yarn'].includes(String(runner)) || more.length) return null;
   if (first === 'run') return second ?? null;
   return second === undefined ? (first ?? null) : null;
 }
@@ -154,8 +154,8 @@ const NOT_SEARCHED = new Set(['node_modules', '.git', 'target']);
 /** Whether a path may be in a folder under these: it is found, or there are too many folders to tell. */
 function mayBeBelow(value: string, bases: readonly string[], fs: RefFs): boolean {
   const queue = [...bases];
-  for (let at = 0; at < queue.length; at += 1) {
-    const dir = queue[at] ?? '';
+  // The loop goes on over what it adds.
+  for (const [at, dir] of queue.entries()) {
     if (at >= MOST_SEARCHED || fs.exists(path.join(dir, value))) return true;
     queue.push(...fs.folders(dir).flatMap((name) => (NOT_SEARCHED.has(name) ? [] : [path.join(dir, name)])));
   }

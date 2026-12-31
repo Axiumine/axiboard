@@ -39,12 +39,12 @@ export function useAgentPage(id: string) {
   });
 }
 
-/** The default agents of a project; `loading` until they are read, so a start does not go without one. */
+/** The default agents of a project; `loading` until they are read, and `error` when they could not be, so a start does not go without one. */
 export function useAgentDefaults(projectId: string | undefined) {
   const supported = useCapability('get-agent-defaults');
   const online = useOnline();
   const query = useQuery({ queryKey: ['agent-defaults', projectId], queryFn: () => request('get-agent-defaults', [projectId!]), enabled: supported && online && !!projectId, staleTime: 0 });
-  return { defaults: query.data, loading: query.isLoading };
+  return { defaults: query.data, loading: query.isLoading, error: query.data ? null : query.error };
 }
 
 export type StartToCheck = { profileId: string; projectId: string | null; projectPath: string; cli: AgentCli | null; readOnly: boolean };

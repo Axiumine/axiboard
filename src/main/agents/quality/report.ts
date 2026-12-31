@@ -16,7 +16,7 @@ const FILES = 30;
 /** What the activity index saw of a session: it may run behind, and is empty when activity is off. */
 export function seenOf(db: Database.Database, sessionId: string): { commands: { command: string; outcome: string }[]; files: string[]; pullRequests: { url: string; state: string }[] } {
   const commands = db
-    .prepare<[string, number], { command: string; state: string }>("SELECT target AS command, state FROM activity_actions WHERE sessionId = ? AND tool = 'Bash' ORDER BY at DESC, id DESC LIMIT ?")
+    .prepare<[string, number], { command: string; state: string }>("SELECT target AS command, state FROM activity_actions WHERE sessionId = ? AND tool IN ('Bash', 'PowerShell') ORDER BY at DESC, id DESC LIMIT ?")
     .all(sessionId, COMMANDS)
     .reverse()
     .map(({ command, state }) => ({ command, outcome: state === 'open' ? 'not finished' : state }));

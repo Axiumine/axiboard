@@ -82,7 +82,7 @@ export function installAgentProfiles(): void {
   window.api.onOpenAgentPage((target) => {
     if (openedSummary(target)) return;
     const [id, tab] = target.split('/');
-    openAgentPage(id ?? null, tab);
+    openAgentPage(String(id), tab);
   });
   wireOrderCombo(pageElement('agents-order-select'));
   mountIsland(el('agentsContent'), <AgentList />, { sync: true });

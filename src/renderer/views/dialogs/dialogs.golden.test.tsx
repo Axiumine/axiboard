@@ -22,6 +22,7 @@ import { showNewSessionPopover } from './new-session-popover';
 import { forkSession, launchTerminalSession, openRawTerminalSession, resolveDefaultSessionOptions, runtimeLabel } from './session-launch';
 import type { LaunchSession } from './session-launch';
 import { golden } from '../../../../testing/golden-api';
+import { instance } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { wireTerminal } from '../../app/wire/terminal';
 
@@ -37,7 +38,8 @@ vi.mock('../../terminal/terminal-manager', async () => (await import('../../../.
 // has no launch (the form opens with the defaults of its folder): launchOf says none.
 vi.mock('../../app/shell/open-session', async () => ({ ...(await import('../../../../testing/window-forward')).callsToWindow(['launchNewSession', 'openSession']), launchOf: () => undefined }));
 vi.mock('../session-window/session-window', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['endTerminalReplay']) }));
-vi.mock('../projects/helpers-island', async (actual) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
+// Without the actual module too: through the agents' menus it imports session-launch back, which would get the real one.
+vi.mock('../projects/helpers-island', async () => (await import('../../../../testing/window-forward')).projectHelpersFromWindow({}));
 
 const require = createRequire(import.meta.url);
 // R23a: icons.js is no longer a page script; testing/classic keeps it.
@@ -68,7 +70,8 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const world = createWorld();
       const env = await golden.renderReact(React.createElement('div'), {
-        results: scenario.results,
+        // What the dialogs ask since sessions can have an agent: none here, as the legacy dialogs knew none.
+        results: { getHarnesses: () => Promise.resolve([]), getAgentProfiles: () => Promise.resolve([]), ...scenario.results },
         time: Date.UTC(2026, 0, 1, 12),
         globals: world.globals(),
         lexical: [...LEXICAL, 'cachedAllProjects'],
@@ -85,7 +88,19 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
 
       const steps: unknown[] = [];
       const outcomes: Promise<unknown>[] = [];
-      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(el));
+      // The legacy New Session dialog had no first message and asked nothing about agents.
+      const asLegacy = (el: Element): Element => {
+        const copy = instance(el.cloneNode(true), win.Element);
+        copy.querySelector('.agp-first-message')?.closest('.settings-field')?.remove();
+        return copy;
+      };
+      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(asLegacy(el)));
+      // The New Session dialog reads the CLIs beside the folder's settings now; the popover's own read of them stays.
+      const takeCalls = () => {
+        const calls = env.fake.take();
+        const opened = calls.findIndex((call) => call.method === 'getEffectiveSettings');
+        return calls.filter((call, i) => !(call.method === 'getHarnesses' && opened >= 0 && i > opened) && call.method !== 'getAgentProfiles' && call.method !== 'getAgentDefaults');
+      };
 
       const run = (op: Op): unknown => {
         switch (op.op) {
@@ -147,7 +162,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
               overlayHtml: htmlOf('.new-session-overlay'),
               addProjectHtml: htmlOf('.add-project-overlay'),
               popoverHtml: htmlOf('.new-session-popover'),
-              calls: env.fake.take(),
+              calls: takeCalls(),
               effects: world.effects.splice(0),
               world: world.state(),
               focus: active && active !== env.document.body ? active.id || active.className : null,
@@ -158,7 +173,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
       await scenario.run(driver);
       await golden.settle();
       const results = await Promise.all(outcomes);
-      steps.push({ label: 'end', calls: env.fake.take(), effects: world.effects.splice(0), world: world.state(), overlays: env.document.querySelectorAll('.new-session-overlay, .add-project-overlay, .new-session-popover').length });
+      steps.push({ label: 'end', calls: takeCalls(), effects: world.effects.splice(0), world: world.state(), overlays: env.document.querySelectorAll('.new-session-overlay, .add-project-overlay, .new-session-popover').length });
       expect(() => golden.matchGolden(`dialogs-${name}`, { steps, results }, { dir: GOLDENS })).not.toThrow();
       Reflect.deleteProperty(globalThis, 'ICONS');
       await env.unmount();

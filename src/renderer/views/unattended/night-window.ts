@@ -7,8 +7,9 @@ const at = (now: Date, days: number, time: string): number => new Date(now.getFu
 /** Times as "HH:MM"; an end that is not after the start is the next day's. */
 export function nightWindow(from: string, to: string, now: Date): { startAt: number; until: number } {
   const overnight = to <= from ? 1 : 0;
-  const [startAt, until] = [-1, 0, 1].map((day) => [at(now, day, from), at(now, day + overnight, to)] as const).find(([, end]) => end > now.getTime()) ?? [at(now, 1, from), at(now, 1 + overnight, to)];
-  return { startAt, until };
+  // The first night that is not over: the one begun yesterday, today's, else tomorrow's.
+  const day = [-1, 0].find((one) => at(now, one + overnight, to) > now.getTime()) ?? 1;
+  return { startAt: at(now, day, from), until: at(now, day + overnight, to) };
 }
 
 export const whenText = (time: number): string => new Date(time).toLocaleString('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });

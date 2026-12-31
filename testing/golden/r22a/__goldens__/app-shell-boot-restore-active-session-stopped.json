@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -56,6 +57,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -200,7 +205,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     }
   ]
 }

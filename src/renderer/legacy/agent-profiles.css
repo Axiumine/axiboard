@@ -297,8 +297,8 @@ button.agp-session-mark { cursor: pointer; }
 /* Reviews, two-agent tries, roles and resume notes. */
 .agp-verdicts { max-height: 40vh; overflow: auto; }
 .agp-verdict { border-top: 1px solid var(--axc-border-ffffff0f); padding: 6px 0; }
-.agp-verdict-pass { color: var(--axc-success, inherit); }
-.agp-verdict-issues { color: var(--axc-warning, inherit); }
+.agp-verdict-pass { color: var(--axc-plain-3ecf5a); }
+.agp-verdict-issues { color: var(--axc-plain-f0a050); }
 .agp-quality-wide { width: min(1100px, 94vw); max-width: 94vw; max-height: 90vh; overflow: auto; }
 .agp-duel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .agp-duel-side { min-width: 0; overflow-wrap: anywhere; }

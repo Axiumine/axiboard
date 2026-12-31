@@ -22,7 +22,7 @@ function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & {
       reload();
     });
   const fields = settingsFields(agent, values, sources);
-  const keep = (all: FormValues, id: string): void => setValues((was) => ({ ...was, ...(all[id] === undefined ? {} : { [id]: all[id] }) }));
+  const keep = (all: FormValues, id: string): void => setValues((was) => ({ ...was, ...Object.fromEntries(Object.entries(all).filter(([key]) => key === id)) }));
   return <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void save(filled)} onCancel={() => navigation.close()} />;
 }
 

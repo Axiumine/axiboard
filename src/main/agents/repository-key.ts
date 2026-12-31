@@ -68,8 +68,9 @@ function withoutEnds(value: string): string {
 export function normalizeRemote(address: string): string {
   const trimmed = address.trim();
   const parts = partsOf(trimmed);
-  const [plain = ''] = (parts ? `${parts.host.toLowerCase()}/${withoutEnds(parts.rest)}` : trimmed).split(/[?#]/);
-  const joined = parts || plain.length < 2 ? plain : `${plain[0] ?? ''}${plain.slice(1).replace(/\/$/, '')}`;
+  // An address that cannot be parsed still loses its user and password.
+  const [plain = ''] = (parts ? `${parts.host.toLowerCase()}/${withoutEnds(parts.rest)}` : trimmed.replace(/:\/\/.*@/, '://')).split(/[?#]/);
+  const joined = parts || plain.length < 2 ? plain : `${plain.charAt(0)}${plain.slice(1).replace(/\/$/, '')}`;
   return joined.toLowerCase().endsWith('.git') ? joined.slice(0, -4) : joined;
 }
 

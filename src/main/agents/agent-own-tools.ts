@@ -33,7 +33,7 @@ function memoryTool(proposes: boolean): Tool {
           text: text('The memory, one line. For propose and propose_change.', { maxLength: AGENT_MEMORY_TEXT_MAX }),
           kind: choice('fact if left out.', ['fact', 'preference', 'lesson']),
           id: text('The memory to change or remove.', { maxLength: 100 }),
-          evidence: { type: 'array', description: 'Files and symbols it rests on.', maxItems: AGENT_EVIDENCE_MAX, items: { type: 'string', maxLength: AGENT_EVIDENCE_TEXT_MAX } },
+          evidence: { type: 'array', description: 'Files and symbols it rests on.', minItems: 0, maxItems: AGENT_EVIDENCE_MAX, items: { type: 'string', maxLength: AGENT_EVIDENCE_TEXT_MAX } },
         }),
       },
       ['action'],

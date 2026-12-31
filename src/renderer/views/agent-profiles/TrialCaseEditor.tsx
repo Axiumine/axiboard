@@ -3,6 +3,7 @@
 // The form of a case, new, changed or filled in from work that was turned down. Saving it approves its commands.
 import { useRef, useState, type ReactElement } from 'react';
 import { TRIAL_NAME_MAX, TRIAL_REQUEST_MAX, type TrialCaseDraft } from '../../../../shared/src/agent-trials';
+import { present } from '../../../common/present';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { TrialExpectations } from './TrialExpectations';
@@ -37,9 +38,8 @@ function useSave(agentId: string, reload: () => void) {
 export function TrialCaseEditor({ agentId, draft, reload }: Readonly<{ agentId: string; draft: TrialCaseDraft; reload: () => void }>): ReactElement {
   // Over the case as it is now: two changes in one go must both stay.
   const set: Change = (change) => {
-    const from = editedCase.get()?.from;
-    const next = { ...(editedCase.get()?.draft ?? draft), ...change };
-    editedCase.set(from ? { agentId, draft: next, from } : { agentId, draft: next });
+    const open = present(editedCase.get(), 'the open case');
+    editedCase.set({ ...open, draft: { ...open.draft, ...change } });
   };
   const cancel = (): void => {
     if (!isCaseUnsaved() || confirmOnTarget('Discard what you wrote of this case?')) editedCase.set(null);

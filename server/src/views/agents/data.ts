@@ -9,15 +9,15 @@ import { useLoaded, type Loaded } from '../../ui/hooks';
 
 type Answer<M extends ComputerMethod> = Exclude<Awaited<ComputerResult<M>>, { error: string }>;
 
-const isAnswer = <M extends ComputerMethod>(value: unknown): value is Answer<M> => {
+/** Throws the words of a refusal; what passes is an answer. */
+function assertAnswer<M extends ComputerMethod>(value: unknown): asserts value is Answer<M> {
   const { error } = fieldsOf(value);
   if (typeof error === 'string' && error) throw new Error(error);
-  return true;
-};
+}
 
 export async function ask<M extends ComputerMethod>(link: Link, method: M, ...params: ComputerParams<M>): Promise<Answer<M>> {
   const answer: unknown = await link.computer(method, ...params);
-  if (!isAnswer<M>(answer)) throw new Error('That did not work');
+  assertAnswer<M>(answer);
   return answer;
 }
 

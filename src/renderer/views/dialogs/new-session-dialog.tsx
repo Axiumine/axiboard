@@ -25,20 +25,20 @@ export interface NewSessionDialogProps {
   overrides: unknown;
   agents: readonly AgentProfileRow[];
   clis: readonly CliChoice[];
-  /** The agent picked when the dialog opens; '' for none. */
-  agentId: string;
+  /** The form the dialog opens with, made by the caller: settings a CLI does not take stop it before anything shows. */
+  first: Form;
   /** Called with the chosen options once the dialog has closed. */
   onSubmit: (options: Values) => void;
   onClose: () => void;
 }
 
-interface Form {
+export interface Form {
   agentId: string;
   uid: number;
   model: FormModel;
 }
 
-function formOf({ agents, folder, project, runtime, overrides }: NewSessionDialogProps, agentId: string, cli?: string): Form {
+export function formOf({ agents, folder, project, runtime, overrides }: Pick<NewSessionDialogProps, 'agents' | 'folder' | 'project' | 'runtime' | 'overrides'>, agentId: string, cli?: string): Form {
   const agent = agents.find((one) => one.id === agentId);
   const chosen = cli ?? agent?.cli ?? runtime;
   const defaults = formDefaultsOf(agent, chosen, folder, project.projectId);
@@ -49,7 +49,7 @@ function formOf({ agents, folder, project, runtime, overrides }: NewSessionDialo
 
 /** The choices and what Start does with them. */
 function useNewSession(props: NewSessionDialogProps) {
-  const [form, setForm] = useState(() => formOf(props, props.agentId));
+  const [form, setForm] = useState(props.first);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
 

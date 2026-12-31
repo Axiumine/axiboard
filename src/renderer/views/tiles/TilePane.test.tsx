@@ -77,9 +77,13 @@ const part = (pane: Element, selector: string): HTMLElement => {
   return found;
 };
 
+/** What a painted split pane reads of the session's agent: a pane asks for the note of a session back from Later. */
+const agentApi = { getAgentResumeNote: vi.fn(() => Promise.resolve(null)), dismissAgentResumeNote: vi.fn(() => Promise.resolve()) };
+
 beforeEach(() => {
   document.body.replaceChildren();
   openSessions.clear();
+  window.api = partly<typeof window.api>(agentApi as unknown as Partial<typeof window.api>);
 });
 afterEach(() => {
   openSessions.clear();

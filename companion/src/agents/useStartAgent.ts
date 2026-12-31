@@ -12,22 +12,25 @@ import { useAgentDefaults, useAgents } from './queries';
 
 /** `start` is what the sheet is open on (null when closed): another one starts again from the defaults. */
 export function useStartAgent(projectId: string, start: object | null) {
-  const { agents, supported } = useAgents();
-  const { defaults, loading } = useAgentDefaults(start ? projectId : undefined);
+  const { agents, supported, loading: agentsLoading, error } = useAgents();
+  const { defaults, loading, error: defaultsError } = useAgentDefaults(start ? projectId : undefined);
   const [picked, setPicked] = useState<{ for: object | null; id: string | null }>({ for: null, id: null });
   const chosen = start && picked.for === start ? picked.id : undefined;
   const agentOf = (trackId: string | null): RemoteAgent | null => {
     const id = chosen === undefined ? defaultAgentOf(defaults, trackId ?? undefined) : chosen;
     return agents.find((agent) => agent.id === id) ?? null;
   };
+  /** A default that could not be looked up: only a pick of the user's starts without it. */
+  const failed = supported && start && chosen === undefined ? ((error ?? defaultsError)?.message ?? null) : null;
   return {
     agents: supported ? agents : [],
     /** What the field shows as picked. */
     shown: agentOf(null),
     choose: (id: string | null) => setPicked({ for: start, id }),
     agentOf,
-    /** The default agents are not read yet: a start waits, so it does not go without the one meant. */
-    waiting: supported && loading,
+    failed,
+    /** The agents or the defaults are not read: a start waits, so it does not go without the one meant. */
+    waiting: (supported && (loading || agentsLoading)) || !!failed,
   };
 }
 

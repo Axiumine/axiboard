@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// For the tests of the Agents section (src/renderer/views/agent-profiles): a made-up window.api whose events the test
+// sends, and the rows main would answer with.
+import { vi } from 'vitest';
+import type { Mock } from 'vitest';
+import type { AgentProfile, AgentProfileRow, AgentSessionRow } from '../shared/src/agent-profile';
+
+export type Fake = Mock<(...args: unknown[]) => unknown>;
+
+const DEFAULTS: Record<string, unknown> = {
+  getAgentProfiles: [],
+  getAgentProfile: null,
+  getAgentSessions: { rows: [], total: 0 },
+  getAgentTemplates: [],
+  getAgentMemory: { entries: [], used: 0, budget: 100 },
+  getAgentSkills: [],
+  getAgentActions: [],
+  getAgentTrials: { cases: [], proposal: null, run: null, calibration: null, busyWith: null },
+  getAgentResults: [],
+  getAgentContext: { text: '' },
+  getAgentDefaults: { project: null, tracks: {} },
+  getAgentLandingSettings: { roles: {} },
+  getAgentRevisions: [],
+  getAgentToolSets: [],
+  getCodexModels: [],
+  getClaudeAccounts: { accounts: [] },
+  checkAgentStart: { ok: true, problems: [], notes: [], billing: 'subscription' },
+  getFolderGitStatus: null,
+};
+
+export interface FakeApi {
+  /** Every method of window.api a test reaches, made on first use. */
+  api: Record<string, Fake>;
+  /** Sends an event of main to who listens. */
+  emit: (name: string, ...args: unknown[]) => void;
+  listeners: (name: string) => number;
+}
+
+/** Puts a made-up window.api on the page. A method answers as DEFAULTS says, else with nothing. */
+export function fakeApi(): FakeApi {
+  const made: Record<string, Fake> = {};
+  const heard = new Map<string, Set<(...args: unknown[]) => void>>();
+  const listenersOf = (name: string): Set<(...args: unknown[]) => void> => {
+    const set = heard.get(name) ?? new Set();
+    heard.set(name, set);
+    return set;
+  };
+  const method = (name: string): Fake => {
+    if (/^on[A-Z]/.test(name)) {
+      return vi.fn((callback: unknown) => {
+        const listener = callback as (...args: unknown[]) => void;
+        listenersOf(name).add(listener);
+        return () => listenersOf(name).delete(listener);
+      });
+    }
+    return vi.fn(() => Promise.resolve(structuredClone(DEFAULTS[name])));
+  };
+  const api = new Proxy(made, {
+    get: (target, name: string) => (target[name] ??= method(name)),
+  });
+  Object.assign(window, { api });
+  return {
+    api,
+    emit: (name, ...args) => {
+      for (const listener of listenersOf(name)) listener(...args);
+    },
+    listeners: (name) => listenersOf(name).size,
+  };
+}
+
+export const agent = (over: Partial<AgentProfile> = {}): AgentProfile => ({
+  id: 'a1',
+  slug: 'reviewer',
+  name: 'Reviewer',
+  role: 'Reads changes',
+  instructions: 'Be careful.',
+  revision: 3,
+  cli: 'claude',
+  model: 'opus',
+  effort: '',
+  claudeConfigDir: '',
+  permissions: {},
+  toolGroups: null,
+  callable: false,
+  proposes: true,
+  icon: 'search',
+  color: 'green',
+  status: 'active',
+  sortOrder: 0,
+  origin: 'user',
+  approved: true,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-02T00:00:00.000Z',
+  ...over,
+});
+
+type RowOver = Partial<Omit<AgentProfileRow, 'figures'>> & { figures?: Partial<AgentProfileRow['figures']> };
+
+export const agentRow = ({ figures = {}, ...over }: RowOver = {}): AgentProfileRow => {
+  const rest: Omit<AgentProfile, 'instructions'> & { instructions?: string } = agent();
+  delete rest.instructions;
+  return { ...rest, scheduled: false, ...over, figures: { memory: 0, proposals: 0, skills: 0, actions: 0, sessions: 0, running: 0, attention: 0, ...figures } };
+};
+
+export const agentSession = (over: Partial<AgentSessionRow> = {}): AgentSessionRow => ({
+  sessionId: 's1',
+  title: 'Look at the login',
+  cli: 'claude',
+  model: 'opus',
+  revision: 3,
+  how: 'started',
+  fromSessionId: null,
+  projectId: 'p1',
+  startedAt: '2026-01-01T00:00:00.000Z',
+  running: false,
+  attention: false,
+  ...over,
+});
+
+export const project = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, root: `/work/${id}`, sessions: [], ...over });

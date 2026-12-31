@@ -103,7 +103,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -286,7 +286,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -385,7 +385,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -503,7 +503,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -609,7 +609,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -713,7 +713,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Exited 0",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Exited 0",
           "class": "",
           "style": ""
         },
@@ -812,7 +812,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -926,7 +926,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "build\n          \n          ~/shop\n          Task\n        \n        \n          Exited 0",
+          "text": "build\n          \n          ~/shop\n          Task\n        \n        \n          \n          Exited 0",
           "class": "",
           "style": ""
         },
@@ -1112,7 +1112,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -1298,7 +1298,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -1484,7 +1484,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Stopped",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Stopped",
           "class": "",
           "style": ""
         },
@@ -1583,7 +1583,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Stopped",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Stopped",
           "class": "",
           "style": ""
         },
@@ -1682,7 +1682,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -1819,7 +1819,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -1969,7 +1969,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -2048,7 +2048,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },
@@ -2123,7 +2123,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          Failed (1)",
+          "text": "lint\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed (1)",
           "class": "",
           "style": ""
         },

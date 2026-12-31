@@ -19,7 +19,7 @@ const SUBJECT_MAX = 160;
 
 export interface LearningDeps {
   db: Database.Database;
-  memories: Pick<AgentMemoryBook, 'list' | 'propose'>;
+  memories: Pick<AgentMemoryBook, 'list' | 'learnt'>;
   nowMs(): number;
 }
 
@@ -63,16 +63,16 @@ export function learningsOf(deps: LearningDeps, profileId: string): Learning[] {
   const entries = deps.memories.list(profileId);
   return [...projects].flatMap(([projectId, sessionIds]) =>
     find({ sessionIds, since }, KINDS).map((signal: ActivitySignal) => {
-      const { subject, detail } = signalText(signal);
+      const { detail } = signalText(signal);
       const noted = entries.some((entry) => entry.projectId === projectId && entry.text.includes(quoted(signal.subject)));
-      return { kind: signal.kind, subject: signal.subject, detail: detail || subject, projectId, noted };
+      return { kind: signal.kind, subject: signal.subject, detail, projectId, noted };
     }),
   );
 }
 
 function noteOf({ kind, subject, detail }: Learning): string {
   const what = quoted(subject);
-  if (kind === 'repeated-command') return `${what} is run often here (${detail.split(':')[0] ?? ''}): know it before looking for it.`;
+  if (kind === 'repeated-command') return `${what} is run often here (${detail.replace(/:.*/, '')}): know it before looking for it.`;
   if (kind === 'retried') return `${what} often fails here and is tried again: find out why before running it a second time.`;
   return `The tool ${what} often fails here: check what it needs before calling it.`;
 }
@@ -82,5 +82,6 @@ export function proposeNote(deps: LearningDeps, profileId: string, asked: { proj
   const found = learningsOf(deps, profileId).find((one) => one.projectId === asked.projectId && one.kind === asked.kind && one.subject === asked.subject);
   if (!found) throw new Refusal('This is not counted any more.');
   const text = noteOf(found).slice(0, AGENT_MEMORY_TEXT_MAX);
-  if (!deps.memories.propose({ profileId, projectId: found.projectId, sessionId: '' }, { text, kind: 'lesson' })) throw new Refusal('The agent has this note already, in use or waiting.');
+  // Proposed by no session: it is what is counted in all of them.
+  if (!deps.memories.learnt({ profileId, projectId: found.projectId, sessionId: null, evidence: [] }, { text, kind: 'lesson' })) throw new Refusal('The agent has this note already, in use or waiting.');
 }

@@ -85,6 +85,7 @@ function tabs({ tab = 'projects' } = {}) {
     sidebarContent: element(),
     projectsContent: element(),
     plansContent: element(),
+    agentsContent: element(),
     statsContent: element(),
     memoryContent: element(),
     sessionFilters: element(),

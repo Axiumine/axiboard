@@ -50,10 +50,13 @@ const DELETED = 'This agent was deleted. Choose another one.';
 /** How many sessions back the one that started a session is looked for. */
 const MOST_LAUNCHERS = 32;
 
-function problemOf(profile: AgentProfile | null): string | null {
-  if (!profile) return DELETED;
-  if (profile.status === 'archived') return `The agent ${profile.name} is archived. Restore it before you start a session with it.`;
-  return profile.approved ? null : `The agent ${profile.name} waits for your approval. Read it and approve it on its page first.`;
+/** The profile a session can start as, or why it cannot. */
+type Usable = { profile: AgentProfile; why?: undefined } | { profile?: undefined; why: string };
+
+function usable(profile: AgentProfile | null): Usable {
+  if (!profile) return { why: DELETED };
+  if (profile.status === 'archived') return { why: `The agent ${profile.name} is archived. Restore it before you start a session with it.` };
+  return profile.approved ? { profile } : { why: `The agent ${profile.name} waits for your approval. Read it and approve it on its page first.` };
 }
 
 /** The parts of Axiboard that every one of these limits allows; null for all. */
@@ -248,12 +251,11 @@ function launchWithAgent(deps: AgentLaunchDeps, request: LaunchRequest, start: S
   const bound = boundOf(deps, request, start);
   if (!bound) return start;
   const starting = startingOf(deps, request, start, bound);
-  const profile = deps.profile(bound.profileId);
-  const why = problemOf(profile);
+  const found = usable(deps.profile(bound.profileId));
   narrowOwn(deps, starting);
-  if (profile && why === null) return startAs(deps, starting, profile);
-  if (request.isNew) return { ...start, refused: { ok: false, error: why } };
-  return withoutAgent(deps, starting, why ?? DELETED);
+  if (found.profile) return startAs(deps, starting, found.profile);
+  if (request.isNew) return { ...start, refused: { ok: false, error: found.why } };
+  return withoutAgent(deps, starting, found.why);
 }
 
 /** What goes wrong here must not start a session without its agent's limits: it starts nothing, and says why. */

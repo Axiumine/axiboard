@@ -41,8 +41,8 @@ export async function samplesOf(git: Git, folder: string): Promise<Sample[]> {
   const log = await git(['log', '--no-merges', `-n${LOOKED_AT}`, '--format=%H%x09%s'], folder);
   const found: Sample[] = [];
   for (const line of log.split('\n')) {
-    const [commit, subject = ''] = line.split('\t');
-    const sample = commit ? await sampleOf(git, folder, { commit, subject }, found.length) : null;
+    const [commit, ...words] = line.split('\t');
+    const sample = await sampleOf(git, folder, { commit: String(commit), subject: words.join('\t') }, found.length);
     if (sample) found.push(sample);
     if (found.length === CALIBRATION_DIFFS) break;
   }

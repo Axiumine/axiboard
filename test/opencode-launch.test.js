@@ -156,7 +156,7 @@ for (const shell of SHELLS) {
     const result = await runScript(shell, setup, { mode: 'required' });
     assert.equal(result.code, 1);
     assert.equal(result.stderr, `${NOT_STARTED}\n`);
-    assert.equal(NOT_STARTED, 'Axiboard could not set the model for this session, so OpenCode was not started.');
+    assert.equal(NOT_STARTED, 'Axiboard could not set up this session, so OpenCode was not started.');
     assert.equal(
       setup.log().some((entry) => entry.tui),
       false,

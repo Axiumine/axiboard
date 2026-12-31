@@ -25,7 +25,7 @@ import { NightShift } from '../agents/night-shift';
 import { NightStore, type NightItem } from '../agents/night-store';
 import { quotaReserve, type StartAccount } from '../agents/quota-reserve';
 import { registerUnattended } from '../agents/unattended-ipc';
-import { entryGone, startNightItem, nightViews, type NightAppDeps } from '../agents/unattended-night';
+import { entryGone, startNightItem, type NightAppDeps } from '../agents/unattended-night';
 import { runningSession, stateOf, tell, type SessionsAccess, type UnattendedSession } from '../agents/unattended-sessions';
 import { readUnattended } from '../agents/unattended-settings';
 import { unattendedHandlers, type SentBackSource, type UnattendedDeps } from '../agents/unattended';
@@ -209,7 +209,6 @@ function morningOf(host: SessionHost, nightApp: NightAppDeps, night: NightShift)
   const checks = createCheckStore(dbModule.database);
   const factory = new FactoryStore(dbModule.database);
   return (since) => {
-    const views = new Map(nightViews(nightApp, night.list()).map((view) => [view.id, view.agent]));
     const listed: unknown = dbModule.listSchedules();
     const schedules = (isList(listed) ? listed : []).map(fieldsOf).map((row) => {
       const skipped = checks.get(String(row.id))?.skips?.find((skip) => skip.held);
@@ -217,7 +216,8 @@ function morningOf(host: SessionHost, nightApp: NightAppDeps, night: NightShift)
       return { name: String(row.name), ranAt: Number.isNaN(ran) ? null : ran, sessionId: typeof row.lastSessionId === 'string' ? row.lastSessionId : null, skipped: skipped ? { at: Date.parse(skipped.at), text: skipped.text } : null };
     });
     const jobs = dbModule.listProjects().flatMap((project) => factory.listJobs(project.id).map((job) => ({ title: job.item.title, stage: job.stage, updatedAt: Date.parse(job.updatedAt) })));
-    return morningRows({ night: night.list().map((item) => ({ ...item, agent: views.get(item.id) ?? '' })), schedules, jobs }, since);
+    const handed = night.list().map((item) => ({ ...item, agent: nightApp.profile(item.profileId)?.name ?? 'A deleted agent' }));
+    return morningRows({ night: handed, schedules, jobs }, since);
   };
 }
 

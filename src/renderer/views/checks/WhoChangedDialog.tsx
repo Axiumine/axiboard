@@ -64,7 +64,7 @@ function Row({ row, name, onClose }: Readonly<{ row: FileSession; name: string; 
 
 export function WhoChangedDialog({ filePath, onClose }: Readonly<{ filePath: string; onClose: () => void }>): ReactElement {
   const { rows, error } = useFileSessions(filePath);
-  const name = filePath.split(/[\\/]/).pop() ?? filePath;
+  const name = filePath.slice(Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\')) + 1);
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
   });

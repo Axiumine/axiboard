@@ -53,15 +53,14 @@ export function sessionsByName(): PaletteCommand[] {
     const session = sessionMap().get(id);
     const named = [session?.name, session?.aiTitle, session?.summary].find((value): value is string => typeof value === 'string' && value !== '');
     const name = cleanDisplayName(named);
+    if (!name) return [];
     // Its agent's name after it, so that typing that name finds it.
-    const label = name && typeof session?.agentName === 'string' ? `${name} · ${session.agentName}` : name;
-    return name
-      ? [
-          jump(`session:${id}`, label ?? name, 'Sessions', () => {
-            showSession(id);
-          }),
-        ]
-      : [];
+    const label = typeof session?.agentName === 'string' ? `${name} · ${session.agentName}` : name;
+    return [
+      jump(`session:${id}`, label, 'Sessions', () => {
+        showSession(id);
+      }),
+    ];
   });
 }
 

@@ -32,9 +32,10 @@ export interface NightAppDeps {
   newId: () => string;
 }
 
-const unusable = (profile: AgentProfile | null): string | null => {
-  if (!profile) return 'The agent was deleted.';
-  return profile.approved && profile.status !== 'archived' ? null : `The agent ${profile.name} is archived or waits for your approval.`;
+/** The agent when it may start, or why it cannot. */
+const usable = (profile: AgentProfile | null): { profile: AgentProfile } | { error: string } => {
+  if (!profile) return { error: 'The agent was deleted.' };
+  return profile.approved && profile.status !== 'archived' ? { profile } : { error: `The agent ${profile.name} is archived or waits for your approval.` };
 };
 
 const NO_REPOSITORY = 'This project has no repository: attach one to it, then hand over.';
@@ -69,8 +70,8 @@ export function entryGone(deps: NightAppDeps, { projectId, entryId }: Pick<Night
 export function handOver(deps: NightAppDeps, night: NightShift, value: unknown): { ok: true; queued: number } | { error: string } {
   const request = readHandOver(value, deps.now());
   if (!request) return { error: 'Choose what to hand over, an agent, and a time to come.' };
-  const why = unusable(deps.profile(request.profileId));
-  if (why) return { error: why };
+  const agent = usable(deps.profile(request.profileId));
+  if ('error' in agent) return agent;
   const found = choicesOf(deps, night, request.projectId);
   if ('error' in found) return found;
   const repository = found.repositories.find((one) => one.path === (request.repository ?? found.repositories[0]?.path))?.path;
@@ -113,20 +114,19 @@ async function launchIn(deps: NightAppDeps, { item, profile, project }: { item: 
 }
 
 /** A start that failed leaves neither a worktree nor a branch behind; what could not be removed is said. */
-async function undone(deps: NightAppDeps, project: Project, place: NewWorktree, why: string): Promise<{ error: string }> {
+async function undone(deps: NightAppDeps, project: Project, place: NewWorktree, why: string): Promise<{ error: string; isKept: boolean }> {
   const kept = await deps.removeWorktree(project.id, place.path);
-  return { error: kept ? `${why} Its worktree ${place.path} was kept: ${kept}` : why };
+  return kept ? { error: `${why} Its worktree ${place.path} was kept: ${kept}`, isKept: true } : { error: why, isKept: false };
 }
 
 /** The agent and the project an item starts with, or why it cannot. */
 function startersOf(deps: NightAppDeps, item: NightItem): { profile: AgentProfile; project: Project } | { error: string } {
-  const profile = deps.profile(item.profileId);
+  const agent = usable(deps.profile(item.profileId));
+  if ('error' in agent) return agent;
   const project = deps.projects().find((one) => one.id === item.projectId);
-  const why = unusable(profile);
-  if (why || !profile) return { error: why ?? 'The agent was deleted.' };
   if (!project) return { error: 'The project is gone.' };
   if (!deps.repositories(project.id).some((one) => one.path === item.repository)) return { error: 'The repository is not one of the project any more.' };
-  return { profile, project };
+  return { profile: agent.profile, project };
 }
 
 /** The worktree and the session of one item. */
@@ -142,11 +142,16 @@ export async function startNightItem(deps: NightAppDeps, item: NightItem): Promi
     if (err instanceof Refused) return { error: err.message };
     throw err;
   }
+  let launched: Awaited<ReturnType<typeof launchIn>>;
   try {
-    const launched = await launchIn(deps, { item, profile, project }, place);
-    return launched.sessionId ? { sessionId: launched.sessionId, branch } : await undone(deps, project, place, launched.error ?? 'The session did not start.');
+    launched = await launchIn(deps, { item, profile, project }, place);
   } catch (err) {
-    await undone(deps, project, place, messageOf(err));
+    const left = await undone(deps, project, place, messageOf(err));
+    // With a worktree left behind the user is told where; else the shift logs what was thrown.
+    if (left.isKept) return { error: left.error };
     throw err;
   }
+  if (launched.sessionId) return { sessionId: launched.sessionId, branch };
+  const { error } = await undone(deps, project, place, launched.error ?? 'The session did not start.');
+  return { error };
 }

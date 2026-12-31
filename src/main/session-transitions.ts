@@ -200,7 +200,7 @@ function judgeClear(sessionId: string, session: TransitionSession, { newId, file
   if (!cleared || copied) return null;
   if (launchId === null) return 'recheck';
   if (launchId !== (session.launchedAs ?? sessionId)) return 'passed';
-  const earlier = [...(session.knownJsonlFiles ?? [])].map((file) => path.join(folderPath, file)).filter((file) => file !== filePath);
+  const earlier = [...new Set(session.knownJsonlFiles)].map((file) => path.join(folderPath, file)).filter((file) => file !== filePath);
   if (commandUuid !== null && holdsRow(earlier, commandUuid)) return null;
   log.info(`[detect] session=${sessionId} was cleared into ${newId}`);
   return 'matched';

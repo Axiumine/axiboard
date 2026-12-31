@@ -267,6 +267,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "onListeningChanged",
           "args": [
             "[fn]"
@@ -404,7 +441,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 16
     },
     {
       "step": "output from b1",
@@ -422,7 +459,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 18
     },
     {
       "step": "b1 busy",
@@ -786,7 +823,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 18
     },
     {
       "step": "b1 runs a subagent",
@@ -1142,7 +1179,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 18
     },
     {
       "step": "b1 done: unread",
@@ -1534,7 +1571,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "a2 needs the user",
@@ -1804,6 +1841,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -1947,7 +1988,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "a notification of the active session",
@@ -1960,6 +2001,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -1985,7 +2030,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "the window hidden: the active session finishing is unread too",
@@ -2286,6 +2331,13 @@
               ]
             }
           ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
         }
       ],
       "terminal": [],
@@ -2406,7 +2458,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "a phone looks at a2",
@@ -2833,7 +2885,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "the phone marked b1 read",
@@ -3215,7 +3267,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "the phone marked a2 unread",
@@ -3603,7 +3655,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "markUnread on a1",
@@ -3994,7 +4046,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     },
     {
       "step": "cleared",
@@ -4396,7 +4448,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 19
     }
   ]
 }

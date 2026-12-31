@@ -31,7 +31,8 @@ const runningOf = (): ReadonlyMap<string, number> =>
   );
 
 function remoteAgent({ id, name, slug, role, cli, icon, color }: AgentProfile, running: ReadonlyMap<string, number>): RemoteAgent {
-  return { id, name, slug, role, cli, icon, color, running: running.get(id) ?? 0 };
+  // Every agent has its row, so its count.
+  return { id, name, slug, role, cli, icon, color, running: Number(running.get(id)) };
 }
 
 function list(): { agents: RemoteAgent[] } {

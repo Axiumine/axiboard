@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { present } from '../../../common/present';
 import { QualityDialog } from './QualityDialog';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   repositories: readonly string[];
   title: string;
   prompt: string;
+  /** Two at least. */
   agents: readonly AgentProfileRow[];
   onStarted: () => void;
   onClose: () => void;
@@ -50,9 +52,10 @@ function Repository({ repositories, value, onPick }: Readonly<{ repositories: re
 
 export function DuelStartDialog({ projectId, repositories, title, prompt, agents, onStarted, onClose }: Readonly<Props>): ReactElement {
   // Two different CLIs first, when the agents have them.
-  const [first, setFirst] = useState(agents[0]?.id ?? '');
-  const [second, setSecond] = useState((agents.find((agent) => agent.cli !== agents[0]?.cli) ?? agents[1])?.id ?? '');
-  const [folder, setFolder] = useState(repositories[0] ?? '');
+  const lead = present(agents[0], 'agent');
+  const [first, setFirst] = useState(lead.id);
+  const [second, setSecond] = useState(() => present(agents.find((agent) => agent.cli !== lead.cli) ?? agents[1], 'agent').id);
+  const [folder, setFolder] = useState(() => present(repositories[0], 'repository'));
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false);
   const start = async (): Promise<void> => {

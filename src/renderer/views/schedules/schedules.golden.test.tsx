@@ -50,13 +50,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** As JSON.parse revives it: no "no agent" in what is saved, no call that reads the agents. */
+function withoutAgents(key: string, value: unknown): unknown {
+  if (key === 'agentProfileId' && value === null) return undefined;
+  if (!Array.isArray(value)) return value;
+  return value.filter((one: unknown) => (one as { method?: string } | null)?.method !== 'getAgentProfiles');
+}
+
 describe('scheduled tasks, React twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
         // The legacy dialog had no "Start from": switched off, the twin's is the same.
-        results: { getSetting: { scheduleTemplates: false }, ...scenario.results },
+        results: { getSetting: { scheduleTemplates: false }, getAgentProfiles: () => Promise.resolve([]), ...scenario.results },
         time: NOW,
         dialogs: { confirm: scenario.confirm ?? true },
         lexical: ['PICONS'],
@@ -71,7 +78,9 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       installSchedulesIsland();
       publishScheduleNames();
       const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
-      expect(() => golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
+      // The legacy dialog knew no agents: compared without the call that reads them and without "no agent" in what is saved.
+      const asLegacy = JSON.parse(JSON.stringify(steps), withoutAgents) as unknown;
+      expect(() => golden.matchGolden(`schedules-${name}`, { steps: asLegacy }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

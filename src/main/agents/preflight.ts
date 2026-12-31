@@ -89,11 +89,11 @@ function accountOf(deps: PreflightDeps, { profile, request }: Start, folder: Pre
   return { id: deps.accounts.lastUsedIn(request.projectPath || deps.home), from: 'shell' };
 }
 
-const GONE: Readonly<Record<Account['from'], { code: string; where: string }>> = {
+// What the shell has is not the app's to refuse: only an account somebody chose.
+const GONE: Readonly<Record<Exclude<Account['from'], 'shell'>, { code: string; where: string }>> = {
   chosen: { code: 'chosen-account-gone', where: 'Choose another account.' },
   project: { code: 'project-account-gone', where: 'Choose another one in the menu of the project, Claude account…' },
   agent: { code: 'account-gone', where: "Choose another one in the agent's Settings." },
-  shell: { code: 'account-gone', where: 'Choose an account for the agent in its Settings.' },
 };
 
 function agentProblems({ profile, request }: Start): Problem[] {

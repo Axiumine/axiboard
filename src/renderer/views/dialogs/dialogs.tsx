@@ -13,7 +13,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { openContinueDialog, type LaunchContinuation } from './continue-dialog';
 import { startChecked } from './agent-launch-checks';
 import { switchedOnClis } from './agent-fields';
-import { NewSessionDialog } from './new-session-dialog';
+import { formOf, NewSessionDialog } from './new-session-dialog';
 import { readStartableAgents } from '../agent-profiles/agent-start';
 import { openInBody } from './open-in-body';
 import { useGlobalEvent } from '../sidebar/owner-document';
@@ -105,7 +105,9 @@ export async function showNewSessionDialog(project: LaunchProject, runtime = 'cl
   const start = (options: Values): void => {
     startChecked(project, options, () => (onStart ? onStart(options) : launchNewSession(project, options)));
   };
-  openInBody((close) => <NewSessionDialog project={project} runtime={runtime} folder={folder} overrides={overrides} agents={agents} clis={clis} agentId={agentId} onClose={close} onSubmit={start} />);
+  const shown = { project, runtime, folder, overrides, agents };
+  const first = formOf(shown, agentId);
+  openInBody((close) => <NewSessionDialog {...shown} first={first} clis={clis} onClose={close} onSubmit={start} />);
 }
 
 /** Resume with options: `resumeWith` gets the session and the ones picked. */

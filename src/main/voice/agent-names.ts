@@ -42,7 +42,7 @@ interface Asked {
 /** An agent that is meant and something to ask it; a name with several agents is no answer. */
 function askedOf(told: Told): Asked[] {
   if (told.is === 'message') return told.message.id === undefined ? [] : [{ agentId: told.message.id, text: told.message.text }];
-  return told.is === 'several' ? told.choices.flatMap(({ message: { id, text } }) => (id === undefined ? [] : [{ agentId: id, text }])) : [];
+  return told.is === 'several' ? told.choices.flatMap(({ message }) => askedOf({ is: 'message', message })) : [];
 }
 
 export interface AgentAsks {
@@ -68,7 +68,11 @@ export async function asksOfAgents(sentence: string, { finder, projectInFront }:
   const asked = askedOf(told);
   if (!asked.length) return { ...NO_ASKS, silent: told.is === 'no-text' ? told : null };
   const { projects, isHere } = projectsFor(finder, await projectInFront());
-  const names = new Map(startableAgents().map(({ id, name }) => [id, shortName(name)]));
-  const asks = asked.flatMap(({ agentId, text }) => projects.map(({ id, name }): Doable => ({ action: `Ask “${names.get(agentId) ?? ''}” in`, name, where: '', starts: { project: id, agent: agentId, prompt: text } })));
+  // One archived while the project was looked up is no choice any more.
+  const asks = asked.flatMap(({ agentId, text }) =>
+    startableAgents()
+      .filter((agent) => agent.id === agentId)
+      .flatMap((agent) => projects.map(({ id, name }): Doable => ({ action: `Ask “${shortName(agent.name)}” in`, name, where: '', starts: { project: id, agent: agentId, prompt: text } }))),
+  );
   return { asks, isClear: isHere && asks.length === 1, silent: null };
 }

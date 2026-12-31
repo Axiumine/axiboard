@@ -33,13 +33,8 @@ interface SearchArgs {
   agent?: string;
 }
 
-/** Where one search looks, and how that is said. */
-interface Reach {
-  searched: string;
-  everywhere?: string[] | null;
-  titles?: string[];
-  said?: string[];
-}
+/** Where one search looks, and how that is said: in these sessions, or in what was said in some and the titles of others. */
+type Reach = { searched: string } & ({ everywhere: string[] | null } | { everywhere?: undefined; said: string[]; titles: string[] });
 
 const MIN = 3;
 
@@ -69,22 +64,23 @@ export class SessionSearch {
     const past = agents.pastOf(caller.id);
     const widened = (ids: string[]): string[] => [...new Set([...ids, ...past])];
     if (reach.everywhere !== undefined) return { ...reach, everywhere: reach.everywhere && widened(reach.everywhere) };
-    return { ...reach, said: widened(reach.said ?? []) };
+    return { ...reach, said: widened(reach.said) };
   }
 
   /** The reach cut to the sessions of one agent. */
   private ofAgent(caller: Caller, reach: Reach, slug: string): Reach {
     const { agents, refuse } = this.deps;
     const theirs = new Set((agents ?? refuse('There are no agents here.')).sessionsOf(caller.id, slug));
-    const kept = (ids: string[] = []): string[] => ids.filter((id) => theirs.has(id));
+    const kept = (ids: string[]): string[] => ids.filter((id) => theirs.has(id));
     const searched = `${reach.searched} Only the sessions of the agent ${slug}.`;
     if (reach.everywhere !== undefined) return { searched, everywhere: reach.everywhere ? kept(reach.everywhere) : [...theirs] };
     return { searched, said: kept(reach.said), titles: kept(reach.titles) };
   }
 
-  private find(text: string, limit: number, { everywhere, titles = [], said = [] }: Reach): TextHit[] {
+  private find(text: string, limit: number, reach: Reach): TextHit[] {
     const { findText } = this.deps;
-    if (everywhere !== undefined) return findText({ query: text, limit, ...(everywhere && { sessionIds: everywhere }) });
+    if (reach.everywhere !== undefined) return findText({ query: text, limit, ...(reach.everywhere && { sessionIds: reach.everywhere }) });
+    const { said, titles } = reach;
     const inMessages = findText({ query: text, limit, sessionIds: said });
     const seen = new Set(inMessages.map((hit) => hit.id));
     // Only that a title holds the words: what was said there is not for this session.

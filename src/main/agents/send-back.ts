@@ -11,6 +11,8 @@ const MOST_EACH = 2000;
 
 const list = (value: unknown): unknown[] => (isList(value) ? value : []);
 const string = (value: unknown): string => (typeof value === 'string' ? value : '');
+/** Every way a text begins a new line, a lone return too: each one of them is quoted again. */
+const LINE_END = /\r\n|[\n\r\u2028\u2029]/g;
 const cut = (value: string): string => (value.length > MOST_EACH ? `${value.slice(0, MOST_EACH)}…` : value);
 
 /** The names of the checks that failed, of checks()'s answer (pull-request-detail.ts). */
@@ -49,7 +51,7 @@ export interface SendBackContent {
 
 /** The text the session reads. `mask` hides the secrets. */
 export function sendBackText({ number, url, checks, comments }: SendBackContent, mask: (text: string) => string): string {
-  const quoted = (line: string): string => `> ${mask(line).replaceAll('\n', '\n> ')}`;
+  const quoted = (line: string): string => `> ${mask(line).replaceAll(LINE_END, '\n> ')}`;
   const section = (title: string, lines: readonly string[]): string => (lines.length ? [`## ${title}`, ...lines.map(quoted)].join('\n\n') : '');
   return [
     `# Pull request #${number} needs work`,

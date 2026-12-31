@@ -6,7 +6,7 @@ import { agentLaunchOptions, type AgentProfileRow } from '@axiboard/shared/agent
 import type { AgentPreflight } from '../../../../src/common/ipc/agents-api';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
-import { useLoaded } from '../../ui/hooks';
+import { messageOf, useLoaded } from '../../ui/hooks';
 import type { Field, FormValues } from '../../ui/kit';
 import { ask, CHANGES } from '../agents/data';
 import { cliName, mayStartSessions } from '../agents/model';
@@ -64,7 +64,7 @@ export function useAgentChoice(agents: readonly AgentProfileRow[], picked: { val
 }
 
 /** The folder's defaults with the agent's choices over them, so that the form shows what the session gets. */
-export const givenWith = (given: Readonly<Record<string, unknown>>, agent: AgentProfileRow | undefined, runtime: string): Readonly<Record<string, unknown>> => (agent && runtime !== 'terminal' ? { ...given, ...agentLaunchOptions(agent, agent.cli === runtime ? agent.cli : runtimeCli(runtime, agent)) } : given);
+export const givenWith = (given: Readonly<Record<string, unknown>>, agent: AgentProfileRow | undefined, runtime: string): Readonly<Record<string, unknown>> => (agent && runtime !== 'terminal' ? { ...given, ...agentLaunchOptions(agent, runtimeCli(runtime, agent)) } : given);
 
 const runtimeCli = (runtime: string, agent: AgentProfileRow): AgentProfileRow['cli'] => (runtime === 'claude' || runtime === 'codex' || runtime === 'opencode' ? runtime : agent.cli);
 
@@ -110,7 +110,7 @@ export async function mayStart({ link, dialogs }: { link: Link; dialogs: Dialogs
     }
     return !problems.length || (await dialogs.confirm({ title: 'Start anyway?', text, yes: 'Start' }));
   } catch (error) {
-    dialogs.notice(error instanceof Error ? error.message : String(error), 'error');
+    dialogs.notice(messageOf(error), 'error');
     return false;
   }
 }

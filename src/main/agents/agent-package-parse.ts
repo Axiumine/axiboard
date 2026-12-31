@@ -6,7 +6,7 @@
 import { AGENT_ACTION_PROMPT_MAX, AGENT_MEMORY_TEXT_MAX, AGENT_PROPOSALS_MAX, type AgentMemoryKind } from '../../../shared/src/agent-knowledge';
 import { AGENT_CLIS } from '../../../shared/src/agent-profile';
 import { isList, isRecord } from '../../../shared/src/is-record';
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, messageOf } from '../../common/unknown-values';
 import { readFrontmatter } from '../claude-local-commands';
 import { Refusal } from '../session-control-messages';
 import { PACKAGE_FORMAT, PACKAGE_VERSION } from './agent-package';
@@ -37,9 +37,11 @@ function manifestOf(text: string): Record<string, unknown> {
 function actionOf(value: unknown, notes: string[]): ImportPlan['actions'][number] {
   const { name, prompt, opens } = fieldsOf(value);
   const read = textOf(name, 'name of an action', { max: ACTION_NAME_MAX, clean: oneLine });
+  // Masked before it is measured: a mask can be longer than what it hides, and the store would refuse it halfway.
+  const clean = (text: string): string => cleaned(`the action "${read}"`, manyLines(text), notes);
   return {
     name: read,
-    prompt: cleaned(`the action "${read}"`, textOf(prompt, 'prompt of an action', { max: AGENT_ACTION_PROMPT_MAX, clean: manyLines }), notes),
+    prompt: textOf(prompt, 'prompt of an action', { max: AGENT_ACTION_PROMPT_MAX, clean }),
     opens: opens === 'session' ? 'session' : 'ask',
   };
 }
@@ -58,8 +60,7 @@ function skillOf({ name, text }: PackageFolder['skills'][number], notes: string[
   try {
     return readSkillWords({ name, description, body: cleaned(file, body.trim(), notes) });
   } catch (err) {
-    if (err instanceof Refusal) throw new Refusal(`${file}: ${err.message}`);
-    throw err;
+    throw new Refusal(`${file}: ${messageOf(err)}`);
   }
 }
 
@@ -77,13 +78,16 @@ function memoryOf(text: string | null, notes: string[]): ImportPlan['memory'] {
   return entries.slice(0, AGENT_PROPOSALS_MAX);
 }
 
+/** A role that is not a text is left as it is, for the check of the setting to refuse. */
+const cleanedRole = (role: unknown, notes: string[]): unknown => (typeof role === 'string' ? cleaned('agent.json', role, notes) : role);
+
 function draftOf(manifest: Record<string, unknown>, instructions: string, runners: Runners, notes: string[]): ImportPlan['draft'] {
   const cli = AGENT_CLIS.find((one) => one === manifest.cli) ?? null;
   const runs = runsWith({ cli, model: setting('model', manifest.model ?? ''), effort: setting('effort', manifest.effort ?? '') }, runners);
   notes.push(...runs.notes);
   return {
     name: setting('name', manifest.name),
-    role: setting('role', manifest.role ?? ''),
+    role: setting('role', cleanedRole(manifest.role ?? '', notes)),
     instructions: setting('instructions', cleaned('INSTRUCTIONS.md', instructions.trimEnd(), notes)),
     ...{ cli: runs.cli, model: runs.model, effort: runs.effort },
     ...(manifest.icon !== undefined && { icon: setting('icon', manifest.icon) }),

@@ -44,15 +44,17 @@ function reading<T>(read: () => T, otherwise: T): T {
 
 function usesOf({ db }: Pick<SkillFactsDeps, 'db'>, profile: { id: string; slug: string }, name: string): Use {
   const call = `${profile.slug}:${name}`;
-  const file = `%agent-skills%${profile.id}%skills%${name}%SKILL.md%`;
+  // The name is a whole folder of the path, with either separator: "test" is not counted for "smoke-test".
+  const file = `*agent-skills*${profile.id}*[/\\]skills[/\\]${name}[/\\]SKILL.md*`;
   return reading(
     () =>
       db
         .prepare<[string, string, string], Use>(
           `SELECT COUNT(*) AS used, MAX(a.at) AS lastUsedAt FROM activity_actions a JOIN agent_profile_sessions s ON s.sessionId = a.sessionId
-           WHERE s.profileId = ? AND ((a.tool = 'Skill' AND a.target = ?) OR a.target LIKE ?)`,
+           WHERE s.profileId = ? AND ((a.tool = 'Skill' AND a.target = ?) OR a.target GLOB ?)`,
         )
-        .get(profile.id, call, file) ?? { used: 0, lastUsedAt: null },
+        // A count without groups is always one row.
+        .get(profile.id, call, file) as Use,
     { used: 0, lastUsedAt: null },
   );
 }

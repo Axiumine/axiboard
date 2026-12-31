@@ -11,6 +11,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -30,6 +34,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -166,7 +207,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "Stop clicked, confirmed: stopSession, the PTY forgotten, the header gone, the sidebar redrawn",
@@ -179,6 +220,8 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\"></span>",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",

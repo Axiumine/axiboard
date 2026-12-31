@@ -34,6 +34,14 @@ function startupImports(P) {
   const agents = load('app/agents-wiring');
   /** @type {typeof import('../src/main/app/agent-ask-wiring')} */
   const agentAsk = load('app/agent-ask-wiring');
+  /** @type {typeof import('../src/main/app/agent-package-wiring')} */
+  const agentPackages = load('app/agent-package-wiring');
+  /** @type {typeof import('../src/main/app/agent-preflight-wiring')} */
+  const agentPreflight = load('app/agent-preflight-wiring');
+  /** @type {typeof import('../src/main/agents/agent-launch')} */
+  const agentLaunch = load('agents/agent-launch');
+  /** @type {typeof import('../src/main/external/offered-agents')} */
+  const offered = load('external/offered-agents');
   /** @type {typeof import('../src/main/app/maintenance-wiring')} */
   const maintenance = load('app/maintenance-wiring');
   /** @type {typeof import('../src/main/app/session-control-wiring')} */
@@ -77,6 +85,10 @@ function startupImports(P) {
     createActivity: activity.createActivity,
     createAgents: agents.createAgents,
     wireAgentAsk: agentAsk.wireAgentAsk,
+    registerAgentPackages: agentPackages.registerAgentPackages,
+    createAgentPreflight: agentPreflight.createAgentPreflight,
+    agentLaunches: agentLaunch.agentLaunches,
+    offerAgents: offered.offerAgents,
     createMaintenance: maintenance.createMaintenance,
     SessionControlWiring: sessionControl.SessionControlWiring,
     CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,
@@ -99,4 +111,15 @@ function startupImports(P) {
   };
 }
 
-module.exports = { startupCode, startupImports };
+/**
+ * What is wired over the sessions' tools and has nothing to do with a launch, a start or a quit: nothing of it runs here, and
+ * each has tests of its own (agent-*, checks-* and unattended-*).
+ */
+const LATER_WIRES = ['wireAgentTrials', 'wireAgentQuality', 'wireAgentAsk', 'wireAgentLearn', 'wireChecks', 'wireUnattended'];
+/** What a closed question to an agent takes (agents/consult.ts): no test here asks one. */
+const CONSULT_PARTS = ['contextOf', 'newOpencodeId', 'hideSession'];
+
+/** Stand-ins that do nothing for those. @returns {Record<string, () => void>} */
+const quietLaterWires = () => Object.fromEntries([...LATER_WIRES, ...CONSULT_PARTS].map((name) => [name, () => {}]));
+
+module.exports = { startupCode, startupImports, quietLaterWires };

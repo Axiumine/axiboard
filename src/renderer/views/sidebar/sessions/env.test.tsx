@@ -204,7 +204,7 @@ describe('the dialogs, viewers and menus a row opens', () => {
     env.forkSession(session, folder);
     expect(m.launch.forkSession).toHaveBeenCalledWith(session, folder);
     env.showContinueDialog(session);
-    expect(m.dialogs.showContinueDialog).toHaveBeenCalledWith('s');
+    expect(m.dialogs.showContinueDialog).toHaveBeenCalledWith('s', undefined, undefined);
     expect(m.withRevealCalls).toEqual(['showJsonlViewer', 'forkSession', 'showContinueDialog']);
   });
 

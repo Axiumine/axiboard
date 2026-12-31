@@ -60,9 +60,11 @@ export class AgentTrials {
     this.#agent(profileId);
     const draft = readTrialCase(input);
     const { store, git, now, newId } = this.#deps;
-    const before = this.#replaced(profileId, draft.id);
     this.#ownFolder(draft.projectId, draft.folder);
     const commit = await commitAt(git, draft.folder, draft.commit);
+    // Looked up once git has answered: two saves at once must not pass the limit, nor one bring back a case just removed.
+    this.#agent(profileId);
+    const before = this.#replaced(profileId, draft.id);
     store.saveCase({ ...draft, commit, id: before?.id ?? newId(), profileId, createdAt: before?.createdAt ?? now() });
     this.#deps.agents.changed(profileId);
   }
@@ -137,8 +139,8 @@ export class AgentTrials {
       // Nothing is kept of an agent that was deleted meanwhile.
       if (!this.#exists(profileId)) return;
       store.saveRun('trials', end);
-      const run = store.latestRun(profileId);
-      if (end.state === 'done' && run) this.#deps.notify(`${job.agent.name}: ${trialScore(run)}`, `The trials compared ${end.labels[0]} with ${end.labels[1]}. Adopt or discard the change.`, `${profileId}/trials`);
+      const score = trialScore({ results: store.resultsOf(end.id), cases: end.cases });
+      if (end.state === 'done') this.#deps.notify(`${job.agent.name}: ${score}`, `The trials compared ${end.labels[0]} with ${end.labels[1]}. Adopt or discard the change.`, `${profileId}/trials`);
     });
   }
 
@@ -175,17 +177,20 @@ export class AgentTrials {
   }
 
   async calibrate(profileId: string, projectId: string, folder: string): Promise<void> {
+    this.#startable(profileId);
+    this.#ownFolder(projectId, folder);
+    const { store, git, now, newId } = this.#deps;
+    const samples = await samplesOf(git, folder);
+    // The agent may have changed or gone, and the folder been detached, while git answered.
     const reviewer = this.#startable(profileId);
     this.#ownFolder(projectId, folder);
-    const { store, git, now, newId, agents } = this.#deps;
-    const samples = await samplesOf(git, folder);
     const head: CalibrationHead = { id: newId(), profileId, state: 'running', projectId, folder, done: 0, total: samples.length * 2, error: '', startedAt: now() };
     this.#begin(profileId, async (signal) => {
       store.saveRun('calibration', head);
-      const end = await this.#ending(head, signal, () => runCalibration({ ...this.#deps, changed: (id) => agents.changed(id) }, { head, reviewer, samples }, signal));
+      const end = await this.#ending(head, signal, () => runCalibration(this.#runDeps(), { head, reviewer, samples }, signal));
       if (!this.#exists(profileId)) return;
       store.saveRun('calibration', end);
-      const score = calibrationScore(store.latestCalibration(profileId)?.rows ?? []);
+      const score = calibrationScore(store.rowsOf(end.id));
       if (end.state === 'done') this.#deps.notify(`${reviewer.name}: ${score.found} of ${score.planted} planted errors found`, `${score.alarms} false alarms on ${score.clean} clean diffs.`, `${profileId}/trials`);
     });
   }
@@ -225,6 +230,10 @@ export class AgentTrials {
     const cases: TrialCase[] = store.cases(profileId);
     if (!cases.length) throw new Error('Write a case first.');
     for (const one of cases) this.#ownFolder(one.projectId, one.folder);
+    // A reviewer a case names is started too: it must be as usable as the agent on trial.
+    for (const expected of cases.flatMap((one) => one.expectations)) {
+      if (expected.kind === 'review' && expected.reviewerId) this.#startable(expected.reviewerId);
+    }
     const { against, proposalAt, labels, instructions } = this.#versionsOf(agent);
     const head: TrialRunHead = {
       ...{ id: newId(), profileId, state: 'running', against, revision: agent.revision, proposalAt },

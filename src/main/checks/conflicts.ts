@@ -25,9 +25,12 @@ function heldBy({ claims, writes }: RunningSession): Held[] {
   return [...writes.map(({ file }) => ({ file, how: 'changed' as const })), ...claims.map((file) => ({ file, how: 'claimed' as const }))];
 }
 
+/** A claimed folder ends with the separator of its system (squad-store.ts). */
+const isFolder = (held: string): boolean => held.endsWith('/') || held.endsWith('\\');
+
 /** Whether two held paths meet: the same file, or a file under a claimed folder. */
 function meet(a: string, b: string): boolean {
-  return a === b || (a.endsWith('/') && b.startsWith(a)) || (b.endsWith('/') && a.startsWith(b));
+  return a === b || (isFolder(a) && b.startsWith(a)) || (isFolder(b) && a.startsWith(b));
 }
 
 /** What `session` shares with `other`, told from the side of `session`: the file, and what the other did with it. */

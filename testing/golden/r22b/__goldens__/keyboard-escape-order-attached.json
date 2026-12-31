@@ -21,6 +21,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "onListeningChanged",
           "args": [
             "[fn]"
@@ -98,6 +135,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -224,7 +298,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 20
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the main window)",
@@ -346,6 +420,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -455,7 +566,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "Escape 1 in the main window",
@@ -486,7 +597,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "Escape 2 in the main window",
@@ -542,7 +653,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "Escape 3 in the main window",
@@ -573,7 +684,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "Escape 4 in the main window",
@@ -604,7 +715,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "Escape 5 in the main window",
@@ -635,7 +746,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "a1 maximized again, a React dialog and a menu over it",
@@ -685,6 +796,14 @@
           ]
         },
         {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "resizeTerminal",
           "args": [
             "a1",
@@ -704,7 +823,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "Escape 1 in the main window",
@@ -735,7 +854,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "Escape 2 in the main window",
@@ -791,7 +910,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "Escape 3 in the main window",
@@ -820,7 +939,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "Escape 4 in the main window",
@@ -849,7 +968,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "Cmd+Shift+G closes the overview",
@@ -1004,7 +1123,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "single view, a menu",
@@ -1031,7 +1150,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "Escape 1 in the main window",
@@ -1060,7 +1179,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "Escape 2 in the main window",
@@ -1089,7 +1208,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 13
     }
   ]
 }

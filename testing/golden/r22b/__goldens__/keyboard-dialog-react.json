@@ -21,6 +21,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "onListeningChanged",
           "args": [
             "[fn]"
@@ -98,6 +135,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -224,7 +298,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 20
     },
     {
       "step": "attached: the dialog is open",
@@ -248,6 +322,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         }
       ],
       "terminal": [],
@@ -259,7 +341,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 20
     },
     {
       "step": "attached: Escape in the main window",
@@ -288,7 +370,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 20
     },
     {
       "step": "attached: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]",
@@ -317,6 +399,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         },
         {
           "method": "getHarnesses",
@@ -379,6 +469,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -505,7 +632,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 31
     },
     {
       "step": "attached: a key that is not a shortcut, and Enter with the field empty",
@@ -537,7 +664,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 31
     },
     {
       "step": "attached: Escape in the main window closes what Enter left open",
@@ -566,7 +693,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 31
     },
     {
       "step": "the sidebar is in its own window",
@@ -596,7 +723,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 33
     },
     {
       "step": "detached: the dialog is open",
@@ -620,6 +747,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         }
       ],
       "terminal": [],
@@ -631,7 +766,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 33
     },
     {
       "step": "detached: Escape in the main window",
@@ -660,7 +795,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 33
     },
     {
       "step": "detached: opened again",
@@ -684,6 +819,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         }
       ],
       "terminal": [],
@@ -695,7 +838,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 33
     },
     {
       "step": "detached: Escape in the sidebar window",
@@ -724,7 +867,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 33
     },
     {
       "step": "detached: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]",
@@ -753,6 +896,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         },
         {
           "method": "getHarnesses",
@@ -815,6 +966,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -941,7 +1129,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 42
+      "pendingTimers": 44
     },
     {
       "step": "detached: Cmd+Shift+G twice in the sidebar window, and Cmd+Shift+]",
@@ -1029,6 +1217,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -1152,7 +1377,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 55
     },
     {
       "step": "detached: a key that is not a shortcut, and Enter with the field empty",
@@ -1184,7 +1409,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 55
     },
     {
       "step": "detached: Escape in the main window closes what Enter left open",
@@ -1213,7 +1438,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 55
     },
     {
       "step": "detached: opened right after a key in the sidebar window",
@@ -1237,6 +1462,14 @@
           "args": [
             "/work/alpha"
           ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         }
       ],
       "terminal": [],
@@ -1248,7 +1481,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 55
     },
     {
       "step": "detached: Escape in the main window closes it",
@@ -1277,7 +1510,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 55
     }
   ]
 }

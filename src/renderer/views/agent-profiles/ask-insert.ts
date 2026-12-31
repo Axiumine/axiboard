@@ -43,13 +43,12 @@ export async function copyAnswer(askedSessionId: string): Promise<boolean> {
 }
 
 /** Where the session was asked from; null for any other session. Read again when the agents, and their links, change. */
-export function useAskOrigin(sessionId: string | null): AgentAskOrigin | null {
+export function useAskOrigin(sessionId: string): AgentAskOrigin | null {
   const [read, setRead] = useState<{ sessionId: string; origin: AgentAskOrigin | null } | null>(null);
   const [again, setAgain] = useState(0);
   const reload = useCallback(() => setAgain((count) => count + 1), []);
   useIpcEvent(onAgentsChanged, reload);
   useEffect(() => {
-    if (!sessionId) return undefined;
     let isCurrent = true;
     void window.api.getAgentAskOrigin(sessionId).then(
       (origin) => {

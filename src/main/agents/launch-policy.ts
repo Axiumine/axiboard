@@ -158,7 +158,7 @@ function chosenByHand({ options, cli, starter }: PolicyInput): Record<string, un
 function savable(cli: AgentCli, key: 'model' | 'effort', value: unknown): string {
   if (typeof value !== 'string' || (key === 'effort' && !agentEffortFits(cli, value))) return '';
   try {
-    return readAgentDraft({ [key]: value })[key] ?? '';
+    return String(readAgentDraft({ [key]: value })[key]);
   } catch {
     return '';
   }

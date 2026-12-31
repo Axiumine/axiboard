@@ -7,11 +7,9 @@ import { SaveAsTrialButton } from './save-as-trial';
 
 export const VERDICT_TEXT: Record<AgentReview['verdict'], string> = { pass: 'pass', issues: 'issues', 'cannot-check': 'cannot check', override: 'passed over by you' };
 
-export const outdatedNote = (review: AgentReview): string => (review.stale ? 'Outdated: the branch changed since this verdict.' : '');
-
 /** What was found wrong can be a case: it starts before the reviewed commit. */
 function trialOf({ projectId, folder, commit, branch, summary }: AgentReview): Parameters<typeof SaveAsTrialButton>[0]['request'] {
-  return { projectId, folder, head: commit, title: summary.split('\n')[0]?.slice(0, 200) || `Work on ${branch}` };
+  return { projectId, folder, head: commit, title: summary.split('\n', 1).join('').slice(0, 200) || `Work on ${branch}` };
 }
 
 function Verdict({ review }: Readonly<{ review: AgentReview }>): ReactElement {
@@ -21,7 +19,7 @@ function Verdict({ review }: Readonly<{ review: AgentReview }>): ReactElement {
         <b className={`agp-verdict-${review.verdict}`}>{VERDICT_TEXT[review.verdict]}</b> {review.profileName} · {review.commit.slice(0, 8)}
         {review.dirty ? ' and uncommitted changes' : ''} · {new Date(review.at).toLocaleString()}
       </div>
-      {review.stale ? <div className="agp-ask-note">{outdatedNote(review)}</div> : null}
+      {review.stale ? <div className="agp-ask-note">Outdated: the branch changed since this verdict.</div> : null}
       {review.summary ? <p>{review.summary}</p> : null}
       <ul>
         {review.findings.map((finding) => (

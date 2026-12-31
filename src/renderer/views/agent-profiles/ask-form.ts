@@ -25,10 +25,11 @@ interface Quoted {
 function usePreview(profileId: string, request: AskDialogRequest, onError: (error: string) => void) {
   const [read, setRead] = useState<{ profileId: string; answer: AgentAskPreview } | null>(null);
   const [quoted, setQuoted] = useState<Quoted>({ text: '', masked: 0, isReady: !request.selection });
-  const isMasked = useRef(!request.selection);
+  // The selection as the dialog was opened with it, until main has masked it.
+  const unmasked = useRef(request.selection ?? '');
   useEffect(() => {
     let isCurrent = true;
-    const selection = isMasked.current ? '' : (request.selection ?? '');
+    const selection = unmasked.current;
     onError('');
     const read = async (): Promise<void> => {
       const answer = await window.api.previewAgentAsk({ profileId, selection, fromSessionId: request.fromSessionId ?? null });
@@ -38,11 +39,14 @@ function usePreview(profileId: string, request: AskDialogRequest, onError: (erro
         return;
       }
       setRead({ profileId, answer });
-      if (isMasked.current) return;
-      isMasked.current = true;
+      if (!unmasked.current) return;
+      unmasked.current = '';
       setQuoted({ text: answer.selection, masked: answer.masked, isReady: true });
     };
-    read().catch((error: unknown) => onError(textIn(error)));
+    // The failure of an agent left behind is not said under the one picked since.
+    read().catch((error: unknown) => {
+      if (isCurrent) onError(textIn(error));
+    });
     return () => {
       isCurrent = false;
     };
@@ -101,12 +105,17 @@ function useChoices(agents: readonly AgentProfileRow[], request: AskDialogReques
   // null while the question is the one of the action picked, which follows the project and its branch.
   const [typed, setQuestion] = useState<string | null>(request.question ?? (request.actionId ? null : ''));
   const [actionId, setActionId] = useState<string | undefined>(request.actionId);
-  const [projectId, setProjectId] = useState(() => request.projectId ?? (request.fromSessionId ? null : (startProjects()[0]?.id ?? null)));
+  // Without one picked, the first project, as the list shows it: one may be added while the dialog is open.
+  const [pickedProject, setProjectId] = useState(request.projectId);
+  const projectId = pickedProject ?? (request.fromSessionId ? null : (startProjects()[0]?.id ?? null));
   // With no selected text the question is about the session itself: the agent reads it unless the user says otherwise.
   const [mayRead, setMayRead] = useState(!request.selection);
   const [readOnly, setReadOnly] = useState(true);
   const [isSplit, setSplit] = useState(true);
-  const agent = present(agents.find((one) => one.id === profileId) ?? agents[0], 'agent');
+  const agent = present(
+    agents.find((one) => one.id === profileId),
+    'agent',
+  );
   return { agent, pickAgent, typed, setQuestion, actionId, setActionId, projectId, setProjectId, mayRead, setMayRead, readOnly, setReadOnly, isSplit, setSplit };
 }
 
@@ -152,8 +161,8 @@ function useSubmit(sending: Sending, onClose: () => void, onError: (error: strin
   return { isBusy, submit };
 }
 
-/** Whether a text is quoted. Before it is masked, the selection is the one the dialog was opened with. */
-const hasSelection = (quoted: Quoted, request: AskDialogRequest): boolean => !!(quoted.isReady ? quoted.text : (request.selection ?? '')).trim();
+/** Whether a text is quoted. Only a selected one waits to be masked, so until then there is one. */
+const hasSelection = (quoted: Quoted): boolean => !quoted.isReady || !!quoted.text.trim();
 
 interface Asked {
   choices: Choices;
@@ -165,10 +174,10 @@ interface Asked {
 }
 
 /** The question as it is now, and the picks that change it. */
-function questionOf({ choices, request, quoted, actions, branch, projectId }: Asked) {
+function questionOf({ choices, quoted, actions, branch, projectId }: Asked) {
   const projectName = startProjects().find((one) => one.id === projectId)?.name ?? '';
   const picked = actions.find((one) => one.id === choices.actionId);
-  const question = choices.typed ?? (picked ? actionQuestion(picked.prompt, projectName, branch, hasSelection(quoted, request)) : '');
+  const question = choices.typed ?? (picked ? actionQuestion(picked.prompt, projectName, branch, hasSelection(quoted)) : '');
   const pickAction = (action: AgentAction): void => {
     choices.setActionId(action.id);
     choices.setQuestion(null);

@@ -19,7 +19,7 @@ import { ClientSessions, type StartArgs } from './client-sessions';
 import type { ExternalClients } from './client-store';
 import { guardedAgents } from './offered-agents';
 import { viewFor, type ClientView, type ExternalSources } from './client-view';
-import { instructionsFor, toolsFor } from './tool-list';
+import { instructionsFor, toolNamed, toolsFor } from './tool-list';
 
 export interface ExternalControlDeps extends ExternalSources {
   clients: Pick<ExternalClients, 'get'>;
@@ -63,7 +63,7 @@ export class ExternalControl {
   };
 
   private outcomeOf(client: ExternalClient, { name, args }: { name: string; args: unknown }, signal: AbortSignal | undefined): Promise<CallOutcome> {
-    const tool = toolsFor(client).find((candidate) => candidate.name === name);
+    const tool = toolNamed(client, name);
     const run = tool && this.runs(viewFor(this.deps, client)).get(name);
     if (!run) return Promise.resolve({ ok: false, error: `Unknown tool: ${name}.` });
     return runTool(

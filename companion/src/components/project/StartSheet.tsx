@@ -84,10 +84,11 @@ export function StartSheet({ project, start, onClose }: { project: Project; star
   }
   return (
     <Sheet visible={!!start} title={start ? `Start a session on “${start.title}”` : ''} options={options} onClose={onClose}>
-      {starting.agents.length ? (
+      {starting.agents.length || starting.failed ? (
         <View style={styles.agent}>
           <Text style={styles.label}>Agent</Text>
           <AgentChips agents={starting.agents} selected={starting.shown?.id ?? null} onPick={starting.choose} />
+          {starting.failed ? <Text style={styles.failed}>{`The default agent could not be read: ${starting.failed}. Choose an agent or None.`}</Text> : null}
         </View>
       ) : null}
     </Sheet>
@@ -97,4 +98,5 @@ export function StartSheet({ project, start, onClose }: { project: Project; star
 const styles = StyleSheet.create({
   agent: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.sm },
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
+  failed: { color: colors.danger, fontSize: 13 },
 });

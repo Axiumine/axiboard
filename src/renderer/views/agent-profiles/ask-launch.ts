@@ -59,7 +59,14 @@ const NAMED = 60;
 
 /** The first line of the question, as main masked it in the first message: the name of the session. */
 function nameOf(prompt: unknown): string {
-  const line = typeof prompt === 'string' ? (prompt.split('\n')[0] ?? '').replace(/^Question: /, '').trim() : '';
+  const line =
+    typeof prompt === 'string'
+      ? prompt
+          .split('\n', 1)
+          .join('')
+          .replace(/^Question: /, '')
+          .trim()
+      : '';
   return line.length > NAMED ? `${line.slice(0, NAMED - 1).trimEnd()}…` : line;
 }
 

@@ -56,13 +56,13 @@ const nameOf = (folder: string): string =>
 /** The words of a SKILL.md as a skill takes them; null when they cannot be one. */
 function wordsOf(file: string): SkillWords | null {
   if (!isPlain(file)) return null;
-  const { data, body } = readFrontmatter(fs.readFileSync(file, 'utf8'), { lenient: true });
-  const description = oneLine(maskSecrets(describe(data, body))).slice(0, AGENT_SKILL_DESCRIPTION_MAX);
+  // A file that cannot be read, or that is refused, is not offered: the others still are.
   try {
+    const { data, body } = readFrontmatter(fs.readFileSync(file, 'utf8'), { lenient: true });
+    const description = oneLine(maskSecrets(describe(data, body))).slice(0, AGENT_SKILL_DESCRIPTION_MAX);
     return readSkillWords({ name: nameOf(path.basename(path.dirname(file))), description, body: maskSecrets(body.trim()) });
-  } catch (err) {
-    if (err instanceof Refusal) return null;
-    throw err;
+  } catch {
+    return null;
   }
 }
 

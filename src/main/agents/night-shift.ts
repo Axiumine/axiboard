@@ -117,7 +117,10 @@ export class NightShift {
   }
 
   async #follow(): Promise<void> {
-    for (const item of this.#deps.store.list().filter((one) => one.status === 'running')) {
+    for (const { id } of this.#deps.store.list().filter((one) => one.status === 'running')) {
+      // Read again: while an earlier one was looked at, its session may have changed id, or its project gone.
+      const item = this.#deps.store.get(id);
+      if (!item) continue;
       const change = await followed(item, this.#deps);
       if (change) this.#note(item.id, change);
     }
@@ -126,7 +129,10 @@ export class NightShift {
   async #startDue(): Promise<void> {
     const { store, now } = this.#deps;
     store.sweep(now());
-    for (const item of store.list().filter((one) => one.status === 'queued' && one.startAt <= now())) {
+    for (const { id } of store.list().filter((one) => one.status === 'queued' && one.startAt <= now())) {
+      // Read again: while an earlier one was started, this one may have been changed or taken back.
+      const item = store.get(id);
+      if (item?.status !== 'queued' || item.startAt > now()) continue;
       if (now() >= item.until) {
         this.#note(item.id, { status: 'missed', detail: item.detail || MISSED, endedAt: now() });
       } else if (store.list().filter((one) => one.batchId === item.batchId && one.status === 'running').length < item.parallel) {

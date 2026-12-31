@@ -23,6 +23,11 @@ vi.mock('../task-runner/task-runner', async () => (await import('./tile-view.sce
 vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.scenarios')).modules['../../terminal/terminal-gpu']);
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
+// The note of a session back from Later is a pane's own read of main (TilePane.test.tsx gives it an answer).
+vi.mock('../agent-profiles/QualityBar', () => ({ ResumeNote: () => null }));
+const showAskMenu = vi.hoisted(() => vi.fn());
+vi.mock('../agent-profiles/ask-session-menu', () => ({ showAskMenu }));
+
 import { app, ideLostSessions, openSessions, sessionBusyState, setSessionWindowInfo } from '../../app/shell/state';
 import { addSession, filePanel, fns, observers, resetWorld, resizeTo, runFrames } from './tile-view.scenarios';
 import { createTilePane, disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePaneState, popOutTilePane, resumeTilePane, tilePaneButtons, tilePaneStatus, tileState } from './tile-view';
@@ -157,6 +162,12 @@ describe('the buttons of a pane', () => {
     btn(made, 'improve').click();
     btn(made, 'files').click();
     expect([fns.openCommandPalette, fns.openPromptImprover, fns.toggleProjectBrowser].map((fn) => fn.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('Ask opens the menu of the agents under its button, for the session of the pane', () => {
+    const made = pane('S1');
+    btn(made, 'ask').click();
+    expect(showAskMenu).toHaveBeenCalledWith('S1', btn(made, 'ask'));
   });
 
   it('Improve prompt opens the improver, and Browse files toggles the panel and paints the pane', () => {

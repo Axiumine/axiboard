@@ -136,7 +136,7 @@ async function prepare(deps: AgentAskDeps, request: unknown): Promise<AgentAskRe
   const question = maskSecrets(ask.question);
   const quote = maskSecrets(ask.selection);
   const fileUsed = quote.text.length > ASK_INLINE_MAX;
-  const from = ask.reads && ask.fromId ? await readableFrom(deps, ask.fromId, ask.from?.title ?? '') : null;
+  const from = ask.reads && ask.from && ask.fromId ? await readableFrom(deps, ask.fromId, ask.from.title) : null;
   const initialPrompt = askPrompt({
     question: question.text,
     quote: fileUsed ? '' : quote.text.trim(),
@@ -199,8 +199,7 @@ function insertRequest(deps: AgentAskDeps, sessionId: unknown, profileId: unknow
   const how = howOf(way);
   const profile = startable(deps, profileId);
   if (!profile.callable) throw new Error('Other sessions cannot ask this agent. Turn it on in its Settings.');
-  const session = existing(deps, id);
-  if (!session || session.cli === 'terminal') throw new Error('A shell cannot ask an agent.');
+  if (existing(deps, id)?.cli === 'terminal') throw new Error('A shell cannot ask an agent.');
   if (how === 'type' && !deps.isReady(id)) throw new Error('This session is working, waits for your answer or is not running. Try again when it is idle.');
   return put(deps, id, `Ask the agent "${profile.slug}" with the Axiboard tool ask_agent: `, how);
 }

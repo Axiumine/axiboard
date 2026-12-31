@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { present } from '../../../common/present';
 import { accountLabel, claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { experienceNote, type Experience } from '../checks/experience';
@@ -46,7 +47,7 @@ export function AgentHead({ agents, agent, experience, onPick }: Readonly<HeadPr
           className="ws-btn ws-btn--sm"
           onClick={(event) =>
             showContextMenu(
-              agentMenuRows(agents, (one) => onPick(one.id)).map((row, at) => ({ ...row, hint: experienceNote(experience, agents[at]?.id ?? '') })),
+              agentMenuRows(agents, (one) => onPick(one.id)).map((row, at) => ({ ...row, hint: experienceNote(experience, present(agents[at], 'agent').id) })),
               { anchor: event.currentTarget },
             )
           }
@@ -119,7 +120,7 @@ function ProjectField({ form }: Readonly<{ form: AskForm }>): ReactElement {
   return (
     <>
       <span className="settings-label">Project</span>
-      <select className="settings-select" aria-label="Project" value={form.projectId ?? ''} onChange={(event) => form.setProjectId(event.target.value)}>
+      <select className="settings-select" aria-label="Project" value={String(form.projectId)} onChange={(event) => form.setProjectId(event.target.value)}>
         {projects.map((project) => (
           <option key={project.id} value={project.id}>
             {project.name}

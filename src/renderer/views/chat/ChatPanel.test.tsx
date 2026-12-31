@@ -30,6 +30,8 @@ vi.mock('../../genui/GenUiView', () => ({
     </div>
   ),
 }));
+const showChatSelectionMenu = vi.fn<(...args: unknown[]) => unknown>();
+vi.mock('../agent-profiles/ask-chat-menu', () => ({ showChatSelectionMenu: (...args: unknown[]) => showChatSelectionMenu(...args) }));
 const openGenUiDialog = vi.fn<(...args: unknown[]) => unknown>();
 vi.mock('../genui/genui-dialog', () => ({ openGenUiDialog: (...args: unknown[]) => openGenUiDialog(...args) }));
 const openFileInPanel = vi.fn<(...args: unknown[]) => unknown>();
@@ -189,6 +191,13 @@ describe('ChatPanel rows', () => {
     expect(screen.getByText('No session selected')).toBeInTheDocument();
     expect(api.readSessionTail).not.toHaveBeenCalled();
   });
+});
+
+test('a right-click in the conversation offers what can be done with the selected text, for this session', async () => {
+  const { container } = mount();
+  await flush();
+  fireEvent.contextMenu(must(container.querySelector('.chat-panel')));
+  expect(showChatSelectionMenu).toHaveBeenCalledWith(expect.anything(), 's1');
 });
 
 describe('transcript following', () => {

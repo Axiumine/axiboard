@@ -39,8 +39,9 @@ export function setWeeklyLimit(db: Database.Database, profileId: string, tokens:
 }
 
 export function agentUsage(db: Database.Database, profileId: string, now: Date): AgentUsage {
-  const row = db.prepare<[string, string], Summed>(SUM).get(weekStart(now), profileId);
-  return { tokens: row?.tokens ?? 0, costUsd: row?.costUsd ?? null, isPartial: (row?.unpriced ?? 0) > 0, sessions: row?.sessions ?? 0, weeklyTokens: weeklyLimit(db, profileId) };
+  // Sums with no groups: there is always one row.
+  const { tokens, costUsd, unpriced, sessions } = db.prepare<[string, string], Summed>(SUM).get(weekStart(now), profileId) as Summed;
+  return { tokens, costUsd, isPartial: unpriced > 0, sessions, weeklyTokens: weeklyLimit(db, profileId) };
 }
 
 /** Why the agent is over its limit of the week, or null. */

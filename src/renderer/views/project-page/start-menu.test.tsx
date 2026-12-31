@@ -15,9 +15,15 @@ vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./tabs-page', () => ({ more: bags.more }));
 const factory = vi.hoisted(() => ({ actOnFactory: vi.fn() }));
 vi.mock('../factory/marks', () => factory);
+const agentic = vi.hoisted(() => ({ startOrTell: vi.fn(), openHandOver: vi.fn(), openDuelStart: vi.fn() }));
+vi.mock('../agent-profiles/agent-actions', () => ({ startOrTell: agentic.startOrTell }));
+vi.mock('../unattended/open', () => ({ openHandOver: agentic.openHandOver }));
+vi.mock('../agent-profiles/quality-open', () => ({ openDuelStart: agentic.openDuelStart }));
 
 import { LAUNCH_CLIS, followMenuClis, harnessLabel } from '../../ui/utils';
 import type { MenuItem } from '../../ui/context-menu';
+import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { agentsData } from '../agent-profiles/agents-view-state';
 import { showStartItemMenu, startItemRows } from './start-menu';
 import type { ShellProject, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -74,7 +80,7 @@ describe('showStartItemMenu', () => {
     const [items, position] = must(call.showContextMenu.mock.calls[0]);
     expect(position).toEqual({ anchor });
     expect(own.startItemRows).toHaveBeenCalledWith(project, null, 'prompt', planItem);
-    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Start a session on this', 'plain', '-', 'In a track', 'Alpha', 'Gamma']);
+    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Start a session on this', 'plain', '-', 'In a track', 'Alpha', 'Gamma', '-', 'Hand over tonight…', '-', 'Try with two agents…']);
     expect(items[4]?.submenu).toEqual([{ label: 'in Alpha' }]);
     expect(own.startItemRows).toHaveBeenCalledWith(project, project.tracks?.[0], 'prompt', planItem);
   });
@@ -84,7 +90,7 @@ describe('showStartItemMenu', () => {
     showStartItemMenu(partly<ShellProject>({ id: 'p2', tracks: [partly<ShellTrack>({ id: 't2', name: 'Beta', status: 'done' })] }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, anchor);
     showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, anchor);
     for (const [items] of call.showContextMenu.mock.calls) {
-      expect(items).toEqual([{ head: 'Start a session on this' }]);
+      expect(items.map((item) => item.head ?? item.label ?? '-')).toEqual(['Start a session on this', '-', 'Hand over tonight…', '-', 'Try with two agents…']);
     }
   });
 });
@@ -109,7 +115,7 @@ describe('Build with the factory', () => {
     factory.actOnFactory.mockClear();
     showStartItemMenu(project, { kind: 'plan', itemText: 'Build', prompt: 'prompt' }, rowWith('plan:i1'));
     const items = itemsOf();
-    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma']);
+    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma', '-', 'Hand over tonight…', '-', 'Try with two agents…']);
     await items[0]?.onClick?.();
     expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:i1'] });
   });
@@ -142,7 +148,56 @@ describe('Build with the factory', () => {
     showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, rowWith());
     showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, document.createElement('button'));
     for (const [items] of call.showContextMenu.mock.calls) {
-      expect(items).toEqual([{ head: 'Start a session on this' }]);
+      expect(items.map((item) => item.head ?? item.label ?? '-')).toEqual(['Start a session on this', '-', 'Hand over tonight…', '-', 'Try with two agents…']);
     }
+  });
+});
+
+describe('the agents of the Start menu', () => {
+  const anchor = document.createElement('button');
+  const agentRow = (id: string) => partly<AgentProfileRow>({ id, name: `Agent ${id}`, icon: 'sparkle', color: 'blue', status: 'active', approved: true });
+  const shown = () => must(call.showContextMenu.mock.calls.at(-1))[0];
+  const item = { kind: 'plan', itemText: 'Build', prompt: 'prompt' };
+  const openFor = async (id: string) => {
+    call.showContextMenu.mockClear();
+    showStartItemMenu(partly<ShellProject>({ id }), item, anchor);
+    await vi.waitFor(() => expect(call.showContextMenu).toHaveBeenCalled());
+  };
+
+  beforeEach(() => {
+    own.startItemRows.mockReturnValue([]);
+    agentsData.set({ ...agentsData.get(), rows: [agentRow('a1'), agentRow('a2')] });
+  });
+
+  test("the project's default agent comes first and starts at once, and every agent is under Start with", async () => {
+    const target = { projectPath: '/demo' };
+    more.launchTargetFor.mockReturnValue(target);
+    Object.assign(window, { api: { getAgentDefaults: () => Promise.resolve({ project: 'a2', tracks: {} }) } });
+    await openFor('with-default');
+    expect(shown().map((row) => row.label ?? row.head ?? '-')).toContain('Agent a2 (default agent)');
+    shown()
+      .find((row) => row.label === 'Agent a2 (default agent)')
+      ?.onClick?.();
+    expect(agentic.startOrTell).toHaveBeenCalledWith(expect.objectContaining({ id: 'a2' }), target, { initialPrompt: 'prompt', planItem: { file: 'plan', itemText: 'Build' } });
+    const all: MenuItem[] = (shown().find((row) => row.label === 'Start with…')?.submenu ?? []) as MenuItem[];
+    expect(all.map((row) => row.label)).toEqual(['Agent a2', 'Agent a1']);
+    (all[1] as { onClick: () => void }).onClick();
+    expect(agentic.startOrTell).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a1' }), target, expect.anything());
+  });
+
+  test('without a default only the list is there; the item can be handed over or tried with two agents', async () => {
+    Object.assign(window, { api: { getAgentDefaults: () => Promise.resolve({ project: null, tracks: {} }) } });
+    await openFor('no-default');
+    expect(shown().some((row) => row.label?.includes('(default agent)'))).toBe(false);
+    shown()
+      .find((row) => row.label === 'Hand over tonight…')
+      ?.onClick?.();
+    expect(agentic.openHandOver).toHaveBeenCalledWith({ projectId: 'no-default', itemText: 'Build' });
+    shown()
+      .find((row) => row.label === 'Try with two agents…')
+      ?.onClick?.();
+    expect(agentic.openDuelStart).toHaveBeenCalledWith('no-default', 'Build', 'prompt', expect.any(Function));
+    const [, , , done] = must(agentic.openDuelStart.mock.calls[0]) as [unknown, unknown, unknown, () => void];
+    expect(done).not.toThrow();
   });
 });

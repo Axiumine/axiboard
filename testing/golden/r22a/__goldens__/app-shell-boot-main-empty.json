@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -76,6 +77,7 @@
         "          <div class=\"sidebar-lists\">",
         "            <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
         "            <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "            <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
         "            <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
         "            <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "            <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
@@ -120,6 +122,10 @@
         "          <option value=\"state\">State</option>",
         "          <option value=\"next\">Next step</option>",
         "          <option value=\"launcher\">Launched by</option>",
+        "        </select>",
+        "        <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "          <option value=\"recent\">Recent</option>",
+        "          <option value=\"name\">Name</option>",
         "        </select>",
         "      </div>",
         "      <div id=\"overview-panel\">",
@@ -238,6 +244,7 @@
         "            <option value=\"pinned\">Pinned</option>",
         "            <option value=\"launcher\">Launched by</option>",
         "            <option value=\"next\">Next step</option>",
+        "            <option value=\"agent\">Agent</option>",
         "          </select>",
         "          <div aria-label=\"Groups as\" class=\"ovp-seg\" data-pref=\"display\" hidden=\"\" role=\"group\">",
         "            <button aria-pressed=\"true\" class=\"active\" data-value=\"sections\" type=\"button\">Sections</button>",
@@ -316,6 +323,14 @@
         "      <div id=\"sidebar-content\" style=\"display: none\">",
         "        <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\"></div>",
         "      </div>",
+        "      <div id=\"agents-content\" style=\"display: none\">",
+        "        <div class=\"proj-toolbar\">",
+        "          <button aria-haspopup=\"menu\" class=\"agp-new-agent proj-new-btn\" type=\"button\">New agent</button>",
+        "        </div>",
+        "        <div class=\"agp-list\">",
+        "          <div class=\"plans-empty\">No agent yet. An agent is a role you give Claude Code, Codex or OpenCode: its instructions, model and permissions.</div>",
+        "        </div>",
+        "      </div>",
         "      <div id=\"projects-content\" style=\"display: none\">",
         "        <div class=\"proj-toolbar\" id=\"proj-toolbar\">",
         "          <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">",
@@ -368,6 +383,15 @@
         "        <div id=\"stats-viewer-body\"></div>",
         "      </div>",
         "      <div id=\"memory-viewer\" style=\"display: none\"></div>",
+        "      <div id=\"agent-viewer\" style=\"display: none\">",
+        "        <div id=\"agent-viewer-body\">",
+        "          <div class=\"agp-first\">",
+        "            <h2>Create your first agent</h2>",
+        "            <p>An agent is a profile Axiboard starts a normal Claude Code, Codex or OpenCode session with. The login stays the one of the CLI.</p>",
+        "            <button aria-haspopup=\"menu\" class=\"ws-btn ws-btn--primary\" type=\"button\">New agent</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
         "      <div id=\"plan-viewer\" style=\"--viewer-font-step: 0; display: none\">",
         "        <div class=\"viewer-toolbar\">",
         "          <div class=\"viewer-toolbar-info\">",
@@ -469,6 +493,8 @@
         "            <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "          </div>",
         "          <div id=\"terminal-header-controls\">",
+        "            <span class=\"agp-check-host\"></span>",
+        "            <span id=\"terminal-header-ask\"></span>",
         "            <span id=\"terminal-header-status\"></span>",
         "            <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "            <span id=\"dictate-control\"></span>",
@@ -834,6 +860,40 @@
         {
           "method": "getConfirmations",
           "args": []
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentActions",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenAgentPage",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onFileChanged",

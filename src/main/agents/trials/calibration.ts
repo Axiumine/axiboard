@@ -11,6 +11,8 @@ import type { CalibrationHead, TrialStore } from './store';
 export interface CalibrationDeps {
   store: TrialStore;
   machine: TrialMachine;
+  agent(id: string): AgentProfile | null;
+  foldersOf(projectId: string): string[];
   changed(profileId: string): void;
 }
 
@@ -27,9 +29,11 @@ export async function runCalibration(deps: CalibrationDeps, { head, reviewer, sa
     { sample, planted: sample.planted, diff: sample.planted.diff },
     { sample, planted: null, diff: sample.diff },
   ]);
+  // Stopped, or the agent or the project deleted meanwhile: nothing more is asked, and nothing more is kept.
+  const isStopped = (): boolean => signal.aborted || deps.agent(reviewer.id) === null || !deps.foldersOf(head.projectId).includes(head.folder);
   for (const { sample, planted, diff } of questions) {
-    if (signal.aborted) return { ...head, state: 'cancelled' };
     const answer = await ask(deps.machine, { cli, model, effort, ...reviewQuestion(instructions, diff), systemInFile: true }, place, signal);
+    if (isStopped()) return { ...head, state: 'cancelled' };
     deps.store.addResult(head, head.projectId, reviewRow(answer, sample, planted));
     head.done += 1;
     deps.store.saveRun('calibration', head);

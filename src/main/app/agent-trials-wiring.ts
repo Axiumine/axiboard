@@ -51,11 +51,13 @@ export function wireAgentTrials(deps: AgentTrialsWiringDeps): AgentTrials {
   const root = path.join(userDataDir, 'agent-trials');
   const store = new TrialStore(db.database);
   // What a run of before left behind: its worktrees go (git forgets them at its next prune).
-  try {
-    rmSync(root, { recursive: true, force: true });
-    store.failInterrupted();
-  } catch (err) {
-    log.error('[agents] what the last trials left could not be removed', err);
+  // Each on its own: a folder that cannot be removed must not leave a run "running" for ever.
+  for (const clean of [() => rmSync(root, { recursive: true, force: true }), () => store.failInterrupted()]) {
+    try {
+      clean();
+    } catch (err) {
+      log.error('[agents] what the last trials left could not be removed', err);
+    }
   }
   const trials = new AgentTrials({
     store,

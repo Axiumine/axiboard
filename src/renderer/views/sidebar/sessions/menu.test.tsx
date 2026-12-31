@@ -51,7 +51,7 @@ test('a stopped session menu: resume first, then rename, copy, messages, move, a
   items[3]?.onClick?.();
   items[4]?.onClick?.();
   items[5]?.onClick?.();
-  expect(env.showContinueDialog).toHaveBeenCalledWith(s);
+  expect(env.showContinueDialog).toHaveBeenCalledWith(s, undefined);
   expect(env.showResumeSessionDialog).toHaveBeenCalledWith(s);
   expect(rename).toHaveBeenCalledOnce();
   expect(window.api.writeClipboard).toHaveBeenCalledWith('s1');

@@ -30,7 +30,7 @@ const pageNames = (folder: string): string[] =>
 const contentOf = (folder: string, name: string): string => fs.readFileSync(path.join(folder, name + EXTENSION), 'utf8');
 
 /** The first line of a page, without the sign of a heading. */
-const titleOf = (content: string): string => (content.split('\n', 1)[0] ?? '').replace(/^#\s*/, '').trim();
+const titleOf = (content: string): string => content.split('\n', 1).join('').replace(/^#\s*/, '').trim();
 
 export function readGuide(page: string | undefined, folder: string = guideFolder()): { pages: { page: string; title: string }[] } | { page: string; text: string } {
   const names = pageNames(folder);

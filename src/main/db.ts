@@ -4,6 +4,7 @@ import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { createAgentTables } from './agents/schema';
 import { openDatabase } from './db-open';
 import { createSessionTables, prepareSessionDefaults, reconcileSessionCache, rereadOnce, runMigrations } from './db-schema';
 import { createPlanEntryTables, createPlanImportTables, createPlanLinkTables, createPlanTextTables, createProjectTables, createScheduleTables, createSearchTables, reconcileProjects, reconcileSessionMeta, recordLegacyImports, tintPinnedSessions } from './db-schema-projects';
@@ -48,6 +49,7 @@ function prepareSchema(database: Database.Database): boolean {
   createPlanEntryTables(database);
   createPlanImportTables(database);
   createSearchTables(database);
+  createAgentTables(database); // The list of the projects reads whose session is an agent's.
   return searchDropped;
 }
 

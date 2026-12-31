@@ -61,8 +61,8 @@ function setup() {
   const know = (profileId, id, state = 'active', sourceSessionId = null) => {
     db.prepare('INSERT INTO agent_profile_memory (id, profileId, kind, text, state, "by", sourceSessionId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, profileId, 'fact', id, state, 'user', sourceSessionId, 'c', 'c');
   };
-  const skill = (profileId, id, proposal = null) => {
-    db.prepare('INSERT INTO agent_profile_skills (id, profileId, name, description, body, proposal, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, profileId, id, 'd', 'b', proposal, 'c', 'c');
+  const skill = (profileId, id, proposal = null, approvedHash = 'h') => {
+    db.prepare('INSERT INTO agent_profile_skills (id, profileId, name, description, body, proposal, approvedHash, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, profileId, id, 'd', 'b', proposal, approvedHash, 'c', 'c');
   };
   const action = (profileId, id) => {
     db.prepare('INSERT INTO agent_profile_actions (id, profileId, name, prompt, opens) VALUES (?, ?, ?, ?, ?)').run(id, profileId, id, 'p', 'ask');
@@ -156,6 +156,7 @@ test('what an agent knows is counted', () => {
   know('a', 'm2', 'proposed');
   skill('a', 'k1', '{}');
   skill('a', 'k2');
+  skill('a', 'waiting', null, ''); // not approved yet: not one of its skills
   action('a', 'x');
   know('b', 'm3');
   assert.deepEqual(plain(store.knowledgeCounts().get('a')), { memory: 1, proposals: 2, skills: 2, actions: 1 });

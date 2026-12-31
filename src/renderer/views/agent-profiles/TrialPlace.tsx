@@ -5,18 +5,22 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { startProjects } from './agent-actions';
 
+const NONE: string[] = [];
+
 /** The folders of a project, read again when it changes; the first one is picked when none of them is. */
 function useFolders(projectId: string, folder: string, onFolder: (folder: string) => void): string[] {
-  const [folders, setFolders] = useState<string[]>([]);
+  const [read, setRead] = useState<{ projectId: string; folders: string[] }>({ projectId: '', folders: [] });
   useEffect(() => {
     let isCurrent = true;
     void (projectId ? window.api.getAgentTrialFolders(projectId) : Promise.resolve([])).then((answer) => {
-      if (isCurrent) setFolders(Array.isArray(answer) ? answer : []);
+      if (isCurrent) setRead({ projectId, folders: Array.isArray(answer) ? answer : [] });
     });
     return () => {
       isCurrent = false;
     };
   }, [projectId]);
+  // The folders of the project picked before are not this one's: none until its own are read.
+  const folders = read.projectId === projectId ? read.folders : NONE;
   const [first] = folders;
   useEffect(() => {
     if (first && !folders.includes(folder)) onFolder(first);
@@ -27,7 +31,7 @@ function useFolders(projectId: string, folder: string, onFolder: (folder: string
 interface Props {
   projectId: string;
   folder: string;
-  onPick: (place: { projectId?: string; folder: string }) => void;
+  onPick: (place: { projectId: string; folder: string }) => void;
   onFolder: (folder: string) => void;
 }
 

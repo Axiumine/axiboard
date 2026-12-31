@@ -21,6 +21,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "onListeningChanged",
           "args": [
             "[fn]"
@@ -98,6 +135,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -326,7 +400,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "detached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -357,6 +431,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -378,6 +489,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -411,7 +559,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "detached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -442,7 +590,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "detached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -469,6 +617,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -515,6 +700,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -641,7 +863,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 21
     },
     {
       "step": "detached: Escape with nothing maximized",
@@ -826,7 +1048,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "detached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -854,6 +1076,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -962,7 +1221,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "detached: Escape from a text field, a terminal's textarea, a terminal and the sidebar search box does not restore the card",
@@ -993,7 +1252,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "detached: Escape from the body restores the card",
@@ -1046,7 +1305,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 11
+      "pendingTimers": 13
     },
     {
       "step": "detached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -1077,6 +1336,43 @@
           ]
         },
         {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
+          ]
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -1098,6 +1394,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -1131,7 +1464,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "detached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -1162,7 +1495,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "detached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -1189,6 +1522,43 @@
           "method": "setFrontSession",
           "args": [
             "b1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "b1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "b1",
+            "[undefined]"
           ]
         },
         {
@@ -1235,6 +1605,43 @@
           "method": "setFrontSession",
           "args": [
             "a1"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a1"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a1",
+            "[undefined]"
           ]
         },
         {
@@ -1361,7 +1768,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 22
     },
     {
       "step": "detached: Escape with nothing maximized",
@@ -1545,7 +1952,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 11
     },
     {
       "step": "detached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -1603,7 +2010,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "detached: Escape from a text field, a terminal's textarea and the sidebar search box does not restore the card",
@@ -1633,7 +2040,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     },
     {
       "step": "detached: Escape from the body restores the card",
@@ -1661,7 +2068,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 12
     }
   ]
 }

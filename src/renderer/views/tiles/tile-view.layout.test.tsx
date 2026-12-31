@@ -23,6 +23,7 @@ vi.mock('../files/file-panel', async () => (await import('./tile-view.scenarios'
 vi.mock('../task-runner/task-runner', async () => (await import('./tile-view.scenarios')).modules['../task-runner/task-runner']);
 vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.scenarios')).modules['../../terminal/terminal-gpu']);
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
+vi.mock('../agent-profiles/QualityBar', () => ({ ResumeNote: () => null }));
 
 import { app, openSessions, setProjectWindowInfo } from '../../app/shell/state';
 import type { TerminalEntry } from '../../terminal/terminal-manager';

@@ -26,6 +26,7 @@ import { TemplateHead, useTemplates } from './TemplatePicker';
 import { cliOptionList, defaultRunAt, localInput, readTiming } from './schedule-form';
 import type { CliOption } from './schedule-form';
 import * as SessionConfig from '../../../../shared/src/session-config';
+import { present } from '../../../common/present';
 import { describeNextRun, describeTiming, nextDueAt } from './schedule-time-globals';
 import type { ScheduleTiming } from './schedule-time-globals';
 import { deleteScheduleFlow, noNextRunLabel, refreshSchedules, scheduleLastRunLabel } from './schedules-model';
@@ -334,8 +335,7 @@ function agentField({ schedule = null, project = null }: DialogProps, d: Dialog)
     d.reload();
   };
   const fill = (prompt: string): void => {
-    if (!d.refs.prompt.current) return;
-    d.refs.prompt.current.value = prompt;
+    present(d.refs.prompt.current, 'prompt field').value = prompt;
     d.templates.typed();
   };
   return <ScheduleAgentField agent={d.agent} schedule={schedule} projectName={project?.name ?? 'this project'} onPick={pick} onPrompt={fill} />;

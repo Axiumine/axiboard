@@ -26,7 +26,7 @@ function commonLengths(before: readonly string[], after: readonly string[]): Uin
 function marked(before: readonly string[], after: readonly string[]): string[] {
   if (before.length * after.length > MOST_PAIRS) return [...before.map((line) => `- ${line}`), ...after.map((line) => `+ ${line}`)];
   const lengths = commonLengths(before, after);
-  const at = (i: number, j: number): number => lengths[i]?.[j] ?? 0;
+  const at = (i: number, j: number): number => Number(lengths[i]?.[j]);
   const out: string[] = [];
   let i = 0;
   let j = 0;

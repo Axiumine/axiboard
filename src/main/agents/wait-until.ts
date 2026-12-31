@@ -48,10 +48,12 @@ export class Waits {
   add(sessionId: string, projectId: string | null, { spec, lasts }: { spec: WaitSpec; lasts: number }): { wait: Wait } | { error: string } {
     const { db, now, newId, changed } = this.#deps;
     const all = this.list();
-    // One "continue" a session: the newer takes the place of the older.
-    if (spec.kind === 'continue') for (const old of all.filter((one) => one.sessionId === sessionId && one.spec.kind === 'continue')) this.cancel(old.id);
-    else if (all.filter((one) => one.sessionId === sessionId).length >= MOST_WAITS_PER_SESSION) return { error: `This session already waits for ${MOST_WAITS_PER_SESSION} things.` };
-    if (all.length >= MOST_WAITS) return { error: `Too many sessions wait already (${MOST_WAITS}).` };
+    const own = all.filter((one) => one.sessionId === sessionId);
+    // One "continue" a session: the newer takes the place of the older, which stays when the newer is refused.
+    const replaced = spec.kind === 'continue' ? own.filter((one) => one.spec.kind === 'continue') : [];
+    if (spec.kind !== 'continue' && own.length >= MOST_WAITS_PER_SESSION) return { error: `This session already waits for ${MOST_WAITS_PER_SESSION} things.` };
+    if (all.length - replaced.length >= MOST_WAITS) return { error: `Too many sessions wait already (${MOST_WAITS}).` };
+    for (const old of replaced) this.cancel(old.id);
     const wait: Wait = { id: newId(), sessionId, projectId, spec, createdAt: now(), expiresAt: now() + lasts };
     db.prepare<[string, string, string | null, string, number, number]>('INSERT INTO agent_waits (id, sessionId, projectId, spec, createdAt, expiresAt) VALUES (?, ?, ?, ?, ?, ?)').run(wait.id, sessionId, projectId, JSON.stringify(spec), wait.createdAt, wait.expiresAt);
     changed();
@@ -76,26 +78,50 @@ export class Waits {
     if (this.#isLooking) return;
     this.#isLooking = true;
     try {
-      for (const wait of this.list()) await this.#look(wait);
+      for (const { id } of this.list()) await this.#look(id);
     } finally {
       this.#isLooking = false;
     }
   }
 
-  async #look(wait: Wait): Promise<void> {
-    const { probes, now, wake, log } = this.#deps;
+  /** The wait as it is now: an earlier one may have taken long, and its session changed id meanwhile. */
+  #current(id: string): Wait | undefined {
+    return this.list().find((one) => one.id === id);
+  }
+
+  /** A probe that fails says nothing: the time limit still ends the wait. */
+  async #news(wait: Wait): Promise<string | null> {
+    const { probes, now, log } = this.#deps;
     try {
-      // The user went on by hand: there is nothing left to continue. A request the limit refuses is over too soon to be seen.
-      if (wait.spec.kind === 'continue' && probes.sessionState(wait.sessionId) === 'working' && now() - wait.createdAt >= TICK_MS * 2) {
-        this.cancel(wait.id);
-        return;
-      }
-      const news = await waitNews(wait.spec, probes, { createdAt: wait.createdAt, now: now() });
-      const said = news ?? (now() >= wait.expiresAt ? `The time limit is reached; you were waiting ${describeWait(wait.spec)}.` : null);
-      // Cancelled while it was looked at: nothing is said.
-      if (said !== null && this.cancel(wait.id)) await wake(wait, said);
+      return await waitNews(wait.spec, probes, { createdAt: wait.createdAt, now: now() });
     } catch (err) {
       log.error(`[waits] ${wait.id} could not be looked at`, err);
+      return null;
+    }
+  }
+
+  /** The user went on by hand: nothing is left to continue. A request the limit refuses is over too soon to be seen. */
+  #isContinuedByHand({ spec, sessionId, createdAt }: Wait): boolean {
+    const { probes, now } = this.#deps;
+    return spec.kind === 'continue' && probes.sessionState(sessionId) === 'working' && now() - createdAt >= TICK_MS * 2;
+  }
+
+  async #look(id: string): Promise<void> {
+    const { now, wake, log } = this.#deps;
+    try {
+      const wait = this.#current(id);
+      if (!wait) return;
+      if (this.#isContinuedByHand(wait)) {
+        this.cancel(id);
+        return;
+      }
+      const news = await this.#news(wait);
+      const said = news ?? (now() >= wait.expiresAt ? `The time limit is reached; you were waiting ${describeWait(wait.spec)}.` : null);
+      // Cancelled while it was looked at: nothing is said. Its session is told under the id it has now.
+      const latest = this.#current(id);
+      if (said !== null && latest && this.cancel(id)) await wake(latest, said);
+    } catch (err) {
+      log.error(`[waits] ${id} could not be looked at`, err);
     }
   }
 }

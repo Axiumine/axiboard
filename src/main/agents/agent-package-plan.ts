@@ -13,7 +13,7 @@ import { maskSecrets } from './ask-prompt';
 import { checkSkill } from './skill-check';
 
 export interface ImportPlan {
-  draft: AgentDraft & { name: string; cli: AgentCli; model: string; effort: string; instructions: string };
+  draft: AgentDraft & { name: string; role: string; cli: AgentCli; model: string; effort: string; instructions: string };
   actions: Pick<AgentActionDraft, 'name' | 'prompt' | 'opens'>[];
   skills: SkillWords[];
   memory: { text: string; kind: AgentMemoryKind }[];
@@ -58,7 +58,7 @@ export function runsWith(wanted: { cli: AgentCli | null; model: string; effort: 
 export function setting<Key extends keyof AgentDraft>(key: Key, value: unknown): NonNullable<AgentDraft[Key]> {
   try {
     const read = readAgentDraft({ [key]: value })[key];
-    if (read === undefined) throw new Error(`The ${key} is missing.`);
+    if (read === undefined) throw new Error(`The ${key} is missing`);
     return read;
   } catch (err) {
     throw new Refusal(`The agent cannot be imported. ${messageOf(err)}.`);
@@ -85,12 +85,16 @@ function filesOf(plan: ImportPlan): AgentPackageFile[] {
 }
 
 /** What to look at in the texts before approving the agent, each with its file. */
-function warningsOf(files: readonly AgentPackageFile[]): string[] {
-  return files.flatMap(({ path, text }) => checkSkill(text).map((warning) => `${path}: ${warning}`));
+function warningsOf(files: readonly AgentPackageFile[], { actions }: ImportPlan): string[] {
+  return files.flatMap(({ path, text }) => {
+    // In agent.json a prompt is one line with its new lines escaped: each is looked at as it will run too.
+    const prompts = path === 'agent.json' ? actions.map((action) => action.prompt) : [];
+    return checkSkill(text, ...prompts).map((warning) => `${path}: ${warning}`);
+  });
 }
 
 export function previewOf(plan: ImportPlan, token: string): AgentImportPreview {
   const { name, role, cli, model, effort } = plan.draft;
   const files = filesOf(plan);
-  return { token, name, role: role ?? '', cli, model, effort, files, warnings: warningsOf(files), notes: plan.notes };
+  return { token, name, role, cli, model, effort, files, warnings: warningsOf(files, plan), notes: plan.notes };
 }

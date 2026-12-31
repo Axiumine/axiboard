@@ -103,8 +103,9 @@ export class AgentTools {
 
   /** Why a session may not make this call, or null. */
   refusalOf(sessionId: string, name: string, args: unknown): string | null {
-    if (toolSetOf(name) === undefined) return `Unknown tool: ${name}.`;
     const limit = toolLimitOf(sessionId, this.#deps.limits);
+    // Without a limit it is the core that says so.
+    if (limit !== null && toolSetOf(name) === undefined) return `Unknown tool: ${name}.`;
     if (!isToolAllowed(name, limit, this.#isOfAgent(sessionId))) return `This session may not use ${name}: the user limited which parts of Axiboard it can use.`;
     return limit === null ? null : this.#escapeOf(limit, name, fieldsOf(args));
   }
@@ -123,7 +124,8 @@ export class AgentTools {
    */
   #keepsLimit(name: string, { op, id, agent }: Record<string, unknown>): boolean {
     if (name === 'update_schedules' && (op === 'disable' || op === 'run')) return true;
-    if (typeof agent === 'string') return agent !== '';
+    // "enable" does not take "agent": the task keeps the one it has.
+    if (typeof agent === 'string' && op !== 'enable') return agent !== '';
     // Only these keep the agent a task has; "create" makes another task, whatever "id" says.
     return (op === 'update' || op === 'enable') && typeof id === 'string' && this.#deps.taskAgentOf(id) !== null;
   }

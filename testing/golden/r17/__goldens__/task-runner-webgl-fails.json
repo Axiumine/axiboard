@@ -103,7 +103,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -286,7 +286,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },

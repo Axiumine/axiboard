@@ -16,7 +16,7 @@ import { checkExpectation, type CheckPlace } from './checks';
 import { judgeQuestion, verdictOf } from './questions';
 import { ask, runCommand, runSession, type Place, type TrialMachine } from './session';
 import type { TrialRunHead, TrialStore } from './store';
-import { addWorktree, changesOf, removeWorktree, type Git } from './worktree';
+import { addWorktree, changesOf, keepPointer, removeWorktree, type Git } from './worktree';
 
 export interface RunDeps {
   store: TrialStore;
@@ -26,6 +26,8 @@ export interface RunDeps {
   root: string;
   agent(id: string): AgentProfile | null;
   memory(profileId: string, projectId: string): readonly AgentMemory[];
+  /** The project's own folder and its attached ones; none for a project that is gone. */
+  foldersOf(projectId: string): string[];
   changed(profileId: string): void;
 }
 
@@ -61,7 +63,7 @@ async function checked(deps: RunDeps, job: RunJob, done: Done, signal: AbortSign
   const { one, worktree, answer, place } = done;
   const diff = await changesOf(deps.git, worktree, one.commit);
   // The installed packages of the folder, borrowed once the session ended so that it cannot write in them.
-  const packages = lender(repositoryRootOf(one.folder) ?? one.folder, worktree, pathsIn(diff));
+  const packages = lender(String(repositoryRootOf(one.folder)), worktree, pathsIn(diff));
   const checkPlace: CheckPlace = {
     worktree,
     diff,
@@ -102,7 +104,8 @@ async function runCase(deps: RunDeps, job: RunJob, { one, version }: Turn, signa
   try {
     const profile = { name: agent.name, role: agent.role, instructions: job.instructions[version], toolGroups: [] };
     const { text: system } = agentContext({ profile, memory: deps.memory(agent.id, one.projectId), skills: [], skillFolder: null });
-    const answer = await runSession(deps.machine, { cli: agent.cli, model: agent.model, effort: agent.effort, system, request: one.request, worktree }, place, signal);
+    const restore = await keepPointer(worktree);
+    const answer = await runSession(deps.machine, { cli: agent.cli, model: agent.model, effort: agent.effort, system, request: one.request, worktree }, place, signal).finally(restore);
     const checks = await checked(deps, job, { one, worktree, answer, place }, signal);
     return { caseId: one.id, caseName: one.name, version, pass: checks.every((check) => check.pass), checks };
   } finally {
@@ -121,9 +124,9 @@ export async function runTrials(deps: RunDeps, job: RunJob, signal: AbortSignal)
 
 async function everyCase(deps: RunDeps, job: RunJob, signal: AbortSignal): Promise<TrialRunHead> {
   const { head, agent } = job;
-  // An agent deleted meanwhile has nothing more to try.
-  const isStopped = (): boolean => signal.aborted || deps.agent(agent.id) === null;
   for (const one of job.cases) {
+    // An agent or a project deleted meanwhile has nothing more to try, and nothing of it is kept.
+    const isStopped = (): boolean => signal.aborted || deps.agent(agent.id) === null || !deps.foldersOf(one.projectId).includes(one.folder);
     for (const version of VERSIONS) {
       if (isStopped()) return { ...head, state: 'cancelled' };
       const result = await runCase(deps, job, { one, version }, signal);

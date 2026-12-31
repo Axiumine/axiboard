@@ -414,6 +414,6 @@ test('the split hooks are in place', () => {
   const launch2 = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
   // (The signatures are put together from parts: a whole one in a string reads as code, and its parameters as unused.)
   const signature = (name, params, returns) => ['export async function ', name, '(', params, '): ', returns, ' {'].join('');
-  assert.ok(dialogs.includes(signature('showNewSessionDialog', "project: LaunchProject, runtime = 'claude', { overrides, onStart }: NewSessionOptions = {}", 'Promise<void>')));
+  assert.ok(dialogs.includes(signature('showNewSessionDialog', "project: LaunchProject, runtime = 'claude', { overrides, onStart, agentId = '' }: NewSessionOptions = {}", 'Promise<void>')));
   assert.ok(launch2.includes(signature('launchTerminalSession', 'project: LaunchProject, { show = true }: { show?: boolean } = {}', 'Promise<string | undefined>')));
 });

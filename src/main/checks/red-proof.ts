@@ -9,6 +9,7 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { BranchChange, RedProofPlan, RedProofResult } from '../../common/ipc/agents-checks-api';
 import { isTestMaterial } from '../../common/checks/test-material';
+import { codeOf } from '../../common/unknown-values';
 import { detectCheckCommand } from '../factory/folder-detect';
 import { runOwnOutput } from '../factory/gate';
 import type { GitOutput } from '../factory/git-run';
@@ -58,12 +59,13 @@ function narrowed(command: string, files: string): string | null {
   return ['pnpm test', 'yarn test', 'pytest'].includes(command) ? `${command} ${files}` : null;
 }
 
-export function planOf({ root, report }: BranchRead, shell: string): RedProofPlan {
+export function planOf({ root, report }: BranchRead): RedProofPlan {
   const tests = report.testFiles;
   if (!tests.length) throw new Error('This branch has no new or changed test.');
   const whole = detectCheckCommand(root);
   if (!whole) throw new Error('The files of this project declare no test command.');
-  const some = narrowed(whole, quoteArgvForShell(shell, tests));
+  // The command is read by `sh`, whatever the user's shell is (factory/gate.ts): the names are quoted for it.
+  const some = narrowed(whole, quoteArgvForShell('sh', tests));
   return { commands: some ? [some, whole] : [whole], tests, base: `${report.base.ref} (${report.base.commit})` };
 }
 
@@ -74,16 +76,15 @@ async function must(deps: RedProofDeps, args: string[], cwd: string): Promise<vo
 
 /** Puts in the worktree what the checkout has of the change: the branch as it stands, committed or not. */
 async function overlay(root: string, tree: string, changes: readonly BranchChange[]): Promise<void> {
-  for (const { status, path: file, from } of changes) {
-    if (from !== undefined) await fs.promises.rm(path.join(tree, from), { force: true });
-    if (status === 'D') {
-      await fs.promises.rm(path.join(tree, file), { force: true });
-      continue;
-    }
+  // All that is gone first: a folder may have become a file, or a file a folder. A removed submodule is a folder too.
+  const gone = changes.flatMap(({ status, path: file, from }) => (status === 'D' ? [file] : (from ?? [])));
+  for (const file of gone) await fs.promises.rm(path.join(tree, file), { recursive: true, force: true });
+  for (const { status, path: file } of changes) {
+    if (status === 'D') continue;
     const source = path.join(root, file);
     if ((await fs.promises.lstat(source)).isDirectory()) continue; // a submodule
     await fs.promises.mkdir(path.dirname(path.join(tree, file)), { recursive: true });
-    await fs.promises.rm(path.join(tree, file), { force: true });
+    await fs.promises.rm(path.join(tree, file), { recursive: true, force: true });
     await fs.promises.cp(source, path.join(tree, file), { verbatimSymlinks: true });
   }
 }
@@ -167,8 +168,9 @@ function isRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    // Alive, and of another user: its worktree is not to be touched.
+    return codeOf(err) === 'EPERM';
   }
 }
 

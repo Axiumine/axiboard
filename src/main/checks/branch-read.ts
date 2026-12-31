@@ -27,7 +27,8 @@ const MAX_OUTPUT = 32 * 1024 * 1024;
 const MOST_PATHS = 400;
 const MOST_UNTRACKED_BYTES = 512 * 1024;
 const PLAIN = ['-c', 'core.quotePath=false', '-c', 'core.fsmonitor=false', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', '--literal-pathspecs'];
-const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M'];
+// The prefixes are said, as the configuration of a repository may change them and the paths are read from them.
+const DIFF = ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '-M'];
 /** The extensions of the files whose lines are read: code and the configuration of the checks. */
 const CODE_EXTENSIONS: ReadonlySet<string> = new Set('js jsx mjs cjs ts tsx mts cts py go rs java kt kts swift rb php cs c cc cpp h hpp scala dart vue svelte json toml cfg ini yml yaml c8rc nycrc coveragerc'.split(' '));
 const isRead = (file: string): boolean => CODE_EXTENSIONS.has(file.slice(file.lastIndexOf('.') + 1).toLowerCase());
@@ -76,7 +77,7 @@ function trackedChanges(raw: string): { changes: BranchChange[]; modes: string[]
   const modes: string[] = [];
   let at = 0;
   while (at + 1 < parts.length) {
-    const { change, isModeChange, used } = rawRecord(parts[at] ?? '', parts.slice(at + 1, at + 3));
+    const { change, isModeChange, used } = rawRecord(String(parts[at]), parts.slice(at + 1, at + 3));
     changes.push(change);
     if (isModeChange) modes.push(change.path);
     at += used;

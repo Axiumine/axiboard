@@ -110,7 +110,7 @@ function Effort({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const efforts = agent.cli === 'claude' ? CLAUDE_EFFORTS : CODEX_EFFORTS;
   return (
     <Field label="Effort">
-      <SelectSetting label="Effort" value={agent.effort} options={efforts.map(({ value, label }) => ({ value: value ?? '', label }))} onSave={(effort) => void save(agent.id, { effort })} />
+      <SelectSetting label="Effort" value={agent.effort} options={efforts.map(({ value, label }) => ({ value: String(value), label }))} onSave={(effort) => void save(agent.id, { effort })} />
     </Field>
   );
 }

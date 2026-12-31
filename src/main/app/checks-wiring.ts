@@ -53,7 +53,7 @@ function running(deps: ChecksWiringDeps, squads: ReturnType<typeof createSquadSt
     const claims = squadId ? squads.claims(squadId).filter((claim) => claim.by === squadName) : [];
     const since = new Date(startedAt ?? Date.now() - LATELY_MS).toISOString();
     // A relative path is from the folder the session runs in, which the index may not have yet.
-    const writes = writesOf(deps.db.database, [sessionId], since).map((write) => ({ ...write, file: path.resolve(projectPath ?? '/', write.file) }));
+    const writes = writesOf(deps.db.database, [sessionId], since, projectPath);
     return { sessionId, title: titleOf(deps, sessionId), claims: claims.map((claim) => claim.path), writes };
   });
 }

@@ -50,9 +50,10 @@ function useStart(projectId: string, plan: Loaded<ProjectPlan>) {
   const { link, dialogs, navigation } = useShell();
   const start = (row: PlanRow, agent?: string): void => {
     const { data } = plan;
-    if (!data) return;
-    const { prompt, file, itemText } = startOf(data, row);
-    navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText, ...(agent ? { agent } : {}) } });
+    if (data) {
+      const { prompt, file, itemText } = startOf(data, row);
+      navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText, ...(agent ? { agent } : {}) } });
+    }
   };
   const pick = async (row: PlanRow): Promise<void> => {
     await attempt(dialogs, async () => {

@@ -37,6 +37,9 @@ const RULES: readonly Rule[] = [
 const WINDOWS_PATH = /^(?:[a-z]:[\\/]|\\\\)/i;
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** What is left of a name that only starts as a known folder does ('/home/jo' in '/home/john'): it goes with it. */
+const REST_OF_NAME = String.raw`(?:[\w-]|\.(?=[\w-]))*`;
+
 /** What finds a known folder. A Windows one is written in any case, with either separator, doubled too as in JSON. */
 function finderOf(folder: string): RegExp {
   const isWindows = WINDOWS_PATH.test(folder);
@@ -47,7 +50,7 @@ function finderOf(folder: string): RegExp {
         .join(String.raw`[\\/]+`)
     : literal(folder);
   // eslint-disable-next-line security/detect-non-literal-regexp -- every character of the path is escaped
-  return new RegExp(source, isWindows ? 'gi' : 'g');
+  return new RegExp(source + REST_OF_NAME, isWindows ? 'gi' : 'g');
 }
 
 const WINDOWS_HOME = /(?:\b[a-z]:|\/mnt\/[a-z])[\\/]+Users[\\/]+([^/\\\r\n"'`<>:|*?()]+)/gi;

@@ -26,7 +26,8 @@ export const WAIT_TOOL: Tool = {
       at: text('time: "HH:MM" (next one) or an ISO date and time.'),
       sessionId: text('session: the session that must finish.'),
       branch: text('ci: the branch whose checks to wait for.'),
-      pullRequest: wholeNumber('ci: or the pull request number.', 1, 1_000_000_000, 1),
+      // No default: one would be taken for a pull request asked, and a branch never waited for.
+      pullRequest: { type: 'integer', description: 'ci: or the pull request number.', minimum: 1, maximum: 1_000_000_000 },
       path: text('file: a path inside your folder.'),
       timeoutMinutes: wholeNumber('Give up after.', 1, MOST_MINUTES, 240),
     },
@@ -63,7 +64,7 @@ type Making = (args: Record<string, unknown>, callerId: string, deps: WaitToolDe
 
 const string = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-const SPECS: Record<string, Making> = {
+const SPECS: Record<'time' | 'session' | 'ci' | 'file', Making> = {
   time(args, _callerId, { now }) {
     const at = timeAsked(string(args.at), now());
     return at === null || at <= now() ? { error: '"at" must be a time to come.' } : { spec: { kind: 'time', at } };
@@ -87,7 +88,7 @@ const SPECS: Record<string, Making> = {
     if (!folder || !given) return { error: '"path" is needed.' };
     const file = path.resolve(folder, given);
     const inside = path.relative(folder, file);
-    if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) return { error: '"path" must be inside your folder.' };
+    if (!inside || inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) return { error: '"path" must be inside your folder.' };
     return { spec: { kind: 'file', path: file, stamp: stampOf(file) } };
   },
 };
@@ -96,11 +97,11 @@ export function waitFor(callerId: string, args: unknown, deps: WaitToolDeps): Ca
   const checked = readArguments(WAIT_TOOL, args);
   if ('error' in checked) return { ok: false, error: checked.error };
   const given = fieldsOf(checked.values);
-  const made = SPECS[string(given.for)]?.(given, callerId, deps) ?? { error: 'Unknown thing to wait for.' };
+  // readArguments has checked that `for` is one of them, and has put the default of the minutes.
+  const made = SPECS[given.for as keyof typeof SPECS](given, callerId, deps);
   if ('error' in made) return { ok: false, error: made.error };
-  const minutes = typeof given.timeoutMinutes === 'number' ? given.timeoutMinutes : 240;
   // A time it waits for needs no other limit.
-  const lasts = made.spec.kind === 'time' ? made.spec.at - deps.now() + MINUTE : minutes * MINUTE;
+  const lasts = made.spec.kind === 'time' ? made.spec.at - deps.now() + MINUTE : Number(given.timeoutMinutes) * MINUTE;
   if (lasts > (MOST_MINUTES + 1) * MINUTE) return { ok: false, error: 'A wait lasts a day at most; use schedule_task for later.' };
   const added = deps.waits.add(callerId, deps.projectOf(callerId), { spec: made.spec, lasts });
   if ('error' in added) return { ok: false, error: added.error };

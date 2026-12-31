@@ -37,6 +37,7 @@ import type { StartedTerminal } from './answer-of-start';
 import { launchOptionsOf, startedLaunch } from './launch-record';
 import type { LaunchProject } from './launch-record';
 import { throttled } from '../throttle';
+import { present } from '../../../common/present';
 import { agentsData } from '../../views/agent-profiles/agents-view-state';
 import { paintSessionAgent } from '../../views/agent-profiles/session-agent';
 
@@ -208,7 +209,7 @@ function shellProfiles(): Promise<ShellProfileName[]> {
 export async function showTerminalHeader(session: AppSession): Promise<void> {
   const name = el('terminalHeaderName');
   name.textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
-  if (name.parentElement) paintSessionAgent(name.parentElement, name, session);
+  paintSessionAgent(present(name.parentElement, 'the line of the header'), name, session);
   el('terminalHeaderId').textContent = session.sessionId;
   el('terminalHeader').style.display = '';
   updateTerminalHeader();

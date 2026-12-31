@@ -21,8 +21,8 @@ const WHY_ASKED = {
   start_more_empty_sessions: 'With the name alone, one is opened every five minutes.',
   start_session: 'A session is started with your words as its task.',
 } as const;
-/** An empty one of an agent that asks less than its folder does, held for that alone. */
-const whyOfEmpty = (makesWorktree: boolean, isHeld: boolean, action: keyof typeof WHY_ASKED): string => (isHeld && !makesWorktree ? 'This agent asks less than the folder does.' : WHY_ASKED[action]);
+/** An empty one of an agent whose permissions are not its folder's, held for that alone: they may ask less, or more. */
+const whyOfEmpty = (makesWorktree: boolean, isHeld: boolean, action: keyof typeof WHY_ASKED): string => (isHeld && !makesWorktree ? 'This agent’s permissions are not the folder’s.' : WHY_ASKED[action]);
 
 /** The turns of what was said, as a start changes and reads them. */
 export interface StartTurns {
@@ -57,7 +57,7 @@ export class ImmediateStarts {
     const { start, makesWorktree, widens, ...question } = this.#deps.sessions.empty(asked);
     const { atOnce, permissions } = this.#deps;
     const action = makesWorktree ? 'start_empty_session_in_worktree' : 'start_more_empty_sessions';
-    // With the app's name alone, one of an agent that asks less than its folder does is asked about too.
+    // With the app's name alone, one of an agent with permissions of its own is asked about too.
     const isHeld = makesWorktree || (widens === true && by !== 'hand');
     if (!permissions.may(action, { by, hasOthersText: false }) && (isHeld || !atOnce.may('start_empty_session', by))) {
       const refused = await this.#refusedBy(turn, question, { tool: action, why: whyOfEmpty(makesWorktree, isHeld, action) });

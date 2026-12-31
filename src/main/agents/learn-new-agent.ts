@@ -88,6 +88,8 @@ const picked = <T>(all: readonly T[], places: readonly number[]): T[] => all.fil
 /** The agent, with the commands that were ticked at the end of its instructions and the ticked memories of this project. */
 function create(deps: LearnDeps, projectId: string, draft: ProjectDraft, choice: AgentLearnChoice): { profileId: string } {
   if (choice.kind !== 'create') throw new Refusal('This is not a choice for this answer.');
+  // Deleted while the answer was on screen: the agent would be made, and its memories refused.
+  if (!deps.project(projectId)) throw new Refusal('There is no such project.');
   const commands = picked(draft.commands, choice.commands).map((one) => `- \`${one.command}\`: ${one.purpose} (from ${one.source})`);
   const instructions = [draft.instructions, commands.length ? `## Commands\n${commands.join('\n')}` : ''].filter(Boolean).join('\n\n');
   const profile = deps.agents.create({ name: needed(lineOf(choice.name, AGENT_NAME_MAX)), role: lineOf(choice.role, AGENT_ROLE_MAX), instructions: instructions.slice(0, AGENT_INSTRUCTIONS_MAX) });

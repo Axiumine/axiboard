@@ -71,7 +71,7 @@ function changesOf(before: AgentProfile, draft: AgentDraft): ConfirmationDetail[
 function newAgentDetails(draft: AgentDraft, limit: AgentToolGroup[] | null): ConfirmationDetail[] {
   const groups = limit === null ? 'all' : limit.map((group) => TOOL_GROUPS[group].label).join(', ') || 'none';
   return [
-    { label: 'Name', value: quoted(draft.name ?? '') },
+    { label: 'Name', value: quoted(String(draft.name)) },
     { label: 'What it is for', value: quoted(draft.role ?? '') },
     { label: 'Instructions', value: visible(draft.instructions || '(none)') },
     { label: 'Also', value: `It runs on your usual CLI, with the permissions of the folder. Axiboard tools: ${groups}. Other sessions can ask it.` },

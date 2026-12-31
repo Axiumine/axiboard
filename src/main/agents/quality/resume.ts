@@ -13,7 +13,8 @@ const SENTENCE_MAX = 240;
 
 export function lastSentenceOf(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
-  const last = flat.split(/(?<=[.!?])\s+/).at(-1) ?? '';
+  // A split gives one piece at least.
+  const last = String(flat.split(/(?<=[.!?])\s+/).at(-1));
   return last.length > SENTENCE_MAX ? `…${last.slice(-SENTENCE_MAX)}` : last;
 }
 

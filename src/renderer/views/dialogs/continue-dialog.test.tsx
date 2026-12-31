@@ -40,7 +40,7 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 const found = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const dialog = (): Element | null => document.querySelector('.continue-dialog');
 const notes = (): string => found('.continue-notes').textContent;
-const agent = () => must(document.querySelector<HTMLSelectElement>('select[aria-label="Agent"]'));
+const cli = () => must(document.querySelector<HTMLSelectElement>('select[aria-label="CLI"]'));
 const instructions = () => must(document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Instructions"]'));
 
 async function open(): Promise<void> {
@@ -94,8 +94,8 @@ describe('what the window shows', () => {
     await open();
     expect(api.planHandoff).toHaveBeenCalledWith('old');
     expect(found('h3').textContent).toBe('Continue session — Fix parser');
-    expect([...agent().options].map((option) => option.value)).toEqual(['claude', 'codex', 'opencode']);
-    expect(agent().value).toBe('claude');
+    expect([...cli().options].map((option) => option.value)).toEqual(['claude', 'codex', 'opencode']);
+    expect(cli().value).toBe('claude');
     expect(found('.continue-head').textContent).toBe(plan.head);
     expect(instructions().value).toBe(DEFAULT_INSTRUCTIONS);
     expect(instructions().maxLength).toBe(4000);
@@ -110,31 +110,31 @@ describe('what the window shows', () => {
     const opener = document.body.appendChild(document.createElement('button'));
     opener.focus();
     await open();
-    expect(document.activeElement).toBe(agent());
+    expect(document.activeElement).toBe(cli());
     opener.remove();
   });
 
   test('the CLI asked for is picked when the window opens', async () => {
     await act(() => showContinueDialog('old', 'codex'));
-    expect(agent().value).toBe('codex');
+    expect(cli().value).toBe('codex');
     expect(notes()).toContain('What it reads is sent to OpenAI.');
   });
 
   test('another CLI says who gets what it reads, has its own settings, and keeps the instructions', async () => {
     await open();
     await set(instructions(), 'Only the tests.');
-    await set(agent(), 'codex');
+    await set(cli(), 'codex');
     expect(notes()).toContain('What it reads is sent to OpenAI.');
     expect(document.querySelector('[data-config-field="codexModel"]')).not.toBeNull();
     expect(instructions().value).toBe('Only the tests.');
-    await set(agent(), 'claude');
+    await set(cli(), 'claude');
     expect(notes()).not.toContain('is sent to');
   });
 
   test('a CLI with no known provider is named itself, and the first one stands in for an old CLI switched off', async () => {
     api.getHarnesses.mockResolvedValue([{ id: 'other', label: 'Other', enabled: true }]);
     await open();
-    expect(agent().value).toBe('other');
+    expect(cli().value).toBe('other');
     expect(notes()).toContain('What it reads is sent to other.');
   });
 
@@ -157,7 +157,7 @@ describe('what the window shows', () => {
   ])("a list of CLIs that %s leaves the old session's own", async (_case, arrange) => {
     arrange();
     await open();
-    expect([...agent().options].map((option) => option.value)).toEqual(['claude']);
+    expect([...cli().options].map((option) => option.value)).toEqual(['claude']);
   });
 
   test('a session that cannot be continued says why, with no window', async () => {
@@ -184,7 +184,7 @@ describe('Start', () => {
 
   test('Ctrl+Enter starts in the CLI picked; Enter alone does not', async () => {
     await open();
-    await set(agent(), 'codex');
+    await set(cli(), 'codex');
     await key('Enter');
     expect(api.writeHandoff).not.toHaveBeenCalled();
     await key('Enter', { ctrlKey: true });

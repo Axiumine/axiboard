@@ -87,7 +87,7 @@ function useAskKey(sessionId: string, blocks: readonly Block[]): KeyBinding[] {
   if (!link.has('get-agents')) return [];
   const run = async (): Promise<void> => {
     const latest = blocks.filter((block) => block.text.trim()).slice(-MOST_QUOTABLE);
-    const choices = latest.toReversed().map((block) => ({ id: block.key, title: (block.text.trim().split('\n')[0] ?? '').slice(0, FIRST_LINE) }));
+    const choices = latest.toReversed().map((block) => ({ id: block.key, title: block.text.trim().split('\n', 1).join('').slice(0, FIRST_LINE) }));
     const picked = await dialogs.pick({ title: 'Ask an agent about', choices: [{ id: '', title: 'A text you write, or the session alone' }, ...choices] });
     if (picked === null) return;
     const text = blocks.find((block) => block.key === picked)?.text ?? '';

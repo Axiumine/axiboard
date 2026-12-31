@@ -11,6 +11,10 @@
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
+        "    <span class=\"agp-check-host\"></span>",
+        "    <span id=\"terminal-header-ask\">",
+        "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
+        "    </span>",
         "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
@@ -80,6 +84,43 @@
           "method": "setFrontSession",
           "args": [
             "a2"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentAskOrigin",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "getAgentReviews",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "getAgentDuel",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "a2"
+          ]
+        },
+        {
+          "method": "getBranchReport",
+          "args": [
+            "a2",
+            "[undefined]"
           ]
         },
         {
@@ -216,7 +257,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "opened again: the closed entry is destroyed and made anew",
@@ -299,7 +340,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 16
     }
   ]
 }

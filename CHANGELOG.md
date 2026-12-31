@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A zoomed image is moved by dragging it with the mouse.
 - A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.
 - Searching the messages of a pull request no longer slows down on a very long one.
 - Alerts and notifications no longer show a token of a known shape that is in a session's title.

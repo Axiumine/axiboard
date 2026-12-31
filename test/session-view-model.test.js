@@ -127,12 +127,12 @@ test('a search lists its matches whatever is closed or archived, and the filters
   assert.deepEqual(ids(build({ filters: { pinned: 'pinned' } }, { searchIds })), ['pinned']);
 });
 
-test('status filter: running, needs input, and "Not running" with its closed sessions', () => {
+test('status filter: running, needs input, and "Closed" with its closed sessions', () => {
   const status = (value, patch = {}) => ids(build({ ...patch, filters: { status: value } }));
   assert.deepEqual(status('running', { includeClosed: true }), OPEN);
   assert.deepEqual(status('attention', { includeClosed: true }), ['asks']);
   assert.deepEqual(status('stopped', { includeClosed: true }), ['done', 'pinned', 'old']);
-  // "Not running" is made of closed sessions: it lists them without "Include closed".
+  // "Closed" is made of closed sessions: it lists them without "Include closed".
   assert.deepEqual(status('stopped'), ['done', 'pinned', 'old']);
   assert.deepEqual(status('stopped', { showArchived: true }), ['gone', 'done', 'pinned', 'old']);
   assert.equal(model.includesClosed(view({ filters: { status: 'stopped' } })), true);
@@ -196,7 +196,7 @@ test('every grouping', () => {
   assert.deepEqual(projects, ['Zulu project', 'Mike project', 'No project']);
   assert.deepEqual(by('cli'), { 'Claude Code': ['open', 'done', 'pinned', 'old'], Codex: ['busy'], OpenCode: ['asks'], Terminal: ['term'] });
   assert.deepEqual(by('kind'), { Agent: ['open', 'busy', 'asks', 'done', 'pinned', 'old'], Terminal: ['term'] });
-  assert.deepEqual(Object.keys(by('status')), ['Needs input', 'Working', 'Response ready', 'Idle', 'Not running']);
+  assert.deepEqual(Object.keys(by('status')), ['Needs you', 'Working', 'Unread', 'Idle', 'Closed']);
   assert.deepEqual(Object.keys(by('period')), ['Today', 'Yesterday', 'Last 3 days', 'Last week', 'Last month', 'Older']);
   // Pinned first, whatever the sort says.
   assert.deepEqual(Object.entries(by('pinned')), [

@@ -228,7 +228,7 @@ function stoppedSessionNow(): StoppedSession {
 /** What the panel says of a stopped session, and what its resume button does. */
 function stoppedWords(session: StoppedSession, view: StoppedView): { state: string; resume: string } {
   if (session.archived) return { state: 'Archived', resume: 'Unarchive & resume' };
-  return view.running ? { state: 'Running', resume: 'Open' } : { state: 'Not running', resume: 'Resume' };
+  return view.running ? { state: 'Open', resume: 'Open' } : { state: 'Closed', resume: 'Resume' };
 }
 
 function paintStoppedSession(): void {

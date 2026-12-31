@@ -211,8 +211,8 @@ function launcherGroups(all: PSession[]): SessionGroup[] {
 
 function stateGroups(all: PSession[]): SessionGroup[] {
   return [
-    { key: 'attention', title: 'Needs input', color: '#f0b060', sessions: all.filter((s) => E.sessionState(s) === 'attention') },
-    { key: 'running', title: 'Running', color: '#59d46d', sessions: all.filter((s) => E.sessionState(s) === 'running') },
+    { key: 'attention', title: 'Needs you', color: '#f0b060', sessions: all.filter((s) => E.sessionState(s) === 'attention') },
+    { key: 'running', title: 'Open', color: '#59d46d', sessions: all.filter((s) => E.sessionState(s) === 'running') },
     { key: 'idle', title: 'Idle', sessions: all.filter((s) => !E.sessionState(s)) },
   ];
 }

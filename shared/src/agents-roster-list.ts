@@ -40,7 +40,7 @@ type AgentStateTone = 'done' | 'snoozed' | 'active' | '';
 function agentStateOf(agent: Pick<AgentProfile, 'status' | 'approved'>, row: Pick<AgentProfileRow, 'figures'> | undefined, isBusy: boolean): { text: string; tone: AgentStateTone } {
   if (agent.status === 'archived') return { text: 'Archived', tone: 'done' };
   if (!agent.approved) return { text: 'Not approved', tone: 'snoozed' };
-  if (row?.figures.attention) return { text: 'Needs input', tone: 'snoozed' };
+  if (row?.figures.attention) return { text: 'Needs you', tone: 'snoozed' };
   if (!row?.figures.running) return { text: 'Ready', tone: '' };
   return isBusy ? { text: 'Working', tone: 'active' } : { text: 'Idle', tone: '' };
 }

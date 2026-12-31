@@ -42,7 +42,7 @@ test('the chip of an agent says what stops it first, then what it is doing', () 
   const state = (agent, more, busy = false) => list.agentStateOf({ status: 'active', approved: true, ...agent }, more && { figures: figures(more) }, busy);
   assert.deepEqual(state({ status: 'archived', approved: false }, { attention: 1 }), { text: 'Archived', tone: 'done' });
   assert.deepEqual(state({ approved: false }, { running: 1 }), { text: 'Not approved', tone: 'snoozed' });
-  assert.deepEqual(state({}, { attention: 1, running: 1 }), { text: 'Needs input', tone: 'snoozed' });
+  assert.deepEqual(state({}, { attention: 1, running: 1 }), { text: 'Needs you', tone: 'snoozed' });
   assert.deepEqual(state({}, {}), { text: 'Ready', tone: '' });
   assert.deepEqual(state({}, null), { text: 'Ready', tone: '' });
   assert.deepEqual(state({}, { running: 1 }, true), { text: 'Working', tone: 'active' });

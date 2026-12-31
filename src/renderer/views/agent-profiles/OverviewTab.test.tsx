@@ -278,7 +278,7 @@ test('a session line says who started it, its project and state, and opens it', 
     busyChanges.set(busyChanges.get() + 1);
   });
   expect(dot(0)).toBe('Working');
-  expect(dot(1)).toBe('Needs input');
+  expect(dot(1)).toBe('Needs you');
   expect(dot(2)).toBeUndefined();
   expect(must(lines[2]).querySelector('.pane-cli-icon')).toBeNull();
   await press(must(must(lines[1]).querySelector('button')));

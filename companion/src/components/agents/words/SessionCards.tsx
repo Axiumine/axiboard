@@ -23,7 +23,7 @@ function SessionLine({ session }: { session: AgentSessionRow }) {
   const sessionName = useSessionName();
   const busy = useConnection((s) => !!s.live[session.sessionId]?.busy);
   const open = busy ? 'Working' : 'Open';
-  const state = session.running ? (session.attention ? 'Needs input' : open) : '';
+  const state = session.running ? (session.attention ? 'Needs you' : open) : '';
   const about = [state, session.cli ? AGENT_CLI_LABELS[session.cli] : '', projectName(session.projectId), howStarted(session, (id) => sessionName(id, 'another session')), session.model, relativeTime(session.startedAt)];
   return <InfoRow title={session.title || 'New session'} meta={about.filter(Boolean).join(' · ')} onPress={() => openSession(session.sessionId)} />;
 }

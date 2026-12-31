@@ -37618,15 +37618,15 @@
      ],
      [
       "running",
-      "Running"
+      "Open"
      ],
      [
       "attention",
-      "Needs input"
+      "Needs you"
      ],
      [
       "stopped",
-      "Not running"
+      "Closed"
      ]
     ],
     "PIN_FILTERS": [
@@ -37782,7 +37782,7 @@
     "STATUS_BUCKETS": [
      [
       "attention",
-      "Needs input"
+      "Needs you"
      ],
      [
       "working",
@@ -37790,7 +37790,7 @@
      ],
      [
       "ready",
-      "Response ready"
+      "Unread"
      ],
      [
       "idle",
@@ -37798,7 +37798,7 @@
      ],
      [
       "stopped",
-      "Not running"
+      "Closed"
      ]
     ],
     "PINNED_BUCKETS": [

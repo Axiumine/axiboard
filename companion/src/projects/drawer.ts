@@ -112,8 +112,8 @@ function unpinnedGroups(project: Project, mode: GroupMode, stateOf: (sessionId: 
   const all = shown(projectSessions(project));
   if (mode === 'state') {
     const groups: DrawerGroup[] = [
-      { key: 'attention', title: 'Needs input', tone: 'attention', sessions: all.filter((s) => stateOf(s.sessionId) === 'attention') },
-      { key: 'running', title: 'Running', tone: 'running', sessions: all.filter((s) => stateOf(s.sessionId) === 'running') },
+      { key: 'attention', title: 'Needs you', tone: 'attention', sessions: all.filter((s) => stateOf(s.sessionId) === 'attention') },
+      { key: 'running', title: 'Open', tone: 'running', sessions: all.filter((s) => stateOf(s.sessionId) === 'running') },
       { key: 'idle', title: 'Idle', sessions: all.filter((s) => !stateOf(s.sessionId)) },
     ];
     return groups.filter((g) => g.sessions.length);

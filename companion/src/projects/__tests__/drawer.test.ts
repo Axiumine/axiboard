@@ -77,7 +77,7 @@ describe('drawerGroups', () => {
   it('by state: needs input, running, idle, only those with sessions', () => {
     const groups = drawerGroups(p, 'state', (id) => (id === 'b' ? 'attention' : ''), NOW);
     expect(groups.map((g) => [g.title, g.tone, g.sessions.length])).toEqual([
-      ['Needs input', 'attention', 1],
+      ['Needs you', 'attention', 1],
       ['Idle', undefined, 3],
     ]);
   });

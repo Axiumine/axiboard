@@ -25,7 +25,7 @@ function RowStatus({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElemen
   const [open, word] = isAgentBusy(agent.id) ? ['running', 'Working'] : ['idle', 'Open'];
   return (
     <span className="proj-status">
-      <span className={`proj-dot ${attention ? 'attention' : open}`} title={attention ? 'Needs input' : word} />
+      <span className={`proj-dot ${attention ? 'attention' : open}`} title={attention ? 'Needs you' : word} />
       <span className="proj-count">{attention || running}</span>
     </span>
   );

@@ -114,7 +114,7 @@ test('an agent that cannot be read says why and is read again on Retry', async (
 test.each([
   ['Archived', { status: 'archived' as const }, {}, false],
   ['Not approved', { approved: false }, {}, false],
-  ['Needs input', {}, { attention: 1 }, false],
+  ['Needs you', {}, { attention: 1 }, false],
   ['Ready', {}, {}, false],
   ['Idle', {}, { running: 1 }, false],
   ['Working', {}, { running: 1 }, true],

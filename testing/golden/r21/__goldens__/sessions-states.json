@@ -152,7 +152,7 @@
         "      <div class=\"has-running-pty response-ready session-item\" data-session-id=\"r4\" id=\"si-r4\">",
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
-        "            <div class=\"session-summary\">Response ready</div>",
+        "            <div class=\"session-summary\">Unread</div>",
         "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\">",
         "              <svg data-icon=\"fdf164bf\"></svg>",
         "            </button>",

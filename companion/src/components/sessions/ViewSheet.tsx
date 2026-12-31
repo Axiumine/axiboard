@@ -74,7 +74,7 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
       </Section>
 
       <Section title="Sessions">
-        <Check label="Include closed" checked={closed} disabled={forced} hint={forced ? 'The “Not running” status lists closed sessions' : undefined} onPress={() => onChange({ includeClosed: !view.includeClosed })} />
+        <Check label="Include closed" checked={closed} disabled={forced} hint={forced ? 'The “Closed” status lists closed sessions' : undefined} onPress={() => onChange({ includeClosed: !view.includeClosed })} />
         <Check label="Show archived" checked={view.showArchived} disabled={!closed} onPress={() => onChange({ showArchived: !view.showArchived })} />
       </Section>
 

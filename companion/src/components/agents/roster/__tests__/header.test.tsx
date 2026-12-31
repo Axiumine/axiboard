@@ -35,7 +35,7 @@ const head = (over: Partial<AgentProfile> = {}, tab: 'overview' | 'memory' = 'me
 describe('the head of an agent', () => {
   it('says its state, what it runs on and its account, which leads to Settings', async () => {
     const screen = await head({ model: 'opus', effort: 'high', claudeConfigDir: '/work' }, 'memory', row({ figures: figures({ attention: 1 }) }));
-    expect(textsOf(screen)).toEqual(expect.arrayContaining(['Reviewer', 'Needs input', 'Reads the changes', 'Claude Code · opus · high', 'Work']));
+    expect(textsOf(screen)).toEqual(expect.arrayContaining(['Reviewer', 'Needs you', 'Reads the changes', 'Claude Code · opus · high', 'Work']));
     await pressLabel(screen, 'Account: Work');
     expect(tabs).toEqual(['settings']);
   });

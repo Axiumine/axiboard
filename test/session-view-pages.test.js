@@ -123,7 +123,7 @@ test("a new or ended search draws in the sort's order; the same search keeps the
   assert.deepEqual(drawn(), ['alpha', 'bravo', 'charlie', 'delta']);
 });
 
-test('"Not running" lists closed sessions without "Include closed"', () => {
+test('"Closed" lists closed sessions without "Include closed"', () => {
   const { set } = page({ sessions: SESSIONS, open: ['bravo'] });
   assert.deepEqual(set({ filters: { status: 'all' } }), ['bravo']);
   assert.deepEqual(set({ filters: { status: 'stopped' } }), ['charlie', 'alpha', 'delta']);

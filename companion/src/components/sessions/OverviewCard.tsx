@@ -89,7 +89,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
                 {preview}
               </Text>
             ) : (
-              <Text style={styles.away}>Not running.</Text>
+              <Text style={styles.away}>Closed.</Text>
             )}
             {onResume ? (
               <Pressable onPress={() => onResume(session)} style={({ pressed }) => [styles.resume, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Resume ${title}`}>

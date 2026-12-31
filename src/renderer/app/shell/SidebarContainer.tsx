@@ -24,11 +24,11 @@ function SessionCombos() {
         {'\n            '}
         <option value="all">All statuses</option>
         {'\n            '}
-        <option value="running">Running</option>
+        <option value="running">Open</option>
         {'\n            '}
-        <option value="attention">Needs input</option>
+        <option value="attention">Needs you</option>
         {'\n            '}
-        <option value="stopped">Not running</option>
+        <option value="stopped">Closed</option>
         {'\n          '}
       </select>
       {'\n          '}

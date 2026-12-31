@@ -88,7 +88,7 @@ describe('which sessions', () => {
   it('keeps the closed ones in while only those not running are asked', async () => {
     const screen = await render({ filters: { status: 'stopped' } });
     expect(await pressText(screen, 'Include closed')).toBe(false);
-    expect(textsOf(screen)).toContain('The “Not running” status lists closed sessions');
+    expect(textsOf(screen)).toContain('The “Closed” status lists closed sessions');
   });
 
   it('adds and takes off a CLI', async () => {

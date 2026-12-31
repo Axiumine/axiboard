@@ -106,7 +106,7 @@ describe('the list with a computer that lets agents be made', () => {
     const texts = textsOf(screen);
     expect(texts).toEqual(expect.arrayContaining(['Sessions 4', 'Check the basket', 'All 4 sessions']));
     expect(texts.filter((text) => text === 'New session')).toHaveLength(2);
-    expect(texts.find((text) => text.startsWith('Needs input · Fernwood Shop · Claude Code'))).toBeDefined();
+    expect(texts.find((text) => text.startsWith('Needs you · Fernwood Shop · Claude Code'))).toBeDefined();
     expect(texts.find((text) => text.startsWith('Fernwood Shop · Codex'))).toBeDefined();
     expect(texts.find((text) => text.startsWith('running · Fernwood Shop'))).toBeDefined();
     expect(asked('get-agent-sessions')).toEqual([['a1', 0]]);

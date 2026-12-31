@@ -143,9 +143,9 @@ describe('groups', () => {
     expect(grouped('cli').map(([label]) => label)).toEqual(['Claude Code', 'Codex', 'Terminal']);
     expect(grouped('kind').map(([label]) => label)).toEqual(['Agent', 'Terminal']);
     expect(grouped('status')).toEqual([
-      ['Needs input', ['ask']],
+      ['Needs you', ['ask']],
       ['Idle', ['run', 'shell']],
-      ['Not running', ['closed', 'pinned-closed']],
+      ['Closed', ['closed', 'pinned-closed']],
     ]);
     expect(grouped('pinned')).toEqual([
       ['Pinned', ['ask', 'pinned-closed']],
@@ -257,7 +257,7 @@ describe('what the controls say', () => {
 
   test('a chip for each filter that hides sessions, each taking only itself off', () => {
     const filters: SessionFilters = { status: 'stopped', pinned: 'unpinned', clis: ['claude', 'codex'], period: '3d', place: { kind: 'project', id: 'p1' } };
-    expect(filterChips(filters, projects).map((c) => c.label)).toEqual(['Not running', 'Not pinned', 'Claude Code', 'Codex', 'Last 3 days', 'Shop']);
+    expect(filterChips(filters, projects).map((c) => c.label)).toEqual(['Closed', 'Not pinned', 'Claude Code', 'Codex', 'Last 3 days', 'Shop']);
     expect(filterChips(filters, projects)[2].clear).toEqual({ clis: ['codex'] });
     expect(filterChips(defaults().filters, projects)).toEqual([]);
     expect(choicesOn(view(), false)).toBe(0);

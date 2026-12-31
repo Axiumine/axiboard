@@ -82,7 +82,7 @@ describe('search and sessions', () => {
     expect(input('.ovp-n').hidden).toBe(true);
   });
 
-  test('Show archived waits for closed sessions, and Not running includes them', () => {
+  test('Show archived waits for closed sessions, and Closed includes them', () => {
     draw();
     expect(input('.ovp-include-closed').checked).toBe(false);
     expect(input('.ovp-show-archived').disabled).toBe(true);
@@ -95,7 +95,7 @@ describe('search and sessions', () => {
     draw({ filters: { status: 'stopped' } });
     expect(input('.ovp-include-closed').checked).toBe(true);
     expect(input('.ovp-include-closed').disabled).toBe(true);
-    expect(input('.ovp-include-closed').title).toBe('The "Not running" status lists closed sessions');
+    expect(input('.ovp-include-closed').title).toBe('The "Closed" status lists closed sessions');
   });
 
   test('a field being typed in keeps what it holds', () => {

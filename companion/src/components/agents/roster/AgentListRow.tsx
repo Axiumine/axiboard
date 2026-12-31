@@ -41,7 +41,7 @@ export function AgentListRow({ agent, isOpen, isBusy, onToggle, onMenu }: Props)
 
 function RowText({ agent, isBusy, onMenu }: { agent: AgentProfileRow; isBusy: boolean; onMenu: () => void }) {
   const { attention, running } = agent.figures;
-  const word = attention ? 'Needs input' : isBusy ? 'Working' : 'Open';
+  const word = attention ? 'Needs you' : isBusy ? 'Working' : 'Open';
   const count = attention || running;
   const about = [AGENT_CLI_LABELS[agent.cli], agent.scheduled ? 'on a schedule' : null, agent.approved ? null : 'not approved', count ? `${count} ${word}` : null];
   return (

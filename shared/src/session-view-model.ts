@@ -17,9 +17,9 @@ export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, Li
 
 const STATUS_FILTERS: Choices<StatusFilter> = [
   ['all', 'All statuses'],
-  ['running', 'Running'],
-  ['attention', 'Needs input'],
-  ['stopped', 'Not running'],
+  ['running', 'Open'],
+  ['attention', 'Needs you'],
+  ['stopped', 'Closed'],
 ];
 const PIN_FILTERS: Choices<PinFilter> = [
   ['all', 'Pinned or not'],
@@ -68,11 +68,11 @@ const PERIOD_BUCKETS: Choices<string> = [
   ['older', 'Older'],
 ];
 const STATUS_BUCKETS: Choices<LiveStateKey> = [
-  ['attention', 'Needs input'],
+  ['attention', 'Needs you'],
   ['working', 'Working'],
-  ['ready', 'Response ready'],
+  ['ready', 'Unread'],
   ['idle', 'Idle'],
-  ['stopped', 'Not running'],
+  ['stopped', 'Closed'],
 ];
 const PINNED_BUCKETS: Choices<'pinned' | 'others'> = [
   ['pinned', 'Pinned'],
@@ -174,7 +174,7 @@ function filtersActive(filters: SessionFilters): boolean {
   return filters.status !== 'all' || filters.pinned !== 'all' || filters.clis.length > 0 || filters.period !== 'any' || !!filters.place || !!filters.agent;
 }
 
-/** Whether closed sessions are listed: when asked for, and always for "Not running", which is made of them. */
+/** Whether closed sessions are listed: when asked for, and always for "Closed", which is made of them. */
 function includesClosed(view: SessionView): boolean {
   return view.includeClosed || view.filters.status === 'stopped';
 }

@@ -33,7 +33,7 @@ export function NotRunningCard({
   }
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Not running</Text>
+      <Text style={styles.title}>Closed</Text>
       <Text style={styles.text}>{forkable ? 'Resume it to continue, or fork it into a new session.' : 'Resume it to continue.'}</Text>
       {starting ? (
         <ActivityIndicator color={colors.accent} style={styles.spinner} />

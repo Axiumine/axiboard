@@ -189,11 +189,11 @@ test('a row says what the agent runs on and has learned', async () => {
   expect(rowOf('b').querySelector('.proj-sub')).toHaveTextContent('default model · 3 memories · 1 skill');
 });
 
-test('the dot says Needs input, Working or Open, as its sessions are', async () => {
+test('the dot says Needs you, Working or Open, as its sessions are', async () => {
   sessionMap().set('s1', { sessionId: 's1', agentId: 'works' });
   await show([agentRow({ id: 'asks', figures: { attention: 2, running: 3 } }), agentRow({ id: 'works', figures: { running: 1 } }), agentRow({ id: 'open', figures: { running: 4 } })]);
   const dot = (id: string): string => `${must(rowOf(id).querySelector('.proj-dot')).getAttribute('title')} ${rowOf(id).querySelector('.proj-count')?.textContent}`;
-  expect(dot('asks')).toBe('Needs input 2');
+  expect(dot('asks')).toBe('Needs you 2');
   expect(dot('works')).toBe('Open 1');
   act(() => {
     sessionBusyState.set('s1', true);

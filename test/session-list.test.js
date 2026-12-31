@@ -36,7 +36,7 @@ const prefs = (extra = {}) => ({ status: 'all', pinned: 'all', order: 'recent', 
 test('the combos offer the agreed choices and the defaults are the quiet ones', () => {
   assert.deepEqual(
     constant('SESSION_STATUS_FILTERS').map(([, label]) => label),
-    ['All statuses', 'Running', 'Needs input', 'Not running'],
+    ['All statuses', 'Open', 'Needs you', 'Closed'],
   );
   assert.deepEqual(
     constant('SESSION_PIN_FILTERS').map(([, label]) => label),

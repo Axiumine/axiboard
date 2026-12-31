@@ -168,16 +168,17 @@ describe('what the Overview asks the computer', () => {
     expect(computer.callsOf('get-overview-layout')).toEqual([]);
     await page.draw({ active: true });
     await page.isHigh(400);
-    expect(page.asked()).toEqual(['pulls']);
+    // A phone also asks what waits, for the cards on top.
+    expect(page.asked()).toEqual(['waiting', 'pulls']);
     await page.draw({ active: false });
     await page.pass(60 * 60_000);
-    expect(page.asked()).toEqual(['pulls']);
+    expect(page.asked()).toEqual(['waiting', 'pulls']);
     await act(async () => {
       computer.lost();
     });
     await page.draw({ active: true });
     await page.pass(60 * 60_000);
-    expect(page.asked()).toEqual(['pulls']);
+    expect(page.asked()).toEqual(['waiting', 'pulls']);
   });
 
   it('is asked again with a pull: the project, its layout and what is in sight now, the rest when it comes there', async () => {

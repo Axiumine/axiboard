@@ -23,12 +23,14 @@ type Props = {
   refresh: () => Promise<unknown>;
   /** In a sidebar: smaller cards. */
   compact?: boolean;
+  /** On a project's page: the cards need not name it. */
+  inProject?: boolean;
 };
 
 /** The session a row of the sessions is about. */
 const sessionIdOf = (need: EveryNeed): string | null => (need.row.open?.op === 'open-session' ? need.row.open.id : null);
 
-export function NeedList({ needs, projects, sessions, refresh, compact = false }: Props) {
+export function NeedList({ needs, projects, sessions, refresh, compact = false, inProject = false }: Props) {
   const online = useConnection((s) => s.status.state === 'online');
   const computer = useConnection((s) => s.desktop?.name) ?? 'the computer';
   const confirmations = useConfirmations();
@@ -72,7 +74,7 @@ export function NeedList({ needs, projects, sessions, refresh, compact = false }
             compact={compact}
             key={`${need.projectId}:${need.from}:${need.row.key}`}
             title={need.row.text}
-            under={[need.project, asksText(need, session ? cliLabel(session) : 'Claude', !online)].filter(Boolean).join(' · ')}
+            under={[inProject ? null : need.project, asksText(need, session ? cliLabel(session) : 'Claude', !online)].filter(Boolean).join(' · ')}
             code={call?.text}
             detail={call ? undefined : need.row.detail}
             buttons={buttonsOf(need)}

@@ -113,9 +113,9 @@ async function latestLibrary(url = LATEST) {
 function modelFiles() {
   // The .ts extension is what node loads here; the scripts config does not allow it in an import path.
   // @ts-ignore TS5097
-  const { ENGINES, VOICE_DETECTOR, addressOf } = require('../src/main/speech/catalog.ts');
+  const { ENGINES, VOICE_DETECTOR, addressOf, ownFilesOf } = require('../src/main/speech/catalog.ts');
   /** @type {import('../src/main/speech/catalog').ModelFile[]} */
-  const files = [VOICE_DETECTOR, ...ENGINES.map((/** @type {import('../src/main/speech/catalog').SpeechEngine} */ engine) => engine.file)];
+  const files = [VOICE_DETECTOR, ...ENGINES.flatMap(ownFilesOf)];
   return files.map((file) => ({ name: file.name, bytes: file.bytes, sha256: file.sha256, address: addressOf(file) }));
 }
 

@@ -140,6 +140,36 @@ test('a dictation for a session is put there, and what cannot be is given back t
   assert.match(kept.why, /waits for your answer/);
 });
 
+test('one that goes on until it is stopped does so for its page, which then asks where its words go', async (t) => {
+  const sessions = { s1: { cliHarness: 'claude' } };
+  const { ask, speech, put, wanted } = await setUp(t, { sessions });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const [request, isOpen] of [
+    [{ isUntilStop: true }, true],
+    [{ isUntilStop: 'yes' }, false],
+  ]) {
+    ask('open-dictation', request);
+    await settled();
+    speech.streams.at(-1).tell({ type: 'opened' });
+    t.mock.timers.tick(60_000);
+    assert.equal(wanted().isWanted, isOpen, JSON.stringify(request));
+  }
+  t.mock.timers.reset();
+  assert.deepEqual(await ask('put-dictated', 's1', 'uno\ndue'), { error: null });
+  assert.deepEqual(put, [['chat', 's1', 'uno due', 'said']]);
+  sessions.s1._needsAttention = true;
+  assert.match((await ask('put-dictated', 's1', 'tre')).error, /waits for your answer/);
+  assert.equal(put.length, 1);
+});
+
+test('every page is told how the settings have the dictation', async (t) => {
+  const { now, saveSettings } = await setUp(t, { downloaded: [] });
+  assert.deepEqual(now().dictation, { hasButton: true, isLive: false });
+  await saveSettings({ voiceDictationButton: false, voiceWriteWhileSpeaking: true });
+  await settled();
+  assert.deepEqual(now().dictation, { hasButton: false, isLive: true });
+});
+
 test('with no Chat open the words go to the terminal, whose answer is told as it is', async (t) => {
   const sessions = { s1: { cliHarness: 'claude' } };
   const { listening, put } = await setUp(t, { sessions, chat: false });
@@ -206,7 +236,7 @@ test('a page that closes ends its dictation', async (t) => {
 test('only a page of the app may open the microphone, and only the one that has it is listened to', async (t) => {
   const { handlers, speech, main, ask, speak, indicator, call } = await setUp(t);
   const stranger = { sender: main.webContents, senderFrame: { url: 'https://example.com/', parent: null } };
-  for (const channel of ['open-dictation', 'open-voice-command', 'download-speech-engine', 'delete-speech-engine', 'get-listening', 'get-speech', 'close-microphone', 'cancel-speech-download']) {
+  for (const channel of ['open-dictation', 'open-voice-command', 'download-speech-engine', 'delete-speech-engine', 'get-listening', 'get-speech', 'close-microphone', 'cancel-speech-download', 'put-dictated']) {
     await handlers.get(channel)(stranger, 'one');
     await handlers.get(channel)(null, 'one');
   }

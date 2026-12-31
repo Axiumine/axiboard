@@ -74,7 +74,7 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 9 | `check` | 10 min |
 | 10 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
 | 11 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
-| 12 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
+| 12 | the program for TinyASR, compiled once for the three systems, then the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 13 | the draft release | |
 
 Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. Every job of the chain on our Linux runners runs on `runner3`, the machine with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.

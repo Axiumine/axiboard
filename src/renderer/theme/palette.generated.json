@@ -348,13 +348,13 @@
    "kind": "border",
    "text": "rgba(240,160,80,0.7)"
   },
-  "--axc-plain-e36a78": {
-   "kind": "plain",
-   "text": "#e36a78"
-  },
   "--axc-plain-ffffff1a": {
    "kind": "plain",
    "text": "rgba(255,255,255,0.1)"
+  },
+  "--axc-plain-e36a78": {
+   "kind": "plain",
+   "text": "#e36a78"
   },
   "--axc-plain-ffffff26": {
    "kind": "plain",

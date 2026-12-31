@@ -4,7 +4,9 @@
 // the Improve prompt window in React, in place of prompt-improver-view.js,
 // prompt-improver-window.js and tui-prompt-reader.js.
 import { installBridge } from '../state/bridge';
+import { installFloatingDictation } from '../views/listening/install-floating';
 import { installPromptImproverWindow } from '../views/prompt-improver/island';
 
 installBridge();
 installPromptImproverWindow();
+installFloatingDictation();

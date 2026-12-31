@@ -96,3 +96,10 @@ test('every file says how much it takes and where it is, and so do the voice det
   expect(row('Voice detector').getByRole('listitem')).toHaveTextContent('1 MB/data/detector.gguf');
   expect(row('Made ready by macOS').getByRole('listitem')).toHaveTextContent('73 MB/caches/axiboard-speech');
 });
+
+test('what to know of an engine is said before it is downloaded, and after', async () => {
+  voice.engines.engines = [engine('tiny', { note: 'Four languages only.' }), engine('big', {})];
+  await open();
+  expect(row('Engine tiny').getByText('Four languages only.')).toBeInTheDocument();
+  expect(row('Engine big').queryByText('Four languages only.')).toBeNull();
+});

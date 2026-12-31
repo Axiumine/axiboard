@@ -5,6 +5,7 @@ dist/
 *.db-shm
 out/
 build/licenses/
+build/tinyasr.wasm
 .DS_Store
 .idea/
 *.pem

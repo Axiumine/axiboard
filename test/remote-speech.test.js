@@ -15,7 +15,7 @@ const FULL = { code: 'disk-full', message: 'There is not enough room on the disk
 const NOT_DONE = 'The computer could not do it. See why there, in Settings › Voice.';
 
 /** What a phone reads of an engine. */
-const shown = (id, state, error = null) => ({ id, name: id, state, bytes: 0, totalBytes: 7, error, license: { name: 'MIT' }, isBest: false, isUsed: false });
+const shown = (id, state, error = null) => ({ id, name: id, state, bytes: 0, totalBytes: 7, error, license: { name: 'MIT' }, isBest: false, isSuggested: false, isUsed: false });
 
 /** The computer: `ready` are the engines it has. A download goes on until the test ends it. */
 function setUp({ ready = [], unavailable = null, shared = [] } = {}) {

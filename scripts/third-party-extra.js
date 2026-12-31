@@ -68,9 +68,16 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code, and what is compiled into git-mq.
+  // Work copied into the code, and what is compiled into git-mq and for dictation.
   copied: [
     ...require('./git-mq-licenses').components(),
+    {
+      name: 'TinyASR',
+      license: 'Apache-2.0',
+      url: 'https://github.com/dkaraush/tinyasr',
+      note: 'Runs the TinyASR speech models of dictation (bin/tinyasr.wasm), compiled by after-pack-tinyasr.js. The models are not in the app.',
+      text: read('licenses', 'TinyASR.txt'),
+    },
     {
       name: 'crew',
       license: 'MIT',

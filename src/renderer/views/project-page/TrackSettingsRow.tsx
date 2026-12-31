@@ -11,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { mountIsland } from '../../app/mount';
 import { pathBasename } from '../projects/helpers';
+import { DefaultAgentSelect, useDefaultAgent } from '../agent-profiles/DefaultAgentSelect';
 import { CwdField } from './CwdField';
 import { call } from './shell-page';
 import type { ShellProject, ShellTrack } from './shell-state';
@@ -97,6 +98,12 @@ function CliSelect({ track, harnesses, cli, onPick }: Readonly<CliSelectProps>):
   );
 }
 
+/** The default agent of the track; not there while no agent can start a session. */
+function TrackAgent({ project, track }: Readonly<{ project: ShellProject; track: ShellTrack }>): ReactElement {
+  const value = useDefaultAgent({ scope: 'track', projectId: project.id, scopeId: track.id });
+  return <DefaultAgentSelect value={value} className="ws-select ws-trow-cli" none="Project’s agent" />;
+}
+
 /** Done / Reopen and Delete. */
 function TrackButtons({ project, track }: Readonly<{ project: ShellProject; track: ShellTrack }>): ReactElement {
   return (
@@ -155,6 +162,7 @@ export function TrackSettingsRowParts({ project, track }: { project: ShellProjec
         }}
       />
       <CliSelect track={track} harnesses={harnesses} cli={cli} onPick={setCli} />
+      <TrackAgent project={project} track={track} />
       <TrackButtons project={project} track={track} />
     </>
   );

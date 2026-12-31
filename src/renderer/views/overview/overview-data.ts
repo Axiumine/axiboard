@@ -92,11 +92,14 @@ function placeLabel(place: NonNullable<Filters['place']>): string {
   return (cachedTree()?.projects || []).find((p) => p.id === place.id)?.name || 'Project';
 }
 
+const agentLabel = (id: string): string => own.overviewSessions().find((session) => session.agentId === id)?.agentName || 'Agent';
+
 /** The filters that hide sessions, as chips: a label, and the filter values that take each one off. */
 export function overviewFilterChips(): Chip[] {
   const f = own.overviewAppliedPrefs().filters;
   const chips = statusChips(f);
   if (f.place) chips.push({ label: placeLabel(f.place), clear: { place: null } });
+  if (f.agent) chips.push({ label: agentLabel(f.agent), clear: { agent: '' } });
   return chips;
 }
 

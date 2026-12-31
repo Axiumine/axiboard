@@ -14,7 +14,7 @@ import type { TilePaneConfig, TilePaneHandlers, TilePanePaint } from './TilePane
 import { instance } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
-const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'] as const;
+const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more', 'ask'] as const;
 const icon = (name: (typeof NAMES)[number]): string => `<i data-icon="${name}"></i>`;
 const icons: TilePaneConfig['icons'] = {
   commands: icon('commands'),
@@ -26,6 +26,7 @@ const icons: TilePaneConfig['icons'] = {
   remove: icon('remove'),
   stop: icon('stop'),
   more: icon('more'),
+  ask: icon('ask'),
 };
 
 function handlers(): TilePaneHandlers {
@@ -39,6 +40,7 @@ function handlers(): TilePaneHandlers {
     remove: vi.fn(),
     stop: vi.fn(),
     more: vi.fn(),
+    ask: vi.fn(),
     resume: vi.fn(),
     headerClick: vi.fn(),
     headerDoubleClick: vi.fn(),

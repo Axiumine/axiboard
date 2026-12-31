@@ -31,6 +31,10 @@ import { BAD_EFFORT, BAD_MODEL, EFFORT_ALONE, dataOf, isDone, isGiven, isObject,
 export { newMessageId } from './opencode-sessions-data';
 
 export const INSTRUCTIONS_ENTRY = 'axiboard';
+/** The entry with the text of the session's agent. */
+export const AGENT_ENTRY = 'axiboard-agent';
+// What a read-only session may not use. It helps and is no barrier: MCP tools and fetch still pass.
+const READ_ONLY = ['edit', 'shell'].map((action) => ({ action, resource: '*', effect: 'deny' }));
 export const SESSION_ID = /^ses_[0-9A-Za-z]{1,64}$/;
 const MESSAGE_ID = /^msg_[0-9A-Za-z]{1,64}$/;
 
@@ -136,10 +140,25 @@ async function create({ service }: Sessions, { id, directory, model, variant, si
   return isAsked ? { ok: true } : { ok: false, error: 'the service created another session than the one asked for' };
 }
 
-/** Put `text` as the session's instructions for the tools, or take them away with null. */
-async function setInstructions({ service }: Sessions, { id, directory, text, signal }: { id: unknown; directory: string; text: string | null; signal: AbortSignal | undefined }): Promise<Done> {
+interface InstructionEntry {
+  id: unknown;
+  directory: string;
+  text: string | null;
+  signal: AbortSignal | undefined;
+  name?: string | undefined;
+}
+
+/** Deny a session the edits and the shell. OpenCode's route takes no folder. */
+async function restrict({ service }: Sessions, id: unknown): Promise<Done> {
   if (!SESSION_ID.test(String(id))) return { ok: false, error: 'not an OpenCode session id' };
-  const entry = `/api/experimental/session/${id}/instructions/entries/${INSTRUCTIONS_ENTRY}`;
+  const { status } = await service.request('PATCH', `/api/session/${String(id)}`, { body: { permissions: READ_ONLY } });
+  return isDone(status) ? { ok: true } : { ok: false, error: `the service answered ${status} to the permissions` };
+}
+
+/** Put `text` as an entry of the session's instructions (the one for the tools, unless `name` says), or take it away with null. */
+async function setInstructions({ service }: Sessions, { id, directory, text, signal, name = INSTRUCTIONS_ENTRY }: InstructionEntry): Promise<Done> {
+  if (!SESSION_ID.test(String(id))) return { ok: false, error: 'not an OpenCode session id' };
+  const entry = `/api/experimental/session/${id}/instructions/entries/${name}`;
   const { status } = text === null ? await service.request('DELETE', entry, { directory, signal }) : await service.request('PUT', entry, { directory, body: { value: text }, signal });
   const isDone = (status >= 200 && status < 300) || (text === null && status === 404);
   return isDone ? { ok: true } : { ok: false, error: `the service answered ${status} to the instructions` };
@@ -427,7 +446,8 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
   const sessions: Sessions = { service, timers };
   return {
     create: (options: CreateOptions) => create(sessions, options),
-    setInstructions: (id: unknown, directory: string, text: string | null, { signal }: { signal?: AbortSignal } = {}) => setInstructions(sessions, { id, directory, text, signal }),
+    setInstructions: (id: unknown, directory: string, text: string | null, { signal, name }: { signal?: AbortSignal; name?: string } = {}) => setInstructions(sessions, { id, directory, text, signal, name }),
+    restrict: (id: unknown) => restrict(sessions, id),
     models: (directory: string, options?: { signal?: AbortSignal }) => models(sessions, directory, options),
     choose: (options: ChooseOptions) => choose(sessions, options),
     setModel: (id: unknown, _directory: string, wanted?: { model?: unknown; variant?: unknown }) => setModel(sessions, id, wanted),

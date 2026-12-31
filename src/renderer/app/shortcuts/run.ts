@@ -6,6 +6,7 @@
 import type { CommandId } from '../../../common/shortcuts/commands';
 import type { MenuItem } from '../../ui/menu-model';
 import { showNewAgentMenu } from '../../views/agent-profiles/agent-changes';
+import { askFromHere } from '../../views/agent-profiles/ask-command';
 import { switchChatAndTerminal } from '../../views/chat/chat-mode';
 import { askEdit } from '../../views/overview/edit/open-edits';
 import { selectProject } from '../../views/projects/drawers-render';
@@ -130,6 +131,7 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'new-opencode-session': () => startCli('opencode'),
   'new-terminal': newTerminal,
 
+  'ask-agent': askFromHere,
   'chat-terminal': forSession(switchChatAndTerminal),
   'split-right': inSession(/^Split right$/),
   'split-down': inSession(/^Split down$/),

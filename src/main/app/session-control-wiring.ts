@@ -11,7 +11,7 @@
 // What main.ts keeps in a `let` comes as a function: it is read when something
 // happens, not when this is made.
 
-import { spawn } from 'node:child_process';
+import { AgentLinks } from '../agents/links';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,15 +21,15 @@ import type { ControlDeps, DbModule, HarnessesModule, ScheduleReaders, StatesMod
 import { narrowed } from '../../common/narrow';
 import type { ManageSources } from '../manage/manage-types';
 import { registerSessionChanges } from '../ipc/session-changes';
-import { signalTree } from '../kill-tree';
 import type { Confirmations } from '../manage/confirmations';
 import { createAgentPrompts } from '../schedules/agent-prompts';
-import { loadProjectTasks } from '../task-config';
 import { createConfirmations } from './confirmation-wiring';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
-import { createChangeView } from '../manage/change-view';
+import { carryClaudeAnswers, changeViewOf, taskSources } from './session-control-parts';
+import { createSessionAgents, withAgents, type ConsultHost, type SessionAgentsDeps } from './agent-tools-wiring';
+import type { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
@@ -120,50 +120,15 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   readMessages: <T>(sessionId: string, count: number, fold: (entries: unknown[], count: number, cli: string) => T[]) => Promise<T[]>;
   /** Claude Code's config files, one for each account, and its answer for a folder about CLAUDE.md imports (claude-trust.ts). */
   claudeConfigFiles: () => string[];
+  /** The agent profiles, the check before one starts, and what a question to one needs (app/agent-tools-wiring.ts). */
+  agents: SessionAgentsDeps['agents'];
+  preflight: SessionAgentsDeps['preflight'];
+  consult: ConsultHost;
   copyIncludesDecision: (from: string, to: string, options: { file: string }) => Promise<{ error?: string; keys?: string[] }>;
 }
 
 // What may change whether a session can take a wake line now.
 const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
-
-/** A folder's tasks as the task manager reads them, and the end of one that does not stop. */
-function taskSources(projects: SessionControlWiringDeps['projects']): Pick<ManageSources, 'tasksIn' | 'killTask'> {
-  return {
-    tasksIn: (folder) => loadProjectTasks(folder, { parentPath: projects.worktreeParentFor(folder) }),
-    killTask: (pid) => {
-      signalTree({ pid, kill: () => process.kill(pid, 'SIGKILL') }, 'SIGKILL', { platform: process.platform, spawn });
-    },
-  };
-}
-
-/**
- * Gives the folder a new Claude session starts in the answer Claude Code keeps
- * for its caller's folder about external CLAUDE.md imports (claude-trust.ts),
- * so that it does not ask again there. Never throws.
- */
-async function carryClaudeAnswers({ claudeConfigFiles, copyIncludesDecision, log }: SessionControlWiringDeps, from: string, to: string): Promise<void> {
-  for (const file of claudeConfigFiles()) {
-    const { error, keys = [] } = await copyIncludesDecision(from, to, { file });
-    if (error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${error}`);
-    else if (keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${keys.join(', ')}`);
-  }
-}
-
-/** What the window shows of the log of changes, with the user's undo. */
-function changeViewOf(db: DbModule, log: () => ChangeLog, undo: UserUndo): ReturnType<typeof createChangeView> {
-  return createChangeView({
-    log,
-    names: {
-      session: (id) => {
-        const cached = db.getCachedSessionInfo(id);
-        return db.getMeta(id)?.name || cached?.aiTitle || cached?.summary || id;
-      },
-      project: (id) => db.listProjects().find((project) => project.id === id)?.name,
-      track: (projectId, id) => db.listTracks(projectId).find((track) => track.id === id)?.name,
-    },
-    undo,
-  });
-}
 
 interface OpencodeParts {
   control: ReturnType<typeof withQueueTools>;
@@ -188,8 +153,23 @@ function opencodeOptions({ activeSessions, db, emit, getHarness, log }: SessionC
         db.setOpencodeText(id, written);
       },
     },
+    hadAgent: (id) => new AgentLinks(db.database).linkOf(id) !== null,
     log,
   };
+}
+
+type LiveRead = (id: string) => { projectId?: string | null; runtime?: string } | null | undefined;
+
+/** The project of a session: what was saved of it, else what runs now. */
+const projectFrom = (db: SessionControlWiringDeps['db'], live: LiveRead) => (id: string) => db.getMeta(id)?.projectId ?? live(id)?.projectId ?? null;
+
+/** What the agents' tools are made of: they go over every other set, with the limit of an agent's session. */
+function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
+  return { agents, consult, db, emit, isCliEnabled, log, confirmations, projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
+}
+
+function sessionAgentsOf({ agents, preflight, db }: SessionControlWiringDeps, live: LiveRead): ReturnType<typeof createSessionAgents> {
+  return createSessionAgents({ agents, preflight, db, projectOf: projectFrom(db, live) });
 }
 
 export class SessionControlWiring {
@@ -225,9 +205,11 @@ export class SessionControlWiring {
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
     this.host = this.controlDeps();
-    this.control = withScreenTools(
-      withQueueTools(make.createSessionControl(this.host), () => this.queueSessions),
-      () => this.screenTools,
+    const withQueue = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
+    const [asks, live] = [() => this.confirmations, (id: string) => this.liveStateOf(id)];
+    this.control = withAgents(
+      withScreenTools(withQueue, () => this.screenTools),
+      agentToolsOf(deps, asks, live),
     );
     this.changeView = changeViewOf(
       db,
@@ -356,6 +338,7 @@ export class SessionControlWiring {
       carryClaudeAnswers: (from, to) => carryClaudeAnswers(this.deps, from, to),
       // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
       plans: projects.planTools(),
+      agents: sessionAgentsOf(this.deps, (id) => this.liveStateOf(id)),
       app: this.sources(),
     };
   }

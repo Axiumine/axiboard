@@ -15,6 +15,7 @@ import type { ManageSources, ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
 import { createOpenInApp, type OpenInAppDeps } from './open-in-app';
 import { createScheduleTask, type ScheduleTaskDeps } from './schedule-task';
+import type { SessionAgents } from '../session-starts';
 import { SessionParts, type SessionPartsDeps } from './session-parts';
 import { SessionSearch } from './session-search';
 
@@ -33,6 +34,7 @@ interface ManageControlDeps
   reads: SessionPartsDeps['reads'] & ChangeControlDeps['reads'] & OpenInAppDeps['reads'] & ConfirmControlDeps['reads'];
   app: ManageSources;
   squadOf: (callerId: string) => string[];
+  agents?: SessionAgents | undefined;
   refuse: (message: string) => never;
   log: { error: (...args: unknown[]) => void };
 }

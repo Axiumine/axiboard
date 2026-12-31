@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A pane filled with its session's terminal, painted as its session is, resumed and taken away.
+import { paintSessionAgent } from '../agent-profiles/session-agent';
 import { app, el, ideLostSessions, sessionBusyState } from '../../app/shell/state';
 import { claimTilePaneTerminal, releaseTilePaneTerminal, renderTilePane, unmountTilePane } from './TilePane';
 import { own, shell } from './tile-own';
@@ -14,6 +15,8 @@ import type { TilePaneElement } from './tile-state';
  */
 export function disposeTilePane(pane: TilePaneElement): void {
   pane.tileResize?.disconnect();
+  const header = pane.querySelector('.tile-pane-header');
+  if (header) paintSessionAgent(header, null, null);
   const container = pane.querySelector<HTMLElement>('.tile-pane-body > .terminal-container');
   if (container) {
     container.classList.remove('tile-mode');

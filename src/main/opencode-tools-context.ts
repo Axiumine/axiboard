@@ -101,6 +101,7 @@ export interface OpencodeToolsOptions {
   prepare?: (options: PrepareOptions, deps: { timers: Timers; realpath: (folder: string) => string; connect: (stateHome: string) => PrepareLink }) => Promise<PrepareResult>;
   hasRegistration?: (stateHome: string) => boolean;
   hasGraph?: (folder: string) => boolean;
+  hadAgent?: (openCodeId: string) => boolean;
 }
 
 /** One run of the tools: the options with their defaults, and what the app holds meanwhile. */

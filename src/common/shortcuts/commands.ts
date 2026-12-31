@@ -44,6 +44,7 @@ export const COMMANDS = list([
   { id: 'previous-prompt', group: 'Session', label: 'Previous prompt', help: 'In the Chat: to your request before what is in view.', ...both('Comma') },
   { id: 'next-prompt', group: 'Session', label: 'Next prompt', help: 'In the Chat: to your request after what is in view.', ...both('Period') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
+  { id: 'ask-agent', group: 'Session', label: 'Ask an agent', help: 'About the selected text, or about where you are: an agent answers in a session of its own.', ...none },
   { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },
   { id: 'split-down', group: 'Session', label: 'Split down', ...none },

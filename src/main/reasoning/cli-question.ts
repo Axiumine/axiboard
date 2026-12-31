@@ -44,6 +44,10 @@ export interface CliQuestion {
   schema: object | null;
   /** PNG or JPEG, for the only CLI that takes one without a file: what a screen shows is never written to the disk. */
   images?: readonly Buffer[];
+  /** The session whose account, variables and shell files it runs with; left out, the computer's own. */
+  askedFor?: string;
+  /** Claude Code reads `system` from a file: for a long one. The other CLIs take it on stdin anyway. */
+  systemInFile?: boolean;
 }
 
 export interface CliQuestionDeps {
@@ -72,6 +76,7 @@ const WITHIN_SECONDS = 300;
 const CLEANUP_MS = 20_000;
 const ANSWER = 'answer.txt';
 const SCHEMA = 'schema.json';
+const SYSTEM = 'system.txt';
 
 /** The message with its pictures, as Claude Code reads one on stdin; the words come after what they are about. */
 function withPictures(user: string, images: readonly Buffer[]): string {
@@ -79,11 +84,13 @@ function withPictures(user: string, images: readonly Buffer[]): string {
   return `${JSON.stringify({ type: 'user', message: { role: 'user', content: [...pictures, { type: 'text', text: user }] } })}\n`;
 }
 
-function claude({ model, effort, system, user, images = [] }: CliQuestion): Prepared {
+async function claude({ model, effort, system, user, images = [], systemInFile }: CliQuestion, folder: string): Promise<Prepared> {
+  if (systemInFile) await writeFile(join(folder, SYSTEM), system, { mode: 0o600 });
+  const told = systemInFile ? ['--system-prompt-file', join(folder, SYSTEM)] : ['--system-prompt', system];
   // One that reads messages also answers with them: the last has the answer, as the only one does otherwise.
   const format = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
   return {
-    args: ['-p', '--safe-mode', ...format, '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system, ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : [])],
+    args: ['-p', '--safe-mode', ...format, '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', ...told, ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : [])],
     stdin: images.length ? withPictures(user, images) : user,
     env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
   };
@@ -151,7 +158,7 @@ export class CliQuestions {
     const isStopped = (): boolean => signal.aborted;
     const folder = await mkdtemp(join(tmpDir, 'axiboard-reasoning-'));
     try {
-      const { launch, env } = await contextOf(ASKED_FOR, question.cli);
+      const { launch, env } = await contextOf(question.askedFor ?? ASKED_FOR, question.cli);
       const prepared = await this.#prepared(question, folder, env);
       // It took a while: what was stopped meanwhile, or lost its yes, is not even begun.
       if (isStopped()) return stopHere('Cancelled.');
@@ -178,7 +185,7 @@ export class CliQuestions {
   }
 
   async #prepared(question: CliQuestion, folder: string, env: NodeJS.ProcessEnv): Promise<Prepared> {
-    if (question.cli === 'claude') return claude(question);
+    if (question.cli === 'claude') return claude(question, folder);
     if (question.cli === 'codex') return codex(question, folder);
     const id = this.#deps.newOpencodeId();
     this.#deps.hideSession(id);

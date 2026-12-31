@@ -62,6 +62,42 @@ export function readNewSessionSignals(filePath: string): NewSessionSignals {
   }
 }
 
+/** What a transcript says of a /clear: that one began it, and the id its process was started on, once a turn has told it. */
+export interface ClearSignals {
+  cleared: boolean;
+  launchId: string | null;
+}
+
+/** The fields of a row that tell of a /clear. */
+interface ClearEntry {
+  commandRun?: { command?: unknown };
+  session_id?: unknown;
+}
+
+function takeClear(line: string, signals: ClearSignals): void {
+  try {
+    const entry = JSON.parse(line) as ClearEntry;
+    if (entry.commandRun?.command === 'clear') signals.cleared = true;
+    if (typeof entry.session_id === 'string') signals.launchId ??= entry.session_id;
+  } catch {
+    // A line that the read cut, or one still being written.
+  }
+}
+
+export function readClearSignals(filePath: string): ClearSignals {
+  const signals: ClearSignals = { cleared: false, launchId: null };
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(524288);
+    const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+    fs.closeSync(fd);
+    for (const line of buf.toString('utf8', 0, bytesRead).split('\n')) takeClear(line, signals);
+  } catch {
+    // No transcript to read: nothing of a /clear.
+  }
+  return signals;
+}
+
 /** Read tail of old session file for ExitPlanMode and slug */
 function readOldSessionTail(filePath: string): { hasExitPlanMode: boolean; slug: string | null } {
   try {

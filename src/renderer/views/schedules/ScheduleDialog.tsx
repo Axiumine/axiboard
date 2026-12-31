@@ -17,6 +17,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { ScheduleAgentField, useScheduleAgent } from './ScheduleAgent';
 import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
 import { CliField, ConfigModeField, NameField, PromptField, ToggleRow, TrackField, WhenField } from './ScheduleFields';
 import { chooseMode, keepConfiguration, messageOf, refreshConfiguration, useConfigRefs, useConfigView } from './schedule-config';
@@ -37,7 +38,7 @@ export interface ScheduleDialogOptions {
   cwd?: string | null;
   project?: ScheduleProject | null;
   /** What a new schedule starts from, for the user to change. */
-  draft?: Pick<Schedule, 'name' | 'prompt' | 'every'> | null;
+  draft?: Pick<Schedule, 'name' | 'prompt' | 'every' | 'agentProfileId'> | null;
 }
 
 interface DialogProps extends ScheduleDialogOptions {
@@ -141,29 +142,32 @@ function useScheduleParts(props: DialogProps) {
   const [error, setError] = useState<string | null>(null);
   const when = useWhen(schedule, draft, refs);
   const clis = useCliList(schedule, isProject, refs.cli);
+  const agent = useScheduleAgent((schedule ?? draft)?.agentProfileId ?? '');
 
   const placeNow = () => placeOf(props, refs.track.current?.value || null);
   const cliNow = () => refs.cli.current?.value || null;
-  const checkPlace = () => ({ ...placeNow(), cli: cliNow(), scheduleId: schedule?.id ?? null });
-  const asks: ConfigAsks = { place: placeNow, cli: cliNow, closed: () => closed.current, showError: setError };
+  const agentNow = () => (agent.now() ? { agentProfileId: agent.now() } : {});
+  const checkPlace = () => ({ ...placeNow(), cli: cliNow(), scheduleId: schedule?.id ?? null, ...agentNow() });
+  const asks: ConfigAsks = { place: () => ({ ...placeNow(), ...agentNow() }), cli: cliNow, closed: () => closed.current, showError: setError };
   // Another track or CLI may mean another folder: a test made before says nothing of it.
   const reload = (): void => {
     condition.forget();
     config.request.current = refreshConfiguration(config, view, asks);
   };
 
-  return { isProject, refs, config, view, condition, closed, stopKeys, error, setError, when, clis, checkPlace, reload };
+  return { isProject, refs, config, view, condition, closed, stopKeys, error, setError, when, clis, agent, checkPlace, reload };
 }
 
 type Parts = ReturnType<typeof useScheduleParts>;
 
 /** What createSchedule or updateSchedule gets, but for where a new one goes. */
-function patchOf({ refs, config, isProject }: Parts, timing: ScheduleTiming, wanted: object): Record<string, unknown> {
+function patchOf({ refs, config, isProject, agent }: Parts, timing: ScheduleTiming, wanted: object): Record<string, unknown> {
   const patch: Record<string, unknown> = {
     name: refs.name.current?.value,
     prompt: refs.prompt.current?.value,
     ...timing,
     cli: refs.cli.current?.value || null,
+    ...agent.columns(),
     sessionConfig: config.configs,
     enabled: refs.enabled.current?.checked,
     catchUp: refs.catchUp.current?.checked,
@@ -320,16 +324,35 @@ function whenFields(schedule: Schedule | null, d: Dialog): ReactElement {
 }
 
 /** The prompt, the CLI, the session settings and the switches. */
-function sessionFields({ schedule = null, draft = null }: DialogProps, d: Dialog): ReactElement {
+/** Who runs the task; a choice may change the CLI, so the folder's settings are read again. */
+function agentField({ schedule = null, project = null }: DialogProps, d: Dialog): ReactElement {
+  const pick = (id: string): void => {
+    d.agent.pick(id);
+    d.reload();
+  };
+  const fill = (prompt: string): void => {
+    if (!d.refs.prompt.current) return;
+    d.refs.prompt.current.value = prompt;
+    d.templates.typed();
+  };
+  return <ScheduleAgentField agent={d.agent} schedule={schedule} projectName={project?.name ?? 'this project'} onPick={pick} onPrompt={fill} />;
+}
+
+/** With an agent, a CLI that is left out is the agent's. */
+const cliChoices = ({ clis, agent }: Dialog): CliOption[] => (agent.id ? clis.cliOptions.map((option) => (option.id ? option : { ...option, label: 'From the agent' })) : clis.cliOptions);
+
+function sessionFields(props: DialogProps, d: Dialog): ReactElement {
+  const { schedule = null, draft = null } = props;
   const { view, config } = d;
   const help = schedule?.sourceFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.';
   return (
     <>
       <PromptField inputRef={d.refs.prompt} help={help} value={(schedule ?? draft)?.prompt || ''} onChange={d.templates.typed} />
+      {agentField(props, d)}
       <CliField
         selectRef={d.refs.cli}
         value={d.clis.cliValue}
-        options={d.clis.cliOptions}
+        options={cliChoices(d)}
         onChange={(e) => {
           d.clis.setCliValue(e.target.value);
           d.reload();

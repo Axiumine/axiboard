@@ -23,6 +23,7 @@ const HARMLESS = [
   'previous-prompt',
   'next-prompt',
   'commands',
+  'ask-agent',
   'improve-prompt',
   'session-window',
   'rename',

@@ -27,6 +27,8 @@ import type { MouseEvent } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { TerminalSlot } from '../../terminal/TerminalSlot';
 import { terminalRegistry } from '../../terminal/registry';
+import { canAsk } from '../agent-profiles/ask-dialog';
+import { AskReturn } from '../agent-profiles/AskReturn';
 
 /** What one paint says of a pane's session (paintTilePaneState). */
 export interface TilePanePaint {
@@ -70,6 +72,7 @@ export interface TilePaneModel {
 export interface TilePaneIcons {
   commands: string;
   improve: string;
+  ask: string;
   files: string;
   window: string;
   split: string;
@@ -81,19 +84,20 @@ export interface TilePaneIcons {
 
 /** What the content calls: each button gets itself (the menus anchor to it), the header the event. */
 export interface TilePaneHandlers {
-  commands(button: HTMLButtonElement): void;
-  improve(button: HTMLButtonElement): void;
-  files(button: HTMLButtonElement): void;
-  window(button: HTMLButtonElement): void;
-  split(button: HTMLButtonElement): void;
-  max(button: HTMLButtonElement): void;
-  remove(button: HTMLButtonElement): void;
-  stop(button: HTMLButtonElement): void;
-  more(button: HTMLButtonElement): void;
-  resume(button: HTMLButtonElement): void;
-  headerClick(e: MouseEvent<HTMLElement>): void;
-  headerDoubleClick(e: MouseEvent<HTMLElement>): void;
-  headerContextMenu(e: MouseEvent<HTMLElement>): void;
+  commands: (button: HTMLButtonElement) => void;
+  improve: (button: HTMLButtonElement) => void;
+  ask: (button: HTMLButtonElement) => void;
+  files: (button: HTMLButtonElement) => void;
+  window: (button: HTMLButtonElement) => void;
+  split: (button: HTMLButtonElement) => void;
+  max: (button: HTMLButtonElement) => void;
+  remove: (button: HTMLButtonElement) => void;
+  stop: (button: HTMLButtonElement) => void;
+  more: (button: HTMLButtonElement) => void;
+  resume: (button: HTMLButtonElement) => void;
+  headerClick: (e: MouseEvent<HTMLElement>) => void;
+  headerDoubleClick: (e: MouseEvent<HTMLElement>) => void;
+  headerContextMenu: (e: MouseEvent<HTMLElement>) => void;
 }
 
 export interface TilePaneConfig {
@@ -161,6 +165,7 @@ function PaneTitle({ name, p }: Readonly<{ name: string; p: TilePanePaint | null
         )}
       </span>
       <span className="tile-pane-spacer" />
+      {p && p.split ? <AskReturn key={p.id} sessionId={p.id} /> : null}
       <span className={`tile-pane-status ${p && p.running ? 'running' : 'stopped'}`} title={p ? p.statusTitle : undefined}>
         {p ? p.label : ''}
       </span>
@@ -180,6 +185,7 @@ function PaneButtons({ model, config }: PaneProps) {
     <>
       <TileButton name="commands" title="Commands" icon={icons.commands} hidden={hiddenWithout(p, 'commands')} onPress={handlers.commands} />
       <TileButton name="improve" title="Improve prompt" icon={icons.improve} hidden={hiddenWithout(p, 'improve')} onPress={handlers.improve} />
+      <TileButton name="ask" title="Ask an agent" icon={icons.ask} hidden={!canAsk() || hiddenWithout(p, 'split')} onPress={handlers.ask} />
       <TileButton name="files" title="Browse project files" icon={icons.files} hidden={config.filesHidden} active={!!p && p.filesOpen} pressed={p ? p.filesOpen : undefined} onPress={handlers.files} />
       <TileButton name="window" title={windowLabel} icon={icons.window} hidden={hiddenWithout(p, 'window')} onPress={handlers.window} />
       <TileButton name="split" title="Split" icon={icons.split} hidden={hiddenWithout(p, 'split')} onPress={handlers.split} />

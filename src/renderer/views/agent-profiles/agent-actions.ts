@@ -10,6 +10,7 @@ import { showContextMenu } from '../../ui/context-menu';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import type { PProject } from '../projects/types';
+import { claudeAccountIn, startWithChecks } from './start-checks';
 
 export interface AgentHeaderAction {
   id: string;
@@ -23,7 +24,7 @@ export interface AgentHeaderAction {
 
 export const agentActions = new ObservableValue<readonly AgentHeaderAction[]>([]);
 
-/** @public Adds a button to the header of every agent's page (Ask, Schedule register here). Returns what takes it away. */
+/** Adds a button to the header of every agent's page (Ask, Schedule register here). Returns what takes it away. */
 export function registerAgentAction(action: AgentHeaderAction): () => void {
   agentActions.set([...agentActions.get().filter((other) => other.id !== action.id), action].sort((a, b) => a.order - b.order));
   return () => {
@@ -39,15 +40,23 @@ export function whyNotStartable(agent: Startable): string {
   return agent.approved ? '' : 'Approve this agent before its first session.';
 }
 
-/** A new session of `agent` in the project's folder. Only the agent is named: main decides what it brings. */
-export async function startAgentSession(agent: Pick<AgentProfile, 'id' | 'cli'>, project: PProject): Promise<void> {
-  const projectPath = project.defaultCwd || project.root;
+type LaunchTarget = Parameters<typeof launchNewSession>[0] & { projectPath: string; projectId?: string | null };
+
+/**
+ * A new session of `agent` at `target`, once checked: the folder's options with `extra` over them. Only the agent is
+ * named: main decides what it brings.
+ */
+export async function startAgentSession(agent: Pick<AgentProfile, 'id' | 'cli'>, target: LaunchTarget, extra: Record<string, unknown> = {}): Promise<void> {
+  const { projectPath, projectId = null } = target;
   const options = await resolveDefaultSessionOptions({ projectPath });
-  await launchNewSession({ projectPath, projectId: project.id }, { ...options, runtime: agent.cli, agentProfileId: agent.id });
+  const request = { profileId: agent.id, projectId, projectPath, cli: agent.cli, ...claudeAccountIn(options) };
+  await startWithChecks(request, () => launchNewSession(target, { ...options, ...extra, runtime: agent.cli, agentProfileId: agent.id }));
 }
 
+export const targetOf = (project: PProject): LaunchTarget => ({ projectPath: project.defaultCwd || project.root, projectId: project.id });
+
 const startOrTell = (agent: Pick<AgentProfile, 'id' | 'cli'>, project: PProject): void => {
-  startAgentSession(agent, project).catch((error: unknown) => alertOnTarget(error instanceof Error ? error.message : String(error)));
+  startAgentSession(agent, targetOf(project)).catch((error: unknown) => alertOnTarget(error instanceof Error ? error.message : String(error)));
 };
 
 /** The projects a session can start in, by name. */

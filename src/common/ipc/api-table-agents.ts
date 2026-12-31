@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agent profiles' members of window.api, a part of API_TABLE (api-table.ts).
-// Their handlers are in src/main/agents/ipc.ts, their types in agents-api.d.ts.
+// Their handlers are in src/main/agents/ipc*.ts, their types in agents-api.d.ts.
 
 export const AGENTS_TABLE = {
   getAgentProfiles: { kind: 'invoke', channel: 'get-agent-profiles', args: [] },
@@ -19,5 +19,29 @@ export const AGENTS_TABLE = {
   getAgentTemplates: { kind: 'invoke', channel: 'get-agent-templates', args: [] },
   getAgentDefaults: { kind: 'invoke', channel: 'get-agent-defaults', args: ['projectId'] },
   setAgentDefault: { kind: 'invoke', channel: 'set-agent-default', args: ['scope', 'scopeId', 'profileId'] },
+  getAgentContext: { kind: 'invoke', channel: 'get-agent-context', args: ['id', 'projectId'] },
+  checkAgentStart: { kind: 'invoke', channel: 'check-agent-start', args: ['request'] },
+  previewAgentAsk: { kind: 'invoke', channel: 'preview-agent-ask', args: ['request'] },
+  prepareAgentAsk: { kind: 'invoke', channel: 'prepare-agent-ask', args: ['request'] },
+  getAgentAskOrigin: { kind: 'invoke', channel: 'get-agent-ask-origin', args: ['sessionId'] },
+  insertAgentAnswer: { kind: 'invoke', channel: 'insert-agent-answer', args: ['sessionId', 'how'] },
+  insertAgentRequest: { kind: 'invoke', channel: 'insert-agent-request', args: ['sessionId', 'profileId', 'how'] },
   onAgentProfilesChanged: { kind: 'on', channel: 'agent-profiles-changed', args: ['profileId'] },
+  getAgentMemory: { kind: 'invoke', channel: 'get-agent-memory', args: ['id'] },
+  addAgentMemory: { kind: 'invoke', channel: 'add-agent-memory', args: ['id', 'draft'] },
+  changeAgentMemory: { kind: 'invoke', channel: 'change-agent-memory', args: ['entryId', 'change'] },
+  decideAgentMemory: { kind: 'invoke', channel: 'decide-agent-memory', args: ['entryId', 'accept'] },
+  removeAgentMemory: { kind: 'invoke', channel: 'remove-agent-memory', args: ['entryId'] },
+  getAgentSkills: { kind: 'invoke', channel: 'get-agent-skills', args: ['id'] },
+  saveAgentSkill: { kind: 'invoke', channel: 'save-agent-skill', args: ['id', 'draft'] },
+  decideAgentSkill: { kind: 'invoke', channel: 'decide-agent-skill', args: ['skillId', 'accept'] },
+  setAgentSkillOn: { kind: 'invoke', channel: 'set-agent-skill-on', args: ['skillId', 'on'] },
+  removeAgentSkill: { kind: 'invoke', channel: 'remove-agent-skill', args: ['skillId'] },
+  getImportableSkills: { kind: 'invoke', channel: 'get-importable-skills', args: ['projectId'] },
+  importAgentSkills: { kind: 'invoke', channel: 'import-agent-skills', args: ['id', 'paths'] },
+  getAgentActions: { kind: 'invoke', channel: 'get-agent-actions', args: ['id'] },
+  saveAgentAction: { kind: 'invoke', channel: 'save-agent-action', args: ['id', 'draft'] },
+  removeAgentAction: { kind: 'invoke', channel: 'remove-agent-action', args: ['actionId'] },
+  moveAgentAction: { kind: 'invoke', channel: 'move-agent-action', args: ['actionId', 'toIndex'] },
+  onOpenAgentPage: { kind: 'on', channel: 'open-agent-page', args: ['target'] },
 } as const;

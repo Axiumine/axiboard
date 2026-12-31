@@ -13,6 +13,8 @@ import { hidesPrompt } from '../prompt-improver/hides-prompt';
 import { AttachButton, AttachmentStrip } from './ChatAttachments';
 import { ComposerField } from './ComposerField';
 import { getChatDraft, setChatDraft, subscribeChatDrafts } from './chat-drafts';
+import { useAgentMentions } from './useCommandSuggestions';
+import { withAgentRequests } from '../../../../shared/src/command-catalog-model';
 import { sendEscape, sendLine } from './send-line';
 import { sessionRuntime } from './session-source';
 import type { ChatActivity } from './session-source';
@@ -50,6 +52,7 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
   const message = `${sessionId}\n${text}`;
   const [held, setHeld] = useState('');
   if (held && held !== message) setHeld('');
+  const agents = useAgentMentions(sessionId, text.includes('@'));
   const submit = () => {
     if (!canSend) return;
     if (hidesPrompt(openSessions.get(sessionId), sessionRuntime(sessionId))) {
@@ -57,7 +60,11 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
       return;
     }
     setHeld('');
-    const line = text.replace(/\s+$/, '');
+    // A message that names an agent with @ also asks the CLI to call it.
+    const line = withAgentRequests(
+      text.replace(/\s+$/, ''),
+      agents.map(({ slug }) => slug),
+    );
     setChatDraft(sessionId, '');
     if (files.on) files.clear();
     void sendLine(sessionId, line, ...files.paths);

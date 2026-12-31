@@ -113,6 +113,9 @@ function createCentre(deps: AlertWiringDeps, { desktop, sessionAlerts, isLooking
     openSetup: (projectId) => {
       tellMain(deps, 'open-agent-setup', projectId);
     },
+    openAgent: (target) => {
+      tellMain(deps, 'open-agent-page', target);
+    },
   });
 }
 

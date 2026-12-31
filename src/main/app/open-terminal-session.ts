@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session a launch makes of its process, and what follows its start: who watches it, and where it is filed.
 
+import { agentLaunches } from '../agents/agent-launch';
 import { addedDirs } from './open-terminal-plan';
 import { launchEngineOf } from './session-launches';
 import type { Launch, LaunchedSession, LaunchHarness, Made, Options, SessionPty } from './open-terminal-types';
@@ -161,6 +162,7 @@ export function fileSession(launch: Launch, sessionId: string, session: Launched
   const { startFresh, isPlainTerminal, sessionOptions } = launch;
   if (startFresh && !isPlainTerminal && sessionOptions?.projectId) recordAssignment(launch, sessionId, session, sessionOptions);
   if (startFresh && !isPlainTerminal && sessionOptions?.scheduleId) recordSchedule(launch, sessionId, sessionOptions.scheduleId);
+  if (launch.agentLink) agentLaunches.started(sessionId, launch.agentLink);
   linkLaunch(launch, sessionId, session, asked);
   fileResumed(launch, sessionId, session);
 }

@@ -31,7 +31,7 @@ export interface SessionHost {
   windowOfPage: ActivityWiringDeps['windowOf'];
   log: MaintenanceWiringDeps['log'] & SessionControlWiringDeps['log'];
   appUpdates: { state: { phase?: string } };
-  claudeAccounts: SessionControlWiringDeps['claudeAccounts'] & Pick<import('../claude-accounts').ClaudeAccounts, 'has'>;
+  claudeAccounts: SessionControlWiringDeps['claudeAccounts'] & Pick<import('../claude-accounts').ClaudeAccounts, 'has' | 'label' | 'list' | 'lastUsedIn' | 'configDir' | 'configFile' | 'settingsFile'>;
   sessionStates: SessionControlWiringDeps['sessionStates'];
   getSetting: DbModule['getSetting'];
   setSetting: DbModule['setSetting'];
@@ -48,4 +48,8 @@ export interface SessionHost {
   agentSends: SessionControlWiringDeps['devices'];
   createProjectWorktree: SessionControlWiringDeps['createWorktree'];
   claudeConfigFiles: () => string[];
+  /** How a CLI is run out of sight, for a question to an agent (app/agent-tools-wiring.ts). */
+  contextOf: SessionControlWiringDeps['consult']['contextOf'];
+  newOpencodeId: SessionControlWiringDeps['consult']['newOpencodeId'];
+  hideSession: SessionControlWiringDeps['consult']['hideSession'];
 }

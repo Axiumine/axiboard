@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of messages: what the user wrote, what the assistant wrote, a slash
 // command, the summary a compaction left, a notice, and the time between them.
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
+import { AskReturn } from '../agent-profiles/AskReturn';
 import { ChatMarkdown } from './ChatMarkdown';
 import { CopyButton } from './CopyButton';
 import { foldAttributes, useFold } from './fold';
@@ -24,13 +25,18 @@ export function UserBubble({ item }: { item: Of<'user'> }) {
   );
 }
 
+/** The last reply of the session, once it is done: a session born from Ask offers under it to insert it back. */
+export const LastReplyContext = createContext<string | null>(null);
+
 /** What the assistant wrote: no bubble, the whole width, as markdown. */
 export function AssistantMessage({ item, sessionId }: { item: Of<'assistant'>; sessionId: string | null }) {
+  const isLastReply = useContext(LastReplyContext) === item.id;
   return (
     <div className="chat-row chat-assistant">
       {item.images ? <ImageTiles images={item.images} /> : null}
       {item.text ? <ChatMarkdown text={item.text} sessionId={sessionId} /> : null}
       {item.text ? <CopyButton text={item.text} /> : null}
+      {isLastReply && sessionId ? <AskReturn sessionId={sessionId} copies={false} /> : null}
     </div>
   );
 }

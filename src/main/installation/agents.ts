@@ -65,20 +65,33 @@ function started(cli: Agent, version: string, { computer, codexAuthMode }: Agent
   return withInstall({ state: 'fix', version, text: 'Axiboard reads the sessions of OpenCode 2 only. Installing it again brings the newest.' }, cli, computer);
 }
 
+/** What running it takes: the shell sessions start in, and where. */
+type VersionDeps = Pick<AgentDeps, 'run' | 'env' | 'computer'>;
+
+function askVersion(cli: Agent, { run, env, computer }: VersionDeps, { path: shell, args = [] }: Pick<ReturnType<AgentDeps['shell']>, 'path' | 'args'>): Promise<ShellResult> {
+  return run({ cli, binary: cli, args: ['--version'], typed: `${cli} --version`, cwd: computer.home, env, timeoutMs: LIMIT_MS, launch: { shell, extraArgs: [...args] } });
+}
+
+/** Whether a session could start it: `broken` when the shell has it and it does not start, `unknown` when that cannot be told. */
+export type AgentPresence = 'found' | 'missing' | 'broken' | 'unknown';
+
+/** The shell is only asked when the program is in none of the usual folders, so that a usual start waits for nothing. */
+export async function agentPresence(cli: Agent, deps: VersionDeps & Pick<AgentDeps, 'shell' | 'find'>): Promise<AgentPresence> {
+  if (deps.find(cli) !== null) return 'found';
+  const shell = deps.shell();
+  if (shell.isWsl) return 'unknown';
+  const { code, timedOut } = await askVersion(cli, deps, shell);
+  if (timedOut || code < 0) return 'unknown';
+  if (code === 0) return 'found';
+  return !tellsNotFound(shell.path) || code === NOT_FOUND ? 'missing' : 'broken';
+}
+
 async function checkAgent(cli: Agent, deps: AgentDeps): Promise<InstallationFinding> {
   if (!deps.isCliEnabled(cli)) return { state: 'optional', text: 'Turned off under CLI Agents.' };
-  const { path: shell, args = [], isWsl } = deps.shell();
-  if (isWsl) return { state: 'unknown', text: 'Sessions start inside WSL, where it cannot be checked from here.' };
-  const { code, stdout, timedOut } = await deps.run({
-    cli,
-    binary: cli,
-    args: ['--version'],
-    typed: `${cli} --version`,
-    cwd: deps.computer.home,
-    env: deps.env,
-    timeoutMs: LIMIT_MS,
-    launch: { shell, extraArgs: [...args] },
-  });
+  const chosen = deps.shell();
+  if (chosen.isWsl) return { state: 'unknown', text: 'Sessions start inside WSL, where it cannot be checked from here.' };
+  const { path: shell } = chosen;
+  const { code, stdout, timedOut } = await askVersion(cli, deps, chosen);
   if (timedOut) return LATE;
   if (code < 0) return { state: 'unknown', text: 'Your shell stopped before it said a version.' };
   if (code !== 0) return notStarted(cli, code, shell, deps);

@@ -6,6 +6,7 @@
 import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import { ContextMeter } from '../../../ui/ContextMeter';
+import { SessionAgentMark } from '../../agent-profiles/session-agent';
 import { ICONS } from '../../../ui/icons';
 import { LaterMark } from '../../../ui/LaterMark';
 import { PullRequestMark } from '../../../ui/PullRequestMark';
@@ -200,6 +201,7 @@ function RowMeta({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
       <span className="session-time" title={row.timeTitle}>
         {row.timeText}
       </span>
+      <SessionAgentMark session={row.session} size={14} />
       <ContextMeter sessionId={id} />
       <QuietMark sessionId={id} />
       <PullRequestMark sessionId={id} />

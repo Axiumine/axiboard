@@ -8,6 +8,28 @@ import { readAgentDraft, type AgentChoices, type AgentSessionLink, type AgentToo
 /** How many sessions one page of an agent has. */
 export const SESSIONS_PAGE = 50;
 
+/** The agent of a session as the session lists carry it: a deleted one keeps the name it had. */
+export interface SessionAgent {
+  agentId: string;
+  agentName: string;
+}
+
+type NameRow = SessionAgent & { sessionId: string };
+
+const NAMES = 'SELECT l.sessionId, l.profileId AS agentId, COALESCE(p.name, l.profileName) AS agentName FROM agent_profile_sessions l LEFT JOIN agent_profiles p ON p.id = l.profileId';
+
+/** The agent of every session that has one; none without a database. */
+export function sessionAgents(database: Database.Database | undefined): Map<string, SessionAgent> {
+  const rows = database?.prepare<[], NameRow>(NAMES).all() ?? [];
+  return new Map(rows.map(({ sessionId, agentId, agentName }) => [sessionId, { agentId, agentName }]));
+}
+
+/** The agent a new session may go on with: the one of `sessionId`, while it is there, active and approved. */
+export function goingOnAgent(database: Database.Database | undefined, sessionId: string): string | null {
+  const query = "SELECT p.id FROM agent_profile_sessions l JOIN agent_profiles p ON p.id = l.profileId WHERE l.sessionId = ? AND p.status = 'active' AND p.approved = 1";
+  return database?.prepare<[string], { id: string }>(query).get(sessionId)?.id ?? null;
+}
+
 type LinkRow = Omit<AgentSessionLink, 'choices' | 'toolLimit'> & { choices: string | null; toolLimit: string | null };
 
 const COLUMNS = 'sessionId, profileId, profileName, revision, how, fromSessionId, projectId, choices, toolLimit, startedAt';
@@ -65,11 +87,22 @@ export class AgentLinks {
     return true;
   }
 
+  /** The parts of Axiboard the session may use from now on. */
+  narrow(sessionId: string, toolLimit: AgentToolGroup[] | null): void {
+    this.#db.prepare<[string | null, string]>('UPDATE agent_profile_sessions SET toolLimit = ? WHERE sessionId = ?').run(textOfJson(toolLimit), sessionId);
+  }
+
   /** A page of the agent's sessions, the latest first. */
   sessionsOf(profileId: string, offset: number): { rows: AgentSessionLink[]; total: number } {
     const rows = this.#db.prepare<[string, number, number], LinkRow>(`SELECT ${COLUMNS} FROM agent_profile_sessions WHERE profileId = ? ORDER BY startedAt DESC, sessionId LIMIT ? OFFSET ?`).all(profileId, SESSIONS_PAGE, offset);
     const count = this.#db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM agent_profile_sessions WHERE profileId = ?').get(profileId);
     return { rows: rows.map(linkOfRow), total: Number(count?.n) };
+  }
+
+  /** Every session of an agent, or those in one project. */
+  idsOf(profileId: string, projectId: string | null = null): string[] {
+    const query = this.#db.prepare<[string, string | null, string | null], { sessionId: string }>('SELECT sessionId FROM agent_profile_sessions WHERE profileId = ? AND (? IS NULL OR projectId = ?)');
+    return query.all(profileId, projectId, projectId).map(({ sessionId }) => sessionId);
   }
 
   /** How many sessions each agent has had. */

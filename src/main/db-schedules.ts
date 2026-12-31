@@ -7,7 +7,7 @@ import { updatePatch } from './db-patch';
 import type { Statements } from './db-statements';
 import type { Schedule, ScheduleInput, ScheduleRow } from './db-types';
 
-const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig'];
+const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt', 'cli', 'enabled', 'catchUp', 'lastRunAt', 'lastSessionId', 'sessionConfig', 'agentProfileId', 'agentApproval'];
 
 /** A value that is left out, or empty, is stored as null. */
 const orNull = <T>(value: T): NonNullable<T> | null => value || null;
@@ -39,6 +39,8 @@ function scheduleValues(row: ScheduleInput) {
     row.created,
     JSON.stringify(row.sessionConfig || {}),
     orNull(row.runAt),
+    orNull(row.agentProfileId),
+    orNull(row.agentApproval),
   ];
 }
 

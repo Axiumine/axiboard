@@ -3,7 +3,8 @@
 // The user's yes before anything of theirs goes to a model that is not on this
 // computer. It is asked once for each CLI, and what was answered with a yes is
 // kept until the user takes it back; a no is for that time only. A yes is for
-// the CLI, with any model and account of it, and the question says so.
+// the CLI, with any model and account of it, and the question says so. The
+// voice asks it, and a session that asks an agent of another provider.
 
 import { isWorkCli, providerLabel } from '../../../shared/src/settings-work';
 import type { Answers } from '../../common/ipc/confirmations-api';
@@ -38,6 +39,20 @@ const picturesOf = (provider: string): string => (provider === 'claude' ? ' A pi
 /** Codex and Claude Code have one company behind them; with OpenCode it is that of the model. */
 const companyOf = (provider: string): string => (provider === 'opencode' ? ' The company that gets it is the one of the model, whichever you choose.' : '');
 
+/** A session that asks an agent, and the agent's CLI. */
+export interface AgentAsker {
+  sessionId: string;
+  /** The session's name. */
+  from: string;
+  agent: string;
+  provider: VoiceThinker['provider'];
+  label: string;
+  model: string;
+}
+
+/** A call of a tool waits this long at most, and the answer of the agent has to fit in it too. */
+const AGENT_ANSWER_MS = 300_000;
+
 export class Consent {
   readonly #deps: ConsentDeps;
 
@@ -58,6 +73,31 @@ export class Consent {
 
   isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
     return this.#allowed().includes(provider);
+  }
+
+  /** The same yes, for a session that asks an agent of this CLI. False for a no, or for no answer. */
+  async mayAskAgent({ sessionId, from, agent, provider, label, model }: AgentAsker, signal: AbortSignal): Promise<boolean> {
+    if (this.isLetOut({ provider })) return true;
+    const where = model ? `${label} (${model})` : label;
+    const asked = this.#deps.confirmations().request(
+      {
+        sessionId,
+        from,
+        tool: 'ask_agent',
+        title: `Let “${agent}” answer with ${label}?`,
+        where: 'computer',
+        details: [
+          { label: 'What leaves this computer', value: `The question and the text this session passes, with the instructions and the memory of “${agent}”. Secrets of a known shape are masked. ${filesOf(provider)}` },
+          { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
+          { label: 'After a yes', value: 'Any model and any account of it may answer your agents’ questions and think about what you ask by voice, until you take it back in Settings › CLIs & sessions.' },
+        ],
+      },
+      { timeoutMs: AGENT_ANSWER_MS, signal },
+    );
+    if (!asked) return stopHere('A question of this session waits for the user already: it must be answered first.');
+    if ((await asked.answer) !== 'yes') return false;
+    this.#keep(provider);
+    return true;
   }
 
   /** False for a no, or for no answer. */
@@ -82,8 +122,12 @@ export class Consent {
     );
     if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');
     if ((await asked.answer) !== 'yes') return false;
-    this.#save([...new Set([...this.#allowed(), provider])]);
+    this.#keep(provider);
     return true;
+  }
+
+  #keep(provider: string): void {
+    this.#save([...new Set([...this.#allowed(), provider])]);
   }
 
   #save(providers: string[]): void {

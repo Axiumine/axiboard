@@ -117,6 +117,8 @@ export interface ScheduleRow {
   lastSessionId: string | null;
   created: string;
   sessionConfig: string | null;
+  agentProfileId?: string | null;
+  agentApproval?: string | null;
 }
 
 /** A schedule as callers see it: the stored JSON of sessionConfig parsed. */

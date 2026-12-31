@@ -40,6 +40,7 @@
 // other through `own`, at call time, as the classic script's callers found them
 // through the page: tests replace tileViewOnScreen, tileViewBlocked, releaseTilePane,
 // refreshTileView, tileStore, and session-window.js and the dock call the published ones.
+import { paintSessionAgent } from '../agent-profiles/session-agent';
 import { present } from '../../../common/present';
 import { createTileStore, graftTile, watchTileStore } from './tile-layout-model';
 import type { TileStore } from './tile-layout-model';
@@ -281,6 +282,8 @@ export function paintTilePaneState(pane: TilePaneElement, id: string, zoomed: bo
       zoomed,
     },
   });
+  const name = pane.querySelector('.tile-pane-name');
+  if (name?.parentElement) paintSessionAgent(name.parentElement, name, session);
 }
 
 /**

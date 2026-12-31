@@ -36,11 +36,13 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
   if ('error' in written) return written;
   // In the old session's folder: a new worktree would not have its uncommitted changes.
   const own = Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'worktree' && key !== 'worktreeName'));
+  // The agent of the old session goes on with it, unless the phone named one.
+  const withItsAgent = plan.agentProfileId ? { agentProfileId: plan.agentProfileId, ...own } : own;
   return deps.launch(
     {
       mode: 'new',
       runtime,
-      options: own,
+      options: withItsAgent,
       projectPath: plan.projectPath,
       ...(plan.projectId ? { projectId: plan.projectId } : {}),
       ...(plan.trackId ? { trackId: plan.trackId } : {}),

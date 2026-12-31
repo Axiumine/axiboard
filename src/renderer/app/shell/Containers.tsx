@@ -174,6 +174,8 @@ function TerminalHeader() {
       {'\n        '}
       <div id="terminal-header-controls">
         {'\n          '}
+        <span id="terminal-header-ask" />
+        {'\n          '}
         <span id="terminal-header-status" />
         {'\n          '}
         <button id="terminal-restart-task-btn" title="Restart task" style={{ display: 'none' }}>

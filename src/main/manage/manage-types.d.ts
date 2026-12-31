@@ -43,6 +43,9 @@ export interface ScheduleInfo {
   sourceFile: string | null;
   lastRunAt: string | null;
   paused: string | null;
+  /** The agent it runs as, when it has one. */
+  agentProfileId?: string;
+  agentName?: string | null;
 }
 
 /** What schedule_task needs of projects.ts: the schedules there are, and a new one. */

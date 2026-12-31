@@ -61,6 +61,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'overview-layout-changed',
   'overview-source-changed',
   'chosen-remote-changed',
+  'agent-profiles-changed',
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {

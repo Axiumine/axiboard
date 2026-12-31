@@ -37,6 +37,8 @@ import type { StartedTerminal } from './answer-of-start';
 import { launchOptionsOf, startedLaunch } from './launch-record';
 import type { LaunchProject } from './launch-record';
 import { throttled } from '../throttle';
+import { agentsData } from '../../views/agent-profiles/agents-view-state';
+import { paintSessionAgent } from '../../views/agent-profiles/session-agent';
 
 type Rec = Record<string, unknown>;
 
@@ -85,6 +87,15 @@ function newSessionRow(sessionId: string, projectPath: string, runtime: AppSessi
   };
 }
 
+/** The agent the new row is of: the one it is started with, else the one of the session it forks. */
+function markAgent(session: AppSession, options: ReturnType<typeof launchOptionsOf>): void {
+  const forked = typeof options.forkFrom === 'string' ? sessionMap().get(options.forkFrom) : undefined;
+  const agentId = options.agentProfileId ?? forked?.agentId;
+  if (typeof agentId !== 'string') return;
+  session.agentId = agentId;
+  session.agentName = agentsData.get().rows.find((row) => row.id === agentId)?.name ?? forked?.agentName;
+}
+
 /** Where the new row is filed: the project and track it was launched from, and the scheduled task that started it. */
 function fileSessionRow(session: AppSession, project: LaunchProject, options: ReturnType<typeof launchOptionsOf>): void {
   if (project.projectId) {
@@ -111,6 +122,7 @@ async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec 
   // there when it spawns, and the Projects tab shows it right away.
   const options = launchOptionsOf(project, sessionOptions);
   fileSessionRow(session, project, options);
+  markAgent(session, options);
   rememberLaunchSpec(sessionId, project, options);
 
   // Track as pending (no .jsonl yet), with its launch: a start that fails is made again as this one.
@@ -186,7 +198,9 @@ function shellProfiles(): Promise<ShellProfileName[]> {
 }
 
 export async function showTerminalHeader(session: AppSession): Promise<void> {
-  el('terminalHeaderName').textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
+  const name = el('terminalHeaderName');
+  name.textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
+  if (name.parentElement) paintSessionAgent(name.parentElement, name, session);
   el('terminalHeaderId').textContent = session.sessionId;
   el('terminalHeader').style.display = '';
   updateTerminalHeader();

@@ -10,7 +10,7 @@ import type { ScheduleInfo } from './manage-types';
 
 /** A task as it is, or as it would be, and where it runs. */
 export interface ShownSchedule {
-  schedule: Pick<ScheduleInfo, 'name' | 'prompt' | 'every' | 'atHour' | 'atMinute' | 'weekday' | 'cron' | 'runAt' | 'enabled'> & Partial<Pick<ScheduleInfo, 'sessionConfig' | 'sourceFile' | 'condition'>>;
+  schedule: Pick<ScheduleInfo, 'name' | 'prompt' | 'every' | 'atHour' | 'atMinute' | 'weekday' | 'cron' | 'runAt' | 'enabled'> & Partial<Pick<ScheduleInfo, 'sessionConfig' | 'sourceFile' | 'condition' | 'agentName'>>;
   project: string | null | undefined;
   folder: string;
   cli: string;
@@ -66,6 +66,7 @@ export function scheduleDetails({ schedule, project, folder, cli }: ShownSchedul
     { label: 'Folder', value: visible(folder) },
     { label: 'When', value: when },
     { label: 'CLI', value: cli },
+    ...(schedule.agentName ? [{ label: 'Agent', value: quoted(schedule.agentName) }] : []),
     ...chosen(schedule.sessionConfig, cli),
     ...waits(schedule),
     ...(hasOwnOptions(schedule.sessionConfig) ? [{ label: 'Its own options', value: visible(JSON.stringify(schedule.sessionConfig)) }] : []),

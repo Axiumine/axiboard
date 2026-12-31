@@ -11,7 +11,7 @@ import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
 import type { ActivityApi } from './activity-api';
 import type { AgentSetupApi } from './agent-setup-api';
-import type { AgentsApi } from './agents-api';
+import type { AgentAskApi, AgentsApi, AgentStartApi, AgentKnowledgeApi } from './agents-api';
 import type { ConfirmationsApi } from './confirmations-api';
 import type { SessionChangesApi } from './session-changes-api';
 import type { CommandsApi } from './commands-api';
@@ -115,8 +115,11 @@ export interface LicenseDocumentsApi {
 export interface WindowApi
   extends
     ActivityApi,
+    AgentAskApi,
     AgentSetupApi,
     AgentsApi,
+    AgentKnowledgeApi,
+    Pick<AgentStartApi, 'getAgentContext' | 'checkAgentStart'>,
     CommandsApi,
     ConfirmationsApi,
     ExternalAppsApi,

@@ -90,13 +90,16 @@ interface SessionLauncherDeps {
 /**
  * Takes out of a client's options what only the computer may say: who started the session (`launch`, which would
  * make it look like another's child), where the user started it from (`origin`), and the one it continues, which it
- * would be given to read (`continueFrom`). What the main process says of them itself (`trusted`) goes in.
+ * would be given to read (`continueFrom`), and what only main puts in an agent's session (agents/agent-launch.ts).
+ * What the main process says of them itself (`trusted`) goes in.
  */
 function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, isNew: boolean): void {
   delete options.launch;
   delete options.origin;
   delete options.continueFrom;
   delete options.renewTrust;
+  delete options.agentStart;
+  delete options.agentClaudeConfigDir;
   if (options.type === 'terminal') return;
   const { launch, origin, continueFrom, renewTrust } = trusted ?? {};
   if (launch) options.launch = { ...launch };

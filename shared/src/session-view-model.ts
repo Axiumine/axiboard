@@ -56,6 +56,7 @@ const GROUPS: Choices<GroupBy> = [
   ['pinned', 'Pinned'],
   ['launcher', 'Launched by'],
   ['next', 'Next step'],
+  ['agent', 'Agent'],
 ];
 // Groups of these kinds have an order of their own. The exclusive bands of "Group by period":
 const PERIOD_BUCKETS: Choices<string> = [
@@ -80,6 +81,7 @@ const PINNED_BUCKETS: Choices<'pinned' | 'others'> = [
 // The key of the one group of "Group by none", and of the group of the sessions of no project.
 const ALL_KEY = '__all__';
 const NO_PROJECT_KEY = '__no-project__';
+const NO_AGENT_KEY = '__no-agent__';
 
 const DEFAULTS: SessionView = {
   includeClosed: false,
@@ -126,6 +128,7 @@ function normalizeView(raw: unknown): SessionView {
       clis: CLIS.filter((cli) => isList(f.clis) && f.clis.includes(cli)),
       period: choice(PERIODS, f.period, DEFAULTS.filters.period),
       place: normalizePlace(f.place),
+      ...(typeof f.agent === 'string' && f.agent ? { agent: f.agent } : {}),
     },
     sort: {
       by: choice(SORTS, so.by, DEFAULTS.sort.by),
@@ -163,9 +166,9 @@ function scopeView<V extends SessionView>(view: V, { inProject = false, folderKe
   };
 }
 
-/** Whether a status, pinned, CLI, period or place filter is set (and so hides some sessions). Sort and group never do. */
+/** Whether a status, pinned, CLI, period, place or agent filter is set (and so hides some sessions). Sort and group never do. */
 function filtersActive(filters: SessionFilters): boolean {
-  return filters.status !== 'all' || filters.pinned !== 'all' || filters.clis.length > 0 || filters.period !== 'any' || !!filters.place;
+  return filters.status !== 'all' || filters.pinned !== 'all' || filters.clis.length > 0 || filters.period !== 'any' || !!filters.place || !!filters.agent;
 }
 
 /** Whether closed sessions are listed: when asked for, and always for "Not running", which is made of them. */
@@ -271,7 +274,8 @@ function passesStatusAndPin(session: ViewSession, filters: { status: StatusFilte
  */
 function passesFilters<S extends ViewSession>(session: S, filters: SessionFilters, ctx: FilterContext<S>): boolean {
   if (!passesStatusAndPin(session, filters, ctx)) return false;
-  const { clis, period, place } = filters;
+  const { clis, period, place, agent } = filters;
+  if (agent && session.agentId !== agent) return false;
   if (clis.length > 0 && !clis.includes(cliOf(session))) return false;
   if (period !== 'any' && !passesPeriod(ctx.timeOf(session), period, ctx.now)) return false;
   if (place?.kind === 'folder' && ctx.folderOf(session).key !== place.path) return false;
@@ -326,6 +330,12 @@ function sortCards<S extends ViewSession, C extends SessionCard<S>>(cards: reado
 
 const bucket = (list: Choices<string>, key: string, kind: SessionGroup<never>['kind'] = 'other') => ({ key, label: String(list.find(([k]) => k === key)?.[1]), kind });
 
+/** The sessions of one agent profile together; those of none last. */
+function agentGroup(session: ViewSession): Omit<SessionGroup<never>, 'cards'> {
+  if (!session.agentId) return { key: NO_AGENT_KEY, label: 'No agent', kind: 'other', last: true };
+  return { key: session.agentId, label: session.agentName || 'Agent', kind: 'other' };
+}
+
 /**
  * The group of a card under grouping `by`: { key, label, kind, … }. `ctx` has
  * folderOf, projectOf, now and, for "Launched by", launchGroupOf(session) →
@@ -349,6 +359,8 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
     }
     case 'kind':
       return cliOf(session) === 'terminal' ? { key: 'terminal', label: 'Terminal', kind: 'other' } : { key: 'agent', label: 'Agent', kind: 'other' };
+    case 'agent':
+      return agentGroup(session);
     case 'pinned':
       return bucket(PINNED_BUCKETS, card.pinned ? 'pinned' : 'others');
     case 'status':

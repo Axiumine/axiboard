@@ -426,7 +426,7 @@ const sessionHost = {
   make: { createSessionControl, createControlTokens, createMcpHttpServer, createRpcHandler, createOpencodeTools, createSquadStore, createSquadDelivery },
   ...{ createSessionLauncher, sessionConfig: require('../../shared/src/session-config') as typeof import('../../shared/src/session-config'), getHandler, effectiveSettings, activeSessions, stopsWithTheApp, getCachedSession },
   ...{ notifyRendererProjectsChanged, dbModule, projects, sessionIndexer, transcripts, guarded, guardedEvent, emit, addSink, windowOfPage, log, appUpdates, claudeAccounts, sessionStates, getSetting, setSetting, getHarness },
-  ...{ buildProjectsFromCache, disabledHarnessIds, taskManager, places, sessionNotices, sessionAlerts, isLooking, sessionWindows, userNotifications, agentSends, createProjectWorktree, claudeConfigFiles },
+  ...{ buildProjectsFromCache, disabledHarnessIds, taskManager, places, sessionNotices, sessionAlerts, isLooking, sessionWindows, userNotifications, agentSends, createProjectWorktree, claudeConfigFiles, contextOf: cliRunContext, newOpencodeId, hideSession },
 };
 const launcher = bootLauncher(sessionHost);
 const { sessionLauncher, activity, maintenance } = launcher;

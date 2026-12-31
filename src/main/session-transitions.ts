@@ -7,9 +7,10 @@ import fs from 'fs';
  * Fork / plan-accept detection for active PTY sessions.
  * Call init(ctx) once with shared context.
  */
+import { agentLaunches } from './agents/agent-launch';
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
-import { isPlanAccept, isSilent, isStale, matchesFork, readNewSessionSignals } from './session-transitions-signals';
+import { isPlanAccept, isSilent, isStale, matchesFork, readClearSignals, readNewSessionSignals } from './session-transitions-signals';
 import type { NewSessionSignals } from './session-transitions-signals';
 
 /** What this module reads and changes of an active session. */
@@ -21,6 +22,8 @@ export interface TransitionSession {
   forkFrom?: string | null;
   pendingLaunch?: unknown;
   realSessionId?: string | null;
+  /** The id its process was started on (open-terminal.ts). */
+  launchedAs?: string;
   sessionSlug?: string;
   pty?: { relabel?: (labels: { sid: string; pendingTag: string; pendingSpawnedAt: string }) => void } | null;
 }
@@ -187,6 +190,19 @@ function logNoMatch(sessionId: string, forkFrom: string, { newId, signals }: New
   log.info(`[detect] session=${sessionId} NO MATCH for newFile=${newId} forkFrom=${forkFrom} parentSessionId=${signals.parentSessionId || 'null'} forkedFrom=${signals.forkedFrom || 'null'}`);
 }
 
+/**
+ * A conversation begun by /clear is the one of the process whose launch id its rows carry. They do so from the first
+ * turn on: until then it is looked at again. null for a transcript that no /clear began.
+ */
+function judgeClear(sessionId: string, session: TransitionSession, { newId, filePath }: NewTranscript): Verdict | null {
+  const { cleared, launchId } = readClearSignals(filePath);
+  if (!cleared) return null;
+  if (launchId === null) return 'recheck';
+  if (launchId !== (session.launchedAs ?? sessionId)) return 'passed';
+  log.info(`[detect] session=${sessionId} was cleared into ${newId}`);
+  return 'matched';
+}
+
 function judge(sessionId: string, session: TransitionSession, found: NewTranscript, folderPath: string): Verdict {
   // File exists but has no parseable content yet — skip and retry next cycle
   // But if the file's mtime is older than 1 hour, treat it as stale and archive it
@@ -211,7 +227,10 @@ function judge(sessionId: string, session: TransitionSession, found: NewTranscri
 }
 
 /** The filing and the launch data go with the session to its new id. */
-function carryOver(sessionId: string, newId: string, forkFrom: string | null | undefined): void {
+function carryOver(sessionId: string, newId: string, forkFrom: string | null | undefined, wasTemporary: boolean): void {
+  // The agent follows: a fork that waited for its id leaves it, any other old conversation keeps it.
+  if (wasTemporary) agentLaunches.moved(sessionId, newId);
+  else agentLaunches.inherited(sessionId, newId);
   if (copySessionAssignment) {
     // The launch id carries the filing when the session was started from
     // a project; otherwise a fork inherits the filing of its source.
@@ -233,7 +252,8 @@ function carryOver(sessionId: string, newId: string, forkFrom: string | null | u
 
 /** The session goes on under the id of the new transcript. */
 function adopt(sessionId: string, session: TransitionSession, { newId, signals }: NewTranscript, currentFiles: string[]): void {
-  log.info(`[session-transition] ${sessionId} → ${newId} (${signals.forkedFrom || session.forkFrom ? 'fork' : 'plan-accept'})`);
+  log.info(`[session-transition] ${sessionId} → ${newId} (${signals.forkedFrom || session.forkFrom ? 'fork' : 'plan-accept or clear'})`);
+  const wasTemporary = !!session.pendingLaunch;
   session.knownJsonlFiles = new Set(currentFiles);
   session.realSessionId = newId;
   session.pendingLaunch = null;
@@ -246,7 +266,7 @@ function adopt(sessionId: string, session: TransitionSession, { newId, signals }
   session.pty?.relabel?.({ sid: newId, pendingTag: '', pendingSpawnedAt: '' });
   // Re-key MCP server to match new session ID
   rekeyMcpServer(sessionId, newId);
-  carryOver(sessionId, newId, session.forkFrom);
+  carryOver(sessionId, newId, session.forkFrom, wasTemporary);
   emit('session-forked', sessionId, newId);
 }
 
@@ -262,7 +282,7 @@ function followNewFiles(sessionId: string, session: TransitionSession, newFiles:
     if (newId === sessionId || belongsToAnotherSession(session, newId)) continue;
     const filePath = path.join(scan.folderPath, newFile);
     const found = { newId, filePath, signals: readNewSessionSignals(filePath) };
-    const verdict = judge(sessionId, session, found, scan.folderPath);
+    const verdict = judgeClear(sessionId, session, found) ?? judge(sessionId, session, found, scan.folderPath);
     if (verdict === 'recheck') emptyFiles.add(newFile);
     if (verdict !== 'matched') continue;
     adopt(sessionId, session, found, scan.currentFiles);

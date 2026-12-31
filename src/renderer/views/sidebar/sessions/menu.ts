@@ -3,6 +3,7 @@
 // The ⋯ menu of a session row of the Sessions tab: its own items, then who launched it and whom it
 // launched (session-launches). Looked up when the button is pressed, from the page's state.
 import { hasSessionChanges } from '../../../state/session-changes';
+import { continueItem } from '../../agent-profiles/agent-menu';
 import { showSessionChanges } from '../../session-changes/SessionChangesDialog';
 import type { SidebarSession } from '../types';
 import { env } from './env';
@@ -31,7 +32,12 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
     { label: 'Copy session ID', onClick: () => window.api.writeClipboard(session.sessionId) },
   ];
   if (session.type !== 'terminal') {
-    menuItems.push({ label: 'View messages', onClick: () => env.showJsonlViewer(session) }, ...changesItems(session), { label: 'Continue in…', onClick: () => env.showContinueDialog(session) }, { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) });
+    menuItems.push(
+      { label: 'View messages', onClick: () => env.showJsonlViewer(session) },
+      ...changesItems(session),
+      continueItem({ label: 'Continue in…' }, (agentId) => env.showContinueDialog(session, agentId)),
+      { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) },
+    );
     if (!isSessionRunning(session.sessionId)) {
       menuItems.unshift({ label: 'Resume with config…', onClick: () => env.showResumeSessionDialog(session) });
     }

@@ -5,12 +5,12 @@ import type { ReactElement, ReactNode } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import { claudeAccounts, accountLabel } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
-import { changing } from './agent-changes';
 import { CLI_NAMES } from './agent-look';
 import type { AgentTabProps } from './agent-tabs';
+import { ReceivesCard } from './ContextPreview';
 import { useAgentSessions, type SessionList } from './agent-sessions';
-import { pickAgent } from './agents-page';
 import { PERMISSIONS } from './AllowedSettings';
+import { ActionsCard, MemoryCard, NeedsYouCard } from './OverviewTab-cards';
 import { SessionLine } from './SessionsTab';
 
 /** How many of its past sessions Last answers shows. */
@@ -25,23 +25,6 @@ function Card({ title, meta, children }: Readonly<{ title: string; meta?: string
       </div>
       {children}
     </div>
-  );
-}
-
-/** A profile that was not written by the user does not start until they say it may. */
-function NeedsYou({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
-  return (
-    <Card title="Needs you">
-      <div className="ws-card-text">You did not write this agent here. Read its instructions and settings: it starts once you approve it.</div>
-      <div className="ws-card-row agp-buttons">
-        <button type="button" className="ws-btn ws-btn--sm" onClick={() => void pickAgent(agent.id, 'instructions')}>
-          Read the instructions
-        </button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-approve" onClick={() => void changing(() => window.api.approveAgentProfile(agent.id))}>
-          Approve
-        </button>
-      </div>
-    </Card>
   );
 }
 
@@ -89,7 +72,8 @@ export function OverviewTab({ profile }: Readonly<AgentTabProps>): ReactElement 
   return (
     <div className="agp-grid">
       <div className="agp-col">
-        {profile.approved ? null : <NeedsYou agent={profile} />}
+        <NeedsYouCard agent={profile} />
+        <ActionsCard agent={profile} />
         <Sessions sessions={sessions} />
       </div>
       <div className="agp-col">
@@ -97,6 +81,8 @@ export function OverviewTab({ profile }: Readonly<AgentTabProps>): ReactElement 
           <div className="ws-card-text">{profile.role || <span className="agp-dim">Not said yet: Settings › What it is for.</span>}</div>
         </Card>
         <RunsWith agent={profile} />
+        <ReceivesCard agent={profile} />
+        <MemoryCard agent={profile} />
       </div>
     </div>
   );

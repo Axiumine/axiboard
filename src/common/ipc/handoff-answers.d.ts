@@ -24,6 +24,8 @@ export interface HandoffPlan {
   running: boolean;
   /** The part of the first prompt that the user does not change. */
   head: string;
+  /** The agent the old session is of, when it can go on: the new one is its by default. */
+  agentProfileId?: string;
 }
 
 /** What the windows ask of the main process to continue a session (src/main/app/handoff-wiring.ts). */

@@ -4,6 +4,7 @@
 
 import path from 'path';
 import fs from 'fs';
+import { sessionAgents } from './agents/links';
 import { encodeProjectPath } from './encode-project-path';
 import { startedFrom } from './external/client-id';
 import { cache, globalSettings, harnesses } from './session-cache-state';
@@ -33,6 +34,8 @@ interface ProjectSession {
   scheduledAt?: string | number | null;
   launchedBy?: string | null;
   squadName?: string | null;
+  agentId?: string;
+  agentName?: string;
 }
 
 export interface ProjectEntry {
@@ -264,6 +267,13 @@ function sorted(projects: Projects): ProjectEntry[] {
   return list.sort(compareProjects);
 }
 
+/** The agent of each session that has one, on its row. */
+function addAgents(projects: Projects): void {
+  const agents = sessionAgents(cache.db.database);
+  if (!agents.size) return;
+  for (const project of projects.values()) for (const session of project.sessions) Object.assign(session, agents.get(session.sessionId));
+}
+
 /** Build projects response from cached data */
 export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
   const metaMap = cache.db.getAllMeta();
@@ -276,5 +286,6 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
   addEmptyProjects(projects, hidden);
   addTerminals(projects, listing);
   addStarting(projects, listing);
+  addAgents(projects);
   return sorted(projects);
 }

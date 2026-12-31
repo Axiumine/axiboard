@@ -7,6 +7,7 @@
 
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
+import { agentLaunches } from '../agents/agent-launch';
 import { isObject, present } from '../../common/unknown-values';
 
 interface LaunchSignals {
@@ -137,6 +138,7 @@ function adopt(deps: PendingLaunchDeps, tempId: string, session: PendingSession,
   activeSessions.set(realId, session);
   // A Claude fork's IDE server was started under the launch id.
   deps.rekeyMcpServer(tempId, realId);
+  agentLaunches.moved(tempId, realId);
   // In herdr-core the labels say which session this is on the next start.
   session.pty?.relabel?.({ sid: realId, pendingTag: '', pendingSpawnedAt: '' });
   moveStored(deps, tempId, session, realId);

@@ -32,6 +32,8 @@ function startupImports(P) {
   const activity = load('app/activity-wiring');
   /** @type {typeof import('../src/main/app/agents-wiring')} */
   const agents = load('app/agents-wiring');
+  /** @type {typeof import('../src/main/app/agent-ask-wiring')} */
+  const agentAsk = load('app/agent-ask-wiring');
   /** @type {typeof import('../src/main/app/maintenance-wiring')} */
   const maintenance = load('app/maintenance-wiring');
   /** @type {typeof import('../src/main/app/session-control-wiring')} */
@@ -57,6 +59,7 @@ function startupImports(P) {
     createGuardRules: launch.createGuardRules,
     createActivity: activity.createActivity,
     createAgents: agents.createAgents,
+    wireAgentAsk: agentAsk.wireAgentAsk,
     createMaintenance: maintenance.createMaintenance,
     SessionControlWiring: sessionControl.SessionControlWiring,
     CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,

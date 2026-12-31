@@ -10,9 +10,12 @@ import type { ReactElement } from 'react';
 import { launchNewSession, launchOf, openSession } from '../../app/shell/open-session';
 import { launchSettingsOf } from '../../app/shell/launch-record';
 import { loadProjects } from '../../app/shell/projects';
-import { openContinueDialog } from './continue-dialog';
+import { openContinueDialog, type LaunchContinuation } from './continue-dialog';
+import { startChecked } from './agent-launch-checks';
+import { switchedOnClis } from './agent-fields';
+import { NewSessionDialog } from './new-session-dialog';
+import { readStartableAgents } from '../agent-profiles/agent-start';
 import { openInBody } from './open-in-body';
-import { shortProjectPath } from '../../ui/utils';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { FormModel } from '../session-config-form/form-model';
 import type { Values } from '../session-config-form/form-model';
@@ -92,27 +95,17 @@ export interface NewSessionOptions {
   overrides?: unknown;
   /** Called with the options instead of launching a session. */
   onStart?: ((options: Values) => unknown) | undefined;
+  /** The agent picked when the dialog opens. */
+  agentId?: string | undefined;
 }
 
-/** New session in `project` for a CLI, with the form of its settings. */
-export async function showNewSessionDialog(project: LaunchProject, runtime = 'claude', { overrides, onStart }: NewSessionOptions = {}): Promise<void> {
-  const effective = await window.api.getEffectiveSettings(project.projectPath);
-  const uid = nextFormUid();
-  const model = new FormModel({ runtime, defaults: effective, overrides });
-  openInBody((close) => (
-    <SessionDialog
-      heading={`New ${runtimeLabel(runtime)} Session — ${shortProjectPath(project.projectPath)}`}
-      action="Start"
-      model={model}
-      uid={uid}
-      plainEnter={false}
-      onClose={close}
-      onSubmit={(options) => {
-        if (onStart) onStart({ ...options, runtime });
-        else void launchNewSession(project, { ...options, runtime });
-      }}
-    />
-  ));
+/** New session in `project`: with the settings of a CLI, or with an agent. */
+export async function showNewSessionDialog(project: LaunchProject, runtime = 'claude', { overrides, onStart, agentId = '' }: NewSessionOptions = {}): Promise<void> {
+  const [folder, agents, clis] = await Promise.all([window.api.getEffectiveSettings(project.projectPath), readStartableAgents(), switchedOnClis({ id: runtime, label: runtimeLabel(runtime) })]);
+  const start = (options: Values): void => {
+    startChecked(project, options, () => (onStart ? onStart(options) : launchNewSession(project, options)));
+  };
+  openInBody((close) => <NewSessionDialog project={project} runtime={runtime} folder={folder} overrides={overrides} agents={agents} clis={clis} agentId={agentId} onClose={close} onSubmit={start} />);
 }
 
 /** Resume with options: `resumeWith` gets the session and the ones picked. */
@@ -143,7 +136,10 @@ export async function showResumeSessionDialog(session: LaunchSession & { name?: 
 // ---- Continue in another session ----
 
 /** "Continue in…" (continue-dialog.tsx), which starts the session as this window starts one. */
-export const showContinueDialog = (sessionId: string, cli?: string): Promise<void> => openContinueDialog(sessionId, launchNewSession, cli);
+export const showContinueDialog = (sessionId: string, cli?: string, agentId?: string): Promise<void> => {
+  const launch: LaunchContinuation = (place, options) => startChecked(place, options, () => launchNewSession(place, options));
+  return openContinueDialog(sessionId, launch, { cli, agentId });
+};
 
 // ---- Add folder ----
 

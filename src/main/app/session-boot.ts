@@ -8,16 +8,32 @@
 
 import { app, dialog, powerMonitor } from 'electron';
 import path from 'path';
-import { present } from '../../common/unknown-values';
+import { fieldsOf, present } from '../../common/unknown-values';
+import { agentLaunches } from '../agents/agent-launch';
 import * as claudeTrust from '../claude-trust';
 import { listPendingDiffs } from '../mcp-bridge';
+import { wireAgentAsk } from './agent-ask-wiring';
 import { createActivity } from './activity-wiring';
+import { createAgentPreflight } from './agent-preflight-wiring';
 import { createAgents } from './agents-wiring';
 import { createMaintenance } from './maintenance-wiring';
 import { SessionControlWiring } from './session-control-wiring';
 import { CLIS_WITH_TOOLS } from './session-tools-server';
 import { attempt } from './steps';
 import type { SessionHost } from './session-boot-types';
+
+/** What is checked before an agent's session starts (app/agent-preflight-wiring.ts), for a window and for every launch. */
+function agentStartCheck(host: SessionHost, agents: ReturnType<typeof createAgents>) {
+  const { ipcMain, projects, claudeAccounts, effectiveSettings, getHarness, disabledHarnessIds } = host;
+  const preflight = createAgentPreflight({
+    ...{ ipcMain, projects, claudeAccounts, effectiveSettings },
+    profile: (id) => agents.store.get(id),
+    isCliEnabled: (cli) => !disabledHarnessIds().has(cli),
+    codexHarness: () => getHarness('codex'),
+  });
+  agentLaunches.checkWith((request) => preflight.refusal(request));
+  return preflight;
+}
 
 export function bootLauncher(host: SessionHost) {
   const { getHandler, effectiveSettings, activeSessions, sessionConfig, getCachedSession, notifyRendererProjectsChanged, createSessionLauncher, dbModule, projects } = host;
@@ -53,12 +69,14 @@ export function bootLauncher(host: SessionHost) {
   const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, projects, activity: activity.service, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
   // The agent profiles (app/agents-wiring.ts).
   const agents = createAgents({
-    ...{ ipcMain, db: dbModule, activeSessions, emit },
+    ...{ ipcMain, db: dbModule, activeSessions, emit, addSink, log, notifications: host.userNotifications },
+    userDataDir: app.getPath('userData'),
     isCliEnabled: (cli) => !host.disabledHarnessIds().has(cli),
     isClaudeAccount: (id) => host.claudeAccounts.has(id),
     schedulesChanged: () => notifyRendererProjectsChanged(),
   });
-  return { sessionLauncher, activity, maintenance, agents };
+  const preflight = agentStartCheck(host, agents);
+  return { sessionLauncher, activity, maintenance, agents, preflight };
 }
 
 /** Where the sessions' own MCP configs are (session-mcp-config.ts). */
@@ -66,16 +84,18 @@ function sessionMcpDir() {
   return path.join(app.getPath('userData'), 'session-mcp');
 }
 
-export function bootSessionTools(host: SessionHost, { sessionLauncher, activity }: ReturnType<typeof bootLauncher>) {
+export function bootSessionTools(host: SessionHost, { sessionLauncher, activity, agents, preflight }: ReturnType<typeof bootLauncher>) {
   const { make, log, claudeAccounts, dbModule, projects, activeSessions, sessionStates, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache, effectiveSettings } = host;
   const { disabledHarnessIds, state, getHandler, taskManager, places, sessionNotices, sessionAlerts, isLooking, sessionWindows, userNotifications, agentSends } = host;
   const { ipcMain, createProjectWorktree, claudeConfigFiles, getCachedSession, transcripts } = host;
+  const { contextOf, newOpencodeId, hideSession } = host;
   // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
   // What a running session may do to others and see of the app. main.ts's state is read when something happens.
   const sessionTools = new SessionControlWiring({
     ...{ make, app, log, claudeAccounts, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher },
     ...{ emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache, settingsFor: effectiveSettings, mcpDir: sessionMcpDir },
     isCliEnabled: (cli) => !disabledHarnessIds().has(cli),
+    ...{ agents, preflight, consult: { contextOf, newOpencodeId, hideSession, tmpDir: app.getPath('temp') } },
     sessionsReady: () => state.sessionsReady,
     keptSessionIds: () => state.keptSessionIds,
     isQuitting: () => state.appIsQuitting,
@@ -104,6 +124,12 @@ export function bootSessionTools(host: SessionHost, { sessionLauncher, activity 
   });
   const { control: sessionControl, delivery: squadDelivery, opencode: opencodeTools } = sessionTools;
   const { giveTools, endTools, endSessionTools, stoppedSessions } = sessionTools.server;
+  // Ask an agent (app/agent-ask-wiring.ts).
+  const writeCopy = async (id: string) => {
+    const made = fieldsOf(await present(getHandler('write-handoff'), 'handler of write-handoff').fn(null, id));
+    return typeof made.path === 'string' ? { path: made.path } : { error: String(made.error) };
+  };
+  wireAgentAsk({ ipcMain, db: dbModule, agents, activeSessions, states: () => sessionStates(activeSessions), delivery: squadDelivery, transcripts, writeCopy });
   return { sessionTools, sessionControl, squadDelivery, opencodeTools, giveTools, endTools, endSessionTools, stoppedSessions, sessionMcpDir, CLIS_WITH_TOOLS };
 }
 

@@ -12,59 +12,13 @@ import { normalizeScheduleTiming } from './schedule-input';
 import { startingPrompt } from './session-control-worktree';
 import { createAgentPrompts } from './schedules/agent-prompts';
 import { createCheckStore } from './schedules/check-store';
-import type { CheckDatabase } from './schedules/check-store';
+import { agentCliOf, agentColumns, agentFields } from './schedules/agent';
 import { normalizeCondition } from './schedules/condition';
 import { importScheduleFiles } from './schedules/legacy-import';
 import type { ScannedSchedule } from './schedules/legacy-import';
+import type { Patch, ScheduleInput, ScheduleRow, SchedulesDb } from './schedules/rows';
 
-export interface ScheduleRow {
-  id: string;
-  name: string;
-  projectId: string | null;
-  trackId: string | null;
-  cwd: string | null;
-  prompt: string;
-  every: string;
-  atHour: number | null;
-  atMinute: number | null;
-  weekday: number | null;
-  cron: string | null;
-  runAt: string | null;
-  cli: string | null;
-  enabled: number;
-  catchUp: number;
-  sourceFile: string | null;
-  lastRunAt: string | null;
-  lastSessionId: string | null;
-  created: string;
-  sessionConfig: Record<string, unknown> | null;
-}
-
-/** What a caller may leave out of a row, or pass as null: every column but the key. */
-type Loose<T> = { [K in keyof T]?: T[K] | null };
-
-type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>> & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
-
-type Patch = Record<string, unknown>;
-
-/** The db.js methods the scheduled tasks call. */
-export interface SchedulesDb {
-  /** The open database, for the table of the conditions; a bare one of a test has none. */
-  database?: CheckDatabase;
-  getSetting?: (key: string) => Record<string, unknown> | null | undefined;
-  getProject(id: string): { id: string; name: string; root: string; status: string; defaultCwd: string | null } | null;
-  getTrack(id: string): { id: string; projectId: string; cwd: string | null; cli: string | null; status: string } | null;
-  updateProject(id: string, patch: Patch): number;
-  listSchedules(): ScheduleRow[];
-  getSchedule(id: string): ScheduleRow | null;
-  insertSchedule(row: ScheduleInput): void;
-  updateSchedule(id: string, patch: Patch): number;
-  deleteSchedule(id: string): void;
-  getImportedScheduleFiles(): string[];
-  importLegacySchedule(row: ScheduleInput): boolean;
-  recordScheduleRun(scheduleId: string, sessionId: string, at: string): void;
-}
+export type { ScheduleInput, ScheduleRow, SchedulesDb };
 
 /** What projects.ts shares with this module. */
 interface SchedulesContext {
@@ -139,6 +93,7 @@ export function scheduleNode(row: ScheduleRow) {
     lastSessionId: orNull(row.lastSessionId),
     created: row.created,
     ...checkFields(row.id),
+    ...agentFields(row, !!agentPrompts?.isAgentWritten(row.id, row.prompt)),
   };
 }
 
@@ -172,6 +127,8 @@ interface ScheduleSpec {
   enabled?: unknown;
   catchUp?: unknown;
   sourceFile?: unknown;
+  /** null or '': the task runs as no agent. */
+  agentProfileId?: unknown;
   /** Only a task that repeats has one (schedules/condition.ts). */
   condition?: unknown;
 }
@@ -231,6 +188,8 @@ function newScheduleRow(spec: ScheduleSpec, name: string): { error: string; row?
   if (cli.error !== undefined) return { error: cli.error };
   const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
   if (config.error !== undefined) return { error: config.error };
+  const agent = agentColumns(spec.agentProfileId);
+  if (agent.error !== undefined) return { error: agent.error };
   return {
     row: {
       id: crypto.randomUUID(),
@@ -240,6 +199,7 @@ function newScheduleRow(spec: ScheduleSpec, name: string): { error: string; row?
       ...timing.timing,
       cli: cli.cli,
       sessionConfig: config.config,
+      ...agent.columns,
       enabled: spec.enabled !== false,
       catchUp: !!spec.catchUp,
       sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
@@ -318,7 +278,15 @@ const flagStep: PatchStep = (clean, patch) => {
   return undefined;
 };
 
-const PATCH_STEPS: PatchStep[] = [configStep, textStep('name', 'Give the task a name'), textStep('prompt', 'The task needs a prompt'), trackStep, timingStep, cliStep, flagStep];
+/** Saving the agent approves it anew, with the permissions it has today. */
+const agentStep: PatchStep = (clean, patch) => {
+  if (patch.agentProfileId === undefined) return undefined;
+  const agent = agentColumns(patch.agentProfileId);
+  Object.assign(clean, agent.columns);
+  return agent.error;
+};
+
+const PATCH_STEPS: PatchStep[] = [agentStep, configStep, textStep('name', 'Give the task a name'), textStep('prompt', 'The task needs a prompt'), trackStep, timingStep, cliStep, flagStep];
 
 /** The columns a patch changes, or the first reason one of them cannot be saved. */
 function cleanSchedulePatch(row: ScheduleRow, patch: ScheduleSpec): { error: string; clean?: undefined } | { clean: Patch; error?: undefined } {
@@ -408,7 +376,7 @@ interface ScheduleTarget {
 type ContextResult = { error: string; target?: undefined; runtime?: undefined } | { error?: undefined; target: ScheduleTarget; runtime: string };
 
 /** What says where a task runs: of a saved one, or of one still in its dialog. */
-export type PlaceRow = Pick<ScheduleRow, 'projectId' | 'trackId' | 'cwd' | 'cli'>;
+export type PlaceRow = Pick<ScheduleRow, 'projectId' | 'trackId' | 'cwd' | 'cli' | 'agentProfileId'>;
 
 function projectContext(row: PlaceRow, projectId: string): ContextResult {
   const project = db.getProject(projectId);
@@ -417,13 +385,13 @@ function projectContext(row: PlaceRow, projectId: string): ContextResult {
   const track = row.trackId ? db.getTrack(row.trackId) : null;
   const { cwd, cli, id: trackId } = track || { cwd: null, cli: null, id: null };
   const target = { projectPath: cwd || project.defaultCwd || project.root, projectId: project.id, trackId, projectName: project.name };
-  return { target, runtime: row.cli || cli || 'claude' };
+  return { target, runtime: row.cli || agentCliOf(row.agentProfileId) || cli || 'claude' };
 }
 
 export function resolveScheduleContext(row: PlaceRow): ContextResult {
   if (row.projectId) return projectContext(row, row.projectId);
   if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
-  return { target: { projectPath: row.cwd, projectId: null, trackId: null, projectName: null }, runtime: row.cli || 'claude' };
+  return { target: { projectPath: row.cwd, projectId: null, trackId: null, projectName: null }, runtime: row.cli || agentCliOf(row.agentProfileId) || 'claude' };
 }
 
 /**

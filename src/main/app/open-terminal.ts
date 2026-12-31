@@ -8,6 +8,7 @@
 // handler. The parts of a launch are in the open-terminal-* modules.
 
 import type * as NodePty from 'node-pty';
+import { agentLaunches } from '../agents/agent-launch';
 import { saidBy } from '../../common/unknown-values';
 import type { HcPty } from '../hc-engine';
 import { startCli } from './open-terminal-cli';
@@ -40,9 +41,12 @@ export function createSpawnSessionPty(get: () => SpawnSessionPtyDeps) {
 async function planLaunch(get: () => OpenTerminalDeps, request: LaunchRequest, windowOptions: Options): Promise<Launch | { answer: OpenResult }> {
   const openBefore = new Set(request.deps.activeSessions.values()); // for reattachIfOpened
   const options = startOptions(request, windowOptions);
+  if (options.refused) return { answer: options.refused };
   const cli = chooseCli(request, options);
   const cannot = unsupported(cli, options.sessionOptions);
   if (cannot) return { answer: cannot };
+  const why = await agentLaunches.refusal(request, options, cli.runtimeId);
+  if (why) return { answer: { ok: false, error: why } };
   const { envProjectId, envFiles } = await envFilesOf(request, options.sessionOptions);
   const account = chooseAccount({ ...request, ...options, ...cli, envProjectId });
   if ('refused' in account) return { answer: account.refused };

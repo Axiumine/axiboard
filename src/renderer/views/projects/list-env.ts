@@ -191,7 +191,7 @@ export interface ListEnv {
   launchTerminalSession(target: LaunchPlace): unknown;
   resolveDefaultSessionOptions(target: LaunchPlace): Promise<Record<string, unknown>>;
   launchNewSession(target: LaunchPlace, options: Record<string, unknown>): unknown;
-  showNewSessionDialog(target: LaunchTarget, cli: string): unknown;
+  showNewSessionDialog(target: LaunchTarget, cli: string, options?: { agentId?: string }): unknown;
   openProjectTabWindow(project: PProject, tab: string): unknown;
   promptNewTrack(project: PProject): unknown;
   showSquadDialog(project: PProject): unknown;
@@ -221,7 +221,7 @@ export interface ListEnv {
   markUnread(sessionId: string): unknown;
   refreshSidebar(): unknown;
   showJsonlViewer(session: PSession): unknown;
-  showContinueDialog(sessionId: string): unknown;
+  showContinueDialog(sessionId: string, cli?: string, agentId?: string): unknown;
   toggleSessionStar(session: PSession): unknown;
   renameSessionFlow(session: PSession): unknown;
   isDismissibleSession(sessionId: string): boolean;

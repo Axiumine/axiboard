@@ -118,7 +118,7 @@ function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null
 export function setupTerminalKeyBindings(terminal: Terminal, container: HTMLElement, getSessionId: () => string, { onFind }: { onFind?: () => void } = {}): void {
   terminal.attachCustomKeyEventHandler((e: TerminalKeyEvent) => findKey(e, onFind) ?? appKey(e, getSessionId) ?? typingKey(e, terminal, getSessionId));
 
-  attachTerminalMenu(terminal, container);
+  attachTerminalMenu(terminal, container, getSessionId);
 
   guardNewlineKeys(container);
 }

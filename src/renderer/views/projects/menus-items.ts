@@ -4,6 +4,7 @@
 // menu, a project, a track and a session, the Move to... section, Stop all, the rows that open a
 // project tab, fork, and Attach folder with its repository question. They return item lists for
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
+import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { present } from '../../../common/present';
@@ -59,6 +60,14 @@ function claudeAccountItems(project: PProject, start: (claudeConfigDir?: string)
   ];
 }
 
+/** The agents a session can start with here, each through the dialog; none, no rows. */
+function agentItems(project: PProject, track: PTrack | null, target: LaunchTarget): MenuItem[] {
+  if (needsDefaults(project.id)) void readDefaults(project.id);
+  const agents = menuAgents(project.id, track?.id);
+  if (!agents.length) return [];
+  return [{ head: 'With an agent' }, ...agentMenuRows(agents, (agent) => E.showNewSessionDialog(target, agent.cli, { agentId: agent.id })), { sep: true }];
+}
+
 export function newSessionItems(project: PProject, track: PTrack | null): MenuItem[] {
   const target = E.launchTargetFor(project, track);
   const start = async (cli: string, claudeConfigDir?: string): Promise<void> => {
@@ -68,6 +77,7 @@ export function newSessionItems(project: PProject, track: PTrack | null): MenuIt
     E.launchNewSession(target, o);
   };
   return [
+    ...agentItems(project, track, target),
     ...menuClis().flatMap((cli) =>
       cli === 'claude' && severalAccounts()
         ? claudeAccountItems(project, (claudeConfigDir) => {
@@ -356,7 +366,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
       : null,
     session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
     hasSessionChanges(session.sessionId) ? { label: 'Changes it made', icon: PICONS.clock(14), onClick: () => showSessionChanges(session.sessionId, E.sessionTitle(session)) } : null,
-    session.type !== 'terminal' ? { label: 'Continue in…', icon: PICONS.rebase(14), onClick: () => E.showContinueDialog(session.sessionId) } : null,
+    session.type !== 'terminal' ? continueItem({ label: 'Continue in…', icon: PICONS.rebase(14) }, (agentId) => E.showContinueDialog(session.sessionId, undefined, agentId)) : null,
   ].filter(Boolean);
   const stateActions: MenuEntry[] = [
     ...(E.splitMenuItems ? E.splitMenuItems(session) : []),

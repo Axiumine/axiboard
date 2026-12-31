@@ -16,6 +16,10 @@ import { ICONS } from '../../ui/icons';
 import { claudeAccounts, severalAccounts } from '../../state/claude-accounts';
 import { openNewAccountDialog } from '../claude-account/ClaudeDirPicker';
 import { showNewSessionDialog } from './dialogs';
+import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { CLI_NAMES } from '../agent-profiles/agent-look';
+import { agentMenuIcon } from '../agent-profiles/agent-menu';
+import { defaultFirst, readDefaultAgent, readStartableAgents } from '../agent-profiles/agent-start';
 import type { LaunchProject } from './session-launch';
 import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
 import { withReveal } from '../sidebar/reveal';
@@ -35,16 +39,19 @@ interface PopoverOption {
   key: string;
   html: string;
   className: string;
+  /** A title over the rows that follow it; a row without one of these two is a button. */
+  head?: boolean;
   onClick(): void;
 }
+
+/** How many agents the popover lists before "All agents…". */
+const MOST_AGENTS = 5;
 
 /** The popover's rows (the HTML of each, its icon then its label, as the legacy rows had). */
 function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; popoverRef(el: HTMLDivElement | null): void }) {
   return (
     <div ref={popoverRef} className="new-session-popover" data-react-owned="">
-      {options.map((o) => (
-        <button key={o.key} className={'popover-option ' + o.className} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />
-      ))}
+      {options.map((o) => (o.head ? <div key={o.key} className={o.className} dangerouslySetInnerHTML={{ __html: o.html }} /> : <button key={o.key} className={'popover-option ' + o.className} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />))}
     </div>
   );
 }
@@ -120,6 +127,31 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
   ];
 }
 
+/** The agents that can start a session, the default of the track or project first; each opens the dialog with it. */
+function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[], close: () => void): PopoverOption[] {
+  if (!agents.length) return [];
+  const open = (agent: AgentProfileRow): void => {
+    close();
+    void showNewSessionDialog(project, agent.cli, { agentId: agent.id });
+  };
+  const rows = agents.slice(0, MOST_AGENTS).map((agent) => ({
+    key: `agent-${agent.id}`,
+    className: 'popover-option-agent',
+    html: `${agentMenuIcon(agent, 16)} ${escapeHtml(agent.name)} <span class="popover-option-account">${escapeHtml(CLI_NAMES[agent.cli].replace(' Code', ''))}</span>`,
+    onClick: () => open(agent),
+  }));
+  const [first] = agents;
+  const all = first && agents.length > MOST_AGENTS ? [{ key: 'agents-all', className: 'popover-option-agent', html: 'All agents…', onClick: () => open(first) }] : [];
+  const head: PopoverOption = { key: 'agents-head', head: true, className: 'popover-head', html: 'With an agent', onClick: () => {} };
+  return [head, ...rows, ...all, { key: 'agents-end', head: true, className: 'popover-sep', html: '', onClick: () => {} }];
+}
+
+/** The agents to offer in `project`, its default first. */
+async function popoverAgents(project: LaunchProject): Promise<AgentProfileRow[]> {
+  const [agents, byDefault] = await Promise.all([readStartableAgents(), readDefaultAgent(project.projectId, project.trackId)]);
+  return defaultFirst(agents, byDefault);
+}
+
 /**
  * One pair of rows per CLI, built from what main reports rather than
  * hardcoded, so a CLI added later appears without a change here. Switching
@@ -179,8 +211,11 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     if (openRoot === root) closeNewSessionPopover();
   };
 
-  function render(harnesses: Harness[]): void {
-    const options = popoverOptions(project, harnesses, close);
+  // Claude alone until main answers, so the popover never renders empty; the agents come over it when they are read.
+  let harnesses: Harness[] = [{ id: 'claude', label: 'Claude' }];
+  let agents: AgentProfileRow[] = [];
+  function render(): void {
+    const options = [...agentOptions(project, agents, close), ...popoverOptions(project, harnesses, close)];
     const placed = (el: HTMLDivElement | null): void => {
       if (el) {
         popover = el;
@@ -190,8 +225,7 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={placed} />, target.body), { sync: true });
   }
 
-  // Claude alone until main answers, so the popover never renders empty.
-  render([{ id: 'claude', label: 'Claude' }]);
+  render();
   window.api
     .getHarnesses()
     .then((list) => {
@@ -200,9 +234,16 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
       // through a login shell with a different PATH — so launching is what
       // finds out, and the shell's own error lands in the terminal.
       const usable = (maybe(list) || []).filter((h) => h.enabled);
-      if (openRoot === root && usable.length) render(usable);
+      if (openRoot !== root || !usable.length) return;
+      harnesses = usable;
+      render();
     })
     .catch(() => {});
+  void popoverAgents(project).then((found) => {
+    if (openRoot !== root || !found.length) return;
+    agents = found;
+    render();
+  });
 
   closeOnOutside(() => popover, anchorEl, close);
 }

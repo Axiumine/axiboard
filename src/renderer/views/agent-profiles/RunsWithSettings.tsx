@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { CLAUDE_EFFORTS, CODEX_EFFORTS } from '../../../../shared/src/session-config';
 import { AGENT_CLIS, type AgentCli, type AgentDraft, type AgentProfile } from '../../../../shared/src/agent-profile';
+import type { AgentPreflight } from '../../../common/ipc/agents-api';
 import { claudeAccounts, loadClaudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { changeAgent } from './agent-changes';
@@ -34,6 +35,28 @@ function CliPicker({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   );
 }
 
+const BILLING: Record<AgentPreflight['billing'], string> = { subscription: 'subscription', usage: 'pay per use', unknown: 'not known' };
+
+/** How a session with these choices would be paid, asked of main with no folder; nothing until it answers. */
+function BillingLabel({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement | null {
+  const [billing, setBilling] = useState<AgentPreflight['billing'] | null>(null);
+  const { id, cli, claudeConfigDir } = agent;
+  useEffect(() => {
+    let isCurrent = true;
+    setBilling(null);
+    void window.api
+      .checkAgentStart({ profileId: id, projectId: null, projectPath: '' })
+      .then((check) => {
+        if (isCurrent && !('error' in check)) setBilling(check.billing);
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [id, cli, claudeConfigDir]);
+  return billing && <span className="ws-chip">{BILLING[billing]}</span>;
+}
+
 function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const accounts = useValue(claudeAccounts);
   useEffect(() => {
@@ -42,7 +65,7 @@ function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   if (agent.cli !== 'claude') {
     return (
       <Field label="Account" text={agent.cli === 'codex' ? 'Axiboard uses one Codex login: the one you already have.' : 'The providers you added to OpenCode.'}>
-        <span className="ws-chip">{CLI_NAMES[agent.cli]} login</span>
+        <span className="ws-chip">{CLI_NAMES[agent.cli]} login</span> <BillingLabel agent={agent} />
       </Field>
     );
   }
@@ -52,7 +75,7 @@ function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   if (saved && !known.some((option) => option.value === saved)) known.push({ value: saved, label: `${saved} (not known)` });
   return (
     <Field label="Account" text="Used when the project has no account of its own. Automatic follows the shell.">
-      <SelectSetting label="Account" value={saved} options={[{ value: '', label: 'Automatic' }, ...known]} onSave={(claudeConfigDir) => void save(agent.id, { claudeConfigDir })} />
+      <SelectSetting label="Account" value={saved} options={[{ value: '', label: 'Automatic' }, ...known]} onSave={(claudeConfigDir) => void save(agent.id, { claudeConfigDir })} /> <BillingLabel agent={agent} />
     </Field>
   );
 }

@@ -39,10 +39,10 @@ import { isPosixShell, quoteArgForShell } from './shell-profiles';
 import { codeOf } from '../common/unknown-values';
 
 export { OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, prepareOpencodeLaunch } from './opencode-launch-prepare';
-export type { PrepareLink, PrepareOptions, PrepareResult, Timers } from './opencode-launch-prepare';
+export type { AgentEntry, PrepareLink, PrepareOptions, PrepareResult, Timers } from './opencode-launch-prepare';
 
 export const SCRIPT_NAME = 'opencode-launch.sh';
-export const NOT_STARTED = 'Axiboard could not set the model for this session, so OpenCode was not started.';
+export const NOT_STARTED = 'Axiboard could not set up this session, so OpenCode was not started.';
 const LAUNCH_FOLDER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const SCRIPT = [

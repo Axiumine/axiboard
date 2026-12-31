@@ -6,6 +6,7 @@ import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { terminalRegistry } from '../../terminal/registry';
 import { elementOf } from '../../ui/event-target';
+import { paintSessionAgent } from '../agent-profiles/session-agent';
 import { OverviewCardFooter, OverviewCardHeader } from './OverviewParts';
 import type { OverviewCardHeaderProps } from './OverviewParts';
 import { OV_ICONS, currentLaunchIndex, knownSessions, openTerminals, outer, own, ovState, part, sessionTitle, vars } from './overview-state';
@@ -58,7 +59,9 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
 
 /** A card's name and chips: its folder, and its project unless the groups are projects or it reads as the folder. Closed cards too. */
 export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
-  part(cardEl, '.grid-card-name').textContent = sessionTitle(session);
+  const name = part(cardEl, '.grid-card-name');
+  name.textContent = sessionTitle(session);
+  if (name.parentElement) paintSessionAgent(name.parentElement, name, session);
   outer.paintCardWindowButton(cardEl, session.sessionId);
   const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;
@@ -85,6 +88,7 @@ function fillLaunchChip(launch: HTMLElement, session: OverviewSession): void {
 /** The React roots of the card's header and footer go with it (the terminal is no child of either); a stand-in may have no children. */
 function unmountParts(card: { children?: HTMLCollection }): void {
   for (const child of [...(card.children ?? [])]) {
+    if (child.classList.contains('grid-card-header')) paintSessionAgent(child, null, null);
     if (child.classList.contains('grid-card-header') || child.classList.contains('grid-card-footer')) unmountIsland(child, { sync: true });
   }
 }

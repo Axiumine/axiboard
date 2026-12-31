@@ -7,6 +7,7 @@
 
 import path from 'path';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
+import { agentLaunches } from '../agents/agent-launch';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { Dialogs, IpcMainLike } from './handler-types';
 import { isObject } from '../../common/unknown-values';
@@ -86,6 +87,8 @@ export function register(ipcMain: IpcMainLike, get: () => ClaudeAccountsDeps): v
     if (project) return { ok: false, error: `The project ${project.name} uses it. Choose another account there first.` };
     const schedule = listSchedules().find((s) => Object.values(s?.sessionConfig || {}).some((options) => isObject(options) && options.claudeConfigDir === id));
     if (schedule) return { ok: false, error: `The scheduled task ${schedule.name} uses it. Choose another account there first.` };
+    const agent = agentLaunches.accountUser(id);
+    if (agent !== null) return { ok: false, error: `The agent ${agent} uses it. Choose another account there first.` };
     if ([...liveSessions()].some((session) => session.claudeAccount === id)) return { ok: false, error: 'A running session uses it. Stop it first.' };
     // Its conversations leave the list: resuming one would bring the account back.
     const folders = [...indexedFolders()].filter((folder) => path.isAbsolute(folder) && accounts.idOfFolder(folder) === id);

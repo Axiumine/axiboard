@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Instructions tab: the text the agent's sessions receive, saved with Save, and the history of its versions.
 import { useState } from 'react';
+import { ExactText, exactTextOf } from './ContextPreview';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { AGENT_INSTRUCTIONS_MAX, type AgentProfile } from '../../../../shared/src/agent-profile';
 import { useValue } from '../../state/useStore';
@@ -14,6 +15,15 @@ interface BarProps {
   isDirty: boolean;
   isHistoryShown: boolean;
   onHistory: () => void;
+}
+
+function ExactTextButton({ agentId }: Readonly<{ agentId: string }>): ReactElement {
+  const isShown = useValue(exactTextOf) === agentId;
+  return (
+    <button type="button" className="ws-btn ws-btn--sm agp-see-text" aria-pressed={isShown} onClick={() => exactTextOf.set(isShown ? null : agentId)}>
+      See the exact text
+    </button>
+  );
 }
 
 function Bar({ agent, isDirty, isHistoryShown, onHistory }: Readonly<BarProps>): ReactElement {
@@ -35,6 +45,7 @@ function Bar({ agent, isDirty, isHistoryShown, onHistory }: Readonly<BarProps>):
       <button type="button" className="ws-btn ws-btn--sm agp-history-btn" aria-pressed={isHistoryShown} onClick={onHistory}>
         History
       </button>
+      <ExactTextButton agentId={agent.id} />
     </div>
   );
 }
@@ -42,6 +53,7 @@ function Bar({ agent, isDirty, isHistoryShown, onHistory }: Readonly<BarProps>):
 export function InstructionsTab({ profile, reload }: Readonly<AgentTabProps>): ReactElement {
   const draft = useValue(drafts).get(profile.id);
   const [isHistoryShown, setHistoryShown] = useState(false);
+  const shownExact = useValue(exactTextOf);
   const text = draft?.text ?? profile.instructions;
   const isDirty = text !== profile.instructions;
   // Saved from another window, or restored, since this draft was begun.
@@ -75,6 +87,7 @@ export function InstructionsTab({ profile, reload }: Readonly<AgentTabProps>): R
         </div>
       </div>
       {isHistoryShown ? <InstructionsHistory agent={profile} onRestored={reload} /> : null}
+      {shownExact === profile.id ? <ExactText agent={profile} /> : null}
     </div>
   );
 }

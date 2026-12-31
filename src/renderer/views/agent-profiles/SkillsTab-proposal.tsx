@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A change a session proposed to a skill, or a new skill: its diff, and the yes and the no.
+import type { ReactElement } from 'react';
+import type { AgentSkill } from '../../../../shared/src/agent-knowledge';
+import { MergeView } from '../../editor/MergeView';
+import { changing } from './agent-changes';
+import { sessionNameOf } from './MemoryTab-parts';
+import { isNewSkill, skillText } from './SkillsTab-model';
+import { Warnings } from './SkillsTab-warnings';
+
+export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; reload: () => void }>): ReactElement | null {
+  const { proposal } = skill;
+  if (!proposal) return null;
+  const isNew = isNewSkill(skill);
+  const before = isNew ? '' : skillText(skill);
+  const after = skillText(proposal);
+  const decide = (accept: boolean): void => {
+    void changing(() => window.api.decideAgentSkill(skill.id, accept)).then(reload);
+  };
+  return (
+    <section className="ws-card" data-skill-proposal={skill.id}>
+      <div className="ws-card-h">
+        <span className="ws-card-title">{isNew ? `A new skill: ${proposal.name}` : `A change to ${skill.name}`}</span>
+        <span className="ws-card-meta">{proposal.sourceSessionId ? `proposed by “${sessionNameOf(proposal.sourceSessionId)}”` : `copied from ${skill.source}`}</span>
+      </div>
+      <Warnings warnings={skill.warnings} />
+      <MergeView key={`${before}\u0000${after}`} className="agp-merge" original={before} modified={after} filename="SKILL.md" readOnly mergeControls={false} />
+      <div className="ws-card-row agp-buttons">
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" onClick={() => decide(true)}>
+          Accept
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm agp-discard" onClick={() => decide(false)}>
+          Discard
+        </button>
+      </div>
+    </section>
+  );
+}

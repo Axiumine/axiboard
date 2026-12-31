@@ -77,14 +77,24 @@ function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { 
   continuations.started(sessionId, sessionOptions);
 }
 
+/** What main alone puts in the options of an agent's session (agents/agent-launch.ts): never taken from a call. */
+const isAgentsOwn = (key: string): boolean => key === 'agentStart' || key === 'agentClaudeConfigDir' || key === 'agentInstructions' || key.startsWith('agentContext');
+
+function withoutAgentsOwn(options: LaunchOptions | null | undefined): LaunchOptions | null | undefined {
+  if (!options || !Object.keys(options).some(isAgentsOwn)) return options;
+  return Object.fromEntries(Object.entries(options).filter(([key]) => !isAgentsOwn(key)));
+}
+
 /**
  * The options a session starts with, from those of the call. A session that
  * never wrote a transcript starts again with the launch kept for it. A window
  * that resumes one that did gives no prompt: what it holds of the first launch
  * was sent then. Only the session launcher (no event) resumes with a prompt.
  */
-export function optionsToStart(sessionId: string, options: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean }): LaunchOptions | null | undefined {
-  if (startFresh && !isNew) return sessionLaunches.startWith(sessionId, options);
+export function optionsToStart(sessionId: string, given: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean }): LaunchOptions | null | undefined {
+  const options = withoutAgentsOwn(given);
+  // What is kept of a launch is what its call asked for: cleared too.
+  if (startFresh && !isNew) return withoutAgentsOwn(sessionLaunches.startWith(sessionId, options));
   if (startFresh || !event || !options?.initialPrompt) return options;
   const resumed = { ...options };
   delete resumed.initialPrompt;

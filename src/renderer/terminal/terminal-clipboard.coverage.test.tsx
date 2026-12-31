@@ -72,7 +72,7 @@ describe('the right-click menu', () => {
   beforeEach(() => {
     container = document.createElement('div');
     document.body.appendChild(container);
-    attachTerminalMenu(xtermOf(terminal), container);
+    attachTerminalMenu(xtermOf(terminal), container, () => 's1');
   });
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'clipboard');

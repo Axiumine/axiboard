@@ -54,15 +54,19 @@ export interface AgentStartRequest {
   projectId: string | null;
   projectPath: string;
   cli?: AgentCli;
+  /** The Claude account picked for this session, which comes before the project's and the agent's. */
+  claudeConfigDir?: string;
+  /** It is asked to change nothing (Ask an agent). */
+  readOnly?: boolean;
 }
 
-/** @public What a start reads first: joins window.api with the handlers of the launch and of the preflight. */
+/** What a start reads first: getAgentContext is answered by ipc-context.ts, checkAgentStart by ipc-preflight.ts. */
 export interface AgentStartApi {
   getAgentContext(id: string, projectId: string | null): Promise<{ text: string; memoryUsed: number; memoryBudget: number } | AgentFailure>;
-  checkAgentStart(request: AgentStartRequest): Promise<AgentPreflight>;
+  checkAgentStart(request: AgentStartRequest): Promise<AgentPreflight | AgentFailure>;
 }
 
-/** @public Memory, skills and actions: joins window.api with their handlers. */
+/** Memory, skills and actions (src/main/agents/knowledge-ipc.ts). */
 export interface AgentKnowledgeApi {
   getAgentMemory(id: string): Promise<{ entries: AgentMemory[]; used: number; budget: number } | AgentFailure>;
   addAgentMemory(id: string, draft: AgentMemoryDraft): Promise<AgentMemory | AgentFailure>;
@@ -81,6 +85,8 @@ export interface AgentKnowledgeApi {
   saveAgentAction(id: string, draft: AgentActionDraft): Promise<AgentAction | AgentFailure>;
   removeAgentAction(actionId: string): Promise<AgentDone>;
   moveAgentAction(actionId: string, toIndex: number): Promise<AgentDone>;
+  /** A notification about an agent was clicked: its id and the tab to show, as `<id>/<tab>`. */
+  onOpenAgentPage(callback: (target: string) => void): () => void;
 }
 
 export interface AgentAskRequest {
@@ -102,7 +108,44 @@ export interface AgentAskReady {
   fileUsed: boolean;
 }
 
-/** @public Asking an agent: joins window.api with its handler. */
+export interface AgentAskPreviewRequest {
+  profileId: string;
+  selection: string;
+  fromSessionId: string | null;
+}
+
+export interface AgentAskPreview {
+  /** The selection with its secrets masked. */
+  selection: string;
+  masked: number;
+  /** Who gets the text, as the agent's CLI and model say. */
+  provider: string;
+  /** Who the session it is asked from already uses; null without one. */
+  fromProvider: string | null;
+  fromTitle: string;
+  /** Whether that session has a conversation the agent can read. */
+  canRead: boolean;
+}
+
+/** Where the answer of a session born from Ask goes back to. */
+export interface AgentAskOrigin {
+  sessionId: string;
+  title: string;
+  /** false where the answer can only be copied (OpenCode, a shell). */
+  canInsert: boolean;
+}
+
+/** 'type': into the terminal, not sent. 'draft': the window puts it in the Chat's box. 'copy': only the text. */
+export type AgentInsertHow = 'type' | 'draft' | 'copy';
+
+/** Asking an agent, and what comes back of it (src/main/agents/ask.ts). */
 export interface AgentAskApi {
+  previewAgentAsk(request: AgentAskPreviewRequest): Promise<AgentAskPreview | AgentFailure>;
   prepareAgentAsk(request: AgentAskRequest): Promise<AgentAskReady | AgentFailure>;
+  /** null for a session that was not born from Ask. */
+  getAgentAskOrigin(sessionId: string): Promise<AgentAskOrigin | null>;
+  /** The last answer of `sessionId`, put in the session it was asked from, or only returned. Never sent. */
+  insertAgentAnswer(sessionId: string, how: AgentInsertHow): Promise<{ ok: true; text: string } | AgentFailure>;
+  /** The request to consult an agent, put in `sessionId`'s own prompt. Never sent. */
+  insertAgentRequest(sessionId: string, profileId: string, how: AgentInsertHow): Promise<{ ok: true; text: string } | AgentFailure>;
 }

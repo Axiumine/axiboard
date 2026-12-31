@@ -9,6 +9,7 @@ import type { AgentDefaults, AgentDefaultScope } from '../../common/ipc/agents-a
 import { fieldsOf } from '../../common/unknown-values';
 import { profileRows, sessionRows, type OpenSession, type SessionPage } from './figures';
 import { copyOfProfile, newProfile, templateOf, type CliPick, type NewProfile } from './new-profile';
+import type { AgentKnowledgeHub } from './knowledge';
 import type { AgentStore } from './store';
 
 export const CHANGED = 'agent-profiles-changed';
@@ -32,6 +33,8 @@ export interface AgentProfilesDeps extends CliPick {
 
 export class AgentProfiles {
   readonly #deps: AgentProfilesDeps;
+  /** What they remember and know: set by app/agents-wiring.ts, which makes both. */
+  knowledge!: AgentKnowledgeHub;
 
   constructor(deps: AgentProfilesDeps) {
     this.#deps = deps;

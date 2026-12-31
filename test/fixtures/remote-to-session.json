@@ -232,6 +232,7 @@
   "get-project-vcs",
   "get-project-worktrees",
   "get-projects",
+  "get-pull-conflicts",
   "get-pull-request-branches",
   "get-pull-request-candidates",
   "get-pull-request-checks",

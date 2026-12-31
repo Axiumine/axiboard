@@ -236,6 +236,7 @@ const REMOTE_METHODS = [
   'get-projects',
   'get-projects-root',
   'get-prompt-improver-settings',
+  'get-pull-conflicts',
   'get-pull-request-branches',
   'get-pull-request-candidates',
   'get-pull-request-checks',

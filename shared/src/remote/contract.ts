@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { ConflictsAnswer, ConflictsAsk } from './dto-conflicts';
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
@@ -342,6 +343,7 @@ type CoreMethods = {
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
+  'get-pull-conflicts': { params: [p1: string, p2: string, p3: ConflictsAsk]; result: ConflictsAnswer };
   'get-pull-request-branches': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: BranchesAnswer };
   'get-pull-request-candidates': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; kind: 'labels' | 'users'; query?: string | null | undefined }]; result: CandidatesAnswer };
   'get-pull-request-checks': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: ChecksAnswer };

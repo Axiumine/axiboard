@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useLandingGuard } from '@/agents/quality/useLandingGuard';
+import { PullConflicts } from '@/components/pulls/PullConflicts';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
@@ -155,6 +156,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
             save(doing, params).catch(() => {});
           }}
         />
+        {head.state === 'opened' && head.hasConflicts ? <PullConflicts projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} base={head.targetBranch} /> : null}
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
             <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">

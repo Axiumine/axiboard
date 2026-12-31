@@ -929,6 +929,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-pull-conflicts": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-pull-request-branches": {
   "params": 3,
   "kind": "channel"

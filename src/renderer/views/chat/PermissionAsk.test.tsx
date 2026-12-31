@@ -97,3 +97,43 @@ test('with nothing certain, and for another CLI, only the way to the terminal', 
   await pass(2000);
   expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
 });
+
+test('an answer that does not reach the app is told, and can be given again', async () => {
+  answerPermission.mockRejectedValue('no app');
+  await show();
+  await pass(600);
+  fireEvent.click(button('Allow'));
+  await pass(0);
+  expect(screen.getByText('no app')).toBeTruthy();
+  expect(button('Allow').hasAttribute('disabled')).toBe(false);
+});
+
+test('a change told by main, the passing of time and the window coming back read again', async () => {
+  let changed: (project: unknown, sources: string[]) => void = () => {};
+  Object.assign(window.api, {
+    onOverviewSourceChanged: (heard: typeof changed) => {
+      changed = heard;
+      return () => {};
+    },
+  });
+  await show();
+  const reads = () => readOverviewSource.mock.calls.length;
+  let before = reads();
+  act(() => changed(null, ['waiting']));
+  await pass(0);
+  expect(reads()).toBeGreaterThan(before);
+  before = reads();
+  await pass(120_000);
+  expect(reads()).toBeGreaterThan(before);
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  hidden.mockReturnValue('visible');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await pass(0);
+  expect(screen.getByText('npm test -- cart')).toBeTruthy();
+  hidden.mockRestore();
+});

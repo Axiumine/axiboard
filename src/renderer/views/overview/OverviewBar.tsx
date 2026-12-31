@@ -12,8 +12,8 @@ import type { OverviewPanelProps } from './OverviewPanel';
 function useDismiss() {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const details = menu.current;
-    if (!details) return undefined;
+    // Set by the time an effect runs: the menu is drawn with its ref.
+    const details = menu.current as HTMLDetailsElement;
     const page = details.ownerDocument;
     const outside = (event: Event) => {
       if (!details.contains(event.target as Node)) details.open = false;

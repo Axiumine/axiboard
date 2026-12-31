@@ -18,6 +18,7 @@ vi.mock('../../views/stats/island', () => ({ loadStats: vi.fn() }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('./sidebar-controls', () => ({ resetSearchExclusions: vi.fn(), updateSearchActions: vi.fn() }));
 vi.mock('../../views/project-page/routing', () => ({ leaveProjectViews: vi.fn(), showProjectHome: vi.fn() }));
+vi.mock('../../views/projects/list-render', () => ({ renderProjectList: vi.fn() }));
 vi.mock('../../views/plans/controller', () => ({ hideAllViewers: vi.fn(), loadPlans: vi.fn() }));
 vi.mock('./projects', () => ({ loadProjects: vi.fn(() => Promise.resolve()) }));
 vi.mock('../keymap/keymap', () => ({ registerKeys: vi.fn() }));
@@ -70,13 +71,4 @@ test("the Stats page takes the agent's page off the main area", () => {
   byId('agent-viewer').style.display = 'flex';
   tab('stats').click();
   expect(byId('agent-viewer').style.display).toBe('none');
-});
-
-test('lights the tab picked, never the buttons of the pages, which name no tab', () => {
-  byId('sidebar-tabs').insertAdjacentHTML('beforeend', '<button class="sidebar-tab" id="a-page"></button>');
-  for (const name of ['agents', 'sessions']) {
-    tab(name).click();
-    expect(tab(name).classList.contains('active')).toBe(true);
-    expect(byId('a-page').classList.contains('active')).toBe(false);
-  }
 });

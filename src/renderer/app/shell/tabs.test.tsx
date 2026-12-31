@@ -225,6 +225,14 @@ describe('a click on a sidebar tab', () => {
     expect(localStorage.getItem(LAST_TAB_KEY)).toBeNull();
   });
 
+  it('lights the tab picked, never the buttons of the pages, which name no tab', () => {
+    byId('sidebar-tabs').insertAdjacentHTML('beforeend', '<button class="sidebar-tab" id="a-page"></button>');
+    app.activeTab = 'projects';
+    tabButton('stats').click();
+    expect(tabButton('stats').classList.contains('active')).toBe(true);
+    expect(byId('a-page').classList.contains('active')).toBe(false);
+  });
+
   it('copes with a page that has no filters, no overview panel and no donation box', () => {
     for (const name of ['filesFilters', 'plansFilters', 'donateBar'] as const) named(name).remove();
     byId('overview-panel').remove();

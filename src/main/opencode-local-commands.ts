@@ -92,14 +92,18 @@ function commandFiles(dir: string, { source, origin, fsImpl }: { source: string;
   return out;
 }
 
+/** What a command of a configuration says it does: its description, else the first line of its template. */
+function summaryOf({ description, template }: Record<string, unknown>): string {
+  if (typeof description === 'string' && description.trim()) return description;
+  return typeof template === 'string' ? template.split(/\r?\n/).find((l) => l.trim()) || '' : '';
+}
+
 function jsonCommands(config: Config | null, { source, origin }: { source: string; origin: string }): CommandInfo[] {
   const out: CommandInfo[] = [];
   for (const [key, value] of entriesOf(config && (config.commands || config.command))) {
     const name = safeName(key);
     if (!name || !value || typeof value !== 'object') continue;
-    const spec = fieldsOf(value);
-    const text = typeof spec.description === 'string' && spec.description.trim() ? spec.description : typeof spec.template === 'string' ? spec.template.split(/\r?\n/).find((l) => l.trim()) || '' : '';
-    out.push({ name, description: describe({ description: text }, ''), source, origin });
+    out.push({ name, description: describe({ description: summaryOf(fieldsOf(value)) }, ''), source, origin });
   }
   return out;
 }
@@ -218,15 +222,23 @@ function configuredServers(configs: Config[]): Map<string, Record<string, unknow
   return servers;
 }
 
+/** How a server is reached, as its description says it; empty when its entry does not say. */
+function serverTarget(spec: Record<string, unknown>): string {
+  if (spec.url) return `${asText(spec.type || 'remote')} ${asText(spec.url)}`;
+  return isList(spec.command) ? `local: ${spec.command.join(' ')}` : '';
+}
+
 function serverEntry([name, spec]: [string, Record<string, unknown>]): LocalEntry {
-  const what = spec.url ? `${asText(spec.type || 'remote')} ${asText(spec.url)}` : isList(spec.command) ? `local: ${spec.command.join(' ')}` : '';
+  const what = serverTarget(spec);
+  const off = spec.disabled ? ', switched off' : '';
+  const reached = what ? `: ${what.slice(0, 160)}` : '';
   return {
     id: `opencode:mcp:${slug(name)}`,
     cli: 'opencode',
     kind: 'mcp',
     command: '/mcps',
     name,
-    description: `MCP server${spec.disabled ? ', switched off' : ''}${what ? `: ${what.slice(0, 160)}` : ''}.`,
+    description: `MCP server${off}${reached}.`,
     outputBehavior: '/mcps lists the servers and their state.',
     source: 'config',
     origin: 'opencode.json',

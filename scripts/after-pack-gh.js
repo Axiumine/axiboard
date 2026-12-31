@@ -120,6 +120,42 @@ async function fetchGh(target, { version = GH_VERSION, cache = cacheRoot() } = {
 }
 
 /**
+ * The gh of `target`, or an error that says how to build without it.
+ * @param {GhTarget} target
+ * @param {(target: GhTarget) => Promise<GhFiles>} fetchBinary
+ * @returns {Promise<GhFiles>}
+ */
+async function fetchedGh(target, fetchBinary) {
+  try {
+    return await fetchBinary(target);
+  } catch (err) {
+    throw new Error(`gh ${GH_VERSION} for ${target.name} could not be fetched (${messageOf(err)}). Set AXIBOARD_SKIP_GH=1 to build without it on purpose.`, { cause: err });
+  }
+}
+
+/**
+ * The latest gh, asked by the first build that wants it.
+ * @param {NodeJS.ProcessEnv} env
+ */
+function askedLatest(env) {
+  latestAsked ||= latestGh({ env });
+  return latestAsked;
+}
+
+/**
+ * Say, as a warning in GitHub Actions, that a newer gh is out.
+ * @param {(() => Promise<string | null | undefined>) | undefined} latest
+ * @param {NodeJS.ProcessEnv} env
+ * @param {(line: string) => void} log
+ */
+async function warnWhenGhIsOlder(latest, env, log) {
+  const newest = await (latest ? latest() : askedLatest(env));
+  if (!newest || !isNewerVersion(newest, GH_VERSION)) return;
+  const message = `gh ${newest} is out, the app carries ${GH_VERSION}: update GH_VERSION in scripts/after-pack-gh.js`;
+  log(env.GITHUB_ACTIONS === 'true' ? `::warning::${message}` : `  • ${message}`);
+}
+
+/**
  * Copy gh into the packed app; `fetchBinary` and `latest` are replaced in tests.
  * @param {PackContext} context
  * @param {{ fetchBinary?: (target: GhTarget) => Promise<GhFiles>, latest?: () => Promise<string | null | undefined>, env?: NodeJS.ProcessEnv, log?: (line: string) => void }} [options]
@@ -137,21 +173,11 @@ async function afterPack(context, { fetchBinary = fetchGh, latest, env = process
     log(`  • gh: none for ${platform}-${arch}; the Pull Requests view needs one installed on the computer there`);
     return null;
   }
-  /** @type {GhFiles} */
-  let fetched;
-  try {
-    fetched = await fetchBinary(target);
-  } catch (err) {
-    throw new Error(`gh ${GH_VERSION} for ${target.name} could not be fetched (${messageOf(err)}). Set AXIBOARD_SKIP_GH=1 to build without it on purpose.`);
-  }
+  const fetched = await fetchedGh(target, fetchBinary);
   const { dir, dest } = placeProgram(context, target.exe, fetched.bin);
   if (fetched.license) fs.copyFileSync(fetched.license, path.join(dir, 'gh.LICENSE'));
   log(`  • gh ${GH_VERSION} (${target.name}) in ${path.relative(context.appOutDir, dest)}`);
-  const newest = await (latest ? latest() : (latestAsked ||= latestGh({ env })));
-  if (newest && isNewerVersion(newest, GH_VERSION)) {
-    const message = `gh ${newest} is out, the app carries ${GH_VERSION}: update GH_VERSION in scripts/after-pack-gh.js`;
-    log(env.GITHUB_ACTIONS === 'true' ? `::warning::${message}` : `  • ${message}`);
-  }
+  await warnWhenGhIsOlder(latest, env, log);
   return dest;
 }
 

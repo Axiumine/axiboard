@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+// eslint-disable-next-line security/detect-unsafe-regex -- linear as written: anchored, and each part ends at a character the next cannot hold
 const RANGE = /^>=\s*(\d+\.\d+\.\d+)(?:\s*<\s*(\d+))?$/;
 
 /** @param {string} v */

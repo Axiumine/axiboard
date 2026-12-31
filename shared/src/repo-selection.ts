@@ -81,6 +81,33 @@ function carryRepoSelection(target: Partial<RepoSelection> | null | undefined, p
   return { primary, paths: [primary] };
 }
 
+/** A list as it is given to be merged: with no items yet, too. */
+type GivenList<T> = { key: string; items?: readonly T[] | null | undefined; hasMore?: boolean };
+
+/**
+ * The head that goes into the merge next: of the highest rank, the earlier list's on a tie. Null when none may: every
+ * list is used up, or one that is has more to load.
+ */
+function nextHead<T>(entries: RepoEntry<T>[], rank: (item: T, key: string) => number): { entry: RepoEntry<T>; item: T } | null {
+  let best: { entry: RepoEntry<T>; item: T } | null = null;
+  let bestRank = -Infinity;
+  for (const entry of entries) {
+    if (entry.at >= entry.items.length) {
+      if (entry.hasMore) return null;
+      continue;
+    }
+    // The list's head: a slice, so that an item that is itself undefined counts too.
+    for (const item of entry.items.slice(entry.at, entry.at + 1)) {
+      const value = rank(item, entry.key);
+      if (!best || value > bestRank) {
+        best = { entry, item };
+        bestRank = value;
+      }
+    }
+  }
+  return best;
+}
+
 /**
  * One list out of several, each already in its own order (newest first):
  * at every step the head with the highest rank goes next (the earlier list
@@ -91,35 +118,14 @@ function carryRepoSelection(target: Partial<RepoSelection> | null | undefined, p
  * lists: [{ key, items, hasMore }]; rankOf(item, key) → number.
  * Returns { merged: [{ key, item }], held: { key: items not shown }, hasMore }.
  */
-function mergeRepoLists<T>(lists: readonly RepoList<T>[], rankOf: (item: T, key: string) => number): RepoMerge<T> {
+function mergeRepoLists<T>(lists: readonly GivenList<T>[] | null | undefined, rankOf: (item: T, key: string) => unknown): RepoMerge<T> {
   const entries: RepoEntry<T>[] = (lists || []).map((list) => ({ key: list.key, items: list.items || [], hasMore: !!list.hasMore, at: 0 }));
   const merged: { key: string; item: T }[] = [];
   const rank = (item: T, key: string): number => {
     const value = Number(rankOf(item, key));
     return Number.isFinite(value) || value === Infinity ? value : -Infinity;
   };
-  for (;;) {
-    let best: { entry: RepoEntry<T>; item: T } | null = null;
-    let bestRank = -Infinity;
-    let frontier = false;
-    for (const entry of entries) {
-      if (entry.at >= entry.items.length) {
-        if (entry.hasMore) {
-          frontier = true;
-          break;
-        }
-        continue;
-      }
-      // The list's head: a slice, so that an item that is itself undefined counts too.
-      for (const item of entry.items.slice(entry.at, entry.at + 1)) {
-        const value = rank(item, entry.key);
-        if (!best || value > bestRank) {
-          best = { entry, item };
-          bestRank = value;
-        }
-      }
-    }
-    if (frontier || !best) break;
+  for (let best = nextHead(entries, rank); best; best = nextHead(entries, rank)) {
     merged.push({ key: best.entry.key, item: best.item });
     best.entry.at++;
   }
@@ -134,7 +140,7 @@ function mergeRepoLists<T>(lists: readonly RepoList<T>[], rankOf: (item: T, key:
  * hold fewer than `want` items not shown yet. The list that stopped the
  * merge holds none, so every Load more moves the merge on.
  */
-function repoPagePlan(lists: readonly { key: string; hasMore?: boolean }[], held: Record<string, number> | null | undefined, want?: number): string[] {
+function repoPagePlan(lists: readonly { key: string; hasMore?: boolean }[] | null | undefined, held: Record<string, number> | null | undefined, want?: number): string[] {
   const need = Math.max(1, Number(want) || 1);
   return (lists || []).filter((list) => list.hasMore && ((held && held[list.key]) || 0) < need).map((list) => list.key);
 }

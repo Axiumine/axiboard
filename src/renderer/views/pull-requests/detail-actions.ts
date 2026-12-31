@@ -17,7 +17,7 @@ import { prItemSelectorFor, prRemoteOpts } from './tab-model';
 type PrReaction = NonNullable<PrMessage['reactions']>[number];
 
 /** The preload's calls, which a test's page may lack. */
-const bridge = (): Partial<Window['api']> | undefined => window.api;
+export const bridge = (): Partial<Window['api']> | undefined => window.api;
 
 type IconSet = Record<string, ((size?: number) => string) | undefined>;
 

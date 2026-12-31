@@ -22,7 +22,7 @@ import { present } from '../../../common/present';
 import { messageOf } from '../../../common/unknown-values';
 
 /** The message under the toolbar when the file cannot be shown here. */
-function FileWindowMessage({ text }: { text: string }) {
+function FileWindowMessage({ text }: Readonly<{ text: string }>) {
   return <div className="plans-empty file-window-message">{text}</div>;
 }
 
@@ -72,10 +72,39 @@ export async function startFileWindow(): Promise<void> {
   );
 }
 
+/** A file of the window: its editor, the element it is in, and its name. */
+interface ShownFile {
+  panel: ViewerPanel;
+  host: HTMLElement;
+  name: string;
+  filePath: string;
+}
+
+/** Says under the toolbar why the file is not in the editor. */
+function showMessage({ panel, host, name, filePath }: ShownFile, text: string): void {
+  panel.toolbar.setTitle(name);
+  panel.toolbar.setPath(filePath);
+  // The React root's own element, never in the page: the message is portalled into the host.
+  const root = host.ownerDocument.createElement('div');
+  mountIsland(root, createPortal(<FileWindowMessage text={text} />, host), { sync: true });
+}
+
+/** The file as main read it, or why it cannot be opened. */
+function showResult(shown: ShownFile, result: FileWindowResult | null | undefined, at: TextPlace | undefined): void {
+  if (!result?.ok) {
+    showMessage(shown, result?.error || 'Unable to open the file.');
+    return;
+  }
+  shown.panel.open(shown.name, shown.filePath, result.content || '', { ...result, ...at });
+  if (at) shown.panel.editorView?.focus();
+}
+
+const fileNameOf = (filePath: string): string => filePath.split(/[\\/]/).pop() || 'File';
+
 /** The editor of `filePath` in the window. `at`: it was being written here; it stays in the editor, the cursor there. */
 async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace): Promise<void> {
   const { host } = page;
-  const name = filePath.split(/[\\/]/).pop() || 'File';
+  const name = fileNameOf(filePath);
   document.title = name;
 
   const panel = new ViewerPanel(host, {
@@ -91,14 +120,7 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
     },
   });
   placePin(page, panel.toolbar.el.querySelector('.viewer-toolbar-controls') || panel.toolbar.el);
-
-  const showMessage = (text: string): void => {
-    panel.toolbar.setTitle(name);
-    panel.toolbar.setPath(filePath);
-    // The React root's own element, never in the page: the message is portalled into the host.
-    const root = host.ownerDocument.createElement('div');
-    mountIsland(root, createPortal(<FileWindowMessage text={text} />, host), { sync: true });
-  };
+  const shown: ShownFile = { panel, host, name, filePath };
 
   let result: FileWindowResult | null | undefined;
   try {
@@ -113,13 +135,8 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
     return;
   }
   if (await openUnsupportedFile(result, filePath)) {
-    showMessage('This file has no preview here: it opened in its default application.');
+    showMessage(shown, 'This file has no preview here: it opened in its default application.');
     return;
   }
-  if (!result?.ok) {
-    showMessage(result?.error || 'Unable to open the file.');
-    return;
-  }
-  panel.open(name, filePath, result.content || '', { ...result, ...at });
-  if (at) panel.editorView?.focus();
+  showResult(shown, result, at);
 }

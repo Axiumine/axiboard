@@ -41,21 +41,23 @@ const PROJECT = {
 
 /** What projects-view.js, project-files-view.js and viewer-panel.js give the tab, recording into `log`. */
 export function envGlobals(log: unknown[][]) {
+  // The order the golden holds: by code unit, as sort() without a function does.
+  const byCodeUnit = (a: string, b: string) => Number(a > b) - Number(a < b);
   class ViewerPanel {
     filePath: string | null = null;
     host: HTMLElement;
     constructor(host: HTMLElement, options: Record<string, unknown>) {
       this.host = host;
-      log.push(['panel', Object.keys(options).sort()]);
+      log.push(['panel', Object.keys(options).sort(byCodeUnit)]);
     }
     open(title: string, filePath: string, content: string) {
       this.filePath = filePath;
       log.push(['open', title, filePath, content]);
       this.host.textContent = `editing ${filePath}`;
     }
-    async confirmLeave() {
+    confirmLeave() {
       log.push(['confirmLeave', this.filePath]);
-      return true;
+      return Promise.resolve(true);
     }
   }
   return {
@@ -91,14 +93,15 @@ export function scenarios() {
   let excluded = false;
   // The sessions to restart are main's to say (StaleSessions.test.tsx has them): none here.
   const readOverviewSource = () => Promise.resolve({ state: 'ready', readAt: NOW, value: { sessions: [], openCode: 0, unread: [] } });
+  /** An entry as the create and the exclude done so far leave it. */
+  const current = (e: Known): Known => {
+    if (e.path === '/home/user/libs' && created) return { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true };
+    return e.path === '/home/user/demo-shop-wt' && excluded ? { ...e, gitIgnored: true } : e;
+  };
   return {
     typical: {
       readOverviewSource,
-      projectEnvFiles: () =>
-        Promise.resolve({
-          ok: true,
-          entries: entries().entries.map((e) => (e.path === '/home/user/libs' && created ? { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true } : e.path === '/home/user/demo-shop-wt' && excluded ? { ...e, gitIgnored: true } : e)),
-        }),
+      projectEnvFiles: () => Promise.resolve({ ok: true, entries: entries().entries.map(current) }),
       readProjectFile: (dir: string) => Promise.resolve(dir === '/home/user/"quoted"' ? { ok: false, error: 'Cannot <read>.' } : { ok: true, content: `export A=1 # ${dir}`, filePath: `${dir}/local.sh` }),
       createProjectEnvFile: (_id: string, dir: string) => {
         if (dir === '/home/user/libs') {

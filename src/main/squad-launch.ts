@@ -10,6 +10,7 @@
 // common/squad-presets.js is still plain JS: the part used here.
 import { messageOf } from '../common/unknown-values';
 import { present } from '../common/present';
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a page script that sets module.exports: it has no export an import could name
 const { squadLaunchPlan } = require('../common/squad-presets') as {
   squadLaunchPlan: (presetId: unknown, goal: unknown, clis?: unknown) => SquadMember[];
 };

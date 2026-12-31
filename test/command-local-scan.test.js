@@ -9,7 +9,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { scanClaudeLocal, readFrontmatter, boolField, repoOf } = require(srcPaths.file('claude-local-commands'));
+const { scanClaudeLocal, readFrontmatter, boolField } = require(srcPaths.file('claude-local-commands'));
+const { repoOf } = require(srcPaths.file('local-command-files'));
 const { createCommandCatalog, mergeEntries } = require(srcPaths.file('command-catalog'));
 
 function tempDir(t) {

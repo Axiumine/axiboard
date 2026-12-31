@@ -101,7 +101,7 @@ export class FormModel implements FormHandle {
 
   /** "Use folder default": forget the row's own values. The caller shows the new value, then calls changed(). */
   forget(field: Field): void {
-    for (const key of this.keys(field)) delete this.saved[key];
+    for (const key of this.keys(field)) Reflect.deleteProperty(this.saved, key);
     this.values = SessionConfig.resolveOptions(this.runtime, this.defaults, this.saved);
   }
 

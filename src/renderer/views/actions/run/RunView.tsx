@@ -66,6 +66,7 @@ function useReadPage(page: RunViewProps['page'], refreshToken: number, scope: st
     lastToken.current = refreshToken;
     void loadRun(page.runId, page.attempt, quiet);
     if (page.kind === 'job') void loadJob(page.jobId, quiet);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again for another page (pageKey), a poll or another repository (scope), not when the readers are made anew for anything else
   }, [pageKey, refreshToken, scope]);
 }
 

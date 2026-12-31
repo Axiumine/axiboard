@@ -19,6 +19,7 @@ import { showNewSessionPopover } from '../views/dialogs/new-session-popover';
 import { startSidebarTips } from '../views/sidebar/tips';
 import { createRequire } from 'node:module';
 import { first } from '../../../testing/must';
+import { setInnerHtml } from '../../../testing/test-dom';
 import { createTooltip } from '../../../shared/src/terminal-links';
 import { unchecked } from '../../../testing/stand-in';
 import { nth } from '../../../testing/nth';
@@ -78,7 +79,7 @@ function layout(sizes: Record<string, [number, number]>) {
 
 const ANCHORS = ['10,10,80,20', '700,40,90,20', '100,560,80,20', '790,580,10,10', '-20,0,30,10'];
 
-let roots: Root[] = [];
+const roots: Root[] = [];
 function render(el: ReturnType<typeof createElement>, host = document.body.appendChild(document.createElement('div'))) {
   const root = createRoot(host);
   roots.push(root);
@@ -176,7 +177,8 @@ describe('Tooltip', () => {
   test('anchorTooltipPlacement equals sidebar-tips.js place()', () => {
     vi.useFakeTimers();
     layout({ 'sidebar-tip': [120, 30] });
-    document.body.innerHTML = '<div id="sidebar-tabs">' + ['10,0,30,30', '400,0,30,30', '780,5,20,30', '0,50,4,4'].map((box, i) => `<button class="sidebar-tab" data-tip="Tab ${i}" data-box="${box}"></button>`).join('') + '</div>';
+    const tabs = ['10,0,30,30', '400,0,30,30', '780,5,20,30', '0,50,4,4'].map((box, i) => `<button class="sidebar-tab" data-tip="Tab ${i}" data-box="${box}"></button>`).join('');
+    setInnerHtml(document.body, `<div id="sidebar-tabs">${tabs}</div>`);
     window.eval([read('session-config.js'), read('utils.js'), read('action-icons.js'), read('icons.js')].join('\n'));
     // sidebar-tips.js is views/sidebar/tips.tsx since R21: what the script did as it ran.
     act(() => {

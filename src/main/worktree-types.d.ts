@@ -22,7 +22,7 @@ export interface WorktreeDb extends EnvFilesDb, FolderDb {
   listProjects(): { id: string; root: string; defaultCwd?: string | null }[];
   getProject(projectId: string): ProjectRow | null | undefined;
   listProjectFolders(projectId: string): ProjectFolder[];
-  getSetting(key: string): unknown;
+  getSetting: (key: string) => unknown;
   setSetting(key: string, value: unknown): unknown;
 }
 

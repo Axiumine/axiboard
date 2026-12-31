@@ -4,6 +4,7 @@
 // session-cache-*.ts modules; this one takes what the app gives (init), and keeps the cache in step with the disk.
 
 import { Worker } from 'worker_threads';
+import { worker as workerPath } from './app-paths';
 import { refreshHarnessTitles, applyFolderRefresh, initializeHiddenProjectTimestamps, readPlannedSessions } from './session-cache-apply';
 import { folderChanged, listAllFolders, planFolderRefresh } from './session-cache-folders';
 import { indexFoldersInWorker } from './session-cache-index';
@@ -21,9 +22,10 @@ export type { SessionCacheDb };
 
 // harnesses/index keeps a CommonJS module.exports object (tests reassign its
 // members), so it is required and typed here rather than imported.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports, which has no type for an import
 const { getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses } = require('./harnesses') as HarnessRegistry;
 
-setRuntime({ getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses }, (name, workerData) => new Worker((require('./app-paths') as typeof import('./app-paths')).worker(name), { workerData }));
+setRuntime({ getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses }, (name, workerData) => new Worker(workerPath(name), { workerData }));
 
 // A reconcile pass that has to re-read more than this many bytes of
 // transcripts reads them on a worker thread. Ordinary passes re-read a few

@@ -32,17 +32,28 @@ const logFile = bridgeFiles(dataDir).log;
 
 try {
   if (fs.statSync(logFile).size > LOG_LIMIT) fs.rmSync(logFile, { force: true });
-} catch {}
+} catch {
+  // No log yet, or one that cannot be looked at: the bridge writes on.
+}
 
 function write(level: string, message: string): void {
   try {
     fs.appendFileSync(logFile, `[${new Date().toISOString()}] [${level}] ${message}\n`, { mode: 0o600 });
-  } catch {}
+  } catch {
+    // A log that cannot be written stops nothing, and there is nowhere else to say it.
+  }
+}
+
+/** What was thrown says: its message, or itself where it has none. */
+function saidBy(err: unknown): string {
+  const { message } = fieldsOf(err);
+  const said = String(message);
+  return message === null || message === undefined ? String(err) : said;
 }
 
 const log = {
   info: (message: string) => write('info', message),
-  error: (message: string, err?: unknown) => write('error', err ? `${message}: ${String(fieldsOf(err).message ?? err)}` : message),
+  error: (message: string, err?: unknown) => write('error', err ? `${message}: ${saidBy(err)}` : message),
 };
 
 const bridge = createIdeBridge({

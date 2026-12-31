@@ -16,29 +16,28 @@ const ROOT = path.resolve(__dirname, '..');
 const COMMON = new Set(['squad-presets', 'schedule-time', 'new-project-model', 'project-icon']);
 // The terminal scripts, now TypeScript in src/renderer/terminal/ (RF5).
 const TERMINAL = new Set(['terminal-manager', 'terminal-gpu', 'terminal-zoom', 'terminal-themes']);
-// The viewers, now in src/renderer/views/viewer/ (R4).
 // The Plans tab model, now in src/renderer/views/plans/ (R15).
 const PLANS = new Set(['plans-list']);
 // The Files tab, the note panel and the session file panel (R13b), now in src/renderer/views/files/.
 const FILES = new Set(['files-list', 'files-view', 'note-panel', 'file-panel']);
-// The message viewer, message search and stopped session panel, now in src/renderer/views/transcript/ and views/stopped-session/ (R15).
+// The scripts whose name is not their module's: the message viewer, message search and stopped session panel, now in
+// src/renderer/views/transcript/ and views/stopped-session/ (R15), the Session Overview's panel, dock and page (R18a)
+// and sidebar-bridge.js (R21).
 /** @type {Record<string, string>} */
-const TRANSCRIPT = {
+const RENAMED = {
   'jsonl-viewer': 'views/transcript/viewer',
   'message-search': 'views/transcript/message-search',
   'stopped-session': 'views/stopped-session/stopped-session',
-  // The Session Overview's panel (R18a): the script's name is not its module's.
   'session-overview-panel': 'views/overview/panel',
+  'session-overview-dock': 'views/overview/dock',
+  'session-overview': 'views/overview/overview',
+  'sidebar-bridge': 'views/sidebar/two-windows',
 };
+// The viewers, now in src/renderer/views/viewer/ (R4).
 const VIEWER = new Set(['viewer-panel', 'viewer-toolbar', 'editor-tabs', 'json-reader', 'file-actions', 'file-window']);
 // The scripts R17 converted to modules under src/renderer/views (the script's name -> its folder).
 /** @type {Record<string, string>} */
 const VIEWS = { 'task-runner': 'task-runner', 'tile-view': 'tiles', 'session-overview-model': 'overview', 'session-list': 'sidebar', 'search-results': 'sidebar' };
-// The Session Overview's dock and page, now src/renderer/views/overview/dock.ts and overview.ts (R18a).
-const OVERVIEW_DOCK = 'session-overview-dock';
-const OVERVIEW_PAGE = 'session-overview';
-// sidebar-bridge.js, now views/sidebar/two-windows.ts (R21): the script's name is not its module's.
-const SIDEBAR_BRIDGE = 'sidebar-bridge';
 const CODE = /\.(ts|tsx|js|mjs|cjs|mts|cts)$/;
 const EXTS = ['.ts', '.tsx', '.js', '.mjs', '.cjs', '.mts', '.cts', '.json'];
 
@@ -75,6 +74,40 @@ function probe(abs) {
 /** @param {string} rel */
 const exists = (rel) => isFile(path.join(ROOT, rel)) || isDir(path.join(ROOT, rel)) || probe(path.join(ROOT, rel)) !== path.join(ROOT, rel);
 
+/** The folder of src/renderer a script of public/ moved to with its name, by that name without extension; null for another. @param {string} base */
+function movedFolder(base) {
+  if (TERMINAL.has(base)) return 'terminal';
+  if (PLANS.has(base)) return 'views/plans';
+  if (FILES.has(base)) return 'views/files';
+  if (VIEWER.has(base)) return 'views/viewer';
+  return Object.hasOwn(VIEWS, base) ? `views/${VIEWS[base]}` : null;
+}
+
+/** Where public/<rest> is when it left legacy/; null when it did not. @param {string} rest */
+function movedScript(rest) {
+  const base = rest.replace(CODE, '');
+  if (Object.hasOwn(RENAMED, base)) return 'src/renderer/' + RENAMED[base] + rest.slice(base.length);
+  const folder = movedFolder(base);
+  if (folder) return `src/renderer/${folder}/` + rest;
+  if (COMMON.has(base)) return 'src/common/' + rest;
+  // The command catalog's snapshot (R23h): beside the harnesses that build it, inside the main bundle.
+  return rest === 'command-catalog.generated.json' ? 'src/main/harnesses/commands/' + rest : null;
+}
+
+/** The new layout path of public/<rest>. @param {string} rest */
+function relocatePublic(rest) {
+  // The editor (RF4): public/editor/** and public/codemirror-setup.js are in src/renderer/editor/.
+  if (rest === 'editor' || rest.startsWith('editor/')) return 'src/renderer/' + rest;
+  if (rest.replace(CODE, '') === 'codemirror-setup') return 'src/renderer/editor/' + rest;
+  // The pages (R24): src/renderer/<page>.html, Vite's inputs, out of legacy/.
+  if (/^[\w-]+\.html$/.test(rest) && exists('src/renderer/' + rest)) return 'src/renderer/' + rest;
+  const moved = movedScript(rest);
+  if (moved !== null) return moved;
+  // A classic helper the pages no longer load (R23a) that the tests still run: testing/classic/ (classic/pages.js).
+  if (!exists('src/renderer/legacy/' + rest) && (exists('testing/classic/' + rest) || require('./page-helpers').NAMES.includes(rest))) return 'testing/classic/' + rest;
+  return 'src/renderer/legacy/' + rest;
+}
+
 // Old layout path (relative to the repository root) -> new layout path.
 /** @param {string} rel */
 function relocate(rel) {
@@ -83,30 +116,7 @@ function relocate(rel) {
   if (exists(rel)) return rel; // still where it was: agent-guard.js, package.json, scripts/, test/, templates/, build/ ...
   if (rel === 'preload' || rel === 'preload.js') return 'src/preload/index.ts';
   if (rel === 'public') return 'src/renderer/legacy';
-  if (rel.startsWith('public/')) {
-    const rest = rel.slice('public/'.length);
-    // The editor (RF4): public/editor/** and public/codemirror-setup.js are in src/renderer/editor/.
-    if (rest === 'editor' || rest.startsWith('editor/')) return 'src/renderer/' + rest;
-    if (rest.replace(CODE, '') === 'codemirror-setup') return 'src/renderer/editor/' + rest;
-    // The pages (R24): src/renderer/<page>.html, Vite's inputs, out of legacy/.
-    if (/^[\w-]+\.html$/.test(rest) && exists('src/renderer/' + rest)) return 'src/renderer/' + rest;
-    const base = rest.replace(CODE, '');
-    if (TERMINAL.has(base)) return 'src/renderer/terminal/' + rest;
-    if (PLANS.has(base)) return 'src/renderer/views/plans/' + rest;
-    if (FILES.has(base)) return 'src/renderer/views/files/' + rest;
-    if (Object.hasOwn(TRANSCRIPT, base)) return 'src/renderer/' + TRANSCRIPT[base] + rest.slice(base.length);
-    if (VIEWER.has(base)) return 'src/renderer/views/viewer/' + rest;
-    if (Object.hasOwn(VIEWS, base)) return `src/renderer/views/${VIEWS[base]}/` + rest;
-    if (base === OVERVIEW_DOCK) return 'src/renderer/views/overview/dock' + rest.slice(base.length);
-    if (base === OVERVIEW_PAGE) return 'src/renderer/views/overview/overview' + rest.slice(base.length);
-    if (base === SIDEBAR_BRIDGE) return 'src/renderer/views/sidebar/two-windows' + rest.slice(base.length);
-    if (COMMON.has(base)) return 'src/common/' + rest;
-    // The command catalog's snapshot (R23h): beside the harnesses that build it, inside the main bundle.
-    if (rest === 'command-catalog.generated.json') return 'src/main/harnesses/commands/' + rest;
-    // A classic helper the pages no longer load (R23a) that the tests still run: testing/classic/ (classic/pages.js).
-    if (!exists('src/renderer/legacy/' + rest) && (exists('testing/classic/' + rest) || require('./page-helpers').NAMES.includes(rest))) return 'testing/classic/' + rest;
-    return 'src/renderer/legacy/' + rest;
-  }
+  if (rel.startsWith('public/')) return relocatePublic(rel.slice('public/'.length));
   if (rel === 'workers' || rel.startsWith('workers/')) return 'src/' + rel;
   if (exists('src/main/' + rel)) return 'src/main/' + rel;
   return rel;

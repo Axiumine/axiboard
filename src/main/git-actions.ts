@@ -32,11 +32,11 @@
 // stderr, surfaced as this action's error like any other failure.
 
 import cp from 'child_process'; // not destructured: tests stub cp.execFile/cp.spawn directly
-import type { ChildProcessWithoutNullStreams } from 'child_process';
 
 // Here git is started; the actions are in git-actions-branches.ts, git-actions-commits.ts, git-actions-stash.ts and
 // git-actions-remotes.ts, the check of their arguments in git-actions-refs.ts.
 
+import { maybe } from '../common/maybe';
 import { gitCtx, useRunners } from './git-actions-run';
 import type { ActionContext, ActionDefinition, GitCommandOptions, GitSpawnOptions } from './git-actions-run';
 import { branchActions } from './git-actions-branches';
@@ -62,6 +62,7 @@ const GIT_ENV: Record<string, string> = { GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL
 function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     cp.execFile(
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
       'git',
       args,
       {
@@ -72,11 +73,11 @@ function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promi
       },
       (err, stdout, stderr) => {
         if (err) {
-          const message = String(stderr || err.message || '').trim() || `git ${args[0]} failed`;
-          reject(Object.assign(new Error(message), { stderr: String(stderr || '') }));
+          const message = (stderr || err.message || '').trim() || `git ${args[0]} failed`;
+          reject(Object.assign(new Error(message), { stderr: stderr || '' }));
           return;
         }
-        resolve(String(stdout));
+        resolve(stdout);
       },
     );
   });
@@ -106,20 +107,17 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
         fn();
       }
     };
-    let child: ChildProcessWithoutNullStreams;
-    try {
-      child = cp.spawn('git', args, { cwd, signal, env: { ...process.env, ...GIT_ENV } });
-    } catch (err) {
-      settle(() => reject(err));
-      return;
-    }
+    // What spawn throws rejects the promise, as whatever else this throws.
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+    const child = cp.spawn('git', args, { cwd, signal, env: { ...process.env, ...GIT_ENV } });
     let stdoutBuf = '';
     let stderrTail = '';
     let lineBuf = '';
-    child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdoutBuf += chunk;
+    // A spawn that fails for want of file descriptors gives no pipes, and says so in 'error'.
+    maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
+      stdoutBuf += String(chunk);
     });
-    child.stderr?.on('data', (chunk: Buffer | string) => {
+    maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString('utf8');
       stderrTail = (stderrTail + text).slice(-16000);
       if (typeof onProgress !== 'function') return;
@@ -177,17 +175,12 @@ const COMMIT_DRAIN_MS = 1000;
  */
 function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {}): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    let child: ChildProcessWithoutNullStreams;
-    try {
-      child = cp.spawn('git', ['commit', '-F', '-'], {
-        cwd,
-        signal,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' },
-      });
-    } catch (err) {
-      reject(err);
-      return;
-    }
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+    const child = cp.spawn('git', ['commit', '-F', '-'], {
+      cwd,
+      signal,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' },
+    });
     let stdout = '';
     let stderr = '';
     let settled = false;
@@ -197,8 +190,8 @@ function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {
       if (settled) return;
       settled = true;
       clearTimeout(drain);
-      child.stdout?.destroy();
-      child.stderr?.destroy();
+      maybe(child.stdout)?.destroy();
+      maybe(child.stderr)?.destroy();
       fn();
     };
     const finish = (code: number | null): void =>
@@ -210,11 +203,11 @@ function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {
         // Hooks write to stderr; "nothing to commit" and the like go to stdout.
         reject(new Error(stderr.trim() || stdout.trim() || `git commit failed with code ${code}`));
       });
-    child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdout = (stdout + chunk).slice(-COMMIT_OUTPUT_TAIL);
+    maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
+      stdout = (stdout + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
     });
-    child.stderr?.on('data', (chunk: Buffer | string) => {
-      stderr = (stderr + chunk).slice(-COMMIT_OUTPUT_TAIL);
+    maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
+      stderr = (stderr + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
     });
     child.on('error', (err) => settle(() => reject(err)));
     child.on('close', finish);

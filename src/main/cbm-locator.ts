@@ -21,10 +21,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import * as jsonc from 'jsonc-parser';
+import { SERVER_NAME, codexConfigPath, codexRegistered, opencodeRegistered } from './cbm-agent-configs';
 import { findBinary } from './find-binary';
 import { createCbmLocate as createKeptLocate } from './cbm-locate';
-import { fieldsOf, isList } from '../common/unknown-values';
+import { fieldsOf, isList, textOr } from '../common/unknown-values';
 import { present } from '../common/present';
 
 // This file stays CommonJS: the tests replace functions of the object it exports.
@@ -54,12 +54,24 @@ interface McpServerEntry {
   command?: unknown;
   args?: unknown;
 }
+type McpServers = Record<string, McpServerEntry | undefined>;
+/** What the caller of locateCbm may name; this computer's is taken for the rest. */
+interface LocateOptions {
+  override?: string;
+  configured?: string | null;
+  home?: string;
+  platform?: string;
+  env?: NodeJS.ProcessEnv;
+  pathEnv?: string;
+  exists?: (file: fs.PathLike) => boolean;
+  exec?: ExecFileSyncFn;
+  registered?: () => RegisteredServer | null;
+}
 
 const CBM_VERSION = '0.13.0';
 // The schemas this code reads (async index jobs, `groups` tables, risk labels),
 // and the release that fixed the CVEs of the 0.9-0.10 line.
 const MIN_VERSION: Version = [0, 12, 1];
-const SERVER_NAME = 'codebase-memory-mcp';
 const RELEASES = 'https://github.com/DeusData/codebase-memory-mcp/releases/download';
 const LATEST_API = 'https://api.github.com/repos/DeusData/codebase-memory-mcp/releases/latest';
 const RELEASE_PAGE = 'https://github.com/DeusData/codebase-memory-mcp/releases';
@@ -77,8 +89,11 @@ function defaultInstallDir({ home = os.homedir(), platform = process.platform, e
   return path.join(home, '.local', 'bin');
 }
 
+// The lookbehind changes no match (the first one begins a run of digits anyway): it keeps the search linear.
+const VERSION_NUMBERS = /(?<!\d)(\d+)\.(\d+)\.(\d+)/;
+
 function parseVersion(text: unknown): Version | null {
-  const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(text || ''));
+  const m = VERSION_NUMBERS.exec(textOr(text));
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
@@ -115,103 +130,34 @@ function claudeConfigPath({ env = process.env, home = os.homedir() }: { env?: No
 }
 
 /**
+ * CBM's server among those a config names: the one of CBM's own name, else the first whose command is CBM's binary.
+ * Null when that one names no command.
+ */
+function cbmServer(servers: McpServers): RegisteredServer | null {
+  const names = Object.keys(servers);
+  const runsIt = (key: string) => {
+    const command = servers[key]?.command;
+    return typeof command === 'string' && path.basename(command).startsWith(SERVER_NAME);
+  };
+  const name = names.find((key) => key === SERVER_NAME) || names.find(runsIt);
+  const server = name ? servers[name] : null;
+  if (!server || typeof server.command !== 'string' || !server.command) return null;
+  return { name, command: server.command, args: isList(server.args) ? server.args.map(String) : [] };
+}
+
+/**
  * The CBM server the coding agents have registered: { command, args } from the
  * user-wide mcpServers of Claude Code's config, or null. Read only; a config
  * that cannot be read counts as none.
  */
 function registeredServer({ configPath = claudeConfigPath(), readFile = fs.readFileSync }: { configPath?: string; readFile?: ReadFile } = {}): RegisteredServer | null {
   try {
-    const config = JSON.parse(readFile(configPath, 'utf8')) as { mcpServers?: Record<string, McpServerEntry | undefined> | null } | null;
+    const config = JSON.parse(readFile(configPath, 'utf8')) as { mcpServers?: McpServers | null } | null;
     const servers = config && typeof config.mcpServers === 'object' ? config.mcpServers : null;
-    if (!servers) return null;
-    const name = Object.keys(servers).find((key) => key === SERVER_NAME) || Object.keys(servers).find((key) => typeof servers[key]?.command === 'string' && path.basename(servers[key].command as string).startsWith(SERVER_NAME));
-    const server = name ? servers[name] : null;
-    if (!server || typeof server.command !== 'string' || !server.command) return null;
-    return { name, command: server.command, args: isList(server.args) ? server.args.map(String) : [] };
+    return servers ? cbmServer(servers) : null;
   } catch {
     return null;
   }
-}
-
-/** Codex's user config: $CODEX_HOME/config.toml, or ~/.codex/config.toml. */
-function codexConfigPath({ env = process.env, home = os.homedir() }: { env?: NodeJS.ProcessEnv; home?: string } = {}) {
-  return path.join(env.CODEX_HOME || path.join(home, '.codex'), 'config.toml');
-}
-
-/** Whether Codex has a codebase-memory-mcp server in its config ([mcp_servers.<name>] with CBM's command). */
-function codexRegistered({ configPath = codexConfigPath(), readFile = fs.readFileSync }: { configPath?: string; readFile?: ReadFile } = {}) {
-  let text: string;
-  try {
-    text = readFile(configPath, 'utf8');
-  } catch {
-    return false;
-  }
-  if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_NAME}"|${SERVER_NAME})]`, 'm').test(text)) return true;
-  // Another server name whose command is CBM's binary.
-  return /^\s*\[mcp_servers\.[^\]]+][^[]*?^\s*command\s*=\s*"[^"]*codebase-memory-mcp(?:\.exe)?"/m.test(text);
-}
-
-/**
- * The files OpenCode reads its configuration from, as its discovery does
- * (2.4.x, core/src/config/discovery.ts): the system's folder, the user's
- * (OPENCODE_CONFIG_DIR, else $XDG_CONFIG_HOME/opencode or ~/.config/opencode),
- * the file OPENCODE_CONFIG names and, with `folder`, opencode.json(c) and
- * .opencode/opencode.json(c) in it and in every folder above it, up to the root.
- * `env` is the app's, which may not be the one OpenCode runs with: with
- * OPENCODE_CONFIG_DIR set, the usual folder is read as well.
- */
-function opencodeConfigFiles({ env = process.env, home = os.homedir(), platform = process.platform, folder = null }: { env?: NodeJS.ProcessEnv; home?: string; platform?: string; folder?: string | null } = {}) {
-  const inFolder = (dir: string) => [path.join(dir, 'opencode.json'), path.join(dir, 'opencode.jsonc')];
-  const absolute = (value: unknown): string | null => (typeof value === 'string' && path.isAbsolute(value) ? value : null);
-  const system = platform === 'darwin' ? '/Library/Application Support/opencode' : platform === 'win32' ? path.join(env.ProgramData || 'C:\\ProgramData', 'opencode') : '/etc/opencode';
-  const usual = path.join(absolute(env.XDG_CONFIG_HOME) || path.join(home, '.config'), 'opencode');
-  const users = [...new Set([absolute(env.OPENCODE_CONFIG_DIR), usual].filter((dir): dir is string => Boolean(dir)))];
-  const files = [...inFolder(system), ...users.flatMap((user) => [path.join(user, 'config.json'), ...inFolder(user)])];
-  const named = absolute(env.OPENCODE_CONFIG);
-  if (named) files.push(named);
-  for (let dir: string | null = folder ? path.resolve(folder) : null; dir; dir = path.dirname(dir) === dir ? null : path.dirname(dir)) {
-    files.push(...inFolder(dir), ...inFolder(path.join(dir, '.opencode')));
-  }
-  return files;
-}
-
-const CBM_BINARY = new RegExp(`^${SERVER_NAME}(\\.exe)?$`, 'i');
-
-/** Does a command (OpenCode's is a list) run CBM's binary? */
-function runsCbm(command: unknown) {
-  const words: unknown[] = Array.isArray(command) ? command : typeof command === 'string' ? command.split(/\s+/) : [];
-  return words.some((word) => typeof word === 'string' && CBM_BINARY.test(word.replace(/^.*[\\/]/s, '')));
-}
-
-/** A configuration's MCP servers, in OpenCode 1.x's form (mcp.<name>) and 2.x's (mcp.servers.<name>). */
-function opencodeServers(config: unknown): Array<[string, unknown]> {
-  const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-  const mcp = isObject(config) && isObject(config.mcp) ? config.mcp : null;
-  if (!mcp) return [];
-  return [...Object.entries(isObject(mcp.servers) ? mcp.servers : {}), ...Object.entries(mcp).filter(([name]) => name !== 'servers')];
-}
-
-/**
- * Whether OpenCode's configuration has a codebase-memory-mcp server: by its
- * name, or another name whose command is CBM's binary. The user's own (and
- * the system's), and with `folder` also the project's. A server the user
- * turned off counts: Axiboard never turns it on again. Read only; a file
- * that cannot be read or is not JSON (with comments) counts as none.
- */
-function opencodeRegistered({ env = process.env, home = os.homedir(), readFile = fs.readFileSync, folder = null, platform = process.platform }: { env?: NodeJS.ProcessEnv; home?: string; readFile?: ReadFile; folder?: string | null; platform?: string } = {}) {
-  const texts: Array<string | null> = opencodeConfigFiles({ env, home, platform, folder }).map((file) => {
-    try {
-      return readFile(file, 'utf8');
-    } catch {
-      return null;
-    }
-  });
-  if (typeof env.OPENCODE_CONFIG_CONTENT === 'string') texts.push(env.OPENCODE_CONFIG_CONTENT);
-  return texts.some((text) => {
-    if (typeof text !== 'string') return false;
-    const config: unknown = jsonc.parse(text, [], { allowTrailingComma: true });
-    return opencodeServers(config).some(([name, server]) => name === SERVER_NAME || runsCbm(fieldsOf(server).command));
-  });
 }
 
 /** Where a CBM may be, in the order locateCbm takes them. */
@@ -256,36 +202,13 @@ function listCbm({ configured = null, home = os.homedir(), env = process.env }: 
   });
 }
 
-/**
- * The CBM to run, as { path, version, source, ok }: `ok` is false when the one
- * found is older than MIN_VERSION (the tab asks to update it). In order:
- * AXIBOARD_CBM, the path set in the app's settings, the binary the agents
- * have registered, then CBM's install folder, PATH and Homebrew's folders.
- * Null when there is none.
- */
-function locateCbm({
-  override = process.env.AXIBOARD_CBM,
-  configured = null,
-  home = os.homedir(),
-  platform = process.platform,
-  env = process.env,
-  pathEnv = process.env.PATH || '',
-  exists = fs.existsSync,
-  exec = childProcess.execFileSync,
-  registered = () => registeredServer({ configPath: claudeConfigPath({ env, home }) }),
-}: {
-  override?: string;
-  configured?: string | null;
-  home?: string;
-  platform?: string;
-  env?: NodeJS.ProcessEnv;
-  pathEnv?: string;
-  exists?: (file: fs.PathLike) => boolean;
-  exec?: ExecFileSyncFn;
-  registered?: () => RegisteredServer | null;
-} = {}): FoundCbm | null {
-  const candidates = candidatesOf({ override, configured, home, platform, env, pathEnv, exists, registered });
+/** Where locateCbm looks: this computer's, where the caller names nothing else. */
+function searchedPlaces({ home = os.homedir(), platform = process.platform, env = process.env, pathEnv = process.env.PATH || '', exists = fs.existsSync }: LocateOptions) {
+  return { home, platform, env, pathEnv, exists };
+}
 
+/** The first candidate new enough to run, else the first that runs at all, else null. */
+function firstRunnable(candidates: Array<{ path: string; source: string }>, exists: (file: fs.PathLike) => boolean, exec: ExecFileSyncFn): FoundCbm | null {
   let old: FoundCbm | null = null;
   for (const candidate of candidates) {
     if (!exists(candidate.path)) continue;
@@ -296,6 +219,19 @@ function locateCbm({
     if (!old) old = found;
   }
   return old;
+}
+
+/**
+ * The CBM to run, as { path, version, source, ok }: `ok` is false when the one
+ * found is older than MIN_VERSION (the tab asks to update it). In order:
+ * AXIBOARD_CBM, the path set in the app's settings, the binary the agents
+ * have registered, then CBM's install folder, PATH and Homebrew's folders.
+ * Null when there is none.
+ */
+function locateCbm(options: LocateOptions = {}): FoundCbm | null {
+  const places = searchedPlaces(options);
+  const { override = process.env.AXIBOARD_CBM, configured = null, exec = childProcess.execFileSync, registered = () => registeredServer({ configPath: claudeConfigPath({ env: places.env, home: places.home }) }) } = options;
+  return firstRunnable(candidatesOf({ ...places, override, configured, registered }), places.exists, exec);
 }
 
 /** locateCbm, answered from what was kept while the files it looks at are the same (cbm-locate.ts). */
@@ -353,11 +289,7 @@ function run(file: string, args: string[], opts: RunOptions = {}): Promise<{ std
   return new Promise((resolve, reject) => {
     childProcess.execFile(file, args, { encoding: 'utf8', timeout: 5 * 60 * 1000, maxBuffer: 4 * 1024 * 1024, ...opts }, (err, stdout, stderr) => {
       if (err) {
-        const detail = String(stderr || stdout || '')
-          .trim()
-          .split('\n')
-          .slice(-3)
-          .join(' ');
+        const detail = (stderr || stdout || '').trim().split('\n').slice(-3).join(' ');
         reject(new Error(detail ? `${err.message.split('\n')[0]}: ${detail}` : err.message));
       } else resolve({ stdout, stderr });
     });
@@ -406,6 +338,7 @@ async function unpackedBinary(tmp: string, asset: { name: string; exe: string },
   const candidate = path.join(unpacked, asset.exe);
   const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
   if (!stat || !stat.isFile()) throw new Error(`codebase-memory-mcp ${version}: the archive has no ${asset.exe}`);
+  // eslint-disable-next-line sonarjs/file-permissions -- a program that must run: only its owner writes it, the others read and run it, as any installed program
   fs.chmodSync(candidate, 0o755);
   if (platform === 'darwin') {
     // What CBM's install.sh does: an ad-hoc signature, so macOS runs it.

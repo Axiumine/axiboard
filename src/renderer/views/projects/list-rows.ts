@@ -5,6 +5,7 @@
 // side, a session listed under its project in the search results. What a row shows (RowData) is
 // worked out here and rendered by ProjectList.tsx; what they ask of the other scripts comes through
 // the environment.
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { projectSnoozed, projectWokeAt, snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { compareByRank } from '../../../../shared/src/pinned-order';
@@ -52,7 +53,10 @@ export function projectRowStats(project: PProject): RowStat[] {
   const counts = loaded ? projectDrawerStats(project) : null;
   const tracks = (project.tracks || []).length;
   const sessions = E.projectSessionsAll(project).length;
-  const ratio = (part: number | undefined, whole: number | undefined): string => (!counts ? '…' : whole ? `${part}/${whole}` : '—');
+  const ratio = (part: number | undefined, whole: number | undefined): string => {
+    if (!counts) return '…';
+    return whole ? `${part}/${whole}` : '—';
+  };
   return [
     { key: 'plan', label: 'Plan', value: ratio(counts?.planDone, counts?.planTotal) },
     { key: 'todos', label: 'Todos', value: ratio(counts?.todosOpen, counts?.todosTotal) },
@@ -105,6 +109,7 @@ export function applyProjectSubline(row: Element, project: PProject): void {
   const subline = row.querySelector('.proj-sub');
   if (!subline) return;
   const html = projectSublineHtml(project);
+  // eslint-disable-next-line no-unsanitized/property -- projectSublineHtml (above) escapes what it takes from the project; its keys and labels are its own words
   if (subline.innerHTML !== html) subline.innerHTML = html;
   subline.setAttribute('aria-label', projectSubline(project));
 }
@@ -233,8 +238,9 @@ export function projectRowData(project: PProject, { ordered = false }: { ordered
     id: project.id,
     project,
     bound: E.findTreeProject(project.id) || null,
-    title: String(project.root),
-    name: String(project.name),
+    // Both as main sent them, written out even where it sent none.
+    title: String(maybe(project.root)),
+    name: String(maybe(project.name)),
     done: project.status === 'done',
     snoozed: E.isProjectSnoozed(project),
     expanded,

@@ -18,6 +18,7 @@ import { currentRepo, gitCanCommit, gitCanDiscard, gitCanEdit, gitCanStage, gitC
 import type { GitTabStore, Project } from './changes-store';
 import { gitExitEdit, gitSaveEdit, gitStartEdit, gitEditState, gitWatchEdit } from './edit-mode';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import type { IpcSubscribe } from '../../state/useIpcEvent';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { FoldedNote } from './folder-entry';
@@ -30,6 +31,7 @@ import { linesInTextSelection, pickingHandlers } from './diff-picking';
 import { UnusableRepository } from './repo-unusable';
 import { elementOf } from '../../ui/event-target';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { saidOr } from '../git-graph/view-values';
 
 const ico = (html: string): React.ReactNode => htmlNodes(html);
@@ -99,6 +101,15 @@ interface PickedDiff {
   picked: Set<number>;
 }
 
+/** The lines a Stage Selection takes: those picked in the gutter, else those the mouse selected, else the changed line under the pointer. */
+function selectedLines(picked: ReadonlySet<number>, pane: HTMLElement, under: HTMLElement | null | undefined): number[] {
+  let lines = [...picked];
+  if (!lines.length) lines = linesInTextSelection(pane);
+  if (!lines.length && under) lines = [Number(under.dataset.index)];
+  lines.sort((a, b) => a - b);
+  return lines;
+}
+
 /**
  * The right-click menu of a diff that can be staged in parts: Stage (or
  * Unstage) Selection, which is the lines picked in the gutter, else the lines
@@ -110,12 +121,9 @@ export function diffMenuItems({ store, repo, item, cached, picked }: PickedDiff,
   const staged = item.side === 'staged';
   const verb = staged ? 'Unstage' : 'Stage';
   const icon = staged ? GICONS.minus(14) : GICONS.plus(14);
-  const under = target?.closest?.<HTMLElement>('.git-dl[data-index]');
-  const hunk = target?.closest?.<HTMLElement>('.git-hunk[data-hunk]');
-  let lines = [...picked];
-  if (!lines.length) lines = linesInTextSelection(pane);
-  if (!lines.length && under) lines = [Number(under.dataset.index)];
-  lines.sort((a, b) => a - b);
+  const under = target?.closest<HTMLElement>('.git-dl[data-index]');
+  const hunk = target?.closest<HTMLElement>('.git-hunk[data-hunk]');
+  const lines = selectedLines(picked, pane, under);
   const items: DiffMenuItem[] = [];
   if (lines.length) {
     const count = lines.length === 1 ? '' : ` (${lines.length} Lines)`;
@@ -197,7 +205,7 @@ function diffActions(store: GitTabStore, repo: GitRepo): DiffActions {
 
 // --- The tab ---
 
-function ViewToggle({ store, repo }: { store: GitTabStore; repo: GitRepo }): React.ReactElement {
+function ViewToggle({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
   const state = tabState(store.project.id);
   const mode = gitChangesViewMode();
   const button = (view: 'list' | 'tree', label: string, icon: string): React.ReactElement => (
@@ -226,7 +234,7 @@ function ViewToggle({ store, repo }: { store: GitTabStore; repo: GitRepo }): Rea
 }
 
 /** Read the repository again now (as after staging): what changed on disk since shows. */
-function RefreshButton({ store }: { store: GitTabStore }): React.ReactElement {
+function RefreshButton({ store }: Readonly<{ store: GitTabStore }>): React.ReactElement {
   const spinning = store.refreshing > 0;
   return (
     <button
@@ -244,10 +252,16 @@ function RefreshButton({ store }: { store: GitTabStore }): React.ReactElement {
   );
 }
 
-function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }): React.ReactElement {
+/** What the Changes heading says: how many files changed. */
+function changedNote(changed: number): string {
+  if (!changed) return 'Working tree clean';
+  return `${changed} file${changed === 1 ? '' : 's'}`;
+}
+
+function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
   const state = tabState(store.project.id);
   const changed = repo.changes.length;
-  const attached = (): boolean => !!changed && !!pageDeps.knIsAttached(store.project, repo.path);
+  const attached = (): boolean => !!changed && pageDeps.knIsAttached(store.project, repo.path);
   const impact = attached() ? htmlNodes(pageDeps.knImpactButtonHtml()) : null;
   const selected = changed ? gitSelectedItem(state, repo, gitSideItems(repo.changes)) : null;
   return (
@@ -264,7 +278,7 @@ function ChangesSection({ store, repo }: { store: GitTabStore; repo: GitRepo }):
           {impact}
           {changed ? <ViewToggle store={store} repo={repo} /> : null}
           <RefreshButton store={store} />
-          <span className="git-section-meta">{changed ? `${changed} file${changed === 1 ? '' : 's'}` : 'Working tree clean'}</span>
+          <span className="git-section-meta">{changedNote(changed)}</span>
         </span>
       </div>
       <FoldedNote repo={repo} />
@@ -289,7 +303,7 @@ function NoFolders(): React.ReactElement {
   );
 }
 
-function Repositories({ store }: { store: GitTabStore }): React.ReactElement {
+function Repositories({ store }: Readonly<{ store: GitTabStore }>): React.ReactElement {
   const state = tabState(store.project.id);
   const repositories = state.repositories || [];
   const repo = currentRepo(state);
@@ -336,16 +350,20 @@ function Repositories({ store }: { store: GitTabStore }): React.ReactElement {
   );
 }
 
-type RepoChanged = (callback: (folderPath: string) => void) => (() => void) | void;
+/** The preload's telling of a change git saw in a repository; one function, so a tab subscribes once however often it draws. */
+const tellRepoChanged: IpcSubscribe<[string]> = (callback) => window.api.onGitGraphRepoChanged(callback);
 
-function GitTab({ store }: { store: GitTabStore }): React.ReactElement {
+/** `tellRepoChanged` for the Changes of one repository, in a page whose preload tells of changes. */
+function repoChangesOf(fixedRepo: string | null | undefined): IpcSubscribe<[string]> | undefined {
+  return fixedRepo && typeof window !== 'undefined' && typeof maybe(window.api)?.onGitGraphRepoChanged === 'function' ? tellRepoChanged : undefined;
+}
+
+function GitTab({ store }: Readonly<{ store: GitTabStore }>): React.ReactElement {
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   // The Changes of one repository (the History's panel, the Changes window)
   // read again whenever git reports a change there: staging from a terminal,
   // an agent's edit, a commit.
-  // Read once per repository: subscribed once, however often the tab draws.
-  const onRepoChanged = React.useMemo(() => (store.fixedRepo && typeof window !== 'undefined' ? (window.api?.onGitGraphRepoChanged as RepoChanged | undefined) : undefined), [store.fixedRepo]);
-  useIpcEvent(onRepoChanged, (folderPath) => {
+  useIpcEvent(repoChangesOf(store.fixedRepo), (folderPath) => {
     if (store.fixedRepo && folderPath === store.fixedRepo && store.body.isConnected) void refreshRepositories(store, { quiet: true });
   });
   if (store.mode === 'loading')
@@ -379,6 +397,13 @@ function primeStore(store: GitTabStore): void {
   }
 }
 
+/** Draw the repositories just read, while the project's Changes are still on screen. */
+function paintWhileShown(store: GitTabStore, state: GitTabState, projectId: string, body: HTMLElement): void {
+  if (!body.isConnected || store.project.id !== projectId) return;
+  if (store.fixedRepo) state.selectedRepo = store.fixedRepo;
+  paintRepositories(store);
+}
+
 /** Read the project's repositories, then draw them while the store is still on screen. */
 function loadRepositories(store: GitTabStore): void {
   const project = store.project;
@@ -393,10 +418,7 @@ function loadRepositories(store: GitTabStore): void {
       if (!result?.ok) throw new Error(result?.error || 'Could not read Git information.');
       for (const entry of state.diffs.values()) entry.stale = true;
       state.repositories = result.repositories || [];
-      if (body.isConnected && store.project.id === project.id) {
-        if (store.fixedRepo) state.selectedRepo = store.fixedRepo;
-        paintRepositories(store);
-      }
+      paintWhileShown(store, state, project.id, body);
     })
     .catch((err: unknown) => {
       if (request !== state.request) return;
@@ -417,7 +439,7 @@ function loadRepositories(store: GitTabStore): void {
  */
 export function renderProjectGitTab(project: { id: string; [key: string]: unknown }, body: HTMLElement, { repoPath = null }: { repoPath?: string | null } = {}): void {
   body.className = 'git-workspace-view git-tab-body';
-  const store = storeFor(project as Project, body);
+  const store = storeFor(project, body);
   store.fixedRepo = repoPath;
   primeStore(store);
   mountIsland(body, <GitTab store={store} />, { sync: true });
@@ -430,7 +452,7 @@ export function renderProjectGitTab(project: { id: string; [key: string]: unknow
  * again whenever git reports a change in that repository. Its element is the
  * store's body, so it lives as long as the view keeps it.
  */
-export function GitChangesEmbedded({ project, repoPath }: { project: Project; repoPath: string }): React.ReactElement {
+export function GitChangesEmbedded({ project, repoPath }: Readonly<{ project: Project; repoPath: string }>): React.ReactElement {
   const [store, setStore] = useState<GitTabStore | null>(null);
   const hold = useCallback(
     (el: HTMLDivElement | null) => {

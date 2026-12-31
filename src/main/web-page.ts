@@ -29,13 +29,14 @@ export function isWebPageUrl(url: unknown): boolean {
   }
 }
 
+const isOwnPort = (port: number): boolean => Number.isInteger(port) && port >= 1024 && port <= 65535;
+
 /** The Lens on this computer: http to 127.0.0.1 or localhost, on a port of its own. */
 export function isLensUrl(url: unknown): boolean {
   if (typeof url !== 'string' || !url || url.length > WEB_URL_MAX) return false;
   try {
     const u = new URL(url);
-    const port = Number(u.port);
-    return u.protocol === 'http:' && LENS_HOSTS.has(u.hostname) && Number.isInteger(port) && port >= 1024 && port <= 65535 && !u.username && !u.password;
+    return u.protocol === 'http:' && LENS_HOSTS.has(u.hostname) && isOwnPort(Number(u.port)) && !u.username && !u.password;
   } catch {
     return false;
   }
@@ -93,36 +94,45 @@ interface WebPageMenuActions {
 /** One entry of the menu: a labelled action, a separator or a role. */
 export type WebPageMenuItem = { label: string; click: () => void } | { type: 'separator' } | { role: 'cut' | 'copy' | 'paste' | 'selectAll' };
 
-/** The items of the menu a right click opens on such a page. */
-export function webPageMenuItems(params: WebPageMenuParams = {}, { openExternal, copy }: WebPageMenuActions): WebPageMenuItem[] {
-  const items: WebPageMenuItem[] = [];
+/** The items for the link that was clicked; none for no link. */
+function linkItems(linkURL: unknown, { openExternal, copy }: WebPageMenuActions): WebPageMenuItem[] {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored prefix, with nothing repeated
-  const link = typeof params.linkURL === 'string' && /^https?:\/\//i.test(params.linkURL) ? params.linkURL : '';
-  if (link) {
-    items.push({ label: 'Open Link in the Browser', click: () => openExternal(link) });
-    items.push({ label: 'Copy Link Address', click: () => copy(link) });
-  }
-  if (params.isEditable) {
-    if (items.length) items.push({ type: 'separator' });
-    items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' });
-  } else if (params.selectionText) {
-    if (items.length) items.push({ type: 'separator' });
-    items.push({ role: 'copy' });
-  }
-  const page = typeof params.pageURL === 'string' && isWebPageUrl(params.pageURL) ? params.pageURL : '';
-  if (page) {
-    if (items.length) items.push({ type: 'separator' });
-    items.push({ label: 'Open Page in the Browser', click: () => openExternal(page) });
-    items.push({ label: 'Copy Page Address', click: () => copy(page) });
-  }
-  return items;
+  const link = typeof linkURL === 'string' && /^https?:\/\//i.test(linkURL) ? linkURL : '';
+  if (!link) return [];
+  return [
+    { label: 'Open Link in the Browser', click: () => openExternal(link) },
+    { label: 'Copy Link Address', click: () => copy(link) },
+  ];
+}
+
+/** The editing items: all of them in a field, Copy for a selection outside one. */
+function editItems({ isEditable, selectionText }: WebPageMenuParams): WebPageMenuItem[] {
+  if (isEditable) return [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }];
+  return selectionText ? [{ role: 'copy' }] : [];
+}
+
+/** The items for the page itself; none for one that is not on the web. */
+function pageItems(pageURL: unknown, { openExternal, copy }: WebPageMenuActions): WebPageMenuItem[] {
+  const page = typeof pageURL === 'string' && isWebPageUrl(pageURL) ? pageURL : '';
+  if (!page) return [];
+  return [
+    { label: 'Open Page in the Browser', click: () => openExternal(page) },
+    { label: 'Copy Page Address', click: () => copy(page) },
+  ];
+}
+
+/** The items of the menu a right click opens on such a page. */
+export function webPageMenuItems(params: WebPageMenuParams = {}, actions: WebPageMenuActions): WebPageMenuItem[] {
+  const groups = [linkItems(params.linkURL, actions), editItems(params), pageItems(params.pageURL, actions)].filter((group) => group.length);
+  // A separator between one group and the next.
+  return groups.flatMap((group, at): WebPageMenuItem[] => (at ? [{ type: 'separator' }, ...group] : group));
 }
 
 /** A web contents of Electron, as far as this module drives it. */
 interface WebPageContents {
   getType(): string;
   session: unknown;
-  on(event: 'will-attach-webview', listener: (event: PreventableEvent, webPreferences: Record<string, unknown>, params: WebviewAttachParams) => void): void;
+  on(event: 'will-attach-webview', listener: (event: PreventableEvent, webPreferences: Record<string, unknown>, params: WebviewAttachParams | null | undefined) => void): void;
   on(event: 'will-navigate' | 'will-redirect', listener: (event: PreventableEvent, url: string) => void): void;
   on(event: 'context-menu', listener: (event: unknown, params: WebPageMenuParams) => void): void;
   setWindowOpenHandler(handler: (details: { url: string }) => { action: 'deny' }): void;

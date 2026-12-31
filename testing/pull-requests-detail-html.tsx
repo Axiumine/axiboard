@@ -7,7 +7,6 @@
 // pull-request-detail-view.test.js loads them with the modules). Boolean
 // attributes and void elements come out as the legacy markup had them
 // (`hidden`, `checked`, not `hidden=""`; `<input ...>`, not `<input .../>`).
-/// <reference path="./jsdom-shim.d.ts" />
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';

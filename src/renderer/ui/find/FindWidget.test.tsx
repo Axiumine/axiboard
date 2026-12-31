@@ -51,7 +51,7 @@ const setup = (seed = '') => {
   render(<FindWidget controller={controller} label="Find here" />);
   act(() => controller.open());
 };
-const field = () => screen.getByRole('textbox', { name: 'Find here' }) as HTMLInputElement;
+const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Find here' });
 const count = () => first(document, '.terminal-search-count').textContent;
 const option = (name: string) => screen.getByRole('button', { name });
 const lastSearch = () => fake.calls.filter((c) => c[0] === 'search').at(-1)?.[1];

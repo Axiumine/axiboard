@@ -25,6 +25,8 @@ interface LaunchOptions {
   [option: string]: unknown;
 }
 
+type Options = LaunchOptions | null | undefined;
+
 interface StartedSession {
   /** The id a session of Codex's or a fork's took when its transcript turned up. */
   realSessionId?: string;
@@ -42,7 +44,7 @@ interface Log {
 }
 
 export interface LaunchHelpersDeps {
-  getMeta(sessionId: string): { projectId?: string | null; trackId?: string | null } | null | undefined;
+  getMeta: (sessionId: string) => { projectId?: string | null; trackId?: string | null } | null | undefined;
   projects: { recordSessionLaunch(sessionId: string, launch: unknown): unknown };
   log: Log;
   hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
@@ -66,7 +68,7 @@ function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: Lau
   }
 }
 
-type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
+type Start = Record<'sessionOptions' | 'asked', Options> & { engine: LaunchEngine | undefined };
 
 /** What is kept of a session the user started from elsewhere than the window; null for any other. */
 const originLaunch = (origin: unknown): { launchedBy: string } | null => (isOrigin(origin) ? { launchedBy: originId(origin) } : null);
@@ -91,7 +93,7 @@ function withoutAgentsOwn(options: LaunchOptions | null | undefined): LaunchOpti
  * that resumes one that did gives no prompt: what it holds of the first launch
  * was sent then. Only the session launcher (no event) resumes with a prompt.
  */
-export function optionsToStart(sessionId: string, given: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean }): LaunchOptions | null | undefined {
+export function optionsToStart(sessionId: string, given: Options, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean }): Options {
   const options = withoutAgentsOwn(given);
   // What is kept of a launch is what its call asked for: cleared too.
   if (startFresh && !isNew) return withoutAgentsOwn(sessionLaunches.startWith(sessionId, options));
@@ -109,7 +111,7 @@ type GetDeps = () => LaunchHelpersDeps;
  * launcher (remote-launch.js) may set them, the one caller of open-terminal without an
  * event. Drops a window's values from a copy, before anything reads the options.
  */
-function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
+function withoutWindowLaunch(event: unknown, sessionOptions: Options): Options {
   const mainOnly = ['launch', 'origin', 'renewTrust'];
   if (!event || !sessionOptions || !mainOnly.some((key) => Object.hasOwn(sessionOptions, key))) return sessionOptions;
   return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => !mainOnly.includes(key)));
@@ -122,10 +124,10 @@ function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: 
  */
 const forkProjectOf =
   (get: GetDeps) =>
-  <T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions => {
+  (sessionOptions: Options, isPlainTerminal: boolean): Options => {
     const { getMeta } = get();
     if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
-    const source = getMeta(sessionOptions.forkFrom as string);
+    const source = getMeta(sessionOptions.forkFrom);
     if (!source?.projectId) return sessionOptions;
     return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
   };
@@ -158,7 +160,7 @@ function recordLaunchLink(get: GetDeps, sessionId: string, { startFresh, isPlain
  * long after this check; asking starts new tries if all had failed. Else it
  * starts as the user's own session in the same folder would.
  */
-function launchedSessionError(get: GetDeps, sessionOptions: LaunchOptions | null | undefined): string | null {
+function launchedSessionError(get: GetDeps, sessionOptions: Options): string | null {
   const { hcEngine } = get();
   if (!sessionOptions?.launch || !hcEngine || hcEngine.isConnected()) return null;
   hcEngine.reconnectIfLost();
@@ -174,7 +176,9 @@ function endFailedStart(get: GetDeps, sessionId: string, session: StartedSession
   session.stopRequested = true;
   try {
     session.pty.kill();
-  } catch {}
+  } catch {
+    // It has ended already: what it was given goes with its exit.
+  }
   if (activeSessions.get(sessionId) === session) activeSessions.delete(sessionId);
   return { ok: false, error };
 }
@@ -199,7 +203,7 @@ export function createLaunchHelpers(get: GetDeps) {
     withoutWindowLaunch,
     withForkProject: forkProjectOf(get),
     recordLaunchLink: (sessionId: string, link: LaunchLink): void => recordLaunchLink(get, sessionId, link),
-    launchedSessionError: (sessionOptions: LaunchOptions | null | undefined): string | null => launchedSessionError(get, sessionOptions),
+    launchedSessionError: (sessionOptions: Options): string | null => launchedSessionError(get, sessionOptions),
     endFailedStart: (sessionId: string, session: StartedSession, error: unknown) => endFailedStart(get, sessionId, session, error),
     reattachSession: (key: string, session: StartedSession, sender: unknown) => reattachSession(get, key, session, sender),
     settleLaunches: (kept: string[] | null): void => settleLaunches(get(), kept),
@@ -209,13 +213,13 @@ export function createLaunchHelpers(get: GetDeps) {
 export interface GuardRulesDeps {
   getMeta: (sessionId: string) => { launchedBy?: string | null } | null | undefined;
   path: Pick<typeof PathModule, 'join'>;
-  sessionMcpDir(): string;
-  effectiveSettings(projectPath: string | null): { agentSessionsGuard?: unknown; agentSessionsForbid?: unknown };
-  launchedClaudeSettings(hooks?: unknown): unknown;
-  writeGuardRules(file: string, forbid: unknown): void;
-  guardHooks(rulesFile: string): unknown;
+  sessionMcpDir: () => string;
+  effectiveSettings: (projectPath: string | null) => { agentSessionsGuard?: unknown; agentSessionsForbid?: unknown };
+  launchedClaudeSettings: (hooks?: unknown) => unknown;
+  writeGuardRules: (file: string, forbid: unknown) => void;
+  guardHooks: (rulesFile: string) => unknown;
   settingsArgument: (rulesFile: string, settings: unknown) => unknown;
-  followGuardRules(file: string, forbid: unknown): void;
+  followGuardRules: (file: string, forbid: unknown) => void;
   log: Log;
 }
 
@@ -226,7 +230,7 @@ export interface GuardRulesDeps {
  */
 const guardAgainOf =
   (get: () => Pick<GuardRulesDeps, 'getMeta'>) =>
-  (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown): string => {
+  (shell: string, sessionOptions: Options, sessionId: string, settings: unknown): string => {
     if (!settings || !isClientSession(sessionOptions?.launch, get().getMeta(sessionId))) return '';
     return ` ${quoteArgvForShell(shell, ['--settings', typeof settings === 'string' ? settings : JSON.stringify(settings)])}`;
   };
@@ -245,7 +249,7 @@ export function createGuardRules(get: () => GuardRulesDeps) {
    * with its rules written first. null for any other. One that an app outside
    * Axiboard asked for has the guard always, also when it is resumed.
    */
-  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null, sessionId: string): unknown {
+  function launchedSessionSettings(harnessId: string, sessionOptions: Options, projectPath: string | null, sessionId: string): unknown {
     const { effectiveSettings, getMeta, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, log } = get();
     const isClients = isClientSession(sessionOptions?.launch, getMeta(sessionId));
     if (harnessId !== 'claude' || !(sessionOptions?.launch || isClients)) return null;

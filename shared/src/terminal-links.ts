@@ -28,21 +28,21 @@ type FileTarget = {
 type LinkEvent = { clientX: number; clientY: number };
 
 type LinkCallbacks = {
-  getSession(): { sessionId: string };
-  openFile(sessionId: string, filePath: string, choice: FileTarget): unknown;
+  getSession: () => { sessionId: string };
+  openFile: (sessionId: string, filePath: string, choice: FileTarget) => unknown;
   chooseFile?: ((event: LinkEvent, choices: FileTarget[], open: (choice: FileTarget) => unknown) => unknown) | undefined;
 };
 type LinkOptions = LinkCallbacks & {
   /** Anything that tells one resolution context from another (the folder it is resolved in). */
   getContext?: () => unknown;
-  resolve(references: string[]): Promise<(FileTarget | null | undefined)[] | null | undefined> | (FileTarget | null | undefined)[] | null | undefined;
+  resolve: (references: string[]) => Promise<(FileTarget | null | undefined)[] | null | undefined> | (FileTarget | null | undefined)[] | null | undefined;
   showTooltip?: (event: LinkEvent, text: string) => void;
   hideTooltip?: () => void;
 };
 type LinkHandlerOptions = Omit<LinkOptions, 'showTooltip' | 'hideTooltip'> & {
-  openExternal(url: string): unknown;
-  showTooltip(event: LinkEvent, text: string): void;
-  hideTooltip(): void;
+  openExternal: (url: string) => unknown;
+  showTooltip: (event: LinkEvent, text: string) => void;
+  hideTooltip: () => void;
 };
 
 /** The few members of a DOM element the tooltip uses. */
@@ -65,79 +65,185 @@ type TooltipContainer<E extends TooltipElement = TooltipElement> = {
   appendChild(element: E): unknown;
 };
 
+// How a path-shaped token looks: a separator, an extension or a line number; an extension and the line, or the lines,
+// it points at ("#L12", "#L12-L30C3"); or one of the names that are files with none of these.
+const PATH_SHAPES: readonly RegExp[] = [/[/\\]|\.[\p{L}\p{N}_-]+$|:\d+$/iu, /\.[\p{L}\p{N}_-]+#L(?:\d+|\d+C\d+)$/iu, /\.[\p{L}\p{N}_-]+#L(?:\d+|\d+C\d+)-L?(?:\d+|\d+C\d+)$/iu, /^(?:README|LICENSE|Makefile|Dockerfile)$/i];
+
 function looksLikeFile(value: unknown): boolean {
   if (typeof value !== 'string' || !value || value.length > 4096) return false;
   if (/^(?:\/(?![/\\])|~[/\\]|[a-z]:[/\\]|(?:file|vscode|vscode-insiders|cursor|windsurf):\/\/)/i.test(value)) return true;
   // Recognize path-shaped relative tokens, not arbitrary prose or URLs.
   // Existence is checked only for the hovered logical line by the main process.
-  if (/^[~\/\\-]/.test(value) || /[=@]/.test(value) || /^[a-z][a-z\d+.-]*:(?!\d+(?::\d+)?$)/i.test(value)) return false;
-  return /[/\\]|\.[\p{L}\p{N}_-]+(?::\d+(?::\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)?$|:\d+(?::\d+)?$/iu.test(value) || /^(?:README|LICENSE|Makefile|Dockerfile)$/i.test(value);
+  if (/^[~/\\-]/.test(value) || /[=@]/.test(value) || /^[a-z][a-z\d+.-]*:(?!(?:\d+|\d+:\d+)$)/i.test(value)) return false;
+  return PATH_SHAPES.some((shape) => shape.test(value));
+}
+
+// The punctuation a sentence may put after a path.
+const SENTENCE_END = new Set('.,;:!?*');
+const BRACKETS: readonly [open: string, close: string][] = [
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+];
+
+/** A token that is not quoted, without the punctuation and the brackets around it, and where it then starts. */
+function unwrapped(token: string, start: number): { value: string; start: number } {
+  const leading = /^[([{*]+/.exec(token)?.[0].length || 0;
+  let value = token.slice(leading);
+  // Looked at from the end, so that the time it takes grows with the token's length only.
+  let end = value.length;
+  while (SENTENCE_END.has(value.charAt(end - 1))) end--;
+  value = value.slice(0, end);
+  for (const [open, close] of BRACKETS) {
+    while (value.endsWith(close) && value.split(close).length > value.split(open).length) value = value.slice(0, -1);
+  }
+  return { value, start: start + leading };
+}
+
+/** A Markdown link of a text: from its "[" to past its ")", and its target, which starts at `start`. */
+type MarkdownLink = { index: number; end: number; start: number; target: string };
+
+/** The first place from `from` on where `stops` matches, or the text's end. Asked in order, it reads the text once. */
+function nextStop(text: string, stops: RegExp): (from: number) => number {
+  let found = -1;
+  return (from) => {
+    if (found < from) {
+      stops.lastIndex = from;
+      found = stops.exec(text)?.index ?? text.length;
+    }
+    return found;
+  };
+}
+
+/** For the "]" at `close`: the index past the ")" of the link's "(target)", or -1. A target is "<…>", or holds no ")". */
+function targetReader(text: string): (close: number) => number {
+  const angle = nextStop(text, /[>\r\n]/g);
+  const paren = nextStop(text, /[)\r\n]/g);
+  return (close) => {
+    if (text[close + 1] !== '(') return -1;
+    const start = close + 2;
+    if (text[start] === '<') {
+      const stop = angle(start + 1);
+      if (stop > start + 1 && text[stop] === '>' && text[stop + 1] === ')') return stop + 2;
+    }
+    const stop = paren(start);
+    return stop > start && text[stop] === ')' ? stop + 1 : -1;
+  };
+}
+
+/**
+ * The [label](target) links of a text, each on one line. Read by its brackets: a pattern that looks for a link from
+ * every "[" takes quadratic time.
+ */
+function markdownLinks(text: string): MarkdownLink[] {
+  const links: MarkdownLink[] = [];
+  const targetEnd = targetReader(text);
+  let open = -1;
+  let done = 0;
+  for (const { 0: mark, index } of text.matchAll(/[[\]\r\n]/g)) {
+    if (index < done) continue;
+    if (mark === '[') {
+      if (open < 0) open = index;
+      continue;
+    }
+    const end = mark === ']' && open >= 0 ? targetEnd(index) : -1;
+    if (end >= 0) {
+      links.push({ index: open, end, start: index + 2, target: text.slice(index + 2, end - 1) });
+      done = end;
+    }
+    open = -1;
+  }
+  return links;
+}
+
+/** A token of a text: what is between quotes or "<" and ">", or a run with no blank and no quote. */
+type Token = { index: number; length: number; value: string; quoted: boolean };
+
+// Where a token may start: a quote or "<", which the group holds, or a run of other characters.
+const TOKEN_START = /(["'`<])|[^\s"'`<>]+/gu;
+// What a quote or "<" opens, read at its place (sticky).
+const QUOTED = /(?<![\p{L}\p{N}])(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|<([^<>\r\n]+)>)/uy;
+
+function tokensOf(text: string): Token[] {
+  const tokens: Token[] = [];
+  let done = 0;
+  for (const found of text.matchAll(TOKEN_START)) {
+    const { index } = found;
+    if (index < done) continue;
+    QUOTED.lastIndex = index;
+    const quoted = QUOTED.exec(text);
+    if (quoted) {
+      done = QUOTED.lastIndex;
+      // One of the four groups holds what is inside; the others are empty.
+      tokens.push({ index, length: quoted[0].length, value: quoted.slice(1).join(''), quoted: true });
+    } else if (!found[1]) tokens.push({ index, length: found[0].length, value: found[0], quoted: false });
+  }
+  return tokens;
 }
 
 function findFileReferences(text: string): FileReference[] {
   const references: FileReference[] = [];
   const occupied: [number, number][] = [];
-  const add = (value: string, start: number, quoted = false) => {
-    if (!quoted) {
-      const leading = value.match(/^[([{*]+/)?.[0].length || 0;
-      value = value.slice(leading);
-      start += leading;
-      value = value.replace(/[.,;:!?*]+$/, '');
-      const brackets: [open: string, close: string][] = [
-        ['(', ')'],
-        ['[', ']'],
-        ['{', '}'],
-      ];
-      for (const [open, close] of brackets) {
-        while (value.endsWith(close) && value.split(close).length > value.split(open).length) value = value.slice(0, -1);
-      }
-    }
+  const add = (token: string, at: number, quoted: boolean) => {
+    const { value, start } = quoted ? { value: token, start: at } : unwrapped(token, at);
     if (looksLikeFile(value)) references.push({ reference: value, start, end: start + value.length });
   };
   // Preserve a Markdown target containing spaces and avoid treating its
   // label as a second path. Codex usually renders just the target's path.
-  const markdown = /\[[^\]\r\n]*]\((<[^>\r\n]+>|[^)\r\n]+)\)/g;
-  for (const match of text.matchAll(markdown)) {
-    const target = match.slice(1, 2).join('');
-    const start = match.index + match[0].indexOf('](') + 2;
-    occupied.push([match.index, match.index + match[0].length]);
-    add(target.startsWith('<') ? target.slice(1, -1) : target, start + (target.startsWith('<') ? 1 : 0), true);
+  for (const { index, end, start, target } of markdownLinks(text)) {
+    occupied.push([index, end]);
+    const angled = target.startsWith('<');
+    add(angled ? target.slice(1, -1) : target, start + (angled ? 1 : 0), true);
   }
-  const tokens = /(?<![\p{L}\p{N}])(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|<([^<>\r\n]+)>)|[^\s"'`<>]+/gu;
-  for (const match of text.matchAll(tokens)) {
-    if (occupied.some(([start, end]) => match.index < end && match.index + match[0].length > start)) continue;
-    const quoted = match.slice(1).find((value) => value !== undefined);
-    add(quoted ?? match[0], match.index + (quoted !== undefined ? 1 : 0), quoted !== undefined);
+  for (const { index, length, value, quoted } of tokensOf(text)) {
+    if (occupied.some(([start, end]) => index < end && index + length > start)) continue;
+    add(value, index + (quoted ? 1 : 0), quoted);
   }
-  return references.sort((a, b) => a.start - b.start).slice(0, 32);
+  references.sort((a, b) => a.start - b.start);
+  return references.slice(0, 32);
+}
+
+/** The row where the logical line of row `y` (from 1) starts, looked for no more than 16 rows up. */
+function firstRow(buffer: XtermBuffer, y: number): number {
+  let first = y - 1;
+  while (first > 0 && y - first <= 16 && buffer.getLine(first)?.isWrapped) first--;
+  return first;
+}
+
+/** A wide character can wrap early, leaving a padding cell behind, at the end of its row. */
+function isPadding(chars: string, x: number, line: XtermLine, next: XtermLine | undefined): boolean {
+  return !chars && x === line.length - 1 && !!next?.isWrapped && next.getCell(0)?.getWidth() === 2;
+}
+
+/** The text of a logical line as it is read, the cells of each of its characters, and the cell it is read through. */
+type LineText = { text: string; positions: CellRange[]; cell: XtermCell };
+
+/** Adds the characters of row `row` (from 0); `next` is the row below. */
+function readRow(read: LineText, line: XtermLine, next: XtermLine | undefined, row: number): void {
+  for (let x = 0; x < line.length; x++) {
+    line.getCell(x, read.cell);
+    const width = read.cell.getWidth();
+    if (!width) continue;
+    const chars = read.cell.getChars();
+    if (isPadding(chars, x, line, next)) continue;
+    const value = chars || ' ';
+    const position = { start: { x: x + 1, y: row + 1 }, end: { x: x + width, y: row + 1 } };
+    for (let i = 0; i < value.length; i++) read.positions.push(position);
+    read.text += value;
+  }
 }
 
 function logicalLine(terminal: XtermTerminal, y: number): LogicalLine | null {
   const buffer = terminal.buffer.active;
-  let first = y - 1;
-  if (!buffer.getLine(first)) return null;
-  while (first > 0 && y - first <= 16 && buffer.getLine(first)?.isWrapped) first--;
-  const positions: CellRange[] = [];
-  let text = '';
-  const cell = buffer.getNullCell();
-  for (let row = first; row < buffer.length && row < first + 32 && text.length < 8192; row++) {
+  if (!buffer.getLine(y - 1)) return null;
+  const first = firstRow(buffer, y);
+  const read: LineText = { text: '', positions: [], cell: buffer.getNullCell() };
+  for (let row = first; row < buffer.length && row < first + 32 && read.text.length < 8192; row++) {
     const line = buffer.getLine(row);
     if (!line || (row > first && !line.isWrapped)) break;
-    const next = buffer.getLine(row + 1);
-    for (let x = 0; x < line.length; x++) {
-      line.getCell(x, cell);
-      const width = cell.getWidth();
-      if (!width) continue;
-      const chars = cell.getChars();
-      // A wide character can wrap early, leaving a padding cell behind.
-      if (!chars && x === line.length - 1 && next?.isWrapped && next.getCell(0)?.getWidth() === 2) continue;
-      const value = chars || ' ';
-      const position = { start: { x: x + 1, y: row + 1 }, end: { x: x + width, y: row + 1 } };
-      for (let i = 0; i < value.length; i++) positions.push(position);
-      text += value;
-    }
+    readRow(read, line, buffer.getLine(row + 1), row);
   }
-  return { text, positions, first, cols: terminal.cols, buffer };
+  return { text: read.text, positions: read.positions, first, cols: terminal.cols, buffer };
 }
 
 function openTarget(target: FileTarget, event: LinkEvent, { getSession, openFile, chooseFile }: LinkCallbacks) {
@@ -200,9 +306,16 @@ function lineLinks(matches: LineReference[], targets: Awaited<ResolvedTargets>, 
   });
 }
 
+/** Whether the line is still the one that was read: the terminal may have written or been resized meanwhile. */
+function isSameLine(read: LogicalLine, current: LogicalLine | null): boolean {
+  return !!current && current.text === read.text && current.first === read.first && current.cols === read.cols && current.buffer === read.buffer;
+}
+
 function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContext = () => null, resolve, openFile, chooseFile, showTooltip = () => {}, hideTooltip = () => {} }: LinkOptions) {
   const cache: LineCache = new Map();
   let disposed = false;
+  // Asked through a function: it may be disposed while an answer is awaited.
+  const isDisposed = (): boolean => disposed;
   const actions: LinkActions = { open: (target, event) => openTarget(target, event, { getSession, openFile, chooseFile }), showTooltip, hideTooltip };
   return {
     dispose() {
@@ -211,12 +324,8 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
       hideTooltip();
     },
     async provideLinks(y: number, callback: (links: ProvidedLink[]) => void) {
-      if (disposed) {
-        callback([]);
-        return;
-      }
-      const context = logicalLine(terminal, y);
-      if (!context || disposed) {
+      const context = isDisposed() ? null : logicalLine(terminal, y);
+      if (!context || isDisposed()) {
         callback([]);
         return;
       }
@@ -225,23 +334,21 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
       const references = matches.map((match) => match.reference);
       const key = JSON.stringify([resolutionContext, references]);
       const targets = await lineTargets(cache, key, references, resolve);
-      if (disposed || JSON.stringify(getContext()) !== resolutionContext) {
-        callback([]);
-        return;
-      }
-      const current = logicalLine(terminal, y);
-      if (disposed || !current || current.text !== context.text || current.first !== context.first || current.cols !== context.cols || current.buffer !== context.buffer) {
-        callback([]);
-        return;
-      }
-      callback(lineLinks(matches, targets, actions));
+      const still = !isDisposed() && JSON.stringify(getContext()) === resolutionContext && isSameLine(context, logicalLine(terminal, y));
+      callback(still ? lineLinks(matches, targets, actions) : []);
     },
   };
 }
 
+/** ":12" or ":12:5", for a target that names a line. */
+function lineSuffix({ line, column }: FileTarget): string {
+  if (!line) return '';
+  return column ? `:${line}:${column}` : `:${line}`;
+}
+
 function formatTarget(target: FileTarget): string {
   if (target.choices?.length) return target.choices.map((choice) => `${choice.label}: ${formatTarget(choice)}`).join('\n');
-  return String(target.filePath) + (target.line ? `:${target.line}${target.column ? ':' + target.column : ''}` : '');
+  return String(target.filePath) + lineSuffix(target);
 }
 
 type UriCache = Map<string, { until: number; promise: Promise<FileTarget | null> }>;
@@ -269,6 +376,7 @@ function uriTarget(cache: UriCache, uri: string, getContext: () => unknown, reso
 function createLinkHandler({ getSession, getContext = () => null, resolve, openFile, chooseFile, openExternal, showTooltip, hideTooltip }: LinkHandlerOptions) {
   let generation = 0;
   let disposed = false;
+  const isDisposed = (): boolean => disposed;
   let hovered: { uri: string; promise: Promise<FileTarget | null> } | null = null;
   const cache: UriCache = new Map();
   const targetFor = (uri: string) => uriTarget(cache, uri, getContext, resolve);
@@ -279,25 +387,25 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
   };
   return {
     async activate(_event: LinkEvent, uri: string) {
-      if (disposed) return;
+      if (isDisposed()) return;
       // Use the same target that was shown on hover, including its location.
       let targetPromise: Promise<FileTarget | null>;
       if (hovered?.uri === uri) targetPromise = hovered.promise;
       else targetPromise = targetFor(uri);
       leave();
       const target = await targetPromise;
-      if (disposed || !target) return;
+      if (isDisposed() || !target) return;
       if (target.url) await openExternal(target.url);
       else await openTarget(target, _event, { getSession, openFile, chooseFile });
     },
     async hover(event: LinkEvent, uri: string) {
       leave();
-      if (disposed) return;
+      if (isDisposed()) return;
       const version = generation;
       const promise = targetFor(uri);
       hovered = { uri, promise };
       const target = await promise;
-      if (disposed || version !== generation) return;
+      if (isDisposed() || version !== generation) return;
       if (target) showTooltip(event, target.url || formatTarget(target));
       else if (looksLikeFile(uri)) showTooltip(event, `File unavailable: ${uri}`);
     },

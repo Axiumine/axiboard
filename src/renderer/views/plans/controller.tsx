@@ -143,8 +143,8 @@ export function planFilterSummary(): string {
 }
 
 export function syncPlanListControls(): void {
-  const groupSelect = byIdInPage('plans-group-select') as HTMLSelectElement | null;
-  const sortSelect = byIdInPage('plans-sort-select') as HTMLSelectElement | null;
+  const groupSelect = byIdInPage('plans-group-select');
+  const sortSelect = byIdInPage('plans-sort-select');
   const filterBtn = byIdInPage('plans-filter-btn');
   fillPlanSelect(groupSelect, PLAN_GROUPS);
   fillPlanSelect(sortSelect, PLAN_SORTS);
@@ -205,8 +205,8 @@ export function showPlanFilterMenu(): void {
 
 /** The controls' listeners and their first sync: what plans-memory-view.js did when it loaded. Once the page's body is there. */
 function bindPlanControls(): void {
-  const groupSelect = byIdInPage('plans-group-select') as HTMLSelectElement | null;
-  const sortSelect = byIdInPage('plans-sort-select') as HTMLSelectElement | null;
+  const groupSelect = byIdInPage('plans-group-select');
+  const sortSelect = byIdInPage('plans-sort-select');
   const filterBtn = byIdInPage('plans-filter-btn');
   if (groupSelect) groupSelect.addEventListener('change', () => setPlanListPref('group', groupSelect.value));
   if (sortSelect) sortSelect.addEventListener('change', () => setPlanListPref('sort', sortSelect.value));
@@ -289,15 +289,19 @@ export function renderPlans(): void {
     lastDrawn = { model: { kind: 'empty', text, clearFilters }, mode: p.group, sort: p.sort, adoptTargets: targets };
     draw();
   };
-  if (all.length === 0) return empty('No plans found in ~/.claude/plans/');
+  if (all.length === 0) {
+    empty('No plans found in ~/.claude/plans/');
+    return;
+  }
   const now = Date.now();
   const match = plansSearchMatch;
   const searched = match ? all.filter((plan) => match.has(planKey(plan))) : all;
   const shown = sortPlans(filterPlans(searched, p, now), p.sort);
   if (shown.length === 0) {
     const filtered = activePlanFilterCount(p) > 0;
-    if (filtered) return empty(plansSearchMatch ? 'No plan matches the search and these filters.' : 'No plan matches these filters.', true);
-    return empty('No plans match the search.');
+    if (filtered) empty(plansSearchMatch ? 'No plan matches the search and these filters.' : 'No plan matches these filters.', true);
+    else empty('No plans match the search.');
+    return;
   }
   const mode = p.group;
   lastDrawn = { model: { kind: 'list', mode, groups: groupPlans(shown, mode, p.sort, now) }, mode, sort: p.sort, adoptTargets: targets };
@@ -334,7 +338,7 @@ export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<v
   }
   const phases = result?.phases ?? 0;
   if (confirmOnTarget(`Adopted into ${project.name}: ${phases} ${phases === 1 ? 'phase' : 'phases'} added to its plan.\n\nOpen the project?`)) {
-    const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
+    const tab = queryInPage('.sidebar-tab[data-tab="projects"]');
     if (tab && page.activeTab() !== 'projects') tab.click();
     // By name it was the opener the page publishes (views/sidebar/reveal.ts).
     withReveal('selectProject', selectProject)(project.id, { tab: 'plan' });

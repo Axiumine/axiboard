@@ -274,6 +274,12 @@ const isList = (/** @type {unknown} */ value) => Array.isArray(value);
 /** @returns {value is Item[]} */
 const isItems = (/** @type {unknown} */ value) => isList(value) && value.every((item) => !item || typeof item === 'object');
 
+/** What the context gets under `name`: the call itself, and for a menu its rows' clicks wrapped too. @param {VmContext} context @param {string} name @param {Fn} call */
+function pageFunctionOf(context, name, call) {
+  if (name === 'projectTabMenuItem') return (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0];
+  return MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
+}
+
 /**
  * Assigns the sidebar list's legacy names (and the tables the file declared) into `context`.
  * @param {VmContext} context a vm context
@@ -300,7 +306,7 @@ function installProjectList(context) {
       continue;
     }
     const call = wrapper(context, real);
-    context[name] = name === 'projectTabMenuItem' ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0] : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
+    context[name] = pageFunctionOf(context, name, call);
   }
   for (const [name, value] of Object.entries({ GROUP_MODES: model.GROUP_MODES, PANE_GROUP_LIMIT: model.PANE_GROUP_LIMIT, NO_PROJECT: model.NO_PROJECT, PROJECT_ROW_DOT_STATES: rows.PROJECT_ROW_DOT_STATES })) {
     if (!(name in context)) context[name] = value;

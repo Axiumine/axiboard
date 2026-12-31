@@ -31,8 +31,7 @@ interface SidebarBrowserWindow {
   isAlwaysOnTop(): boolean;
   setAlwaysOnTop(flag: boolean, level?: string): void;
   removeMenu?(): void;
-  on(event: 'page-title-updated' | 'will-navigate', listener: (event: PreventableEvent) => void): void;
-  on(event: 'close', listener: (event: PreventableEvent) => void): void;
+  on(event: 'page-title-updated' | 'will-navigate' | 'close', listener: (event: PreventableEvent) => void): void;
   on(event: 'closed', listener: () => void): void;
   destroy(): void;
   hide(): void;
@@ -203,7 +202,8 @@ function follow({ getMainWindow }: SidebarWindowOptions, state: State): void {
 
 /** The handlers the main window's page calls (preload.js). Each channel is named where it is registered: test/ipc-domains.test.js reads them. */
 function registerHandlers(ipcMain: SidebarIpcMain, getMainWindow: SidebarWindowOptions['getMainWindow'], handlers: SidebarHandlers): void {
-  const fromMain = (sender: unknown) => !!sender && sender === live(getMainWindow())?.webContents;
+  // Boolean(), not a narrowing test: a sender is whatever called, not known to be a window's contents.
+  const fromMain = (sender: unknown) => Boolean(sender) && sender === live(getMainWindow())?.webContents;
   const only =
     (fn: (...args: unknown[]) => unknown) =>
     (event: { sender?: unknown } | undefined, ...args: unknown[]) =>

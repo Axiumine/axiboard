@@ -91,8 +91,10 @@ const DEFAULTS: SessionView = {
   group: { by: 'none' },
 };
 
+/** A copy of the defaults that is the caller's to change. */
 function defaults(): SessionView {
-  return JSON.parse(JSON.stringify(DEFAULTS));
+  const { filters, sort, group } = DEFAULTS;
+  return { ...DEFAULTS, filters: { ...filters, clis: [...filters.clis] }, sort: { ...sort }, group: { ...group } };
 }
 
 // ---- The choices ----
@@ -140,7 +142,8 @@ function normalizeView(raw: unknown): SessionView {
 
 /** The sorts offered. Inside a project every session has that project, so "place" is the folder alone. */
 function sortChoices(inProject = false): Choices<SortBy> {
-  return inProject ? SORTS.map(([value, label]): [SortBy, string] => [value, value === 'place' ? 'Folder' : label]) : SORTS;
+  if (!inProject) return SORTS;
+  return SORTS.map(([value, label]): [SortBy, string] => [value, value === 'place' ? 'Folder' : label]);
 }
 
 /** The groupings offered: inside a project there is nothing to group by project, and "Next step" needs the pull requests. */
@@ -205,7 +208,7 @@ function createdTime(session: ViewSession): number {
 
 /** Running and pinned 3, running 2, pinned 1, the rest 0. */
 function priority(pinned: boolean, running: boolean): number {
-  return pinned && running ? 3 : running ? 2 : pinned ? 1 : 0;
+  return (running ? 2 : 0) + (pinned ? 1 : 0);
 }
 
 // ---- Periods and live state ----
@@ -267,6 +270,12 @@ function passesStatusAndPin(session: ViewSession, filters: { status: StatusFilte
   return true;
 }
 
+/** Whether a session is in the folder, or of the project, that the place filter names. */
+function passesPlace<S extends ViewSession>(session: S, place: Place | null, ctx: FilterContext<S>): boolean {
+  if (place?.kind === 'folder' && ctx.folderOf(session).key !== place.path) return false;
+  return place?.kind !== 'project' || ctx.projectOf(session)?.id === place.id;
+}
+
 /**
  * Every filter at once. Beside what passesStatusAndPin reads, `ctx` has
  * timeOf(session) and now for the period, folderOf(session) → { key } and
@@ -278,8 +287,7 @@ function passesFilters<S extends ViewSession>(session: S, filters: SessionFilter
   if (agent && session.agentId !== agent) return false;
   if (clis.length > 0 && !clis.includes(cliOf(session))) return false;
   if (period !== 'any' && !passesPeriod(ctx.timeOf(session), period, ctx.now)) return false;
-  if (place?.kind === 'folder' && ctx.folderOf(session).key !== place.path) return false;
-  return place?.kind !== 'project' || ctx.projectOf(session)?.id === place.id;
+  return passesPlace(session, place, ctx);
 }
 
 // ---- Cards and order ----
@@ -320,9 +328,12 @@ const COMPARATORS: Record<SortBy, (a: AnyCard, b: AnyCard) => number> = {
   place: (a, b) => byText(a.placeLabel || '', b.placeLabel || '') || byTime(a, b),
 };
 
+/** The order of a sort, if it is one of them: what was saved, or sent, may name another. */
+const comparatorOf = (by: SortBy): ((a: AnyCard, b: AnyCard) => number) | undefined => COMPARATORS[by];
+
 /** A new array of the cards in `sort` order ({ by, dir }); `asc` reverses the order each `by` has by default. */
 function sortCards<S extends ViewSession, C extends SessionCard<S>>(cards: readonly C[], sort: SessionView['sort']): C[] {
-  const ordered = [...cards].sort(COMPARATORS[sort.by] || byTime);
+  const ordered = [...cards].sort(comparatorOf(sort.by) || byTime);
   return sort.dir === 'asc' ? ordered.reverse() : ordered;
 }
 
@@ -330,37 +341,17 @@ function sortCards<S extends ViewSession, C extends SessionCard<S>>(cards: reado
 
 const bucket = (list: Choices<string>, key: string, kind: SessionGroup<never>['kind'] = 'other') => ({ key, label: String(list.find(([k]) => k === key)?.[1]), kind });
 
+type CardGroup = Omit<SessionGroup<never>, 'cards'>;
+
 /** The sessions of one agent profile together; those of none last. */
-function agentGroup(session: ViewSession): Omit<SessionGroup<never>, 'cards'> {
+function agentGroup(session: ViewSession): CardGroup {
   if (!session.agentId) return { key: NO_AGENT_KEY, label: 'No agent', kind: 'other', last: true };
   return { key: session.agentId, label: session.agentName || 'Agent', kind: 'other' };
 }
 
-/**
- * The group of a card under grouping `by`: { key, label, kind, … }. `ctx` has
- * folderOf, projectOf, now and, for "Launched by", launchGroupOf(session) →
- * { key, label, last? }.
- */
-function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: GroupContext<S>): Omit<SessionGroup<never>, 'cards'> {
-  const session = card.session;
+/** The group of a card under a grouping whose groups have an order of their own; null under any other. */
+function bandOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: GroupContext<S>): CardGroup | null {
   switch (by) {
-    case 'folder': {
-      const folder = ctx.folderOf(session);
-      return { key: folder.key, label: folder.label, kind: 'folder', path: folder.key };
-    }
-    case 'project': {
-      const project = ctx.projectOf(session);
-      if (!project) return { key: NO_PROJECT_KEY, label: 'No project', kind: 'other' };
-      return { key: project.id, label: project.name, kind: 'project', projectId: project.id };
-    }
-    case 'cli': {
-      const cli = cliOf(session);
-      return { key: cli, label: CLI_LABELS[cli], kind: 'other' };
-    }
-    case 'kind':
-      return cliOf(session) === 'terminal' ? { key: 'terminal', label: 'Terminal', kind: 'other' } : { key: 'agent', label: 'Agent', kind: 'other' };
-    case 'agent':
-      return agentGroup(session);
     case 'pinned':
       return bucket(PINNED_BUCKETS, card.pinned ? 'pinned' : 'others');
     case 'status':
@@ -369,10 +360,44 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
       return bucket(NEXT_STEPS, nextStepOf(card.state, ctx.pullRequestsOf?.(card.id) ?? []));
     case 'period':
       return bucket(PERIOD_BUCKETS, periodOf(card.sortTime, ctx.now));
+    default:
+      return null;
+  }
+}
+
+function folderGroup(folder: { key: string; label: string }): CardGroup {
+  return { key: folder.key, label: folder.label, kind: 'folder', path: folder.key };
+}
+
+function projectGroup(project: { id: string; name: string } | null): CardGroup {
+  if (!project) return { key: NO_PROJECT_KEY, label: 'No project', kind: 'other' };
+  return { key: project.id, label: project.name, kind: 'project', projectId: project.id };
+}
+
+/**
+ * The group of a card under grouping `by`: { key, label, kind, … }. `ctx` has
+ * folderOf, projectOf, now and, for "Launched by", launchGroupOf(session) →
+ * { key, label, last? }.
+ */
+function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: GroupContext<S>): CardGroup {
+  const session = card.session;
+  switch (by) {
+    case 'folder':
+      return folderGroup(ctx.folderOf(session));
+    case 'project':
+      return projectGroup(ctx.projectOf(session));
+    case 'cli': {
+      const cli = cliOf(session);
+      return { key: cli, label: CLI_LABELS[cli], kind: 'other' };
+    }
+    case 'kind':
+      return cliOf(session) === 'terminal' ? { key: 'terminal', label: 'Terminal', kind: 'other' } : { key: 'agent', label: 'Agent', kind: 'other' };
+    case 'agent':
+      return agentGroup(session);
     case 'launcher':
       return { ...ctx.launchGroupOf(session), kind: 'other' };
     default:
-      return { key: ALL_KEY, label: '', kind: 'none' };
+      return bandOf(by, card, ctx) ?? { key: ALL_KEY, label: '', kind: 'none' };
   }
 }
 

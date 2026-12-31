@@ -14,6 +14,7 @@ import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import type { EditorApi } from '../../app/page-vendors';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import type { KnSavedQuery } from '../../../common/ipc/knowledge-api';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, useWhileDrawn, viewConnected } from './explore-common';
@@ -37,7 +38,7 @@ export interface QueryView {
 }
 
 export function knQueryState(s: KnTabState, folder: string): QueryView {
-  const d = knViewData<QueryView>(s, 'query', folder);
+  const d = knViewData(s, 'query', folder);
   if (!d.init) Object.assign(d, { init: true, text: present(KnowledgeModel.CYPHER_EXAMPLES[0], 'first example').query, graph: 'code', result: null, loading: false, error: null, saving: false });
   return d;
 }
@@ -50,8 +51,9 @@ export async function knRunQuery(project: KnProject, folder: string, d: QueryVie
   const offset = more && d.result ? d.result.rows.length : 0;
   const r = await knCall('knowledgeQuery', project.id, folder, 'query_graph', { query, graph: d.graph, max_rows: 200, offset });
   d.loading = false;
-  if (r?.error) {
-    d.error = r.error;
+  const failed = maybe(r)?.error;
+  if (failed) {
+    d.error = failed;
     return;
   }
   const page = KnowledgeModel.queryTable(r);
@@ -114,7 +116,7 @@ function ResultTable({ r }: Readonly<{ r: QueryTable }>) {
 }
 
 /** The rows of the answer (legacy knQueryResultHtml, and its More button). */
-export function QueryResults({ d, api, run }: { d: QueryView; api: QueryApi; run: (opts?: { more?: boolean }) => Promise<void> }) {
+export function QueryResults({ d, api, run }: Readonly<{ d: QueryView; api: QueryApi; run: (opts?: { more?: boolean }) => Promise<void> }>) {
   const repaint = useRepaint();
   useLayoutEffect(() => {
     api.paint = repaint;
@@ -160,7 +162,8 @@ interface QueryPage {
 
 /** The example or the saved query a value of the list names ('e2', 's0'), or null for its title. */
 function pickedQuery(value: string, saved: KnSavedQuery[]) {
-  return value.startsWith('e') ? KnowledgeModel.CYPHER_EXAMPLES[Number(value.slice(1))] : value.startsWith('s') ? saved[Number(value.slice(1))] : null;
+  if (value.startsWith('e')) return KnowledgeModel.CYPHER_EXAMPLES[Number(value.slice(1))];
+  return value.startsWith('s') ? saved[Number(value.slice(1))] : null;
 }
 
 /** Keep the query under the name typed (the start of its text without one), over one of that name. */
@@ -368,7 +371,7 @@ function SchemaChips({ schema, insert }: Readonly<{ schema: NonNullable<KnOvervi
 function useSchemaRead({ project, folder, d, state: s, hostRef, full }: QueryPage, schema: KnOverviewData['schema']): void {
   useOnceAfterDraw(() => {
     if (!schema) {
-      const data = knViewData<KnOverviewData>(s, 'overview', folder);
+      const data = knViewData(s, 'overview', folder);
       if (!data.loading && !data.schema) {
         void knLoadOverview(project, folder, data, knFolderStatus(s, folder)?.index?.indexed_at || '').then(() => {
           if (viewConnected(hostRef) && data.schema && !d.saving) full();
@@ -394,6 +397,7 @@ function useRunKey(slot: RefObject<HTMLDivElement | null>, run: () => Promise<vo
       host.removeEventListener('keydown', onKey, true);
     };
     // The page is drawn once: its `run` is the one of that draw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` is new at each render and `slot` is a ref: the listener stays the one added at the first draw
   }, []);
 }
 
@@ -419,7 +423,7 @@ function queryWriters(d: QueryView, editor: RefObject<KnEditor | null>, textarea
 const QueryPageView = memo(function QueryPageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knQueryState(s, folder);
   const saved = s.status?.settings?.savedQueries || [];
-  const schema = knViewData<KnOverviewData>(s, 'overview', folder).schema;
+  const schema = knViewData(s, 'overview', folder).schema;
   // What the page was written from: the markup of one draw does not follow the data after it.
   const [init] = useState(() => ({ text: d.text, graph: d.graph, saving: d.saving, editable: editorGlobal('createEditableViewer') }));
   const slot = useRef<HTMLDivElement | null>(null);
@@ -465,7 +469,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
   );
 });
 
-export function KnowledgeQuery(props: KnowledgeViewProps) {
+export function KnowledgeQuery(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   return <QueryPageView key={gen} {...props} full={full} />;
 }

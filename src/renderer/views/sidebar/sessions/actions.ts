@@ -9,6 +9,12 @@ import { toggleSessionArchive } from '../../projects/archive-session';
 import type { SidebarSession } from '../types';
 import { env } from './env';
 
+/** The sessions not archived yet among those given, else among all the folder's. */
+function unarchived(projectPath: string, sessions: SidebarSession[] | null): SidebarSession[] {
+  const folder = sessions ? null : [...env.cachedAllProjects, ...env.cachedProjects].find((p) => p.projectPath === projectPath);
+  return (sessions || folder?.sessions || []).filter((s) => !s.archived);
+}
+
 /**
  * "Archive all sessions" of a folder (its header in the Sessions list, its group in the Session
  * Overview): after a confirmation, each of its sessions not archived yet is archived, a running one
@@ -17,8 +23,7 @@ import { env } from './env';
  * there was none or the answer was no.
  */
 export async function archiveFolderSessions(projectPath: string, sessions: SidebarSession[] | null = null): Promise<boolean> {
-  const folder = sessions ? null : [...env.cachedAllProjects, ...env.cachedProjects].find((p) => p.projectPath === projectPath);
-  const toArchive = (sessions || folder?.sessions || []).filter((s) => !s.archived);
+  const toArchive = unarchived(projectPath, sessions);
   if (toArchive.length === 0) return false;
   const shortName = shortProjectPath(projectPath);
   if (!confirmOnTarget(`Archive all ${toArchive.length} session${toArchive.length > 1 ? 's' : ''} in ${shortName}?`)) return false;
@@ -87,9 +92,10 @@ export function toggleArchive(session: SidebarSession): Promise<void> {
 export async function toggleSessionStar(session: SidebarSession): Promise<void> {
   const result = await window.api.toggleStar(session.sessionId);
   // An older main answered with the flag alone.
-  const starred = typeof result === 'object' && result ? result.starred : result;
+  const answered = typeof result === 'object' && result ? result : null;
+  const starred = answered ? answered.starred : result;
   session.starred = starred ? 1 : 0;
-  session.starTint = starred ? ((typeof result === 'object' && result ? result.starTint : undefined) ?? null) : null;
+  session.starTint = starred ? (answered?.starTint ?? null) : null;
   env.refreshSidebar({ resort: true, reason: 'sessions' });
 }
 

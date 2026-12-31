@@ -219,7 +219,9 @@ function prepareWindow(/** @type {import('./types').PageWindow} */ window, /** @
   };
   try {
     Object.defineProperty(window.navigator, 'clipboard', { value: clipboard, configurable: true });
-  } catch {}
+  } catch {
+    // A navigator that does not let its clipboard be replaced keeps its own.
+  }
 
   const dialogs = opts.dialogs || {};
   define(window, 'alert', (/** @type {unknown} */ message) => {
@@ -288,10 +290,14 @@ function interactions(/** @type {import('./types').CoreEnv} */ env, /** @type {(
     await settle();
     return el;
   };
+  /** The prototype that holds the value of a control of that tag. */
+  const controlProto = (/** @type {string | undefined} */ name) => {
+    if (name === 'select') return win().HTMLSelectElement.prototype;
+    return name === 'textarea' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
+  };
   /** Sets a control's value the way typing does, through the prototype setter React watches. */
   const setValue = (/** @type {Element | Document} */ el, /** @type {string} */ value) => {
-    const name = 'localName' in el ? el.localName : undefined;
-    const proto = name === 'select' ? win().HTMLSelectElement.prototype : name === 'textarea' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
+    const proto = controlProto('localName' in el ? el.localName : undefined);
     Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
   };
   return {
@@ -445,7 +451,9 @@ function createEnv(opts = {}) {
       process.removeListener('unhandledRejection', onRejection);
       try {
         dom.window.close();
-      } catch {}
+      } catch {
+        // A window that cannot be closed any more is as good as closed.
+      }
     },
   };
   prepareWindow(env.window, env, opts);

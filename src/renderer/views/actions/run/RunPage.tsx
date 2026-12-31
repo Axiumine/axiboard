@@ -4,6 +4,7 @@
 // and what it is made of), as React with the legacy markup. The clicks are
 // the ones of the page's data-act attributes, handled by the view around it.
 import * as React from 'react';
+import { maybe } from '../../../../common/maybe';
 import { ACT_ICONS, PICONS, StateIcon } from './icons';
 import { AM, plural, relative } from './format';
 import type { Artifact, RunAnswer, RunInfo } from './types';
@@ -16,7 +17,7 @@ export { Waits, Annotations };
 export type { OnAct };
 
 /** The copy button: the address goes to the clipboard and the glyph shows a check for a moment. */
-function CopyTool({ url, label, title }: { url: string; label: string; title: string }): React.ReactElement {
+function CopyTool({ url, label, title }: Readonly<{ url: string; label: string; title: string }>): React.ReactElement {
   const [done, setDone] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   React.useEffect(
@@ -38,7 +39,7 @@ function CopyTool({ url, label, title }: { url: string; label: string; title: st
   );
 }
 
-export function LinkTools({ url, label, onAct }: { url: string | undefined; label: string; onAct: OnAct }): React.ReactElement | null {
+export function LinkTools({ url, label, onAct }: Readonly<{ url: string | undefined; label: string; onAct: OnAct }>): React.ReactElement | null {
   if (!url) return null;
   const tool = (act: string, title: string, icon: React.ReactElement) => (
     <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act={act} data-url={url} data-title={label} title={title} aria-label={title} onClick={onAct}>
@@ -55,7 +56,7 @@ export function LinkTools({ url, label, onAct }: { url: string | undefined; labe
   );
 }
 
-export function RunHead({ answer, canWrite, onAct }: { answer: RunAnswer; canWrite: boolean; onAct: OnAct }): React.ReactElement {
+export function RunHead({ answer, canWrite, onAct }: Readonly<{ answer: RunAnswer; canWrite: boolean; onAct: OnAct }>): React.ReactElement {
   const run = answer.run;
   const state = AM.runState(run.status, run.conclusion);
   const active = AM.isActive(run.status);
@@ -127,7 +128,7 @@ function summaryDetail(run: RunInfo, onAct: OnAct): React.ReactElement {
   return <>{AM.triggerText(run)}</>;
 }
 
-function SummaryBox({ answer, now, onAct }: { answer: RunAnswer; now: Date; onAct: OnAct }): React.ReactElement {
+function SummaryBox({ answer, now, onAct }: Readonly<{ answer: RunAnswer; now: Date; onAct: OnAct }>): React.ReactElement {
   const run = answer.run;
   const state = AM.runState(run.status, run.conclusion);
   const duration = AM.formatDuration(AM.runDuration(run, now.getTime(), answer.jobs));
@@ -184,7 +185,7 @@ function GroupJobs({ node, open, onAct }: Readonly<{ node: Node; open: boolean; 
   );
 }
 
-function GraphNode({ node, open, onAct }: { node: Node; open: boolean; onAct: OnAct }): React.ReactElement {
+function GraphNode({ node, open, onAct }: Readonly<{ node: Node; open: boolean; onAct: OnAct }>): React.ReactElement {
   const time = node.durationMs !== null ? <span className="act-node-time">{AM.formatDuration(node.durationMs)}</span> : null;
   if (!node.group) {
     const job = node.jobs[0];
@@ -267,8 +268,8 @@ export function fitZoom(scroller: Element | null | undefined): number {
   return Math.min(1, Math.max(0.4, Math.floor(((scroller.clientWidth - 32) / natural) * 100) / 100));
 }
 
-function Graph({ answer, open, zoom, now, onAct }: { answer: RunAnswer; open: Set<string>; zoom: number; now: Date; onAct: OnAct }): React.ReactElement | null {
-  const graph = AM.graphLayout(answer.workflow?.jobs || [], answer.jobs || [], now.getTime(), !AM.isActive(answer.run.status));
+function Graph({ answer, open, zoom, now, onAct }: Readonly<{ answer: RunAnswer; open: Set<string>; zoom: number; now: Date; onAct: OnAct }>): React.ReactElement | null {
+  const graph = AM.graphLayout(answer.workflow?.jobs || [], maybe(answer.jobs) || [], now.getTime(), !AM.isActive(answer.run.status));
   const ref = React.useRef<HTMLDivElement>(null);
   const [lines, setLines] = React.useState<EdgeLayout | null>(null);
   // The lines wait for the layout (a frame after each paint); the state is set only when they moved.
@@ -285,7 +286,7 @@ function Graph({ answer, open, zoom, now, onAct }: { answer: RunAnswer; open: Se
 }
 
 /** The graph of a run's jobs laid out (actGraphHtml): its columns, the zoom tools, and why it follows GitHub's list when the file could not be read. */
-export function GraphBody({ graph, open, zoom, workflow, onAct, graphRef, lines }: { graph: ReturnType<typeof AM.graphLayout>; open: Set<string>; zoom: number; workflow?: RunAnswer['workflow']; onAct: OnAct; graphRef?: React.Ref<HTMLDivElement>; lines?: EdgeLayout | null }): React.ReactElement | null {
+export function GraphBody({ graph, open, zoom, workflow, onAct, graphRef, lines }: Readonly<{ graph: ReturnType<typeof AM.graphLayout>; open: Set<string>; zoom: number; workflow?: RunAnswer['workflow']; onAct: OnAct; graphRef?: React.Ref<HTMLDivElement>; lines?: EdgeLayout | null }>): React.ReactElement | null {
   if (!graph.nodes.length) return null;
   return (
     <div className="act-section act-graph-wrap">
@@ -301,7 +302,7 @@ export function GraphBody({ graph, open, zoom, workflow, onAct, graphRef, lines 
         </button>
       </div>
       <div className="act-graph-scroll">
-        <div className="act-graph" style={{ zoom: Number(zoom) || 1 }} ref={graphRef}>
+        <div className="act-graph" style={{ zoom: zoom || 1 }} ref={graphRef}>
           <svg className="act-graph-edges" aria-hidden="true" width={lines?.width} height={lines?.height}>
             {lines ? lines.paths.map((d, i) => <path key={i} d={d} />) : null}
           </svg>
@@ -323,7 +324,7 @@ export function GraphBody({ graph, open, zoom, workflow, onAct, graphRef, lines 
   );
 }
 
-export function Artifacts({ artifacts, canWrite, now, onAct }: { artifacts: Artifact[] | undefined; canWrite: boolean; now: Date; onAct: OnAct }): React.ReactElement | null {
+export function Artifacts({ artifacts, canWrite, now, onAct }: Readonly<{ artifacts: Artifact[] | undefined; canWrite: boolean; now: Date; onAct: OnAct }>): React.ReactElement | null {
   if (!artifacts || !artifacts.length) return null;
   return (
     <div className="act-section act-artifacts">
@@ -364,8 +365,8 @@ export function Artifacts({ artifacts, canWrite, now, onAct }: { artifacts: Arti
   );
 }
 
-export function Usage({ answer, now }: { answer: RunAnswer; now: Date }): React.ReactElement {
-  const usage = AM.usageRows(answer.jobs || [], now.getTime());
+export function Usage({ answer, now }: Readonly<{ answer: RunAnswer; now: Date }>): React.ReactElement {
+  const usage = AM.usageRows(maybe(answer.jobs) || [], now.getTime());
   return (
     <div className="act-section">
       <div className="act-section-head">
@@ -405,7 +406,7 @@ export interface RunPageProps {
 }
 
 /** The page of a run: the Summary, the Usage tab, or only the head for the Workflow file tab (which the tab paints). */
-export function RunPage({ answer, tab, canWrite, graphOpen, zoom, now, onAct }: RunPageProps): React.ReactElement {
+export function RunPage({ answer, tab, canWrite, graphOpen, zoom, now, onAct }: Readonly<RunPageProps>): React.ReactElement {
   const head = <RunHead answer={answer} canWrite={canWrite} onAct={onAct} />;
   if (tab === 'usage')
     return (

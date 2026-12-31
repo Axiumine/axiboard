@@ -468,7 +468,7 @@ export function createDiskUsage({ listProjects, measure, measureMany, listMounts
           running = null;
         });
     }
-    return running as Promise<void>;
+    return running;
   }
 
   function get({ force = false }: { force?: boolean } = {}) {

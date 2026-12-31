@@ -47,6 +47,22 @@ const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/_
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
+type RecordCall = ReturnType<typeof createWorld>['rec'];
+
+/** The new-session and resume dialogs, the callbacks the step asks for recording their calls. */
+function openForm(op: Extract<Op, { op: 'newSession' | 'resume' }>, rec: RecordCall): unknown {
+  if (op.op === 'newSession') return showNewSessionDialog(op.project, op.runtime, { overrides: op.overrides, onStart: op.onStart ? (options: unknown) => rec('onStart', options) : undefined });
+  return showResumeSessionDialog(unchecked<LaunchSession>(op.session), op.resumeWith ? (session: unknown, options: unknown) => rec('resumeWith', session, options) : undefined);
+}
+
+function openAddProject(given: Extract<Op, { op: 'addProject' }>['onAdded'], rec: RecordCall): void {
+  if (given === undefined) {
+    showAddProjectDialog();
+    return;
+  }
+  showAddProjectDialog({ onAdded: given === true ? (added: unknown) => rec('onAdded', added) : given });
+}
+
 describe('session dialogs, TypeScript and React twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
     test(name, { skip, timeout: TIMEOUT }, async () => {
@@ -72,22 +88,21 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
       const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(el));
 
       const run = (op: Op): unknown => {
-        const rec = world.rec;
         switch (op.op) {
           case 'newSession':
-            return showNewSessionDialog(op.project, op.runtime, { overrides: op.overrides, onStart: op.onStart ? (options: unknown) => rec('onStart', options) : undefined });
           case 'resume':
-            return showResumeSessionDialog(unchecked<LaunchSession>(op.session), op.resumeWith ? (session: unknown, options: unknown) => rec('resumeWith', session, options) : undefined);
-          case 'addProject': {
-            const onAdded = op.onAdded === true ? (added: unknown) => rec('onAdded', added) : op.onAdded;
-            return op.onAdded === undefined ? showAddProjectDialog() : showAddProjectDialog({ onAdded });
-          }
+            return openForm(op, world.rec);
+          case 'addProject':
+            openAddProject(op.onAdded, world.rec);
+            return undefined;
           case 'popover':
-            return showNewSessionPopover(op.project, placeAnchor(win, op));
+            showNewSessionPopover(op.project, placeAnchor(win, op));
+            return undefined;
           case 'launchTerminal':
             return op.show === undefined ? launchTerminalSession(op.project) : launchTerminalSession(op.project, { show: op.show });
           case 'openRaw':
-            return op.noOptions ? openRawTerminalSession(unchecked(op.session)) : openRawTerminalSession(unchecked(op.session), op.show === undefined ? {} : { show: op.show });
+            if (op.noOptions) return openRawTerminalSession(unchecked(op.session));
+            return openRawTerminalSession(unchecked(op.session), op.show === undefined ? {} : { show: op.show });
           case 'fork':
             return forkSession(unchecked(op.session), op.project);
           case 'resolveDefaults':
@@ -144,8 +159,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
       await golden.settle();
       const results = await Promise.all(outcomes);
       steps.push({ label: 'end', calls: env.fake.take(), effects: world.effects.splice(0), world: world.state(), overlays: env.document.querySelectorAll('.new-session-overlay, .add-project-overlay, .new-session-popover').length });
-      golden.matchGolden(`dialogs-${name}`, { steps, results }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`dialogs-${name}`, { steps, results }, { dir: GOLDENS })).not.toThrow();
       Reflect.deleteProperty(globalThis, 'ICONS');
       await env.unmount();
     });

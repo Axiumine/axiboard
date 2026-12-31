@@ -12,7 +12,7 @@ export type MarkedProps = {
   whole?: boolean;
 };
 
-export function Marked({ text, search, whole = false }: MarkedProps): ReactElement {
+export function Marked({ text, search, whole = false }: Readonly<MarkedProps>): ReactElement {
   const pieces = prMarkPieces(text, search, { whole });
   return (
     <>

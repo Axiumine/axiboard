@@ -17,6 +17,7 @@ import { Fragment, createContext, useContext, type ReactElement, type ReactNode,
 import type { Icons } from './commits-checks-helpers';
 import type { Search as SearchLike, WhereLike } from './search';
 import { PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, plural, prEmptyText, prMergeLists, prPageStates, prPagedWords, type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry } from './list-helpers';
+import { failedPage, lastCount, loadMore, readingPages } from './list-page-parts';
 import { PrRepoTag, PrRow } from './list-row';
 
 export type { SearchLike, WhereLike };
@@ -80,7 +81,7 @@ export type ListLive = {
 
 const ListLiveContext = createContext<ListLive | null>(null);
 
-export function ListLiveProvider({ live, children }: { live: ListLive; children: ReactNode }): ReactElement {
+export function ListLiveProvider({ live, children }: Readonly<{ live: ListLive; children: ReactNode }>): ReactElement {
   return <ListLiveContext.Provider value={live}>{children}</ListLiveContext.Provider>;
 }
 
@@ -106,7 +107,7 @@ export type RowProps = {
 };
 
 /** The pages' footer of one repository: Reading…, an error with Retry, the count and Load more (prFooterHtml). */
-export function PrFooter({ data, filter, narrowed = false }: { data: { page: Page }; filter: PrFilter; narrowed?: boolean }): ReactElement | null {
+export function PrFooter({ data, filter, narrowed = false }: Readonly<{ data: { page: Page }; filter: PrFilter; narrowed?: boolean }>): ReactElement | null {
   const live = useListLive();
   const states = prPageStates(filter);
   if (!states.length) return null;
@@ -114,36 +115,14 @@ export function PrFooter({ data, filter, narrowed = false }: { data: { page: Pag
   const words = prPagedWords(states);
   // With the search or People on, the footer counts what was looked through, not what shows.
   const size = narrowed ? PR_NARROWED_PAGE_SIZE : PR_PAGE_SIZE;
-  if (page.error) {
-    return (
-      <div className="pr-footer is-error">
-        <span>{page.error}</span>
-        <button type="button" className="ws-btn ws-btn--sm" data-act="page-retry" onClick={live ? () => live.pageRetry(null) : undefined}>
-          Retry
-        </button>
-      </div>
-    );
-  }
-  if (!page.loaded)
-    return (
-      <div className="pr-footer">
-        <span className="git-loading-dot"></span>
-        <span>{`Reading ${words} pull requests…`}</span>
-      </div>
-    );
+  if (page.error) return failedPage(page.error, live);
+  if (!page.loaded) return readingPages(words);
   const shown = `${page.items.length} of ${page.totalCount} ${words} ${narrowed ? 'read' : 'shown'}`;
-  if (!page.hasNextPage)
-    return page.totalCount ? (
-      <div className="pr-footer">
-        <span>{shown}</span>
-      </div>
-    ) : null;
+  if (!page.hasNextPage) return lastCount(page.totalCount, shown);
   return (
     <div className="pr-footer">
       <span>{shown}</span>
-      <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={!!page.loading} onClick={live ? () => live.pageMore() : undefined}>
-        {page.loading ? 'Loading…' : `Load ${size} more`}
-      </button>
+      {loadMore({ loading: !!page.loading }, size, live)}
     </div>
   );
 }
@@ -165,11 +144,8 @@ export function PrSearchStatusFor({ view, parts }: { view: StatusView | null | u
   return live ? live.renderStatus(view, parts) : <PrSearchStatusLine view={view} parts={parts} />;
 }
 
-/** The line itself (PrSearchStatusFor, or the region that paints it again). */
-export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: readonly SearchPart[] }): ReactElement | null {
-  const live = useListLive();
-  if (!view.search?.terms.length) return null;
-  const total = parts.reduce((n, part) => n + part.candidates.length, 0);
+/** How many pull requests the search could not look into, and why the first repository's. */
+function searchFailures(parts: readonly SearchPart[]): { failed: number; error: string } {
   let failed = 0;
   let error = '';
   for (const { texts, candidates } of parts) {
@@ -177,6 +153,15 @@ export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: r
     failed += count;
     if (count && texts?.error && !error) error = texts.error;
   }
+  return { failed, error };
+}
+
+/** The line itself (PrSearchStatusFor, or the region that paints it again). */
+export function PrSearchStatusLine({ view, parts }: Readonly<{ view: StatusView; parts: readonly SearchPart[] }>): ReactElement | null {
+  const live = useListLive();
+  if (!view.search?.terms.length) return null;
+  const total = parts.reduce((n, part) => n + part.candidates.length, 0);
+  const { failed, error } = searchFailures(parts);
   let inner: ReactNode;
   if (failed && error) {
     inner = (
@@ -205,7 +190,7 @@ export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: r
 }
 
 /** The search's line over one repository's rows (prSearchStatusHtml). */
-export function PrSearchStatus({ data, view }: { data: { texts?: RepoData['texts'] }; view: ShownView | null | undefined }): ReactElement | null {
+export function PrSearchStatus({ data, view }: Readonly<{ data: { texts?: RepoData['texts'] }; view: ShownView | null | undefined }>): ReactElement | null {
   if (!view || !view.search?.terms.length) return null;
   const texts: Texts = data.texts || { failed: new Set<number>() };
   return <PrSearchStatusFor view={view} parts={[{ texts, candidates: view.candidates }]} />;
@@ -226,7 +211,7 @@ const ERROR_TITLES: Record<string, string> = {
 };
 
 /** A repository that could not be read: why, and Try again (prErrorHtml); among several repositories it names the one it is about. */
-export function PrError({ data, entry = null }: { data: Pick<RepoData, 'error' | 'errorCode'>; entry?: Pick<MultiEntry, 'tag' | 'index'> | null }): ReactElement {
+export function PrError({ data, entry = null }: Readonly<{ data: Pick<RepoData, 'error' | 'errorCode'>; entry?: Pick<MultiEntry, 'tag' | 'index'> | null }>): ReactElement {
   const live = useListLive();
   const title = ERROR_TITLES[data.errorCode || ''] || 'The pull requests could not be read';
   const text = data.errorCode === 'no-github-remote' ? 'Pull requests are listed for repositories on GitHub, and this one has no GitHub remote.' : data.error;
@@ -246,7 +231,7 @@ export function PrError({ data, entry = null }: { data: Pick<RepoData, 'error' |
   );
 }
 
-function EmptyState({ text }: { text: string }): ReactElement {
+function EmptyState({ text }: Readonly<{ text: string }>): ReactElement {
   return (
     <div className="git-empty-state">
       <div className="git-empty-title">{text}</div>
@@ -254,30 +239,47 @@ function EmptyState({ text }: { text: string }): ReactElement {
   );
 }
 
+/** The search the view narrows the list with; null without one. */
+function searchShown(view: ShownView | null): SearchLike | null {
+  return view && view.search?.terms.length ? view.search : null;
+}
+
+/** What one repository's list is drawn from. */
+type ListDraw = Readonly<{ data: ListData; filter: PrFilter; view: ShownView | null; now: Date; deps: ListDeps; repoPath: string; live: ListLive | null }>;
+
+/** The rows of one repository; the view draws them when they are live. */
+function listRows(items: readonly PullRequest[], { data, view, now, deps, repoPath, live }: ListDraw): ReactElement {
+  const search = searchShown(view);
+  const repo = data.open?.repo || null;
+  return (
+    <div className="pr-rows">
+      {items.map((pr) => {
+        const spec: RowProps = { pr, deps, expanded: data.expanded.has(pr.number), repo, now, titleEdit: titleEditOf(data, pr), search, where: view?.where?.get(pr.number) || null };
+        return live ? live.renderRow(spec, repoPath) : <PrRow key={pr.number} {...spec} />;
+      })}
+    </div>
+  );
+}
+
+/** The empty line, unless a page or the texts are still being read. */
+function emptyLine({ data, filter, view }: ListDraw): ReactElement | null {
+  const waitingForPage = prPageStates(filter).length > 0 && !data.page.loaded;
+  const waitingForTexts = !!(view && view.unread);
+  if (waitingForPage || waitingForTexts) return null;
+  const search = searchShown(view);
+  return <EmptyState text={prEmptyText(filter, { people: view?.people || [], search: search ? search.raw : '' })} />;
+}
+
 /**
  * The list for one repository's data and the filter: the search's line, rows,
  * an empty line, the pages' footer (prListHtml). `view` narrows it by People
  * and the search; without one every pull request of the filter's states shows.
  */
-export function PrList({ data, filter, now = new Date(), view = null, deps, repoPath = '' }: { data: ListData; filter: PrFilter; now?: Date; view?: ShownView | null; deps: ListDeps; repoPath?: string }): ReactElement {
+export function PrList({ data, filter, now = new Date(), view = null, deps, repoPath = '' }: Readonly<{ data: ListData; filter: PrFilter; now?: Date; view?: ShownView | null; deps: ListDeps; repoPath?: string }>): ReactElement {
   const live = useListLive();
   const items = view ? view.items : prMergeLists(data.open?.items, data.page.items, filter);
-  const search = view && view.search?.terms.length ? view.search : null;
-  const repo = data.open?.repo || null;
-  const waitingForPage = prPageStates(filter).length > 0 && !data.page.loaded;
-  const waitingForTexts = !!(view && view.unread);
-  const empty = prEmptyText(filter, { people: view?.people || [], search: search ? search.raw : '' });
-  let rows: ReactNode = null;
-  if (items.length) {
-    rows = (
-      <div className="pr-rows">
-        {items.map((pr) => {
-          const spec: RowProps = { pr, deps, expanded: data.expanded.has(pr.number), repo, now, titleEdit: titleEditOf(data, pr), search, where: view?.where?.get(pr.number) || null };
-          return live ? live.renderRow(spec, repoPath) : <PrRow key={pr.number} {...spec} />;
-        })}
-      </div>
-    );
-  } else if (!(waitingForPage || waitingForTexts)) rows = <EmptyState text={empty} />;
+  const draw: ListDraw = { data, filter, view, now, deps, repoPath, live };
+  const rows = items.length ? listRows(items, draw) : emptyLine(draw);
   return (
     <>
       <PrSearchStatus data={data} view={view} />
@@ -320,7 +322,7 @@ function pageErrorLines(read: readonly MultiEntry[], live: ListLive | null): Rea
 }
 
 /** Pages' footers of several repositories: a line per failed page, then one count with one Load more for all (prMultiFooterHtml). */
-export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { entries: readonly MultiEntry[]; merged: Pick<MergedViews, 'rows'>; filter: PrFilter; narrowed?: boolean }): ReactElement | null {
+export function PrMultiFooter({ entries, merged, filter, narrowed = false }: Readonly<{ entries: readonly MultiEntry[]; merged: Pick<MergedViews, 'rows'>; filter: PrFilter; narrowed?: boolean }>): ReactElement | null {
   const live = useListLive();
   const states = prPageStates(filter);
   if (!states.length) return null;
@@ -332,10 +334,7 @@ export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { e
     return (
       <>
         {errors}
-        <div className="pr-footer">
-          <span className="git-loading-dot"></span>
-          <span>{`Reading ${words} pull requests…`}</span>
-        </div>
+        {readingPages(words)}
       </>
     );
   }
@@ -349,11 +348,7 @@ export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { e
     return (
       <>
         {errors}
-        {total ? (
-          <div className="pr-footer">
-            <span>{shown}</span>
-          </div>
-        ) : null}
+        {lastCount(total, shown)}
       </>
     );
   }
@@ -363,16 +358,14 @@ export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { e
       {errors}
       <div className="pr-footer">
         <span>{shown}</span>
-        <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={loading} onClick={live ? () => live.pageMore() : undefined}>
-          {loading ? 'Loading…' : `Load ${size} more`}
-        </button>
+        {loadMore({ loading }, size, live)}
       </div>
     </>
   );
 }
 
 /** A repository that could not be read, among others that could: one line, with Try again (prMultiErrorLineHtml). */
-export function PrMultiErrorLine({ entry }: { entry: Pick<MultiEntry, 'tag' | 'data' | 'index'> }): ReactElement {
+export function PrMultiErrorLine({ entry }: Readonly<{ entry: Pick<MultiEntry, 'tag' | 'data' | 'index'> }>): ReactElement {
   const live = useListLive();
   return (
     <div className="pr-footer is-error">
@@ -423,6 +416,14 @@ function mergedRow({ entry, pr, where }: MergedViews['rows'][number], { deps, no
   return live ? live.renderRow(spec, entry.path) : <PrRow key={`${entry.path}#${pr.number}`} {...spec} />;
 }
 
+/** The empty line of the merged list, unless a page, the texts or a repository are still being read. */
+function mergedEmptyLine({ merged, filter, read, reading }: Readonly<{ merged: MergedViews; filter: PrFilter; read: readonly MultiEntry[]; reading: boolean }>): ReactElement | null {
+  const waitingForPage = prPageStates(filter).length > 0 && read.some((entry) => !entry.data.page.loaded);
+  if (waitingForPage || merged.unread || reading) return null;
+  const search = merged.search.terms.length ? merged.search : null;
+  return <EmptyState text={prEmptyText(filter, { people: merged.people, search: search ? search.raw : '' })} />;
+}
+
 /**
  * The list of several repositories: the search's line, a line per repository
  * that failed, the merged rows (each naming its repository), an empty line,
@@ -436,14 +437,14 @@ export function PrMultiList({
   now = new Date(),
   deps,
   renderError = (data, entry) => <PrError data={data} entry={entry} />,
-}: {
+}: Readonly<{
   entries: readonly MultiEntry[];
   merged: MergedViews;
   state: { filter: PrFilter };
   now?: Date;
   deps: ListDeps;
   renderError?: (data: RepoData, entry: MultiEntry) => ReactNode;
-}): ReactElement {
+}>): ReactElement {
   const live = useListLive();
   const { filter } = state;
   const search = merged.search.terms.length ? merged.search : null;
@@ -452,13 +453,8 @@ export function PrMultiList({
   const reading = entries.some((entry) => !entry.data.open && !failed.includes(entry));
   if (!read.length) return nothingRead(entries, failed.length === entries.length, renderError);
   const parts: SearchPart[] = read.map((entry) => ({ texts: entry.data.texts, candidates: merged.views.get(entry.path)?.candidates ?? [] }));
-  const waitingForPage = prPageStates(filter).length > 0 && read.some((entry) => !entry.data.page.loaded);
-  const empty = prEmptyText(filter, { people: merged.people, search: search ? search.raw : '' });
-  let rows: ReactNode = null;
-  if (merged.rows.length) {
-    const draw: RowDraw = { deps, now, search, live };
-    rows = <div className="pr-rows">{merged.rows.map((row) => mergedRow(row, draw))}</div>;
-  } else if (!(waitingForPage || merged.unread || reading)) rows = <EmptyState text={empty} />;
+  const draw: RowDraw = { deps, now, search, live };
+  const rows = merged.rows.length ? <div className="pr-rows">{merged.rows.map((row) => mergedRow(row, draw))}</div> : mergedEmptyLine({ merged, filter, read, reading });
   return (
     <>
       <PrSearchStatusFor view={merged} parts={parts} />

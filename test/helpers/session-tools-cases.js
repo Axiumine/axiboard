@@ -98,7 +98,7 @@ async function startsWhenWaitsFail({ world, app, traces, nothing: NOTHING, fail 
 }
 
 /** An id that cannot be a file name, then an undoing that fails: the session still starts. */
-async function unusableIdsAndFailedUndo({ world, app, replace, broken }) {
+async function unusableIdsAndFailedUndo({ world, app }) {
   const { db, fs, folders, at } = world;
   // An id that cannot be a file name, which is nothing to Codex.
   world.setGraph(true);
@@ -122,4 +122,174 @@ async function unusableIdsAndFailedUndo({ world, app, replace, broken }) {
   assert.ok(app.errors.length >= 1);
 }
 
-module.exports = { refusedBeforeAnything, childRefusedWhileReconnecting, startsWhenWaitsFail, unusableIdsAndFailedUndo };
+/** A launch that fails as `hooks` make it, of a session that is new or had a token: nothing of it stays, and then it starts. */
+async function failedLaunch({ world, app, traces, nothing: NOTHING }, { runtime, hooks, error, had, label }) {
+  const { path } = world;
+  const id = label.replace(/\W+/g, '-');
+  let old = null;
+  if (had) {
+    world.index(id, runtime);
+    old = app.tokens.issue(id);
+  }
+  let idePort = null;
+  app.hooks = {
+    ...hooks,
+    ide: () => {
+      [idePort] = world.locks().map((name) => Number(path.basename(name, '.lock')));
+    },
+  };
+  const result = await app.open(id, { runtime, isNew: !had });
+  app.hooks = {};
+  if (runtime === 'claude') {
+    await world.settledLocks([]);
+    assert.deepEqual([idePort > 0, await world.knock(idePort)], [true, 'ECONNREFUSED'], label);
+  }
+  assert.equal(result.ok, false, label);
+  assert.equal(result.error, error ?? 'Error spawning PTY: no [token], and [token]', label);
+  assert.deepEqual(await traces(id), NOTHING, label);
+  assert.equal(app.tokens.resolve(old), null, label);
+  // It starts as usual once what failed works.
+  assert.equal(world.serversOf(await app.cli(id, { runtime, isNew: !had })).axiboard.url, app.server.url(), label);
+  await app.exit(id);
+  assert.deepEqual(await traces(id), NOTHING, label);
+}
+
+// --- A launch that gets no tools ---
+
+/** Replace a function until the returned call. */
+function replace(owner, key, make) {
+  const real = owner[key];
+  owner[key] = make(real);
+  return () => {
+    owner[key] = real;
+  };
+}
+
+function broken(text = 'it broke') {
+  throw new Error(text);
+}
+
+// The steps of writing the file of the tools, which is Claude's alone.
+const FILE_STEPS = ['mkdirSync', 'chmodSync', 'openSync', 'fchmodSync', 'writeFileSync', 'closeSync', 'renameSync'];
+
+/** `fs[key]` failing on the files of the tools' folder; a close closes all the same. */
+function failingFileStep({ fs, mcpDir }, key) {
+  const isOurs = (file) => typeof file === 'number' || String(file).startsWith(mcpDir);
+  return () =>
+    replace(fs, key, (real) => (...args) => {
+      if (!isOurs(args[0])) return real(...args);
+      if (key === 'closeSync') real(...args);
+      return broken(`${key} failed`);
+    });
+}
+
+function serverFailures(app) {
+  return {
+    'the settings': () => replace(app.read('sessionTools.server.deps'), 'settingsFor', () => () => broken()),
+    'the address': () => replace(app.server, 'url', () => () => broken()),
+    'the random bytes': () => replace(app.tokens, 'issue', () => () => broken()),
+  };
+}
+
+function databaseFailures(db, tokens) {
+  return {
+    'the database, before the token is stored': () => replace(db, 'setControlTokenHash', (real) => (id, hash) => (hash ? broken('database is locked') : real(id, hash))),
+    'the database, after the token is stored': () =>
+      replace(db, 'setControlTokenHash', (real) => (id, hash) => {
+        real(id, hash);
+        if (hash) broken('database is locked');
+      }),
+    'the row, once the token is stored': () =>
+      replace(db, 'getMeta', (real) => (id) => {
+        const row = real(id);
+        return tokens.length ? broken(`no row for ${tokens}`) : row;
+      }),
+  };
+}
+
+/** Each way a launch can fail before it has its tools, as a call that breaks it and returns the undoing: any CLI's, and Claude's. */
+function launchFailures({ world, app, tokens }) {
+  const any = {
+    ...serverFailures(app),
+    ...databaseFailures(world.db, tokens),
+    'the options': () =>
+      replace(
+        app.read('sessionTools.server'),
+        'optionsFor',
+        () =>
+          (_id, { token }) =>
+            broken(`no options for ${token}`),
+      ),
+  };
+  return { any, claudeOnly: Object.fromEntries(FILE_STEPS.map((key) => [key, failingFileStep(world, key)])) };
+}
+
+function launchName({ runtime, what, graph, had }) {
+  return [runtime, what, graph ? 'graph' : 'no graph', had ? 'resumed with a token' : 'new'].join(', ');
+}
+
+/** Every failing launch: a CLI, what fails, with a graph or not, new or resumed. */
+function brokenLaunches({ any, claudeOnly }) {
+  const cases = [];
+  for (const runtime of ['claude', 'codex']) {
+    for (const [what, breakIt] of Object.entries({ ...any, ...(runtime === 'claude' && claudeOnly) })) {
+      for (const graph of [false, true]) {
+        for (const had of [false, true]) cases.push({ runtime, what, breakIt, graph, had, label: launchName({ runtime, what, graph, had }) });
+      }
+    }
+  }
+  return cases;
+}
+
+/** What the CLI of a launch without the tools got: the graph, if there is one, and no token. */
+function checkStartWithoutTools(world, app, { runtime, graph, label }) {
+  const graphFile = world.at('user data', 'cbm', 'mcp-scout.json');
+  const { env, labels } = app.started.at(-1);
+  const cli = world.runCli(app.started.at(-1));
+  assert.deepEqual(Object.keys(world.serversOf(cli)), graph ? ['codebase-memory-mcp'] : [], label);
+  if (graph && runtime === 'claude') assert.equal(cli.args[cli.args.indexOf('--mcp-config') + 1], graphFile, label);
+  assert.deepEqual([cli.token, world.tokenVars(env).length > 0, 'launchId' in labels && labels.launchId !== undefined], ['unset', false, false], label);
+  assert.deepEqual(world.files(), [], label);
+}
+
+/** One launch with a step that fails: the session starts all the same, without the tools, and keeps the graph. */
+async function launchWithoutTools({ world, app, tokens }, { runtime, what, breakIt, graph, had, label }) {
+  const id = label.replace(/\W+/g, '-');
+  world.setGraph(graph);
+  if (had) world.index(id, runtime);
+  const old = had ? app.tokens.issue(id) : null;
+  const options = { runtime, projectId: 'p1', isNew: !had, mcpEmulation: false };
+  tokens.length = 0;
+  const spied = replace(app.tokens, 'issue', (real) => (sessionId) => {
+    const token = real(sessionId);
+    tokens.push(token);
+    return token;
+  });
+  const undo = breakIt();
+  const result = await app.open(id, options);
+  undo();
+  spied();
+  const hasToken = FILE_STEPS.includes(what) || ['the row, once the token is stored', 'the options'].includes(what);
+  assert.equal(tokens.length, hasToken ? 1 : 0, `${label}: it fails where it should`);
+  assert.equal(result.ok, true, `${label}: ${result.error}`);
+  checkStartWithoutTools(world, app, { runtime, graph, label });
+  const beforeToken = ['the settings', 'the address'].includes(what);
+  assert.equal(world.hashOf(id) !== null, had && beforeToken, label);
+  assert.equal(app.tokens.resolve(old), had && beforeToken ? id : null, label);
+  assert.equal(app.errors.length, 1, `${label}: ${app.errors}`);
+  assert.match(app.errors[0], /starts without Axiboard's tools/, label);
+  for (const secret of [...tokens, old].filter(Boolean)) assert.equal(app.shown().includes(secret), false, label);
+  app.errors.length = 0;
+  await app.exit(id);
+}
+
+module.exports = {
+  refusedBeforeAnything,
+  childRefusedWhileReconnecting,
+  startsWhenWaitsFail,
+  unusableIdsAndFailedUndo,
+  failedLaunch,
+  brokenLaunches,
+  launchFailures,
+  launchWithoutTools,
+};

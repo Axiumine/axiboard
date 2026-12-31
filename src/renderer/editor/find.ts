@@ -24,6 +24,7 @@ import { readHistory, pushHistory } from '../ui/find/find-history';
 import { FIND_ICONS, findBarMarkup } from '../ui/find/find-bar-markup';
 import { domTarget } from './find-preview-target';
 import { present } from '../../common/present';
+import { textOr } from '../../common/unknown-values';
 import { FIND_OPTIONS } from './find-types';
 import type { BarHost, FindBar, FindTarget, GotoLineBar, OpenOptions } from './find-types';
 import { searchState, setSearchQuery, searchHighlighter, matchRuler, searchTheme } from './find-state';
@@ -123,6 +124,7 @@ function barElement(parent: HTMLElement, mac: boolean): HTMLElement {
   const bar = document.createElement('div');
   bar.className = 'terminal-search-bar cm-find-bar';
   bar.style.display = 'none';
+  // eslint-disable-next-line no-unsanitized/property -- findBarMarkup writes only the bar's own icons, words and key names: no text from outside
   bar.innerHTML = findBarMarkup(keyHint);
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   parent.appendChild(bar);
@@ -148,6 +150,7 @@ function barState(bar: HTMLElement, target: FindTarget, mac: boolean, onReplaceI
     showReplace(show) {
       const on = show && target.canReplace();
       replaceRow.hidden = !on;
+      // eslint-disable-next-line no-unsanitized/property -- one of two icons written in find-bar-markup.ts
       toggle.innerHTML = on ? FIND_ICONS.chevronDown : FIND_ICONS.chevronRight;
       toggle.setAttribute('aria-expanded', String(on));
       bar.classList.toggle('has-replace', on);
@@ -230,7 +233,7 @@ function searchBarOf(view: EditorView): FindBar {
 }
 
 function openSearch(view: EditorView, opts: OpenOptions = {}): boolean {
-  const parent = view.dom.parentElement as BarHost | null;
+  const parent: BarHost | null = view.dom.parentElement;
   if (!parent) return false;
   if (parent._cmGotoLine) parent._cmGotoLine.close({ focus: false });
   searchBarOf(view).open(opts);
@@ -268,9 +271,12 @@ const saveCommand = (view: EditorView): boolean => {
 
 /** "12", "12:5" or "12,5" as { line, column }, null for anything else. */
 function parseLineTarget(text: unknown): { line: number; column: number } | null {
-  const m = /^\s*:?\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(String(text || ''));
-  if (!m) return null;
-  return { line: Number(m[1]), column: m[2] ? Number(m[2]) : 1 };
+  const typed = textOr(text).trim();
+  // A colon may come first; what is left is a number, or two with a colon or a comma between.
+  const parts = (typed.startsWith(':') ? typed.slice(1) : typed).split(/[:,]/).map((part) => part.trim());
+  if (parts.length > 2 || !parts.every((part) => /^\d+$/.test(part))) return null;
+  const [line, column = '1'] = parts;
+  return { line: Number(line), column: Number(column) };
 }
 
 /** Puts the cursor at the typed line; says why not, and false, when it cannot. */
@@ -349,7 +355,7 @@ function createGotoLineBar(parent: HTMLElement, view: EditorView): GotoLineBar {
 }
 
 function openGotoLine(view: EditorView): boolean {
-  const parent = view.dom.parentElement as BarHost | null;
+  const parent: BarHost | null = view.dom.parentElement;
   if (!parent) return false;
   if (parent._cmSearchBar) parent._cmSearchBar.close({ focus: false });
   if (!parent._cmGotoLine) parent._cmGotoLine = createGotoLineBar(parent, view);

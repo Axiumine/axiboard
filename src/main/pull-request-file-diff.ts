@@ -21,15 +21,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as pr from './pull-requests';
+import * as git from './git';
 import { BINARY_EXTENSIONS } from './project-files';
-import { fieldsOf, messageOf } from '../common/unknown-values';
-
-/** What this module uses of git.js. */
-interface GitApi {
-  runRaw(args: string[], cwd: string, options?: { allowExitCodes?: number[] }): Promise<string>;
-}
-
-const git = require('./git') as GitApi;
+import { fieldOf, fieldsIn, fieldsOf, messageOf } from '../common/unknown-values';
 
 /** An error result: `error` in words the view shows, `code` for the caller. */
 type Failure = pr.ErrorResult;
@@ -38,7 +32,7 @@ type Failure = pr.ErrorResult;
 type Target = pr.ParsedRemote;
 
 /** One `gh api` answer: the JSON, or why there is none. */
-type JsonAnswer<T> = { json: T; failure?: undefined } | { failure: Failure; json?: undefined };
+type JsonAnswer = { json: unknown; failure?: undefined } | { failure: Failure; json?: undefined };
 
 /** The two commits to compare. */
 type Versions = { from: string | null; to: string; failure?: undefined } | { failure: Failure; from?: undefined; to?: undefined };
@@ -55,6 +49,8 @@ export const MAX_TEXT_BYTES = 1024 * 1024; // the contents API gives a file's by
 const MAX_PATH = 4096;
 const STATUSES = ['added', 'deleted', 'modified', 'renamed'];
 const NUL_SHOWN = '\u2400'; // ␀
+
+const asText = (value: unknown): string => String(value);
 
 function validSha(value: unknown): string | null {
   return typeof value === 'string' && /^[0-9a-f]{40}$/.test(value) ? value : null;
@@ -74,7 +70,7 @@ export function contentsPath(target: Target, filePath: string, ref: string): str
 }
 
 /** Run `gh api` for one JSON answer: { json } or { failure }. */
-async function ghJson<T>(target: Target, endpoint: string, jq: string): Promise<JsonAnswer<T>> {
+async function ghJson(target: Target, endpoint: string, jq: string): Promise<JsonAnswer> {
   let result: pr.GhResult;
   try {
     result = await pr.run(['api', '--hostname', target.host, endpoint, '--jq', jq], { timeoutMs: pr.READ_TIMEOUT_MS });
@@ -83,7 +79,8 @@ async function ghJson<T>(target: Target, endpoint: string, jq: string): Promise<
   }
   if (result.code !== 0) return { failure: pr.ghFailure(result, target) };
   try {
-    return { json: JSON.parse(result.stdout) };
+    const json: unknown = JSON.parse(result.stdout);
+    return { json };
   } catch {
     return { failure: { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' } };
   }
@@ -97,29 +94,31 @@ async function ghJson<T>(target: Target, endpoint: string, jq: string): Promise<
 async function versionsOf(target: Target, { number, sha }: { number: number | null; sha: string | null }): Promise<Versions> {
   const repo = `repos/${target.owner}/${target.repo}`;
   if (sha) {
-    const commit = await ghJson<{ parent: unknown }>(target, `${repo}/git/commits/${sha}`, '{parent: .parents[0].sha}');
+    const commit = await ghJson(target, `${repo}/git/commits/${sha}`, '{parent: .parents[0].sha}');
     if (commit.failure) return commit;
-    return { from: validSha(commit.json.parent), to: sha };
+    return { from: validSha(fieldOf(commit.json, 'parent')), to: sha };
   }
-  const pull = await ghJson<{ base: unknown; head: unknown }>(target, `${repo}/pulls/${number}`, '{base: .base.sha, head: .head.sha}');
+  const pull = await ghJson(target, `${repo}/pulls/${number}`, '{base: .base.sha, head: .head.sha}');
   if (pull.failure) return pull;
-  const base = validSha(pull.json.base);
-  const head = validSha(pull.json.head);
+  const base = validSha(fieldOf(pull.json, 'base'));
+  const head = validSha(fieldOf(pull.json, 'head'));
   if (!base || !head) return { failure: { error: 'GitHub did not say which commits the pull request compares', code: 'gh-failed' } };
-  const compare = await ghJson<{ base: unknown }>(target, `${repo}/compare/${base}...${head}?per_page=1&page=2`, '{base: .merge_base_commit.sha}');
+  const compare = await ghJson(target, `${repo}/compare/${base}...${head}?per_page=1&page=2`, '{base: .merge_base_commit.sha}');
   if (compare.failure) return compare;
-  const mergeBase = validSha(compare.json.base);
+  const mergeBase = validSha(fieldOf(compare.json, 'base'));
   if (!mergeBase) return { failure: { error: "GitHub did not give the pull request's merge base", code: 'gh-failed' } };
   return { from: mergeBase, to: head };
 }
 
 /** One version of a file: { bytes }, { tooLarge }, { notFile } (a submodule, a link) or { failure }. */
 async function versionAt(target: Target, filePath: string, ref: string): Promise<Version> {
-  const answer = await ghJson<{ type?: unknown; encoding?: unknown; size?: number; content?: unknown } | null>(target, contentsPath(target, filePath, ref), '{type, encoding, size, content}');
+  const answer = await ghJson(target, contentsPath(target, filePath, ref), '{type, encoding, size, content}');
   if (answer.failure) return answer;
-  const { type, encoding, size, content } = answer.json || {};
+  const { type, encoding, size, content } = fieldsIn(answer.json);
   if (type !== 'file') return { notFile: true };
-  if (!(Number(size) <= MAX_TEXT_BYTES) || encoding !== 'base64' || typeof content !== 'string') return { tooLarge: true };
+  const length = Number(size);
+  // A size that is no number is one that nothing says is small enough.
+  if (Number.isNaN(length) || length > MAX_TEXT_BYTES || encoding !== 'base64' || typeof content !== 'string') return { tooLarge: true };
   return { bytes: Buffer.from(content, 'base64') };
 }
 
@@ -137,7 +136,7 @@ export function isText(bytes: Uint8Array): boolean {
 
 /** git's diff output in GitHub's shape: from the first hunk on, without the last newline, NULs shown as ␀. */
 export function hunksOf(output: unknown): string {
-  const text = String(output || '');
+  const text = asText(output || '');
   const first = /^@@/m.exec(text);
   if (!first) return '';
   return text.slice(first.index).replace(/\n$/, '').split('\0').join(NUL_SHOWN);
@@ -157,6 +156,45 @@ export async function diffBytes(before: Buffer, after: Buffer): Promise<string> 
   }
 }
 
+/** The pull request or the commit a diff is of: one of the two, else null. */
+function sourceOf(number: unknown, sha: unknown): { number: number | null; sha: string | null } | null {
+  const n = number == null ? null : pr.validNumber(number);
+  const commit = sha == null ? null : validSha(sha);
+  return Boolean(n) !== Boolean(commit) ? { number: n, sha: commit } : null;
+}
+
+/** The file's path and the one it had before, or null when either is not a path of a repository. */
+function pathsOf(filePath: unknown, oldPath: unknown): { file: string; previous: string } | null {
+  const file = validPath(filePath);
+  const previous = oldPath == null ? null : validPath(oldPath);
+  if (!file || (oldPath != null && !previous)) return null;
+  return { file, previous: previous || file };
+}
+
+/** The two versions of a file, empty on the side where it was not there. */
+function bothVersions(target: Target, { file, previous }: { file: string; previous: string }, { from, to }: { from: string | null; to: string }, status: string): Promise<[Version, Version]> {
+  const empty: Version = { bytes: Buffer.alloc(0) };
+  return Promise.all([status === 'added' || !from ? empty : versionAt(target, previous, from), status === 'deleted' ? empty : versionAt(target, file, to)]);
+}
+
+/** The patch git makes of two texts, or why it could not. */
+async function patchOf(before: Buffer, after: Buffer): Promise<Failure | { ok: true; patch: string }> {
+  try {
+    return { ok: true, patch: await diffBytes(before, after) };
+  } catch (err) {
+    return { error: fieldsOf(err).message ? messageOf(err) : String(err), code: 'git-failed' };
+  }
+}
+
+/** What the view gets of the two versions: the patch, or why there is none. */
+async function compared(before: Version, after: Version): Promise<Failure | { ok: true; binary?: true; tooLarge?: true; patch?: string }> {
+  if (before.failure) return before.failure;
+  if (after.failure) return after.failure;
+  if (before.tooLarge || after.tooLarge) return { ok: true, tooLarge: true };
+  if (!before.bytes || !after.bytes || !isText(before.bytes) || !isText(after.bytes)) return { ok: true, binary: true };
+  return patchOf(before.bytes, after.bytes);
+}
+
 /**
  * The diff of one file GitHub gave no patch for: { ok, patch } (empty when
  * its text did not change), { ok, binary } or { ok, tooLarge }, or { error }.
@@ -166,10 +204,10 @@ export async function textDiff(
   dir: string,
   {
     remote = null,
-    number = null,
-    sha = null,
+    number,
+    sha,
     path: filePath,
-    oldPath = null,
+    oldPath,
     status = 'modified',
   }: {
     remote?: string | null;
@@ -180,27 +218,14 @@ export async function textDiff(
     status?: string;
   } = {},
 ): Promise<Failure | { ok: true; binary?: true; tooLarge?: true; patch?: string }> {
-  const n = number == null ? null : pr.validNumber(number);
-  const commit = sha == null ? null : validSha(sha);
-  const file = validPath(filePath);
-  const previous = oldPath == null ? null : validPath(oldPath);
-  if ((n ? 1 : 0) + (commit ? 1 : 0) !== 1 || !file || (oldPath != null && !previous) || !STATUSES.includes(status)) {
-    return { error: 'Not a file of a pull request or commit', code: 'bad-request' };
-  }
-  if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) return { ok: true, binary: true };
+  const source = sourceOf(number, sha);
+  const paths = pathsOf(filePath, oldPath);
+  if (!source || !paths || !STATUSES.includes(status)) return { error: 'Not a file of a pull request or commit', code: 'bad-request' };
+  if (BINARY_EXTENSIONS.has(path.extname(paths.file).toLowerCase())) return { ok: true, binary: true };
   const { target, failure } = await pr.targetFor(dir, remote);
   if (failure) return failure;
-  const versions = await versionsOf(target, { number: n, sha: commit });
+  const versions = await versionsOf(target, source);
   if (versions.failure) return versions.failure;
-  const empty: Version = { bytes: Buffer.alloc(0) };
-  const [before, after] = await Promise.all([status === 'added' || !versions.from ? empty : versionAt(target, previous || file, versions.from), status === 'deleted' ? empty : versionAt(target, file, versions.to)]);
-  if (before.failure) return before.failure;
-  if (after.failure) return after.failure;
-  if (before.tooLarge || after.tooLarge) return { ok: true, tooLarge: true };
-  if (!before.bytes || !after.bytes || !isText(before.bytes) || !isText(after.bytes)) return { ok: true, binary: true };
-  try {
-    return { ok: true, patch: await diffBytes(before.bytes, after.bytes) };
-  } catch (err) {
-    return { error: fieldsOf(err).message ? messageOf(err) : String(err), code: 'git-failed' };
-  }
+  const [before, after] = await bothVersions(target, paths, versions, status);
+  return compared(before, after);
 }

@@ -18,6 +18,7 @@ import { ICONS } from '../../ui/icons';
 import { svgElements } from '../../ui/Icon';
 import { useGlobalEvent } from './owner-document';
 import { nodeOf } from '../../ui/event-target';
+import { maybe } from '../../../common/maybe';
 
 const SHOW_AFTER_MS = 350;
 const HIDE_AFTER_MS = 200;
@@ -47,7 +48,7 @@ interface Tips {
 
 function placeTip(tips: Tips, tab: HTMLElement): void {
   // The window the tab is in: the main one, or the sidebar's own.
-  const view = tab.ownerDocument?.defaultView || window;
+  const view = tab.ownerDocument.defaultView || window;
   const rect = tab.getBoundingClientRect();
   const width = tips.node?.offsetWidth ?? 0;
   const left = Math.max(6, Math.min(rect.left + rect.width / 2 - width / 2, view.innerWidth - width - 6));
@@ -72,7 +73,8 @@ function showTip(tips: Tips, tab: HTMLElement): void {
   clearTimeout(tips.hideTimer);
   tips.current = tab;
   tab.setAttribute('aria-describedby', TIP_ID);
-  const body = tab.ownerDocument?.body || document.body;
+  // A document may have no body, whatever its type says.
+  const body = maybe(tab.ownerDocument.body) || document.body;
   flushSync(() => tips.setState((now) => ({ ...now, hidden: false, named: true, label: tab.dataset.tip || '', kind: tab.dataset.window || null, body })));
   placeTip(tips, tab);
 }

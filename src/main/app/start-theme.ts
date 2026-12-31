@@ -5,8 +5,8 @@
 
 export interface StartThemeDeps {
   SettingsModel: { migrateTheme(stored: unknown): unknown };
-  getSetting(key: string): unknown;
-  setSetting(key: string, value: unknown): void;
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: unknown) => void;
   windowTheme: { apply(): void };
 }
 

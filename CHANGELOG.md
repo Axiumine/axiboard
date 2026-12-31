@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Settings › Agents** is now called **CLIs & sessions**, on the computer, on the phone and in Axiboard Server. It holds what it held.
 
+### Fixed
+
+- A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.
+- Searching the messages of a pull request no longer slows down on a very long one.
+
 ## [1.40.0] - 2026-12-30
 
 ### Added

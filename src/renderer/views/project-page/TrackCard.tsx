@@ -45,12 +45,12 @@ export interface TrackCardModel {
 
 interface TrackCardPartsProps {
   model: TrackCardModel;
-  onToggle(): void;
-  onArchived(): void;
+  onToggle: () => void;
+  onArchived: () => void;
 }
 
 /** A session's row in a card (the archived ones dimmed). */
-function CardSessionRow({ project, session, archived = false }: { project: ShellProject; session: ShellSession; archived?: boolean }): ReactElement {
+function CardSessionRow({ project, session, archived = false }: Readonly<{ project: ShellProject; session: ShellSession; archived?: boolean }>): ReactElement {
   const SessionRow = sessionRowViews().SessionRow;
   return <SessionRow project={project} session={session} showTrack={false} className={archived ? 'pane-session tcard-session pane-session--archived' : 'pane-session tcard-session'} hoverPreview statusPatch />;
 }
@@ -180,7 +180,7 @@ function CardBody({ model, onArchived }: Readonly<Pick<TrackCardPartsProps, 'mod
   );
 }
 
-function TrackCardParts({ model, onToggle, onArchived }: TrackCardPartsProps): ReactElement {
+function TrackCardParts({ model, onToggle, onArchived }: Readonly<TrackCardPartsProps>): ReactElement {
   return (
     <>
       <CardHead model={model} onToggle={onToggle} />
@@ -254,15 +254,15 @@ function trackCardDraw(project: ShellProject, track: ShellTrack | null): TrackCa
   return { model, className, sessionKey, doneKey, archivedKey };
 }
 
-/** Open or close a done card. */
-function toggleDone(doneKey: string, collapsed: boolean): void {
-  if (collapsed) ui().doneCardsOpen[doneKey] = true;
-  else delete ui().doneCardsOpen[doneKey];
+/** Open a done card that is folded, fold one that is open. */
+function toggleDone(doneKey: string, card: Readonly<Pick<TrackCardModel, 'collapsed'>>): void {
+  if (card.collapsed) ui().doneCardsOpen[doneKey] = true;
+  else Reflect.deleteProperty(ui().doneCardsOpen, doneKey);
 }
 
 /** Open or close a card's archived list; the page is drawn again. */
 function toggleArchived(archivedKey: string, archivedOpen: boolean): void {
-  if (archivedOpen) delete ui().archivedOpen[archivedKey];
+  if (archivedOpen) Reflect.deleteProperty(ui().archivedOpen, archivedKey);
   else ui().archivedOpen[archivedKey] = true;
   call.saveProjectsUi();
   // A sessions-only refresh just patches status; the card has to be drawn again.
@@ -284,7 +284,7 @@ interface CardOf {
 const cardRedraws = new WeakMap<Element, (now?: CardOf) => void>();
 
 /** A track's card in the Overview's tree. */
-export function TrackCard(given: CardOf): ReactElement {
+export function TrackCard(given: Readonly<CardOf>): ReactElement {
   const [, redraw] = useState(0);
   // A refresh of the sessions alone brings another project here, not to what drew the card: it holds until the card is given a new one.
   const [fresh, setFresh] = useState<{ now: CardOf; from: ShellProject } | null>(null);
@@ -314,7 +314,7 @@ export function TrackCard(given: CardOf): ReactElement {
       <TrackCardParts
         model={model}
         onToggle={() => {
-          toggleDone(doneKey, model.collapsed);
+          toggleDone(doneKey, model);
           redraw((n) => n + 1);
         }}
         onArchived={() => {
@@ -327,7 +327,7 @@ export function TrackCard(given: CardOf): ReactElement {
 }
 
 /** The Overview's cards: General first, then the live tracks, the finished ones below, each in its own order. */
-export function TrackCards({ project }: { project: ShellProject }): ReactNode {
+export function TrackCards({ project }: Readonly<{ project: ShellProject }>): ReactNode {
   const tracks = project.tracks || [];
   const byDoneLast = [...tracks.filter((t) => t.status !== 'done'), ...tracks.filter((t) => t.status === 'done')];
   return (
@@ -360,7 +360,7 @@ export function buildTrackCard(project: ShellProject, track: ShellTrack | null):
     <TrackCardParts
       model={model}
       onToggle={() => {
-        toggleDone(doneKey, model.collapsed);
+        toggleDone(doneKey, model);
         card.replaceWith(own.buildTrackCard(project, track));
       }}
       onArchived={() => toggleArchived(archivedKey, model.archivedOpen)}

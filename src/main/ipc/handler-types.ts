@@ -10,6 +10,12 @@ import type { BrowserWindow, MessageBoxOptions, MessageBoxReturnValue, OpenDialo
 /** A method of another module as a handler calls it: with what a page sent, which that module checks itself. */
 export type Method<R = unknown> = { call(...args: unknown[]): R }['call'];
 
+/**
+ * `F` of another module, held by a handler's deps and taken out of them on its own: what the page sent goes to it
+ * unchecked, so the module's own parameters may be narrower than `F`'s, as they may be for a method.
+ */
+export type Checked<F extends (...args: never[]) => unknown> = { call(...args: Parameters<F>): ReturnType<F> }['call'];
+
 /** A dialog's parent: the window that asks (a BrowserWindow, by the id it has), or none. */
 type Parent = Pick<BrowserWindow, 'id'> | null | undefined;
 

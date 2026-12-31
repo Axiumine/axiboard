@@ -114,6 +114,26 @@ function fieldsBehindMore(runtime: string, values: Record<string, unknown> = {})
     .map((f) => f.key);
 }
 
+/** The text of a field as it is kept: trimmed, but for a long text; refused when no field may hold it. */
+function textValue(field: Field, value: unknown): string {
+  if (typeof value !== 'string') throw new Error(`${field.label} must be text`);
+  // eslint-disable-next-line no-control-regex -- the control characters are what is looked for
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) throw new Error(`${field.label} contains unsafe characters`);
+  if (field.type !== 'textarea' && /[\r\n]/.test(value)) throw new Error(`${field.label} must be a single line`);
+  return field.type === 'textarea' ? value : value.trim();
+}
+
+/** The value of a field as it is kept; an error when the field does not take it. */
+function keptValue(field: Field, key: string, value: unknown): unknown {
+  if (field.type === 'boolean') {
+    if (typeof value !== 'boolean') throw new Error(`${key} must be on or off`);
+    return value;
+  }
+  if (!field.choices) return textValue(field, value);
+  if (!field.choices.some((c) => c.value === value)) throw new Error(`Invalid ${field.label}`);
+  return value;
+}
+
 function normalizeOverrides(runtime: string, input: unknown = {}): Record<string, unknown> {
   if (!isObject(input)) throw new Error('Session settings must be an object');
   const fields = new Map(fieldsFor(runtime).map((f) => [f.key, f]));
@@ -121,18 +141,7 @@ function normalizeOverrides(runtime: string, input: unknown = {}): Record<string
   for (const [key, value] of Object.entries(input)) {
     const field = fields.get(key);
     if (!field) throw new Error(`Unsupported ${runtime} setting: ${key}`);
-    if (field.type === 'boolean') {
-      if (typeof value !== 'boolean') throw new Error(`${key} must be on or off`);
-      out[key] = value;
-    } else if (field.choices) {
-      if (!field.choices.some((c) => c.value === value)) throw new Error(`Invalid ${field.label}`);
-      out[key] = value;
-    } else {
-      if (typeof value !== 'string') throw new Error(`${field.label} must be text`);
-      if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) throw new Error(`${field.label} contains unsafe characters`);
-      if (field.type !== 'textarea' && /[\r\n]/.test(value)) throw new Error(`${field.label} must be a single line`);
-      out[key] = field.type === 'textarea' ? value : value.trim();
-    }
+    out[key] = keptValue(field, key, value);
   }
   return out;
 }

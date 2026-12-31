@@ -17,7 +17,7 @@ import { NP_REPO_KINDS, NewProjectController, pathBasename } from './new-project
 import type { FoundRepo, NewProjectOptions, NpFolder } from './new-project-controller';
 
 /** A checkbox the page sets by property, as legacy does (no checked attribute), and reports its changes. */
-function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: boolean): void }): ReactElement {
+function PropCheckbox({ checked, onToggle }: Readonly<{ checked: boolean; onToggle: (on: boolean) => void }>): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     present(ref.current, 'checkbox').checked = checked;
@@ -26,12 +26,13 @@ function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: bo
 }
 
 /** A text field that starts with `value` and spellcheck off set as properties, as legacy does (no value attribute). */
-function PropTextInput({ value, placeholder, onInput }: { value: string; placeholder: string; onInput(value: string): void }): ReactElement {
+function PropTextInput({ value, placeholder, onInput }: Readonly<{ value: string; placeholder: string; onInput: (value: string) => void }>): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const input = present(ref.current, 'text field');
     input.spellcheck = false;
     input.value = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the field starts with `value` once: set again on a later render, it would replace what is being typed
   }, []);
   return <input ref={ref} type="text" className="np-input mono" placeholder={placeholder} onChange={(e) => onInput(e.currentTarget.value)} />;
 }
@@ -43,7 +44,7 @@ interface ChecklistItem {
 }
 
 /** A titled list of boxes with Select all / Select none, in a folder row. `selected` is changed in place. */
-function Checklist({ title, help, ariaLabel, items, selected, onChange }: { title: string; help: string; ariaLabel: string; items: ChecklistItem[]; selected: Set<string>; onChange(): void }): ReactElement {
+function Checklist({ title, help, ariaLabel, items, selected, onChange }: Readonly<{ title: string; help: string; ariaLabel: string; items: ChecklistItem[]; selected: Set<string>; onChange: () => void }>): ReactElement {
   const ticked = items.filter((item) => selected.has(item.value)).length;
   const selectItems = (on: boolean): void => {
     for (const item of items) {
@@ -177,7 +178,7 @@ function FolderBranch({ c, folder }: Readonly<FolderProps>): ReactElement {
   );
 }
 
-function FolderRow({ c, folder }: { c: NewProjectController; folder: NpFolder }): ReactElement {
+function FolderRow({ c, folder }: Readonly<FolderProps>): ReactElement {
   const isRepo = folder.git?.git === true;
   const asking = folder.mode === null && isRepo;
   const worktree = folder.mode === 'worktree';
@@ -213,34 +214,38 @@ function FolderList({ c, ready }: Readonly<PartProps>): ReactElement {
   );
 }
 
+/** Whether the worktrees share a branch or name their own, and the button that changes it. */
+function branchChoice(c: NewProjectController): ReactElement {
+  return c.shared ? (
+    <>
+      Worktrees use branch <b className="mono">{c.branchName()}</b> ·{' '}
+      <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
+        Change
+      </button>
+    </>
+  ) : (
+    <>
+      Each worktree names its own branch ·{' '}
+      <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
+        Change
+      </button>
+    </>
+  );
+}
+
 /** Which branch the worktrees use, when there is one. */
 function BranchLine({ c, ready }: Readonly<PartProps>): ReactElement {
   const any = c.hasWorktree();
   return (
     <div className="np-branch-line" id="np-branch-line" style={ready && any ? undefined : { display: 'none' }}>
-      {ready ? (
-        c.shared ? (
-          <>
-            Worktrees use branch <b className="mono">{c.branchName()}</b> ·{' '}
-            <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
-              Change
-            </button>
-          </>
-        ) : (
-          <>
-            Each worktree names its own branch ·{' '}
-            <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
-              Change
-            </button>
-          </>
-        )
-      ) : null}
+      {ready ? branchChoice(c) : null}
     </div>
   );
 }
 
 /** The box Change opens: one branch name for every worktree, or one each. */
 function BranchBox({ c, ready, branchRef }: Readonly<PartProps & { branchRef: RefObject<HTMLInputElement | null> }>): ReactElement {
+  const help = c.shared ? 'One branch name, checked out in every worktree.' : 'Each worktree gets its own branch. Name them on the rows above; empty means the project name.';
   return (
     <div className="np-branch" id="np-branch" style={c.branchOpen ? undefined : { display: 'none' }}>
       <label className="new-project-label" htmlFor="np-branch-name">
@@ -253,7 +258,7 @@ function BranchBox({ c, ready, branchRef }: Readonly<PartProps & { branchRef: Re
         </label>
       </div>
       <div className="np-help" id="np-branch-help">
-        {ready ? (c.shared ? 'One branch name, checked out in every worktree.' : 'Each worktree gets its own branch. Name them on the rows above; empty means the project name.') : null}
+        {ready ? help : null}
       </div>
     </div>
   );
@@ -314,7 +319,7 @@ function useDialogFields(c: NewProjectController) {
   return { nameRef, branchRef, ready };
 }
 
-export function NewProjectDialog({ controller: c }: { controller: NewProjectController }): ReactElement {
+export function NewProjectDialog({ controller: c }: Readonly<{ controller: NewProjectController }>): ReactElement {
   useSyncExternalStore(c.subscribe, c.getVersion);
   const { nameRef, branchRef, ready } = useDialogFields(c);
 

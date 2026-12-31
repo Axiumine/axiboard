@@ -62,7 +62,7 @@ function useBranchOffers(form: NewPrFields, read: (query: string | null) => Prom
       alive.current = false;
       clearTimeout(timer.current);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the dialog opens
 
   const ask = (value: string): void => {
     clearTimeout(timer.current);

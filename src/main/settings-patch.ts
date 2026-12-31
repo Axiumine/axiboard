@@ -10,19 +10,11 @@ import path from 'path';
 import { inTurns } from './file-lookup';
 import { isList } from '../common/unknown-values';
 import { notHere, type Here } from './hands/tried';
+import { validateFolderPatch, validateGlobalPatch } from '../../shared/src/settings-model';
 import { workPatch } from '../../shared/src/settings-work';
 
 type SettingsObject = Record<string, unknown>;
-type CheckedPatch = { ok: true; patch: SettingsObject } | { ok: false; error: string };
 type PatchResult = { ok: true; settings: SettingsObject } | { ok: false; error: string };
-
-/** The part of the shared settings model this module uses. */
-interface SettingsModelApi {
-  validateGlobalPatch(patch: unknown, ctx: { harnessIds: string[]; shellProfileIds: string[] }): CheckedPatch;
-  validateFolderPatch(patch: unknown): CheckedPatch;
-}
-
-const SettingsModel = require('../../shared/src/settings-model') as SettingsModelApi;
 
 /**
  * At least one CLI has to stay on, or the app has nothing to show and no way
@@ -90,7 +82,7 @@ function isFullPathHere(folder: string): boolean {
  */
 async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction, here }: SaveDeps, stored: () => SettingsObject) {
   const shells = isObject(rawPatch) && 'shellProfile' in rawPatch ? await shellProfileIds() : [];
-  const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shells });
+  const checked = validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shells });
   if (!checked.ok) return checked;
   const folder = checked.patch.projectsRoot;
   if (typeof folder === 'string' && folder && !isFullPathHere(folder)) return { ok: false as const, error: 'Projects Folder must be a full path on this computer, like ~/Code' };
@@ -147,11 +139,11 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
   }
 
   function patchFolder(key: string, rawPatch: unknown): PatchResult {
-    const checked = SettingsModel.validateFolderPatch(rawPatch);
+    const checked = validateFolderPatch(rawPatch);
     if (!checked.ok) return checked;
     const settings = { ...stored(key) };
     for (const [name, value] of Object.entries(checked.patch)) {
-      if (value === null) delete settings[name];
+      if (value === null) Reflect.deleteProperty(settings, name);
       else settings[name] = value;
     }
     setSetting(key, settings);

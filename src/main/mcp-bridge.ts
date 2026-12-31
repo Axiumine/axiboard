@@ -88,10 +88,10 @@ export interface IdeBridgeSetup {
   dataDir: string;
   version: string;
   /** Start the bridge process (main.ts: ELECTRON_RUN_AS_NODE, detached). */
-  spawnBridge(): void;
+  spawnBridge: () => void;
   log: McpLog;
   /** The first port a new server tries (Settings › IDE Port). */
-  basePort(): number;
+  basePort: () => number;
   platform?: string;
 }
 
@@ -156,7 +156,7 @@ function onCall(key: string, callId: number, name: string, args: Record<string, 
     unclaimed.set(key, queue);
     return;
   }
-  void handleToolCall(entry, callId, name, args as ToolArgs);
+  void handleToolCall(entry, callId, name, args);
 }
 
 function sendResult(entry: ServerEntry, callId: number, result: unknown): void {
@@ -176,13 +176,16 @@ async function handleToolCall(entry: ServerEntry, callId: number, toolName: stri
     case 'openFile':
       return handleOpenFile(entry, callId, args);
     case 'close_tab':
-      return handleCloseTab(entry, callId, args);
+      handleCloseTab(entry, callId, args);
+      return;
     case 'closeAllDiffTabs':
-      return handleCloseAllDiffTabs(entry, callId);
+      handleCloseAllDiffTabs(entry, callId);
+      return;
     case 'getDiagnostics':
-      return handleGetDiagnostics(entry, callId);
+      handleGetDiagnostics(entry, callId);
+      return;
     default:
-      return sendError(entry, callId, -32602, `Unknown tool: ${toolName}`);
+      sendError(entry, callId, -32602, `Unknown tool: ${toolName}`);
   }
 }
 
@@ -266,7 +269,7 @@ async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs
   });
 }
 
-async function handleCloseTab(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
+function handleCloseTab(entry: ServerEntry, callId: number, args: ToolArgs): void {
   const { tab_name } = args;
   log.debug(`[mcp] session=${entry.sessionId} close_tab: ${tab_name}`);
 
@@ -287,7 +290,7 @@ async function handleCloseTab(entry: ServerEntry, callId: number, args: ToolArgs
   });
 }
 
-async function handleCloseAllDiffTabs(entry: ServerEntry, callId: number): Promise<void> {
+function handleCloseAllDiffTabs(entry: ServerEntry, callId: number): void {
   log.debug(`[mcp] session=${entry.sessionId} closeAllDiffTabs`);
 
   // Resolve all pending diffs as TAB_CLOSED
@@ -303,7 +306,7 @@ async function handleCloseAllDiffTabs(entry: ServerEntry, callId: number): Promi
   });
 }
 
-async function handleGetDiagnostics(entry: ServerEntry, callId: number): Promise<void> {
+function handleGetDiagnostics(entry: ServerEntry, callId: number): void {
   sendResult(entry, callId, {
     content: [{ type: 'text', text: '[]' }],
   });
@@ -316,7 +319,7 @@ function register(entry: ServerEntry): void {
   bySession.set(entry.sessionId, entry);
   const queued = unclaimed.get(entry.key);
   unclaimed.delete(entry.key);
-  for (const call of queued ?? []) void handleToolCall(entry, call.callId, call.name, call.args as ToolArgs);
+  for (const call of queued ?? []) void handleToolCall(entry, call.callId, call.name, call.args);
 }
 
 /** Forget a server here; the bridge keeps it or closes it, as the caller says. */

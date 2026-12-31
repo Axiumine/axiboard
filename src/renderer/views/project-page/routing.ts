@@ -56,7 +56,7 @@ export function showProjectHome(): void {
 /** Called when the user leaves the Projects tab, or the Sessions tab, which shows a project's page around its sessions. */
 export function leaveProjectViews(): void {
   // A project's Cards (sessions-tab.js) belong to its page: they go with it.
-  if (maybe.overviewProjectScope?.()) maybe.closeSessionOverview('page');
+  if (maybe.overviewProjectScope?.()) maybe.closeSessionOverview?.('page');
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
@@ -78,55 +78,75 @@ export function refreshProjectViews({ reason = 'project' }: { reason?: string } 
   // The Sessions tab shows a project's page too, around a session of the project (onSessionShown).
   if (app.activeTab !== 'projects' && app.activeTab !== 'sessions') return;
   const viewer = projectViewerEl();
-  if (ui().working) {
-    const session = app.activeSessionId ? sessionMap().get(app.activeSessionId) : null;
-    const info = call.projectForSession(session ? asSession(session) : null);
-    // A stopped or closed session leaves the page header and the Session tab
-    // in place, the way the Sessions tab keeps its list. The area under the
-    // tabs shows whatever that tab would show: the placeholder, or the
-    // terminal behind its exit banner.
-    const project = info?.project || call.selectedProject();
-    if (project) {
-      if (reason === 'sessions') own.applySessionStatus(project);
-      else own.renderOverview();
-      own.ensureWorkingTerminalVisible(project);
-    } else own.leaveWorking();
-  } else if (viewer && viewer.style.display !== 'none') {
-    const project = call.selectedProject();
-    if (!project) {
-      viewer.style.display = 'none';
-      el('placeholder').style.display = '';
-      followVisit();
-    } else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
-    else {
-      // A save re-renders the page; keep the field the user is in.
-      const active = activeElementInPage();
-      const focusId = active && viewer.contains(active) ? active.id : null;
-      own.renderOverview();
-      const again = focusId ? viewer.querySelector<HTMLElement>('#' + CSS.escape(focusId)) : null;
-      if (again && again !== activeElementInPage()) again.focus();
-    }
-  }
+  if (ui().working) refreshWorkingPage(reason);
+  else if (viewer && viewer.style.display !== 'none') refreshShownPage(viewer, reason);
   call.updateProjectStatusDots();
 }
 
-/**
- * Project refreshes rebuild the page header, not the terminal. Keep the live
- * terminal as an explicit invariant anyway: another viewer can leave the
- * terminal area hidden, and a class lost during a surrounding re-render
- * otherwise produces a blank Session tab until the row is clicked again.
- */
-export function ensureWorkingTerminalVisible(project: ShellProject, { refit = false }: { refit?: boolean } = {}): void {
-  if (!ui().working || app.gridViewActive || state.activeTaskView() || !app.activeSessionId) return;
-  // The project's Cards hold the terminals (sessions-tab.js).
-  if (maybe.isSessionOverviewOpen?.()) return;
-  // The transcript occupies the same content pane as the terminal.
-  if (el('jsonlViewer').style.display !== 'none') return;
-  const entry = openSessions.get(app.activeSessionId);
-  const session = sessionMap().get(app.activeSessionId) || entry?.session;
-  const rememberedHere = call.projectNavigation(project).tab === 'session' && call.projectNavigation(project).sessionId === app.activeSessionId;
-  if (!entry || (call.projectForSession(session ? asSession(session) : null)?.project?.id !== project.id && !rememberedHere)) return;
+/** The project of the session around which the working layout is; the selected one when that session has none. */
+function workingProject(): ShellProject | null | undefined {
+  const session = app.activeSessionId ? sessionMap().get(app.activeSessionId) : null;
+  const info = call.projectForSession(session ? asSession(session) : null);
+  // A stopped or closed session leaves the page header and the Session tab
+  // in place, the way the Sessions tab keeps its list. The area under the
+  // tabs shows whatever that tab would show: the placeholder, or the
+  // terminal behind its exit banner.
+  return info?.project || call.selectedProject();
+}
 
+/** The working layout: the header over the terminal is patched or drawn again, or the layout is left. */
+function refreshWorkingPage(reason: string): void {
+  const project = workingProject();
+  if (!project) {
+    own.leaveWorking();
+    return;
+  }
+  if (reason === 'sessions') own.applySessionStatus(project);
+  else own.renderOverview();
+  own.ensureWorkingTerminalVisible(project);
+}
+
+/** The project page on screen, without a terminal under it. */
+function refreshShownPage(viewer: HTMLElement, reason: string): void {
+  const project = call.selectedProject();
+  if (!project) {
+    viewer.style.display = 'none';
+    el('placeholder').style.display = '';
+    followVisit();
+  } else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
+  else redrawKeepingFocus(viewer);
+}
+
+/** A save re-renders the page; keep the field the user is in. */
+function redrawKeepingFocus(viewer: HTMLElement): void {
+  const active = activeElementInPage();
+  const focusId = active && viewer.contains(active) ? active.id : null;
+  own.renderOverview();
+  const again = focusId ? viewer.querySelector<HTMLElement>('#' + CSS.escape(focusId)) : null;
+  if (again && again !== activeElementInPage()) again.focus();
+}
+
+/** The session whose terminal the working layout is to show; none when something else has the area under the page. */
+function workingSessionId(): string | null {
+  if (!ui().working || app.gridViewActive || state.activeTaskView() || !app.activeSessionId) return null;
+  // The project's Cards hold the terminals (sessions-tab.js).
+  if (maybe.isSessionOverviewOpen?.()) return null;
+  // The transcript occupies the same content pane as the terminal.
+  if (el('jsonlViewer').style.display !== 'none') return null;
+  return app.activeSessionId;
+}
+
+/** The open terminal of a session of `project`, or of one the project's page remembers; none otherwise. */
+function terminalOf(project: ShellProject, sessionId: string) {
+  const entry = openSessions.get(sessionId);
+  const session = sessionMap().get(sessionId) || entry?.session;
+  const rememberedHere = call.projectNavigation(project).tab === 'session' && call.projectNavigation(project).sessionId === sessionId;
+  if (!entry || (call.projectForSession(session ? asSession(session) : null)?.project.id !== project.id && !rememberedHere)) return null;
+  return entry;
+}
+
+/** The working class of the main area and the page over the terminal, put back when something took them; true when one was. */
+function repairPage(): boolean {
   let repaired = false;
   const main = mainEl();
   if (!main.classList.contains('project-working')) {
@@ -139,22 +159,49 @@ export function ensureWorkingTerminalVisible(project: ShellProject, { refit = fa
     own.renderOverview();
     repaired = true;
   }
+  return repaired;
+}
+
+/** The terminal area and the session's terminal in it, shown when they are not; true when one was put back. */
+function repairTerminal(terminal: HTMLElement): boolean {
+  let repaired = false;
   if (el('terminalArea').style.display === 'none') {
     el('terminalArea').style.display = '';
     repaired = true;
   }
-  if (!entry.element.classList.contains('visible')) {
+  if (!terminal.classList.contains('visible')) {
     document.querySelectorAll('.terminal-container.visible').forEach((el) => el.classList.remove('visible'));
-    entry.element.classList.add('visible');
+    terminal.classList.add('visible');
     repaired = true;
   }
+  return repaired;
+}
+
+/** The terminal's own header in place of the placeholder. */
+function showTerminalHeader(): void {
   el('placeholder').style.display = 'none';
   const header = document.getElementById('terminal-header');
   if (header && header.style.display === 'none') header.style.display = '';
+}
+
+/**
+ * Project refreshes rebuild the page header, not the terminal. Keep the live
+ * terminal as an explicit invariant anyway: another viewer can leave the
+ * terminal area hidden, and a class lost during a surrounding re-render
+ * otherwise produces a blank Session tab until the row is clicked again.
+ */
+export function ensureWorkingTerminalVisible(project: ShellProject, { refit = false }: { refit?: boolean } = {}): void {
+  const sessionId = workingSessionId();
+  if (!sessionId) return;
+  const entry = terminalOf(project, sessionId);
+  if (!entry) return;
+  const pageRepaired = repairPage();
+  const terminalRepaired = repairTerminal(entry.element);
+  showTerminalHeader();
   // A repair can change the terminal's available geometry even when none of
   // its visibility classes changed. Refit on that path so xterm's canvas
   // cannot remain sized for the pre-project layout and look blank.
-  if (repaired || refit) call.fitAndScroll(entry);
+  if (pageRepaired || terminalRepaired || refit) call.fitAndScroll(entry);
 }
 
 /**
@@ -168,6 +215,34 @@ export function editingInPage(): boolean {
   return active.classList.contains('ws-todo-input') || active.classList.contains('ws-todo-edit');
 }
 
+/** The tasks running in the project, on the Tasks button. */
+function patchTaskBadge(viewer: HTMLElement, project: ShellProject): void {
+  const running = call.runningTasksFor(project);
+  const badge = viewer.querySelector<HTMLElement>('#ws-tasks .project-task-count');
+  if (badge) {
+    badge.textContent = running ? String(running) : '';
+    badge.style.display = running ? '' : 'none';
+  }
+}
+
+/** The Worktrees tab counts the sessions running in each worktree. */
+function recountWorktrees(project: ShellProject): void {
+  const tab = call.projectTab(project);
+  const shown = projectForTab(project, tab);
+  if ((tab === 'git' || tab === 'hg') && maybe.projectGitView?.(shown) === 'worktrees') maybe.applyWorktreeSessionCounts?.(shown);
+}
+
+/** Draw a track card of the Overview again when its sessions moved. */
+function patchTrackCard(card: HTMLElement, project: ShellProject): void {
+  const key = String(card.dataset.trackKey);
+  const track = key === 'general' ? null : (project.tracks || []).find((t) => t.id === key);
+  if (key !== 'general' && !track) return;
+  const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
+  if (next === card.dataset.sessionKey) return;
+  // A card of the Overview's tree is drawn again in place; one built on its own is replaced.
+  if (!redrawTrackCard(card, { project, track: track ?? null })) card.replaceWith(own.buildTrackCard(project, track ?? null));
+}
+
 /**
  * Patch the project page for a session change: the header dot and task badge,
  * and any track card whose sessions moved. Everything else — the Overview's
@@ -179,29 +254,11 @@ export function applySessionStatus(project: ShellProject): void {
   const viewer = projectViewerEl();
   if (!viewer) return;
   call.updateProjectHeaderStatus(project);
-
-  const running = call.runningTasksFor(project);
-  const badge = viewer.querySelector<HTMLElement>('#ws-tasks .project-task-count');
-  if (badge) {
-    badge.textContent = running ? String(running) : '';
-    badge.style.display = running ? '' : 'none';
-  }
-
-  // The Worktrees tab counts the sessions running in each worktree.
-  const tab = call.projectTab(project);
-  const shown = projectForTab(project, tab);
-  if ((tab === 'git' || tab === 'hg') && maybe.projectGitView?.(shown) === 'worktrees') maybe.applyWorktreeSessionCounts?.(shown);
+  patchTaskBadge(viewer, project);
+  recountWorktrees(project);
   // Only the Overview tab shows sessions; the others do not care.
   if (call.projectTab(project) !== 'overview') return;
-  for (const card of viewer.querySelectorAll<HTMLElement>('.tcard[data-track-key]')) {
-    const key = String(card.dataset.trackKey);
-    const track = key === 'general' ? null : (project.tracks || []).find((t) => t.id === key);
-    if (key !== 'general' && !track) continue;
-    const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
-    if (next === card.dataset.sessionKey) continue;
-    // A card of the Overview's tree is drawn again in place; one built on its own is replaced.
-    if (!redrawTrackCard(card, { project, track: track ?? null })) card.replaceWith(own.buildTrackCard(project, track ?? null));
-  }
+  for (const card of viewer.querySelectorAll<HTMLElement>('.tcard[data-track-key]')) patchTrackCard(card, project);
 }
 
 // --- Session hook: keep the project around the terminal ---
@@ -297,7 +354,7 @@ export function syncWorkingHeaderHeight(): boolean {
   const height = Math.round(viewer.getBoundingClientRect().height);
   if (!height || height === headerHeight) return false;
   headerHeight = height;
-  mainEl().style.setProperty('--ws-head-h', height + 'px');
+  mainEl().style.setProperty('--ws-head-h', `${height}px`);
   return true;
 }
 
@@ -322,35 +379,38 @@ export function leaveWorking(): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
+/** The Session tab as it was left: its Cards, or the open sessions when it remembers none (sessions-tab.js); false when it is neither. */
+function showSessionsAsLeft(project: ShellProject): boolean {
+  const tabMode = maybe.sessionsTabMode;
+  if (!tabMode) return false;
+  if (tabMode(project) === 'cards') {
+    maybe.showProjectCards(project);
+    return true;
+  }
+  if (call.projectTabSession(project) || !maybe.projectHasOpenSessions?.(project)) return false;
+  if (tabMode(project) === 'chat') maybe.showProjectChat(project);
+  else maybe.showProjectTerminal(project);
+  return true;
+}
+
 /**
  * Open a tab of the selected project's page. The Session tab brings back the
  * session it remembers; any other tab leaves the session running behind it.
  */
 export function showProjectTab(project: ShellProject, tab: string): void {
-  if (tab === 'session') {
-    // Chat, Terminal or Cards, as the tab was left (sessions-tab.js).
-    const tabMode = maybe.sessionsTabMode;
-    if (tabMode) {
-      if (tabMode(project) === 'cards') {
-        maybe.showProjectCards(project);
-        return;
-      }
-      if (!call.projectTabSession(project) && maybe.projectHasOpenSessions(project)) {
-        if (tabMode(project) === 'chat') maybe.showProjectChat(project);
-        else maybe.showProjectTerminal(project);
-        return;
-      }
-    }
-    const session = call.projectTabSession(project);
-    if (session) {
-      call.showTabSession(session);
-      return;
-    }
-    // The Session tab can stay on screen for a task log with no session behind it.
-    if (ui().working) return;
-    tab = 'overview';
+  if (tab !== 'session') {
+    showPageTab(project, tab);
+    return;
   }
-  showPageTab(project, tab);
+  // Chat, Terminal or Cards, as the tab was left.
+  if (showSessionsAsLeft(project)) return;
+  const session = call.projectTabSession(project);
+  if (session) {
+    call.showTabSession(session);
+    return;
+  }
+  // The Session tab can stay on screen for a task log with no session behind it.
+  if (!ui().working) showPageTab(project, 'overview');
 }
 
 /** A tab other than Session: only the project's id is read. */

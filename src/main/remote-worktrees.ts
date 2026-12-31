@@ -119,8 +119,11 @@ const mercurialRepository = listedRepository((projectId) => getHandler('get-proj
 
 // Wired on first use: worktrees.js and projects.js need the app's database.
 const realEnvFiles = envFilesForPhone({
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- wired on first use, as said above
   requireRepository: (projectId, repoPath) => (splitVcsId(projectId).vcs === 'hg' ? mercurialRepository(projectId, repoPath) : (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath)),
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- wired on first use, as said above
   listEnvFiles: (dir) => (require('./projects') as ProjectsModule).listEnvFiles(dir),
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- wired on first use, as said above
   defaultEnvSelection: (dir) => (require('./projects') as ProjectsModule).defaultEnvSelection(dir),
 });
 

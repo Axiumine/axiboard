@@ -23,9 +23,10 @@ import * as claude from './claude';
 import * as codex from './codex';
 import * as opencode from './opencode';
 import PARSER_HASHES from './parser-hash.generated.json';
-import type { CliModule, CliPart, CommandEntry, Pages, SnapshotSource, SourceSpec } from './types';
+import type { CliModule, CliPart, CommandEntry, KeptPart, Pages, SnapshotSource, SourceSpec } from './types';
 import { fieldOf, fieldsIn, isList, isObject } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
+import { byCodeUnit } from '../../knowledge-text';
 
 export type { CliModule, CliPart, Pages, SourceSpec } from './types';
 
@@ -82,6 +83,27 @@ export function sourceUrl(cli: string, source: SourceSpec, version?: string): st
   return version && mod && mod.tagFor ? source.url.replace('{tag}', mod.tagFor(version)) : null;
 }
 
+/** What a CLI's part is built with besides its pages. */
+interface Built {
+  meta: Record<string, { lastModified?: string }>;
+  version: string | undefined;
+  previous: KeptPart | undefined;
+}
+
+/** What the part records of a source: its url or command and the hash of its page, or what was kept of a build-only one whose page is not given. */
+function sourceRecord(cli: string, source: SourceSpec, pages: Pages, { meta, version, previous }: Built): SnapshotSource {
+  if (typeof pages[source.id] !== 'string') {
+    const kept = source.buildOnly && previous && previous.sources && previous.sources[source.id];
+    if (!kept) throw new Error(`${cli}: page ${source.id} is missing`);
+    return kept;
+  }
+  const url = sourceUrl(cli, source, version);
+  const built: SnapshotSource = { ...(url ? { url } : { run: (source.run || []).join(' ') }), sha256: sha256(pages[source.id]) };
+  const said = meta[source.id];
+  if (said && said.lastModified) built.lastModified = said.lastModified;
+  return built;
+}
+
 /**
  * One CLI's part of the snapshot from its pages: { generatedAt, parser,
  * cliVersion?, sources, entries }. `meta` gives each source's Last-Modified,
@@ -89,23 +111,11 @@ export function sourceUrl(cli: string, source: SourceSpec, version?: string): st
  * `previous` the part to keep a build-only source's entries from when its
  * page is not given. Throws when the pages do not pass the sanity check.
  */
-export function buildCli(cli: string, pages: Pages, { now = new Date(), meta = {}, version, previous }: { now?: Date; meta?: Record<string, { lastModified?: string }>; version?: string; previous?: CliPart } = {}): CliPart {
+export function buildCli(cli: string, pages: Pages, { now = new Date(), meta = {}, version, previous }: { now?: Date; meta?: Record<string, { lastModified?: string }>; version?: string; previous?: KeptPart } = {}): CliPart {
   const mod = commandsOf(cli);
   if (!mod) throw new Error(`No command catalog for ${cli}`);
   const sources: Record<string, SnapshotSource> = {};
-  for (const source of mod.SOURCES) {
-    if (typeof pages[source.id] !== 'string') {
-      const kept = source.buildOnly && previous && previous.sources && previous.sources[source.id];
-      if (!kept) throw new Error(`${cli}: page ${source.id} is missing`);
-      sources[source.id] = kept;
-      continue;
-    }
-    const url = sourceUrl(cli, source, version);
-    const built: SnapshotSource = { ...(url ? { url } : { run: (source.run || []).join(' ') }), sha256: sha256(pages[source.id]) };
-    sources[source.id] = built;
-    const said = meta[source.id];
-    if (said && said.lastModified) built.lastModified = said.lastModified;
-  }
+  for (const source of mod.SOURCES) sources[source.id] = sourceRecord(cli, source, pages, { meta, version, previous });
   const entries = mod.parseDocs(pages, { previous });
   const problems = mod.sanity(entries);
   if (problems.length) throw new Error(`${cli}: the docs do not read as expected:\n  ${problems.join('\n  ')}`);
@@ -117,53 +127,61 @@ export function buildCli(cli: string, pages: Pages, { now = new Date(), meta = {
  * Is a CLI's part built from the same pages as `pages` (same hashes), by the
  * same parser? Only the pages given are compared (a build-only one may not be).
  */
-export function samePages(part: CliPart | null | undefined, cli: string, pages: Pages): boolean {
+export function samePages(part: KeptPart | null | undefined, cli: string, pages: Pages): boolean {
   const mod = commandsOf(cli);
   if (!part || !part.sources || !mod || part.parser !== parserHash(cli)) return false;
+  const { sources } = part;
   const given = mod.SOURCES.filter((s) => typeof pages[s.id] === 'string');
-  return given.length > 0 && given.every((s) => part.sources[s.id]?.sha256 === sha256(pages[s.id]));
+  return given.length > 0 && given.every((s) => sources[s.id]?.sha256 === sha256(pages[s.id]));
 }
 
 const isEntry = (value: unknown): value is CommandEntry => isObject(value);
 
-/** What is wrong with a snapshot, as messages; empty when it can be used. */
-export function validateSnapshot(snapshot: SnapshotLike | null | undefined): string[] {
-  const problems: string[] = [];
-  if (!snapshot || snapshot.schema !== SCHEMA) return [`schema is not ${SCHEMA}`];
-  for (const [cli, part] of Object.entries(snapshot.clis || {})) {
-    const mod = commandsOf(cli);
-    if (!mod) {
-      problems.push(`${cli}: unknown CLI`);
-      continue;
-    }
-    if (!part || !isList(part.entries)) {
-      problems.push(`${cli}: no entries`);
-      continue;
-    }
-    for (const entry of part.entries) {
-      const e = fieldsIn(entry);
-      const where = `${cli}: ${String(entry && e.id)}`;
-      if (!entry || typeof e.id !== 'string' || !e.id.startsWith(`${cli}:`)) problems.push(`${where}: bad id`);
-      else if (e.cli !== cli) problems.push(`${where}: cli is ${String(e.cli)}`);
-      // Read with fieldOf: an entry that is nothing at all fails here.
-      const kind = fieldOf(entry, 'kind');
-      const source = fieldOf(entry, 'source');
-      if (!KINDS.has(String(kind))) problems.push(`${where}: kind ${String(kind)}`);
-      if (!SOURCES.has(String(source))) problems.push(`${where}: source ${String(source)}`);
-      for (const key of ['command', 'name', 'description']) {
-        const text = fieldOf(entry, key);
-        if (typeof text !== 'string' || !text) problems.push(`${where}: no ${key}`);
-      }
-    }
-    problems.push(...mod.sanity(part.entries.filter(isEntry)).map((p) => `${cli}: ${p}`));
+/** What is wrong with the id of an entry, or else with its CLI; null when both are right. */
+function idFault(cli: string, entry: unknown, where: string): string | null {
+  const e = fieldsIn(entry);
+  if (!entry || typeof e.id !== 'string' || !e.id.startsWith(`${cli}:`)) return `${where}: bad id`;
+  return e.cli === cli ? null : `${where}: cli is ${String(e.cli)}`;
+}
+
+/** What is wrong with one entry of a CLI's part, as messages. */
+function entryProblemsOf(cli: string, entry: unknown): string[] {
+  const where = `${cli}: ${String(entry && fieldsIn(entry).id)}`;
+  const fault = idFault(cli, entry, where);
+  const problems = fault === null ? [] : [fault];
+  // Read with fieldOf: an entry that is nothing at all fails here.
+  const kind = fieldOf(entry, 'kind');
+  const source = fieldOf(entry, 'source');
+  if (!KINDS.has(String(kind))) problems.push(`${where}: kind ${String(kind)}`);
+  if (!SOURCES.has(String(source))) problems.push(`${where}: source ${String(source)}`);
+  for (const key of ['command', 'name', 'description']) {
+    const text = fieldOf(entry, key);
+    if (typeof text !== 'string' || !text) problems.push(`${where}: no ${key}`);
   }
   return problems;
+}
+
+/** What is wrong with one CLI's part of a snapshot. */
+function partProblems(cli: string, part: { entries?: unknown } | null | undefined): string[] {
+  const mod = commandsOf(cli);
+  if (!mod) return [`${cli}: unknown CLI`];
+  if (!part || !isList(part.entries)) return [`${cli}: no entries`];
+  const problems: string[] = [];
+  for (const entry of part.entries) problems.push(...entryProblemsOf(cli, entry));
+  problems.push(...mod.sanity(part.entries.filter(isEntry)).map((p) => `${cli}: ${p}`));
+  return problems;
+}
+
+/** What is wrong with a snapshot, as messages; empty when it can be used. */
+export function validateSnapshot(snapshot: SnapshotLike | null | undefined): string[] {
+  if (!snapshot || snapshot.schema !== SCHEMA) return [`schema is not ${SCHEMA}`];
+  return Object.entries(snapshot.clis || {}).flatMap(([cli, part]) => partProblems(cli, part));
 }
 
 /** The snapshot as JSON with one entry per line, so a change in the docs is a readable diff. */
 export function serializeSnapshot(snapshot: Snapshot): string {
   const lines: string[] = ['{', `  "schema": ${JSON.stringify(snapshot.schema)},`, '  "clis": {'];
-  const clis = Object.keys(snapshot.clis).sort();
+  const clis = Object.keys(snapshot.clis).sort(byCodeUnit);
   clis.forEach((cli, i) => {
     const part = present(snapshot.clis[cli], `part of ${cli}`);
     lines.push(`    ${JSON.stringify(cli)}: {`);

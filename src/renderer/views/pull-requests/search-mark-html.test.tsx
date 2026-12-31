@@ -3,8 +3,10 @@
 // prMarkInHtml marks the HTML before it is put in the page the way prMarkIn marks the page: the same DOM.
 import '../../../../testing/pull-requests-page-setup';
 import { expect, test } from 'vitest';
-import { prMarkInHtml, prParseSearch } from './search';
+import { prParseSearch } from './search';
+import { prMarkInHtml } from './search-mark-html';
 import { prMarkIn } from '../../../../testing/pull-requests-mark-dom';
+import { setInnerHtml } from '../../../../testing/test-dom';
 
 const MARKUP = [
   '<p>Login and <b>logout</b> &amp; LOGIN</p>',
@@ -23,11 +25,25 @@ for (const query of ['login', 'log login', '*.sql', '', '<b>', 'amp']) {
     test(`marks ${JSON.stringify(query)} in markup ${i} as prMarkIn does`, () => {
       const search = prParseSearch(query);
       const viaDom = document.createElement('div');
-      viaDom.innerHTML = html;
+      setInnerHtml(viaDom, html);
       prMarkIn(viaDom, search);
       const viaString = document.createElement('div');
-      viaString.innerHTML = prMarkInHtml(html, search);
+      setInnerHtml(viaString, prMarkInHtml(html, search));
       expect(viaString.innerHTML).toBe(viaDom.innerHTML);
     });
   });
 }
+
+test('an entity named as a member of every object is one that is not known', () => {
+  const marked = '<mark class="pr-hit">login</mark>';
+  expect(prMarkInHtml('&constructor;login &toString; login', prParseSearch('login'))).toBe(`&constructor;${marked} &toString; ${marked}`);
+  expect(prMarkInHtml('&constructor;', prParseSearch('function'))).toBe('&constructor;');
+});
+
+test('a "<" that opens no tag, and a tag or a comment that never ends, are text', () => {
+  const search = prParseSearch('login');
+  const marked = '<mark class="pr-hit">login</mark>';
+  expect(prMarkInHtml('a < login', search)).toBe(`a < ${marked}`);
+  expect(prMarkInHtml('<b login', search)).toBe(`<b ${marked}`);
+  expect(prMarkInHtml('<!-- login', search)).toBe(`<!-- ${marked}`);
+});

@@ -7,6 +7,7 @@
 /// <reference types="node" />
 /// <reference lib="dom" />
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import { NOW, projectOf } from './worktrees-tab.fixtures';
 import type { Driver } from './worktrees-tab.fixtures';
 import type { GoldenPage } from '../../golden-api';
@@ -17,8 +18,11 @@ const SUPPORT = ['session-config.js', 'utils.js', 'repo-colors.js', 'repo-select
 
 /** The page: the supporting scripts, then `own` (the legacy tab's files, or none for the React side). */
 export function pageHtml(own: string[]): string {
-  return `<!doctype html><html><body>${[...SUPPORT, ...own].map((src) => `<script src="${src}"></script>`).join('')}</body></html>`;
+  const scripts = [...SUPPORT, ...own].map((src) => `<script src="${src}"></script>`).join('');
+  return `<!doctype html><html><body>${scripts}</body></html>`;
 }
+
+const load = createRequire(import.meta.url);
 
 export const LEGACY_SCRIPTS = ['git-repo-tabs.js', 'project-worktrees-view.js'];
 
@@ -26,7 +30,7 @@ export const LEGACY_SCRIPTS = ['git-repo-tabs.js', 'project-worktrees-view.js'];
 export function beforeScripts(env: { dom: { getInternalVMContext(): vm.Context } }): void {
   const context = env.dom.getInternalVMContext();
   // PICONS, pathBasename and isPathInside, which projects-view.js declared: the typed ones of src/renderer/views/projects (R20a).
-  new vm.Script(globalsScript(require('../../r20a-islands-classic.js'), ['PICONS', 'pathBasename', 'isPathInside'])).runInContext(context);
+  new vm.Script(globalsScript(load('../../r20a-islands-classic.js'), ['PICONS', 'pathBasename', 'isPathInside'])).runInContext(context);
   // projects-view.js's dialogListHtml left the file with R16's project flows (now the island's facade,
   // views/worktrees/worktrees-dialogs.tsx): the page gets the same function as a classic script.
   new vm.Script(DIALOG_LIST_HTML).runInContext(context);
@@ -70,13 +74,19 @@ const describe = (items: MenuItem[]): unknown[] =>
 
 const plain = (value: unknown): unknown => (value === undefined ? '(undefined)' : JSON.parse(JSON.stringify(value)));
 
+/** Where an element is: the row of a worktree, else that of a repository, else nowhere to say. */
+function placeOf(el: Element): string {
+  const row = el.closest('[data-wt]');
+  if (row) return `@${row.getAttribute('data-wt')}`;
+  const repo = el.closest('[data-repo]');
+  return repo ? `@repo${repo.getAttribute('data-repo')}` : '';
+}
+
 /** An element as a short name: its id, or its data-act and the row it is in. */
 function nameOf(el: Element | null | undefined): string | null {
   if (!el) return null;
   if (el.id) return `#${el.id}`;
-  const row = el.closest('[data-wt]');
-  const repo = el.closest('[data-repo]');
-  return `${dataOf(el).act || el.localName}${row ? `@${row.getAttribute('data-wt')}` : repo ? `@repo${repo.getAttribute('data-repo')}` : ''}`;
+  return `${dataOf(el).act || el.localName}${placeOf(el)}`;
 }
 
 /** What the driver uses of a golden env (loadLegacy's, or renderReact's on top of it). */
@@ -125,7 +135,7 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
     projectTab: () => screen.tab,
     projectGitView: () => screen.view,
     launchTargetFor: (p: { id: string }) => ({ projectId: p.id, projectPath: '/home/demo/projects/shop', trackId: 't1' }),
-    showContextMenu: (items: MenuItem[], position: { anchor?: Element; x?: number; y?: number }) => {
+    showContextMenu: (items: MenuItem[], position?: { anchor?: Element; x?: number; y?: number }) => {
       lastMenu = items;
       effects.push({ menu: describe(items), at: position?.anchor ? nameOf(position.anchor) : { x: position?.x, y: position?.y } });
     },

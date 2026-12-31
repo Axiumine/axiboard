@@ -31,7 +31,7 @@ export interface PopoverProps {
   anchor: Element;
   className: string;
   children?: ReactNode;
-  onClose(): void;
+  onClose: () => void;
   /** Escape closes it too (the legacy new-session popover does not listen to keys). */
   closeOnEscape?: boolean;
 }
@@ -45,7 +45,7 @@ export function Popover({ anchor, className, children, onClose, closeOnEscape = 
   useLayoutEffect(() => {
     const node = el.current;
     /* v8 ignore if -- the ref is set before the layout effect runs */ if (!node) return;
-    const view = node.ownerDocument?.defaultView || window;
+    const view = node.ownerDocument.defaultView || window;
     const { left, top } = popoverPlacement(anchor.getBoundingClientRect(), { w: node.offsetWidth, h: node.offsetHeight }, view);
     node.style.top = `${top}px`;
     node.style.left = `${left}px`;

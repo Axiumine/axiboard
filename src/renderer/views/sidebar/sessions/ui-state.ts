@@ -46,6 +46,17 @@ export function initialsOf(model: ShownModel): Initials {
   return { collapsed };
 }
 
+/** Drops from `kept` what is not among `keys` any more. */
+function forgetGone(kept: Map<string, unknown>, keys: ReadonlySet<string>): void {
+  for (const key of [...kept.keys()]) if (!keys.has(key)) kept.delete(key);
+}
+
+/** What a rename's input opens with, as the old input took it: empty for null, the word itself for undefined. */
+function initialName(first: unknown): string {
+  const word = String(first);
+  return first === null ? '' : word;
+}
+
 export class SidebarUi {
   private version = 0;
   private readonly listeners = new Set<() => void>();
@@ -81,9 +92,9 @@ export class SidebarUi {
   /** A render is about to draw `model`: forget what left the screen, start what is new. */
   sync(model: ShownModel): void {
     const initials = initialsOf(model);
-    for (const key of [...this.collapsed.keys()]) if (!model.keys.has(key)) this.collapsed.delete(key);
+    forgetGone(this.collapsed, model.keys);
     for (const [key, value] of initials.collapsed) if (!this.collapsed.has(key)) this.collapsed.set(key, value);
-    for (const key of [...this.older.keys()]) if (!model.keys.has(key)) this.older.delete(key);
+    forgetGone(this.older, model.keys);
     for (const key of model.keys) if (key.startsWith('older-') && !this.older.has(key)) this.older.set(key, false);
     // A row whose rename is still open stays as it was; every other one is drawn again.
     for (const id of [...this.renaming.keys()]) if (!model.ids.has('si-' + id)) this.renaming.delete(id);
@@ -114,7 +125,7 @@ export class SidebarUi {
     if (this.renaming.has(row.sessionId)) return;
     const first = session.name || session.aiTitle || session.summary;
     this.frozen.set(row.sessionId, row);
-    this.renaming.set(row.sessionId, { session, initial: first === null || first === undefined ? (first === null ? '' : 'undefined') : String(first), cancelled: false });
+    this.renaming.set(row.sessionId, { session, initial: initialName(first), cancelled: false });
     this.bump();
   }
 

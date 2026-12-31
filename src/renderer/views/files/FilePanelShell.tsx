@@ -64,16 +64,16 @@ export interface HeaderModel {
 
 /** The elements the controller drives itself, and what the user does in the skeleton. */
 export interface ShellHooks {
-  panel(el: HTMLElement | null): void;
-  handle(el: HTMLElement | null): void;
-  diffBody(el: HTMLElement | null): void;
-  diffToolbar(el: HTMLElement | null): void;
-  host(host: SessionHost, el: HTMLElement | null): void;
-  onResizeDown(event: ReactMouseEvent<HTMLElement>): void;
-  onRefresh(): void;
-  onToggleDiffMode(): void;
-  onSaveDiff(): void;
-  onCloseDiff(): void;
+  panel: (el: HTMLElement | null) => void;
+  handle: (el: HTMLElement | null) => void;
+  diffBody: (el: HTMLElement | null) => void;
+  diffToolbar: (el: HTMLElement | null) => void;
+  host: (host: SessionHost, el: HTMLElement | null) => void;
+  onResizeDown: (event: ReactMouseEvent<HTMLElement>) => void;
+  onRefresh: () => void;
+  onToggleDiffMode: () => void;
+  onSaveDiff: () => void;
+  onCloseDiff: () => void;
 }
 
 const SAVE_ICON =
@@ -82,7 +82,7 @@ const CLOSE_ICON =
   '<svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" width="14" height="14" xmlns="http://www.w3.org/2000/svg"><path d="M400 145.49 366.51 112 256 222.51 145.49 112 112 145.49 222.51 256 112 366.51 145.49 400 256 289.49 366.51 400 400 366.51 289.49 256 400 145.49z"></path></svg>';
 const REFRESH_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M18.5 9A7 7 0 0 0 6 6.5L4 9m16 6-2 2.5A7 7 0 0 1 5.5 15"/></svg>';
 
-function ProjectBrowser({ browser, hooks }: { browser: BrowserShell; hooks: ShellHooks }): ReactElement {
+function ProjectBrowser({ browser, hooks }: Readonly<{ browser: BrowserShell; hooks: ShellHooks }>): ReactElement {
   return (
     <div id="project-file-browser" style={{ display: browser.display }}>
       <div id="project-file-browser-header">
@@ -96,7 +96,7 @@ function ProjectBrowser({ browser, hooks }: { browser: BrowserShell; hooks: Shel
   );
 }
 
-function DiffView({ model, hooks }: { model: ShellModel; hooks: ShellHooks }): ReactElement {
+function DiffView({ model, hooks }: Readonly<{ model: ShellModel; hooks: ShellHooks }>): ReactElement {
   const { diff } = model;
   return (
     <div id="file-panel-diff" style={{ display: model.diffDisplay }}>
@@ -135,7 +135,7 @@ function DiffView({ model, hooks }: { model: ShellModel; hooks: ShellHooks }): R
 }
 
 /** What goes in #terminal-split after the terminals: the resize handle and the panel. */
-export function FilePanelShell({ model, hooks }: { model: ShellModel; hooks: ShellHooks }): ReactElement {
+export function FilePanelShell({ model, hooks }: Readonly<{ model: ShellModel; hooks: ShellHooks }>): ReactElement {
   return (
     <>
       <div id="file-panel-resize-handle" ref={hooks.handle} style={model.handleDisplay ? { display: model.handleDisplay } : undefined} onMouseDown={hooks.onResizeDown} />
@@ -161,7 +161,7 @@ export function FilePanelShell({ model, hooks }: { model: ShellModel; hooks: She
  * terminal header's controls (the page's own element) through a portal. The
  * controller puts them before the stop button once they exist.
  */
-export function HeaderControls({ controls, model, icon, onToggle, refs }: { controls: HTMLElement; model: HeaderModel; icon: string; onToggle: () => void; refs: { toggle(el: HTMLElement | null): void; mcp(el: HTMLElement | null): void } }): ReactElement {
+export function HeaderControls({ controls, model, icon, onToggle, refs }: { controls: HTMLElement; model: HeaderModel; icon: string; onToggle: () => void; refs: { toggle: (el: HTMLElement | null) => void; mcp: (el: HTMLElement | null) => void } }): ReactElement {
   return createPortal(
     <>
       <button id="project-files-btn" className={model.explorerOn ? 'active' : undefined} title="Browse project files" aria-label="Browse project files" aria-pressed={model.explorerOn ? 'true' : 'false'} ref={refs.toggle} onClick={onToggle} dangerouslySetInnerHTML={{ __html: icon }} />
@@ -174,6 +174,6 @@ export function HeaderControls({ controls, model, icon, onToggle, refs }: { cont
 }
 
 /** A session's slot for its file tabs, when the skeleton is not there to hold it. */
-export function SessionSlot({ onEl }: { onEl: (el: HTMLElement | null) => void }): ReactElement {
+export function SessionSlot({ onEl }: Readonly<{ onEl: (el: HTMLElement | null) => void }>): ReactElement {
   return <div className="file-panel-session" style={{ display: 'none' }} ref={onEl} />;
 }

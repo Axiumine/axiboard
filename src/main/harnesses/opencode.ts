@@ -20,6 +20,7 @@
 // as rows, an experimental option). A 1.x database has none of them and lists
 // nothing.
 
+import { createHash } from 'node:crypto';
 import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
@@ -30,7 +31,7 @@ import { newSessionId } from './opencode-session-id';
 import { iso, parseData, partData, toViewerEntries, type Part } from './opencode-viewer';
 import { sessionRowOf, withParts } from './opencode-rows';
 import type { Harness, EntriesSince, SessionRow } from './types';
-import { fieldOf, fieldsIn } from '../../common/unknown-values';
+import { fieldOf, fieldsIn, isObject } from '../../common/unknown-values';
 import type { Conn, Db, MessageRow, SessionV2Row, Statement } from './opencode-types';
 
 // --- Local types ---
@@ -93,11 +94,13 @@ const BUSY_TIMEOUT_MS = 500;
 
 function openDatabase(file: string): Db {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- read when called: a runtime without node:sqlite throws here, and the fallback below is taken
     const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
     return new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
   } catch (err) {
     const { code } = fieldsIn(err);
     if (code !== 'ERR_UNKNOWN_BUILTIN_MODULE' && code !== 'MODULE_NOT_FOUND') throw err;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only without node:sqlite: it is built for Electron's ABI, which plain Node cannot load
     const Database = require('better-sqlite3') as typeof import('better-sqlite3');
     return new Database(file, { readonly: true, fileMustExist: true, timeout: BUSY_TIMEOUT_MS });
   }
@@ -107,7 +110,9 @@ function closeDb(): void {
   if (conn) {
     try {
       conn.db.close();
-    } catch {}
+    } catch {
+      // A database that will not close is dropped all the same.
+    }
   }
   conn = null;
 }
@@ -180,7 +185,7 @@ function all(sql: string, ...params: unknown[]): unknown[] {
   return stmt(sql)?.all(...params) || [];
 }
 
-function get<T>(sql: string, ...params: unknown[]): T | null;
+/** The first row, null without one: what it holds is for the caller to read. */
 function get(sql: string, ...params: unknown[]): unknown {
   return stmt(sql)?.get(...params) || null;
 }
@@ -228,9 +233,9 @@ function folderExists(folder: string): boolean {
  * of sessions. Compared for equality, not order (see session-cache.js).
  */
 function folderStamp(folder: string): number {
-  const r = get<{ last: number | null; n: number }>('SELECT MAX(time_updated) AS last, COUNT(*) AS n FROM session_v2 WHERE project_id = ?', projectIdOf(folder));
-  if (!r || !r.n) return 0;
-  return Number(r.last) + Number(r.n);
+  const { last, n } = fieldsIn(get('SELECT MAX(time_updated) AS last, COUNT(*) AS n FROM session_v2 WHERE project_id = ?', projectIdOf(folder)));
+  if (!n) return 0;
+  return Number(last) + Number(n);
 }
 
 /** The sessions of a folder worth listing, with the stamp that says when each changed. */
@@ -249,8 +254,8 @@ function listSessionStamps(folder: string) {
  */
 function sessionStamp(row: Partial<SessionRow> | null | undefined): string | null {
   try {
-    const r = get<{ time_updated: number }>('SELECT time_updated FROM session_v2 WHERE id = ?', row?.sessionId);
-    return r ? iso(r.time_updated) : null;
+    const r = get('SELECT time_updated FROM session_v2 WHERE id = ?', row?.sessionId);
+    return r ? iso(fieldsIn(r).time_updated) : null;
   } catch {
     return null;
   }
@@ -290,9 +295,11 @@ function readSessionFile(locator: string, folder: string) {
   }
 }
 
+const isSessionRow = (value: unknown): value is SessionV2Row => isObject(value);
+
 function readSessionRow(locator: string, folder: string) {
-  const s = get<SessionV2Row>('SELECT * FROM session_v2 WHERE id = ?', locator);
-  if (!s || s.parent_id || s.time_archived != null || !s.directory) return null;
+  const s = get('SELECT * FROM session_v2 WHERE id = ?', locator);
+  if (!isSessionRow(s) || s.parent_id || s.time_archived != null || !s.directory) return null;
 
   const rows = all<MessageRow>(
     `SELECT id, type, seq, time_created, data FROM session_message
@@ -317,15 +324,22 @@ function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 
 }
 const messagesStamp = (row: Partial<SessionRow>): string => messagesMark((sql) => get(sql, row.sessionId), !!getDb()?.hasParts);
 
+/** Where a read of the messages starts: after the cursor, or over again when that is past the last one. */
+function startOf(sessionId: string | undefined, cursor: number): { start: number; reset: boolean } {
+  const start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
+  const max = Number(fieldsIn(get('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)).last ?? 0);
+  return start > max ? { start: 0, reset: true } : { start, reset: false };
+}
+
+/** Whether a message is held back: a `!` command still running that nothing followed, or an answer still being written. */
+function isHeld(m: ReturnType<typeof withParts>[number], i: number, lastConversation: number): boolean {
+  if (m.type === 'shell') return i > lastConversation && (!m.data.status || m.data.status === 'running');
+  return m.type === 'assistant' && !m.data.time?.completed && i === lastConversation;
+}
+
 /** The same, as the messages themselves: what the activity index reads (activity/extract-opencode.ts). */
 function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; held?: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
-  let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
-  let reset = false;
-  const max = get<{ last: number | null }>('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)?.last ?? 0;
-  if (start > max) {
-    start = 0;
-    reset = true;
-  }
+  const { start, reset } = startOf(sessionId, cursor);
 
   const rows = all<MessageRow>(
     `SELECT id, type, seq, time_created, data FROM session_message
@@ -343,7 +357,7 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
   const ready: typeof messages = [];
   let next = start;
   for (const [i, m] of messages.entries()) {
-    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: [m], cursor: next, reset };
+    if (isHeld(m, i, lastConversation)) return { messages: ready, held: [m], cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }
@@ -371,7 +385,7 @@ function readContextMessages(sessionId: string | undefined): { type: string; dat
 function statusId(sessionId: unknown): string | null {
   if (!sessionId || typeof sessionId !== 'string') return null;
   if (/^[\w.+-]{1,32}$/.test(sessionId)) return sessionId;
-  return `ses_${(require('crypto') as typeof import('crypto')).createHash('sha256').update(sessionId).digest('hex').slice(0, 16)}`;
+  return `ses_${createHash('sha256').update(sessionId).digest('hex').slice(0, 16)}`;
 }
 
 // --- Launch ---
@@ -387,7 +401,7 @@ function statusId(sessionId: unknown): string | null {
 /** What resolvePendingLaunches compares: the session, once OpenCode has created it. */
 function readLaunchSignals(sessionId: string): { sessionId: string } | null {
   try {
-    return get<{ id: string }>('SELECT id FROM session_v2 WHERE id = ?', sessionId) ? { sessionId } : null;
+    return get('SELECT id FROM session_v2 WHERE id = ?', sessionId) ? { sessionId } : null;
   } catch {
     return null; // not readable now: the next pass looks again
   }
@@ -398,10 +412,13 @@ function readLaunchSignals(sessionId: string): { sessionId: string } | null {
 // Both read one column and nothing else. A database that cannot be read, or
 // is not there, is an error: whoever asks must not guess who is calling.
 
+const isColumnRow = (row: unknown): row is { value: string | null } => isObject(row);
+
 /** One column of a session's row, or null when there is no such session. */
 function sessionColumn(sessionId: string, column: string): string | null {
   if (!getDb()) throw new Error("OpenCode's database is not there");
-  return get<{ value: string | null }>(`SELECT ${column} AS value FROM session_v2 WHERE id = ?`, sessionId)?.value ?? null;
+  const row = get(`SELECT ${column} AS value FROM session_v2 WHERE id = ?`, sessionId);
+  return isColumnRow(row) ? (row.value ?? null) : null;
 }
 
 /** The session that started a subagent, or null for a main session (a fork too) or one that is not there. */

@@ -28,67 +28,46 @@ import path from 'path';
 import * as yaml from 'js-yaml';
 import { firstSentences, slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
-import { fieldsOf, isRecord, isList } from '../common/unknown-values';
-import type { ActivePlugin, ClaudeConfig, FrontmatterData, FsImpl, InstalledPlugins, LocalEntry, McpSpec, PluginInstall, PluginManifest, ScanOptions, Settings } from './claude-local-commands-types';
+import { fieldsOf, fieldsIn, isRecord, isList, textOr } from '../common/unknown-values';
+import type { ActivePlugin, FrontmatterData, FsImpl, LocalEntry, McpSpec, PluginInstall, ScanOptions } from './claude-local-commands-types';
 import { present } from '../common/present';
+import { readHead, readJson, listDir, isDir, projectDirs } from './local-command-files';
 
+export { readHead, listDir, projectDirs };
 export type { FsImpl, LocalEntry };
 
-const HEAD_BYTES = 16 * 1024;
 const MAX_ENTRIES = 600;
 const MAX_COMMAND_DEPTH = 4;
-const RESERVED = /^(synced|anthropic-skills(:.*)?)$/i;
+const RESERVED = /^(synced|anthropic-skills|anthropic-skills:.*)$/i;
 
-export function readHead(file: string, fsImpl: FsImpl): string | null {
-  let fd: number | undefined;
-  try {
-    fd = fsImpl.openSync(file, 'r');
-    const buffer = Buffer.alloc(HEAD_BYTES);
-    const read = fsImpl.readSync(fd, buffer, 0, HEAD_BYTES, 0);
-    return buffer.toString('utf8', 0, read);
-  } catch {
-    return null;
-  } finally {
-    if (fd !== undefined)
-      try {
-        fsImpl.closeSync(fd);
-      } catch {}
-  }
-}
-
-function readJson<T = unknown>(file: string, fsImpl: FsImpl): T | null {
-  try {
-    return JSON.parse(fsImpl.readFileSync(file, 'utf8')) as T;
-  } catch {
-    return null;
-  }
-}
-
-export function listDir(dir: string, fsImpl: FsImpl): fs.Dirent[] {
-  try {
-    return fsImpl.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-}
-
-function isDir(p: string, fsImpl: FsImpl): boolean {
-  try {
-    return fsImpl.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
+/** A value as text, as String() writes it. */
+const written = (value: unknown): string => String(value);
 
 /** The `key: value` lines at the top level of a frontmatter, as written (quotes taken off). */
 function plainFields(block: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of block.split(/\r?\n/)) {
-    const m = /^([A-Za-z_][\w-]*):[ \t]*(.*?)[ \t]*$/.exec(line);
-    if (!m || !m[2]) continue;
-    out[present(m[1], 'key')] = m[2].replace(/^(["'])(.*)\1$/, '$2');
+    const m = /^([A-Za-z_][\w-]*):(.*)$/.exec(line);
+    // The blanks around the value go; the lookbehind tries a run of them from its start only.
+    const value = m
+      ? present(m[2], 'value')
+          .replace(/^[ \t]+/, '')
+          .replace(/(?<![ \t])[ \t]+$/, '')
+      : '';
+    if (!m || !value) continue;
+    out[present(m[1], 'key')] = value.replace(/^(["'])(.*)\1$/, '$2');
   }
   return out;
+}
+
+/** The YAML of a frontmatter as an object; null when it does not parse or is no object. */
+function yamlFields(front: string): FrontmatterData | null {
+  try {
+    const parsed = yaml.load(front, { json: true });
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -100,26 +79,27 @@ function plainFields(block: string): Record<string, string> {
  * example, `argument-hint: [FILES=<paths>] [PR_TITLE="<title>"]`, is no YAML).
  */
 export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: boolean } = {}): { data: FrontmatterData; body: string } {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(String(text || ''));
-  if (!m) return { data: {}, body: String(text || '') };
+  const source = textOr(text);
+  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(source);
+  if (!m) return { data: {}, body: source };
   const front = present(m[1], 'frontmatter');
   const plain = plainFields(front);
-  let data: FrontmatterData | null = null;
-  try {
-    const parsed = yaml.load(front, { json: true });
-    if (isRecord(parsed)) data = parsed;
-  } catch {}
-  if (!data) return { data: lenient ? plain : {}, body: String(text).slice(m[0].length) };
-  data = { ...data };
+  const body = source.slice(m[0].length);
+  const parsed = yamlFields(front);
+  if (!parsed) return { data: lenient ? plain : {}, body };
+  const data = { ...parsed };
   if (plain['argument-hint']) data['argument-hint'] = plain['argument-hint'];
-  return { data, body: String(text).slice(m[0].length) };
+  return { data, body };
 }
 
 /** A frontmatter boolean: true, false, yes, no, on, off, 1, 0, in any case; undefined otherwise. */
 export function boolField(value: unknown): boolean | undefined {
   if (typeof value === 'boolean') return value;
-  if (typeof value === 'number') return value === 1 ? true : value === 0 ? false : undefined;
-  const v = String(value ?? '')
+  if (typeof value === 'number') {
+    if (value === 1) return true;
+    return value === 0 ? false : undefined;
+  }
+  const v = written(value ?? '')
     .trim()
     .toLowerCase();
   if (['true', 'yes', 'on', '1'].includes(v)) return true;
@@ -131,63 +111,8 @@ const oneLine = (value: unknown): string => (typeof value === 'string' ? value.r
 
 /** What the skill says it does: its description, or the first line of its text. */
 export function describe(data: FrontmatterData, body: string): string {
-  const text =
-    oneLine(data.description) ||
-    oneLine(
-      (
-        String(body)
-          .split(/\r?\n/)
-          .find((l) => l.trim() && !l.startsWith('#')) || ''
-      ).replace(/^[-*>\s]+/, ''),
-    );
+  const text = oneLine(data.description) || oneLine((body.split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#')) || '').replace(/^[-*>\s]+/, ''));
   return firstSentences(text, 2) || 'No description.';
-}
-
-/**
- * Where a folder sits in git, from the `.git` entries alone: the repository's
- * root (or the linked worktree's), and for a linked worktree the main
- * checkout's root.
- */
-export function repoOf(dir: string, fsImpl: FsImpl = fs): { root: string | null; mainRoot: string | null } {
-  let at = path.resolve(dir);
-  for (;;) {
-    const dotGit = path.join(at, '.git');
-    let stat: fs.Stats | null = null;
-    try {
-      stat = fsImpl.statSync(dotGit);
-    } catch {}
-    if (stat && stat.isDirectory()) return { root: at, mainRoot: null };
-    if (stat && stat.isFile()) {
-      const m = /gitdir:\s*(.+)/.exec(readHead(dotGit, fsImpl) || '');
-      const gitdir = m ? path.resolve(at, present(m[1], 'gitdir').trim()) : '';
-      const w = gitdir.split(/[\\/]\.git[\\/]worktrees[\\/]/);
-      return { root: at, mainRoot: w.length > 1 ? present(w[0], 'main root') : null };
-    }
-    const parent = path.dirname(at);
-    if (parent === at) return { root: null, mainRoot: null };
-    at = parent;
-  }
-}
-
-/**
- * The project folders whose .claude/ load: the session's and each parent up
- * to the repository's root; with `mainFallback`, a linked worktree without
- * .claude/skills of its own adds the main checkout (Claude Code's rule).
- */
-export function projectDirs(cwd: string | null | undefined, fsImpl: FsImpl, { mainFallback = true }: { mainFallback?: boolean } = {}): string[] {
-  if (!cwd) return [];
-  const start = path.resolve(cwd);
-  const { root, mainRoot } = repoOf(start, fsImpl);
-  const dirs: string[] = [];
-  let at = start;
-  for (;;) {
-    dirs.push(at);
-    if (!root || at === root) break;
-    at = path.dirname(at); // root is `start` or one of its parents: the loop ends there
-  }
-  // A linked worktree without skills of its own loads the main checkout's.
-  if (mainFallback && root && mainRoot && !isDir(path.join(root, '.claude', 'skills'), fsImpl)) dirs.push(mainRoot);
-  return dirs;
 }
 
 function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: { dir: string; name: string; source: string; origin: string; prefix?: string | undefined; fsImpl: FsImpl }): LocalEntry | null {
@@ -252,48 +177,83 @@ export function enabledPlugins({ configDir, projectDir, fsImpl }: { configDir: s
   const files = [path.join(configDir, 'settings.json')];
   if (projectDir) files.push(path.join(projectDir, '.claude', 'settings.json'), path.join(projectDir, '.claude', 'settings.local.json'));
   for (const file of files) {
-    const settings = readJson<Settings>(file, fsImpl);
-    const map = settings && settings.enabledPlugins;
+    const map = fieldsIn(readJson(file, fsImpl)).enabledPlugins;
     if (map && typeof map === 'object') Object.assign(merged, map);
   }
   return merged;
 }
 
-/** The installed plugins that are on, each with its folder and name. */
-function activePlugins({ configDir, projectDir, fsImpl }: { configDir: string; projectDir: string | null; fsImpl: FsImpl }): ActivePlugin[] {
-  const installed = readJson<InstalledPlugins>(path.join(configDir, 'plugins', 'installed_plugins.json'), fsImpl);
-  const enabled = enabledPlugins({ configDir, projectDir, fsImpl });
-  const out: ActivePlugin[] = [];
-  for (const [key, installs] of Object.entries((installed && installed.plugins) || {})) {
-    if (enabled[key] === false) continue;
-    const list = (Array.isArray(installs) ? installs : []) as (PluginInstall | null)[];
-    // A project-scope install counts only in its project.
-    const install = list.find((i) => i && i.scope !== 'project') || list.find((i) => i && i.projectPath && projectDir && path.resolve(i.projectPath) === path.resolve(projectDir));
-    if (!install || !install.installPath || !isDir(install.installPath, fsImpl)) continue;
-    const manifest = readJson<PluginManifest>(path.join(install.installPath, '.claude-plugin', 'plugin.json'), fsImpl) || {};
-    const name = safeName(String(manifest.name || key.split('@')[0]));
-    if (!name) continue;
-    out.push({ key, name, dir: install.installPath, manifest });
-  }
-  // Plugins synced from a claude.ai organisation: <config>/plugins/synced/<org>/<plugin>/,
-  // switched off one by one with "<name>@synced": false (settings-reference.md). Their
-  // layout is not documented further, so a folder without a readable manifest is skipped.
-  const synced = path.join(configDir, 'plugins', 'synced');
-  for (const org of listDir(synced, fsImpl)) {
-    if (!org.isDirectory()) continue;
-    for (const d of listDir(path.join(synced, org.name), fsImpl)) {
-      if (!d.isDirectory()) continue;
-      const dir = path.join(synced, org.name, d.name);
-      const manifest = readJson<PluginManifest>(path.join(dir, '.claude-plugin', 'plugin.json'), fsImpl);
-      const name = manifest && safeName(String(manifest.name || ''));
-      if (!manifest || !name || enabled[`${name}@synced`] === false || out.some((p) => p.name === name)) continue;
-      out.push({ key: `${name}@synced`, name, dir, manifest });
+/** A record of an install, whatever it holds: its fields are looked at one by one. */
+const isInstall = (record: unknown): record is PluginInstall => !!record;
+
+/** The install of a plugin that counts here: a user-wide one, else this project's own (it counts only there). */
+function installFor(installs: unknown, projectDir: string | null): PluginInstall | null | undefined {
+  const list = (isList(installs) ? installs : []).filter(isInstall);
+  return list.find((i) => i.scope !== 'project') || list.find((i) => i.projectPath && projectDir && path.resolve(i.projectPath) === path.resolve(projectDir));
+}
+
+/** What the manifest of the plugin in `dir` holds, whatever that is. */
+function manifestIn(dir: string, fsImpl: FsImpl): unknown {
+  return readJson(path.join(dir, '.claude-plugin', 'plugin.json'), fsImpl);
+}
+
+/** The plugin of an install, when its folder is there and it has a name. */
+function installedPlugin(key: string, install: PluginInstall | null | undefined, fsImpl: FsImpl): ActivePlugin | null {
+  if (!install || !install.installPath || !isDir(install.installPath, fsImpl)) return null;
+  const manifest = fieldsIn(manifestIn(install.installPath, fsImpl));
+  const name = safeName(textOr(manifest.name, key.split('@')[0]));
+  return name ? { key, name, dir: install.installPath, manifest } : null;
+}
+
+/** A synced plugin, when its manifest names it and it is not switched off. */
+function syncedPlugin(dir: string, enabled: Record<string, unknown>, fsImpl: FsImpl): ActivePlugin | null {
+  const manifest = fieldsIn(manifestIn(dir, fsImpl));
+  const name = safeName(textOr(manifest.name));
+  return name && enabled[`${name}@synced`] !== false ? { key: `${name}@synced`, name, dir, manifest } : null;
+}
+
+const foldersIn = (dir: string, fsImpl: FsImpl): string[] =>
+  listDir(dir, fsImpl)
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+/**
+ * Adds the plugins synced from a claude.ai organisation: <config>/plugins/synced/<org>/<plugin>/, switched off one
+ * by one with "<name>@synced": false (settings-reference.md). Their layout is not documented further, so a folder
+ * without a readable manifest is skipped.
+ */
+function addSynced(out: ActivePlugin[], synced: string, enabled: Record<string, unknown>, fsImpl: FsImpl): void {
+  for (const org of foldersIn(synced, fsImpl)) {
+    for (const folder of foldersIn(path.join(synced, org), fsImpl)) {
+      const plugin = syncedPlugin(path.join(synced, org, folder), enabled, fsImpl);
+      if (plugin && !out.some((p) => p.name === plugin.name)) out.push(plugin);
     }
   }
+}
+
+/** The installed plugins that are on, each with its folder and name. */
+function activePlugins({ configDir, projectDir, fsImpl }: { configDir: string; projectDir: string | null; fsImpl: FsImpl }): ActivePlugin[] {
+  const installed = fieldsIn(readJson(path.join(configDir, 'plugins', 'installed_plugins.json'), fsImpl));
+  const enabled = enabledPlugins({ configDir, projectDir, fsImpl });
+  const out: ActivePlugin[] = [];
+  for (const [key, installs] of Object.entries(fieldsIn(installed.plugins))) {
+    if (enabled[key] === false) continue;
+    const plugin = installedPlugin(key, installFor(installs, projectDir), fsImpl);
+    if (plugin) out.push(plugin);
+  }
+  addSynced(out, path.join(configDir, 'plugins', 'synced'), enabled, fsImpl);
   return out;
 }
 
 const asList = (v: unknown): string[] => (isList(v) ? v : [v]).filter((p): p is string => typeof p === 'string');
+
+/** What one of a plugin's skill paths holds: the path can name one skill's folder as well as a folder of skills. */
+function skillsAt(skills: string, name: string, prefix: string, fsImpl: FsImpl): LocalEntry[] {
+  const source = 'plugin';
+  if (!fsImpl.existsSync(path.join(skills, 'SKILL.md'))) return scanSkills(skills, { source, origin: () => name, prefix, fsImpl, skip: null });
+  const one = skillEntry({ dir: path.dirname(skills), name: path.basename(skills), source, origin: name, prefix, fsImpl });
+  return one ? [one] : [];
+}
 
 function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
   const { name, dir, manifest } = plugin;
@@ -302,15 +262,7 @@ function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
   const prefix = `${name}:`;
   const out: LocalEntry[] = [];
   const skillDirs = [path.join(dir, 'skills'), ...asList(manifest.skills).map((p) => path.resolve(dir, p))];
-  for (const skills of new Set(skillDirs)) {
-    // A path in the manifest can name one skill's folder as well as a folder of skills.
-    if (fsImpl.existsSync(path.join(skills, 'SKILL.md'))) {
-      const one = skillEntry({ dir: path.dirname(skills), name: path.basename(skills), source, origin: name, prefix, fsImpl });
-      if (one) out.push(one);
-    } else {
-      out.push(...scanSkills(skills, { source, origin, prefix, fsImpl, skip: null }));
-    }
-  }
+  for (const skills of new Set(skillDirs)) out.push(...skillsAt(skills, name, prefix, fsImpl));
   // A single skill at the plugin's root.
   const rootFile = path.join(dir, 'SKILL.md');
   const root = readHead(rootFile, fsImpl);
@@ -325,6 +277,31 @@ function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
   return out;
 }
 
+/** How a server is reached, as its description says it; empty when its entry does not say. */
+function serverTarget(spec: unknown): string {
+  const { url, type, command } = fieldsIn(spec) as McpSpec;
+  if (url) return `${type || 'http'} ${url}`;
+  return command ? `stdio: ${command}` : '';
+}
+
+/** A server as the catalog lists it, under the /mcp command that reconnects it. */
+function mcpEntry(safe: string, spec: unknown, scope: string, origin: string): LocalEntry {
+  const what = serverTarget(spec);
+  const reached = what ? `: ${what.slice(0, 160)}` : '';
+  return {
+    id: `claude:mcp:${slug(safe)}`,
+    cli: 'claude',
+    kind: 'mcp',
+    command: `/mcp reconnect ${safe}`,
+    name: safe,
+    acceptedValues: ['reconnect', 'enable', 'disable'],
+    description: `MCP server (${scope})${reached}.`,
+    outputBehavior: `Also /mcp enable ${safe} and /mcp disable ${safe}; /mcp alone lists every server with its state.`,
+    source: scope === 'user' || scope === 'project' ? scope : 'config',
+    origin,
+  };
+}
+
 /** The MCP servers Claude Code would load for a project: the user's, the project's own in ~/.claude.json, its .mcp.json. */
 function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { configFile: string; shownFile: string; projectDirs: string[]; fsImpl: FsImpl }): LocalEntry[] {
   const out: LocalEntry[] = [];
@@ -334,32 +311,19 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
       const safe = safeName(name);
       if (!safe || seen.has(safe)) continue;
       seen.add(safe);
-      const what = spec && typeof spec === 'object' ? ((spec as McpSpec).url ? `${(spec as McpSpec).type || 'http'} ${(spec as McpSpec).url}` : (spec as McpSpec).command ? `stdio: ${(spec as McpSpec).command}` : '') : '';
-      out.push({
-        id: `claude:mcp:${slug(safe)}`,
-        cli: 'claude',
-        kind: 'mcp',
-        command: `/mcp reconnect ${safe}`,
-        name: safe,
-        acceptedValues: ['reconnect', 'enable', 'disable'],
-        description: `MCP server (${scope})${what ? `: ${what.slice(0, 160)}` : ''}.`,
-        outputBehavior: `Also /mcp enable ${safe} and /mcp disable ${safe}; /mcp alone lists every server with its state.`,
-        source: scope === 'user' ? 'user' : scope === 'project' ? 'project' : 'config',
-        origin,
-      });
+      out.push(mcpEntry(safe, spec, scope, origin));
     }
   };
-  const config = readJson<ClaudeConfig>(configFile, fsImpl);
-  const projects = (config && config.projects) || {};
+  const config = fieldsIn(readJson(configFile, fsImpl));
+  const projects = fieldsIn(config.projects);
   for (const dir of dirs) {
     const key = process.platform === 'win32' ? dir.replace(/\\/g, '/') : dir;
-    add(projects[key] && projects[key].mcpServers, 'local', shownFile);
+    add(fieldsIn(projects[key]).mcpServers, 'local', shownFile);
   }
   for (const dir of dirs) {
-    const mcp = readJson<{ mcpServers?: unknown }>(path.join(dir, '.mcp.json'), fsImpl);
-    add(mcp && mcp.mcpServers, 'project', '.mcp.json');
+    add(fieldsIn(readJson(path.join(dir, '.mcp.json'), fsImpl)).mcpServers, 'project', '.mcp.json');
   }
-  add(config && config.mcpServers, 'user', shownFile);
+  add(config.mcpServers, 'user', shownFile);
   return out;
 }
 

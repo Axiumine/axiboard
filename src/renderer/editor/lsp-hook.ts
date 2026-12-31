@@ -20,7 +20,8 @@ import { EditorView, ViewPlugin, keymap } from '@codemirror/view';
 import type { Optional } from '../../common/maybe';
 import { present } from '../../common/present';
 import { messageIn } from '../../common/unknown-values';
-import type { LspOpenAnswer } from '../../common/ipc/types';
+import type { DefinitionAnswer, LspOpenAnswer } from '../../common/ipc/types';
+import { optionalApi } from '../state/optional-api';
 import { loadAddon } from './addons';
 import { effectsOf } from './effects';
 import { editorContext, readPref, onPrefChange } from './prefs';
@@ -30,7 +31,7 @@ import { flash, isAtCursor, openPlace } from './places';
 import type { Place } from './places';
 import { goToRelated } from './go-to';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
-import type { connect, LspState, LspPlace, LspConnection } from './addons/lsp';
+import type { connect, LspSession, LspState, LspPlace, LspConnection } from './addons/lsp';
 
 /** What the status bar shows of the editor's server. */
 type LspStatus = Optional<{
@@ -95,18 +96,22 @@ class LanguageServerLink {
       if (readPref('languageServers')) void this.attach();
       else this.detach();
     });
-    if (this.usable()) Promise.resolve().then(() => this.attach());
+  }
+
+  /** Joins the file's server once the editor is made. */
+  start() {
+    if (this.usable()) void Promise.resolve().then(() => this.attach());
   }
 
   usable() {
     const c = this.context;
-    return !!(c.file && !c.merge && !c.compact && typeof window !== 'undefined' && window.api && window.api.lspOpen);
+    return !!(c.file && !c.merge && !c.compact && typeof window !== 'undefined' && optionalApi()?.lspOpen);
   }
 
   setStatus(status: LspStatus | null) {
     this.status = status;
     if (this.destroyed) return;
-    Promise.resolve().then(() => {
+    void Promise.resolve().then(() => {
       if (!this.destroyed) this.view.dispatch({ effects: setLspStatus.of(status) });
     });
   }
@@ -119,15 +124,24 @@ class LanguageServerLink {
     this.setStatus(!session || ['no-server', 'outside-project', 'switched-off'].includes(session.unavailable) ? null : { ...session, state: session.unavailable });
   }
 
-  async attach() {
-    if (this.destroyed || this.connection || this.attaching || !this.usable() || !readPref('languageServers')) return;
-    const file = present(this.context.file, 'file');
+  /** Whether this editor is to join a server now. */
+  mayAttach(): boolean {
+    return !this.destroyed && !this.connection && !this.attaching && this.usable() && readPref('languageServers');
+  }
+
+  /** Whether another editor of `file` talks to its server: this one then waits for its turn. */
+  waitsForAnother(file: string): boolean {
     const primary = primaryByFile.get(file);
-    if (primary && primary !== this) {
-      waitFor(file, this);
-      this.setStatus({ label: primary.status && primary.status.label, state: 'elsewhere', message: 'The language server is serving another editor of this file' });
-      return;
-    }
+    if (!primary || primary === this) return false;
+    waitFor(file, this);
+    this.setStatus({ label: primary.status && primary.status.label, state: 'elsewhere', message: 'The language server is serving another editor of this file' });
+    return true;
+  }
+
+  async attach() {
+    if (!this.mayAttach()) return;
+    const file = present(this.context.file, 'file');
+    if (this.waitsForAnother(file)) return;
     this.attaching = true;
     primaryByFile.set(file, this);
     let session: LspOpenAnswer | null;
@@ -146,6 +160,11 @@ class LanguageServerLink {
       return;
     }
     this.setStatus({ ...session });
+    await this.join(file, session);
+  }
+
+  /** Loads the client and joins it to `session`, unless the editor closed meanwhile. */
+  async join(file: string, session: LspSession) {
     let addon: { connect: typeof connect };
     try {
       addon = await loadAddon<{ connect: typeof connect }>('lsp');
@@ -198,7 +217,11 @@ class LanguageServerLink {
   }
 }
 
-const languageServerLink = ViewPlugin.fromClass(LanguageServerLink);
+const languageServerLink = ViewPlugin.define((view) => {
+  const link = new LanguageServerLink(view);
+  link.start();
+  return link;
+});
 
 /** The editor's link to its server, or null. */
 function linkOf(view: EditorView | null | undefined): LanguageServerLink | null {
@@ -212,9 +235,10 @@ function choosePlace(view: EditorView, places: Place[]) {
   const context = view.state.facet(editorContext);
   const coords = view.coordsAtPos(view.state.selection.main.head) || { left: 100, bottom: 100 };
   const short = (f: string) => (context.file && f.startsWith(context.file.slice(0, context.file.lastIndexOf('/') + 1)) ? f.slice(context.file.lastIndexOf('/') + 1) : f.split('/').slice(-2).join('/'));
+  const named = (p: Place) => (p.name ? `${p.name}  ` : '');
   showEditorMenu(
     places.slice(0, 20).map((p) => ({
-      label: `${p.name ? `${p.name}  ` : ''}${short(p.file)}:${p.line + 1}`,
+      label: `${named(p)}${short(p.file)}:${p.line + 1}`,
       hint: p.label || '',
       run: () => openPlace(view, p),
     })),
@@ -227,7 +251,53 @@ function choosePlace(view: EditorView, places: Place[]) {
 function goToPlaces(view: EditorView, places: Place[], connection: LspConnection | null | undefined): Promise<void> | void {
   const [first] = places;
   if (first && places.every((place) => isAtCursor(view, place))) return goToRelated(view, 'usages', connection);
-  return first && places.length === 1 ? openPlace(view, first) : choosePlace(view, places);
+  if (first && places.length === 1) return openPlace(view, first);
+  choosePlace(view, places);
+}
+
+/** Why the code graph gives no definition. */
+function whyNoDefinition(result: DefinitionAnswer | null): string {
+  if (result && result.error === 'not-indexed') return 'Not in the code graph: index the project in Node Knowledge';
+  return (result && result.message) || 'No definition found';
+}
+
+/** A place of the code graph (1-based) as the editor's (0-based). */
+function graphPlace(l: DefinitionAnswer['locations'][number]): Place {
+  return { file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label };
+}
+
+/** The code graph's definition of the name at the cursor, or why there is none; `places` is what the server said. */
+async function graphDefinition(view: EditorView, here: string, places: Place[] | null, connection: LspConnection | null | undefined): Promise<void> {
+  const word = view.state.wordAt(view.state.selection.main.head);
+  if (!word) {
+    flash(view, 'No name under the cursor');
+    return;
+  }
+  if (!optionalApi()?.editorFindDefinition) return;
+  const result = await window.api.editorFindDefinition(here, view.state.sliceDoc(word.from, word.to));
+  if (!result || result.error) {
+    flash(view, places ? 'No definition found' : whyNoDefinition(result));
+    return;
+  }
+  await goToPlaces(view, result.locations.map(graphPlace), connection);
+}
+
+/** A jump of the server's into another file opens it where this editor is. */
+function giveOpener(connection: LspConnection | null | undefined, { hooks }: EditorContext): void {
+  const openLocation = hooks?.openLocation?.bind(hooks);
+  if (connection?.setOpener && openLocation) connection.setOpener((file) => openLocation(file, {}));
+}
+
+/** The server's definition of what is at the cursor, else the code graph's. */
+async function showDefinition(view: EditorView, here: string, context: EditorContext): Promise<void> {
+  const connection = linkOf(view)?.connection;
+  const places: Place[] | null = connection ? await connection.definitionAt(view) : null;
+  if (!places || !places.length) {
+    await graphDefinition(view, here, places, connection);
+    return;
+  }
+  giveOpener(connection, context);
+  await goToPlaces(view, places, connection);
 }
 
 /** F12: the server's definition, else the code graph's; on the definition itself, its usages. */
@@ -235,28 +305,7 @@ function goToDefinition(view: EditorView): boolean {
   const context = view.state.facet(editorContext);
   const { file: here } = context;
   if (!here) return false;
-  void (async () => {
-    const connection = linkOf(view)?.connection;
-    const places: Place[] | null = connection ? await connection.definitionAt(view) : null;
-    if (places && places.length) {
-      const openLocation = context.hooks?.openLocation?.bind(context.hooks);
-      if (connection?.setOpener && openLocation) connection.setOpener((file) => openLocation(file, {}));
-      return goToPlaces(view, places, connection);
-    }
-    const word = view.state.wordAt(view.state.selection.main.head);
-    if (!word) return flash(view, 'No name under the cursor');
-    if (!window.api || !window.api.editorFindDefinition) return undefined;
-    const result = await window.api.editorFindDefinition(here, view.state.sliceDoc(word.from, word.to));
-    if (!result || result.error) {
-      const why = result && result.error === 'not-indexed' ? 'Not in the code graph: index the project in Node Knowledge' : (result && result.message) || 'No definition found';
-      return flash(view, places ? 'No definition found' : why);
-    }
-    return goToPlaces(
-      view,
-      result.locations.map((l) => ({ file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label })),
-      connection,
-    );
-  })();
+  void showDefinition(view, here, context);
   return true;
 }
 

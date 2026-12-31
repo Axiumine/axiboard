@@ -98,8 +98,7 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
       await scenario.run(driver);
       await golden.settle();
       steps.push({ label: 'end', calls: env.fake.take(), effects: world.effects.splice(0), dialogs: env.dialogs.splice(0), overlays: env.document.querySelectorAll('.add-project-overlay').length });
-      golden.matchGolden(`project-flows-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`project-flows-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

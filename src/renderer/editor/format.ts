@@ -17,6 +17,7 @@ import { currentIndentation, eolField } from './indentation';
 import { languageNameField } from './languages';
 import { linkOf, flash } from './lsp-hook';
 import { saidBy } from '../../common/unknown-values';
+import { optionalApi } from '../state/optional-api';
 
 /** What formatJson needs of jsonc-parser (the jsonc-parser package). */
 type JsonFormatter = Pick<typeof JsoncParserModule, 'format' | 'applyEdits'>;
@@ -89,6 +90,41 @@ function selectedRange(state: EditorState): { from: number; to: number } {
   return { from: line.from, to: line.to };
 }
 
+/** JSON is formatted here: `text` as formatted put in, or why it cannot be said. */
+function formatAsJson(view: EditorView, doc: Text, text: string, options: FormatJsonOptions): void {
+  let formatted: string;
+  try {
+    formatted = formatWith(JsoncParserModule, text, options);
+  } catch (err) {
+    flash(view, `Could not format: ${saidBy(err)}`);
+    return;
+  }
+  applyFormatted(view, doc, formatted);
+}
+
+/** What the main process's formatter answered, put in or said; false when the language is not one it knows. */
+function tookAnswer(view: EditorView, doc: Text, result: FormatResult): boolean {
+  if (typeof result.formatted === 'string') {
+    applyFormatted(view, doc, result.formatted);
+    return true;
+  }
+  if (result.ignored || result.error) {
+    flash(view, result.message || 'Could not format');
+    return true;
+  }
+  return false;
+}
+
+/** A language Prettier does not know: the language server's formatting, or a word that there is none. */
+async function formatByServer(view: EditorView, state: EditorState, range: { from: number; to: number } | null): Promise<void> {
+  const link = linkOf(view);
+  if (link && link.connection && (await link.connection.format(view, range))) return;
+  flash(view, `No formatter for ${state.field(languageNameField, false) || 'this file'}`);
+}
+
+/** Whether the main process of this window formats files. */
+const mainFormats = (): boolean => typeof window !== 'undefined' && !!optionalApi()?.editorFormat;
+
 async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void> {
   const { state } = view;
   const doc = state.doc;
@@ -99,33 +135,15 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
   const text = doc.toString();
 
   if (isJson(state, context.file)) {
-    let formatted: string;
-    try {
-      formatted = formatWith(JsoncParserModule, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' });
-    } catch (err) {
-      flash(view, `Could not format: ${saidBy(err)}`);
-      return;
-    }
-    applyFormatted(view, doc, formatted);
+    formatAsJson(view, doc, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' });
     return;
   }
 
   let result: FormatResult = { unsupported: true };
-  if (context.file && typeof window !== 'undefined' && window.api && window.api.editorFormat) {
+  if (context.file && mainFormats()) {
     result = (await window.api.editorFormat({ filePath: context.file, text, range, indentation, eol })) || { unsupported: true };
   }
-  if (typeof result.formatted === 'string') {
-    applyFormatted(view, doc, result.formatted);
-    return;
-  }
-  if (result.ignored || result.error) {
-    flash(view, result.message || 'Could not format');
-    return;
-  }
-  // A language Prettier does not know: the language server's formatting.
-  const link = linkOf(view);
-  if (link && link.connection && (await link.connection.format(view, range))) return;
-  flash(view, `No formatter for ${state.field(languageNameField, false) || 'this file'}`);
+  if (!tookAnswer(view, doc, result)) await formatByServer(view, state, range);
 }
 
 function formatCommand(selectionOnly: boolean) {

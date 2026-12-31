@@ -32,7 +32,7 @@ export function closeProjectPopover(): void {
   const open = openPopover.get();
   if (open) {
     open.element.remove();
-    document.removeEventListener('pointerdown', dismissProjectPopover as EventListener);
+    document.removeEventListener('pointerdown', dismissProjectPopover);
     openPopover.set(null);
   }
 }

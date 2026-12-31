@@ -9,6 +9,8 @@
 // planViewer, the window's mode) comes from state.ts; the other modules' functions
 // are imported (R23c).
 import { sessionInFront } from '../../state/claude-accounts';
+import { maybe } from '../../../common/maybe';
+import type { WindowApi } from '../../../common/ipc/types';
 import { ViewerPanel } from '../../views/viewer/viewer-panel';
 import { openFileHere } from '../../views/files/files-view';
 import { switchPanel } from '../../views/files/file-panel';
@@ -30,6 +32,17 @@ export function planPanel(): ViewerPanel | null {
   return planPanelValue;
 }
 
+/** The main window's session to restore: the one in front, forgotten when none is. */
+function rememberSession(id: string | null): void {
+  if (id) {
+    sessionStorage.setItem(ACTIVE_SESSION_KEY, id);
+    localStorage.setItem(ACTIVE_SESSION_KEY, id);
+  } else {
+    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  }
+}
+
 // A project window (project-window.js) has no terminals: it starts on none.
 // A session window (session-window.js) starts on its own session.
 // (activeSessionId's first value: state.ts.)
@@ -39,13 +52,11 @@ export function setActiveSession(id: string | null): void {
   // The main window's session to restore is the main window's: a session
   // window's file panel and buttons follow its session, nothing is saved.
   if (projectWindow()) return;
-  if (!sessionWindow()) globalThis.window?.api?.setFrontSession?.(id);
-  if (id && !sessionWindow()) {
-    sessionStorage.setItem(ACTIVE_SESSION_KEY, id);
-    localStorage.setItem(ACTIVE_SESSION_KEY, id);
-  } else if (!sessionWindow()) {
-    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
-    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  if (!sessionWindow()) {
+    // A test's context may have no window, or a preload without this.
+    const api: Partial<WindowApi> | undefined = maybe(globalThis.window)?.api;
+    api?.setFrontSession?.(id);
+    rememberSession(id);
   }
   // Update file panel to show this session's open files/diffs
   switchPanel(id);

@@ -90,30 +90,34 @@ export function wtSessionMenuItems(project: WtMenuProject, wt: Worktree): WtMenu
   ];
 }
 
-/** The menu of a worktree's row. */
-export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: Worktree, live: readonly LiveSession[] = []): WtMenuItem[] {
-  const items: WtMenuItem[] = [{ head: wtLabel(wt) }];
-  // The sessions running here: one opens straight away, several from a submenu.
+/** The sessions running in the worktree: one opens straight away, several from a submenu. */
+function runningRows(live: readonly LiveSession[]): WtMenuItem[] {
   const running = runningSessionEntries(live);
-  if (running.length === 1) {
-    const only = present(running[0], 'running session');
-    items.push({ ...only, label: `Open “${only.label}”` });
-  } else if (running.length > 1) items.push({ label: 'Open a running session', icon: terminalIcon(13), hint: `${running.length} here`, submenu: running });
-  if (running.length) items.push({ sep: true });
-  if (wt.exists) {
-    items.push({ label: 'New session', icon: PICONS.plus(13), submenu: wtSessionMenuItems(project, wt) });
-    if (wtCanShowChanges(wt)) items.push({ label: 'Uncommitted and unpushed…', icon: WT_ICONS.gitGraph(13), onClick: () => wtChangesDialog(project, repo, wt) });
-    items.push({ label: wtOpenLabel(), icon: wtOpenIcon(13), onClick: () => wtActions().openFolder(project, wt.path) });
-  }
-  items.push({ label: 'Copy path', icon: WT_ICONS.copy(13), onClick: () => wtActions().copyPath(project, wt.path) });
-  const folder = wtFolderFor(project, wt);
-  items.push({
-    label: `Show in the ${wtToolName(project.id)} tab`,
-    icon: PICONS.branch(13),
-    disabled: !folder,
-    hint: folder ? '' : 'attach it first',
-    onClick: () => wtActions().openInGitTab(project, folder),
-  });
+  const [only] = running;
+  if (!only) return [];
+  const open: WtMenuItem = running.length === 1 ? { ...only, label: `Open “${only.label}”` } : { label: 'Open a running session', icon: terminalIcon(13), hint: `${running.length} here`, submenu: running };
+  return [open, { sep: true }];
+}
+
+/** What needs the worktree's folder on disk. */
+function folderRows(project: WtMenuProject, repo: WorktreeRepo, wt: Worktree): WtMenuItem[] {
+  const items: WtMenuItem[] = [{ label: 'New session', icon: PICONS.plus(13), submenu: wtSessionMenuItems(project, wt) }];
+  if (wtCanShowChanges(wt)) items.push({ label: 'Uncommitted and unpushed…', icon: WT_ICONS.gitGraph(13), onClick: () => wtChangesDialog(project, repo, wt) });
+  items.push({ label: wtOpenLabel(), icon: wtOpenIcon(13), onClick: () => wtActions().openFolder(project, wt.path) });
+  return items;
+}
+
+/** The worktree in the Git tab and its graph, which need its folder attached. */
+function gitViewRows(project: WtMenuProject, folder: WtFolder | null): WtMenuItem[] {
+  const items: WtMenuItem[] = [
+    {
+      label: `Show in the ${wtToolName(project.id)} tab`,
+      icon: PICONS.branch(13),
+      disabled: !folder,
+      hint: folder ? '' : 'attach it first',
+      onClick: () => wtActions().openInGitTab(project, folder),
+    },
+  ];
   if (pageHas.gitGraph) {
     items.push({
       label: wtIsHg(project.id) ? 'Show in the Graph' : 'Show in the Git Graph',
@@ -123,19 +127,39 @@ export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: W
       onClick: () => wtActions().openInGitGraph(project, folder),
     });
   }
-  // What this worktree's branch changes against its base, in the code graph (project-knowledge-links.js).
-  if (pageHas.impact && !wt.isMain && !wtIsHg(project.id)) {
-    items.push({
+  return items;
+}
+
+/** What this worktree's branch changes against its base, in the code graph (project-knowledge-links.js). */
+function impactRows(project: WtMenuProject, wt: Worktree, folder: WtFolder | null): WtMenuItem[] {
+  if (!pageHas.impact || wt.isMain || wtIsHg(project.id)) return [];
+  return [
+    {
       label: 'Impact in Node Knowledge',
       icon: MENU_PICONS.search(13),
       disabled: !folder,
       hint: folder ? 'the branch against its base' : 'attach it first',
       onClick: () => pageDeps.knOpenImpact(project, present(folder, 'folder').path, 'branch', ''),
-    });
-  }
+    },
+  ];
+}
+
+/** Attach the worktree to the project, or detach it. */
+function attachRow(project: WtMenuProject, repo: WorktreeRepo, wt: Worktree): WtMenuItem {
+  if (wt.attached) return { label: 'Detach from project', icon: WT_ICONS.unlink(13), hint: 'keeps the folder', onClick: () => wtActions().detach(project, repo, wt) };
+  return { label: 'Attach to project', icon: WT_ICONS.link(13), disabled: !wt.exists, onClick: () => wtActions().attach(project, wt) };
+}
+
+/** The menu of a worktree's row. */
+export function wtRowMenuItems(project: WtMenuProject, repo: WorktreeRepo, wt: Worktree, live: readonly LiveSession[] = []): WtMenuItem[] {
+  const items: WtMenuItem[] = [{ head: wtLabel(wt) }, ...runningRows(live)];
+  if (wt.exists) items.push(...folderRows(project, repo, wt));
+  items.push({ label: 'Copy path', icon: WT_ICONS.copy(13), onClick: () => wtActions().copyPath(project, wt.path) });
+  const folder = wtFolderFor(project, wt);
+  items.push(...gitViewRows(project, folder), ...impactRows(project, wt, folder));
   // The project folder is the project's already: nothing to attach, detach, move or remove.
   if (wt.projectFolder && !wt.attached) return items;
-  items.push(wt.attached ? { label: 'Detach from project', icon: WT_ICONS.unlink(13), hint: 'keeps the folder', onClick: () => wtActions().detach(project, repo, wt) } : { label: 'Attach to project', icon: WT_ICONS.link(13), disabled: !wt.exists, onClick: () => wtActions().attach(project, wt) });
+  items.push(attachRow(project, repo, wt));
   if (wt.isMain || wt.projectFolder) return items;
   return [...items, ...wtManageItems(project, repo, wt)];
 }

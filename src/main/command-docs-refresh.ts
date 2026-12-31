@@ -93,8 +93,10 @@ function savedParts(cacheDir: string | undefined) {
     if (known) return known;
     let saved: Partial<Saved> | null = null;
     try {
-      saved = JSON.parse(fs.readFileSync(file(cli), 'utf8'));
-    } catch {}
+      saved = JSON.parse(fs.readFileSync(file(cli), 'utf8')) as Partial<Saved> | null;
+    } catch {
+      // Nothing kept yet, or a file that cannot be read: as if the docs had never been looked at.
+    }
     const value: Saved = { checkedAt: (saved && saved.checkedAt) || 0, part: (saved && saved.part) || null };
     state.set(cli, value);
     return value;
@@ -107,7 +109,9 @@ function savedParts(cacheDir: string | undefined) {
       const tmp = `${file(cli)}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(value));
       fs.renameSync(tmp, file(cli));
-    } catch {}
+    } catch {
+      // What was looked at stays in memory, and the next run of the app looks again.
+    }
   }
 
   return { load, save };

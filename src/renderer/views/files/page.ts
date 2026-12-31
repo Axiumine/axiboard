@@ -10,7 +10,6 @@ import { projectChrome } from './project-chrome';
 import { app, el as appEl, openSessions, projectWindow } from '../../app/shell/state';
 import { showContextMenu } from '../../ui/context-menu';
 import { ICONS } from '../../ui/icons';
-import type { MenuEntry } from '../../ui/menu-model';
 import { formatDate } from '../../ui/utils';
 import { projectEditorStorageKey } from '../project-files/files-tab';
 import { starIconSvg } from '../../ui/star-icon';
@@ -91,8 +90,9 @@ export interface PanelOptions {
   storageKey?: string;
   autosaveMs?: number;
   onSave?: (filePath: string, content: string, options?: { create?: boolean }) => unknown;
-  onClose?: () => void;
-  onPopOut?: () => void;
+  /** The viewer ignores what these two answer. */
+  onClose?: () => unknown;
+  onPopOut?: () => unknown;
   openFile?: (filePath: string, at?: { line?: number; column?: number }) => unknown;
   openLinked?: (filePath: string) => unknown;
   [key: string]: unknown;
@@ -138,7 +138,7 @@ export const page = {
   fileTabsKey: (sessionId: string): string => fileTabsKey(sessionId),
   storedEditorTabs: (key: string): StoredTab[] => storedEditorTabs(key),
   closeFileInEditors: (filePath: string, keys: string[]): Promise<boolean> => closeFileInEditors(filePath, keys),
-  showContextMenu: (items: MenuItem[], position: MenuPosition): unknown => showContextMenu(items as MenuEntry[], position),
+  showContextMenu: (items: MenuItem[], position: MenuPosition): unknown => showContextMenu(items, position),
   openUnsupportedFile: (result: { code?: string } | null | undefined, filePath: string): Promise<boolean> => openUnsupportedFile(result, filePath),
   remapFileActionPath: (path: string, change: FileActionChange): string | null | undefined => remapFileActionPath(path, change),
   editorProjectName: (filePath: string): string => editorProjectName(filePath),

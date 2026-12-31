@@ -78,12 +78,12 @@ export type FormData = {
 const set = (v: unknown) => v !== undefined && v !== null;
 
 export function valuesOf(d: FormData) {
-  const inheritedValue = (name: string) => (set(d.globalSettings[name]) ? d.globalSettings[name] : set(d.appDefaults[name]) ? d.appDefaults[name] : FALLBACKS[name]);
+  const appValue = (name: string) => (set(d.appDefaults[name]) ? d.appDefaults[name] : FALLBACKS[name]);
+  const inheritedValue = (name: string) => (set(d.globalSettings[name]) ? d.globalSettings[name] : appValue(name));
   const usesGlobal = (name: string) => d.isProject && !set(d.current[name]);
   const fieldValue = (name: string) => {
     if (usesGlobal(name)) return inheritedValue(name);
-    if (set(d.current[name])) return d.current[name];
-    return set(d.appDefaults[name]) ? d.appDefaults[name] : FALLBACKS[name];
+    return set(d.current[name]) ? d.current[name] : appValue(name);
   };
   return { inheritedValue, usesGlobal, fieldValue };
 }
@@ -268,7 +268,7 @@ function EngineFields() {
   );
 }
 
-function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
+function ApplicationSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
   return (
     <>
       <div className="settings-section">
@@ -408,7 +408,7 @@ function GlobalPanes({ data, repositoryUrl, stores, fields }: Readonly<{ data: F
 }
 
 /** The whole page, drawn once per open (the legacy view's innerHTML). */
-export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: FormData; repositoryUrl: string; stores: SectionStores; fields?: FieldState }): React.ReactElement {
+export function SettingsForm({ data, repositoryUrl, stores, fields }: Readonly<{ data: FormData; repositoryUrl: string; stores: SectionStores; fields?: FieldState }>): React.ReactElement {
   // The panel hands in the state its behaviour sets; drawn alone, the form has a state of its own.
   const [own] = React.useState(() => new FieldState());
   const ctx = { ...valuesOf(data), d: data, fields: fields ?? own };

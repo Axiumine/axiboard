@@ -12,6 +12,7 @@ import { propsOf } from '../../projects/html-nodes';
 import { filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFiltersActive, sessionFolderLabel, sortSessionsByOrder, truncateRenderItems } from '../session-list';
 import type { RenderItem } from '../session-list';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
+import { present } from '../../../../common/present';
 import { env } from './env';
 import { inSavedOrder, worktreesByParent } from './model-folders';
 import type { Worktree } from './model-folders';
@@ -234,7 +235,7 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
     dotRunning: env.activePtyIds.has(id),
     leaveOut: env.searchMatchIds !== null,
     timeTitle: id,
-    timeText: timeStr + (!env.hideSidebarMessageCount && session.messageCount ? ' · ' + session.messageCount + ' msgs' : ''),
+    timeText: timeStr + (!env.hideSidebarMessageCount && session.messageCount ? ` · ${session.messageCount} msgs` : ''),
     ...rowChips(session),
     ...rowActions(session),
     ...rowMiddle(session, folderLabel),
@@ -256,8 +257,8 @@ function byRunning(sessions: SidebarSession[]): [SidebarSession[], SidebarSessio
 export function slugGroup(slug: string, sessions: SidebarSession[], labelOf: LabelOf = () => ''): SlugGroupData {
   const id = slugId(slug);
   const expanded = env.getExpandedSlugs().has(id);
-  const mostRecent = sessions.reduce((a, b) => (timeOf(b.modified) > timeOf(a.modified) ? b : a));
-  const name = cleanDisplayName(mostRecent.name || mostRecent.aiTitle || mostRecent.summary || slug) as string;
+  const mostRecent = sessions.reduce((a, b) => (timeOf(b.modified) > timeOf(a.modified) ? b : a), present(sessions[0], 'session of the group'));
+  const name = cleanDisplayName(mostRecent.name || mostRecent.aiTitle || mostRecent.summary || slug);
   const timeText = formatDate(timeOf(mostRecent.modified));
   const hasRunning = sessions.some((s) => env.activePtyIds.has(s.sessionId));
   const [promotedSessions, restSessions] = byRunning(sessions);
@@ -323,6 +324,7 @@ function buttonHtml(button: HTMLElement | null): string | null {
 function scheduleButtonHtml(projectPath: string): string {
   const button = document.createElement('button');
   button.className = 'project-schedule-btn';
+  // eslint-disable-next-line no-unsanitized/property -- an icon of ui/icons.ts: no text from outside
   button.innerHTML = ICONS.schedule(16);
   env.decorateScheduleButton(button, env.schedulesForFolder(projectPath));
   return button.outerHTML;

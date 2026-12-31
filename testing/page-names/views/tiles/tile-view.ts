@@ -146,5 +146,5 @@ export function installTileView(target: Target = pageWindow()): void {
   });
   // What a test assigns to one of the names reaches the calls between them.
   defineTileViewGlobals(target);
-  for (const [name, variable] of Object.entries(tileViewPageVariables)) publishAccessor(target, name, variable.get, variable.set as (value: never) => void);
+  for (const [name, variable] of Object.entries(tileViewPageVariables)) publishAccessor(target, name, variable.get, variable.set);
 }

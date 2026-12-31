@@ -13,7 +13,7 @@ import type * as Workspace from './workspace';
 
 const require = createRequire(import.meta.url);
 const { installGitWorkspace } = require('../../../../testing/git-workspace-vm.js') as {
-  installGitWorkspace(context: unknown, workspace: unknown): unknown;
+  installGitWorkspace: (context: unknown, workspace: unknown) => unknown;
 };
 
 const WORKSPACE = path.join(import.meta.dirname, 'workspace.ts');
@@ -21,6 +21,7 @@ let instance = 0;
 
 /** A loadLegacy `beforeScripts` hook that installs the helpers in the page. */
 export async function gitWorkspaceBeforeScripts(): Promise<(env: { window: unknown }) => void> {
+  // eslint-disable-next-line no-unsanitized/method -- the path is this folder's workspace.ts and a counter: no text from outside
   const workspace = (await import(/* @vite-ignore */ `${WORKSPACE}?page=${++instance}`)) as typeof Workspace;
   // The page of a test is wired as the app's is, and this instance of the workspace with it.
   const { gitViews, wireGit } = await import('../../app/wire/git');

@@ -6,8 +6,11 @@ const assert = require('node:assert/strict');
 
 const actions = require(srcPaths.file('public/git-change-actions'));
 
+// What git calls a change that is not just a modification.
+const STATUS = { '??': 'untracked', UU: 'conflicted' };
+
 const change = (path, code, extra) => {
-  const status = code === '??' ? 'untracked' : code === 'UU' ? 'conflicted' : 'modified';
+  const status = STATUS[code] ?? 'modified';
   return { path, code, indexStatus: code[0], worktreeStatus: code[1], status, staged: code[0] !== ' ' && code[0] !== '?', ...extra };
 };
 

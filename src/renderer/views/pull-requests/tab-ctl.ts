@@ -88,7 +88,10 @@ export class PrTabCtl {
 
   subscribe(channel: string, listener: () => void): () => void {
     let set = this.subs.get(channel);
-    if (!set) this.subs.set(channel, (set = new Set()));
+    if (!set) {
+      set = new Set();
+      this.subs.set(channel, set);
+    }
     set.add(listener);
     return () => {
       set.delete(listener);

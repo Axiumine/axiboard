@@ -287,10 +287,16 @@ describe('the find bar', () => {
 describe('links in the output', () => {
   const handlerOf = (terminal: FakeTerminal) => need(terminal.options.linkHandler, 'link handler');
   const event = { clientX: 50, clientY: 60 };
+  /** The handler gives nothing back to wait for: what it started is let finish. */
+  const started = () =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
 
   test('a web address opens in the browser', async () => {
     const { terminal } = make();
-    await handlerOf(terminal).activate(event, 'https://example.test/page');
+    handlerOf(terminal).activate(event, 'https://example.test/page');
+    await started();
     expect(apiCalls('openExternal')).toEqual([['https://example.test/page']]);
   });
 
@@ -298,14 +304,16 @@ describe('links in the output', () => {
     install({ openExternal: () => Promise.reject(new Error('blocked')) });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { terminal } = make();
-    await handlerOf(terminal).activate(event, 'https://example.test/page');
+    handlerOf(terminal).activate(event, 'https://example.test/page');
+    await started();
     expect(warn).toHaveBeenCalledWith('[terminal] Could not open link:', expect.any(Error));
   });
 
   test('a link to a generated interface opens its dialog for the session as it is now', async () => {
     const { entry, terminal } = make();
     entry.session = { ...entry.session, sessionId: 'moved' };
-    await handlerOf(terminal).activate(event, 'axiboard-ui://aB3dE6gH9j');
+    handlerOf(terminal).activate(event, 'axiboard-ui://aB3dE6gH9j');
+    await started();
     expect(askedOf('openGenUiDialog')).toEqual([[{ id: 'aB3dE6gH9j', sessionId: 'moved' }]]);
   });
 
@@ -315,7 +323,8 @@ describe('links in the output', () => {
     state.project = { project: { root: '/work', folders: [{ path: '/work/api' }] } };
     const { entry, terminal } = make();
     entry.cwd = '/work/src';
-    await handlerOf(terminal).activate(event, 'src/app.ts:3');
+    handlerOf(terminal).activate(event, 'src/app.ts:3');
+    await started();
     expect(apiCalls('resolveTerminalFiles')).toEqual([[['src/app.ts:3'], { cwd: '/work/src', projectRoot: '/work', folders: ['/work/api'] }]]);
     expect(askedOf('openFileInPanel')).toEqual([['s1', '/work/src/app.ts', { filePath: '/work/src/app.ts', line: 3 }]]);
   });
@@ -323,7 +332,8 @@ describe('links in the output', () => {
   test('with no project for the session, the file is looked up from its own folder', async () => {
     install({ resolveTerminalFiles: () => [null] });
     const { terminal } = make();
-    await handlerOf(terminal).hover(event, 'src/app.ts');
+    handlerOf(terminal).hover(event, 'src/app.ts');
+    await started();
     expect(apiCalls('resolveTerminalFiles')[0]?.[1]).toEqual({ cwd: '/work/demo', projectRoot: null, folders: [] });
     expect(askedOf('openFileInPanel')).toEqual([]);
   });
@@ -335,7 +345,8 @@ describe('links in the output', () => {
     ];
     install({ resolveTerminalFiles: () => [{ choices }] });
     const { terminal } = make();
-    await handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
+    handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
+    await started();
     const menu = need(document.querySelector<HTMLElement>('.ctx-menu.terminal-file-choices'), 'choice menu');
     const rows = [...menu.querySelectorAll<HTMLElement>('.ctx-item')];
     expect(rows.map((row) => row.title)).toEqual(['/work/api/a.ts:1', '/work/web/a.ts']);
@@ -350,7 +361,8 @@ describe('links in the output', () => {
     const choices = [{ filePath: '/work/api/a.ts' }, { filePath: '/work/web/a.ts' }];
     install({ resolveTerminalFiles: () => [{ choices }] });
     const { terminal } = make();
-    await handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
+    handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
+    await started();
     const rows = [...document.querySelectorAll<HTMLElement>('.terminal-file-choices .ctx-item')];
     expect(rows.map((row) => row.querySelector('.ctx-label')?.textContent)).toEqual(['', '']);
   });
@@ -362,7 +374,8 @@ describe('links in the output', () => {
     ];
     install({ resolveTerminalFiles: () => [{ choices }] });
     const { terminal } = make();
-    await handlerOf(terminal).activate({ clientX: 33, clientY: 44 }, 'a.ts');
+    handlerOf(terminal).activate({ clientX: 33, clientY: 44 }, 'a.ts');
+    await started();
     const rows = [...document.querySelectorAll<HTMLElement>('.terminal-file-choices .ctx-item')];
     fireEvent.keyDown(need(rows[0], 'row'), { key: 'a' });
     fireEvent.keyDown(need(rows[0], 'row'), { key: 'Enter' });
@@ -371,7 +384,8 @@ describe('links in the output', () => {
 
   test('leaving the terminal, scrolling, resizing and losing the window focus all put the hint away', async () => {
     const { entry, terminal } = make();
-    await handlerOf(terminal).hover(event, 'https://example.test/x');
+    handlerOf(terminal).hover(event, 'https://example.test/x');
+    await started();
     entry.element.dispatchEvent(new MouseEvent('mouseleave'));
     entry.element.dispatchEvent(new WheelEvent('wheel'));
     window.dispatchEvent(new Event('blur'));

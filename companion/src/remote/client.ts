@@ -178,7 +178,8 @@ function connectTarget(link: DesktopLink, target: Target, options: ConnectOption
           return;
         }
         if (!channel) throw new Error('Encrypted frame before the handshake');
-        const message = channel.open(new Uint8Array(data));
+        // The frame opened with the key of the paired desktop: it is taken at its word.
+        const message = channel.open(new Uint8Array(data)) as { event?: string; args: [Hello] };
         if (!settled && message.event === 'remote-access-hello') {
           finish(null, { ws, channel, hello: message.args[0], address });
           return;

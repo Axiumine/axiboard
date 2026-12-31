@@ -5,7 +5,7 @@
 // same DOM as `el.innerHTML = svg`, so the legacy CSS (.ctx-icon svg, …) holds.
 //
 //   <Icon svg={ICONS.terminal(14)} />   <Icon name="gear" size={12} />
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { ICONS } from './icons';
 import type { IconName } from './icons';
@@ -22,8 +22,8 @@ function propName(name: string): string {
 const isText = (node: Node): node is Text => node.nodeType === 3;
 const isElement = (node: Node): node is Element => node.nodeType === 1;
 
-function toReact(el: ChildNode, key: number): ReactNode {
-  if (isText(el)) return el.data;
+function toReact(el: ChildNode, key: number): ReactElement | null {
+  if (isText(el)) return createElement(Fragment, { key }, el.data);
   if (!isElement(el)) return null;
   const props: Record<string, string> = { key: String(key) };
   for (const attribute of Array.from(el.attributes)) props[propName(attribute.name)] = attribute.value;
@@ -35,6 +35,7 @@ export function svgElements(html: string): ReactNode[] {
   const found = cache.get(html);
   if (found) return found;
   const template = document.createElement('template');
+  // eslint-disable-next-line no-unsanitized/property -- the app's own SVG (its icon tables; the badges it builds, their text escaped), never text from outside; a <template> runs nothing
   template.innerHTML = html;
   const nodes = Array.from(template.content.childNodes).map(toReact);
   cache.set(html, nodes);

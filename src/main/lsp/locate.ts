@@ -75,7 +75,7 @@ export function parseLoginPath(output: string): string | null {
 }
 
 /** The PATH of the user's login shell, or null (Windows, no shell, a shell that hangs). */
-export function readLoginPath({ shell = process.env.SHELL, run = childProcess.execFile as ExecFileFn, platform = process.platform }: { shell?: string; run?: ExecFileFn; platform?: NodeJS.Platform } = {}): Promise<string | null> {
+export function readLoginPath({ shell = process.env.SHELL, run = childProcess.execFile, platform = process.platform }: { shell?: string; run?: ExecFileFn; platform?: NodeJS.Platform } = {}): Promise<string | null> {
   if (platform === 'win32') return Promise.resolve(null);
   const program = shell || (platform === 'darwin' ? '/bin/zsh' : '/bin/sh');
   return new Promise((resolve) => {
@@ -152,7 +152,7 @@ function isExecutable(file: string): boolean {
 }
 
 /** Run `file args` and say whether it exits 0 within the time. */
-function runsOk(file: string, args: string[], { run = childProcess.execFile as ExecFileFn, env }: { run?: ExecFileFn | undefined; env?: NodeJS.ProcessEnv | undefined } = {}): Promise<boolean> {
+function runsOk(file: string, args: string[], { run = childProcess.execFile, env }: { run?: ExecFileFn | undefined; env?: NodeJS.ProcessEnv | undefined } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     run(file, args, { timeout: VERIFY_TIMEOUT, env, windowsHide: true }, (err) => resolve(!err));
   });

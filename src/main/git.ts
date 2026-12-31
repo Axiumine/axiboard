@@ -26,6 +26,7 @@ import { stageFiles, stagingTarget, workingChanges } from './git-changes';
 import { parseCommits } from './git-history';
 import type { Commit } from './git-history';
 import { present } from '../common/present';
+import { buildPartialPatch, canPickLines, changedLineIndices, parseUnifiedDiff } from '../../shared/src/git-diff-model';
 
 type DiffSide = 'unstaged' | 'staged';
 
@@ -109,7 +110,9 @@ async function defaultBranch(repo: string): Promise<string> {
   try {
     const remoteHead = await run(['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], repo);
     if (remoteHead) return remoteHead;
-  } catch {}
+  } catch {
+    // No origin/HEAD: main or master is looked for below.
+  }
   for (const name of ['main', 'master']) {
     if (await branchExists(repo, name)) return name;
   }
@@ -141,7 +144,9 @@ async function status(dir: string, { withPaths = false }: { withPaths?: boolean 
       ahead = present(a, 'ahead count');
       behind = present(b, 'behind count');
     }
-  } catch {}
+  } catch {
+    // No upstream: how far ahead and behind stays unknown.
+  }
   const result: GitStatus = { branch, dirty: porcelain.length > 0, ahead, behind };
   if (withPaths) result.changed = parsePorcelain(porcelain).map((change) => change.path);
   return result;
@@ -174,6 +179,27 @@ type GitSnapshot = {
   commits: Commit[];
 };
 
+const finiteOrNull = (text: string | undefined): number | null => {
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+};
+
+/** How far ahead of and behind upstream `git rev-list --left-right --count` counts; null without an upstream. */
+function aheadBehind(counts: string): Pick<GitSnapshot, 'ahead' | 'behind'> {
+  const [behind, ahead] = counts ? counts.trim().split(/\s+/) : [];
+  return { ahead: finiteOrNull(ahead), behind: finiteOrNull(behind) };
+}
+
+/** The stats of the diff against HEAD, with the lines of the untracked files, which git does not count. */
+async function statsOf(dir: string, statOutput: string, changes: PorcelainChange[]): Promise<ShortStat> {
+  const stats = parseShortStat(statOutput);
+  const untracked = changes.filter((change) => change.status === 'untracked').map((change) => change.path);
+  for (const lines of (await untrackedLineCounts(dir, untracked)).values()) stats.insertions += lines;
+  return stats;
+}
+
+const operationIn = (dir: string, gitDirOutput: string): GitOperation | null => (gitDirOutput ? gitOperation(path.resolve(dir, gitDirOutput.trim())) : null);
+
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
   if (!(await isGitRepo(dir, { strict: true }))) return { git: false };
 
@@ -182,19 +208,13 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
     runOr(['rev-parse', '--short', 'HEAD'], dir),
     readStatusList(runRaw, STATUS_ARGS, dir),
     runOr(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], dir, ''),
-    runOr(['log', `-${Math.max(1, Math.min(100, Number(commitLimit) || 20))}`, '--date=iso-strict', '--pretty=format:%H%x00%h%x00%an%x00%aI%x00%s%x1e'], dir, ''),
+    runOr(['log', `-${Math.max(1, Math.min(100, commitLimit || 20))}`, '--date=iso-strict', '--pretty=format:%H%x00%h%x00%an%x00%aI%x00%s%x1e'], dir, ''),
     runOr(['diff', '--no-color', '--shortstat', 'HEAD', '--'], dir, ''),
     runOr(['rev-parse', '--git-dir'], dir, ''),
   ]);
 
   const changes = parsePorcelain(porcelain);
-  const [behindRaw, aheadRaw] = counts.trim().split(/\s+/);
-  const ahead = counts ? Number(aheadRaw) : null;
-  const behind = counts ? Number(behindRaw) : null;
-  const stats = parseShortStat(statOutput);
-  const untracked = changes.filter((change) => change.status === 'untracked').map((change) => change.path);
-  for (const lines of (await untrackedLineCounts(dir, untracked)).values()) stats.insertions += lines;
-  const gitDir = gitDirOutput ? path.resolve(dir, gitDirOutput.trim()) : null;
+  const stats = await statsOf(dir, statOutput, changes);
   const detached = branchName.trim() === 'HEAD';
 
   return {
@@ -204,9 +224,8 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
     head: head.trim(),
     dirty: changes.length > 0,
     ...(!whole && { untrackedFolded: true }),
-    ahead: Number.isFinite(ahead) ? ahead : null,
-    behind: Number.isFinite(behind) ? behind : null,
-    operation: gitDir ? gitOperation(gitDir) : null,
+    ...aheadBehind(counts),
+    operation: operationIn(dir, gitDirOutput),
     changes,
     stats,
     commits: parseCommits(logOutput),
@@ -243,24 +262,11 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
 // git apply writes to the index (git-diff-model.js builds it). Everything runs
 // at the top of the checkout, where git status paths and diff paths start.
 
-// What git-diff-model.js (shared with the window) gives, for what is used here.
-interface ParsedDiff {
-  binary?: boolean;
-  combined?: boolean;
-}
-interface DiffModel {
-  parseUnifiedDiff(text: string): ParsedDiff;
-  canPickLines(parsed: ParsedDiff): boolean;
-  changedLineIndices(parsed: ParsedDiff, hunkIndex?: number | null): number[];
-  buildPartialPatch(parsed: ParsedDiff, picked: Set<number>, opts?: { reverse?: boolean }): string | null;
-}
-const diffModel = require('../../shared/src/git-diff-model') as DiffModel;
-
 const DIFF_ARGS: string[] = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--unified=3'];
 
 function diffId(diff: string): string {
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a diff's text, to see that it is still the one shown: not a security use
-  return crypto.createHash('sha1').update(diff).digest('hex');
+  return crypto.createHash('sha1').update(diff).digest('hex'); // eslint-disable-line sonarjs/hashing -- names a diff's text, to see that it is still the one shown: not a security use
 }
 
 /**
@@ -271,7 +277,7 @@ function diffId(diff: string): string {
  */
 type SideDiff = { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange };
 
-async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<SideDiff> {
+async function sideDiff(dir: string, filePath: string, side: unknown): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');
   const { top, relative } = await stagingTarget(dir, filePath);
   const change = (await workingChanges(top)).find((item) => item.path === relative);
@@ -291,6 +297,28 @@ async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<
   return { path: relative, side, diff, truncated, diffId: diffId(diff), change };
 }
 
+/** Fails when the file's diff is no longer the one the lines were picked in (code 'STALE'), or is too long to be picked from. */
+function assertPickable(current: SideDiff, expectedDiffId: string): void {
+  if (current.diffId !== expectedDiffId) {
+    const error: GitError = new Error('The file changed since its diff was shown. Look at it again and pick the lines again.');
+    error.code = 'STALE';
+    throw error;
+  }
+  if (current.truncated) throw new Error('This diff is too long to stage in parts: stage the whole file');
+}
+
+/** Write a patch of some lines to the index; with `reverse`, take it out. */
+async function applyToIndex(top: string, patch: string, reverse: boolean): Promise<void> {
+  const args = ['apply', '--cached', '--recount', '--whitespace=nowarn'];
+  if (reverse) args.push('--reverse');
+  args.push('-');
+  try {
+    await runWithInput(args, top, patch);
+  } catch (err) {
+    throw new Error(`Could not ${reverse ? 'unstage' : 'stage'} these lines: ${errorMessage(err)}`, { cause: err });
+  }
+}
+
 /**
  * Stage the picked lines of the unstaged diff, or unstage the picked lines
  * of the staged diff. `lines` are indices in diff.split('\n') of the diff
@@ -300,15 +328,10 @@ async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<
 async function stageLines(dir: string, filePath: string, side: DiffSide, ...picks: [expectedDiffId: string, lines: unknown]): Promise<{ whole: boolean }> {
   const [expectedDiffId, lines] = picks;
   const current = await sideDiff(dir, filePath, side);
-  if (current.diffId !== expectedDiffId) {
-    const error: GitError = new Error('The file changed since its diff was shown. Look at it again and pick the lines again.');
-    error.code = 'STALE';
-    throw error;
-  }
-  if (current.truncated) throw new Error('This diff is too long to stage in parts: stage the whole file');
-  const parsed = diffModel.parseUnifiedDiff(current.diff);
-  if (!diffModel.canPickLines(parsed)) throw new Error('This change can only be staged as a whole file');
-  const changed = diffModel.changedLineIndices(parsed);
+  assertPickable(current, expectedDiffId);
+  const parsed = parseUnifiedDiff(current.diff);
+  if (!canPickLines(parsed)) throw new Error('This change can only be staged as a whole file');
+  const changed = changedLineIndices(parsed);
   const picked = new Set((Array.isArray(lines) ? (lines as unknown[]) : []).filter((i): i is number => Number.isInteger(i)));
   const chosen = changed.filter((i) => picked.has(i));
   if (!chosen.length) throw new Error('Pick the lines to stage first');
@@ -319,22 +342,15 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, ...pick
     await stageFiles(top, [current.path, ...(current.change.oldPath ? [current.change.oldPath] : [])], !reverse);
     return { whole: true };
   }
-  const patch = diffModel.buildPartialPatch(parsed, new Set(chosen), { reverse });
-  const args = ['apply', '--cached', '--recount', '--whitespace=nowarn'];
-  if (reverse) args.push('--reverse');
-  args.push('-');
-  try {
-    await runWithInput(args, top, String(patch));
-  } catch (err) {
-    throw new Error(`Could not ${reverse ? 'unstage' : 'stage'} these lines: ${errorMessage(err)}`);
-  }
+  const patch = buildPartialPatch(parsed, new Set(chosen), { reverse });
+  await applyToIndex(top, String(patch), reverse);
   return { whole: false };
 }
 
 // ── Editing a changed file from the diff ─────────────────────────────
 
 // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a file's content version, to see that it did not change before a save: not a security use
-const fileVersion = (buffer: Uint8Array): string => crypto.createHash('sha1').update(buffer).digest('hex');
+const fileVersion = (buffer: Uint8Array): string => crypto.createHash('sha1').update(buffer).digest('hex'); // eslint-disable-line sonarjs/hashing -- a file's content version, to see that it did not change before a save: not a security use
 
 /** A file of the checkout that may be written: on disk, a plain file, not a link out of it. */
 async function editablePath(dir: string, filePath: string): Promise<{ top: string; relative: string; abs: string }> {

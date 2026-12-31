@@ -23,11 +23,9 @@ import path from 'path';
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { narrowed } from '../common/narrow';
-import { fieldsOf, isList } from '../common/unknown-values';
+import { fieldsOf } from '../common/unknown-values';
 import { present } from '../common/present';
-
-/** Prettier options as plain data. */
-type PrettierOptions = Record<string, unknown>;
+import { dataConfig, editorconfigOptions, ignoreMatcher, messageOf, resolveOptions, type DataConfigResult, type PrettierOptions } from './formatter-config';
 
 interface PrettierPlugin {
   [key: string]: unknown;
@@ -72,25 +70,6 @@ interface FormatRequest {
 
 type FormatResult = { formatted: string; by: 'project' | 'app' } | { ignored: true; message: string } | { unsupported: true } | { error: string; message: string };
 
-/** The project's Prettier configuration as data, or the file of one that is code. */
-type DataConfigResult = { code: string } | { options: PrettierOptions; file: string; dir: string } | null;
-
-interface DataConfigDeps {
-  readFile?: (file: string) => string;
-  exists?: (file: string) => boolean;
-  parseYaml?: (text: string) => unknown;
-}
-
-/** Message of anything thrown. */
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(fieldsOf(err).message);
-}
-
-/** What a configuration file holds, as options: a copy of its fields, none when it holds no object. */
-function optionsOf(value: unknown): PrettierOptions {
-  return typeof value === 'object' ? { ...value } : {};
-}
-
 function isPrettier(value: unknown): value is Prettier {
   const { format, getFileInfo, resolveConfig } = fieldsOf(value);
   return typeof format === 'function' && typeof getFileInfo === 'function' && typeof resolveConfig === 'function';
@@ -98,6 +77,7 @@ function isPrettier(value: unknown): value is Prettier {
 
 /** The Prettier module at `resolved`: what it exports by default, when that one formats, or itself. */
 async function importPrettier(resolved: string): Promise<Prettier> {
+  // eslint-disable-next-line no-unsanitized/method -- the Prettier of the file's own project, which is run on purpose (see the top)
   const mod: unknown = await import(pathToFileURL(resolved).href);
   const inner = fieldsOf(mod).default;
   return narrowed(fieldsOf(inner).format ? inner : mod, isPrettier, 'a Prettier module');
@@ -119,9 +99,6 @@ const APP_PARSERS: AppParser[] = [
   { exts: ['.graphql', '.gql'], parser: 'graphql', plugins: ['graphql'] },
 ];
 
-const CODE_CONFIGS = ['prettier.config.js', 'prettier.config.cjs', 'prettier.config.mjs', 'prettier.config.ts', 'prettier.config.cts', 'prettier.config.mts', '.prettierrc.js', '.prettierrc.cjs', '.prettierrc.mjs', '.prettierrc.ts', '.prettierrc.cts', '.prettierrc.mts'];
-const DATA_CONFIGS = ['.prettierrc', '.prettierrc.json', '.prettierrc.yaml', '.prettierrc.yml'];
-
 export function appParserFor(filePath: string): AppParser | null {
   const ext = path.extname(filePath).toLowerCase();
   return APP_PARSERS.find((p) => p.exts.includes(ext)) || null;
@@ -130,174 +107,6 @@ export function appParserFor(filePath: string): AppParser | null {
 function within(folder: string, file: string): boolean {
   const rel = path.relative(folder, file);
   return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
-}
-
-/** The folders from the file's own up to `top` (included), or up to five levels without one. */
-function foldersUp(filePath: string, top: string | null | undefined): string[] {
-  const out: string[] = [];
-  let dir = path.dirname(filePath);
-  for (let i = 0; i < 64; i++) {
-    out.push(dir);
-    if ((top && dir === top) || (!top && out.length >= 5)) break;
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return out;
-}
-
-// ── Globs: .prettierignore lines and overrides' files ───────────────
-
-function globRegex(glob: string): string {
-  let re = '';
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob.charAt(i);
-    if (c === '*' && glob[i + 1] === '*') {
-      re += '.*';
-      i++;
-      if (glob[i + 1] === '/') i++;
-    } else if (c === '*') re += '[^/]*';
-    else if (c === '?') re += '[^/]';
-    else if (c === '{') {
-      const end = glob.indexOf('}', i);
-      if (end < 0) {
-        re += '\\{';
-        continue;
-      }
-      re += `(?:${glob
-        .slice(i + 1, end)
-        .split(',')
-        .map((s) => s.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*'))
-        .join('|')})`;
-      i = end;
-    } else re += c.replace(/[.+^$()|[\]\\]/g, '\\$&');
-  }
-  return re;
-}
-
-/** A gitignore-style matcher of `lines` (relative paths with /): (rel) → ignored. */
-export function ignoreMatcher(lines: string[]): (rel: string) => boolean {
-  const rules: { negate: boolean; re: RegExp; dirOnly: boolean }[] = [];
-  for (const raw of lines) {
-    let line = raw.trim();
-    if (!line || line.startsWith('#')) continue;
-    const negate = line.startsWith('!');
-    if (negate) line = line.slice(1);
-    const dirOnly = line.endsWith('/');
-    if (dirOnly) line = line.slice(0, -1);
-    const anchored = line.includes('/');
-    if (line.startsWith('/')) line = line.slice(1);
-    const body = globRegex(line);
-    const re = new RegExp(anchored ? `^${body}(?:/.*)?$` : `(?:^|/)${body}(?:/.*)?$`);
-    rules.push({ negate, re, dirOnly });
-  }
-  return (rel) => {
-    let ignored = false;
-    for (const rule of rules) if (rule.re.test(rel)) ignored = !rule.negate;
-    return ignored;
-  };
-}
-
-/** A glob of an overrides entry against a path relative to the configuration's folder. */
-export function matchesFiles(files: unknown, rel: string): boolean {
-  return [files].flat().some((glob) => {
-    if (typeof glob !== 'string') return false;
-    const re = new RegExp(glob.includes('/') ? `^${globRegex(glob)}$` : `(?:^|/)${globRegex(glob)}$`);
-    return re.test(rel);
-  });
-}
-
-// ── Configuration as data ──────────────────────────────────────────
-
-/** .editorconfig's settings for a file, as Prettier options (those it reads). */
-export function editorconfigOptions(filePath: string, top: string | null | undefined, { readFile = (f: string) => fs.readFileSync(f, 'utf8') }: { readFile?: (file: string) => string } = {}): PrettierOptions {
-  const found: { dir: string; text: string }[] = [];
-  for (const dir of foldersUp(filePath, top)) {
-    let text: string;
-    try {
-      text = readFile(path.join(dir, '.editorconfig'));
-    } catch {
-      continue;
-    }
-    found.unshift({ dir, text });
-    if (/^\s*root\s*=\s*true\s*$/im.test(text)) break;
-  }
-  const props: Record<string, string> = {};
-  for (const { dir, text } of found) {
-    const rel = path.relative(dir, filePath).split(path.sep).join('/');
-    let applies = false;
-    for (const raw of text.split(/\r?\n/)) {
-      const line = raw.replace(/[#;].*$/, '').trim();
-      if (!line) continue;
-      const section = /^\[(.+)]$/.exec(line);
-      if (section) {
-        const glob = present(section[1], 'section');
-        applies = matchesFiles(glob.startsWith('/') ? glob.slice(1) : glob, rel);
-        continue;
-      }
-      const kv = /^([^=]+?)\s*=\s*(.*)$/.exec(line);
-      if (kv && applies) props[present(kv[1], 'key').toLowerCase()] = present(kv[2], 'value').toLowerCase();
-    }
-  }
-  const options: PrettierOptions = {};
-  if (props.indent_style === 'tab') options.useTabs = true;
-  if (props.indent_style === 'space') options.useTabs = false;
-  const width = Number(props.indent_size === 'tab' ? props.tab_width : props.indent_size || props.tab_width);
-  if (Number.isInteger(width) && width > 0) options.tabWidth = width;
-  const max = Number(props.max_line_length);
-  if (Number.isInteger(max) && max > 0) options.printWidth = max;
-  const endOfLine = ['lf', 'crlf', 'cr'].find((name) => name === props.end_of_line);
-  if (endOfLine) options.endOfLine = endOfLine;
-  return options;
-}
-
-/**
- * The project's Prettier configuration when it is data:
- * { options, file } (null when there is none) or { code: file } when it is code.
- */
-// nosemgrep: ajinabraham.njsscan.eval.eval_yaml_deserialize.yaml_deserialize -- js-yaml 5's load reads with its core schema: plain data only, no type that runs code
-export function dataConfig(filePath: string, top: string | null | undefined, { readFile = (f: string) => fs.readFileSync(f, 'utf8'), exists = fs.existsSync, parseYaml = (text: string) => (require('js-yaml') as typeof import('js-yaml')).load(text) }: DataConfigDeps = {}): DataConfigResult {
-  for (const dir of foldersUp(filePath, top)) {
-    for (const name of CODE_CONFIGS) if (exists(path.join(dir, name))) return { code: path.join(dir, name) };
-    for (const name of DATA_CONFIGS) {
-      const file = path.join(dir, name);
-      if (!exists(file)) continue;
-      const text = readFile(file);
-      let options: unknown;
-      try {
-        options = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
-      } catch (err) {
-        throw new Error(`${file}: ${messageOf(err)}`);
-      }
-      return { options: optionsOf(options), file, dir };
-    }
-    const pkg = path.join(dir, 'package.json');
-    if (exists(pkg)) {
-      let json: { prettier?: unknown } | null = null;
-      try {
-        json = JSON.parse(readFile(pkg));
-      } catch {}
-      if (json && json.prettier !== undefined) {
-        if (typeof json.prettier === 'string') return { code: `${pkg} ("prettier": "${json.prettier}")` };
-        return { options: optionsOf(json.prettier), file: pkg, dir };
-      }
-    }
-  }
-  return null;
-}
-
-/** A configuration's options for a file: its own, with the overrides that match the file. */
-export function resolveOptions(config: { options: PrettierOptions; dir: string }, filePath: string): PrettierOptions {
-  const { overrides, ...base } = config.options;
-  const rel = path.relative(config.dir, filePath).split(path.sep).join('/');
-  const out = { ...base };
-  for (const entry of isList(overrides) ? overrides : []) {
-    const { files, excludeFiles, options } = fieldsOf(entry);
-    if (matchesFiles(files, rel) && !(excludeFiles && matchesFiles(excludeFiles, rel))) Object.assign(out, options || {});
-  }
-  delete out.plugins;
-  delete out.$schema;
-  return out;
 }
 
 // ── The formatter ───────────────────────────────────────────────────
@@ -327,9 +136,11 @@ function projectPrettierLoader(): (filePath: string, folder: string) => Promise<
 function appModulesLoader(appPrettier: AppPrettier | null) {
   let app: AppPrettier | null = null;
   return (names: string[]) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's Prettier is loaded the first time it formats
     if (!app) app = appPrettier || { standalone: require('prettier/standalone') as AppPrettier['standalone'], plugins: {} };
     const loaded: AppPrettier = app;
     const plugins = names.map((name) => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports, security/detect-non-literal-require -- lazy, each plugin the first time; `name` is one of APP_PARSERS
       if (!loaded.plugins[name]) loaded.plugins[name] = require(`prettier/plugins/${name}`) as PrettierPlugin;
       return loaded.plugins[name];
     });

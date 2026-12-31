@@ -45,6 +45,10 @@ test('a raw HTML <img> with a web, data, absolute or anchored src stays as writt
   }
 });
 
+test('a media tag that never ends stays as written', () => {
+  assert.equal(resolveHtmlMedia('<img src="a.png"> <img src="b.png"', '/repo/README.md'), '<img src="file:///repo/a.png"> <img src="b.png"');
+});
+
 test('only the src of media tags changes: data-src, other tags and text stay', () => {
   const html = '<a href="docs/a.md"><img data-src="x/y.png" src="z.png"></a> <img src="a.png"> text';
   assert.equal(resolveHtmlMedia(html, '/repo/README.md'), '<a href="docs/a.md"><img data-src="x/y.png" src="file:///repo/z.png"></a> <img src="file:///repo/a.png"> text');

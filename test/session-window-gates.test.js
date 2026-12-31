@@ -69,7 +69,7 @@ test('the session window is gated like a project window', () => {
   assert.ok(body(app, 'export function saveSessionNotices()').includes('  if (projectWindow() || sessionWindow()) return;\n'));
   assert.ok(app.includes('if (!projectWindow() && !sessionWindow()) window.api.publishSessionNotices(sessionNotices());'));
   assert.ok(app.includes('if (!projectWindow() && !sessionWindow()) {\n    window.api.onProjectWindowRun('));
-  assert.ok(app.includes("const showStatus = !!el('statusBarResources') && !projectWindow() && !sessionWindow();"));
+  assert.ok(app.includes("const showStatus = !!maybe(el('statusBarResources')) && !projectWindow() && !sessionWindow();"));
   // The resources' click and keys: StatusBar's onOpenResources, given in the main window only (R22a, status-bar.ts).
   assert.ok(app.includes('const mainWindow = !projectWindow() && !sessionWindow();'));
   assert.ok(app.includes('onOpenResources: mainWindow ? () => openProcessViewer() : undefined,'));

@@ -26,14 +26,20 @@ export interface WindowHeaderModel {
   state: string;
 }
 
+/** What the window is for, as its header and its title say it. */
+function windowLabel(win: NonNullable<ReturnType<typeof projectWindow>>, tabName: string): string {
+  if (win.compare) return 'Compare';
+  if (win.file) return pathBasename(win.file.path) || win.file.path;
+  return win.tab === 'note' ? 'Note' : PROJECT_WINDOW_TAB_LABELS[tabName] || 'Overview';
+}
+
 /** What the header shows for this window; the window's title is set to it as the header was always drawn. */
 export function windowHeaderModel(project: ShellProject, tabName: string): WindowHeaderModel {
   const win = present(projectWindow(), 'project window');
-  const note = win.tab === 'note';
-  const label = win.compare ? 'Compare' : win.file ? pathBasename(win.file.path) || win.file.path : note ? 'Note' : PROJECT_WINDOW_TAB_LABELS[tabName] || 'Overview';
+  const label = windowLabel(win, tabName);
   document.title = `${project.name} · ${label}`;
   const state = call.groupState(call.projectSessionsAll(project));
-  const tabs = !note && !win.compare && !win.file;
+  const tabs = win.tab !== 'note' && !win.compare && !win.file;
   return { project, tabName, label, tabs, state };
 }
 
@@ -66,7 +72,7 @@ function WindowTabs({ project, tabName }: Readonly<{ project: ShellProject; tabN
  * `draw`: the page's draw. The pin is a new button at each draw (its key): setupWindowPin, run after
  * every draw, adds its click listener to the button it is given and fills it by hand.
  */
-export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderModel; draw?: number }): ReactElement {
+export function ProjectWindowHeader({ model, draw = 0 }: Readonly<{ model: WindowHeaderModel; draw?: number }>): ReactElement {
   const { project, tabName, label, tabs, state } = model;
   return (
     <div className="ws-header ws-header--window">

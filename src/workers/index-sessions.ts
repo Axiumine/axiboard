@@ -7,15 +7,23 @@ import { ActivityStore } from '../main/activity/store';
 import type { Harness } from '../main/harnesses/types';
 import { maintain, type MaintenanceJob } from '../main/maintenance/jobs';
 import { keepingPullRequests, SessionPullRequests } from '../main/session-pull-requests';
-import { fieldsOf, messageOf } from '../common/unknown-values';
-// Required in the original order (db first: it opens the database when loaded).
+import { init, indexFoldersInWorker, refreshHarnessTitles } from '../main/session-cache';
+import { createClaudeAccounts } from '../main/claude-accounts';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, isRecord, messageOf } from '../common/unknown-values';
 // db and harnesses/index keep CommonJS module.exports objects, so they are typed
 // with what this worker hands on.
-type SessionCache = typeof import('../main/session-cache');
-const db = require('../main/db') as Parameters<SessionCache['init']>[0]['db'] & ScanDb & { database: Database.Database };
-const { init, indexFoldersInWorker, refreshHarnessTitles } = require('../main/session-cache') as SessionCache;
-const { createClaudeAccounts } = require('../main/claude-accounts') as typeof import('../main/claude-accounts');
-const { getHarness } = require('../main/harnesses') as { getHarness(harnessId?: string | null): Harness & Parameters<SessionCache['refreshHarnessTitles']>[0] };
+
+/** The two members of db this worker hands on by themselves: neither reads `this`. */
+interface Settings {
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: unknown) => void;
+}
+type CachedDb = Parameters<typeof init>[0]['db'];
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it opens the database as it loads, and exports through module.exports, which has no type for an import
+const db = require('../main/db') as Omit<CachedDb, keyof Settings> & Settings & ScanDb & { database: Database.Database };
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports, which has no type for an import
+const { getHarness } = require('../main/harnesses') as { getHarness: (harnessId?: string | null) => Harness & Parameters<typeof refreshHarnessTitles>[0] };
 
 /** How long the actions are read before the other jobs may go. */
 const ACTIVITY_TURN_MS = 1500;
@@ -39,8 +47,10 @@ interface IndexRequest {
 
 if (!threads.parentPort) throw new Error('index-sessions must run in a worker thread');
 const port = threads.parentPort;
+const isIndexData = (value: unknown): value is IndexSessionsData => isRecord(value);
+
 // What the indexer started the thread with (session-indexer.ts). Node declares it as anything.
-const data: IndexSessionsData = Reflect.get(threads, 'workerData');
+const data = narrowed(Reflect.get(threads, 'workerData'), isIndexData, 'what the indexing worker is started with');
 
 // The indexer ends a worker that has said nothing for minutes. While a long job runs between its progress messages,
 // this tells the indexer that the worker's event loop still turns; a hang, in a read that never ends, stops it.
@@ -54,7 +64,8 @@ init({ PROJECTS_DIR: data.projectsDir, claudeRoots: () => accounts.projectsRoots
 // The actions of the agents (activity/scan.ts), read a turn at a time between the passes over the sessions.
 const activity = new ActivityScan({ store: new ActivityStore(db.database), db, getHarness, log: console });
 
-port.on('message', async (args: IndexRequest) => {
+/** Does what a request asks and posts how it went: it never rejects for what the work throws. */
+async function answer(args: IndexRequest): Promise<void> {
   try {
     let result: object;
     if (args.harnessId) {
@@ -80,4 +91,6 @@ port.on('message', async (args: IndexRequest) => {
   } catch (err) {
     port.postMessage({ type: 'done', error: fieldsOf(err).stack || messageOf(err) });
   }
-});
+}
+
+port.on('message', (args: IndexRequest) => void answer(args));

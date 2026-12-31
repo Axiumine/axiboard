@@ -7,12 +7,12 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import { SCENARIOS } from './order.fixtures';
 import { captureScenario, legacySkip } from './list-capture-driver';
+import { captureTest } from '../capture';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`order dragging legacy golden: ${name}`, { skip: legacySkip() }, async () => {
+  captureTest(`order dragging legacy golden: ${name}`, { skip: legacySkip() }, async () => {
     await captureScenario(name, scenario, 'order');
   });
 }

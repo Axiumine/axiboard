@@ -72,7 +72,7 @@ const HANDSHAKE = path.join(FIXTURES, 'remote-handshake.json');
 
 /** Every method a phone may call: its number of parameters and how the desktop runs it. */
 async function currentCapabilities() {
-  let asked = null;
+  let asked;
   const getHandler = (channel) => {
     asked = { kind: 'channel', channel };
     return { fn: () => null };
@@ -180,10 +180,14 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
     const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts'].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
+    // Where each method's parameters begin; they end at the first `]; result:` after that.
+    const heads = [...source.matchAll(/^ {2}'?([\w-]+)'?: \{\s*params: \[/gm)];
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {
-      const line = new RegExp(`^ {2}'?${method}'?: \\{\\s*params: \\[([\\s\\S]*?)];\\s*result: `, 'm').exec(source);
-      assert.ok(line, method);
-      assert.equal((line[1].match(/\bp\d+\??: /g) || []).length, params, method);
+      const head = heads.find(([, name]) => name === method);
+      assert.ok(head, method);
+      const [declared, rest] = source.slice(head.index + head[0].length).split(/];\s*result: /, 2);
+      assert.ok(rest !== undefined, method);
+      assert.equal((declared.match(/\bp\d+\??: /g) || []).length, params, method);
     }
   });
 

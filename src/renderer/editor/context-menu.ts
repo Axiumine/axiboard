@@ -20,6 +20,7 @@ import { PREFS, readPref, togglePref, editorContext } from './prefs';
 import { goToDefinition, renameSymbol, linkOf } from './lsp-hook';
 import { findUsages, goToImplementation, goToSuper, goToTypeDeclaration } from './navigation';
 import { formatDocument, formatSelection } from './format';
+import { optionalApi } from '../state/optional-api';
 
 /** The preferences at the foot of the menu, with a tick when on, in this order. */
 const MENU_PREFS = ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim'];
@@ -40,12 +41,13 @@ function selectedText(view: EditorView): string {
 }
 
 async function writeClipboard(text: string) {
-  if (window.api && typeof window.api.writeClipboard === 'function') return window.api.writeClipboard(text);
+  const api = optionalApi();
+  if (typeof api?.writeClipboard === 'function') return api.writeClipboard(text);
   return navigator.clipboard.writeText(text);
 }
 
 async function paste(view: EditorView) {
-  let text = '';
+  let text: string;
   try {
     text = await navigator.clipboard.readText();
   } catch {

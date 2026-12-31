@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// node-pty is native: the bundle leaves it outside, and requires it as this module loads.
+import * as pty from 'node-pty';
 import { loadProjectTasks } from './task-config';
 import type { LoadProjectTasksOptions, NormalizedTask } from './task-config';
 import type { ShellProfile } from './shell-profiles';
@@ -12,9 +14,6 @@ import { createListing } from './task-listing';
 
 export { taskKey };
 export type { SerializedRun, TaskLogger, TaskProcess, TaskPty };
-
-// node-pty is native and stays external to the bundle: keep it a runtime require.
-const pty = require('node-pty') as typeof import('node-pty');
 
 export interface TaskManagerOptions {
   pty?: TaskPty;

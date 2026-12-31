@@ -92,5 +92,5 @@ export const appGlobals = (): MainWindowGlobals => ({
   openSessions,
   activePtyIds: app.activePtyIds,
   activeSessionId: app.activeSessionId ?? null,
-  gridViewActive: !!app.gridViewActive,
+  gridViewActive: app.gridViewActive,
 });

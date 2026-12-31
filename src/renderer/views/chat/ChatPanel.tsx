@@ -27,7 +27,7 @@ function useWorking(since: number | undefined, busy: boolean): string | undefine
   return busy && since !== undefined ? elapsedLabel(Date.now() - since) : undefined;
 }
 
-export function ChatPanel({ sessionId, onOpenTerminal }: { sessionId: string | null; onOpenTerminal: () => void }) {
+export function ChatPanel({ sessionId, onOpenTerminal }: Readonly<{ sessionId: string | null; onOpenTerminal: () => void }>) {
   const session = useChatSession(sessionId);
   const transcript = useChatTranscript(sessionId && !session.isShell ? sessionId : null);
   const busy = session.activity === 'busy';

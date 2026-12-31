@@ -99,6 +99,7 @@ import {
 } from './projects-github';
 import type { ProjectsInitCtx } from './projects-types';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { uniqueNames } = require('../common/new-project-model') as { uniqueNames: (names: string[]) => string[] };
 
 function init(ctx: ProjectsInitCtx) {
@@ -129,9 +130,11 @@ function changePlanLine(projectId: string, line: PlanLine, change: { done: boole
   return changeLine(projectId, line, change);
 }
 
-export { init, onFolderChange, projectGitFolders, setProjectGitGraphAvatarsSelfHostedGitLabHost, initPlanWatch, listEnvFiles, defaultEnvSelection, importLegacySchedules };
+export { init, onFolderChange, projectGitFolders, listEnvFiles, defaultEnvSelection, importLegacySchedules };
 /** @public Called by name on the module object that main.ts requires and hands to the rest of the app (vcs-router.ts from a list of names), which Knip does not follow. */
 export {
+  setProjectGitGraphAvatarsSelfHostedGitLabHost,
+  initPlanWatch,
   addBriefSection,
   onProjectCreated,
   onProjectDeleted,

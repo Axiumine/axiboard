@@ -44,9 +44,10 @@ vi.mock('../../app/shell/state', async (actual) => {
       {},
       {
         get: (_t, key) => {
-          const held: object = Object(read(name));
+          const found = read(name);
+          const held: object = typeof found === 'object' && found !== null ? found : {};
           const value: unknown = Reflect.get(held, key);
-          return typeof value === 'function' ? value.bind(held) : value;
+          return typeof value === 'function' ? (...args: unknown[]): unknown => Reflect.apply(value, held, args) : value;
         },
       },
     );
@@ -116,8 +117,7 @@ describe('message viewer and stopped session, TypeScript twin against the legacy
       publishTranscriptNames();
       publishStoppedSessionNames();
       const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
-      golden.matchGolden(name, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(name, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

@@ -15,18 +15,13 @@
 
 import fs from 'fs';
 import path from 'path';
+import * as AM from '../../shared/src/actions-model';
 import * as pr from './pull-requests';
 import * as actions from './actions';
+import { hasControl, textOf } from './actions-checks';
 import { checkChangeParams } from './pull-request-edits';
 import type { GhResult } from './pull-requests';
 import { isList, isObject, isWhole } from '../common/unknown-values';
-
-/** What this module uses of the actions model, shared with the renderer. */
-interface ActionsModel {
-  MAX_INPUTS: number;
-}
-
-const AM = require('../../shared/src/actions-model') as ActionsModel;
 
 /** An error result: `error` in words the view shows, `code` for the caller. */
 interface Failure {
@@ -94,8 +89,8 @@ const oneOf =
     values.some((value) => value === v);
 // A runner's custom label: what GitHub takes (letters, digits, - _ . : and no spaces).
 const isLabel: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v);
-const isCacheKey: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 512 && !/[\x00-\x1f\x7f]/.test(v);
-const isCacheRef: Check = (v) => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !/[\x00-\x20\x7f]/.test(v);
+const isCacheKey: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 512 && !hasControl(v, 0x1f);
+const isCacheRef: Check = (v) => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !hasControl(v, 0x20);
 
 /** The "Run workflow" inputs: at most 25 names GitHub takes, each value a string, 65,535 characters together. */
 export function isInputs(v: unknown): boolean {
@@ -108,6 +103,27 @@ export function isInputs(v: unknown): boolean {
 }
 
 const runs = (p: Fields, repo: string): string => `repos/${repo}/actions/runs/${p.runId}`;
+
+/** What a review of the deployments a run waits for says it did. */
+function reviewedText({ state, environmentIds }: Fields): string {
+  if (state !== 'approved') return 'Rejected: the run will not deploy.';
+  const count = environmentIds.length;
+  const where = count === 1 ? 'the environment' : `${count} environments`;
+  return `Approved: deploying to ${where}.`;
+}
+
+/** A cache is named by its id or by its key: why it is not, or null. */
+function cacheNamed({ cacheId, key, ref }: Fields): string | null {
+  if (!cacheId) return key ? null : 'A cache needs its id or its key';
+  return key || ref ? 'A cache is deleted by its id or by its key, not both' : null;
+}
+
+/** One cache by its id, or every cache with a key, on one ref when one is named. */
+function cachePath({ cacheId, key, ref }: Fields, repo: string): string {
+  if (cacheId) return `repos/${repo}/actions/caches/${cacheId}`;
+  const onRef = ref ? `&ref=${encodeURIComponent(ref)}` : '';
+  return `repos/${repo}/actions/caches?key=${encodeURIComponent(String(key))}${onRef}`;
+}
 
 /**
  * Each kind: `fields` (name → check), `optional` field names, the REST
@@ -190,7 +206,7 @@ export const KINDS: Record<string, Kind> = {
     method: 'POST',
     path: (p, repo) => `${runs(p, repo)}/pending_deployments`,
     body: (p) => ({ environment_ids: p.environmentIds, state: p.state, comment: p.comment || '' }),
-    done: (p) => (p.state === 'approved' ? `Approved: deploying to ${p.environmentIds.length === 1 ? 'the environment' : `${p.environmentIds.length} environments`}.` : 'Rejected: the run will not deploy.'),
+    done: reviewedText,
   },
   'delete-artifact': {
     fields: { artifactId: isId },
@@ -202,9 +218,9 @@ export const KINDS: Record<string, Kind> = {
     // One cache by its id, or every cache with a key (on one ref).
     fields: { cacheId: isId, key: isCacheKey, ref: isCacheRef },
     optional: ['cacheId', 'key', 'ref'],
-    check: (p) => (p.cacheId ? (p.key || p.ref ? 'A cache is deleted by its id or by its key, not both' : null) : p.key ? null : 'A cache needs its id or its key'),
+    check: cacheNamed,
     method: 'DELETE',
-    path: (p, repo) => (p.cacheId ? `repos/${repo}/actions/caches/${p.cacheId}` : `repos/${repo}/actions/caches?key=${encodeURIComponent(String(p.key))}${p.ref ? `&ref=${encodeURIComponent(p.ref)}` : ''}`),
+    path: cachePath,
     done: (p) => (p.cacheId ? 'Cache deleted.' : 'The caches with that key are deleted.'),
   },
   'runner-remove': {
@@ -228,17 +244,26 @@ export function checkParams(params: unknown): { error: string } | { spec: Kind; 
   return checkChangeParams<Kind, Fields>(KINDS, params, 'Unknown Actions change');
 }
 
+/** What GitHub says it does not have, by what was asked of it. */
+function goneText(kind: unknown): string {
+  if (kind === 'dispatch' || kind === 'enable' || kind === 'disable') return 'GitHub does not know this workflow any more, or your account cannot change it.';
+  return 'GitHub no longer has it, or your account cannot change it. Refresh to see it as it is now.';
+}
+
+const isRefusal = (text: string): boolean => /Resource not accessible|Must have admin rights|HTTP 403/i.test(text) && !/rate limit/i.test(text);
+
+/** `text` without the "(HTTP 403)" gh ends it with, and the spaces around that. */
+function without403(text: string): string {
+  const said = text.trimEnd();
+  return said.endsWith('(HTTP 403)') ? said.slice(0, -'(HTTP 403)'.length).trimEnd() : text;
+}
+
 /** GitHub's refusals in plainer words, by kind; the rest as GitHub words them. */
 export function editFailure(kind: unknown, failure: Failure): Failure {
-  const text = String((failure && failure.error) || '');
-  if (failure.code === 'not-found') {
-    if (kind === 'dispatch' || kind === 'enable' || kind === 'disable') return { ...failure, error: 'GitHub does not know this workflow any more, or your account cannot change it.' };
-    return { ...failure, error: 'GitHub no longer has it, or your account cannot change it. Refresh to see it as it is now.' };
-  }
+  const text = textOf(failure.error);
+  if (failure.code === 'not-found') return { ...failure, error: goneText(kind) };
   if (/HTTP 409|Cannot cancel a workflow run that is completed/i.test(text)) return { ...failure, error: 'The run has already finished.', code: 'conflict' };
-  if (/Resource not accessible|Must have admin rights|HTTP 403/i.test(text) && !/rate limit/i.test(text)) {
-    return { ...failure, error: `Your account may not do this in this repository. (${text.replace(/\s*\(HTTP 403\)\s*$/, '') || 'GitHub said no'})`, code: 'forbidden' };
-  }
+  if (isRefusal(text)) return { ...failure, error: `Your account may not do this in this repository. (${without403(text) || 'GitHub said no'})`, code: 'forbidden' };
   return failure;
 }
 
@@ -253,11 +278,17 @@ async function restWrite(target: pr.ParsedRemote, method: string, apiPath: strin
     return actions.reword(pr.thrownFailure(err));
   }
   if (result.code !== 0) return pr.ghFailure(result, target);
-  let json: Record<string, unknown> | null = null;
+  return { ok: true, json: answered(result.stdout) };
+}
+
+/** What GitHub wrote back, null when it is nothing or no object. */
+function answered(stdout: string): Record<string, unknown> | null {
   try {
-    json = result.stdout && result.stdout.trim() ? JSON.parse(result.stdout) : null;
-  } catch {}
-  return { ok: true, json };
+    const read: unknown = stdout && stdout.trim() ? JSON.parse(stdout) : null;
+    return isObject(read) ? read : null;
+  } catch {
+    return null; // What is not JSON is left out: the change was made all the same.
+  }
 }
 
 // GitHub answers "Run workflow" with the new run's id a few seconds before the
@@ -275,36 +306,49 @@ async function runReadable(target: pr.ParsedRemote, repo: string, runId: number)
     } catch {
       return true;
     }
-    if (result.code === 0 || !/HTTP 404/.test(String(result.stderr || ''))) return true;
+    if (result.code === 0 || !/HTTP 404/.test(textOf(result.stderr))) return true;
   }
   return false;
 }
 
+interface Changed {
+  ok: true;
+  kind: unknown;
+  message: string;
+  url?: string | null;
+  runId?: number;
+}
+
+/**
+ * "Run workflow" answers with the run it started (GitHub, since 2026-02): it goes with `changed`. A run GitHub still
+ * cannot read is left out: the view shows the list instead.
+ */
+async function withStartedRun(changed: Changed, json: Record<string, unknown> | null, target: pr.ParsedRemote, repo: string): Promise<Changed> {
+  const runId = json?.workflow_run_id;
+  if (!json || !isWhole(runId) || !Number.isSafeInteger(runId)) return changed;
+  changed.url = typeof json.html_url === 'string' ? json.html_url : null;
+  if (await runReadable(target, repo, runId)) changed.runId = runId;
+  return changed;
+}
+
 /** One change to GitHub Actions: { ok, kind, message, … } or { error, code }. */
-export async function edit(dir: string, params: Record<string, unknown> = {}): Promise<Failure | { ok: true; kind: unknown; message: string; url?: string | null; runId?: number }> {
+export async function edit(dir: string, params: Record<string, unknown> = {}): Promise<Failure | Changed> {
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
-  const { target, failure } = await actions.withTarget(dir, String(params.remote || '') || null);
+  const { target, failure } = await actions.withTarget(dir, textOf(params.remote) || null);
   if (failure) return failure;
   const repo = `${target.owner}/${target.repo}`;
   const answer = await restWrite(target, spec.method, spec.path(fields, repo), spec.body ? spec.body(fields) : null);
   if (!answer.ok) return editFailure(params.kind, answer);
   pr.info('[actions]', params.kind, repo);
-  const result: { ok: true; kind: unknown; message: string; url?: string | null; runId?: number } = { ok: true, kind: params.kind, message: spec.done(fields) };
-  // "Run workflow" answers with the run it started (GitHub, since 2026-02).
-  // A run GitHub still cannot read is left out: the view shows the list instead.
-  const runId = answer.json?.workflow_run_id;
-  if (params.kind === 'dispatch' && answer.json && isWhole(runId) && Number.isSafeInteger(runId)) {
-    result.url = typeof answer.json.html_url === 'string' ? answer.json.html_url : null;
-    if (await runReadable(target, repo, runId)) result.runId = runId;
-  }
-  return result;
+  const changed: Changed = { ok: true, kind: params.kind, message: spec.done(fields) };
+  return params.kind === 'dispatch' ? withStartedRun(changed, answer.json, target, repo) : changed;
 }
 
 // --- Downloads (the desktop only: main.js asks where, with the system's own dialog) ---
 
-const isArtifactName: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 255 && !/[\x00-\x1f\x7f]/.test(v);
+const isArtifactName = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 255 && !hasControl(v, 0x1f);
 
 /** A folder name for an artifact: its name without what a file system refuses. */
 export function folderName(name: unknown): string {
@@ -313,6 +357,18 @@ export function folderName(name: unknown): string {
     .replace(/^\.+/, '')
     .trim();
   return cleaned || 'artifact';
+}
+
+/** gh's download of an artifact into a folder: why it could not, or null. */
+async function unpackArtifact(target: pr.ParsedRemote, runId: number, name: string, into: string): Promise<Failure | null> {
+  let result: GhResult;
+  try {
+    result = await pr.run(['run', 'download', String(runId), '-R', pr.repoArg(target), `--name=${name}`, '--dir', into], { timeoutMs: 10 * 60_000 });
+  } catch (err) {
+    return actions.reword(pr.thrownFailure(err));
+  }
+  if (result.code !== 0) return actions.reword(pr.ghFailure(result, target), 'GitHub no longer has this artifact (it may have expired), or your account cannot see it.');
+  return null;
 }
 
 /**
@@ -327,14 +383,45 @@ export async function downloadArtifact(dir: string, { remote = null, runId, name
   if (failure) return failure;
   const into = path.join(destDir, folderName(name));
   if (fs.existsSync(into)) return { error: `${path.basename(into)} is already there. Choose another folder or move it first.`, code: 'exists' };
-  let result: GhResult;
+  const refused = await unpackArtifact(target, runId, name, into);
+  return refused ?? { ok: true, path: into, message: `Downloaded ${name}.` };
+}
+
+/** A job's log as text, with its timestamps, into `filePath`. */
+async function saveJobLog(dir: string, { remote, jobId, filePath }: { remote: string | null; jobId: unknown; filePath: string }) {
+  if (!isId(jobId)) return { error: 'Not a job', code: 'bad-request' };
+  const log = await actions.jobLog(dir, { remote, jobId });
+  if (!('ok' in log) || !log.ok) return log;
+  await fs.promises.writeFile(filePath, log.text);
+  return { ok: true, path: filePath, message: log.truncated ? "Saved the end of the job's log (the app keeps the last 2 MB)." : "Saved the job's log." };
+}
+
+/** Why GitHub gave no log archive: gh's failure, in the words of this view when there is none. */
+function noArchive(result: GhResult<Buffer>, target: pr.ParsedRemote): Failure {
+  const failed = pr.ghFailure({ ...result, stdout: Buffer.isBuffer(result.stdout) ? result.stdout.toString('utf8') : result.stdout }, target);
+  if (failed.code === 'not-found') return { error: 'GitHub has no logs of this run: they come once it has finished, and go when they are deleted or expire.', code: 'not-found' };
+  return actions.reword(failed);
+}
+
+const isAttempt = (v: unknown): v is number => isWhole(v) && v >= 1 && v <= 100;
+
+/** A run's (or one attempt's) log archive, as GitHub zips it, into `filePath`. */
+async function saveRunLog(dir: string, { remote, runId, attempt, filePath }: { remote: string | null; runId: unknown; attempt: unknown; filePath: string }) {
+  if (!isId(runId)) return { error: 'Not a workflow run', code: 'bad-request' };
+  if (attempt !== null && !isAttempt(attempt)) return { error: 'Not an attempt', code: 'bad-request' };
+  const { target, failure } = await actions.withTarget(dir, remote);
+  if (failure) return failure;
+  const ofAttempt = attempt ? `/attempts/${attempt}` : '';
+  const logsPath = `repos/${target.owner}/${target.repo}/actions/runs/${runId}${ofAttempt}/logs`;
+  let result: GhResult<Buffer>;
   try {
-    result = await pr.run(['run', 'download', String(runId), '-R', pr.repoArg(target), `--name=${name}`, '--dir', into], { timeoutMs: 10 * 60_000 });
+    result = await pr.run(['api', '--hostname', target.host, logsPath], { timeoutMs: 5 * 60_000, binary: true });
   } catch (err) {
     return actions.reword(pr.thrownFailure(err));
   }
-  if (result.code !== 0) return actions.reword(pr.ghFailure(result, target), 'GitHub no longer has this artifact (it may have expired), or your account cannot see it.');
-  return { ok: true, path: into, message: `Downloaded ${name}.` };
+  if (result.code !== 0) return noArchive(result, target);
+  await fs.promises.writeFile(filePath, result.stdout);
+  return { ok: true, path: filePath, message: "Saved the run's log archive." };
 }
 
 /**
@@ -343,31 +430,8 @@ export async function downloadArtifact(dir: string, { remote = null, runId, name
  */
 export async function saveLog(dir: string, { remote = null, jobId = null, runId = null, attempt = null, filePath }: { remote?: string | null; jobId?: unknown; runId?: unknown; attempt?: unknown; filePath?: unknown } = {}) {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return { error: 'Not a file', code: 'bad-request' };
-  if (jobId !== null) {
-    if (!isId(jobId)) return { error: 'Not a job', code: 'bad-request' };
-    const log = await actions.jobLog(dir, { remote, jobId });
-    if (!('ok' in log) || !log.ok) return log;
-    await fs.promises.writeFile(filePath, log.text);
-    return { ok: true, path: filePath, message: log.truncated ? "Saved the end of the job's log (the app keeps the last 2 MB)." : "Saved the job's log." };
-  }
-  if (!isId(runId)) return { error: 'Not a workflow run', code: 'bad-request' };
-  if (attempt !== null && !(isWhole(attempt) && attempt >= 1 && attempt <= 100)) return { error: 'Not an attempt', code: 'bad-request' };
-  const { target, failure } = await actions.withTarget(dir, remote);
-  if (failure) return failure;
-  const logsPath = `repos/${target.owner}/${target.repo}/actions/runs/${runId}${attempt ? `/attempts/${attempt}` : ''}/logs`;
-  let result: GhResult<Buffer>;
-  try {
-    result = await pr.run(['api', '--hostname', target.host, logsPath], { timeoutMs: 5 * 60_000, binary: true });
-  } catch (err) {
-    return actions.reword(pr.thrownFailure(err));
-  }
-  if (result.code !== 0) {
-    const failed = pr.ghFailure({ ...result, stdout: Buffer.isBuffer(result.stdout) ? result.stdout.toString('utf8') : result.stdout }, target);
-    if (failed.code === 'not-found') return { error: 'GitHub has no logs of this run: they come once it has finished, and go when they are deleted or expire.', code: 'not-found' };
-    return actions.reword(failed);
-  }
-  await fs.promises.writeFile(filePath, result.stdout);
-  return { ok: true, path: filePath, message: "Saved the run's log archive." };
+  if (jobId !== null) return saveJobLog(dir, { remote, jobId, filePath });
+  return saveRunLog(dir, { remote, runId, attempt, filePath });
 }
 
 /** An artifact into `filePath`, as the zip GitHub keeps (a paired device takes one file, not the unpacked folder). */

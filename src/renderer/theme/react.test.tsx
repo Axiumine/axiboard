@@ -100,9 +100,9 @@ test('a change made in another window (storage event) reaches the hooks: theme, 
   fromAnotherWindow('axiboard.accentColor', '#22aa44');
   expect(container.textContent).toBe('own #22aa44 default default');
   fromAnotherWindow('axiboard.appTheme', THEME);
-  expect(container.textContent?.startsWith(`${THEME} `)).toBe(true);
+  expect(container.textContent.startsWith(`${THEME} `)).toBe(true);
   fromAnotherWindow('axiboard.codeFont', 'firaCode');
-  expect(container.textContent?.endsWith(' default firaCode')).toBe(true);
+  expect(container.textContent.endsWith(' default firaCode')).toBe(true);
 });
 
 test('a font change draws again with the new choice, each setting on its own', () => {

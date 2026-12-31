@@ -27,16 +27,17 @@ beforeEach(() => {
   before = setListEnv(
     partly<ListEnv>({
       pathBasename: (path: string) => String(path.split('/').at(-1)),
-      attachFolderFlow: async (_project: PProject, mode: string, folder: string) => {
+      attachFolderFlow: (_project: PProject, mode: string, folder: string) => {
         attached.push([folder, mode]);
+        return Promise.resolve();
       },
     }),
   );
   vi.stubGlobal('api', {
-    browseFolders: async () => PICKED,
-    getFolderGitStatus: async (folder: string) => ({ git: REPOS.includes(folder), branch: 'main' }),
-    listEnvFiles: async () => ({ files: [], defaults: [] }),
-    findFolderRepositories: async () => ({ repos: [] }),
+    browseFolders: () => Promise.resolve(PICKED),
+    getFolderGitStatus: (folder: string) => Promise.resolve({ git: REPOS.includes(folder), branch: 'main' }),
+    listEnvFiles: () => Promise.resolve({ files: [], defaults: [] }),
+    findFolderRepositories: () => Promise.resolve({ repos: [] }),
   });
 });
 afterEach(() => {

@@ -14,6 +14,7 @@ import type { ShellProject } from './shell-state';
 import { active } from '../../../../shared/src/plan-entries';
 import { present } from '../../../common/present';
 import { fieldsOf, textIn } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
 import type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary } from '../../../common/ipc/plan-api';
 
 export type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary };
@@ -192,7 +193,7 @@ export function planSignature(state: { data: PlanData | null; error: string | nu
   if (!data) return 'error:' + (state.error || '');
   const file = tab === 'todos' ? 'todos' : 'plan';
   return JSON.stringify([
-    file === 'plan' ? (data.plan?.phases || []).map((p) => [p.id, p.line, p.title, p.done, (p.items || []).map((i) => [i.id, i.line, i.text, i.done])]) : (data.todos || []).map((t) => [t.id, t.line, t.text, t.done]),
+    file === 'plan' ? (data.plan?.phases || []).map((p) => [p.id, p.line, p.title, p.done, (maybe(p.items) || []).map((i) => [i.id, i.line, i.text, i.done])]) : (data.todos || []).map((t) => [t.id, t.line, t.text, t.done]),
     (data.links || []).filter((l) => l.file === file).map((l) => [l.itemText, l.sessionId, l.kind]),
     [data.store, data.migrationError, data.archive],
   ]);

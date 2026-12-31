@@ -28,8 +28,8 @@ function mirrorOf(rel) {
  * @param {string} name
  */
 function exportsName(file, name) {
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at a line start with literals between the spaces; name and file are from this repository
-  return new RegExp(`^export\\s+(?:async\\s+)?function\\s+${name}\\b|^export\\s+const\\s+${name}\\b`, 'm').test(fs.readFileSync(file, 'utf8'));
+  const exported = fs.readFileSync(file, 'utf8').matchAll(/^export\s+(?:async\s+|)function\s+(\w+)|^export\s+const\s+(\w+)/gm);
+  return [...exported].some((m) => (m[1] ?? m[2]) === name);
 }
 
 /**
@@ -45,9 +45,10 @@ function publishersOf(source, baseDir) {
   for (const m of source.matchAll(/^import\s*\{([^}]*)}\s*from\s*['"]([^'"]+)['"];/gm)) {
     const rel = path.relative(RENDERER, path.resolve(baseDir, must(m[2], 'the module of an import')));
     for (const part of must(m[1], 'the names of an import').split(',')) {
+      // The character before `as` keeps the search linear; what is split off with it is not the last part.
       const name = part
         .trim()
-        .split(/\s+as\s+/)
+        .split(/\S\s+as\s+/)
         .pop();
       if (name) from.set(name, rel);
     }

@@ -29,7 +29,7 @@ export interface WtDialogTabState {
 export interface WtDialogHost {
   tabState(projectId: string): WtDialogTabState;
   setNotice(project: WtDialogProject, notice: WtNotice): void;
-  reload(project: WtDialogProject): Promise<unknown> | unknown;
+  reload(project: WtDialogProject): unknown;
   /** The sessions running in each worktree, by path. */
   sessionsByWorktree(repositories: WorktreeRepo[] | null): LiveByPath;
 }
@@ -76,17 +76,14 @@ export async function wtApi(name: string, ...args: unknown[]): Promise<WtApiResu
 
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function wtAttr(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  const sent: unknown = value ?? '';
+  return String(sent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** A checkbox line of a dialog; label and help are markup the caller escaped. */
 export function wtCheck(id: string, label: string, help = '', checked = false): string {
-  return `<label class="wt-check"><input type="checkbox" id="${wtAttr(id)}" ${checked ? 'checked' : ''}><span>${label}${help ? `<span class="wt-check-help">${help}</span>` : ''}</span></label>`;
+  const under = help ? `<span class="wt-check-help">${help}</span>` : '';
+  return `<label class="wt-check"><input type="checkbox" id="${wtAttr(id)}" ${checked ? 'checked' : ''}><span>${label}${under}</span></label>`;
 }
 
 /** Mark the tab busy with a dialog so session refreshes do not repaint under it. */
@@ -158,7 +155,7 @@ function RemoveBody({ hg, wt, live, preRemoveCmd }: RemoveProps) {
       {live.length ? (
         <>
           <div className="done-choice-warn">{`${wtPlural(live.length, 'running session')} here will lose ${live.length === 1 ? 'its' : 'their'} folder.`}</div>
-          <WtDialogList lines={live.map((s) => String(s.name || s.summary || s.sessionId))} />
+          <WtDialogList lines={live.map((s) => s.name || s.summary || s.sessionId)} />
         </>
       ) : null}
       {!wt.exists ? <div className="add-project-hint">{`The folder is already gone: this drops ${hg ? 'the' : "git's"} record of it.`}</div> : null}
@@ -248,7 +245,7 @@ export function wtForceDeleteBranchDialog(project: WtDialogProject, repo: Worktr
       host.setNotice(project, { kind: 'ok', text: `Deleted the branch ${branch}` });
       await host.reload(project);
     }
-    return done as true | null;
+    return done;
   });
 }
 
@@ -278,7 +275,7 @@ export function wtLockDialog(project: WtDialogProject, wt: Worktree, host: WtDia
       host.setNotice(project, { kind: 'ok', text: `Locked ${wtLabel(wt)}` });
       await host.reload(project);
     }
-    return done as true | null;
+    return done;
   });
 }
 
@@ -306,12 +303,13 @@ export function wtMoveDialog(project: WtDialogProject, wt: Worktree, host: WtDia
           const input = ui.dialog.querySelector<HTMLInputElement>('#wt-m-path');
           if (!input) return;
           input.focus();
-          input.setSelectionRange?.(input.value.length, input.value.length);
+          // A stand-in for the field (a test's) may have no selection to set.
+          if (typeof input.setSelectionRange === 'function') input.setSelectionRange(input.value.length, input.value.length);
           const browse = ui.dialog.querySelector<HTMLButtonElement>('#wt-m-browse');
           if (browse) {
             browse.onclick = async () => {
               const parent: unknown = await wtApi('browseFolder');
-              if (parent && typeof parent === 'string') input.value = `${parent.replace(/[\\/]+$/, '')}/${pathBasename(wt.path)}`;
+              if (parent && typeof parent === 'string') input.value = `${parent.replace(/(?<![\\/])[\\/]+$/, '')}/${pathBasename(wt.path)}`;
             };
           }
         },

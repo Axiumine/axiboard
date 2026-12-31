@@ -14,8 +14,8 @@ import { installGitGraphDialogs } from '../../../../testing/page-names/views/git
 import { pageDeps } from './page-deps';
 import { wireGit } from '../../app/wire/git';
 
-const { r20bInstallIslands } = createRequire(import.meta.url)('../../../../testing/r20b-islands-classic.js') as { r20bInstallIslands(win: { eval(code: string): unknown }): void };
-const { bindPageDeps } = createRequire(import.meta.url)('../../../../testing/page-deps.js') as { bindPageDeps(deps: object, source?: () => unknown): () => void };
+const { r20bInstallIslands } = createRequire(import.meta.url)('../../../../testing/r20b-islands-classic.js') as { r20bInstallIslands: (win: { eval(code: string): unknown }) => void };
+const { bindPageDeps } = createRequire(import.meta.url)('../../../../testing/page-deps.js') as { bindPageDeps: (deps: object, source?: () => unknown) => () => void };
 
 interface Golden<V> {
   loadLegacy: (opts: object) => Promise<V>;

@@ -6,9 +6,9 @@
 // messages come before the oldest one here: a button at the top loads some.
 // Cmd/Ctrl+F finds in it, folded blocks included (chat-find.ts).
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { ContextType, ReactElement, RefObject } from 'react';
 import { groupTools, withSeparators } from '../../../../shared/src/chat/chat-groups';
-import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
+import type { ChatRow, ToolItem } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
 import { genUiOf } from '../../../../shared/src/chat/genui';
 import { questionsOf } from '../../../../shared/src/chat/questions';
@@ -36,23 +36,26 @@ type RowProps = {
   active: boolean;
 };
 
-function sameRow(a: RowProps, b: RowProps) {
-  if (a.sessionId !== b.sessionId || a.busy !== b.busy || a.active !== b.active) return false;
-  const x = a.row;
-  const y = b.row;
+type Kind<K extends ChatRow['kind']> = Extract<ChatRow, { kind: K }>;
+
+const sameItemRow = (x: Kind<'item'>, y: Kind<'item'>): boolean => x.item === y.item && x.running === y.running && x.open === y.open && x.next === y.next;
+
+const sameToolsRow = (x: Kind<'tools'>, y: Kind<'tools'>): boolean => x.running === y.running && x.summary === y.summary && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
+
+/** Whether two rows show the same. */
+function sameContent(x: ChatRow, y: ChatRow): boolean {
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
-  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open && x.next === y.next;
-  return y.kind === 'tools' && x.running === y.running && x.summary === y.summary && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
+  if (x.kind === 'item') return y.kind === 'item' && sameItemRow(x, y);
+  return y.kind === 'tools' && sameToolsRow(x, y);
 }
 
-const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
-  const cards = useContext(QuestionCardsContext);
-  const answerable = useContext(SessionKeysContext) !== null;
-  if (row.kind === 'time') return <TimeSeparator label={row.label} />;
-  if (row.kind === 'tools') {
-    return <ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} sessionId={sessionId} />;
-  }
-  const item = row.item;
+function sameRow(a: RowProps, b: RowProps) {
+  if (a.sessionId !== b.sessionId || a.busy !== b.busy || a.active !== b.active) return false;
+  return sameContent(a.row, b.row);
+}
+
+/** A message, a command, a summary, a notice or a thinking line as its row. */
+function messageElement(item: Exclude<ChatItem, ToolItem>, sessionId: string | null): ReactElement {
   switch (item.kind) {
     case 'user':
       return <UserBubble item={item} />;
@@ -66,16 +69,44 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
       return <NoticeLine item={item} sessionId={sessionId} />;
     case 'thinking':
       return <ThinkingRow id={item.id} text={item.text} />;
-    case 'tool': {
-      const ui = genUiOf(item);
-      if (ui) return <GenUiCard ui={ui} sessionId={sessionId} />;
-      const plan = planOf(item);
-      if (plan) return <PlanCard tool={item} plan={plan} waiting={(!!row.running && active) || (!!row.open && answerable)} next={!!row.next} sessionId={sessionId} />;
-      const questions = cards && questionsOf(item);
-      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.open && cards.running} next={!!row.next} onOpenTerminal={cards.openTerminal} />;
-      return <ToolRow tool={item} running={row.running && busy} sessionId={sessionId} />;
-    }
   }
+}
+
+/** What a tool call's row is drawn with: its row, and what the session and the conversation say. */
+type ToolRowView = Readonly<
+  RowProps & {
+    row: Kind<'item'>;
+    cards: ContextType<typeof QuestionCardsContext>;
+    /** A plan can be answered here: there are keys to type into the session. */
+    answerable: boolean;
+  }
+>;
+
+/** A plan waits while its call runs in a session that waits, or while it is open and can be answered. */
+const planWaits = ({ row, active, answerable }: ToolRowView): boolean => (!!row.running && active) || (!!row.open && answerable);
+
+/** A tool call as a row: its interface, its plan or its question as cards, else the call itself. */
+function toolElement(tool: ToolItem, view: ToolRowView): ReactElement {
+  const { row, sessionId, busy, cards } = view;
+  const ui = genUiOf(tool);
+  if (ui) return <GenUiCard ui={ui} sessionId={sessionId} />;
+  const plan = planOf(tool);
+  if (plan) return <PlanCard tool={tool} plan={plan} waiting={planWaits(view)} next={!!row.next} sessionId={sessionId} />;
+  const questions = cards && questionsOf(tool);
+  if (cards && questions) return <QuestionCard tool={tool} questions={questions} waiting={!!row.open && cards.running} next={!!row.next} onOpenTerminal={cards.openTerminal} />;
+  return <ToolRow tool={tool} running={row.running && busy} sessionId={sessionId} />;
+}
+
+const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
+  const cards = useContext(QuestionCardsContext);
+  const answerable = useContext(SessionKeysContext) !== null;
+  if (row.kind === 'time') return <TimeSeparator label={row.label} />;
+  if (row.kind === 'tools') {
+    return <ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} sessionId={sessionId} />;
+  }
+  const item = row.item;
+  if (item.kind === 'tool') return toolElement(item, { row, sessionId, busy, active, cards, answerable });
+  return messageElement(item, sessionId);
 }, sameRow);
 
 /** The current minute, so the times between messages stay right. */

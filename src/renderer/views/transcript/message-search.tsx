@@ -81,7 +81,7 @@ function textOfEntry(entry: Element): { nodes: { node: Text; start: number }[]; 
   const nodes: { node: Text; start: number }[] = [];
   let text = '';
   const walker = document.createTreeWalker(entry, 4 /* NodeFilter.SHOW_TEXT */);
-  for (let node: Node | null; (node = walker.nextNode());) {
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!isText(node) || node.parentElement?.closest('script, style, button')) continue;
     nodes.push({ node, start: text.length });
     text += node.nodeValue;

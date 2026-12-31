@@ -234,6 +234,7 @@ function unpackHerdrArchive(archive, kind, tmp) {
     unzipInto(archive, tmp);
   } else {
     fs.writeFileSync(path.join(tmp, 'hc.tar.gz'), archive);
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- tar is the system's, on the computer that builds
     execFileSync('tar', ['-xzf', 'hc.tar.gz'], { cwd: tmp });
   }
   const notices = path.join(tmp, 'THIRD-PARTY-NOTICES');
@@ -304,6 +305,7 @@ function copyHerdrCoreInto(context, platform, target, fetched) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.mkdirSync(licenses, { recursive: true });
   fs.copyFileSync(fetched.bin, dest);
+  // eslint-disable-next-line sonarjs/file-permissions -- a program of the app, run by every user of the computer: written by its owner alone
   fs.chmodSync(dest, 0o755);
   for (const file of fetched.support || []) {
     const to = path.join(path.dirname(dest), path.relative(path.dirname(fetched.bin), file));
@@ -315,6 +317,12 @@ function copyHerdrCoreInto(context, platform, target, fetched) {
   return dest;
 }
 
+/** The latest herdr-core, asked by the first build that wants it. */
+function askedLatest() {
+  latestAsked ||= latestHerdrCore();
+  return latestAsked;
+}
+
 /**
  * Say, as a warning in GitHub Actions, that a newer herdr-core is out.
  * @param {(() => Promise<string | null | undefined>) | undefined} latest
@@ -322,7 +330,7 @@ function copyHerdrCoreInto(context, platform, target, fetched) {
  * @param {(line: string) => void} log
  */
 async function warnWhenHerdrCoreIsOlder(latest, env, log) {
-  const newest = await (latest ? latest() : (latestAsked ||= latestHerdrCore()));
+  const newest = await (latest ? latest() : askedLatest());
   if (!newest || !isNewerVersion(newest, HC_VERSION)) return;
   const message = `herdr-core ${newest} is out, the app carries ${HC_VERSION}: update HC_VERSION in scripts/after-pack-herdr.js`;
   log(env.GITHUB_ACTIONS === 'true' ? `::warning::${message}` : `  • ${message}`);
@@ -351,7 +359,7 @@ async function afterPack(context, { fetchBinary = fetchHerdrCore, latest, env = 
   try {
     fetched = await fetchBinary(target);
   } catch (err) {
-    throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${messageOf(err)}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`);
+    throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${messageOf(err)}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`, { cause: err });
   }
   const dest = copyHerdrCoreInto(context, platform, target, fetched);
   log(`  • herdr-core ${HC_VERSION} (${target}) in ${path.relative(context.appOutDir, dest)}`);

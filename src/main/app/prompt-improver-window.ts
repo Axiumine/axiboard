@@ -20,12 +20,12 @@ interface PromptImproverWindows {
 }
 
 export interface PromptImproverWindowMade {
-  createPromptImproverWindows(deps: { openWindow(request: { token: string; title?: string }): BrowserWindow; bringForward(win: ImproverWindow): void; mainWindow(sessionId: string): BrowserWindow | null }): PromptImproverWindows;
-  bringForward(win: BrowserWindow): void;
+  createPromptImproverWindows: (deps: { openWindow(request: { token: string; title?: string }): BrowserWindow; bringForward(win: ImproverWindow): void; mainWindow(sessionId: string): BrowserWindow | null }) => PromptImproverWindows;
+  bringForward: (win: BrowserWindow) => void;
 }
 
 export interface PromptImproverWindowDeps {
-  createPageWindow(kind: string, spec: PageWindowSpec): BrowserWindow;
+  createPageWindow: (kind: string, spec: PageWindowSpec) => BrowserWindow;
   appPaths: { page(name: string): string };
   sessionWindows: { ownerWindow(sessionId: unknown): BrowserWindow | null | undefined };
   mainWindow: BrowserWindow | null;

@@ -10,6 +10,7 @@
 // so a jsdom document is the global one while a component renders.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { JSDOM } from 'jsdom';
 import { GgDetailsBody, GgFileList, GgFileRow, GgFolderRow, GgInlineDetails, GgLoading, GgOpenFilePane, GgSingleCommitHeader } from '../../src/renderer/views/git-graph/details';
 import { GgDetailsDiffNone, GgFileWindow } from '../../src/renderer/views/git-graph/details-parts';
 
@@ -21,7 +22,6 @@ function markup(node: ReactElement): string {
   const holder: { document?: unknown } = globalThis;
   const before = holder.document;
   if (!dom) {
-    const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: unknown } } };
     dom = new JSDOM('<!doctype html><html><body></body></html>');
   }
   holder.document = dom.window.document;

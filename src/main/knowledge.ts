@@ -55,6 +55,7 @@ import type { CbmLocator, KnowledgeContext, RunGit } from './knowledge-types';
 
 const defaultRunGit: RunGit = (cwd, args) =>
   new Promise((resolve) => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
     childProcess.execFile('git', args, { cwd, encoding: 'utf8', timeout: 10000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
       resolve(err ? null : stdout || '');
     });
@@ -79,6 +80,7 @@ function depsOf(ctx: KnowledgeContext): Deps {
     // The graph turned off for a project: (projectId, its folders), for what OpenCode's service was given.
     onGraphOff: () => {},
     ...given,
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's own locator is loaded only when no other is given
     locator: ctx.locator || (require('./cbm-locator') as CbmLocator),
   };
 }

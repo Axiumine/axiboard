@@ -47,7 +47,7 @@ export function gitGraphSetCompareSummary(view: CompareViewState, text: string |
   gitGraphNotify(view, 'summary');
 }
 
-function CompareSummary({ view }: { view?: CompareViewState | undefined }) {
+function CompareSummary({ view }: Readonly<{ view?: CompareViewState | undefined }>) {
   useGitGraphTopic(view || NO_VIEW, 'summary');
   return (
     <div className="gg-cmp-summary" id="gg-cmp-summary">
@@ -56,7 +56,7 @@ function CompareSummary({ view }: { view?: CompareViewState | undefined }) {
   );
 }
 
-function ViewToggle({ view, onView }: { view?: CompareViewState | undefined; onView?: ((fileView: string) => void) | undefined }) {
+function ViewToggle({ view, onView }: Readonly<{ view?: CompareViewState | undefined; onView?: ((fileView: string) => void) | undefined }>) {
   useGitGraphTopic(view || NO_VIEW, 'fileView');
   const button = (name: string, label: string) => (
     <button type="button" className={`gg-toggle-btn${view && view.fileView === name ? ' active' : ''}`} data-cmp-view={name} onClick={onView ? () => onView(name) : undefined}>
@@ -78,7 +78,7 @@ export const GgLoading = ({ children }: { children: string }) => (
   </div>
 );
 
-export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasCloseButton, onClose, onOpenWindow, view, onView }: CompareViewProps) {
+export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasCloseButton, onClose, onOpenWindow, view, onView }: Readonly<CompareViewProps>) {
   return (
     <div className={`gg-cmp ${inPopup ? 'gg-cmp-in-popup' : 'gg-cmp-in-window'}`}>
       <div className="gg-cmp-head">
@@ -116,7 +116,7 @@ export interface DiffColumn {
 }
 
 /** One column per step for the picked file: the step and the file's status in it, then a note that it did not change there, or the diff being loaded. */
-export function CompareDiffColumns({ columns }: { columns: readonly DiffColumn[] }) {
+export function CompareDiffColumns({ columns }: Readonly<{ columns: readonly DiffColumn[] }>) {
   return (
     <>
       {columns.map((column, i) => (

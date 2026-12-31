@@ -100,6 +100,7 @@ function placeRepoWebLink(links: Links, name: Element | null | undefined, folder
     button = null;
   }
   if (!folderPath) return;
+  // eslint-disable-next-line no-unsanitized/method -- repoWebLinkHtml escapes the folder and the address; the rest is this module's own markup and icon
   if (!button) name.insertAdjacentHTML('afterend', repoWebLinkHtml(links, folderPath));
   bindRepoWebLinks(links, parent);
 }

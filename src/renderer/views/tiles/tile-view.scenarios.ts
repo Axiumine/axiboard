@@ -59,7 +59,7 @@ export const fns = {
   sessionHasCommandCatalog: vi.fn<(session: unknown) => boolean>(),
   sessionMenuItems: vi.fn<(session: unknown) => SplitMenuItem[]>(),
   refreshProjectDrawers: vi.fn<() => void>(),
-  isSessionOverviewOpen: vi.fn<() => boolean>(),
+  isSessionOverviewOpen: vi.fn<() => boolean>(() => false),
   popOutSession: vi.fn<(id: string) => void>(),
   showSessionWindow: vi.fn<(id: string) => Promise<unknown>>(),
   refreshSessionsBar: vi.fn<() => void>(),

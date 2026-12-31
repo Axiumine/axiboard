@@ -194,9 +194,9 @@ describe('the view', () => {
   });
 
   test('an architecture that was read without a schema is drawn without it', async () => {
-    knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').generation = ready('/work/api', 'api').index.indexed_at;
-    knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').arch = { nodes: 1, edges: 1, sections: [{ id: 'languages', title: 'Languages', columns: ['language', 'files'], rows: [{ language: 'ts', files: 1 }] }], cycles: [], cyclesTotal: null };
-    knViewData<KnOverviewData>(knState(P), 'overview', '/work/api').schema = null;
+    knViewData(knState(P), 'overview', '/work/api').generation = ready('/work/api', 'api').index.indexed_at;
+    knViewData(knState(P), 'overview', '/work/api').arch = { nodes: 1, edges: 1, sections: [{ id: 'languages', title: 'Languages', columns: ['language', 'files'], rows: [{ language: 'ts', files: 1 }] }], cycles: [], cyclesTotal: null };
+    knViewData(knState(P), 'overview', '/work/api').schema = null;
     const view = await draw();
     expect(view.container.querySelector('[data-kn-section="languages"]')).not.toBeNull();
     expect(view.container.querySelector('.kn-arch-card--wide')).toBeNull();
@@ -204,7 +204,7 @@ describe('the view', () => {
   });
 
   test('a graph that was read again while the architecture is being read does not start a second read', async () => {
-    const data = knViewData<KnOverviewData>(knState(P), 'overview', '/work/api');
+    const data = knViewData(knState(P), 'overview', '/work/api');
     Object.assign(data, { loading: true, generation: 'older', arch: null });
     const view = await draw();
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Reading the architecture…');

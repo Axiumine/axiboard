@@ -9,7 +9,8 @@ import { DEFAULT_INSTRUCTIONS, composeContinuationPrompt } from '../common/hando
 import type { HandoffPlan } from '../common/ipc/handoff-answers';
 import type { SessionOrigin } from '../../shared/src/session-origin';
 import { originOfClient } from './local-client';
-import { allow, isLaunchRuntime } from './remote-api';
+import { allow } from './remote-api';
+import { isLaunchRuntime } from './remote-launch-checks';
 import { fields, isPlainObject, isString, type Check } from './remote-checks';
 import type { LaunchResult, LaunchSpec, TrustedLaunch } from './remote-launch';
 

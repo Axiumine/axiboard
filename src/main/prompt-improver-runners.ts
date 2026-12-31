@@ -22,8 +22,9 @@
 //
 // Verified with Claude Code 2.1.332, Codex 0.167.0 and 0.172.0, OpenCode 2.4.2.
 
-// The shared model is still a plain script (it runs in the page too): only its system prompt is used here.
-const { SYSTEM_PROMPT } = require('../../shared/src/prompt-improver-model') as { SYSTEM_PROMPT: string };
+// The shared model (it runs in the page too): only its system prompt is used here.
+import { SYSTEM_PROMPT } from '../../shared/src/prompt-improver-model';
+import { fieldsOf } from '../common/unknown-values';
 
 /** The CLIs a prompt can be improved with. */
 export type ImproverCli = 'claude' | 'codex' | 'opencode';
@@ -50,11 +51,13 @@ export interface RunOutput {
 
 const LABELS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- the escape sequences of a terminal are what is looked for
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b][^\u0007\u001b]*(\u0007|\u001b\\)/g;
 
+const asText = (value: unknown): string => String(value);
+
 function stripAnsi(text: unknown): string {
-  return String(text || '').replace(ANSI, '');
+  return asText(text || '').replace(ANSI, '');
 }
 
 /** The last line that says what went wrong, from a CLI's stderr. */
@@ -82,21 +85,29 @@ function claudeSpec({ model }: { model?: string } = {}): RunSpec {
   return { cli: 'claude', binary: 'claude', args, env: {} };
 }
 
+/** The JSON object a line of a run's output holds; null for a line that holds none. */
+function objectOf(raw: string): Record<string, unknown> | null {
+  const line = raw.trim();
+  if (!line.startsWith('{')) return null;
+  try {
+    const value: unknown = JSON.parse(line);
+    return fieldsOf(value);
+  } catch {
+    return null;
+  }
+}
+
+/** What the result line of a Claude Code run says: its text, or why it has none. */
+function claudeResult(d: Record<string, unknown>): Parsed {
+  if (d.is_error || d.subtype !== 'success') return { error: stripAnsi(asText(d.result || d.subtype || 'Claude Code stopped with an error.')).slice(0, 300) };
+  return { text: asText(d.result || '') };
+}
+
 /** `{ text }` or `{ error }` from `claude -p --output-format json`: the last JSON line of type result. */
 function parseClaude({ stdout, stderr, code }: RunOutput): Parsed {
-  const lines = String(stdout || '').split(/\r?\n/);
-  for (const raw of lines.reverse()) {
-    const line = raw.trim();
-    if (!line.startsWith('{')) continue;
-    let d: { type?: unknown; is_error?: unknown; subtype?: unknown; result?: unknown } | null;
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (!d || d.type !== 'result') continue;
-    if (d.is_error || d.subtype !== 'success') return { error: stripAnsi(String(d.result || d.subtype || 'Claude Code stopped with an error.')).slice(0, 300) };
-    return { text: String(d.result || '') };
+  for (const raw of (stdout || '').split(/\r?\n/).reverse()) {
+    const d = objectOf(raw);
+    if (d?.type === 'result') return claudeResult(d);
   }
   return { error: errorLine(stderr) || (code ? `Claude Code exited with code ${code}.` : 'Claude Code gave back no answer.') };
 }
@@ -125,32 +136,29 @@ function opencodeSpec({ model, sessionId }: { model?: string; sessionId?: string
   return { cli: 'opencode', binary: 'opencode', args, env: {}, helperSession: id };
 }
 
-/** A line of `opencode run --format json`, as far as it is read here. */
-interface OpencodeEvent {
-  type?: unknown;
-  part?: { text?: unknown; message?: unknown; data?: { message?: unknown }; name?: unknown };
-  error?: { message?: unknown; data?: { message?: unknown }; name?: unknown };
+/** The words of a line of `opencode run --format json` that says the run failed. */
+function opencodeError(event: Record<string, unknown>): string {
+  const error = fieldsOf(event.error || event.part);
+  return asText(error.message || fieldsOf(error.data).message || error.name || 'OpenCode stopped with an error.').slice(0, 300);
+}
+
+/** What the lines of `opencode run --format json` say: the text parts, in order, and the last error. */
+function opencodeSaid(stdout: string): { texts: string[]; error: string | null } {
+  const texts: string[] = [];
+  let error: string | null = null;
+  for (const raw of stdout.split(/\r?\n/)) {
+    const event = objectOf(raw);
+    if (!event) continue;
+    const text = event.type === 'text' ? fieldsOf(event.part).text : undefined;
+    if (typeof text === 'string') texts.push(text);
+    if (event.type === 'error') error = opencodeError(event);
+  }
+  return { texts, error };
 }
 
 /** `{ text }` or `{ error }` from `opencode run --format json`: the text parts, in order, or only the last one. */
 function parseOpencode({ stdout, stderr, code }: RunOutput, { last = false }: { last?: boolean } = {}): Parsed {
-  const texts: string[] = [];
-  let error: string | null = null;
-  for (const raw of String(stdout || '').split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line.startsWith('{')) continue;
-    let d: OpencodeEvent | null;
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (d && d.type === 'text' && d.part && typeof d.part.text === 'string') texts.push(d.part.text as string);
-    if (d && d.type === 'error') {
-      const e: NonNullable<OpencodeEvent['error']> = d.error || d.part || {};
-      error = String(e.message || e.data?.message || e.name || 'OpenCode stopped with an error.').slice(0, 300);
-    }
-  }
+  const { texts, error } = opencodeSaid(stdout || '');
   if (texts.length) return { text: texts.slice(last ? -1 : 0).join('\n') };
   return { error: error || errorLine(stderr) || (code ? `OpenCode exited with code ${code}.` : 'OpenCode gave back no answer.') };
 }

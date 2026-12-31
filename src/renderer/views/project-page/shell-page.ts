@@ -32,10 +32,11 @@ import { gitGraphRenderFileWindow } from '../git-graph/file-view';
 import { renderProjectGitTab } from '../git-changes/GitChangesView';
 import { closeSessionOverview, isSessionOverviewOpen, overviewProjectScope } from '../overview/overview';
 import { archivedCounts, loadProjectFiles, fileContent } from './project-files';
-import { lazy } from './lazy';
+import { lazy, method } from './lazy';
 import { shellPageViews as views } from './page-seams';
 import type * as TaskRunner from '../task-runner/task-runner';
 import type { SplitGroup } from '../projects/split-groups';
+import type { TaskPseudoProject } from '../projects/helpers';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../projects/types';
 import type { MenuEntry } from '../../ui/menu-model';
 
@@ -58,36 +59,36 @@ export const state = {
 /** The page's functions, by their global names. */
 export const call = {
   // The project helpers (views/projects/helpers)
-  selectedProject: lazy<() => PProject | null | undefined>(() => projectHelpers().selectedProject),
-  findTreeProject: lazy<(id: string | null | undefined) => PProject | null | undefined>(() => projectHelpers().findTreeProject),
-  projectNavigation: lazy<(project: PProject) => ProjectNavigation>(() => projectHelpers().projectNavigation),
-  projectTab: lazy<(project: PProject) => string>(() => projectHelpers().projectTab),
-  setProjectTab: lazy<(project: { id: string }, tab: string) => void>(() => projectHelpers().setProjectTab),
-  projectTabSession: lazy<(project: PProject) => PSession | null>(() => projectHelpers().projectTabSession),
-  rememberProjectOverview: lazy<(project: PProject) => void>(() => projectHelpers().rememberProjectOverview),
-  rememberProjectSession: lazy<(project: PProject, sessionId: string) => void>(() => projectHelpers().rememberProjectSession),
-  showTabSession: lazy<(session: PSession) => void>(() => projectHelpers().showTabSession),
-  projectForSession: lazy<(session: PSession | null | undefined) => { project: PProject } | null | undefined>(() => projectHelpers().projectForSession),
-  projectSessionsAll: lazy<(project: PProject) => PSession[]>(() => projectHelpers().projectSessionsAll),
-  archivedSessionsOf: lazy<(project: PProject, trackKey: string) => PSession[]>(() => projectHelpers().archivedSessionsOf),
-  sessionState: lazy<(session: PSession) => string>(() => projectHelpers().sessionState),
-  sessionTitle: lazy<(session: PSession) => string>(() => projectHelpers().sessionTitle),
+  selectedProject: method<() => PProject | null | undefined>((...args) => projectHelpers().selectedProject(...args)),
+  findTreeProject: method<(id: string | null | undefined) => PProject | null | undefined>((...args) => projectHelpers().findTreeProject(...args)),
+  projectNavigation: method<(project: PProject) => ProjectNavigation>((...args) => projectHelpers().projectNavigation(...args)),
+  projectTab: method<(project: PProject) => string>((...args) => projectHelpers().projectTab(...args)),
+  setProjectTab: method<(project: { id: string }, tab: string) => void>((...args) => projectHelpers().setProjectTab(...args)),
+  projectTabSession: method<(project: PProject) => PSession | null>((...args) => projectHelpers().projectTabSession(...args)),
+  rememberProjectOverview: method<(project: PProject) => void>((...args) => projectHelpers().rememberProjectOverview(...args)),
+  rememberProjectSession: method<(project: PProject, sessionId: string) => void>((...args) => projectHelpers().rememberProjectSession(...args)),
+  showTabSession: method<(session: PSession) => void>((...args) => projectHelpers().showTabSession(...args)),
+  projectForSession: method<(session: PSession | null | undefined) => { project: PProject } | null | undefined>((...args) => projectHelpers().projectForSession(...args)),
+  projectSessionsAll: method<(project: PProject) => PSession[]>((...args) => projectHelpers().projectSessionsAll(...args)),
+  archivedSessionsOf: method<(project: PProject, trackKey: string) => PSession[]>((...args) => projectHelpers().archivedSessionsOf(...args)),
+  sessionState: method<(session: PSession) => string>((...args) => projectHelpers().sessionState(...args)),
+  sessionTitle: method<(session: PSession) => string>((...args) => projectHelpers().sessionTitle(...args)),
   sessionEventTime: lazy<(session: PSession) => number>(() => sessionEventTime),
-  sessionTabState: lazy<(project: PProject) => string>(() => projectHelpers().sessionTabState),
-  groupState: lazy<(sessions: PSession[]) => string>(() => projectHelpers().groupState),
-  stateDot: lazy<(state: string, extraClass?: string) => string>(() => projectHelpers().stateDot),
-  markHtml: lazy<(project: PProject, size?: number, extraClass?: string) => string>(() => projectHelpers().markHtml),
-  projectStatusChip: lazy<(project: PProject) => string>(() => projectFlows().projectStatusChip),
-  trackColors: lazy<(project: PProject, track: PTrack | null) => { fg: string; bg: string }>(() => projectHelpers().trackColors),
-  taskPseudoProject: lazy(() => projectHelpers().taskPseudoProject),
-  runningTasksFor: lazy<(project: PProject) => number>(() => projectHelpers().runningTasksFor),
-  scheduleButtonHtml: lazy<(project: PProject, id: string) => string>(() => projectHelpers().scheduleButtonHtml),
-  updateProjectStatusDots: lazy<() => void>(() => projectHelpers().updateProjectStatusDots),
-  updateProjectHeaderStatus: lazy<(project: PProject) => void>(() => projectHelpers().updateProjectHeaderStatus),
-  hideSessionHoverPreview: lazy<() => void>(() => projectHelpers().hideSessionHoverPreview),
-  buildSessionRow: lazy<(project: PProject, session: PSession, options?: { showTrack?: boolean; className?: string; hoverPreview?: boolean }) => HTMLElement>(() => projectHelpers().buildSessionRow),
-  saveProjectsUi: lazy<() => void>(() => projectHelpers().saveProjectsUi),
-  launchFromTrack: lazy<(project: PProject, track: PTrack | null, anchor: Element) => unknown>(() => projectHelpers().launchFromTrack),
+  sessionTabState: method<(project: PProject) => string>((...args) => projectHelpers().sessionTabState(...args)),
+  groupState: method<(sessions: PSession[]) => string>((...args) => projectHelpers().groupState(...args)),
+  stateDot: method<(state: string, extraClass?: string) => string>((...args) => projectHelpers().stateDot(...args)),
+  markHtml: method<(project: PProject, size?: number, extraClass?: string) => string>((...args) => projectHelpers().markHtml(...args)),
+  projectStatusChip: method<(project: PProject) => string>((...args) => projectFlows().projectStatusChip(...args)),
+  trackColors: method<(project: PProject, track: PTrack | null) => { fg: string; bg: string }>((...args) => projectHelpers().trackColors(...args)),
+  taskPseudoProject: method<(project: PProject) => TaskPseudoProject>((...args) => projectHelpers().taskPseudoProject(...args)),
+  runningTasksFor: method<(project: PProject) => number>((...args) => projectHelpers().runningTasksFor(...args)),
+  scheduleButtonHtml: method<(project: PProject, id: string) => string>((...args) => projectHelpers().scheduleButtonHtml(...args)),
+  updateProjectStatusDots: method<() => void>((...args) => projectHelpers().updateProjectStatusDots(...args)),
+  updateProjectHeaderStatus: method<(project: PProject) => void>((...args) => projectHelpers().updateProjectHeaderStatus(...args)),
+  hideSessionHoverPreview: method<() => void>((...args) => projectHelpers().hideSessionHoverPreview(...args)),
+  buildSessionRow: method<(project: PProject, session: PSession, options?: { showTrack?: boolean; className?: string; hoverPreview?: boolean }) => HTMLElement>((...args) => projectHelpers().buildSessionRow(...args)),
+  saveProjectsUi: method<() => void>((...args) => projectHelpers().saveProjectsUi(...args)),
+  launchFromTrack: method<(project: PProject, track: PTrack | null, anchor: Element) => unknown>((...args) => projectHelpers().launchFromTrack(...args)),
   // The sidebar's list, drawers and menus (views/projects, R20a)
   renderProjectList: lazy<() => void>(() => renderProjectList),
   refreshProjectDrawer: lazy<(projectId: string) => void>(() => refreshProjectDrawer),
@@ -102,8 +103,8 @@ export const call = {
   showContextMenu: lazy<(items: readonly MenuEntry[], at: MenuAnchor) => unknown>(() => showContextMenu),
   // The project flows, the dialogs and the popovers of the page
   attachFolderAsk: lazy<(project: PProject) => unknown>(() => attachFolderAsk),
-  detachFolderFlow: lazy<(project: PProject, folder: PFolder) => unknown>(() => projectFlows().detachFolderFlow),
-  promptNewTrack: lazy<(project: PProject) => unknown>(() => projectFlows().promptNewTrack),
+  detachFolderFlow: method<(project: PProject, folder: PFolder) => unknown>((...args) => projectFlows().detachFolderFlow(...args)),
+  promptNewTrack: method<(project: PProject) => unknown>((...args) => projectFlows().promptNewTrack(...args)),
   openProjectNote: lazy<(project: PProject) => unknown>(() => openProjectNote),
   showTaskPopover: lazy<typeof TaskRunner.showTaskPopover>(() => views.taskRunner.showTaskPopover),
   showProjectScheduleMenu: lazy<(project: PProject, anchor: Element) => unknown>(() => showProjectScheduleMenu),
@@ -134,14 +135,36 @@ export const call = {
 };
 
 /**
+ * What `maybe` holds: those typed `| undefined` are called behind a guard, as the double of the classic
+ * test bundles gives them (absent when the page world has no stub of that name).
+ */
+interface GuardedFunctions {
+  repoWebLinkHtml: ((folderPath: string) => string) | undefined;
+  bindRepoWebLinks: ((root: Element | null) => void) | undefined;
+  leaveFilesViewForWindow: ((project: PProject) => void) | undefined;
+  sessionsTabMode: ((project: PProject) => string) | undefined;
+  setSessionsTabMode: ((project: PProject, mode: string) => void) | undefined;
+  projectHasOpenSessions: ((project: PProject) => boolean) | undefined;
+  showProjectCards: (project: PProject) => void;
+  showProjectChat: (project: PProject) => void;
+  showProjectTerminal: (project: PProject) => void;
+  syncSessionsBar: (() => void) | undefined;
+  closeSessionOverview: ((reason: string) => void) | undefined;
+  overviewProjectScope: (() => unknown) | undefined;
+  isSessionOverviewOpen: (() => boolean) | undefined;
+  projectGitView: ((project: PProject) => string) | undefined;
+  applyWorktreeSessionCounts: ((project: PProject) => void) | undefined;
+}
+
+/**
  * Functions the legacy code called behind a `typeof x === 'function'` guard. The guard protected the
  * load order of the classic scripts: every module below is installed by the islands bundle of
  * index.html, which is the only page that runs the project page (the project window and the session
  * window are the same index.html), so each one is always there and these are plain lambdas now. The
- * call sites keep their `maybe.x ? ... : ...` and `maybe.x?.()` shapes: they no longer branch.
- * (The classic test bundles use the double of this module, where a stub can be absent.)
+ * call sites keep their `maybe.x ? ... : ...` and `maybe.x?.()` shapes: they branch only in the
+ * classic test bundles, which use the double of this module, where a stub can be absent.
  */
-export const maybe = {
+export const maybe: GuardedFunctions = {
   repoWebLinkHtml: (folderPath: string): string => repoWebLinks().repoWebLinkHtml(folderPath),
   bindRepoWebLinks: (root: Element | null): void => repoWebLinks().bindRepoWebLinks(root),
   leaveFilesViewForWindow: (project: PProject): void => leaveFilesViewForWindow(project),

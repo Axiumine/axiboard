@@ -98,7 +98,10 @@ const themeSync = ViewPlugin.fromClass(
     declare follow?: () => void;
     declare measure?: () => void;
     constructor(view: EditorView) {
-      if (typeof window === 'undefined' || !window.addEventListener) return;
+      if (typeof window === 'undefined') return;
+      // A test's window may have no events.
+      const page: Partial<Pick<Window, 'addEventListener'>> = window;
+      if (!page.addEventListener) return;
       this.follow = () => view.dispatch({ effects: coloursCompartment.reconfigure(editorColours()) });
       // The characters have another size: CodeMirror measures it once, as the
       // first fonts load, so it is told to again.

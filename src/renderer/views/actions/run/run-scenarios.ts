@@ -122,6 +122,13 @@ const log = [
   '',
 ].join('\n');
 
+/** What main answers for the log of a step: the third one's is long, the second one's is not there yet. */
+function stepLog(step: number) {
+  if (step === 3) return { ok: true, text: log, truncated: true };
+  if (step === 2) return { ok: false, error: 'not found', pending: true };
+  return { ok: true, text: '2026-01-01T15:00:01.0000000Z Hello\n', truncated: false };
+}
+
 const steps = [
   { number: 1, name: 'Set up job', status: 'completed', conclusion: 'success', startedAt: iso(9 * MIN), completedAt: iso(9 * MIN - 2000) },
   { number: 2, name: 'Checkout', status: 'completed', conclusion: 'success', startedAt: iso(9 * MIN - 2000), completedAt: iso(9 * MIN - 5000) },
@@ -272,7 +279,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         concurrency: [],
       }),
       getActionsJob: ok({ ok: true, job: failedJob, annotations: [{ level: 'failure', title: 'Test', message: 'Exit 1', path: 'src/a.js', startLine: 3 }] }),
-      getActionsStepLog: (_project: string, _repo: string, opts: { step: number }) => Promise.resolve(opts.step === 3 ? { ok: true, text: log, truncated: true } : opts.step === 2 ? { ok: false, error: 'not found', pending: true } : { ok: true, text: '2026-01-01T15:00:01.0000000Z Hello\n', truncated: false }),
+      getActionsStepLog: (_project: string, _repo: string, opts: { step: number }) => Promise.resolve(stepLog(opts.step)),
       saveActionsLog: ok({ ok: true, message: 'Log saved.' }),
     },
     steps: ['open-step-2', 'retry-step-2', 'open-step-1', 'timestamps', 'search', 'next-hit', 'fold-group', 'collapse-all'],

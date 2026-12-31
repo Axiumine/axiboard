@@ -4,7 +4,7 @@
 // finds nothing, makes its slices when it first needs them, and a slice without remotes has none.
 import { expect, test } from 'vitest';
 import type { GgState } from './types';
-import { gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices } from './state';
+import { gitGraphDetailsRepo, gitGraphLoadUiPrefs, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices, gitGraphUiKey } from './state';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 import { wireGitGraph } from '../../app/wire/git-graph';
 import { wireProjectPage } from '../../app/wire/project-page';
@@ -40,6 +40,14 @@ test('the repository of the open record is the one named, or the primary when th
   expect(gitGraphDetailsRepo(known)).toEqual({ path: '/b' });
   expect(gitGraphDetailsRepo(state({ selectedRepo: '/a', detailsData: { repoPath: '/b' } }))).toBeNull();
   expect(gitGraphDetailsRepo(state({ repositories: [{ path: '/a' }], selectedRepo: '/a' }))).toEqual({ path: '/a' });
+});
+
+test('a saved view that holds no object says nothing', () => {
+  for (const text of ['null', '3', '"main"']) {
+    localStorage.setItem(gitGraphUiKey('odd'), text);
+    expect(gitGraphLoadUiPrefs('odd')).toEqual({});
+  }
+  localStorage.removeItem(gitGraphUiKey('odd'));
 });
 
 test('a state with no slices yet makes them for the repositories shown', () => {

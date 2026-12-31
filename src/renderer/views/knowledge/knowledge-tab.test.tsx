@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.spyOn(pageDeps, 'projectTab').mockImplementation(() => tab);
   vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, t) => {
     tab = t;
-    calls.push(['showProjectTab', [(p as KnProject).id, t]]);
+    calls.push(['showProjectTab', [p.id, t]]);
   });
   vi.spyOn(pageDeps, 'findTreeProject').mockImplementation((id) => (selected && selected.id === id ? selected : null));
   const api = new Proxy(
@@ -135,17 +135,18 @@ describe('the tab in the project page', () => {
 
   test('a view of the registry is offered, gets its props and draws again with redraw()', async () => {
     const seen: KnowledgeViewProps[] = [];
-    function Probe(props: KnowledgeViewProps) {
+    function Probe(props: Readonly<KnowledgeViewProps>) {
       seen.push(props);
-      const d = ts.knViewData<{ n?: number }>(props.state, 'probe', props.folder);
+      const d = ts.knViewData(props.state, 'probe', props.folder);
+      const n = Number(d.n ?? 0);
       return (
         <div className="probe">
-          <span className="n">{d.n ?? 0}</span>
+          <span className="n">{n}</span>
           <input className="typed" />
           <button
             type="button"
             onClick={() => {
-              d.n = (d.n ?? 0) + 1;
+              d.n = Number(d.n ?? 0) + 1;
               props.redraw();
             }}
           >
@@ -459,6 +460,7 @@ describe('the Lens', () => {
     answers.knowledgeLens = () => ({ enabled: true, reachable: true, port: 9749, project: 'api', url: 'http://127.0.0.1:9749/' });
     await act(async () => {
       pick(body, '[data-kn-act="enable"]').click();
+      await Promise.resolve();
     });
     await settle();
     expect(calls.find((c) => c[0] === 'setKnowledgeConfig')?.[1]).toEqual(['ui_enabled', 'true']);

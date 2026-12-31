@@ -18,9 +18,10 @@
 // the tab draws, the selection or the file in the editor changes, or a group
 // folds; this controller keeps the state and the calls to the main process.
 import { mountIsland } from '../../app/mount';
+import { addDroppedFiles, sayRejected } from './dropped-files';
 import { listChanges } from './files-changes';
 import { editorFiles, editorSources } from './editor-sources';
-import { activeFile, applyFileAction, errorMessage, openInEditor, openInWindow, restoreEditor } from './files-editor';
+import { activeFile, applyFileAction, openInEditor, openInWindow, restoreEditor } from './files-editor';
 import type { EditorEnv, Location } from './files-editor';
 import { buildGroups } from './files-groups';
 import { FILES_ICONS, fileMenu, projectMenu, selectionMenu } from './files-menus';
@@ -32,14 +33,14 @@ import type { AgentFiles, FileEntry, FilesFilter, OpenedFiles } from './files-li
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { page } from './page';
 import type { MenuPosition } from './page';
-import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { confirmOnTarget } from '../../ui/overlay-target';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { countOpenFiles, followEditorFiles, openFilesSignature } from './open-files';
 import type { OpenEditorFile } from './open-files';
-import { draftsSignature, fileBaseName, lookAgain, unsavedFile, type Draft } from './not-answering';
-import type { AddedFilesAnswer } from '../../../common/ipc/files-answers';
+import { draftsSignature, lookAgain, unsavedFile, type Draft } from './not-answering';
 import type { FileActionChange } from '../viewer/file-actions';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 
 /** The bits of window.api this file calls whose answers it reads. */
 /** What the list shows, drawn again when the selection, the marked file or a fold changes. */
@@ -71,9 +72,9 @@ const PINNED_PROJECT_TYPE = 'application/x-axiboard-pinned-files-project';
 const FILES_TABS_KEY = 'editorTabs:files';
 
 const content = (): HTMLElement => page.el('memory-content');
-const filterSelect = (): HTMLSelectElement | null => byIdInPage<HTMLSelectElement>('files-filter-select');
+const filterSelect = (): HTMLSelectElement | null => byIdInPage('files-filter-select');
 /** The memory tab of the sidebar. */
-const memoryTab = (): HTMLElement | null => queryInPage<HTMLElement>('.sidebar-tab[data-tab="memory"]');
+const memoryTab = (): HTMLElement | null => queryInPage('.sidebar-tab[data-tab="memory"]');
 
 function isAgentFilePath(filePath: string): boolean {
   const data = cachedMemoryData;
@@ -308,9 +309,15 @@ async function loadDrafts(): Promise<void> {
   if (changed && page.activeTab() === 'memory') renderFiles(filesMatchIds);
 }
 
+/** What is asked about a file that is gone: one that is only pinned is unpinned, one of the list is removed. */
+function removalQuestion(opened: boolean, pinned: boolean): string {
+  if (!opened) return 'Unpin it?';
+  return pinned ? 'It is pinned. Are you sure you want to remove it from the list?' : 'Remove it from the list?';
+}
+
 async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: { opened: boolean; pinned: boolean; listed?: boolean | undefined }): Promise<void> {
   if (!opened && !pinned) return;
-  const what = !opened ? 'Unpin it?' : pinned ? 'It is pinned. Are you sure you want to remove it from the list?' : 'Remove it from the list?';
+  const what = removalQuestion(opened, pinned);
   if (!confirmOnTarget(`${file.filename} is no longer at\n${file.filePath}\n\n${what}`)) return;
   if (listed) await closeListedFile(file.filePath, { confirmed: true });
   else if (opened) await removeFileFromList(file.filePath, { confirmed: true });
@@ -436,34 +443,26 @@ export function openFileInWindow(filePath: string): Promise<void> {
   return openInWindow(filePath);
 }
 
+/** The Files tab, with the file opened here in sight. */
+function showInFilesTab(): void {
+  if (currentFilter() === 'agents') setFilesFilter('all');
+  if (page.activeTab() !== 'memory') memoryTab()?.click();
+  else renderFiles(filesMatchIds);
+}
+
 /**
  * Files dropped on the sidebar (files-drop.js): into the list, then each in a
  * tab of the Files tab's editor (`here`) or in a window of its own (`window`).
  */
 export async function openDroppedFiles(paths: string[], target: string): Promise<void> {
   if (!paths.length) return;
-  let result: AddedFilesAnswer;
-  try {
-    result = await window.api.addOpenedFiles(paths);
-  } catch (err) {
-    alertOnTarget(errorMessage(err) || 'Could not open the files.');
-    return;
-  }
+  const result = await addDroppedFiles(paths);
   if (!result) return;
   applyOpenedFiles(result);
-  if (result.rejected?.length) {
-    const lines = result.rejected.map((r) => `${fileBaseName(r.filePath)}: ${r.reason}`);
-    alertOnTarget(`${lines.length === 1 ? 'This item' : 'These items'} could not be opened:\n\n${lines.join('\n')}`);
-  }
+  sayRejected(result);
   const files = result.added || [];
   if (!files.length) return;
-
-  // Open here: the Files tab, with the file in sight.
-  if (target !== 'window') {
-    if (currentFilter() === 'agents') setFilesFilter('all');
-    if (page.activeTab() !== 'memory') memoryTab()?.click();
-    else renderFiles(filesMatchIds);
-  }
+  if (target !== 'window') showInFilesTab();
   await openSeveral(files, target);
 }
 
@@ -479,14 +478,14 @@ export function initFilesView(): void {
     select.addEventListener('change', () => setFilesFilter(select.value));
   }
   // A project window has no sidebar to list them in (project-window.js).
-  // window.api?: the islands entry's own test runs this with no preload (a page always has one).
-  if (typeof window.api?.listDrafts === 'function' && !page.inProjectWindow()) {
+  // maybe: the islands entry's own test runs this with no preload (a page always has one).
+  if (typeof maybe(window.api)?.listDrafts === 'function' && !page.inProjectWindow()) {
     window.addEventListener('viewer-drafts-changed', () => {
       clearTimeout(draftsReloadTimer);
-      draftsReloadTimer = setTimeout(loadDrafts, 500);
+      draftsReloadTimer = setTimeout(() => void loadDrafts(), 500);
     });
     // The scripts after this one declare what drawing the list needs.
-    setTimeout(loadDrafts, 0);
+    setTimeout(() => void loadDrafts(), 0);
     // Files opened or closed in this window's editors, or in a project's window.
     followEditorFiles(openEditorFiles);
     window.addEventListener('editor-tabs-changed', syncFilesOpenList);

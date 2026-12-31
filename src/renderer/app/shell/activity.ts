@@ -79,7 +79,9 @@ export function saveSessionNotices(): void {
   const notices = sessionNotices();
   try {
     localStorage.setItem(SESSION_NOTICES_KEY, JSON.stringify(notices));
-  } catch {}
+  } catch {
+    // Storage that refuses: the marks are not there after a restart, and the phones are still told below.
+  }
   // Paired phones show the same marks; main only passes on real changes.
   window.api.publishSessionNotices(notices);
 }
@@ -120,30 +122,33 @@ export function isSessionSeen(sessionId: string): boolean {
   return (sessionId === app.activeSessionId && app.windowOnScreen) || app.remoteViewing.has(sessionId);
 }
 
+/** Pins the row of a session whose turn is starting where it is until the turn ends. */
+function pinRow(sessionId: string): void {
+  const session = sessionMap().get(sessionId);
+  if (session) sessionEventTimes.set(sessionId, sessionEventTime(session));
+}
+
+/** A turn ended: the row moves, and the session is response-ready if the user isn't looking at it. */
+function endTurn(sessionId: string): void {
+  bumpSessionEvent(sessionId);
+  if (!isSessionSeen(sessionId)) responseReadySessions.add(sessionId);
+}
+
 // Central activity dispatcher
 export function setActivity(sessionId: string, active: boolean): void {
   const wasActive = sessionBusyState.get(sessionId) || false;
+  const starts = active && !wasActive;
   // A new turn clears the previous unread response. Repeated busy signals
   // during that turn preserve a manual "Mark as unread" reminder.
-  if (active && !wasActive && responseReadySessions.has(sessionId)) {
+  if (starts && responseReadySessions.has(sessionId)) {
     responseReadySessions.delete(sessionId);
   }
 
   sessionBusyState.set(sessionId, active);
   if (active) projectHelpers().hideSessionHoverPreview(sessionId);
-  // A turn is starting: pin the row where it is until the turn ends.
-  if (active && !wasActive) {
-    const session = sessionMap().get(sessionId);
-    if (session) sessionEventTimes.set(sessionId, sessionEventTime(session));
-  }
-
-  if (wasActive && !active) {
-    bumpSessionEvent(sessionId);
-    // Activity ended → response-ready if user isn't looking at this session
-    if (!isSessionSeen(sessionId)) {
-      responseReadySessions.add(sessionId);
-    }
-  }
+  // After the state is set: the time pinned is that of a session at work.
+  if (starts) pinRow(sessionId);
+  if (wasActive && !active) endTurn(sessionId);
 
   // Activity and unread are independent: a reminder must not stop the spinner.
   forEachSessionItem(sessionId, (item) => {
@@ -195,7 +200,7 @@ export function clearAttention(sessionId: string): void {
  * second spinner, in the grey of the session counts, while the main agent
  * waits; it says nothing about unread, which only the main agent's turn sets.
  */
-export function setSubagentActivity(sessionId: string, running: boolean): void {
+export function setSubagentActivity(sessionId: string, running: boolean | undefined): void {
   if (running) sessionSubagentState.set(sessionId, true);
   else sessionSubagentState.delete(sessionId);
   forEachSessionItem(sessionId, (item) => item.classList.toggle('subagent-busy', !!running));
@@ -217,12 +222,19 @@ export const globals = {
   setSubagentActivity,
 };
 
-/** What app.js ran at load in lines 136-312, in order: restore the saved notices, tell main about them. */
-export function startActivity(): void {
+/** Puts back the marks saved by the run before. */
+function restoreNotices(): void {
   try {
     const saved = JSON.parse(localStorage.getItem(SESSION_NOTICES_KEY) || 'null') as { ready?: string[]; attention?: string[] } | null;
     for (const id of saved?.ready || []) responseReadySessions.add(id);
     for (const id of saved?.attention || []) attentionSessions.add(id);
-  } catch {}
+  } catch {
+    // Nothing saved that can be read: no marks.
+  }
+}
+
+/** What app.js ran at load in lines 136-312, in order: restore the saved notices, tell main about them. */
+export function startActivity(): void {
+  restoreNotices();
   if (!projectWindow() && !sessionWindow()) window.api.publishSessionNotices(sessionNotices());
 }

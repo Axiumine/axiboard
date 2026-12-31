@@ -59,7 +59,7 @@ function similarity(a: string, b: string): number {
 function alignLines(before: string[], after: string[]): number[] {
   const n = before.length;
   const m = after.length;
-  const pairs: number[] = new Array(m).fill(-1);
+  const pairs = new Array<number>(m).fill(-1);
   if (n * m > MAX_ALIGN_CELLS) {
     for (let j = 0; j < Math.min(n, m); j++) pairs[j] = j;
     return pairs;
@@ -95,44 +95,53 @@ function chunkLines(doc: Text, from: number, to: number): { first: number; lines
   return { first, lines };
 }
 
+/** The mark of line `line`, made the first time it is asked for. */
+function markOf(marks: Map<number, LineMark>, line: number): LineMark {
+  let value = marks.get(line);
+  if (!value) {
+    value = { kind: null, deletedAbove: false, deletedBelow: false };
+    marks.set(line, value);
+  }
+  return value;
+}
+
+/** Marks that lines were removed before line `line`; past the last line, below it. */
+function markRemoval(marks: Map<number, LineMark>, doc: Text, line: number): void {
+  if (line > doc.lines) markOf(marks, doc.lines).deletedBelow = true;
+  else markOf(marks, line).deletedAbove = true;
+}
+
+/** The marks of one change: its new lines against its old ones. */
+function markChunk(marks: Map<number, LineMark>, base: Text, doc: Text, chunk: Chunk): void {
+  const before = chunkLines(base, chunk.fromA, chunk.toA).lines;
+  const { first, lines: after } = chunkLines(doc, chunk.fromB, chunk.toB);
+  const pairs = alignLines(before, after);
+  let next = 0; // the first old line not yet accounted for
+  // One pair for each new line.
+  for (const [j, i] of pairs.entries()) {
+    if (i < 0) {
+      markOf(marks, first + j).kind = 'added';
+      continue;
+    }
+    if (i > next) markRemoval(marks, doc, first + j);
+    next = i + 1;
+    if (before[i] !== after[j]) markOf(marks, first + j).kind = 'changed';
+  }
+  if (next < before.length) markRemoval(marks, doc, first + after.length);
+}
+
 /**
  * The marks of `doc` against `base`, by line number: { kind: 'added' |
  * 'changed' | null, deletedAbove, deletedBelow }.
  */
 function lineMarks(base: Text, doc: Text, chunks: readonly Chunk[]): Map<number, LineMark> {
   const marks = new Map<number, LineMark>();
-  const mark = (line: number): LineMark => {
-    let value = marks.get(line);
-    if (!value) marks.set(line, (value = { kind: null, deletedAbove: false, deletedBelow: false }));
-    return value;
-  };
-  // Lines removed before line `line`; past the last line, below it.
-  const removedBefore = (line: number): void => {
-    if (line > doc.lines) mark(doc.lines).deletedBelow = true;
-    else mark(line).deletedAbove = true;
-  };
   // An empty file has one empty line that is not a line of it: all is new.
   if (!base.length) {
-    if (doc.length) for (let n = 1; n <= doc.lines; n++) mark(n).kind = 'added';
+    if (doc.length) for (let n = 1; n <= doc.lines; n++) markOf(marks, n).kind = 'added';
     return marks;
   }
-  for (const chunk of chunks) {
-    const before = chunkLines(base, chunk.fromA, chunk.toA).lines;
-    const { first, lines: after } = chunkLines(doc, chunk.fromB, chunk.toB);
-    const pairs = alignLines(before, after);
-    let next = 0; // the first old line not yet accounted for
-    // One pair for each new line.
-    for (const [j, i] of pairs.entries()) {
-      if (i < 0) {
-        mark(first + j).kind = 'added';
-        continue;
-      }
-      if (i > next) removedBefore(first + j);
-      next = i + 1;
-      if (before[i] !== after[j]) mark(first + j).kind = 'changed';
-    }
-    if (next < before.length) removedBefore(first + after.length);
-  }
+  for (const chunk of chunks) markChunk(marks, base, doc, chunk);
   return marks;
 }
 
@@ -204,8 +213,8 @@ class ChangeMarker extends GutterMarker {
   }
 }
 
-/** The marker of the lines `first` to `last` (more than one for a folded block), or null. */
-function markerFor(marks: Map<number, LineMark>, first: number, last: number): ChangeMarker | null {
+/** The lines `first` to `last` as one: their kind ('changed' wins), and whether lines were removed above them, or inside or below them. */
+function blockMark(marks: Map<number, LineMark>, first: number, last: number): LineMark {
   let kind: LineKind | null = null;
   let deletedBelow = false;
   for (let n = first; n <= last; n++) {
@@ -214,15 +223,24 @@ function markerFor(marks: Map<number, LineMark>, first: number, last: number): C
     if (mark.kind && kind !== 'changed') kind = mark.kind;
     if (mark.deletedBelow || (n > first && mark.deletedAbove)) deletedBelow = true;
   }
-  const deletedAbove = !!marks.get(first)?.deletedAbove;
-  if (!kind && !deletedAbove && !deletedBelow) return null;
-  return new ChangeMarker({
-    kind,
-    start: !!kind && (deletedAbove || marks.get(first - 1)?.kind !== kind),
-    end: !!kind && (deletedBelow || !!marks.get(last + 1)?.deletedAbove || marks.get(last + 1)?.kind !== kind),
-    deletedAbove,
-    deletedBelow,
-  });
+  return { kind, deletedAbove: !!marks.get(first)?.deletedAbove, deletedBelow };
+}
+
+/** The rounded ends of the bar of `block`, the lines `first` to `last`: whether it begins there and whether it ends there. */
+function barEnds(marks: Map<number, LineMark>, first: number, last: number, { kind, deletedAbove, deletedBelow }: LineMark): { start: boolean; end: boolean } {
+  if (!kind) return { start: false, end: false };
+  const next = marks.get(last + 1);
+  return {
+    start: deletedAbove || marks.get(first - 1)?.kind !== kind,
+    end: deletedBelow || !!next?.deletedAbove || next?.kind !== kind,
+  };
+}
+
+/** The marker of the lines `first` to `last` (more than one for a folded block), or null. */
+function markerFor(marks: Map<number, LineMark>, first: number, last: number): ChangeMarker | null {
+  const block = blockMark(marks, first, last);
+  if (!block.kind && !block.deletedAbove && !block.deletedBelow) return null;
+  return new ChangeMarker({ ...block, ...barEnds(marks, first, last, block) });
 }
 
 const changeGutterTheme = EditorView.theme({
@@ -269,7 +287,7 @@ function changeMarks(): Extension[] {
 
 /** Mark the editor's changes from `text`; null takes the marks away. */
 function setEditorChangeBase(view: EditorView | null | undefined, text: string | null | undefined): void {
-  const current = view?.state?.field(changeField, false);
+  const current = view?.state.field(changeField, false);
   if (!current) return;
   const next = typeof text === 'string' ? text : null;
   if (current.text !== next) present(view, 'view').dispatch({ effects: setChangeBase.of(next) });

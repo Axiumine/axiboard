@@ -70,10 +70,24 @@ const GLOBALS = {
 /** @type {Record<string, string[]>} */
 const PARTS = {
   'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare', 'knowledge-text'],
-  'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
+  'actions-model': ['text-of', 'actions-tables', 'actions-search', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
   'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-builtin-colors', 'app-theme-data-community', 'app-theme-data-community-catppuccin', 'app-theme-data-community-more', 'app-theme-data-community-ayu', 'app-theme-licenses'],
-  'settings-model': ['text-of', 'settings-search'],
-  'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
+  'settings-model': ['text-of', 'settings-search', 'settings-checks'],
+  'command-catalog-model': ['text-of'],
+  donate: ['text-of'],
+  'file-icons': ['text-of'],
+  'file-selection': ['text-of'],
+  'git-change-actions': ['text-of'],
+  'git-diff-model': ['text-of'],
+  'git-graph-layout': ['text-of'],
+  'markdown-links': ['text-of'],
+  'plan-parser': ['text-of'],
+  'prompt-improver-model': ['text-of'],
+  'repo-colors': ['text-of'],
+  'star-tints': ['text-of'],
+  'text-search': ['text-of'],
+  'usage-chart': ['text-of', 'usage-ring'],
+  'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes', 'app-themes-scan'],
 };
 // The page's global object, as each module has always looked for it.
 const WINDOW = "typeof window !== 'undefined' ? window : globalThis";
@@ -104,7 +118,7 @@ function exportsOf(name, source) {
       .map((s) => s.trim())
       .filter(Boolean)
       // `local as exported`, or one name for both.
-      .map((entry) => [entry.replace(/^[\w$]+\s+as\s+/, ''), entry.replace(/\s[\s\S]*$/, '')])
+      .map((entry) => [entry.replace(/^[\w$]+\s+as\s+/, ''), entry.split(/\s/, 1).join('')])
   );
 }
 
@@ -135,13 +149,16 @@ function classicCode(esbuild, name, source) {
   code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (/** @type {string} */ _, /** @type {string} */ what, /** @type {string} */ dep) => {
     const global = GLOBALS[dep];
     if (!global) throw new Error(`${name}.ts imports ./${dep}, which sets no global of its own`);
-    const binding = what.startsWith('* as ') ? what.slice(5) : what.replace(/\s+as\s+/g, ': ');
+    // `a as b` of the braces is `a: b` of a destructuring; the character before keeps the search linear.
+    const binding = what.startsWith('* as ') ? what.slice(5) : what.replace(/(\S)\s+as\s+/g, '$1: ');
     return `const ${binding} = typeof module !== 'undefined' && module.exports ? require('./${dep}') : root.${global};`;
   });
   if (/^(import|export)\b/m.test(code)) throw new Error(`${name}.ts: an import or export the classic copy cannot take`);
-  const object = `{ ${api.map(([exported, local]) => (exported === local ? local : `${exported}: ${local}`)).join(', ')} }`;
+  const members = api.map(([exported, local]) => (exported === local ? local : [exported, local].join(': ')));
+  const object = `{ ${members.join(', ')} }`;
   const global = GLOBALS[name];
-  return `(function (root) {\n${code}\n` + `  const api = ${object};\n` + `  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n` + `  else ${global ? `root.${global} = api` : 'Object.assign(root, api)'};\n` + `})(${ROOT_OF[name] || WINDOW});\n`;
+  const assignment = global ? `root.${global} = api` : 'Object.assign(root, api)';
+  return `(function (root) {\n${code}\n` + `  const api = ${object};\n` + `  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n` + `  else ${assignment};\n` + `})(${ROOT_OF[name] || WINDOW});\n`;
 }
 
 /** Writes the classic copies that are missing or out of date; returns how many it wrote. */

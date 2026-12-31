@@ -78,7 +78,13 @@ export function shortQuotaLabel(row: QuotaRow): string {
   return row.model || 'Week';
 }
 
-function QuotaBar({ row }: { row: QuotaRow }) {
+/** The colour class of a bar: amber from 60%, red from 80%. */
+function fillLevel(pct: number): string {
+  if (pct >= 80) return ' quota-high';
+  return pct >= 60 ? ' quota-mid' : '';
+}
+
+function QuotaBar({ row }: Readonly<{ row: QuotaRow }>) {
   const pct = row.percent;
   const who = row.runtime === 'codex' ? 'Codex' : 'Claude';
   const title = `${who} — ${row.label}: ${pct}%` + (row.reset ? ` — resets ${row.reset}` : '');
@@ -86,9 +92,9 @@ function QuotaBar({ row }: { row: QuotaRow }) {
     <span className={row.runtime ? `quota-item quota-item-${row.runtime}` : 'quota-item'} data-tip={title}>
       <span className="quota-label">{shortQuotaLabel(row)}</span>
       <span className="quota-track">
-        <span className={'quota-fill' + (pct >= 80 ? ' quota-high' : pct >= 60 ? ' quota-mid' : '')} style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }} />
+        <span className={'quota-fill' + fillLevel(pct)} style={{ width: `${Math.min(Math.max(pct, 1), 100)}%` }} />
       </span>
-      <span className="quota-pct">{pct + '%'}</span>
+      <span className="quota-pct">{`${pct}%`}</span>
     </span>
   );
 }
@@ -99,7 +105,7 @@ function QuotaBar({ row }: { row: QuotaRow }) {
  * The logo goes on the group rather than each bar: with two CLIs on the bar a
  * label like "Week" is ambiguous, but repeating the mark per bar is noise.
  */
-function QuotaGroup({ group }: { group: QuotaGroupView }) {
+function QuotaGroup({ group }: Readonly<{ group: QuotaGroupView }>) {
   const codex = group.runtime === 'codex';
   return (
     <span className={'quota-group quota-group-' + group.runtime}>
@@ -186,7 +192,7 @@ function Quota({ view, onOpen, tip }: Readonly<{ view: StatusBarView; onOpen: ()
   );
 }
 
-export function StatusBar({ onOpenResources, onOpenQuota }: StatusBarProps) {
+export function StatusBar({ onOpenResources, onOpenQuota }: Readonly<StatusBarProps>) {
   const view = useValue(statusBarView);
   const tip = useStatusTip();
   return (

@@ -3,7 +3,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const cp = require('child_process');
+const { gitSync } = require('./helpers/programs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -37,7 +37,7 @@ test('each file has one category', () => {
     style: ['public/style.css', 'a.scss'],
     config: ['.gitignore', '.vscode/settings.json', 'eslint.config.js', 'jest.config.ts', 'config/app.yml', '.env.example'],
     asset: ['public/logo.png', 'font.woff2', 'a.pdf'],
-    source: ['main.js', 'src/App.tsx', 'lib/data.json', 'scripts/sync-shared.mjs', 'latest.js', 'contest/a.js'],
+    source: ['main.js', 'src/App.tsx', 'lib/data.json', 'scripts/sync-shared.mjs', 'latest.js', 'contest/a.js', 'bin/tool', 'gif'],
   };
   for (const [category, paths] of Object.entries(expected)) {
     for (const file of paths) assert.equal(categorize(file), category, file);
@@ -186,7 +186,7 @@ test('a mode change alone is a chore', () => {
 function repository(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'commit-message-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const git = (...args) => cp.execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+  const git = (...args) => gitSync(args, { cwd: dir, encoding: 'utf8' });
   git('init', '-q', '-b', 'main', '.');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');

@@ -16,12 +16,12 @@ import type { ChatInsertKind } from '../chat/chat-insert';
 import { InstallersBody, InstallersTools } from './InstallersTab';
 import { Details } from './CommandDetails';
 import { toggleUnused, UnusedToggle, UsageLine } from './skill-usage';
+import { PaletteFoot, PaletteHead, PaletteNotes } from './palette-frame';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { platformIsMac } from '../../terminal/terminal-manager';
-import { ICONS } from '../../ui/icons';
-import { setupWindowPin } from '../../ui/tool-window';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
 import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 import type { Palette, PaletteHost, Session, Snapshot, TerminalEntry } from './controller';
@@ -32,21 +32,8 @@ import { pageBody } from '../../ui/overlay-target';
 export { Details } from './CommandDetails';
 
 const model = (): typeof CatalogModel => CatalogModel;
-type Icons = { pin(size: number): string; popOut(size: number): string };
-const icons = (): Icons => ICONS;
 
-const CLOSE_ICON = (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-    <path d="M3 3l6 6M9 3l-6 6" />
-  </svg>
-);
-
-function formatCatalogDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function Row({ entry, index, selected, version, usage, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; usage: SkillUsageMap | null; onClick: () => void }) {
+function Row({ entry, index, selected, version, usage, onClick }: Readonly<{ entry: CommandDoc; index: number; selected: boolean; version: string | undefined; usage: SkillUsageMap | null; onClick: () => void }>) {
   const badges = model()
     .badgesOf(entry, version)
     .filter((b) => b.id === 'danger' || b.id === 'newer' || b.id === 'source' || b.id === 'bundled');
@@ -64,38 +51,6 @@ function Row({ entry, index, selected, version, usage, onClick }: { entry: Comma
       <span className="cmdp-desc">{entry.description}</span>
       <UsageLine usage={usage} id={entry.id} />
     </button>
-  );
-}
-
-/** The pin that keeps a tool window above the others (tool-window.js), set up once on its button. */
-function OnTopTool() {
-  const ref = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
-    setupWindowPin(ref.current);
-  }, []);
-  return <button type="button" className="cmdp-tool" data-tool="on-top" aria-pressed="false" ref={ref}></button>;
-}
-
-function Tools({ palette, controller }: { palette: Palette; controller: CommandPaletteController }) {
-  const close = (
-    <button type="button" className="cmdp-tool" data-tool="close" title="Close" aria-label="Close" onClick={() => controller.closeTool()}>
-      {CLOSE_ICON}
-    </button>
-  );
-  if (palette.window)
-    return (
-      <div className="cmdp-tools">
-        <OnTopTool />
-        {close}
-      </div>
-    );
-  const pinTitle = palette.pinned ? 'Pinned: stays open. Click to let a click outside close it' : 'Pin: keep it open in the page';
-  return (
-    <div className="cmdp-tools">
-      <button type="button" className={`cmdp-tool${palette.pinned ? ' on' : ''}`} data-tool="pin" title={pinTitle} aria-label={pinTitle} aria-pressed={!!palette.pinned} onClick={() => controller.togglePin()} dangerouslySetInnerHTML={{ __html: icons().pin(14) }}></button>
-      <button type="button" className="cmdp-tool" data-tool="window" title="Open in a window of its own" aria-label="Open in a window of its own" onClick={() => controller.openInWindow()} dangerouslySetInnerHTML={{ __html: icons().popOut(14) }}></button>
-      {close}
-    </div>
   );
 }
 
@@ -146,47 +101,46 @@ function CommandsBody({ catalog, version, palette, controller }: Readonly<{ cata
   );
 }
 
-function PaletteBody({ palette, snap, controller }: { palette: Palette; snap: Snapshot; controller: CommandPaletteController }) {
+function PaletteBody({ palette, snap, controller }: Readonly<{ palette: Palette; snap: Snapshot; controller: CommandPaletteController }>) {
   const catalog = present(palette.catalog, 'catalog');
-  const M = model();
   const isMac = controller.host.isMac();
-  const version = catalog.version && (catalog.version.session || catalog.version.installed);
-  const label = M.cliLabel(catalog.cli);
+  const read = maybe(catalog.version);
+  const version = read?.session || read?.installed;
   const installers = controller.onInstallers();
-  const footer = [`${label}${version ? ` ${version}` : ''}`, catalog.docs && catalog.docs.generatedAt ? `docs of ${formatCatalogDate(catalog.docs.refreshedAt || catalog.docs.generatedAt)}` : ''].filter(Boolean).join(' · ');
   return (
     <>
-      <div className="cmdp-head">
-        <input className="cmdp-search" type="search" placeholder={installers ? 'Search installers' : `Search ${label} commands`} aria-label="Search commands" spellCheck={false} onChange={(event) => controller.setQuery(event.currentTarget.value)} onKeyDown={(event) => controller.key(event.nativeEvent)} />
-        {catalog.target === 'terminal' && snap.clis.length > 1 ? (
-          <div className="kn-seg cmdp-clis" role="tablist" aria-label="CLI">
-            {snap.clis.map((c) => (
-              <button key={c} type="button" className={`kn-seg-btn${c === catalog.cli ? ' active' : ''}`} data-cli={c} onClick={() => controller.pickCli(c)}>
-                {M.cliLabel(c)}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <Tools palette={palette} controller={controller} />
-      </div>
+      <PaletteHead catalog={catalog} palette={palette} snap={snap} controller={controller} />
       <TabRow palette={palette} controller={controller} />
       {installers ? <InstallersBody palette={palette} controller={controller} /> : <CommandsBody catalog={catalog} version={version} palette={palette} controller={controller} />}
-      <div className="cmdp-foot">
-        <span>{footer}</span>
-        <span>{`↑↓ choose · ↵ ${catalog.target === 'agent' ? 'insert' : 'insert or copy'} · ${isMac ? '⌘↵' : 'Ctrl+↵'} run · Tab next tab · Esc ${palette.window ? 'clear' : 'close'}`}</span>
-      </div>
-      {!installers && catalog.notes && catalog.notes.length ? (
-        <div className="cmdp-notes">
-          {catalog.notes.map((note, i) => (
-            <React.Fragment key={i}>
-              {i ? <br /> : null}
-              {note}
-            </React.Fragment>
-          ))}
-        </div>
-      ) : null}
+      <PaletteFoot catalog={catalog} version={version} palette={palette} isMac={isMac} />
+      {installers ? null : <PaletteNotes notes={catalog.notes} />}
     </>
   );
+}
+
+/** The selected row, brought into sight where the page can scroll to it. */
+function showSelectedRow(el: HTMLElement): void {
+  const row = el.querySelector<HTMLElement>('.cmdp-row.selected');
+  if (typeof row?.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+}
+
+/** The legacy view drew the palette anew: what had the focus was gone. */
+function dropFocus(): void {
+  const active: (Element & { blur?(): void }) | null = activeElementInPage();
+  active?.blur?.();
+}
+
+/** What follows a draw of the palette: the selected row in sight, the search as the palette has it, and the focus. */
+function afterDraw(el: HTMLElement, query: string, focus: Snapshot['focus']): void {
+  showSelectedRow(el);
+  const search = el.querySelector<HTMLInputElement>('.cmdp-search');
+  // Uncontrolled, as the legacy input (no value attribute): the search is set here.
+  if (search && search.value !== query) search.value = query;
+  if (focus === 'search' && search) {
+    search.focus();
+    const end = search.value.length;
+    search.setSelectionRange(end, end);
+  } else if (focus === 'drop' && el.contains(activeElementInPage())) dropFocus();
 }
 
 /** The palette, at the end of the body, while one is open. */
@@ -200,21 +154,7 @@ export function CommandPaletteView({ controller }: { controller: CommandPaletteC
     controller.el = el;
     if (!el || !palette) return;
     controller.place();
-    if (!palette.catalog) return;
-    const selectedRow = el.querySelector('.cmdp-row.selected') as HTMLElement | null;
-    if (selectedRow && selectedRow.scrollIntoView) selectedRow.scrollIntoView({ block: 'nearest' });
-    const search = el.querySelector('.cmdp-search') as HTMLInputElement | null;
-    // Uncontrolled, as the legacy input (no value attribute): the search is set here.
-    if (search && search.value !== palette.query) search.value = palette.query;
-    if (snap.focus === 'search' && search) {
-      search.focus();
-      const end = search.value.length;
-      search.setSelectionRange(end, end);
-    } else if (snap.focus === 'drop' && el.contains(activeElementInPage())) {
-      // The legacy view drew the palette anew: what had the focus was gone.
-      const active: (Element & { blur?(): void }) | null = activeElementInPage();
-      active?.blur?.();
-    }
+    if (palette.catalog) afterDraw(el, palette.query, snap.focus);
   }, [snap, controller, palette]);
 
   if (!palette) return null;
@@ -240,8 +180,9 @@ type IpcApi = {
 const ipc = (): IpcApi => window.api;
 /** For what is set up in a page that may have no api at all. */
 const maybeIpc = (): IpcApi | undefined => window.api;
+const isStop = (off: unknown): off is () => unknown => typeof off === 'function';
 const unsubscribe = (off: unknown) => {
-  if (typeof off === 'function') off();
+  if (isStop(off)) off();
 };
 
 type ChatInsertRequest = { id: number; sessionId: string; text: string; kind: ChatInsertKind };
@@ -258,7 +199,7 @@ function answerChatInserts(): unknown {
 
 /** Newer docs were read: subscribed where the legacy view did, before the first catalog. */
 function onCatalogUpdated(controller: CommandPaletteController): unknown {
-  const api = ipc();
+  const api = maybeIpc();
   return api && api.onCommandCatalogUpdated
     ? api.onCommandCatalogUpdated((info) => {
         void controller.catalogUpdated(info);
@@ -276,7 +217,7 @@ function useGlobalHandlers(controller: CommandPaletteController) {
       controller.toggle();
     };
     // Added when the palette mounts at install, before the sidebar bridge: this window only, as before.
-    return registerKeys({ id: 'command-palette', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event as KeyboardEvent & { _commandPaletteHandled?: boolean }) });
+    return registerKeys({ id: 'command-palette', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event) });
   }, [controller]);
 }
 
@@ -298,7 +239,7 @@ type Followed = { attention: Set<string>; busy: Map<string, boolean> };
 
 /** commands.html's host: the one session of its query, and its state as followed. */
 function windowHost(win: WindowSession | null, { attention, busy }: Followed): PaletteHost {
-  const isMac = !!(ipc() && ipc().platform === 'darwin');
+  const isMac = maybeIpc()?.platform === 'darwin';
   const openSessions = new Map<string, TerminalEntry>();
   const sessionMap = new Map<string, Session>(
     win
@@ -359,18 +300,20 @@ export function CommandsWindow(): React.ReactElement | null {
     const changed = () => {
       if (made.palette && made.palette.catalog) made.render();
     };
-    const offs = ipc() && win ? followSession(win, followed, changed) : [];
+    const offs = maybeIpc() && win ? followSession(win, followed, changed) : [];
     offs.push(onCatalogUpdated(made));
     setController(made);
     let live = true;
-    void (async () => {
+    // A function of its own: in one called where it is written, `live` would be read as still true after the wait.
+    const openFirst = async (): Promise<void> => {
       if (!win) {
         document.body.textContent = 'No session to show commands for.';
         return;
       }
       await made.loadClis();
       if (live) await made.open(win.cli ? { cli: win.cli } : {});
-    })();
+    };
+    void openFirst();
     return () => {
       live = false;
       offs.forEach(unsubscribe);
@@ -381,7 +324,7 @@ export function CommandsWindow(): React.ReactElement | null {
   return controller ? <Hooked controller={controller} /> : null;
 }
 
-function Hooked({ controller }: { controller: CommandPaletteController }) {
+function Hooked({ controller }: Readonly<{ controller: CommandPaletteController }>) {
   useGlobalHandlers(controller);
   return <CommandPaletteView controller={controller} />;
 }

@@ -21,7 +21,7 @@ import { ManageController } from './manage/controller';
 import { ManageView } from './manage/ManageView';
 import type { ManageHost, ManagePage } from './manage/types';
 import { RunView } from './run/RunView';
-import type { JobInfo, RunHost, RunPageRef } from './run/types';
+import type { JobInfo, RunAnswer, RunHost, RunPageRef } from './run/types';
 import { isRunKey, kept } from './kept';
 import { optionalApi } from '../../state/optional-api';
 
@@ -58,7 +58,7 @@ function runTab(controller: ActionsTabController, data: RepoData, tab: string): 
   controller.repaint();
   const entry = runEntry(data, data.page);
   const run = entry?.data?.run;
-  if (tab === 'workflow' && run && !entry?.data?.workflow?.dynamic) ensureFile(controller, data, run.path, run.sha);
+  if (tab === 'workflow' && run && !entry.data?.workflow?.dynamic) ensureFile(controller, data, run.path, run.sha);
 }
 
 /** actFindJob: a job by its id, from the jobs read or the runs' job lists. */
@@ -106,7 +106,7 @@ function manageController(controller: ActionsTabController, data: RepoData): Man
   return manage;
 }
 
-function ManagePageView({ controller, data, kind }: { controller: ActionsTabController; data: RepoData; kind: ManagePage }): ReactElement {
+function ManagePageView({ controller, data, kind }: Readonly<{ controller: ActionsTabController; data: RepoData; kind: ManagePage }>): ReactElement {
   const manage = manageController(controller, data);
   manage.show(kind);
   return <ManageView controller={manage} />;
@@ -161,55 +161,55 @@ function runHost(controller: ActionsTabController, data: RepoData): RunHost {
   };
 }
 
-/** What the legacy page added under a run's head on its Workflow file tab: the file at the run's commit. */
-function RunWorkflowFile({ controller, data, page }: { controller: ActionsTabController; data: RepoData; page: Extract<Page, { kind: 'run' }> }): ReactElement | null {
-  const entry = runEntry(data, page);
-  const answer = entry?.data;
+/** What a run says of its workflow file: its place, whether the repository has none, the file as read, and whether it is to be read. */
+function workflowFileOf(data: RepoData, answer: RunAnswer | null | undefined) {
   const run = answer?.run;
-  const file = run ? (data.files.get(`${run.path}@${run.sha}`) as Entry<WorkflowFile> | undefined) : undefined;
-  const reading = !!run && !answer?.workflow?.dynamic && (!file || (!file.data && file.loading));
-  React.useEffect(() => {
-    if (reading && run) ensureFile(controller, data, run.path, run.sha);
-  });
-  if (!answer || !run) return null;
-  if (answer.workflow?.dynamic) return <div className="act-empty-list">GitHub runs this workflow itself: it has no file in the repository.</div>;
-  const head = (
-    <div className="act-section-head act-file-head">
-      <h3>Workflow file</h3>
-      <span className="act-mono">{run.path}</span>
-      <button type="button" className="act-link act-mono" data-act="open-commit" data-sha={run.sha} onClick={() => openCommit(data, run.sha)}>
-        {AM.shortSha(run.sha)}
-      </button>
-    </div>
-  );
-  if (reading || !file)
-    return (
-      <>
-        {head}
-        <Loading text="Reading the workflow file…" />
-      </>
-    );
-  if (!file.data)
-    return (
-      <>
-        {head}
-        <ErrorBlock entry={file} what="The workflow file" onRetry={() => controller.refresh()} />
-      </>
-    );
+  const dynamic = !!answer?.workflow?.dynamic;
+  const file = run ? data.files.get(`${run.path}@${run.sha}`) : undefined;
+  const reading = !!run && !dynamic && (!file || (!file.data && file.loading));
+  return { run, dynamic, file, reading };
+}
+
+/** What stands under the head of the Workflow file tab: that the file is being read, why it was not, or the file. */
+function workflowFileBody(controller: ActionsTabController, { file, reading, filePath }: Readonly<{ file: Entry<WorkflowFile> | undefined; reading: boolean; filePath: string }>): ReactElement {
+  if (reading || !file) return <Loading text="Reading the workflow file…" />;
+  if (!file.data) return <ErrorBlock entry={file} what="The workflow file" onRetry={() => controller.refresh()} />;
   return (
     <>
-      {head}
       {file.data.error ? (
         <div className="act-banner act-banner--warn">
           <span>{file.data.error}</span>
         </div>
       ) : null}
-      <YamlViewer text={file.data.text || ''} filePath={run.path} />
+      <YamlViewer text={file.data.text || ''} filePath={filePath} />
     </>
   );
 }
 
-function RunPageView({ controller, data, page }: { controller: ActionsTabController; data: RepoData; page: RunPageRef }): ReactElement {
+/** What the legacy page added under a run's head on its Workflow file tab: the file at the run's commit. */
+function RunWorkflowFile({ controller, data, page }: Readonly<{ controller: ActionsTabController; data: RepoData; page: Extract<Page, { kind: 'run' }> }>): ReactElement | null {
+  const entry = runEntry(data, page);
+  const { run, dynamic, file, reading } = workflowFileOf(data, entry?.data);
+  React.useEffect(() => {
+    if (reading && run) ensureFile(controller, data, run.path, run.sha);
+  });
+  if (!run) return null;
+  if (dynamic) return <div className="act-empty-list">GitHub runs this workflow itself: it has no file in the repository.</div>;
+  return (
+    <>
+      <div className="act-section-head act-file-head">
+        <h3>Workflow file</h3>
+        <span className="act-mono">{run.path}</span>
+        <button type="button" className="act-link act-mono" data-act="open-commit" data-sha={run.sha} onClick={() => openCommit(data, run.sha)}>
+          {AM.shortSha(run.sha)}
+        </button>
+      </div>
+      {workflowFileBody(controller, { file, reading, filePath: run.path })}
+    </>
+  );
+}
+
+function RunPageView({ controller, data, page }: Readonly<{ controller: ActionsTabController; data: RepoData; page: RunPageRef }>): ReactElement {
   const hostRef = React.useRef<{ data: RepoData; host: RunHost } | null>(null);
   if (!hostRef.current || hostRef.current.data !== data) hostRef.current = { data, host: runHost(controller, data) };
   const token = kept(data.extra, 'run-token') || 0;

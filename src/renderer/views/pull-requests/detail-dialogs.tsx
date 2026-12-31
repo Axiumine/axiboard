@@ -64,7 +64,7 @@ function ReviewEvent({ value, title, hint, checked = false, mine, form }: Review
 }
 
 /** The body of Review changes: the text, then Comment, Approve or Request changes (the last two not on one's own pull request). */
-export function PrReviewBody({ mine = false, form }: { mine?: boolean; form?: ReviewForm }): ReactElement {
+export function PrReviewBody({ mine = false, form }: Readonly<{ mine?: boolean; form?: ReviewForm }>): ReactElement {
   return (
     <>
       <div className="gg-field">
@@ -97,7 +97,7 @@ export function PrReviewBody({ mine = false, form }: { mine?: boolean; form?: Re
 
 // --- Delete comment ---
 
-export function PrDeleteBody({ author }: { author: MaybeText }): ReactElement {
+export function PrDeleteBody({ author }: Readonly<{ author: MaybeText }>): ReactElement {
   return (
     <p className="gg-dialog-hint">
       {'The comment by '}
@@ -137,7 +137,7 @@ function useBranchSearch(read: (query: string | null) => Promise<BranchesResult>
       alive.current = false;
       clearTimeout(timer.current);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the dialog opens
 
   const search = (value: string): void => {
     clearTimeout(timer.current);
@@ -198,12 +198,12 @@ export function PrChangeBaseBody({
   choices,
   read,
   onChoose,
-}: {
+}: Readonly<{
   pr: { title?: string; number: number; head?: string; base?: string };
-  choices(result: BranchesResult, pr: { head?: string; base?: string }): string[];
-  read(query: string | null): Promise<BranchesResult>;
-  onChoose(name: string | null): void;
-}): ReactElement {
+  choices: (result: BranchesResult, pr: { head?: string; base?: string }) => string[];
+  read: (query: string | null) => Promise<BranchesResult>;
+  onChoose: (name: string | null) => void;
+}>): ReactElement {
   const { result, search } = useBranchSearch(read);
   return (
     <>

@@ -32,6 +32,7 @@ const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages'),
   { loadPage } = require('../r18a/page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
+const { nodeText, rowName } = require('../r20b/project-page-log');
 
 const PAGE = `<!doctype html><html><head><title>Axiboard</title></head><body>
 <div id="sidebar">
@@ -50,6 +51,13 @@ const CONVERTED = ['search-results.js', 'session-list.js', 'sidebar.js'];
 
 /** @param {string} name */
 const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+
+/** The title of a project's task button: its error, what runs, or what a press does. @param {import('./types').TaskBadge} task @param {number} count */
+function taskTitle(task, count) {
+  if (task.error) return task.error;
+  if (count) return `${count} tasks running`;
+  return task.hasFile ? 'Run project task' : 'Set up project tasks';
+}
 
 /** 'legacy' | 'converted': see the header. */
 function mode() {
@@ -160,9 +168,7 @@ async function loadSessionsPage(golden, opts = {}) {
     if (typeof v !== 'object') return String(v);
     /** @type {import('./types').Logged} */
     const o = v;
-    if (typeof o.nodeType === 'number') {
-      return o.nodeType === 1 ? `<${o.localName}${o.id ? '#' + o.id : ''}${o.className && typeof o.className === 'string' ? '.' + o.className.trim().split(/\s+/).join('.') : ''}>` : `#${o.nodeName}`;
-    }
+    if (typeof o.nodeType === 'number') return nodeText(o);
     if (isList(o)) return `[${o.map(fmt).join(', ')}]`;
     if (typeof o.sessionId === 'string' && 'modified' in o) return `session:${o.sessionId}`;
     if (typeof o.projectPath === 'string' && Array.isArray(o.sessions)) return `folder:${o.projectPath}`;
@@ -190,7 +196,7 @@ async function loadSessionsPage(golden, opts = {}) {
     beforeScripts: (/** @type {import('./types').SidebarEnv<import('./types').SessionsWindow>} */ page) => {
       const w = page.window;
       const doc = w.document;
-      w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\]\[.#:])/g, '\\$1') };
+      w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\][.#:])/g, '\\$1') };
       w.Element.prototype.scrollIntoView = function () {
         log.push(`scrollIntoView ${fmt(this)}`);
       };
@@ -271,7 +277,8 @@ async function loadSessionsPage(golden, opts = {}) {
       w.refreshSidebar = (options = {}) => {
         const { resort = false, reason = 'project' } = options;
         log.push(`refreshSidebar({"resort":${resort},"reason":"${reason}"})`);
-        let projects = w.searchMatchIds !== null ? w.cachedAllProjects : w.showArchived ? w.cachedAllProjects : w.cachedProjects;
+        const everyProject = w.searchMatchIds !== null || w.showArchived;
+        let projects = everyProject ? w.cachedAllProjects : w.cachedProjects;
         if (w.searchMatchIds !== null) {
           projects = w.filterFoldersForSearch(projects, { matchIds: w.searchMatchIds, projectPaths: w.searchMatchProjectPaths, excluded: w.searchExcluded.sessions });
         }
@@ -309,7 +316,9 @@ async function loadSessionsPage(golden, opts = {}) {
           return;
         }
         const text = `${Math.round(bytes / 1048576)} MB`;
-        el.className = `session-ram session-ram--${bytes >= 2147483648 ? 'high' : bytes >= 1073741824 ? 'mid' : 'low'}`;
+        let level = bytes >= 1073741824 ? 'mid' : 'low';
+        if (bytes >= 2147483648) level = 'high';
+        el.className = `session-ram session-ram--${level}`;
         el.textContent = text;
         el.title = `Memory used by this session's processes: ${text}`;
       };
@@ -328,7 +337,7 @@ async function loadSessionsPage(golden, opts = {}) {
       w.dismissSession = rec('dismissSession');
       w.showContextMenu = (menu, at) => {
         const where = at && at.anchor ? `anchor ${fmt(at.anchor)}` : `at ${at && at.x},${at && at.y}`;
-        log.push(`menu ${where} [${menu.map((item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label)).join(' | ')}]`);
+        log.push(`menu ${where} [${menu.map(rowName).join(' | ')}]`);
         lastMenu = menu;
       };
       w.isDismissibleSession = (/** @type {string} */ id) => (opts.dismissible || []).includes(id);
@@ -376,7 +385,7 @@ async function loadSessionsPage(golden, opts = {}) {
         const badge = button.querySelector('.project-task-count');
         badge.textContent = count ? String(count) : '';
         badge.style.display = count ? '' : 'none';
-        button.title = task.error ? task.error : count ? `${count} tasks running` : task.hasFile ? 'Run project task' : 'Set up project tasks';
+        button.title = taskTitle(task, count);
         return button;
       };
 

@@ -50,7 +50,7 @@ function showFilesTab(project: Project): void {
     env.showProjectTab(project, 'files');
     return;
   }
-  if (app.activeTab !== 'projects') queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]')?.click();
+  if (app.activeTab !== 'projects') queryInPage('.sidebar-tab[data-tab="projects"]')?.click();
   env.selectProject(project.id, { tab: 'files' });
 }
 

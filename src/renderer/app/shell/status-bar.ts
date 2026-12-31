@@ -25,6 +25,10 @@ import { followUpdates } from './update-notice';
 import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
 import type { UsageAnswer } from '../../../common/ipc/types';
+import { maybe } from '../../../common/maybe';
+import { saidBy } from '../../../common/unknown-values';
+import { optionalApi } from '../../state/optional-api';
+import type { ClaudeAccountsAnswer } from '../../../../shared/src/remote/dto';
 import { ramShare } from '../../../../shared/src/icon-figure';
 import { sessionCounts } from '../../../../shared/src/status-counts';
 import * as UsageChart from '../../../../shared/src/usage-chart';
@@ -48,7 +52,7 @@ export function renderDefaultStatus(): void {
     app.cachedAllProjects.flatMap((p) => p.sessions),
   );
   const parts = [sessions.text, `${app.cachedAllProjects.length} folders`];
-  const projectCount = (app.cachedProjectTreeAll?.projects || []).filter((p) => p.status === 'active').length;
+  const projectCount = (maybe(app.cachedProjectTreeAll)?.projects || []).filter((p) => p.status === 'active').length;
   if (projectCount > 0) parts.push(`${projectCount} project${projectCount === 1 ? '' : 's'}`);
   updateStatusBar({ info: parts.join(' \u00b7 '), infoTip: sessions.title });
   setTabFigure('projects', projectCount);
@@ -97,7 +101,7 @@ export function paintSessionMemory(el: HTMLElement): void {
 export async function refreshResourceStatus(): Promise<void> {
   if (document.hidden) return;
   // A project's window shows session rows too, but no status bar.
-  const showStatus = !!el('statusBarResources') && !projectWindow() && !sessionWindow();
+  const showStatus = !!maybe(el('statusBarResources')) && !projectWindow() && !sessionWindow();
   // The sidebar's plans and opened files, counted at the same pace.
   if (showStatus) void refreshSidebarCounts();
   try {
@@ -119,7 +123,9 @@ export async function refreshResourceStatus(): Promise<void> {
         title: status.title ? `${status.title}\nClick to open the Task Manager` : 'Open the Task Manager',
       },
     });
-  } catch {}
+  } catch {
+    // Main could not measure: the figures shown stay until the next measurement.
+  }
 }
 
 // --- Quota gauges in status bar ---
@@ -136,8 +142,25 @@ export async function refreshResourceStatus(): Promise<void> {
 export function quotaRowsFor(usage: UsageAnswer | null | undefined, runtime: string): QuotaRow[] {
   // Prefer the API's self-describing rows; fall back to the flat 5-hour keys.
   const limits = usage?.limits;
-  const rows: QuotaRow[] = Array.isArray(limits) && limits.length ? limits : usage?.session !== undefined ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }] : [];
+  const rows: QuotaRow[] = Array.isArray(limits) && limits.length ? limits : sessionRow(usage);
   return rows.map((r) => ({ runtime, ...r }));
+}
+
+/** The 5-hour window alone, from the flat keys of a usage with no rows of its own; none without them. */
+function sessionRow(usage: UsageAnswer | null | undefined): QuotaRow[] {
+  return usage?.session !== undefined ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }] : [];
+}
+
+/** Why the usage of an account cannot be read, when it cannot. */
+function whyUnread(usage: UsageAnswer | null | undefined): string | undefined {
+  if (usage?._rateLimited) return 'The usage was asked for too often. It is read again in a few minutes.';
+  return usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
+}
+
+/** Whose the bars are: the account's name and folder, and why it has no bars. */
+function accountOf(accounts: ClaudeAccountsAnswer['accounts'], current: ClaudeAccountsAnswer['current'], note: string | undefined): NonNullable<QuotaGroupView['account']> {
+  const account = accounts.find((item) => item.id === current);
+  return { label: account?.label || current, dir: account?.dir || current, note };
 }
 
 /**
@@ -152,22 +175,40 @@ async function claudeQuota(): Promise<QuotaGroupView | null> {
   }
   const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId);
   if (pending) return null;
-  const usage = await window.api.getUsage(current).catch((err: Error): UsageAnswer => ({ _error: true, message: err.message }));
+  const usage = await window.api.getUsage(current).catch((err: unknown): UsageAnswer => ({ _error: true, message: saidBy(err) }));
   const rows = quotaRowsFor(usage, 'claude');
-  const failed = usage?._rateLimited ? 'The usage was asked for too often. It is read again in a few minutes.' : usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
+  const failed = whyUnread(usage);
   if (!rows.length && !failed) return null; // Claude is switched off
-  const account = accounts.find((item) => item.id === current);
-  return { runtime: 'claude', rows, account: { label: account?.label || current, dir: account?.dir || current, note: rows.length ? undefined : failed } };
+  return { runtime: 'claude', rows, account: accountOf(accounts, current, rows.length ? undefined : failed) };
 }
 
 /** Codex's usage as the preload is asked for it; one that answers with nothing counts as no figures. */
-const askCodexUsage = (): Promise<UsageAnswer> | undefined => window.api.getCodexUsage?.();
+const askCodexUsage = (): Promise<UsageAnswer> | undefined => optionalApi()?.getCodexUsage?.();
 const NO_USAGE: UsageAnswer = {};
 
 // The last turn wins: the user may change session while an answer is on its way.
 let quotaTurn = 0;
 let codexQuota: QuotaGroupView | null = null;
 let codexReached = false;
+
+/** What Codex answered: its bars, kept for the turns that do not ask it again. */
+function takeCodexUsage(usage: UsageAnswer): void {
+  const rows = quotaRowsFor(usage, 'codex');
+  codexQuota = rows.length ? { runtime: 'codex', rows } : null;
+  codexReached = codexLimitReached(usage.limitReached, rows);
+}
+
+/** The gauge with the bars of each CLI that has some; hidden, with the bars it had, when none has. */
+function showQuota(claude: QuotaGroupView | null): void {
+  // Before the gauge hides: "no limit reached" must get through too.
+  limitsReached.set({ claude: claudeLimitReached(claude?.rows ?? []), codex: codexReached });
+  const groups = [claude, codexQuota].filter((group): group is QuotaGroupView => !!group);
+  if (!groups.length) {
+    updateStatusBar({ quotaShown: false });
+    return;
+  }
+  updateStatusBar({ quota: groups, quotaShown: true });
+}
 
 /** `sessionOnly`: another session is in front, so only Claude's bars may change. */
 export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?: boolean } = {}): Promise<void> {
@@ -176,23 +217,11 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
     // Both CLIs, in parallel and independently: one being signed out or
     // switched off must not cost the other its bars.
     const [claude, codexUsage] = await Promise.all([claudeQuota().catch(() => null), sessionOnly ? null : (askCodexUsage()?.catch((): UsageAnswer => ({})) ?? NO_USAGE)]);
-    if (codexUsage) {
-      const rows = quotaRowsFor(codexUsage, 'codex');
-      codexQuota = rows.length ? { runtime: 'codex', rows } : null;
-      codexReached = codexLimitReached(codexUsage.limitReached, rows);
-    }
-    if (turn !== quotaTurn) return;
-    // Before the gauge hides: "no limit reached" must get through too.
-    limitsReached.set({ claude: claudeLimitReached(claude?.rows ?? []), codex: codexReached });
-    const groups = [claude, codexQuota].filter((group): group is QuotaGroupView => !!group);
-    // Nothing to show: hidden, with the bars it had.
-    if (!groups.length) {
-      updateStatusBar({ quotaShown: false });
-      return;
-    }
-
-    updateStatusBar({ quota: groups, quotaShown: true });
-  } catch {}
+    if (codexUsage) takeCodexUsage(codexUsage);
+    if (turn === quotaTurn) showQuota(claude);
+  } catch {
+    // An answer of a shape no gauge can draw: the bars shown stay until the next turn.
+  }
 }
 
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
@@ -225,7 +254,7 @@ function followAccounts(mainWindow: boolean): void {
     if (several !== severalAccounts()) followAccount();
     several = severalAccounts();
   });
-  window.api.onClaudeAccountsChanged?.((sessionId) => {
+  optionalApi()?.onClaudeAccountsChanged?.((sessionId) => {
     // A session told its account, or the list changed.
     if (sessionId === null || !severalAccounts()) void loadClaudeAccounts();
     else if (sessionId === app.activeSessionId) followAccount();
@@ -253,14 +282,14 @@ export function startStatusBar(): void {
       createElement(StatusBar, {
         onOpenResources: mainWindow ? () => openProcessViewer() : undefined,
         onOpenQuota: () => {
-          queryInPage<HTMLElement>('.sidebar-tab[data-tab="stats"]')?.click();
+          queryInPage('.sidebar-tab[data-tab="stats"]')?.click();
         },
       }),
       { sync: true },
     );
   }
   void refreshResourceStatus();
-  every('resources', RESOURCE_STATUS_MS, refreshResourceStatus);
+  every('resources', RESOURCE_STATUS_MS, () => void refreshResourceStatus());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void refreshResourceStatus();
   });
@@ -270,11 +299,11 @@ export function startStatusBar(): void {
   followUpdates();
 
   void refreshQuotaGauge();
-  every('quota', 5 * 60 * 1000, refreshQuotaGauge);
+  every('quota', 5 * 60 * 1000, () => void refreshQuotaGauge());
 
   // Switching a CLI on or off changes which bars belong on the gauge and which
   // sessions belong in the sidebar. Both are otherwise only refreshed on a timer.
-  window.api.onHarnessesChanged?.(() => {
+  optionalApi()?.onHarnessesChanged?.(() => {
     void refreshQuotaGauge();
     void loadProjects({ resort: true });
   });

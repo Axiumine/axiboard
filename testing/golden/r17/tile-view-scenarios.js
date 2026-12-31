@@ -28,6 +28,21 @@ SCRIPTS
 /** Whether the legacy tile-view.js is still there (phase A) or gone (phase B). */
 const legacyTileView = () => fs.existsSync(legacyOrClassic(LEGACY_DIR, 'tile-view.js'));
 
+/** A menu row as the log writes it: a separator, or its label with the size of its submenu. @param {import('./types').TileMenuItem} item */
+function menuRow(item) {
+  if (item.sep) return '-';
+  return item.label + (item.submenu ? `>${item.submenu.length}` : '');
+}
+
+/** Where the keys go: the page's body, or an element, with the pane it is in. @param {import('./types').TileEnv['document']} doc */
+function keysAt(doc) {
+  const active = doc.activeElement;
+  if (active === doc.body) return 'body';
+  const id = active.id ? '#' + active.id : '';
+  const pane = active.closest('[data-session-id]');
+  return `${active.tagName.toLowerCase()}${id}${pane ? ' in ' + must(pane.dataset.sessionId).slice(0, 2) : ''}`;
+}
+
 /**
  * The page: icons.js, the converted modules the view uses (layout model,
  * split) and the view itself, the legacy script or the TypeScript one.
@@ -109,7 +124,7 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
       w.sessionMenuItems = (s) => [{ label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }];
       w.showContextMenu = (items, at) => {
         const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-        log.push(`menu [${items.map((item) => (item.sep ? '-' : item.label + (item.submenu ? `>${item.submenu.length}` : ''))).join('|')}] ${where}`);
+        log.push(`menu [${items.map(menuRow).join('|')}] ${where}`);
         w.lastMenu = items;
       };
       w.confirmAndStopSession = (id) => log.push(`stop ${short(id)}`);
@@ -151,7 +166,9 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
       let uuid = 0;
       try {
         Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } });
-      } catch {}
+      } catch {
+        // A window whose crypto cannot be replaced keeps its own.
+      }
       Object.assign(w, extra);
       w.eval(converted);
     },
@@ -160,14 +177,13 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
   /** What the page's own state says, beside the HTML. */
   const state = () => {
     const tileState = env.eval('tileState');
-    const active = env.document.activeElement;
     /** @type {unknown} */
     const tree = tileState.tree && JSON.parse(JSON.stringify(tileState.tree));
     return {
       log: log.splice(0),
       activeSessionId: w.activeSessionId,
       tile: { layoutId: tileState.layoutId, focusedId: tileState.focusedId, zoomedId: tileState.zoomedId, tree, panes: [...tileState.panes.keys()] },
-      keys: active === env.document.body ? 'body' : `${active.tagName.toLowerCase()}${active.id ? '#' + active.id : ''}${active.closest('[data-session-id]') ? ' in ' + must(active.closest('[data-session-id]').dataset.sessionId).slice(0, 2) : ''}`,
+      keys: keysAt(env.document),
       storage: env.localStorage.getItem('tileLayouts.v1'),
     };
   };

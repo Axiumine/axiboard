@@ -19,7 +19,7 @@ export type ProcessTable = Map<number, ProcessInfo>;
 export const group = (match: readonly (string | undefined)[], index: number): string => String(match[index]); // one that every match has
 
 /** The text of what a program printed; empty when there is none. */
-function textOf(value: unknown): string {
+export function textOf(value: unknown): string {
   const text: unknown = value || '';
   return String(text);
 }

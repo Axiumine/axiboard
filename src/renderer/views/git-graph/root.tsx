@@ -65,6 +65,36 @@ function changedSinceDraw(container: Element): ChildNode[] | null {
   return null;
 }
 
+/** What was done to `container` since its last draw, which left `last` in it, goes before the next one. */
+function dropForeignNodes(container: Element, last: ChildNode[]): void {
+  // Not drawn as the root left it, so the root did draw it.
+  if (last.every((node) => node.parentNode === container)) {
+    // Only additions (an element put in after the draw): they go, as with an innerHTML.
+    const kept = new Set<ChildNode>(last);
+    for (const node of Array.from(container.childNodes)) if (!kept.has(node)) container.removeChild(node);
+    return;
+  }
+  // Something else replaced what the root drew (an innerHTML of code that
+  // does not know the root): put the root's nodes back for React to let go
+  // of them, then draw over what is there, as an innerHTML would.
+  const foreign = Array.from(container.childNodes);
+  container.replaceChildren(...last);
+  unmountIsland(container, { sync: true });
+  container.replaceChildren(...foreign);
+}
+
+/** The key the draw is made under: the last one where the elements are kept, else a new generation. */
+function drawKey(container: Element, keep: boolean): number {
+  let key = keep && isMounted(container) ? keptKey.get(container) : undefined;
+  if (key === undefined) {
+    generation += 1;
+    key = generation;
+  }
+  if (keep) keptKey.set(container, key);
+  else keptKey.delete(container);
+  return key;
+}
+
 /**
  * Draws `node` as the whole content of `container`, before returning: the
  * live React root of that element (`null` empties it). A container that is
@@ -74,31 +104,10 @@ export function gitGraphDraw(container: Element | null | undefined, node: ReactN
   if (!container || (container as Node).nodeType !== 1) return;
   releaseRoots(container, !!opts.keep);
   const last = isMounted(container) ? changedSinceDraw(container) : null;
-  if (last) {
-    // Not drawn as the root left it, so the root did draw it.
-    if (last.every((node) => node.parentNode === container)) {
-      // Only additions (an element put in after the draw): they go, as with an innerHTML.
-      const kept = new Set<ChildNode>(last);
-      for (const node of Array.from(container.childNodes)) if (!kept.has(node)) container.removeChild(node);
-    } else {
-      // Something else replaced what the root drew (an innerHTML of code that
-      // does not know the root): put the root's nodes back for React to let go
-      // of them, then draw over what is there, as an innerHTML would.
-      const foreign = Array.from(container.childNodes);
-      container.replaceChildren(...last);
-      unmountIsland(container, { sync: true });
-      container.replaceChildren(...foreign);
-    }
-  }
+  if (last) dropForeignNodes(container, last);
   const draw = (draws.get(container) || 0) + 1;
   draws.set(container, draw);
-  let key = opts.keep && isMounted(container) ? keptKey.get(container) : undefined;
-  if (key === undefined) {
-    generation += 1;
-    key = generation;
-  }
-  if (opts.keep) keptKey.set(container, key);
-  else keptKey.delete(container);
+  const key = drawKey(container, !!opts.keep);
   const content = opts.ctx ? <GgDrawContext.Provider value={{ ...opts.ctx, draw }}>{node}</GgDrawContext.Provider> : node;
   mountIsland(container, <Fragment key={key}>{content}</Fragment>, { sync: true });
   drawn.set(container, Array.from(container.childNodes));

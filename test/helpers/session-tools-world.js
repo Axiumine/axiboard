@@ -18,6 +18,9 @@ const path = require('node:path');
 
 const DESKTOP = path.join(__dirname, '..', '..');
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
+// What a scenario of session-tools.test.js calls by name: the lines of its script that bring each module's exports in.
+const requireByName = (file) => `const { ${Object.keys(require(file)).join(', ')} } = require(${JSON.stringify(file)});`;
+const PARTS = ['session-tools-cases.js', 'session-tools-steps.js'].map((file) => requireByName(path.join(__dirname, file))).join('\n');
 
 const hcTest = fs.readFileSync(path.join(__dirname, '..', '..', 'testing', 'hc-fake-core.js'), 'utf8');
 const fakeCoreCode = hcTest.slice(hcTest.indexOf('function fakeCore('), hcTest.indexOf('const quiet = '));
@@ -73,11 +76,10 @@ function createWorld(root, base, coreCode) {
     return main.slice(start, end + close.length);
   };
   const code = [
-    cut('const { SETTING_DEFAULTS } = require(', '// --- Harness enablement ---'),
-    cut('function disabledHarnessIds()', 'function harnessEnabled('),
-    cut('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
+    // As globals of the app, where a test reads them and puts a spy.
+    cut('const { disabledHarnessIds, harnessEnabled, effectiveSettings } = createSettingsReads(', '\n').replace(/^const /, 'var '),
     // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
-    registerCall("require('./ipc/sessions').register(ipcMain, {"),
+    registerCall('registerSessionsIpc(ipcMain, {'),
     // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
     cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
     cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),
@@ -396,7 +398,7 @@ function inApp(name, scenario, { limit = 45_000 } = {}) {
           '-e',
           `
         const assert = require('node:assert/strict');
-        const { refusedBeforeAnything, childRefusedWhileReconnecting, startsWhenWaitsFail, unusableIdsAndFailedUndo } = require(${JSON.stringify(path.join(__dirname, 'session-tools-cases.js'))});
+        ${PARTS}
         ${createStart}
         ${createWorld}
         (async () => {

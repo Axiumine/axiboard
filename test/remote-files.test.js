@@ -6,11 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const crypto = require('node:crypto');
 const { listFolders, root, createFolder, saveProjectFile, project, readProjectFileForPhone, createPhoneFiles, createRemoteApi, listDrives } = require('./helpers/remote-files-world');
 
-// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only names a file's content, as the app's file version does, and secures nothing
-const sha1 = (data) => crypto.createHash('sha1').update(data).digest('hex');
+const { sha1 } = require('./helpers/file-version');
 
 test('a folder lists its subfolders, sorted, without files or hidden ones', () => {
   const listing = listFolders(root);
@@ -245,7 +243,8 @@ test('a drive that does not answer is left out, and does not hold the list up', 
   const asked = [];
   const access = (dir) => {
     asked.push(dir);
-    return dir === 'C:\\' ? Promise.resolve() : dir === 'Z:\\' ? new Promise(() => {}) : Promise.reject(new Error('ENOENT'));
+    if (dir === 'C:\\') return Promise.resolve();
+    return dir === 'Z:\\' ? new Promise(() => {}) : Promise.reject(new Error('ENOENT'));
   };
   for (let i = 0; i < 2; i++) {
     const listed = listDrives(access);

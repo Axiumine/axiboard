@@ -115,9 +115,16 @@ function deleteDuplicateLines(target: CommandTarget): boolean {
   );
 }
 
+/** `line` without the spaces and tabs at its end. */
+function withoutEndBlanks(line: string): string {
+  let end = line.length;
+  while (line[end - 1] === ' ' || line[end - 1] === '\t') end--;
+  return line.slice(0, end);
+}
+
 /** Delete the spaces and tabs at the end of every line of the document (or of the selected lines). */
 function trimTrailingWhitespace(target: CommandTarget): boolean {
-  return replaceLines(target, lineSpansOrDocument(target.state), (lines) => lines.map((line) => line.replace(/[ \t]+$/, '')), 'delete.trim');
+  return replaceLines(target, lineSpansOrDocument(target.state), (lines) => lines.map(withoutEndBlanks), 'delete.trim');
 }
 
 /**
@@ -132,7 +139,7 @@ function joinLines({ state, dispatch }: CommandTarget): boolean {
     for (let n = first; n < last; n++) {
       const line = state.doc.line(n);
       const next = state.doc.line(n + 1);
-      const trailing = present(/[ \t]*$/.exec(line.text), 'line end')[0].length;
+      const trailing = line.length - withoutEndBlanks(line.text).length;
       const leading = present(/^[ \t]*/.exec(next.text), 'line start')[0].length;
       const joinsText = line.length - trailing > 0 && next.length - leading > 0;
       changes.push({ from: line.to - trailing, to: next.from + leading, insert: joinsText ? ' ' : '' });

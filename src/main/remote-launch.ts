@@ -190,7 +190,7 @@ function finishOptions(options: SessionOptions, spec: LaunchSpec, trusted: Trust
 
 /** The id of the open session: another launch may have been faster, and its session may have another id by now. */
 function openedAs(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string, openBefore: Set<OpenSession>, reattached: boolean | undefined): string {
-  const [openId] = (reattached && (findOpenSession(activeSessions, sessionId, openBefore) as [string, OpenSession] | null)) || ([sessionId] as const);
+  const [openId] = (reattached && findOpenSession<OpenSession>(activeSessions, sessionId, openBefore)) || ([sessionId] as const);
   return openId;
 }
 

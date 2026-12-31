@@ -9,12 +9,10 @@
 //   document.write) and security (minus the two rules that flag every path and every key a desktop app reads)
 //   apply everywhere; react-hooks applies to the renderer.
 // - complexity, max-lines, max-lines-per-function, max-params and max-depth mirror the code caps
-//   (scripts/check-code-caps.ts) in the editor. The caps script stays the gate: ESLint has no class-size rule,
-//   and a suppressed max-lines does not notice a file that grows.
+//   (scripts/check-code-caps.ts) in the editor. The caps script stays the gate: ESLint has no class-size rule.
 //
-// Findings that were in the code when this gate came are listed in eslint-suppressions.json (ESLint's bulk
-// suppressions): they are tolerated, a new one fails, and a fixed one must be pruned
-// (npx eslint --prune-suppressions), so the list only shrinks.
+// There is no list of tolerated findings: any finding fails, whatever its age. One that is not a problem is switched
+// off on its line, with the reason in the same comment.
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import noUnsanitized from 'eslint-plugin-no-unsanitized';
@@ -44,6 +42,8 @@ export default defineConfig(
       'out/**',
       'dist/**',
       'build/**',
+      // Written by vitest, as long as what they record.
+      '**/__snapshots__/**',
       'coverage/**',
       'reports/**',
       '.stryker-tmp/**',
@@ -109,6 +109,8 @@ export default defineConfig(
       globals: { ...globals.node },
     },
   },
+  // The driver of the app hands functions to its page, which run there.
+  { files: ['.claude/skills/run-desktop/driver.mjs'], languageOptions: { globals: { document: 'readonly' } } },
   { files: ['**/*.cjs', 'agent-guard.js', 'btw-hook.js'], languageOptions: { sourceType: 'commonjs' } },
   {
     files: ['src/renderer/**/*.{ts,tsx}'],

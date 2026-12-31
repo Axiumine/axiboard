@@ -207,7 +207,7 @@ export function truncateRenderItems<T extends RenderItem>(items: T[], { showAll,
  */
 export function sessionFolderLabel(projectPath: string | null | undefined, rootLabel: string | null = null): string {
   if (!projectPath) return '';
-  const worktree = projectPath.match(/^(.+?)\/\.claude\/worktrees\/([^/]+)\/?$/);
+  const worktree = /^(.+?)\/\.claude\/worktrees\/([^/]+)\/?$/.exec(projectPath);
   if (worktree) {
     const root = present(worktree[1], 'repository of the worktree');
     const repo = root.split(/[\\/]/).filter(Boolean).pop() || root;

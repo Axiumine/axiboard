@@ -19,13 +19,8 @@ import { removeEnded } from './hc-ended';
 import { HcLink, attachAgain, openCore } from './hc-link';
 import { HcPty, type HcLog, type PtyEngine } from './hc-pty';
 import { RUN_LABEL, startTerminal } from './hc-start';
+import { tokensIn, withoutSecrets } from './session-mcp-config';
 import type { HcTiming } from './hc-link';
-
-// session-mcp-config is typed by another worker: only what this file uses of it.
-const { tokensIn, withoutSecrets } = require('./session-mcp-config') as {
-  tokensIn: (env: Record<string, unknown> | null | undefined) => string[];
-  withoutSecrets: (text: unknown, tokens?: Iterable<string>) => string;
-};
 
 // Finding hc is in app/hc-adopt; main.js reaches it through here.
 export { locateHc } from './app/hc-adopt';

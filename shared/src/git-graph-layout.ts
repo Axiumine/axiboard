@@ -35,6 +35,8 @@
 // are never rebuilt, only (rarely) mutated in place, when a convergence that
 // started on the previous page finally resolves on the new one.
 
+import { textOf } from './text-of';
+
 type LayoutEdge = { parentHash: string; toLane: number; viaLane: number; style: 'same-lane' | 'branch-out' | 'merge-in' };
 type LayoutRow = { hash: string; lane: number; colorIndex: number; edges: LayoutEdge[]; row: number };
 type LayoutCommit = { hash: string; parents: string[] };
@@ -54,7 +56,7 @@ type LayoutOptions = { firstParentOnly?: boolean; paletteSize?: number; priorSta
 const DEFAULT_PALETTE_SIZE = 12;
 
 function toHash(value: unknown): string {
-  return value == null ? '' : String(value);
+  return value == null ? '' : textOf(value);
 }
 
 // Reverse index: which lanes currently await a given hash. Kept as its own

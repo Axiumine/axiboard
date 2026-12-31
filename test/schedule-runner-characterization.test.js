@@ -41,6 +41,11 @@ test('parseFrontmatter: an empty key with no nested lines leaves no entry', () =
   assert.deepEqual(runner.parseFrontmatter('---\nempty:\nname: x\n---\nbody'), { meta: { name: 'x' }, body: 'body' });
 });
 
+test('parseFrontmatter: a line with a line break left in it, or with no key, adds nothing', () => {
+  const text = '---\nname: x\r\ncron: daily\ncli:\n :no key\n  model: opus\r\n  effort: high\n: nothing\nplain\n---\nbody';
+  assert.deepEqual(runner.parseFrontmatter(text), { meta: { cron: 'daily', cli: { effort: 'high' } }, body: 'body' });
+});
+
 test('cronMatches: fields, ranges, lists, steps and bad input', () => {
   const at = new Date(2026, 0, 5, 9, 30); // Monday 5 Jan 2026 09:30
   assert.equal(runner.cronMatches('* * * * *', at), true);

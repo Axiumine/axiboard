@@ -60,7 +60,9 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
     } catch (err) {
       try {
         fs.rmSync(temp, { force: true });
-      } catch {}
+      } catch {
+        // The answer says what failed: a part that stays is written over by the next save.
+      }
       failed.add(filePath);
       return { ok: false, error: messageOf(err) };
     }
@@ -72,7 +74,9 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
     try {
       fs.rmSync(fileFor(filePath), { force: true });
       index.dropped(filePath);
-    } catch {}
+    } catch {
+      // A draft that cannot be removed stays listed.
+    }
   }
 
   const following = createDraftFollow({ all: () => readDrafts(dir), set, remove });

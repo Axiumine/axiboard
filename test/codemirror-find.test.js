@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
+const { editorModule } = require('./helpers/import-file');
 
 // The find bar's logic (public/editor/find.mjs) with the ES modules of
 // CodeMirror, the same instances the editor's modules import.
-const find = () => import(pathToFileURL(srcPaths.file('public/editor/find.mjs')).href);
+const find = () => editorModule('find');
 const codemirror = async () => ({ ...(await import('@codemirror/state')), ...(await import('@codemirror/view')) });
 
 test('the matches of a query, inside the selection when it is given, without empty ones', async () => {
@@ -111,5 +110,5 @@ test("the keys are VS Code's: Cmd/Ctrl+F, replace, F3, Cmd+G on macOS, Ctrl+G go
   assert.ok(has({ mac: 'Mod-e' }));
   assert.ok(has({ key: 'Mod-s' }));
   // The panels around an editor run these from their toolbars.
-  for (const b of bindings.filter((b) => b.key !== 'Escape')) assert.match(b.scope, new RegExp(KEY_SCOPE), JSON.stringify(b));
+  for (const b of bindings.filter((b) => b.key !== 'Escape')) assert.ok(b.scope.includes(KEY_SCOPE), JSON.stringify(b));
 });

@@ -67,13 +67,18 @@ const subscribeStatus = (listener: () => void): (() => void) => {
     statusListeners.delete(listener);
   };
 };
-/** The sessions' states changed: the rows of the React trees draw them again. */
 /**
  * The app's colour of a row's star, as paintPaneStar (helpers.ts) last wrote it on the row's own
  * element ('' when not pinned): the row draws it in the theme's terms again when the theme changes.
  */
-export const paneStarColors = new WeakMap<Element, string>();
+const paneStarColors = new WeakMap<Element, string>();
 
+/** paintPaneStar wrote `color` on the star `pin`. */
+export function keepStarColor(pin: Element, color: string): void {
+  paneStarColors.set(pin, color);
+}
+
+/** The sessions' states changed: the rows of the React trees draw them again. */
 export function bumpSessionRowStatus(): void {
   statusVersion++;
   for (const listener of [...statusListeners]) listener();
@@ -90,9 +95,9 @@ export function isReactOwned(el: Element): boolean {
 }
 
 export interface SessionRowHandlers {
-  onArchive(e: ReactMouseEvent): void;
-  onFork(e: ReactMouseEvent): void;
-  onPin(e: ReactMouseEvent): void;
+  onArchive: (e: ReactMouseEvent) => void;
+  onFork: (e: ReactMouseEvent) => void;
+  onPin: (e: ReactMouseEvent) => void;
 }
 
 const canStop = (env: HelpersEnv, session: PSession): boolean => session.type === 'terminal' && env.isSessionRunning(session.sessionId);
@@ -143,7 +148,7 @@ const dotHtml = (state: string): string => `<span class="session-status-dot pane
 function trackPart({ h }: RowDeps, project: SessionRowProject, session: PSession, showTrack: boolean): string[] {
   const track = session.trackId ? (project.tracks || []).find((t) => t.id === session.trackId) : null;
   if (!track && session.formerTrackName) {
-    return [`<span class="pane-tag" title="Previously in a deleted track">Formerly: ${escapeHtml(String(session.formerTrackName))}</span>`];
+    return [`<span class="pane-tag" title="Previously in a deleted track">Formerly: ${escapeHtml(session.formerTrackName)}</span>`];
   }
   return showTrack ? [h.trackTagHtml(project, track)] : [];
 }
@@ -170,6 +175,8 @@ function rowMetaHtml(deps: RowDeps, project: SessionRowProject, session: PSessio
   return parts.join('');
 }
 
+const archiveWord = (session: PSession): string => (session.archived ? 'Unarchive' : 'Archive');
+
 /** The floating buttons, shown on hover: archive or unarchive (or dismiss a session that never started), and fork just right of it, as on the Sessions tab. */
 function rowButtons(env: HelpersEnv, session: PSession): Pick<SessionRowModel, 'dismissible' | 'archive' | 'archiveTitle' | 'fork'> {
   const dismissible = typeof env.isDismissibleSession === 'function' && env.isDismissibleSession(session.sessionId);
@@ -177,7 +184,7 @@ function rowButtons(env: HelpersEnv, session: PSession): Pick<SessionRowModel, '
     dismissible,
     // A session that never started has nothing to archive.
     archive: dismissible || session.type !== 'terminal',
-    archiveTitle: dismissible ? 'Dismiss' : session.archived ? 'Unarchive' : 'Archive',
+    archiveTitle: dismissible ? 'Dismiss' : archiveWord(session),
     fork: !dismissible && session.type !== 'terminal' && cliCanFork(session.runtime),
   };
 }
@@ -367,7 +374,7 @@ function makeSessionRow(deps: RowDeps, SessionRowView: RowView) {
 
 function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, SessionRow: ReturnType<typeof makeSessionRow>) {
   /** The closed-by-default "Archived · N" section: a hairline, a toggle line, and the dimmed rows when open. */
-  function ArchivedSection(props: ArchivedSectionProps): ReactElement {
+  function ArchivedSection(props: Readonly<ArchivedSectionProps>): ReactElement {
     return (
       <div className="archived-sec">
         <ArchivedSectionParts {...props} />
@@ -378,13 +385,18 @@ function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, Sess
   /** What the section holds: its toggle, and its rows when open. */
   function ArchivedSectionParts({ project, sessions, sectionKey, options: { showTrack, rowClass }, rowModels }: ArchivedSectionProps & { rowModels?: SessionRowModel[] }): ReactElement {
     const open = !!env.projectsUi.archivedOpen[sectionKey];
+    // Rows whose models buildArchivedSection worked out are drawn from them; else each works out its own.
+    const rows = (): ReactElement[] => {
+      if (rowModels) return sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={present(rowModels[i], 'model of the row')} />);
+      return sessions.map((s) => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />);
+    };
     return (
       <>
         <button
           type="button"
           className={'archived-toggle' + (open ? ' open' : '')}
           onClick={() => {
-            if (open) delete env.projectsUi.archivedOpen[sectionKey];
+            if (open) Reflect.deleteProperty(env.projectsUi.archivedOpen, sectionKey);
             else env.projectsUi.archivedOpen[sectionKey] = true;
             h.saveProjectsUi();
             env.refreshProjectViews({ reason: 'sessions' });
@@ -394,7 +406,7 @@ function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, Sess
           <span>Archived</span>
           <b>{sessions.length}</b>
         </button>
-        {!open ? null : rowModels ? sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={present(rowModels[i], 'model of the row')} />) : sessions.map((s) => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />)}
+        {open ? rows() : null}
       </>
     );
   }

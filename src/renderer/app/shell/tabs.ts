@@ -34,6 +34,7 @@ import { loadStats } from '../../views/stats/island';
 import { restoreTerminalArea } from './terminal-area';
 import { hideAgentViewer } from './agent-viewer';
 import { showAgentPage, showAgentsList } from '../../views/agent-profiles/agents-page';
+import { maybe } from '../../../common/maybe';
 
 export { restoreTerminalArea } from './terminal-area';
 
@@ -79,7 +80,7 @@ function reclickTab(tabName: string, pageHadUnderline: boolean): void {
 
 /** Clear search on tab switch. */
 function clearTabSearch(): void {
-  el<HTMLInputElement>('searchInput').value = '';
+  el('searchInput').value = '';
   el('searchBar').classList.remove('has-query');
   app.searchMatchIds = null;
   app.searchMatchProjectPaths = null;
@@ -95,8 +96,8 @@ function hideSidebarAreas(tabName: string): void {
   el('agentsContent').style.display = 'none';
   el('statsContent').style.display = 'none';
   el('memoryContent').style.display = 'none';
-  if (el('filesFilters')) el('filesFilters').style.display = 'none';
-  if (el('plansFilters')) el('plansFilters').style.display = 'none';
+  if (maybe(el('filesFilters'))) el('filesFilters').style.display = 'none';
+  if (maybe(el('plansFilters'))) el('plansFilters').style.display = 'none';
   el('sessionFilters').style.display = 'none';
   byIdInPage('overview-panel')?.setAttribute('hidden', '');
   el('searchBar').style.display = 'none';
@@ -119,11 +120,11 @@ function showSessionsTab(): void {
 function showProjectsTab(): void {
   el('searchBar').style.display = '';
   el('searchBar').classList.add('with-group');
-  el<HTMLInputElement>('searchInput').placeholder = 'Search projects and sessions...';
+  el('searchInput').placeholder = 'Search projects and sessions...';
   el('projectsContent').style.display = '';
   if (app.projectsChangedWhileAway) {
     app.projectsChangedWhileAway = false;
-    loadProjects().then(() => showProjectHome());
+    void loadProjects().then(() => showProjectHome());
   } else {
     renderProjectList();
     showProjectHome();
@@ -132,8 +133,8 @@ function showProjectsTab(): void {
 
 function showPlansTab(): void {
   el('searchBar').style.display = '';
-  el<HTMLInputElement>('searchInput').placeholder = 'Search plans...';
-  if (el('plansFilters')) el('plansFilters').style.display = '';
+  el('searchInput').placeholder = 'Search plans...';
+  if (maybe(el('plansFilters'))) el('plansFilters').style.display = '';
   el('plansContent').style.display = '';
   void loadPlans();
 }
@@ -142,7 +143,7 @@ function showAgentsTab(): void {
   el('searchBar').style.display = '';
   // The order of the agents sits beside the field, as the grouping of the Projects tab does.
   el('searchBar').classList.add('with-order');
-  el<HTMLInputElement>('searchInput').placeholder = 'Search agents...';
+  el('searchInput').placeholder = 'Search agents...';
   el('agentsContent').style.display = '';
   showAgentsList();
 }
@@ -156,8 +157,8 @@ function showStatsTab(): void {
 /** The Files tab (files-view.js): agent files, opened and pinned files. */
 function showFilesTab(): void {
   el('searchBar').style.display = '';
-  el<HTMLInputElement>('searchInput').placeholder = 'Search files...';
-  if (el('filesFilters')) el('filesFilters').style.display = '';
+  el('searchInput').placeholder = 'Search files...';
+  if (maybe(el('filesFilters'))) el('filesFilters').style.display = '';
   el('memoryContent').style.display = '';
   void loadFiles();
   restoreFilesEditor();
@@ -190,7 +191,9 @@ function onTabClick(tab: HTMLElement): void {
   if (REMEMBERED_TABS.includes(tabName)) {
     try {
       localStorage.setItem(LAST_TAB_KEY, tabName);
-    } catch {}
+    } catch {
+      // Storage that refuses: the tab is not remembered for the next start.
+    }
   }
   queryAllInPage<HTMLElement>('.sidebar-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tabName));
 
@@ -219,9 +222,9 @@ function endSidebarResize(sidebar: HTMLElement, handle: HTMLElement): void {
   // Save sidebar width to settings
   const width = parseInt(sidebar.style.width);
   if (width) {
-    window.api.getSetting('global').then((saved) => {
+    void window.api.getSetting('global').then((saved) => {
       const global = saved || {};
-      if (isRecord(global)) window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
+      if (isRecord(global)) void window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
     });
   }
 }
@@ -246,7 +249,7 @@ function wireSidebarResize(): void {
     if (!dragging) return;
     // Never narrower than the tab strip: all seven tabs, the phone and the collapse button.
     const width = Math.min(600, Math.max(SIDEBAR_MIN_WIDTH, e.clientX));
-    sidebar.style.width = width + 'px';
+    sidebar.style.width = `${width}px`;
   });
 
   listenOnBothWindows('window', 'mouseup', () => {

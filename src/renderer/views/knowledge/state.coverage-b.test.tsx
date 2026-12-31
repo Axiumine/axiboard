@@ -257,8 +257,8 @@ describe('the dialogs and the live updates', () => {
     const proj = p();
     const body = newBody(h);
     const s = knState(proj);
-    knViewData(s, 'search', '/work/api').q = 1;
-    knViewData(s, 'search', '/work/web').q = 2;
+    Object.assign(knViewData(s, 'search', '/work/api'), { q: 1 });
+    Object.assign(knViewData(s, 'search', '/work/web'), { q: 2 });
     const handle = { close: vi.fn(), dialog: document.createElement('div') };
     let options!: Parameters<typeof pageDeps.gitGraphOpenDialog>[0];
     vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => {
@@ -354,6 +354,9 @@ describe('the dialogs and the live updates', () => {
     expect(other).toHaveBeenCalledTimes(1);
     Object.assign(window, { api: {} });
     knSubscribeChanges();
+    vi.stubGlobal('window', undefined);
+    expect(() => knSubscribeChanges()).not.toThrow();
+    vi.unstubAllGlobals();
     expect(knowledgeTabs).toBeDefined();
     expect(renderKnowledgeTab).toBeTypeOf('function');
   });

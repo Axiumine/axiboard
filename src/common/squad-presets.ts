@@ -64,7 +64,7 @@ const SQUAD_ROLES: Record<SquadRole, string> = {
     if (typeof goal !== 'string' || !goal.trim()) throw new Error('Write the goal of the squad.');
     const chosen = clis && typeof clis === 'object' ? clis : {};
     const members = preset.map(({ name, role, cli }) => {
-      const runtime = Object.hasOwn(chosen, name) && chosen[name] != null ? (chosen[name] as string) : cli;
+      const runtime = Object.hasOwn(chosen, name) && chosen[name] != null ? chosen[name] : cli;
       if (!SQUAD_CLIS.includes(runtime)) throw new Error(`"${runtime}" is not a CLI a squad can use.`);
       return { name, role, runtime };
     });
@@ -77,4 +77,4 @@ const SQUAD_ROLES: Record<SquadRole, string> = {
   const api = { SQUAD_CLIS, SQUAD_ROLES, SQUAD_PRESETS, squadLaunchPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
-})((typeof window !== 'undefined' ? window : globalThis) as Record<string, unknown>);
+})(typeof window !== 'undefined' ? window : globalThis);

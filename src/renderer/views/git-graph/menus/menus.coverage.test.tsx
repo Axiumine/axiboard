@@ -6,7 +6,7 @@
 // Run: npx vitest run src/renderer/views/git-graph/menus/menus.coverage.test.tsx
 import { expect, test } from 'vitest';
 import { pageDeps } from '../page-deps';
-import { gitGraphBuildFileMenu, gitGraphBuildPullRequestUrl, gitGraphCommitDropVisible, gitGraphParseRemoteUrl } from './menus';
+import { gitGraphBuildFileMenu, gitGraphBuildPullRequestUrl, gitGraphCommitDropVisible, gitGraphParseRemoteUrl, gitGraphSuggestNextTagName } from './menus';
 import type { GgFile, MenuCtx } from './menus';
 import { wireGitGraph } from '../../../app/wire/git-graph';
 import { wireProjectPage } from '../../../app/wire/project-page';
@@ -26,6 +26,11 @@ test('a commit can be dropped only with one parent and exactly one child that is
   expect(gitGraphCommitDropVisible({ parents: ['p'], children: [{ parents: ['x', 'y'] }] })).toBe(false);
   expect(gitGraphCommitDropVisible({ parents: ['p'], children: [{ parents: ['x'] }] })).toBe(true);
   expect(gitGraphCommitDropVisible({ parents: ['p'], children: [{}] })).toBe(true);
+});
+
+test('the next tag is one past the highest number, of the names that are one line each', () => {
+  expect(gitGraphSuggestNextTagName(['v2.0', 'v9\n', 'v10\nrc', null])).toBe('v3.0');
+  expect(gitGraphSuggestNextTagName(['1\r2'])).toBe('');
 });
 
 test('a remote address gives its host, owner and repository, and an address that is only a slash has no repository', () => {

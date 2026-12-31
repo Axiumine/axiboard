@@ -10,6 +10,8 @@
 // own time of use.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 type DonateState = { usageMs: number; showAtMs: number; hiddenUntil: number; donated: boolean };
 
 const DONATE_AMOUNTS: readonly string[] = ['0.99', '1.49', '1.99', '4.99', '9.99'];
@@ -30,7 +32,8 @@ const DONATE_MAX_STEP_MS = 2 * 60 * 1000;
 
 /** The PayPal page for an amount; anything not offered falls back to the default one. */
 function donateUrl(amount: string): string {
-  const offered = DONATE_AMOUNTS.includes(String(amount)) ? String(amount) : DONATE_DEFAULT_AMOUNT;
+  const asked = textOf(amount);
+  const offered = DONATE_AMOUNTS.includes(asked) ? asked : DONATE_DEFAULT_AMOUNT;
   return PAYPAL_ME + offered + DONATE_CURRENCY;
 }
 

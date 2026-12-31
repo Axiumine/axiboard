@@ -20,11 +20,17 @@ export interface SettingsDrawerProps {
   calls: SettingsCalls;
 }
 
-export function SettingsDrawerContent({ host, title, tab, panel, calls }: SettingsDrawerProps) {
+/** The panel of the open tab. */
+function panelBody(panel: DrawerPanel, host: Element | undefined, calls: SettingsCalls) {
+  if (panel.kind === 'global') return <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} calls={calls} />;
+  return panel.kind === 'repository' ? <RepositorySettings {...panel.props} calls={calls} /> : <div className="gg-empty-row">No repository selected.</div>;
+}
+
+export function SettingsDrawerContent({ host, title, tab, panel, calls }: Readonly<SettingsDrawerProps>) {
   return (
     <>
       <SettingsHeader title={title} tab={tab} calls={calls} />
-      {panel.kind === 'global' ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} calls={calls} /> : panel.kind === 'repository' ? <RepositorySettings {...panel.props} calls={calls} /> : <div className="gg-empty-row">No repository selected.</div>}
+      {panelBody(panel, host, calls)}
     </>
   );
 }

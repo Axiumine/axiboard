@@ -5,6 +5,7 @@
 // shell through state.ts, the project helpers through projectHelpers(), the flows through
 // projectFlows()). Every use is at call time, never at module load. installProjectList() gives it
 // to list-env.ts. The golden tests give a stand-in.
+import { maybe } from '../../../common/maybe';
 import { clearUnread, markUnread, sessionEventTime } from '../../app/shell/activity';
 import { setActiveSession } from '../../app/shell/core';
 import { loadProjects } from '../../app/shell/projects';
@@ -58,10 +59,10 @@ export const pageListEnv: ListEnv = {
     return projectViewerEl();
   },
   get terminalHeader() {
-    return el('terminalHeader') ?? undefined;
+    return maybe(el('terminalHeader')) ?? undefined;
   },
   get searchInput() {
-    return el<HTMLInputElement>('searchInput');
+    return el('searchInput');
   },
   get searchMatchIds() {
     return app.searchMatchIds;

@@ -57,5 +57,5 @@ export function useDrawField<K extends 'value' | 'checked'>(field: { current: HT
   useLayoutEffect(() => {
     const el = field.current;
     if (el && el[prop] !== value) el[prop] = value;
-  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps -- at each draw only: between two, the field is as the user left it
 }

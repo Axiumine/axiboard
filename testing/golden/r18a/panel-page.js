@@ -15,7 +15,7 @@ const path = require('node:path');
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages'),
-  { loadPage } = require('./page-helpers');
+  { loadPage, panelRow } = require('./page-helpers');
 const { must } = require('../../must.ts');
 const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
 const GOLDENS = path.join(__dirname, '__goldens__');
@@ -172,8 +172,7 @@ async function loadPanelPage(golden, opts = {}) {
         w.newSessionItems = (project) => [{ label: `Claude in ${project.name}` }, { label: `Codex in ${project.name}` }];
         w.showContextMenu = (items, at) => {
           const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-          const /** @type {(item: import('./types').MenuItem) => string} */ text = (item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.icon ? ` [${item.icon.match(/data-picon="(\w+)"/)?.[1] || 'icon'}]` : '') + (item.submenu ? ` > ${item.submenu.map(text).join(', ')}` : ''));
-          log.push(`menu ${where}: ${items.map(text).join(' | ')}`);
+          log.push(`menu ${where}: ${items.map(panelRow).join(' | ')}`);
           w.lastMenu = items;
         };
         w.showAddProjectDialog = (options) => {

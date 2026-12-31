@@ -18,6 +18,7 @@
 
 import path from 'path';
 import crypto from 'crypto';
+import { textOf } from '../knowledge-text';
 
 /** What a command's arguments may depend on. */
 export interface ArgsContext {
@@ -27,7 +28,7 @@ export interface ArgsContext {
 
 export interface ServerCommand {
   bin: string;
-  args: string[] | ((context: ArgsContext) => string[]);
+  args?: string[] | ((context: ArgsContext) => string[]);
   /** Arguments that must make the binary answer, to tell a real server from a shim. */
   verify?: string[];
 }
@@ -433,13 +434,17 @@ export function serverById(id: string): ServerDef | null {
   return byId.get(id) || null;
 }
 
+function isFileOf(lang: ServerLanguage, base: string, ext: string): boolean {
+  return (lang.filenames || []).includes(base) || (lang.prefixes || []).some((prefix) => base.startsWith(prefix)) || (!!ext && (lang.extensions || []).includes(ext));
+}
+
 /** The server and languageId for a file: { server, languageId } or null. */
 export function serverForFile(filePath: unknown): ServerMatch | null {
-  const base = path.basename(String(filePath || ''));
+  const base = path.basename(textOf(filePath || ''));
   const ext = path.extname(base).toLowerCase();
   for (const server of SERVERS) {
     for (const lang of server.languages) {
-      if ((lang.filenames || []).includes(base) || (lang.prefixes || []).some((prefix) => base.startsWith(prefix)) || (ext && (lang.extensions || []).includes(ext))) {
+      if (isFileOf(lang, base, ext)) {
         return { server, languageId: lang.id };
       }
     }

@@ -46,7 +46,7 @@ interface EditFieldProps {
   kind: string;
   item: PlanItem;
   /** Put the text span back (saved or not). */
-  onClose(): void;
+  onClose: () => void;
   afterSave: AfterSave;
 }
 
@@ -63,7 +63,7 @@ function useCloseOnce(onClose: () => void): { close: () => void; restore: () => 
   return { close, restore };
 }
 
-function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps): ReactElement {
+function EditField({ project, kind, item, onClose, afterSave }: Readonly<EditFieldProps>): ReactElement {
   const input = useRef<HTMLInputElement | null>(null);
   const { close, restore } = useCloseOnce(onClose);
   const [saving, setSaving] = useState(false);
@@ -101,7 +101,9 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
       text={item.text}
       grab
       disabled={saving}
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => {
+        void onKeyDown(e);
+      }}
       onClick={(e) => e.stopPropagation()}
       onBlurNative={(e) => {
         if (!(e.currentTarget instanceof HTMLInputElement && e.currentTarget.disabled)) restore();
@@ -123,7 +125,7 @@ interface EditableTextProps {
 }
 
 /** The text of a checkbox line: a span, which a double-click turns into its field. */
-export function EditableText({ project, kind, item, afterSave, className = 'ws-todo-text', noDoubleClick = false }: EditableTextProps): ReactElement {
+export function EditableText({ project, kind, item, afterSave, className = 'ws-todo-text', noDoubleClick = false }: Readonly<EditableTextProps>): ReactElement {
   const span = useRef<HTMLSpanElement | null>(null);
   const [editing, setEditing] = useState<{ afterSave: AfterSave } | null>(null);
   useLayoutEffect(() => {
@@ -147,13 +149,13 @@ export function EditableText({ project, kind, item, afterSave, className = 'ws-t
 
 interface TodoInputProps {
   /** Enter on a non-empty text: save it; `release` makes the field editable again. */
-  onSubmit(text: string, release: () => void): unknown;
-  onCancel(): void;
+  onSubmit: (text: string, release: () => void) => unknown;
+  onCancel: () => void;
   placeholder?: string;
 }
 
 /** The field that adds a todo ("What needs doing?"): Escape takes it away, Enter on a text saves it. */
-export function TodoInput({ onSubmit, onCancel, placeholder = 'What needs doing?' }: TodoInputProps): ReactElement {
+export function TodoInput({ onSubmit, onCancel, placeholder = 'What needs doing?' }: Readonly<TodoInputProps>): ReactElement {
   const [disabled, setDisabled] = useState(false);
   return (
     <TextField

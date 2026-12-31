@@ -10,6 +10,7 @@
 import type { BrowserWindow } from 'electron';
 import { saidBy } from '../../common/unknown-values';
 import type { OpenSessionWindow } from '../window-restore';
+import type { WindowSettings } from './page-windows';
 
 interface Log {
   info(...args: unknown[]): void;
@@ -22,22 +23,22 @@ interface RestoreEntry {
   tab?: string | undefined;
   scope?: string;
   sessionIds?: string[];
-  bounds?: object;
+  bounds?: WindowSettings;
 }
 
 export interface OpenWindowsDeps {
-  getSetting(key: 'global'): { openWindows?: unknown } | null | undefined;
-  setSetting(key: string, value: unknown): void;
-  describeOpenWindows(toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, BrowserWindow>, sessionWindows: OpenSessionWindow[]): unknown;
-  windowsToRestore(list: unknown, options: { toolKinds: Set<string>; projectTabs: Set<string>; projectExists(id: string): boolean; sessionRuns(id: string): boolean }): RestoreEntry[];
+  getSetting: (key: 'global') => { openWindows?: unknown } | null | undefined;
+  setSetting: (key: string, value: unknown) => void;
+  describeOpenWindows: (toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, BrowserWindow>, sessionWindows: OpenSessionWindow[]) => unknown;
+  windowsToRestore: (list: unknown, options: { toolKinds: Set<string>; projectTabs: Set<string>; projectExists(id: string): boolean; sessionRuns(id: string): boolean }) => RestoreEntry[];
   toolWindows: Map<string, BrowserWindow>;
   projectWindows: Map<string, BrowserWindow>;
   log: Log;
   TOOL_WINDOWS: Record<string, unknown>;
   PROJECT_WINDOW_TABS: Set<string>;
   dbModule: { getProject(id: string): unknown };
-  openProjectWindow(projectId: unknown, tab: string, options: { bounds?: object | undefined; inactive: boolean }): unknown;
-  openToolWindow(kind: string, options: { bounds?: object | undefined; inactive: boolean }): unknown;
+  openProjectWindow: (projectId: unknown, tab: string, options: { bounds?: WindowSettings | undefined; inactive: boolean }) => unknown;
+  openToolWindow: (kind: string, options: { bounds?: WindowSettings | undefined; inactive: boolean }) => unknown;
   sessionWindows: { describe(): OpenSessionWindow[]; runs(id: string): boolean; openAgain(entry: RestoreEntry): unknown };
 }
 

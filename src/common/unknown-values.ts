@@ -83,4 +83,16 @@ function reasonOf(thrown: unknown): string {
   return (thrown === null || thrown === undefined ? '' : messageIn(thrown)) || String(thrown);
 }
 
-export { present, isRecord, isObject, isList, isWhole, holdsTexts, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };
+/** `value` as text, `empty` where it is empty-handed (absent, null, 0, false): `String(value || empty)`, for what a page or a file sent where a text is asked. */
+function textOr(value: unknown, empty = ''): string {
+  const sent: unknown = value || empty;
+  return String(sent);
+}
+
+/** `value` as text, nothing for null and undefined alone: `String(value ?? '')`, where 0 and false are said. */
+function textIfAny(value: unknown): string {
+  const sent: unknown = value ?? '';
+  return String(sent);
+}
+
+export { present, textOr, textIfAny, isRecord, isObject, isList, isWhole, holdsTexts, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };

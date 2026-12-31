@@ -13,6 +13,16 @@ const marks = (text: string, open: string, close: string) => text.replaceAll(OPE
 /** The page's HTML with the marks as entities, those marked put in a link's address as the brackets' own codes. */
 const marksOut = (html: string) => marks(html.replaceAll(encodeURI(OPEN), '%3C').replaceAll(encodeURI(CLOSE), '%3E'), '&lt;', '&gt;');
 
+// An XML or HTML tag, its brackets apart from what is between them.
+const TAG = /<(\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\/?|\s[^>]*))>/g;
+
+/** `text` with each tag's brackets replaced as `as` says ($1 is what is between them). */
+function escapeTags(text: string, as: string): string {
+  // A tag ends with `>`: nothing is looked for after the last one, where each `<a ` would be read to the very end.
+  const end = text.lastIndexOf('>') + 1;
+  return text.slice(0, end).replace(TAG, as) + text.slice(end);
+}
+
 /** A code token keeps its tags as written: marked escapes code by itself. */
 function tagsBackInCode(token: { type: string; text?: string }): void {
   if ((token.type === 'code' || token.type === 'codespan') && token.text) token.text = marks(token.text, '<', '>');
@@ -26,7 +36,7 @@ export function renderJsonlText(text: string, codeAsWritten = false): string {
   const marked = pageMarked();
   if (marked) {
     // Escape XML/HTML-like tags so they render as visible text.
-    const escaped = text.replace(/<(\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?)>/g, codeAsWritten ? `${OPEN}$1${CLOSE}` : '&lt;$1&gt;');
+    const escaped = escapeTags(text, codeAsWritten ? `${OPEN}$1${CLOSE}` : '&lt;$1&gt;');
     // The escape misses some HTML (<img/src=…>, a line opening an HTML comment) and every
     // script URL ([x](javascript:…)): the result is sanitized as the Markdown preview is.
     const html: unknown = marked.parse(escaped, codeAsWritten ? { walkTokens: tagsBackInCode } : undefined);
@@ -41,7 +51,7 @@ export function renderJsonlText(text: string, codeAsWritten = false): string {
 }
 
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return ms + 'ms';
+  if (ms < 1000) return `${ms}ms`;
   const s = (ms / 1000).toFixed(1);
-  return s + 's';
+  return `${s}s`;
 }

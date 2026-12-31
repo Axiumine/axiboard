@@ -22,7 +22,7 @@ test("the project folder's main worktree: shown in the Git tab, nothing to attac
   const wt: Worktree = { path: ROOT, isMain: true, exists: true, attached: false, projectFolder: true, branch: 'main' };
   expect(wtFolderFor(project, wt)).toEqual({ path: ROOT });
   const items = wtRowMenuItems(project, repo, wt);
-  const names = labels(items as { label?: string }[]);
+  const names = labels(items);
   expect(names).toContain('Show in the Git tab');
   const show = (items as { label?: string; disabled?: boolean }[]).find((item) => item.label === 'Show in the Git tab');
   expect(show?.disabled).toBe(false);
@@ -32,14 +32,14 @@ test("the project folder's main worktree: shown in the Git tab, nothing to attac
 
 test('the project folder as a linked worktree is not moved or removed either', () => {
   const wt: Worktree = { path: ROOT, isMain: false, exists: true, attached: false, projectFolder: true, branch: 'proj' };
-  const names = labels(wtRowMenuItems(project, { ...repo, name: 'app', project: false }, wt) as { label?: string }[]);
+  const names = labels(wtRowMenuItems(project, { ...repo, name: 'app', project: false }, wt));
   for (const gone of ['Attach to project', 'Move…', 'Remove…', 'Repair']) expect(names).not.toContain(gone);
 });
 
 test('another worktree keeps its menu', () => {
   const wt: Worktree = { path: '/work/app.worktrees/fix', isMain: false, exists: true, attached: false, branch: 'fix' };
   expect(wtFolderFor(project, wt)).toBeNull();
-  const names = labels(wtRowMenuItems(project, repo, wt) as { label?: string }[]);
+  const names = labels(wtRowMenuItems(project, repo, wt));
   expect(names).toContain('Attach to project');
   expect(names).toContain('Remove…');
   expect(wtBadges(wt).map((badge) => badge.text)).not.toContain('Project folder');

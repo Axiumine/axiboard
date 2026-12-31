@@ -10,9 +10,9 @@
 // puts them on a test page under their old names); the views they hand a body to and the states they
 // read are given by app/wire/git.ts (setGitViews), as those views import this module, and called through pageDeps
 // (the tests' seam, testing/git-workspace-vm.js) when used.
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
-import { editorGlobal } from '../../editor/factories';
-import { escapeHtml } from '../../ui/utils';
+import { textOr } from '../../../common/unknown-values';
 import { isGitView } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
@@ -152,6 +152,12 @@ export const pageDeps = {
   },
 };
 
+/** The repositories a view shows: its list, else the one. */
+function shownPaths(state: RepoState): string[] {
+  if (Array.isArray(state.selectedRepos)) return state.selectedRepos;
+  return state.selectedRepo ? [state.selectedRepo] : [];
+}
+
 /**
  * The repositories a view takes from the one the user leaves: the primary
  * always; every repository shown between History, Pull Requests and
@@ -171,7 +177,7 @@ function gitCarryRepoSelection(from: RepoState | undefined, to: RepoState | unde
     to.selectedRepos = [...from.selectedRepos];
     return;
   }
-  const target = { primary: to.selectedRepo || null, paths: Array.isArray(to.selectedRepos) ? to.selectedRepos : to.selectedRepo ? [to.selectedRepo] : [] };
+  const target = { primary: to.selectedRepo || null, paths: shownPaths(to) };
   const carried = RepoSelection.carryRepoSelection(target, from.selectedRepo);
   to.selectedRepo = carried.primary;
   to.selectedRepos = carried.paths;
@@ -279,81 +285,7 @@ export function renderProjectGitWorkspace(project: Project, body: HTMLElement): 
   drawView(project, view, present(body.querySelector<HTMLElement>('#git-workspace-view'), 'view of the Git workspace'));
 }
 
-// --- Diffs ---
-
-/**
- * A unified diff as lines, green the added ones and red the removed ones.
- * With `filename`, and the editors' highlighter loaded (codemirror-setup.js,
- * cmHighlightLines), the code takes the editors' colours instead and the lines
- * keep only their green and red backgrounds (gitDiffCodeLines).
- */
-export function gitDiffLines(diff: unknown, { filename = '' }: { filename?: string } = {}): string {
-  const lines = String(diff || '').split('\n');
-  const code = filename ? gitDiffCodeLines(lines, filename) : null;
-  return lines
-    .map((line, i) => {
-      let cls = '';
-      if (line.startsWith('@@')) cls = ' hunk';
-      else if (line.startsWith('+') && !line.startsWith('+++')) cls = ' add';
-      else if (line.startsWith('-') && !line.startsWith('---')) cls = ' remove';
-      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, fixed words with no repetition
-      else if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity index|rename (from|to))/.test(line)) cls = ' header';
-      if (code && code[i] !== null) {
-        // Inside a hunk the first character is the line's kind, whatever follows it.
-        const kind = line[0] === '+' ? ' add' : line[0] === '-' ? ' remove' : '';
-        return `<span class="git-diff-line code${kind}"><span class="git-diff-sign">${escapeHtml(line[0] || ' ')}</span>${code[i]}</span>`;
-      }
-      return `<span class="git-diff-line${cls}">${line ? escapeHtml(line) : ' '}</span>`;
-    })
-    .join('');
-}
-
-type Highlighter = (text: string, filename: string) => string[] | null;
-
-/**
- * The code of a diff's hunks in the editors' colours: one HTML string per
- * line of `lines` inside a hunk, null for the others (headers, @@ lines, "\ No
- * newline"). Each hunk's old side (its context and removed lines) and new
- * side (its context and added lines) are coloured as wholes, so a comment or a
- * string over several lines stays one. Null when the file's language is not
- * one the editors highlight.
- */
-function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] | null {
-  const highlight: Highlighter | null = editorGlobal('cmHighlightLines'); // null: no editor bundle in this window
-  if (typeof highlight !== 'function') return null;
-  const out: (string | null)[] = new Array<string | null>(lines.length).fill(null);
-  let i = 0;
-  const at = (n: number): string => present(lines[n], 'line of the diff');
-  while (i < lines.length) {
-    if (!at(i).startsWith('@@')) {
-      i++;
-      continue;
-    }
-    const before: number[] = [];
-    const after: number[] = [];
-    let j = i + 1;
-    for (; j < lines.length && !at(j).startsWith('@@') && !at(j).startsWith('diff --git '); j++) {
-      const kind = at(j)[0];
-      if (kind === '-') before.push(j);
-      else if (kind === '+') after.push(j);
-      else if (kind === ' ' || lines[j] === '') {
-        before.push(j);
-        after.push(j);
-      }
-    }
-    // The new side last: a context line shows as it reads now.
-    for (const rows of [before, after]) {
-      if (!rows.length) continue;
-      const html = highlight(rows.map((r) => at(r).slice(1)).join('\n'), filename);
-      if (!Array.isArray(html)) return null;
-      rows.forEach((r, k) => {
-        out[r] = html[k] ?? '';
-      });
-    }
-    i = j;
-  }
-  return out;
-}
+export { gitDiffLines } from './diff-lines';
 
 // --- The tree of changed files ---
 
@@ -406,7 +338,7 @@ function gitSortTreeLevel<C>(nodes: GitTreeNode<C>[]): GitTreeNode<C>[] {
 export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): GitTreeNode<C>[] {
   const root = new Map<string, BuildNode<C>>();
   for (const change of changes) {
-    const path = String(change.path || '');
+    const path = textOr(change.path);
     const parts = path.split('/').filter(Boolean);
     let level = root;
     for (const part of parts.slice(0, -1)) {
@@ -451,7 +383,7 @@ export function gitTreeRows<C>(tree: GitTreeNode<C>[], collapsedSet: Set<string>
 // --- The confirm dialog of discarding and ignoring ---
 
 export function gitChangesConfirm({ title, detail, confirm }: { title: string; detail: string; confirm: string }): Promise<boolean> {
-  if (typeof document === 'undefined' || !document.body) return Promise.resolve(false);
+  if (typeof document === 'undefined' || !maybe(document.body)) return Promise.resolve(false);
   return new Promise<boolean>((resolve) => {
     let closed = false;
     const onKey = (e: KeyboardEvent) => {

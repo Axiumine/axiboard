@@ -38,7 +38,7 @@ interface RowProps {
 }
 
 /** The input a rename opens in place of the summary. */
-function RenameInput({ sessionId, entry, ui }: { sessionId: string; entry: RenameEntry; ui: SidebarUi }): ReactElement {
+function RenameInput({ sessionId, entry, ui }: Readonly<{ sessionId: string; entry: RenameEntry; ui: SidebarUi }>): ReactElement {
   // The input starts with the name, selected and in focus (React calls this with null when the input leaves).
   const start = useCallback(
     (input: HTMLInputElement | null) => {
@@ -238,7 +238,7 @@ function RowActions({ row, handlers }: PartProps): ReactElement {
   );
 }
 
-export function SessionRow({ row: current, bound, ui, generation }: RowProps): ReactElement {
+export function SessionRow({ row: current, bound, ui, generation }: Readonly<RowProps>): ReactElement {
   const id = current.sessionId;
   // A row with a rename open is not drawn again: it shows what it showed when the rename began.
   const row = ui.frozen.get(id) ?? current;

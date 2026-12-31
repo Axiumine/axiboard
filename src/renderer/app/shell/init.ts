@@ -14,7 +14,9 @@
 // window.AppTheme and window.AppFont are looked up when used; the editor's
 // preferences come from the editor registry (app/page-vendors.ts).
 import { queryInPage } from '../../views/sidebar/page-lookups';
-import { fieldsOf, isRecord } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
+import { fieldsOf, isRecord, textOr } from '../../../common/unknown-values';
+import { optionalApi } from '../../state/optional-api';
 import { app, el, openSessions, pageElement, projectWindow, sessionMap, sessionWindow } from './state';
 import { startAnswerIn } from './answer-of-start';
 import { showProjectWindow } from '../../views/project-page/project-window';
@@ -57,7 +59,7 @@ const w = (): SettingsSyncs => window;
 export function revealActiveSessionInSidebar(): void {
   if (!app.activeSessionId) return;
   revealSessionInProjects(app.activeSessionId);
-  const item = el('sidebarContent')?.querySelector(`.session-item[data-session-id="${CSS.escape(app.activeSessionId)}"]`);
+  const item = maybe(el('sidebarContent'))?.querySelector(`.session-item[data-session-id="${CSS.escape(app.activeSessionId)}"]`);
   if (!item) return;
   const list = item.closest('.project-sessions');
   const header = list?.previousElementSibling;
@@ -108,7 +110,7 @@ async function restoreWorkspace(): Promise<void> {
   }
   step('last tab', () => {
     const lastTab = rememberedTab();
-    if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
+    if (lastTab !== app.activeTab) queryInPage(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
   });
   if (loaded) await stepAsync('task view', restoreActiveTaskView);
   // A main window loaded again: what is in a window of its own is not taken back.
@@ -136,6 +138,8 @@ let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
 
 const isSessionRef = (value: unknown): value is { sessionId?: string } => isRecord(value) && (value.sessionId === undefined || typeof value.sessionId === 'string');
 
+const isCallable = (value: unknown): value is (...args: unknown[]) => unknown => typeof value === 'function';
+
 /** The saved settings, null when there are none. */
 async function savedSettings(): Promise<Rec | null> {
   const saved = await window.api.getSetting('global');
@@ -162,7 +166,7 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     },
     String(name),
   );
-  if (typeof run !== 'function' || !Array.isArray(args)) return;
+  if (!isCallable(run) || !Array.isArray(args)) return;
   const list: unknown[] = args;
   const started: unknown = run(...list);
   if (name !== 'openRawTerminalSession') return;
@@ -171,27 +175,34 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
   void Promise.resolve(started).then((result) => tellTerminalFailed(windowId, session, startAnswerIn(result), shownHere));
 }
 
+/** The saved app theme, accent colour, fonts and editor choices win over the copies the page was painted with. */
+function syncSavedLooks(global: Rec): void {
+  w().AccentColor?.sync(global);
+  w().AppTheme?.sync(global);
+  w().AppFont?.sync(global);
+  // The editor's choices (localStorage) meet the saved ones: the first time, they are saved.
+  pageEditor()?.cmEditorPrefs?.sync(global);
+}
+
+/** The saved sidebar width, and how many sessions the sidebar shows, of which age, with or without their counts. */
+function applySidebarSettings(global: Rec): void {
+  if (global.sidebarWidth) {
+    pageElement('sidebar').style.width = `${textOr(global.sidebarWidth)}px`;
+  }
+  if (global.visibleSessionCount) {
+    app.visibleSessionCount = Number(global.visibleSessionCount);
+  }
+  if (global.sessionMaxAgeDays) {
+    app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
+  }
+  app.hideSidebarMessageCount = global.sidebarMessageCount === false;
+}
+
 /** The saved settings applied at start: theme, accent, fonts, editor, sidebar width, how many sessions show. */
 async function restoreSettings(): Promise<void> {
   const global = await savedSettings();
-  // The saved app theme, accent colour and fonts win over the copies the page was painted with.
-  w().AccentColor?.sync(global || {});
-  w().AppTheme?.sync(global || {});
-  w().AppFont?.sync(global || {});
-  // The editor's choices (localStorage) meet the saved ones: the first time, they are saved.
-  pageEditor()?.cmEditorPrefs?.sync(global || {});
-  if (global) {
-    if (global.sidebarWidth) {
-      pageElement('sidebar').style.width = global.sidebarWidth + 'px';
-    }
-    if (global.visibleSessionCount) {
-      app.visibleSessionCount = Number(global.visibleSessionCount);
-    }
-    if (global.sessionMaxAgeDays) {
-      app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
-    }
-    app.hideSidebarMessageCount = global.sidebarMessageCount === false;
-  }
+  syncSavedLooks(global || {});
+  if (global) applySidebarSettings(global);
 }
 
 /** The settings that change which sessions the sidebar lists, or what their rows show. */
@@ -202,13 +213,18 @@ function followListSettings(global: Rec, touched: Set<string>): void {
   if (['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'disabledHarnesses'].some((k) => touched.has(k))) refreshSidebar();
 }
 
+/** What the head's theme scripts paint follows the settings among those touched. */
+function followLooks(global: Rec, touched: Set<string>): void {
+  if (touched.has('accentColor')) w().AccentColor?.sync(global);
+  if (touched.has('appTheme')) w().AppTheme?.sync(global);
+  if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
+}
+
 /** A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched. */
 function followSettingsChange({ settings, changed }: { settings?: Rec | null; changed?: string[] | null }): void {
   const global = settings || {};
   const touched = new Set(changed || []);
-  if (touched.has('accentColor')) w().AccentColor?.sync(global);
-  if (touched.has('appTheme')) w().AppTheme?.sync(global);
-  if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
+  followLooks(global, touched);
   if (touched.has('editorPrefs')) pageEditor()?.cmEditorPrefs?.sync(global);
   followListSettings(global, touched);
 }
@@ -223,7 +239,8 @@ export function startInit(): void {
   // --- Init: restore settings ---
   void restoreSettings();
 
-  window.api.onGlobalSettingsChanged?.(followSettingsChange);
+  // A test's preload may lack some of what only tells of a change.
+  optionalApi()?.onGlobalSettingsChanged?.(followSettingsChange);
 
   void restoreWorkspace();
 
@@ -232,14 +249,14 @@ export function startInit(): void {
   if (!projectWindow() && !sessionWindow()) {
     window.api.onProjectWindowRun(runForProjectWindow);
     // A session's system notification was clicked (main.js, openAlertSession).
-    window.api.onOpenSessionAlert?.((sessionId) => {
+    optionalApi()?.onOpenSessionAlert?.((sessionId) => {
       const session = sessionMap().get(sessionId);
       if (session) void selectSession(session);
       else if (openSessions.has(sessionId)) showSession(sessionId);
     });
     // A file opened with Axiboard from the system went into the opened files (main.js, app/open-with.ts):
     // the Files tab shows it at once when it is in sight; a later visit reloads it anyway.
-    window.api.onOpenedFilesChanged?.(() => {
+    optionalApi()?.onOpenedFilesChanged?.(() => {
       if (app.activeTab === 'memory') void loadFiles({ keepSearch: true });
     });
   }

@@ -9,7 +9,10 @@ const T = require('../src/renderer/views/prompt-improver/tui-prompt-reader.ts');
 
 const R = T.rowFromText;
 const plain = (t) => R(t);
-const rule = (label = '') => R(`${label ? `─── ${label} ` : ''}${'─'.repeat(100 - (label ? label.length + 5 : 0))}`);
+const rule = (label = '') => {
+  const titled = label ? `─── ${label} ` : '';
+  return R(titled + '─'.repeat(100 - titled.length));
+};
 // A row whose text after `from` characters is faint (a placeholder).
 const faintAfter = (t, from) => R(t, (i) => ({ dim: i >= from }));
 
@@ -41,7 +44,7 @@ test('Claude: a session just started draws at the top, empty rows under it', () 
 
 test('Claude: a line wrapped for width is one line again', () => {
   const words = 'word '.repeat(19).trim(); // 94 characters
-  const screen = claudeScreen([plain(`❯ ${words}`), plain('  continues here'), plain('  next line')]);
+  const screen = claudeScreen([plain(`❯\u00a0${words}`), plain('  continues here'), plain('  next line')]);
   assert.equal(T.readTuiPrompt(screen, 'claude', { cols: 100 }).text, `${words} continues here\nnext line`);
 });
 
@@ -108,7 +111,12 @@ const BLUE = 0x7699fe;
 const GREY = 0x808080;
 const WHITE = 0xffffff;
 const barRow = (t, style) => R(`  ┃${t}`, (i, ch) => (style ? style(i, ch) : { fg: i === 2 ? BLUE : WHITE }));
-const statusRow = barRow('  Build · Big Pickle OpenCode Zen', (i, ch) => ({ fg: ch === '·' ? GREY : i === 2 ? BLUE : WHITE }));
+/** A cell of a box: grey where the screen dims it, else its bar in blue and its text in white. */
+const boxColor = (i, grey) => {
+  if (grey) return GREY;
+  return i === 2 ? BLUE : WHITE;
+};
+const statusRow = barRow('  Build · Big Pickle OpenCode Zen', (i, ch) => ({ fg: boxColor(i, ch === '·') }));
 function opencodeScreen(textRows) {
   return [barRow(''), barRow('  say hi in one word'), barRow(''), plain('     Hi'), plain(''), barRow(''), ...textRows, barRow(''), statusRow, plain(`  ╹${'▀'.repeat(90)}`), plain('  ~/work/demo  6.4K (3%)')];
 }
@@ -116,7 +124,7 @@ function opencodeScreen(textRows) {
 test('OpenCode: the last box of ┃ rows, without its padding and status row; the grey placeholder left out', () => {
   assert.deepEqual(T.readTuiPrompt(opencodeScreen([barRow('  second prompt typed')]), 'opencode', { cols: 100 }), { text: 'second prompt typed', confident: true, reason: null });
   assert.equal(T.readTuiPrompt(opencodeScreen([barRow('  line one'), barRow('  line two'), barRow(''), barRow('  line four')]), 'opencode', { cols: 100 }).text, 'line one\nline two\n\nline four');
-  const placeholder = barRow('  Ask anything… "What is the tech stack?"', (i) => ({ fg: i === 2 ? BLUE : i >= 5 ? GREY : WHITE }));
+  const placeholder = barRow('  Ask anything… "What is the tech stack?"', (i) => ({ fg: boxColor(i, i >= 5) }));
   assert.deepEqual(T.readTuiPrompt(opencodeScreen([placeholder]), 'opencode', { cols: 100 }), { text: '', confident: true, reason: null });
 });
 

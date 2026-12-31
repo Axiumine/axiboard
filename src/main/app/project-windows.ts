@@ -10,10 +10,10 @@ import { logLoad } from './page-load';
 import type { PageWindowSpec, WindowSettings } from './page-windows';
 
 export interface ProjectWindowsDeps {
-  bringForward(win: BrowserWindow): void;
-  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number; inactive: boolean } & Partial<{ bounds: WindowSettings | null | undefined }>): BrowserWindow;
+  bringForward: (win: BrowserWindow) => void;
+  createPageWindow: (kind: string, spec: PageWindowSpec, options: { offset: number; inactive: boolean } & Partial<{ bounds: WindowSettings | null | undefined }>) => BrowserWindow;
   appPaths: { page(name: string): string };
-  rememberOpenWindows(): void;
+  rememberOpenWindows: () => void;
 }
 
 // --- A project's tab in a window of its own ---

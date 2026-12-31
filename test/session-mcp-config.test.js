@@ -141,7 +141,10 @@ test("a server of the user's with a shorter name, axi, stays apart from Axiboard
     const config = { axi: structuredClone(inCodex) };
     for (const [i, arg] of args.entries()) {
       const [, name, key, value] = (args[i - 1] === '-c' && /^mcp_servers\.([\w-]+)\.(\w+)=(.*)$/.exec(arg)) || [];
-      if (name) (config[name] ??= {})[key] = JSON.parse(value);
+      if (name) {
+        config[name] ??= {};
+        config[name][key] = JSON.parse(value);
+      }
     }
     assert.deepEqual(Object.keys(config), ['axi', 'cbm', 'axiboard'], kind);
     assert.deepEqual(config.axi, inCodex, kind);
@@ -165,6 +168,7 @@ test('the folder and the file are for this user only, whatever the umask, also w
   for (const umask of [0, 0o022, 0o277]) {
     for (const there of [null, 0o755, 0o777, 0o500]) {
       const dir = newFolder(t);
+      // eslint-disable-next-line sonarjs/file-permissions -- no mask on purpose: the folder is made with exactly the open mode the app must close
       process.umask(0);
       if (there) fs.mkdirSync(dir, { mode: there });
       process.umask(umask);
@@ -299,7 +303,7 @@ test('a launch has the id of its session, unless a file has that name', onPosix,
   fs.mkdirSync(path.join(dir, 'folder.json'));
   const given = ['a', 'a', 'linked', 'folder'].map((id) => newLaunchId(dir, id));
   assert.equal(new Set(given).size, 4);
-  for (const id of given) assert.match(id, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  for (const id of given) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 
   const failing = t.mock.method(fs, 'lstatSync', () => {
     throw Object.assign(new Error('no'), { code: 'EACCES' });
@@ -395,6 +399,16 @@ test('a file that cannot be removed is an error, once the others are gone', (t) 
     mock.mock.restore();
     assert.deepEqual(fs.readdirSync(dir), ['b.1.json']);
   }
+});
+
+test('what is thrown as no Error by a removal is still said, as one', (t) => {
+  const dir = newFolder(t);
+  fill(dir, ['b.1.json']);
+  const mock = t.mock.method(fs, 'unlinkSync', () => {
+    throw 'busy';
+  });
+  assert.throws(() => removeLaunchFiles(dir, 'b'), { name: 'Error', message: 'busy' });
+  mock.mock.restore();
 });
 
 // --- What may be shown ---

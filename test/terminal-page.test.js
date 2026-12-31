@@ -8,12 +8,17 @@
 // before they became the TypeScript of src/renderer/terminal: the same input
 // must give the same log.
 const { test } = require('node:test');
+const assert = require('node:assert/strict');
 const path = require('node:path');
 const { expectGolden } = require('../testing/golden/goldens');
 const { page, create, S1, PAGE_GLOBALS } = require('./helpers/terminal-page-world');
 
 const DIR = path.join(__dirname, '__goldens__', 'terminals');
-const golden = (name, value) => expectGolden(name, value, { dir: DIR });
+/** Compares `value` with the golden `name`, which has to be there: one is written only when UPDATE_GOLDENS=1 asks for it. */
+function golden(name, value) {
+  const { written } = expectGolden(name, value, { dir: DIR });
+  assert.equal(written, process.env.UPDATE_GOLDENS === '1', `golden ${name} was compared with the file it has`);
+}
 const S2 = { sessionId: 's2', projectPath: '/work/app', type: 'claude' };
 const RAW = { sessionId: 't1', projectPath: '/work/app', projectId: 'p1', type: 'terminal', modified: '2026-01-02T00:00:00.000Z' };
 const THEME = { background: '#101010', foreground: '#eeeeee', cursor: '#ff0000' };
@@ -182,21 +187,20 @@ for (const themed of [false, true]) {
 }
 
 test('links: web, file, a choice of files, hover', async () => {
+  /** What main answers for a reference: a choice of files, one file, or none. */
+  const resolved = (ref) => {
+    if (ref === 'a.js')
+      return {
+        choices: [
+          { label: 'app', filePath: '/work/app/a.js', line: 3 },
+          { label: 'lib', filePath: '/work/lib/a.js' },
+        ],
+      };
+    return ref === 'b.js' ? { filePath: '/work/app/b.js', line: 2, column: 4 } : null;
+  };
   const p = page({
     results: {
-      resolveTerminalFiles: (refs) =>
-        refs.map((ref) =>
-          ref === 'a.js'
-            ? {
-                choices: [
-                  { label: 'app', filePath: '/work/app/a.js', line: 3 },
-                  { label: 'lib', filePath: '/work/lib/a.js' },
-                ],
-              }
-            : ref === 'b.js'
-              ? { filePath: '/work/app/b.js', line: 2, column: 4 }
-              : null,
-        ),
+      resolveTerminalFiles: (refs) => refs.map(resolved),
     },
     stubs: { projectForSession: () => ({ project: { root: '/work', folders: [{ path: '/work/lib' }] } }) },
   });

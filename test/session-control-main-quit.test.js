@@ -221,11 +221,11 @@ test("what the user types reaches the terminal and holds a squad's wake; the win
       },
     },
     sessionControl: { squadStory: (id) => (id === 's1' ? { file: '/Users/demo/data/squads/sq/story.md' } : { error: 'This session is not in a squad.' }) },
-    // start-squad, between them, is registered by app/squad-start.ts.
-    require: (name) => require(srcPaths.fromMain(name)),
+    // The registrations main.ts imports: ipc/terminals.ts's, ipc/squads.ts's, ipc/genui.ts's and app/squad-start.ts's.
+    ...require('../testing/main-startup').startupImports(srcPaths),
   });
   // terminal-input is registered by main.js's register call for ipc/terminals.ts; get-squad-story follows open-terminal.
-  vm.runInContext([cut("require('./ipc/terminals').register(ipcMain, {", '\n});\n') + '\n});\n', cut('// "Squad messages" in a session\'s menu', '// --- IPC: terminal-resize')].join('\n'), context);
+  vm.runInContext([cut('registerTerminalsIpc(ipcMain, {', '\n});\n') + '\n});\n', cut('// "Squad messages" in a session\'s menu', '// --- IPC: terminal-resize')].join('\n'), context);
   for (const [id, data] of [
     ['temp', 'ab'],
     ['plain', '\r'],

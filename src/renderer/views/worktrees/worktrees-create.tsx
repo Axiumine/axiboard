@@ -10,12 +10,13 @@
 // the local files, is drawn by React roots on the select and the slot
 // (WtCreateParts.tsx). Same ids, classes, text and IPC calls as the legacy.
 import { present } from '../../../common/present';
+import { textOr } from '../../../common/unknown-values';
 import { mountIsland, isMounted } from '../../app/mount';
 import { escapeHtml } from '../../ui/utils';
 import { WtEnvList, WtOptions } from './WtCreateParts';
 import type { WtOption } from './WtCreateParts';
 import { WT_START_OPTIONS, pathBasename, wtShortPath } from './worktrees-list';
-import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
+import type { WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
 import type { AfterCreateDeps, ApiAnswer, CreateBranchLists, CreateBranchOptions, CreateFormContext, CreateFormHandle, CreateFormUi, CreateFormValues, CreatedWorktree, CreateOutcome, CreateSpec, CreateSubmit, OptionList, WtBranches } from './worktrees-create-types';
 
 export type { WtOption } from './WtCreateParts';
@@ -25,20 +26,16 @@ export type * from './worktrees-create-types';
 
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function wtAttr(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  const sent: unknown = value ?? '';
+  return String(sent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** A branch name as a folder name, the same way main does it. */
 export function wtRefFolderName(ref: unknown): string {
-  return String(ref || '')
+  return textOr(ref)
     .replace(/[\\/]+/g, '-')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^[-.]+|-+$/g, '')
+    .replace(/^[-.]+|(?<!-)-+$/g, '')
     .slice(0, 80);
 }
 
@@ -46,7 +43,7 @@ type TemplateVar = 'BASE_PATH' | 'BASE_ROOT' | 'BASE_NAME' | 'REF_NAME' | 'INDEX
 
 /** The template filled in for a preview; main adds a number when the folder is taken. */
 export function wtPreviewTemplate(template: unknown, repo: { mainPath?: string | null } | null | undefined, ref: unknown, projectRoot: string | null | undefined): string {
-  const base = String(repo?.mainPath || '').replace(/\.git$/i, '');
+  const base = textOr(repo?.mainPath).replace(/\.git$/i, '');
   const parts = base.split(/[\\/]/);
   const vars: Record<TemplateVar, string> = {
     BASE_PATH: base,
@@ -56,7 +53,7 @@ export function wtPreviewTemplate(template: unknown, repo: { mainPath?: string |
     INDEX: '1',
     PROJECT_ROOT: projectRoot || '',
   };
-  return String(template || '').replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: TemplateVar) => vars[name]);
+  return textOr(template).replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: TemplateVar) => vars[name]);
 }
 
 export function wtOptionsHtml(items: readonly WtOption[], selected: string): string {
@@ -76,7 +73,8 @@ export function wtStartPointOptions(branches: StartPointBranches): WtOption[] {
 
 /** A checkbox row of the dialogs (legacy wtCheck). */
 export function wtCheckHtml(id: string, label: string, help = '', checked = false): string {
-  return `<label class="wt-check"><input type="checkbox" id="${wtAttr(id)}" ${checked ? 'checked' : ''}><span>${label}${help ? `<span class="wt-check-help">${help}</span>` : ''}</span></label>`;
+  const under = help ? `<span class="wt-check-help">${help}</span>` : '';
+  return `<label class="wt-check"><input type="checkbox" id="${wtAttr(id)}" ${checked ? 'checked' : ''}><span>${label}${under}</span></label>`;
 }
 
 // --- The form body ---
@@ -91,14 +89,26 @@ export function createStartRepo(repo: WorktreeRepo | null | undefined, repos: re
   return repo && !repo.error ? repo : present(repos[0], 'repository');
 }
 
+/** One repository of the select. */
+function repoOptionHtml(item: WorktreeRepo, index: number, current: WorktreeRepo, homeDir: string): string {
+  const label = `${item.name} · ${wtShortPath(item.mainPath, homeDir)}`;
+  const chosen = item === current ? 'selected' : '';
+  return `<option value="${index}" ${chosen}>${escapeHtml(label)}</option>`;
+}
+
+/** The repository: a select of them, or the only one named. */
+function repoFieldHtml(repos: readonly WorktreeRepo[], current: WorktreeRepo, homeDir: string): string {
+  if (repos.length > 1) {
+    const options = repos.map((item, i) => repoOptionHtml(item, i, current, homeDir)).join('');
+    return `<label class="new-project-label">Repository</label><select class="ws-select wt-field" id="wt-c-repo">${options}</select>`;
+  }
+  return `<div class="add-project-hint">In <b>${escapeHtml(current.name)}</b> · <span class="mono">${escapeHtml(wtShortPath(current.mainPath, homeDir))}</span></div>`;
+}
+
 /** The markup of the dialog body (what wtFormDialog gets as `html`). */
 export function createDialogHtml(repos: readonly WorktreeRepo[], current: WorktreeRepo, settings: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string } = {}, homeDir = ''): string {
   return `
-    ${
-      repos.length > 1
-        ? `<label class="new-project-label">Repository</label><select class="ws-select wt-field" id="wt-c-repo">${repos.map((item, i) => `<option value="${i}" ${item === current ? 'selected' : ''}>${escapeHtml(`${item.name} · ${wtShortPath(item.mainPath, homeDir)}`)}</option>`).join('')}</select>`
-        : `<div class="add-project-hint">In <b>${escapeHtml(current.name)}</b> · <span class="mono">${escapeHtml(wtShortPath(current.mainPath, homeDir))}</span></div>`
-    }
+    ${repoFieldHtml(repos, current, homeDir)}
     <label class="new-project-label">Check out</label>
     <div class="wt-modes" role="radiogroup">
       <label class="wt-mode"><input type="radio" name="wt-c-mode" value="new" checked><span>New branch</span></label>
@@ -178,9 +188,13 @@ export function createRemoteLocalName(branches: WtBranches | null, remoteName: s
 export function createEnvHtml(files: readonly string[], defaults: readonly string[] = []): string {
   if (!files.length) return '';
   const set = new Set(defaults);
+  const boxes = files.map((name, i) => {
+    const ticked = set.has(name) ? 'checked' : '';
+    return `<label class="wt-check wt-check--inline"><input type="checkbox" data-env="${i}" ${ticked}><span class="mono">${escapeHtml(name)}</span></label>`;
+  });
   return `
       <label class="new-project-label">Local files to copy</label>
-      <div class="wt-env-list">${files.map((name, i) => `<label class="wt-check wt-check--inline"><input type="checkbox" data-env="${i}" ${set.has(name) ? 'checked' : ''}><span class="mono">${escapeHtml(name)}</span></label>`).join('')}</div>`;
+      <div class="wt-env-list">${boxes.join('')}</div>`;
 }
 
 // --- The form's values: the ref, the folder, the spec ---
@@ -197,7 +211,7 @@ export function createRefFor(form: Pick<CreateFormValues, 'mode' | 'branch' | 'e
 /** The folder "Choose…" gives: the parent picked plus the folder name of the ref. */
 export function createBrowsePath(parent: string, ref: string, currentPath: string): string {
   const name = wtRefFolderName(ref) || pathBasename(currentPath) || 'worktree';
-  return `${parent.replace(/[\\/]+$/, '')}/${name}`;
+  return `${parent.replace(/(?<![\\/])[\\/]+$/, '')}/${name}`;
 }
 
 /** What createWorktree is given for the form, or the error to show. */
@@ -230,23 +244,38 @@ export function buildCreateSpec(repoPath: string, form: CreateFormValues, envFil
 
 // --- After the dialog ---
 
-/** After the dialog: say what was made, run the post-create command, open what was asked. */
-export async function wtAfterCreate(projectId: string, { result, runPost, after }: CreateOutcome, deps: AfterCreateDeps): Promise<void> {
+/** What was made, in words. */
+function createdSentence(result: CreateOutcome['result']): string {
   const made = result.worktree;
   const label = made.branch || pathBasename(made.path);
   const details: string[] = [];
   if (result.copied?.length) details.push(`copied ${result.copied.join(', ')}`);
   if (result.attached) details.push('attached to the project');
-  const createdText = `Created ${label}${details.length ? ` (${details.join('; ')})` : ''}`;
+  const more = details.length ? ` (${details.join('; ')})` : '';
+  return `Created ${label}${more}`;
+}
+
+/** What the notice says once the post-create command has answered. */
+function postCreateNotice(createdText: string, ran: Awaited<ReturnType<AfterCreateDeps['api']>>): WtNotice {
+  if (ran?.ok) return { kind: 'ok', text: `${createdText}. The post-create command finished.`, output: ran.output || '' };
+  return { kind: 'error', text: `${createdText}, but ${ran?.error || 'the post-create command failed'}. The worktree is there.`, output: ran?.output || '' };
+}
+
+/** Run the project's command in the new worktree, say how it went and read the list again. */
+async function runPostCreate(projectId: string, path: string, createdText: string, deps: AfterCreateDeps): Promise<void> {
+  deps.setNotice({ kind: 'busy', text: `${createdText}. Running the post-create command…` });
+  const ran = await deps.api('runWorktreePostCreate', projectId, path);
+  deps.setNotice(postCreateNotice(createdText, ran));
+  await deps.reload();
+}
+
+/** After the dialog: say what was made, run the post-create command, open what was asked. */
+export async function wtAfterCreate(projectId: string, { result, runPost, after }: CreateOutcome, deps: AfterCreateDeps): Promise<void> {
+  const made = result.worktree;
+  const createdText = createdSentence(result);
   deps.setNotice({ kind: result.warnings?.length ? 'error' : 'ok', text: [createdText, ...(result.warnings || [])].join('. ') });
   await deps.reload();
-  if (runPost && result.postCreateCmd) {
-    deps.setNotice({ kind: 'busy', text: `${createdText}. Running the post-create command…` });
-    const ran = await deps.api('runWorktreePostCreate', projectId, made.path);
-    if (ran?.ok) deps.setNotice({ kind: 'ok', text: `${createdText}. The post-create command finished.`, output: ran.output || '' });
-    else deps.setNotice({ kind: 'error', text: `${createdText}, but ${ran?.error || 'the post-create command failed'}. The worktree is there.`, output: ran?.output || '' });
-    await deps.reload();
-  }
+  if (runPost && result.postCreateCmd) await runPostCreate(projectId, made.path, createdText, deps);
   if (after && after !== 'none') await deps.startSession({ path: made.path }, after);
 }
 
@@ -258,21 +287,21 @@ const saysCreated = (answer: ApiAnswer | null | undefined): answer is ApiAnswer 
 
 /** Read the form's controls. */
 export function readCreateForm(dialog: HTMLElement): CreateFormValues {
-  const q = <T extends Element = HTMLInputElement>(sel: string) => present(dialog.querySelector<T>(sel), sel);
+  const value = (sel: string): string => present(dialog.querySelector<HTMLInputElement | HTMLSelectElement>(sel), sel).value;
   const checked = (sel: string) => dialog.querySelector<HTMLInputElement>(sel)?.checked ?? false;
   return {
     mode: dialog.querySelector<HTMLInputElement>('input[name="wt-c-mode"]:checked')?.value || 'new',
-    branch: q('#wt-c-branch').value,
-    start: q<HTMLSelectElement>('#wt-c-start').value,
-    existing: q<HTMLSelectElement>('#wt-c-existing').value,
-    remote: q<HTMLSelectElement>('#wt-c-remote').value,
-    local: q('#wt-c-local').value,
-    detach: q<HTMLSelectElement>('#wt-c-detach').value,
-    path: q('#wt-c-path').value,
+    branch: value('#wt-c-branch'),
+    start: value('#wt-c-start'),
+    existing: value('#wt-c-existing'),
+    remote: value('#wt-c-remote'),
+    local: value('#wt-c-local'),
+    detach: value('#wt-c-detach'),
+    path: value('#wt-c-path'),
     attach: checked('#wt-c-attach'),
     envChecked: [...dialog.querySelectorAll<HTMLInputElement>('#wt-c-env input[data-env]:checked')].map((input) => Number(input.dataset.env)),
     post: checked('#wt-c-post'),
-    after: q<HTMLSelectElement>('#wt-c-after').value,
+    after: value('#wt-c-after'),
   };
 }
 
@@ -292,30 +321,40 @@ interface OpenForm {
   latest: { suggest: number; branches: number; env: number; lists: number };
 }
 
-function pickIn<T extends Element = HTMLInputElement>(form: OpenForm, sel: string): T {
-  return present(form.dialog.querySelector<T>(sel), sel);
+function pickIn(form: OpenForm, sel: string): HTMLElement {
+  return present(form.dialog.querySelector<HTMLElement>(sel), sel);
+}
+
+/** A field or a select of the form. */
+function fieldIn(form: OpenForm, sel: string): HTMLInputElement | HTMLSelectElement {
+  return present(form.dialog.querySelector<HTMLInputElement | HTMLSelectElement>(sel), sel);
 }
 
 const refOf = (form: OpenForm): string => createRefFor(readCreateForm(form.dialog), form.branches);
 
+/** Where main would put the worktree, into the folder field: an answer overtaken or a folder typed meanwhile leaves it. */
+async function askPath(form: OpenForm): Promise<void> {
+  const { ctx, latest } = form;
+  const mine = ++latest.suggest;
+  const result = await ctx.api('suggestWorktreePath', ctx.projectId, form.current.mainPath, refOf(form));
+  if (mine !== latest.suggest || !result?.ok || form.pathEdited) return;
+  const { pathInput } = form;
+  Object.assign(pathInput, { value: result.path }); // as answered, whatever it is
+  // The end of the path is the part that changes; keep it in view.
+  pathInput.scrollLeft = pathInput.scrollWidth;
+}
+
 /** Ask where the worktree would go, a moment after the last change, unless the folder was typed. */
 function suggestPath(form: OpenForm): void {
-  const { ctx, latest } = form;
   if (form.pathEdited) return;
   clearTimeout(form.suggestTimer);
-  form.suggestTimer = setTimeout(async () => {
-    const mine = ++latest.suggest;
-    const result = await ctx.api('suggestWorktreePath', ctx.projectId, form.current.mainPath, refOf(form));
-    if (mine !== latest.suggest || !result?.ok || form.pathEdited) return;
-    const { pathInput } = form;
-    Object.assign(pathInput, { value: result.path }); // as answered, whatever it is
-    // The end of the path is the part that changes; keep it in view.
-    pathInput.scrollLeft = pathInput.scrollWidth;
+  form.suggestTimer = setTimeout(() => {
+    void askPath(form);
   }, 150);
 }
 
 function syncRemoteLocal(form: OpenForm): void {
-  pickIn(form, '#wt-c-local').value = createRemoteLocalName(form.branches, pickIn<HTMLSelectElement>(form, '#wt-c-remote').value);
+  fieldIn(form, '#wt-c-local').value = createRemoteLocalName(form.branches, fieldIn(form, '#wt-c-remote').value);
 }
 
 /** The repository's branches into the four selects. */

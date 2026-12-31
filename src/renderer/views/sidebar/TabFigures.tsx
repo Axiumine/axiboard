@@ -64,7 +64,7 @@ function tabButtons(): unknown {
 /** Draws the numbers in the strip and follows the ones the shell does not tell: the version, the accounts, a file the system opened. */
 export async function startTabFigures(): Promise<void> {
   const buttons = tabButtons()
-    .map(([name, selector]) => [name, queryInPage<HTMLElement>(selector)])
+    .map(([name, selector]) => [name, queryInPage(selector)])
     .filter((entry): entry is Buttons[number] => !!entry[1]);
   if (!buttons.length) return;
   mountIsland(document.createElement('div'), <TabFigures buttons={buttons} />, { sync: true });

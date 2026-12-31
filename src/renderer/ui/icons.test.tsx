@@ -18,6 +18,7 @@ import { Icon } from './Icon';
 import { actionIconSvg } from '../../../shared/src/action-icons';
 import { unchecked } from '../../../testing/stand-in';
 import { must } from '../../../testing/must';
+import { setInnerHtml } from '../../../testing/test-dom';
 
 /** The first 16 hex digits of the sha-256 of each entry's markup, for ARGS in order (from the pages' icons.js). */
 const ICONS_HASHES: Record<string, string[]> = {
@@ -88,10 +89,8 @@ describe('icons', () => {
 
   test('<Icon> draws the markup innerHTML would', () => {
     for (const name of unchecked<IconName[]>(Object.keys(ICONS))) {
-      const div = document.createElement('div');
-      div.innerHTML = ICONS[name](12);
-      const host = document.createElement('div');
-      host.innerHTML = renderToStaticMarkup(createElement(Icon, { name, size: 12 }));
+      const div = setInnerHtml(document.createElement('div'), ICONS[name](12));
+      const host = setInnerHtml(document.createElement('div'), renderToStaticMarkup(createElement(Icon, { name, size: 12 })));
       expect(host.innerHTML, name).toBe(div.innerHTML);
     }
     expect(renderToStaticMarkup(createElement(Icon, { svg: '' }))).toBe('');

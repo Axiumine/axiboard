@@ -4,11 +4,10 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { pathToFileURL } = require('node:url');
 
 // The one editor (public/editor/core.mjs) and how it reads a file
 // (indentation.mjs), on real editor states.
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 const coreSource = fs.readFileSync(srcPaths.file('public/editor/core.mjs'), 'utf8');
 
 async function stateFor(options) {
@@ -166,7 +165,8 @@ test('code highlighted outside an editor names each kind for the app theme', asy
     globalThis.window = { AppThemes };
     const [line] = highlightCodeLines('const answer = 42; // why', 'a.ts');
     const keyword = AppThemes.codeRules().findIndex((rule) => rule.kind === 'keyword');
-    assert.match(line, new RegExp(`<span class="[^"]*\\bsbt-${keyword}\\b[^"]*">const</span>`));
+    const constClasses = [...line.matchAll(/<span class="([^"]*)">const<\/span>/g)].flatMap(([, classes]) => classes.split(' '));
+    assert.ok(constClasses.includes(`sbt-${keyword}`), line);
   } finally {
     if (before === undefined) delete globalThis.window;
     else globalThis.window = before;

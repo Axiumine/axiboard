@@ -36,6 +36,8 @@ import { setActiveSession } from '../../app/shell/core';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, el } from '../../app/shell/state';
 import { nodeOf } from '../../ui/event-target';
+import { maybe } from '../../../common/maybe';
+import { fieldsIn } from '../../../common/unknown-values';
 import { shortProjectPath } from '../../ui/utils';
 import { hideViewerPanels } from '../plans/controller';
 import { projectHelpers } from '../projects/helpers-island';
@@ -46,10 +48,12 @@ import type { TaskLogEntry } from './task-log-view';
 import { TaskPopoverBody } from './TaskPopover';
 import type { PopoverActions } from './TaskPopover';
 import { runningTaskCount, taskStateText } from './model';
-import type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
+import { findProject, keepTaskRun, projectLists, tasksByPath } from './task-lists';
+import type { TaskListing, TaskProject, TaskRun } from './model';
 
 export { fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
 export { runningTaskCount, taskStateText } from './model';
+export { findProject, hydrateProjectTasks, tasksByPath } from './task-lists';
 export type { ProjectTask, TaskProject, TaskRun } from './model';
 
 /** The project helpers' findTreeProject and taskPseudoProject (a page without them has none: the guards keep what the calls did). */
@@ -98,45 +102,6 @@ export function taskViewOnScreen(): ActiveTaskView | null {
   return taskView;
 }
 
-// Every folder's tasks by path, including folders that only a project knows
-// about (attached folders and project roots with no sessions of their own).
-// The Projects tab builds its combined task menu from this.
-export const tasksByPath = new Map<string, { tasks: ProjectTask[]; error: string | null; hasTaskFile: boolean }>();
-
-const projectLists = (): TaskProject[][] => [app.cachedProjects, app.cachedAllProjects] as TaskProject[][];
-
-export function findProject(projectPath: string): TaskProject | null {
-  for (const projects of projectLists()) {
-    const project = projects.find((item) => item.projectPath === projectPath);
-    if (project) return project;
-  }
-  const entry = tasksByPath.get(projectPath);
-  if (entry) return { projectPath, tasks: entry.tasks, taskError: entry.error, hasTaskFile: entry.hasTaskFile };
-  return null;
-}
-
-export async function hydrateProjectTasks(projectLists: TaskProject[][], extraPaths: string[] = []): Promise<void> {
-  const projects = projectLists.flat();
-  const paths = [...new Set([...projects.map((project) => project.projectPath), ...extraPaths])];
-  if (!paths.length) return;
-  let results: Record<string, TaskListing | undefined>;
-  try {
-    results = await window.api.listTasksForProjects(paths);
-  } catch {
-    return;
-  }
-  for (const p of paths) {
-    const result = results[p] || { tasks: [], error: null, hasTaskFile: false };
-    tasksByPath.set(p, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
-  }
-  for (const project of projects) {
-    const result = results[project.projectPath] || { tasks: [], error: null, hasTaskFile: false };
-    project.tasks = result.tasks || [];
-    project.taskError = result.error || null;
-    project.hasTaskFile = !!result.hasTaskFile;
-  }
-}
-
 export function createProjectTaskButton(project: TaskProject, worktree = false): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = `project-task-btn${worktree ? ' worktree-task-btn' : ''}`;
@@ -152,6 +117,13 @@ export function createProjectTaskButton(project: TaskProject, worktree = false):
   return button;
 }
 
+/** What the button says under the pointer: the task file's error, the tasks running, or what a press does. */
+function taskButtonTitle(project: TaskProject | null | undefined, count: number): string {
+  if (project?.taskError) return project.taskError;
+  if (count) return `${count} task${count === 1 ? '' : 's'} running`;
+  return project?.hasTaskFile ? 'Run project task' : 'Set up project tasks';
+}
+
 export function updateTaskButton(button: HTMLElement, project: TaskProject | null | undefined): void {
   const count = runningTaskCount(project);
   button.classList.toggle('running', count > 0);
@@ -161,7 +133,7 @@ export function updateTaskButton(button: HTMLElement, project: TaskProject | nul
     badge.textContent = count ? String(count) : '';
     badge.style.display = count ? '' : 'none';
   }
-  button.title = project?.taskError ? project.taskError : count ? `${count} task${count === 1 ? '' : 's'} running` : project?.hasTaskFile ? 'Run project task' : 'Set up project tasks';
+  button.title = taskButtonTitle(project, count);
 }
 
 export function updateProjectTaskButtons(projectPath: string): void {
@@ -216,7 +188,7 @@ export function showTaskPopover(project: TaskProject, anchor: HTMLElement): void
   placeOverlay(popover, 'menu');
   renderTaskPopover(project, popover);
 
-  const view = popover.ownerDocument?.defaultView || window;
+  const view = popover.ownerDocument.defaultView || window;
   const rect = anchor.getBoundingClientRect();
   const width = Math.min(320, view.innerWidth - 16);
   popover.style.width = `${width}px`;
@@ -306,10 +278,16 @@ export function createTaskLogView(projectPath: string, label: string): TaskLogEn
   return entry;
 }
 
+/** The header's class for a run: running, failed or stopped. */
+function headerStatusClass(run: TaskRun): string {
+  if (run.running) return 'running';
+  return run.state === 'failed' ? 'failed' : 'stopped';
+}
+
 export function updateTaskHeader(run: TaskRun | null | undefined): void {
   if (!taskView || !run) return;
   if (run.projectPath !== taskView.projectPath || run.label !== taskView.label) return;
-  el('terminalHeaderStatus').className = run.running ? 'running' : run.state === 'failed' ? 'failed' : 'stopped';
+  el('terminalHeaderStatus').className = headerStatusClass(run);
   el('terminalHeaderStatus').textContent = taskStateText(run) || 'Ready';
   el('terminalStopBtn').style.display = run.running ? '' : 'none';
   const restartButton = document.getElementById('terminal-restart-task-btn');
@@ -383,34 +361,42 @@ export async function restartProjectTask(projectPath: string, label: string, { s
   return run;
 }
 
-export function applyTaskRun(run: TaskRun | null | undefined): void {
-  if (!run?.projectPath || !run.label) return;
-  for (const projects of projectLists()) {
-    const project = projects.find((item) => item.projectPath === run.projectPath);
-    const task = project?.tasks?.find((item) => item.label === run.label);
-    if (task) task.run = run;
-  }
-  const byPath = tasksByPath.get(run.projectPath)?.tasks?.find((item) => item.label === run.label);
-  if (byPath) byPath.run = run;
-  updateProjectTaskButtons(run.projectPath);
-  updateTaskHeader(run);
-  if (taskPopover?.projectPaths?.includes(run.projectPath)) {
+/** Draws the open popover again when it lists the folder's tasks. */
+function redrawTaskPopover(projectPath: string): void {
+  if (taskPopover?.projectPaths?.includes(projectPath)) {
     const tree = helpers();
     const node = typeof tree.findTreeProject === 'function' ? tree.findTreeProject(taskPopover.projectId) : null;
     if (node && typeof tree.taskPseudoProject === 'function') renderTaskPopover(tree.taskPseudoProject(node), taskPopover.element);
-  } else if (taskPopover?.projectPath === run.projectPath) {
-    const project = findProject(run.projectPath);
+  } else if (taskPopover?.projectPath === projectPath) {
+    const project = findProject(projectPath);
     if (project) renderTaskPopover(project, taskPopover.element);
   }
 }
 
-export async function restoreActiveTaskView(): Promise<void> {
-  if (app.activeSessionId) return;
-  let saved: { projectPath?: string; label?: string } | null | undefined;
+export function applyTaskRun(run: TaskRun | null | undefined): void {
+  if (!run?.projectPath || !run.label) return;
+  keepTaskRun(run, run.projectPath, run.label);
+  updateProjectTaskButtons(run.projectPath);
+  updateTaskHeader(run);
+  redrawTaskPopover(run.projectPath);
+}
+
+/** The log that was on screen before the page was loaded again, when what was kept names one. */
+function savedTaskView(): ActiveTaskView | null {
+  let saved: unknown;
   try {
     saved = JSON.parse(sessionStorage.getItem('activeTaskView') || 'null');
-  } catch {}
-  if (!saved?.projectPath || !saved.label) return;
+  } catch {
+    return null;
+  }
+  const { projectPath, label } = fieldsIn(saved);
+  return typeof projectPath === 'string' && projectPath && typeof label === 'string' && label ? { projectPath, label } : null;
+}
+
+export async function restoreActiveTaskView(): Promise<void> {
+  if (app.activeSessionId) return;
+  const saved = savedTaskView();
+  if (!saved) return;
   const project = findProject(saved.projectPath);
   if (project?.tasks?.some((task) => task.label === saved.label)) {
     await showTaskLog(saved.projectPath, saved.label);
@@ -437,6 +423,24 @@ async function reloadProjectTasks(projectPath: string): Promise<void> {
   refreshSidebar();
 }
 
+/** The header's Stop: stops the task on screen, and reads how it ended. */
+async function stopShownTask(): Promise<void> {
+  if (!taskView) return;
+  const { projectPath, label } = taskView;
+  const result = await window.api.stopTask(projectPath, label);
+  if (result.ok) {
+    const run = await window.api.getTaskRun(projectPath, label);
+    applyTaskRun(run);
+  }
+}
+
+/** The header's Restart, for the task on screen. */
+async function restartShownTask(): Promise<void> {
+  if (!taskView) return;
+  const { projectPath, label } = taskView;
+  await restartProjectTask(projectPath, label);
+}
+
 /**
  * Subscribes to the main process's task events and listens to the header's Stop and Restart
  * buttons and to the window's resize, as the classic script did when it ran.
@@ -446,7 +450,7 @@ export function installTaskRunner(): void {
   closeOnMenu(() => closeTaskPopover());
 
   // The pages always have the preload's api; the islands bundle loaded without it (its own test) skips these.
-  if (window.api) {
+  if (maybe(window.api)) {
     window.api.onTaskOutput((projectPath, label, data) => {
       const entry = taskLogViews.get(taskViewKey(projectPath, label));
       if (!entry) return;
@@ -456,23 +460,17 @@ export function installTaskRunner(): void {
 
     window.api.onTaskStateChanged((run) => applyTaskRun(run));
 
-    window.api.onProjectTasksChanged(async (projectPath) => reloadProjectTasks(projectPath));
+    window.api.onProjectTasksChanged((projectPath) => {
+      void reloadProjectTasks(projectPath);
+    });
   }
 
-  document.getElementById('terminal-stop-btn')?.addEventListener('click', async () => {
-    if (!taskView) return;
-    const { projectPath, label } = taskView;
-    const result = await window.api.stopTask(projectPath, label);
-    if (result.ok) {
-      const run = await window.api.getTaskRun(projectPath, label);
-      applyTaskRun(run);
-    }
+  document.getElementById('terminal-stop-btn')?.addEventListener('click', () => {
+    void stopShownTask();
   });
 
-  document.getElementById('terminal-restart-task-btn')?.addEventListener('click', async () => {
-    if (!taskView) return;
-    const { projectPath, label } = taskView;
-    await restartProjectTask(projectPath, label);
+  document.getElementById('terminal-restart-task-btn')?.addEventListener('click', () => {
+    void restartShownTask();
   });
 
   // Added before the sidebar bridge exists (installSidebarWindow runs last), so it never heard the sidebar's window: kept that way.

@@ -14,57 +14,89 @@ import { openFileRef } from './open-file';
 /** A shorter name for an MCP tool: "mcp__browser__screenshot" reads "screenshot". */
 export const toolName = (name: string) => (name.startsWith('mcp__') ? name.split('__').slice(2).join('__') || name : name);
 
+/** What a tool's details show besides its output: its kind, the lines an edit changed, the command it ran. */
+function detailsParts(tool: ToolItem) {
+  const kind = toolKind(tool.name);
+  const diff = kind === 'edit' || kind === 'write' ? diffLines(tool.name, tool.input) : null;
+  const command = kind === 'command' ? commandOf(tool.input) : '';
+  return { kind, diff, command };
+}
+
+type DetailsParts = ReturnType<typeof detailsParts>;
+
+/** Whether there is nothing to show of the tool but its summary. */
+const hasNoDetails = (tool: ToolItem, { command, diff }: DetailsParts): boolean => !tool.result && !command && !diff?.lines.length && !tool.images;
+
+/** The lines an edit changed, as text: none when there is no such line. */
+function diffText(diff: DetailsParts['diff']): string[] {
+  if (!diff || !diff.lines.length) return [];
+  const lines = diff.lines.map((line) => `${line.sign}  ${line.text}`);
+  if (diff.more) lines.push(`${diff.more} more lines`);
+  return lines;
+}
+
+/** How many lines a read took, else the tool's output (an edit that shows its lines gives it only when it failed). */
+function outputText(tool: ToolItem, { kind, diff }: DetailsParts): string | undefined {
+  if (kind === 'read' && !tool.error && tool.lines) return `Read ${tool.lines} ${tool.lines === 1 ? 'line' : 'lines'}`;
+  return !diff || tool.error ? tool.result : undefined;
+}
+
 /**
  * The text of a tool's details as Details draws it, line by line (the search
  * reads it while the row is folded; keep the two in step).
  */
 export function toolDetailsText(tool: ToolItem): string {
-  const kind = toolKind(tool.name);
-  const diff = kind === 'edit' || kind === 'write' ? diffLines(tool.name, tool.input) : null;
-  const command = kind === 'command' ? commandOf(tool.input) : '';
+  const parts = detailsParts(tool);
   const lines: string[] = [];
-  if (command) lines.push(`$ ${command}`);
-  if (diff && diff.lines.length) {
-    for (const line of diff.lines) lines.push(`${line.sign}  ${line.text}`);
-    if (diff.more) lines.push(`${diff.more} more lines`);
-  }
-  if (kind === 'read' && !tool.error && tool.lines) lines.push(`Read ${tool.lines} ${tool.lines === 1 ? 'line' : 'lines'}`);
-  else if (tool.result && (!diff || tool.error)) lines.push(tool.result);
-  if (!tool.result && !command && !diff?.lines.length && !tool.images) lines.push(tool.summary || 'No details');
+  if (parts.command) lines.push(`$ ${parts.command}`);
+  lines.push(...diffText(parts.diff));
+  const output = outputText(tool, parts);
+  if (output) lines.push(output);
+  if (hasNoDetails(tool, parts)) lines.push(tool.summary || 'No details');
   return lines.join('\n');
 }
 
+/** The lines an edit changed, as many as are kept, and how many more there are. */
+function diffBlock(diff: DetailsParts['diff']) {
+  if (!diff || !diff.lines.length) return null;
+  return (
+    <div className="chat-diff">
+      {diff.lines.map((line, i) => (
+        <div key={i} className={'chat-mono ' + (line.sign === '+' ? 'chat-added' : 'chat-removed')}>
+          {line.sign} {line.text}
+        </div>
+      ))}
+      {diff.more ? <div className="chat-mono chat-faint">{diff.more} more lines</div> : null}
+    </div>
+  );
+}
+
+/** What outputText says, as drawn. */
+function outputBlock(tool: ToolItem, { kind, diff }: DetailsParts) {
+  if (kind === 'read' && !tool.error && tool.lines) {
+    return (
+      <div className="chat-faint">
+        Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}
+      </div>
+    );
+  }
+  return tool.result && (!diff || tool.error) ? <pre className={'chat-mono chat-output' + (tool.error ? ' chat-error' : '')}>{tool.result}</pre> : null;
+}
+
 /** What a tool did, under its row: the command and its output, the lines an edit changed, the lines read, screenshots. */
-function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null }) {
+function Details({ tool, sessionId }: Readonly<{ tool: ToolItem; sessionId: string | null }>) {
   const file = toolFilePath(tool.name, tool.input);
-  const kind = toolKind(tool.name);
-  const diff = kind === 'edit' || kind === 'write' ? diffLines(tool.name, tool.input) : null;
+  const parts = detailsParts(tool);
   const { images } = tool;
-  const command = kind === 'command' ? commandOf(tool.input) : '';
   return (
     <div className="chat-tool-details" data-find-content={tool.id}>
-      {command ? <div className="chat-mono chat-command-line">$ {command}</div> : null}
-      {diff && diff.lines.length ? (
-        <div className="chat-diff">
-          {diff.lines.map((line, i) => (
-            <div key={i} className={'chat-mono ' + (line.sign === '+' ? 'chat-added' : 'chat-removed')}>
-              {line.sign} {line.text}
-            </div>
-          ))}
-          {diff.more ? <div className="chat-mono chat-faint">{diff.more} more lines</div> : null}
-        </div>
-      ) : null}
-      {kind === 'read' && !tool.error && tool.lines ? (
-        <div className="chat-faint">
-          Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}
-        </div>
-      ) : tool.result && (!diff || tool.error) ? (
-        <pre className={'chat-mono chat-output' + (tool.error ? ' chat-error' : '')}>{tool.result}</pre>
-      ) : null}
+      {parts.command ? <div className="chat-mono chat-command-line">$ {parts.command}</div> : null}
+      {diffBlock(parts.diff)}
+      {outputBlock(tool, parts)}
       {images?.map((_, index) => (
         <ResultImage key={index} images={images} index={index} />
       ))}
-      {!tool.result && !command && !diff?.lines.length && !tool.images ? <div className="chat-faint">{tool.summary || 'No details'}</div> : null}
+      {hasNoDetails(tool, parts) ? <div className="chat-faint">{tool.summary || 'No details'}</div> : null}
       {file && sessionId && !isFolderPath(file) ? (
         <button
           type="button"
@@ -81,7 +113,7 @@ function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null
 }
 
 /** One tool call: a coloured bullet, the tool's name and what it worked on, a chevron (a spinner while it runs). */
-export function ToolRow({ tool, running, sessionId, inset }: { tool: ToolItem; running?: boolean | undefined; sessionId: string | null; inset?: boolean }) {
+export function ToolRow({ tool, running, sessionId, inset }: Readonly<{ tool: ToolItem; running?: boolean | undefined; sessionId: string | null; inset?: boolean }>) {
   const [open, toggle] = useFold(tool.id);
   const kind = toolKind(tool.name);
   return (
@@ -104,7 +136,7 @@ export function ToolRow({ tool, running, sessionId, inset }: { tool: ToolItem; r
 }
 
 /** The assistant's thinking: one faint line, the text under it when opened. */
-export function ThinkingRow({ id, text, inset }: { id?: string; text: string; inset?: boolean }) {
+export function ThinkingRow({ id, text, inset }: Readonly<{ id?: string; text: string; inset?: boolean }>) {
   const [open, toggle] = useFold(id);
   return (
     <div className={'chat-thinking' + (inset ? ' chat-inset' : '')} {...foldAttributes(id, open)}>
@@ -135,7 +167,7 @@ export function ToolGroup({
   active,
   busy,
   sessionId,
-}: {
+}: Readonly<{
   /** The row's id: the search opens the group by it. */
   id?: string;
   items: ChatItem[];
@@ -147,7 +179,7 @@ export function ToolGroup({
   /** The session is working: the running tool spins. */
   busy: boolean;
   sessionId: string | null;
-}) {
+}>) {
   const [open, toggle] = useFold(id, running && active);
   const last = items.length - 1;
   return (

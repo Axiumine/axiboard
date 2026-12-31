@@ -68,9 +68,11 @@
 //    gives up the names, then the scope, then is cut with "…".
 
 import { present } from '../common/present';
+import { baseName, categorize, type FileCategory } from './commit-categories';
+
+export { categorize };
 
 export type FileStatus = 'added' | 'modified' | 'deleted' | 'renamed';
-export type FileCategory = 'ci' | 'test' | 'docs' | 'build' | 'style' | 'config' | 'asset' | 'source';
 export type CommitType = 'feat' | 'fix' | 'refactor' | 'style' | 'chore' | 'ci' | 'test' | 'docs' | 'build';
 
 /** A staged file: its status, path (and old path for a rename) and line counts. */
@@ -128,11 +130,15 @@ const BODY_GROUPS: [FileStatus, string][] = [
   ['renamed', 'Renamed'],
 ];
 
+function dirName(path: string): string {
+  return path.slice(0, Math.max(0, path.lastIndexOf('/')));
+}
+
 // --- Reading git's records -------------------------------------------------
 
 /** `--name-status -z`: a status, a NUL, a path (two paths after R and C). */
 function parseNameStatus(output: string | null | undefined): Pick<StagedFile, 'status' | 'path' | 'oldPath'>[] {
-  const fields = String(output || '').split('\0');
+  const fields = (output || '').split('\0');
   const files: Pick<StagedFile, 'status' | 'path' | 'oldPath'>[] = [];
   for (let i = 0; i < fields.length;) {
     const letter = present(fields[i++], 'status').trim().charAt(0);
@@ -148,7 +154,7 @@ function parseNameStatus(output: string | null | undefined): Pick<StagedFile, 's
 
 /** `--numstat -z`: "added TAB removed TAB path" NUL, a rename "added TAB removed TAB" NUL old NUL new NUL. */
 function parseNumstat(output: string | null | undefined): Map<string, LineCounts> {
-  const fields = String(output || '').split('\0');
+  const fields = (output || '').split('\0');
   const counts = new Map<string, LineCounts>();
   for (let i = 0; i < fields.length; i += 1) {
     const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(present(fields[i], 'numstat field'));
@@ -175,84 +181,7 @@ export function parseStagedChanges(nameStatus: string | null | undefined, numsta
 
 // Code-point order, so the message does not depend on the machine's language.
 function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-// --- Categories ------------------------------------------------------------
-
-const CI_RE = /^\.github\/(workflows|actions)\/|^\.circleci\/|^\.github\/dependabot\.ya?ml$|(^|\/)(\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.yml|bitbucket-pipelines\.yml|Jenkinsfile)$/;
-const TEST_DIR_RE = /(^|\/)(test|tests|__tests__|__mocks__|__snapshots__)\//;
-const TEST_NAME_RE = /\.(test|spec)\.[^./]+$|_test\.(go|py|rb)$|^test_[^/]*\.py$/;
-const DOCS_DIR_RE = /(^|\/)docs?\//;
-const DOCS_EXT_RE = /\.(md|mdx|markdown|rst|adoc)$/i;
-const DOCS_NAME_RE = /^(readme|license|licence|notice|copying|authors|contributors|changelog)(\.txt)?$/i;
-const BUILD_NAMES = new Set([
-  'package.json',
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'yarn.lock',
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
-  'bun.lock',
-  'bun.lockb',
-  'cargo.toml',
-  'cargo.lock',
-  'go.mod',
-  'go.sum',
-  'gemfile',
-  'gemfile.lock',
-  'composer.json',
-  'composer.lock',
-  'pyproject.toml',
-  'poetry.lock',
-  'uv.lock',
-  'pipfile',
-  'pipfile.lock',
-  'setup.py',
-  'setup.cfg',
-  'build.gradle',
-  'build.gradle.kts',
-  'settings.gradle',
-  'settings.gradle.kts',
-  'gradle.properties',
-  'gradle-wrapper.properties',
-  'pom.xml',
-  'makefile',
-  'gnumakefile',
-  'cmakelists.txt',
-  'meson.build',
-  'flake.nix',
-  'flake.lock',
-  'app.json',
-  'eas.json',
-  'jsconfig.json',
-  '.dockerignore',
-  '.babelrc',
-]);
-const BUILD_NAME_RE = /^(requirements[^/]*\.txt|dockerfile(\..+)?|(docker-)?compose([-.].+)?\.ya?ml|tsconfig([-.].+)?\.json|(webpack|vite|rollup|esbuild|babel|metro|turbo)(\.[\w-]+)?\.config\.([cm]?[jt]s|json)|babel\.config\.js|electron-builder([-.][\w-]+)?\.(yml|yaml|json|json5|toml|[cm]?js))$/i;
-const BUILD_PATH_RE = /(^|\/)build\/|(^|\/)scripts\/(build|bundle|pack|package|release|after-pack|before-pack|notarize|dist|sign)([-_.][^/]*)?$/;
-const STYLE_RE = /\.(css|scss|sass|less|styl)$/i;
-const CONFIG_RE = /(^|\/)\.[^/]+|\.(yml|yaml|toml|ini|cfg|conf|properties)$|\.config\.[cm]?[jt]s$/i;
-const ASSET_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico|icns|bmp|tiff?|woff2?|ttf|otf|eot|mp3|mp4|webm|wav|ogg|pdf)$/i;
-
-function baseName(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
-}
-function dirName(path: string): string {
-  return path.slice(0, Math.max(0, path.lastIndexOf('/')));
-}
-
-export function categorize(path: string, binary = false): FileCategory {
-  const name = baseName(path);
-  if (CI_RE.test(path)) return 'ci'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed names and folders, with nothing repeated
-  if (TEST_DIR_RE.test(path) || TEST_NAME_RE.test(name)) return 'test'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- each repetition stops at a dot, or starts at the first character only
-  if (DOCS_DIR_RE.test(path)) return 'docs'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one folder name, with nothing repeated
-  if (BUILD_NAMES.has(name.toLowerCase()) || BUILD_NAME_RE.test(name) || BUILD_PATH_RE.test(path)) return 'build'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, or with one repetition that stops at the next slash
-  if (DOCS_EXT_RE.test(name) || DOCS_NAME_RE.test(name)) return 'docs';
-  if (STYLE_RE.test(name)) return 'style';
-  if (CONFIG_RE.test(path)) return 'config'; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- nothing must follow the one repetition, so it never backtracks over it
-  if (ASSET_RE.test(name) || binary) return 'asset';
-  return 'source';
+  return Number(a > b) - Number(a < b);
 }
 
 // --- Type ------------------------------------------------------------------
@@ -262,29 +191,37 @@ const WITHOUT_SOURCE: [Exclude<FileCategory, 'source'>, ...Exclude<FileCategory,
 // A change of indentation changes what these mean.
 const INDENTED_RE = /\.(py|pyi|yml|yaml|haml|pug|jade|coffee|nim|fs|sass|styl|md|mdx|mk)$|(^|\/)(makefile|gnumakefile)$/i;
 
+/** The lines of each hunk: what follows its `@@` line up to the next one, or to the next file. */
+function hunksOf(lines: string[]): string[][] {
+  const hunks: string[][] = [];
+  let current: string[] | null = null;
+  for (const line of lines) {
+    if (line.startsWith('@@')) {
+      current = [];
+      hunks.push(current);
+    } else if (line.startsWith('diff --git ')) current = null;
+    else current?.push(line);
+  }
+  return hunks;
+}
+
+/** A hunk that reads the same before and after the change, whitespace aside. */
+function sameWithoutWhitespace(hunk: string[]): boolean {
+  const text = (sign: string): string =>
+    hunk
+      .filter((line) => line.startsWith(sign))
+      .map((line) => line.slice(1))
+      .join('')
+      .replace(/\s+/g, '');
+  return text('-') === text('+');
+}
+
 /** Every hunk of a --unified=0 diff says the same with and without its change, whitespace aside. */
 function isWhitespaceOnlyDiff(diff: string | null | undefined): boolean {
-  let hunks = 0;
-  let removed = '';
-  let added = '';
-  let inHunk = false;
-  const sameSoFar = () => removed.replace(/\s+/g, '') === added.replace(/\s+/g, '');
-  for (const line of String(diff || '').split('\n')) {
-    if (line.startsWith('@@') || line.startsWith('diff --git ')) {
-      if (inHunk && !sameSoFar()) return false;
-      removed = '';
-      added = '';
-      inHunk = line.startsWith('@@');
-      if (inHunk) hunks += 1;
-    } else if (line.startsWith('Binary files ') || line.startsWith('Subproject commit ')) {
-      return false;
-    } else if (inHunk && line.startsWith('-')) {
-      removed += line.slice(1);
-    } else if (inHunk && line.startsWith('+')) {
-      added += line.slice(1);
-    }
-  }
-  return hunks > 0 && (!inHunk || sameSoFar());
+  const lines = (diff || '').split('\n');
+  if (lines.some((line) => line.startsWith('Binary files ') || line.startsWith('Subproject commit '))) return false;
+  const hunks = hunksOf(lines);
+  return hunks.length > 0 && hunks.every(sameWithoutWhitespace);
 }
 
 /** The type of a change to code files (source, and the style sheets with it). */
@@ -368,11 +305,13 @@ function commonDir(paths: string[]): string {
 }
 
 function cleanScope(name: string | null | undefined): string | null {
-  const scope = String(name || '')
+  const scope = (name || '')
     .toLowerCase()
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9._-]/g, '')
-    .replace(/^[._-]+|[._-]+$/g, '');
+    .replace(/^[._-]+/, '')
+    // The lookbehind tries the last run of marks from its start only.
+    .replace(/(?<![._-])[._-]+$/, '');
   return scope && scope.length <= MAX_SCOPE ? scope : null;
 }
 
@@ -390,13 +329,14 @@ function scopeOf(files: CategorizedFile[]): string | null {
   if (workspace) return cleanScope(workspace);
   const folders = commonDir(paths).split('/').filter(Boolean);
   if (folders.some((part) => part.startsWith('.'))) return null;
-  return cleanScope(folders.reverse().find((part) => !GENERIC_DIRS.has(part.toLowerCase())));
+  return cleanScope(folders.findLast((part) => !GENERIC_DIRS.has(part.toLowerCase())));
 }
 
 // --- Subject ---------------------------------------------------------------
 
 // A file name may hold a line break or another control character.
 function printable(path: string): string {
+  // eslint-disable-next-line no-control-regex -- the control characters are what it takes out
   return path.replace(/[\x00-\x1f\x7f]/g, '?');
 }
 
@@ -443,18 +383,27 @@ function countedSummary(deciding: CategorizedFile[], files: CategorizedFile[], s
   return { long: dir ? `${count} in ${printable(dir)}` : count, short: count };
 }
 
+// Code points, so that a subject is measured and cut without splitting one.
+const codePoints = (text: string): string[] => Array.from(text);
+
 function subjectOf(type: CommitType, scope: string | null, deciding: CategorizedFile[], files: CategorizedFile[]): { subject: string; scope: string | null } {
   const shownScope = scope && scope !== type ? scope : null;
-  const scoped = `${type}${shownScope ? `(${shownScope})` : ''}: `;
+  const tag = shownScope ? `(${shownScope})` : '';
+  const scoped = `${type}${tag}: `;
   const bare = `${type}: `;
+  // Null for more than two files and for two renames, which are counted; one file alone always has its name.
   const named = deciding.length <= 2 ? namedSummary(deciding) : null;
   const counted = countedSummary(deciding, files, shownScope);
   let candidates: string[];
-  if (deciding.length === 1) candidates = [scoped + named, bare + named];
-  else if (named) candidates = [scoped + named, scoped + counted.long, scoped + counted.short];
-  else candidates = [scoped + counted.long, scoped + counted.short, bare + counted.short];
-  const fitting = candidates.find((subject) => [...subject].length <= MAX_SUBJECT);
-  const subject = fitting || [...present(candidates.at(-1), 'candidate')].slice(0, MAX_SUBJECT - 1).join('') + '…';
+  if (named === null) candidates = [scoped + counted.long, scoped + counted.short, bare + counted.short];
+  else if (deciding.length === 1) candidates = [scoped + named, bare + named];
+  else candidates = [scoped + named, scoped + counted.long, scoped + counted.short];
+  const fitting = candidates.find((subject) => codePoints(subject).length <= MAX_SUBJECT);
+  const subject =
+    fitting ||
+    codePoints(present(candidates.at(-1), 'candidate'))
+      .slice(0, MAX_SUBJECT - 1)
+      .join('') + '…';
   return { subject, scope: subject.startsWith(scoped) ? shownScope : null };
 }
 
@@ -462,7 +411,8 @@ function subjectOf(type: CommitType, scope: string | null, deciding: Categorized
 
 function bodyLine(file: CategorizedFile): string {
   const name = file.oldPath ? `${printable(file.oldPath)} -> ${printable(file.path)}` : printable(file.path);
-  return `- ${name} (${file.binary ? 'binary' : `+${file.added} -${file.deleted}`})`;
+  const changed = file.binary ? 'binary' : `+${file.added} -${file.deleted}`;
+  return `- ${name} (${changed})`;
 }
 
 function bodyOf(files: CategorizedFile[]): string {

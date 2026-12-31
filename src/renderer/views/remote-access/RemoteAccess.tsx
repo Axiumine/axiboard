@@ -31,7 +31,8 @@ export type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; mes
 function describeAccess(c: RemoteAccessController): string {
   if (c.isOn()) {
     const n = c.connectedCount();
-    return `On, port ${c.status.port}${n ? `, ${devicesText(n)} connected` : ''}`;
+    const connected = n ? `, ${devicesText(n)} connected` : '';
+    return `On, port ${c.status.port}${connected}`;
   }
   if (c.failed()) {
     return /already in use/.test(String(c.status.error)) ? `waiting: ${c.status.error}, trying again every few seconds` : `Could not start: ${c.status.error}`;
@@ -52,6 +53,26 @@ function tunnelStateOf(status: Status, provider: string): { text: string; cls: s
   if (t.url) return { text: t.url.replace(/^wss:\/\//, ''), cls: 'on' };
   if (t.running) return { text: 'Connecting…', cls: '' };
   return { text: status.enabled ? 'Not running' : 'Runs while access is on', cls: '' };
+}
+
+/** The switch in the header, pressed: the access turned on or off; turned on with no device paired yet, the dialog offers a code. */
+async function pressSwitch(c: RemoteAccessController): Promise<void> {
+  await c.setEnabled(!c.status.enabled);
+  if (c.isOn() && !c.dialog && !(await api().listRemoteDevices()).length) c.open({ pair: true });
+}
+
+/** A code that lasts long enough to be sent, put in place of `shown`; null when there is none to copy, or the dialog moved on meanwhile. */
+async function longerPairing(c: RemoteAccessController, d: NonNullable<RemoteAccessController['dialog']>, shown: Pairing): Promise<Pairing | null> {
+  const result = await api().startRemotePairing(true);
+  if (c.dialog !== d || d.pairing !== shown) return null;
+  if (result.error || !result.link) {
+    d.pairing = null;
+    d.message = result.error ?? '';
+    c.paint();
+    return null;
+  }
+  d.pairing = { ...result, linkCopied: true, knownIds: shown.knownIds };
+  return d.pairing;
 }
 
 /** The access state, the header button and dot, and the open dialog, as remote-access.js keeps them. */
@@ -139,10 +160,7 @@ export class RemoteAccessController {
   }
 
   start(): void {
-    this.els.switchBtn?.addEventListener('click', async () => {
-      await this.setEnabled(!this.status.enabled);
-      if (this.isOn() && !this.dialog && !(await api().listRemoteDevices()).length) this.open({ pair: true });
-    });
+    this.els.switchBtn?.addEventListener('click', () => void pressSwitch(this));
     this.els.devicesBtn.addEventListener('click', () => this.open());
     api().onRemoteAccessStatus((next) => {
       this.status = next;
@@ -172,7 +190,7 @@ export class RemoteAccessController {
     if (!d) return;
     keepTunnelValues(this.dialog, this.box);
     const active = activeElementInPage();
-    d.focusKey = active?.closest?.('.remote-tunnel-form') ? active.getAttribute('data-key') : null;
+    d.focusKey = active?.closest('.remote-tunnel-form') ? active.getAttribute('data-key') : null;
     d.seq++;
     this.emit();
   }
@@ -210,7 +228,8 @@ export class RemoteAccessController {
   }
 
   pair(): Promise<void> | void {
-    return this.isOn() ? this.startPairing() : this.paint();
+    if (this.isOn()) return this.startPairing();
+    this.paint();
   }
 
   async startPairing(): Promise<void> {
@@ -243,15 +262,9 @@ export class RemoteAccessController {
     if (!d || !shown?.link) return;
     let pairing = shown;
     if (!shown.linkCopied) {
-      const result = await api().startRemotePairing(true);
-      if (this.dialog !== d || d.pairing !== shown) return;
-      if (result.error || !result.link) {
-        d.pairing = null;
-        d.message = result.error ?? '';
-        this.paint();
-        return;
-      }
-      pairing = d.pairing = { ...result, linkCopied: true, knownIds: shown.knownIds };
+      const made = await longerPairing(this, d, shown);
+      if (!made) return;
+      pairing = made;
     }
     await api().writeClipboard(pairing.link);
     this.paint();
@@ -351,7 +364,7 @@ export class RemoteAccessController {
 }
 
 /** The dialog, while it is open, drawn anew at each paint. */
-export function RemoteAccessDialog({ controller }: { controller: RemoteAccessController }): React.ReactElement | null {
+export function RemoteAccessDialog({ controller }: Readonly<{ controller: RemoteAccessController }>): React.ReactElement | null {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.get);
   const box = React.useRef<HTMLDivElement>(null);
   const d = snap.dialog;

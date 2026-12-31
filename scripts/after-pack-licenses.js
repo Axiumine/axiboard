@@ -113,6 +113,7 @@ async function packedPackages(archive, wait) {
   // The library types ask for a second argument (its options), which it does not need.
   for (const entry of asar.listPackage(archive, { isPack: false })) {
     // The pattern's one group, the package's folder, is there whenever the entry matches.
+    // eslint-disable-next-line security/detect-unsafe-regex -- linear: anchored, ".*" steps back to the last "/node_modules/", and what follows cannot cross a "/"
     const folder = /^\/(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\/package\.json$/.exec(entry.split(path.sep).join('/'))?.[1];
     if (folder === undefined) continue;
     /** @type {{ name: string, version: string }} */
@@ -144,11 +145,68 @@ async function fetchElectronLicenses({ platform, arch }, { download = (options) 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'electron-licenses-'));
   try {
     // Only a Mac builds the Mac app, and its tar opens a zip.
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- tar is the system's, on the Mac that builds
     execFileSync('tar', ['-xf', zip, '-C', tmp, 'LICENSE', 'LICENSES.chromium.html']);
     return read(tmp);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+/**
+ * Stops the build when the notices were not made, or do not cover a package the app holds.
+ * @param {(name: string) => string} generated the path of a file npm run bundle makes for the licences
+ * @param {string} archive
+ * @param {ArchiveWait | undefined} wait
+ * @returns {Promise<void>}
+ */
+async function checkNoticesCover(generated, archive, wait) {
+  for (const name of [OUTPUTS.notices, OUTPUTS.packages]) {
+    // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- paths of the build itself (electron-builder's context, constants), no user input
+    if (!fs.existsSync(generated(name))) throw new Error(`build/licenses/${name} is missing: npm run bundle makes it`);
+  }
+  /** @type {Set<string>} */
+  const covered = new Set(JSON.parse(fs.readFileSync(generated(OUTPUTS.packages), 'utf8')));
+  const uncovered = (await packedPackages(archive, wait)).filter((p) => !covered.has(p));
+  if (uncovered.length) {
+    throw new Error(`The app has packages that its third-party notices do not cover (run npm run bundle again):\n  ${uncovered.join('\n  ')}`);
+  }
+}
+
+/**
+ * Electron's licences: a Mac app is given them; elsewhere they are beside the program already, and must be there.
+ * @param {PackContext} context
+ * @param {string} licenses the app's folder of licences
+ * @param {typeof fetchElectronLicenses} fetchElectron
+ * @returns {Promise<string[]>} the files that must be there
+ */
+async function electronLicenses(context, licenses, fetchElectron) {
+  const { electronPlatformName: platform, appOutDir } = context;
+  if (platform !== 'darwin') return [path.join(appOutDir, 'LICENSE.electron.txt'), path.join(appOutDir, 'LICENSES.chromium.html')];
+  const { license, chromium } = await fetchElectron({ platform, arch: ARCH_NAMES[context.arch] || String(context.arch) });
+  fs.mkdirSync(path.join(licenses, 'electron'), { recursive: true });
+  fs.writeFileSync(path.join(licenses, 'electron', 'LICENSE'), license);
+  fs.writeFileSync(path.join(licenses, 'electron', 'LICENSES.chromium.html'), chromium);
+  return [];
+}
+
+/**
+ * The licences that must be there for the programs the app carries.
+ * @param {string} resources
+ * @param {string} platform
+ * @returns {string[]}
+ */
+function carriedLicenses(resources, platform) {
+  const bin = path.join(resources, 'bin');
+  /** @param {string} name */
+  const carries = (name) => fs.existsSync(path.join(bin, platform === 'win32' ? `${name}.exe` : name));
+  /** @type {string[]} */
+  const needed = [];
+  if (carries('gh')) needed.push(path.join(bin, 'gh.LICENSE'));
+  if (carries('glab')) needed.push(path.join(bin, 'glab.LICENSE'));
+  if (fs.existsSync(path.join(bin, 'git-mq'))) needed.push(path.join(bin, 'git-mq.LICENSE'));
+  if (carries('herdr-core')) needed.push(path.join(resources, 'licenses', 'herdr-core', 'LICENSE'), path.join(resources, 'licenses', 'herdr-core', 'THIRD-PARTY-NOTICES'));
+  return needed;
 }
 
 /**
@@ -166,16 +224,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
 
   /** @param {string} name */
   const generated = (name) => path.join(appDir, 'build', 'licenses', name);
-  for (const name of [OUTPUTS.notices, OUTPUTS.packages]) {
-    // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- paths of the build itself (electron-builder's context, constants), no user input
-    if (!fs.existsSync(generated(name))) throw new Error(`build/licenses/${name} is missing: npm run bundle makes it`);
-  }
-  /** @type {Set<string>} */
-  const covered = new Set(JSON.parse(fs.readFileSync(generated(OUTPUTS.packages), 'utf8')));
-  const uncovered = (await packedPackages(path.join(resources, 'app.asar'), archiveWait)).filter((p) => !covered.has(p));
-  if (uncovered.length) {
-    throw new Error(`The app has packages that its third-party notices do not cover (run npm run bundle again):\n  ${uncovered.join('\n  ')}`);
-  }
+  await checkNoticesCover(generated, path.join(resources, 'app.asar'), archiveWait);
 
   fs.mkdirSync(licenses, { recursive: true });
   // A Windows checkout may have CRLF line ends: every app gets the file as it is in the repository.
@@ -183,23 +232,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   fs.writeFileSync(path.join(licenses, 'LICENSE.txt'), license);
   fs.copyFileSync(generated(OUTPUTS.notices), path.join(licenses, OUTPUTS.notices));
 
-  /** @type {string[]} */
-  const needed = [];
-  if (platform === 'darwin') {
-    const { license, chromium } = await fetchElectron({ platform, arch: ARCH_NAMES[context.arch] || String(context.arch) });
-    fs.mkdirSync(path.join(licenses, 'electron'), { recursive: true });
-    fs.writeFileSync(path.join(licenses, 'electron', 'LICENSE'), license);
-    fs.writeFileSync(path.join(licenses, 'electron', 'LICENSES.chromium.html'), chromium);
-  } else {
-    needed.push(path.join(appOutDir, 'LICENSE.electron.txt'), path.join(appOutDir, 'LICENSES.chromium.html'));
-  }
-  const bin = path.join(resources, 'bin');
-  if (fs.existsSync(path.join(bin, platform === 'win32' ? 'gh.exe' : 'gh'))) needed.push(path.join(bin, 'gh.LICENSE'));
-  if (fs.existsSync(path.join(bin, platform === 'win32' ? 'glab.exe' : 'glab'))) needed.push(path.join(bin, 'glab.LICENSE'));
-  if (fs.existsSync(path.join(bin, 'git-mq'))) needed.push(path.join(bin, 'git-mq.LICENSE'));
-  if (fs.existsSync(path.join(bin, platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'))) {
-    needed.push(path.join(licenses, 'herdr-core', 'LICENSE'), path.join(licenses, 'herdr-core', 'THIRD-PARTY-NOTICES'));
-  }
+  const needed = [...(await electronLicenses(context, licenses, fetchElectron)), ...carriedLicenses(resources, platform)];
   const missing = needed.filter((file) => !fs.existsSync(file)).map((file) => path.relative(appOutDir, file).split(path.sep).join('/'));
   if (missing.length) throw new Error(`The app lacks the licences of what it carries:\n  ${missing.join('\n  ')}`);
 

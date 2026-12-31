@@ -15,10 +15,10 @@
 //
 // Not declared as globals on purpose: the names would become properties of `window` for every file
 // of the renderer's types (the golden drivers assign their own stand-ins there).
-type LegacyAnyFn = (...args: never[]) => unknown;
-const legacyFn = <F extends LegacyAnyFn = (...args: unknown[]) => unknown>(name: string): F | undefined => {
+type PageFn = (...args: unknown[]) => unknown;
+const legacyFn = (name: string): PageFn | undefined => {
   const value: unknown = Reflect.get(window, name);
-  return typeof value === 'function' ? unchecked<F>(value) : undefined;
+  return typeof value === 'function' ? unchecked<PageFn>(value) : undefined;
 };
 import { archivedCounts } from '../../src/renderer/views/project-page/project-files';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../../src/renderer/views/projects/types';
@@ -27,17 +27,19 @@ import { unchecked } from '../stand-in';
 type AnyFn = (...args: never[]) => unknown;
 
 /** A page function, looked up when called. */
-export function page<F extends AnyFn>(name: string): F {
-  return unchecked<F>((...args: unknown[]): unknown => {
-    const fn = legacyFn<(...a: unknown[]) => unknown>(name);
+export function page<F extends AnyFn>(name: string, ...like: F[]): F; // `like`: never given, the caller states F
+export function page(name: string): PageFn {
+  return (...args) => {
+    const fn = legacyFn(name);
     if (!fn) throw new ReferenceError(`${name} is not defined`);
     return fn(...args);
-  });
+  };
 }
 
 /** A page function some pages do not have: undefined then. */
-export function optional<F extends AnyFn>(name: string): F | undefined {
-  return legacyFn<F>(name);
+export function optional<F extends AnyFn>(name: string, ...like: F[]): F | undefined; // `like`: as in page()
+export function optional(name: string): PageFn | undefined {
+  return legacyFn(name);
 }
 
 type MenuAnchor = { anchor: Element } | { x: number; y: number };

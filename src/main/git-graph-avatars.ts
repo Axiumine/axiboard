@@ -37,8 +37,10 @@ import path from 'path';
 import crypto from 'crypto';
 import dns from 'dns';
 import https from 'https';
-import { messageOf } from '../common/unknown-values';
+import { fieldsIn, messageOf, textOr } from '../common/unknown-values';
 import { present } from '../common/present';
+import { maybe } from '../common/maybe';
+import { createPreviewAssetUrl } from './preview-assets';
 
 /** The part of the repository's config this module reads. */
 export interface AvatarRepoConfig {
@@ -115,7 +117,9 @@ export function init(ctx: AvatarInitContext = {}): void {
   if (dataDir) {
     try {
       fs.mkdirSync(dataDir, { recursive: true });
-    } catch {}
+    } catch {
+      // Made again where it is used; a folder that cannot be made fails that read or write, with the reason.
+    }
   }
 }
 
@@ -123,7 +127,9 @@ function ensureDataDir(): string {
   if (!dataDir) throw new Error('git-graph-avatars: not initialised with a dataDir');
   try {
     fs.mkdirSync(dataDir, { recursive: true });
-  } catch {}
+  } catch {
+    // The read or the write that follows fails, with the reason.
+  }
   return dataDir;
 }
 
@@ -134,31 +140,33 @@ function ipv4ToInt(parts: number[]): number {
   return parts.reduce((value, part) => ((value << 8) | part) >>> 0, 0);
 }
 
+/** The IPv4 ranges nothing is fetched from: a base address and the bits of its mask. */
+const PRIVATE_IPV4_RANGES: ReadonlyArray<readonly [number[], number]> = [
+  [[10, 0, 0, 0], 8], // RFC1918
+  [[172, 16, 0, 0], 12], // RFC1918
+  [[192, 168, 0, 0], 16], // RFC1918
+  [[127, 0, 0, 0], 8], // loopback
+  [[169, 254, 0, 0], 16], // link-local
+  [[0, 0, 0, 0], 8], // "this" network
+  [[100, 64, 0, 0], 10], // shared address space (CGNAT)
+  [[224, 0, 0, 0], 4], // multicast
+  [[192, 0, 0, 0], 24], // IETF protocol assignments
+  [[192, 0, 2, 0], 24], // documentation (TEST-NET-1)
+  [[198, 18, 0, 0], 15], // benchmarking
+  [[198, 51, 100, 0], 24], // documentation (TEST-NET-2)
+  [[203, 0, 113, 0], 24], // documentation (TEST-NET-3)
+];
+
 function isPrivateIPv4(address: string): boolean {
-  const m = address.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address);
   if (!m) return false;
   const parts = m.slice(1).map(Number);
   if (parts.some((p) => p > 255)) return false;
   const value = ipv4ToInt(parts);
-  const inRange = (base: number[], maskBits: number): boolean => {
+  return PRIVATE_IPV4_RANGES.some(([base, maskBits]) => {
     const mask = (~0 << (32 - maskBits)) >>> 0;
     return (value & mask) === (ipv4ToInt(base) & mask);
-  };
-  return (
-    inRange([10, 0, 0, 0], 8) || // RFC1918
-    inRange([172, 16, 0, 0], 12) || // RFC1918
-    inRange([192, 168, 0, 0], 16) || // RFC1918
-    inRange([127, 0, 0, 0], 8) || // loopback
-    inRange([169, 254, 0, 0], 16) || // link-local
-    inRange([0, 0, 0, 0], 8) || // "this" network
-    inRange([100, 64, 0, 0], 10) || // shared address space (CGNAT)
-    inRange([224, 0, 0, 0], 4) || // multicast
-    inRange([192, 0, 0, 0], 24) || // IETF protocol assignments
-    inRange([192, 0, 2, 0], 24) || // documentation (TEST-NET-1)
-    inRange([198, 18, 0, 0], 15) || // benchmarking
-    inRange([198, 51, 100, 0], 24) || // documentation (TEST-NET-2)
-    inRange([203, 0, 113, 0], 24) // documentation (TEST-NET-3)
-  );
+  });
 }
 
 function isPrivateIPv6(address: string): boolean {
@@ -169,7 +177,7 @@ function isPrivateIPv6(address: string): boolean {
   if (/^f[cd][0-9a-f]{2}:/.test(a)) return true; // fc00::/7 unique local (RFC4193)
   if (a.startsWith('ff')) return true; // multicast
   // IPv4-mapped (::ffff:a.b.c.d) — check the embedded v4 address too.
-  const mapped = a.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  const mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(a);
   if (mapped) return isPrivateIPv4(present(mapped[1], 'mapped address'));
   return false;
 }
@@ -201,7 +209,7 @@ function rawDnsLookup(hostname: string): Promise<string[]> {
         reject(err);
         return;
       }
-      if (!addresses || !addresses.length) {
+      if (!maybe(addresses)?.length) {
         reject(new Error(`No DNS records for ${hostname}`));
         return;
       }
@@ -222,12 +230,18 @@ export async function resolvePinnedAddress(hostname: string): Promise<string> {
 export function parseOriginHost(originUrl: unknown): string | null {
   if (!originUrl || typeof originUrl !== 'string') return null;
   // https://host/owner/repo(.git) or http://... or ssh://git@host/owner/repo
-  let m = originUrl.match(/^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]+@)?([^/:]+)/i);
+  // eslint-disable-next-line security/detect-unsafe-regex -- linear as written: anchored, the scheme ends at its ":" and the optional user at its "@"
+  let m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]+@)?([^/:]+)/i.exec(originUrl);
   if (m) return present(m[1], 'host').toLowerCase();
   // git@host:owner/repo.git (scp-like syntax)
-  m = originUrl.match(/^[^@\s]+@([^:\s]+):/);
+  m = /^[^@\s]+@([^:\s]+):/.exec(originUrl);
   if (m) return present(m[1], 'host').toLowerCase();
   return null;
+}
+
+/** A confirmed host as a URL's host is compared with it. It is a stored value: its type is not taken on trust. */
+function hostNameOf(confirmed: unknown): string {
+  return String(confirmed).toLowerCase();
 }
 
 export function pickProvider(originUrl: unknown, repoConfig?: AvatarRepoConfig | null): AvatarProvider {
@@ -235,7 +249,7 @@ export function pickProvider(originUrl: unknown, repoConfig?: AvatarRepoConfig |
   if (host === 'github.com') return { provider: 'github', requestHost: 'api.github.com' };
   if (host === 'gitlab.com') return { provider: 'gitlab', requestHost: 'gitlab.com' };
   const confirmedHost = repoConfig && repoConfig.avatarsSelfHostedGitLabHost;
-  if (confirmedHost && host === String(confirmedHost).toLowerCase()) {
+  if (confirmedHost && host === hostNameOf(confirmedHost)) {
     return { provider: 'gitlab', requestHost: confirmedHost };
   }
   return { provider: 'gravatar', requestHost: 'gravatar.com' };
@@ -247,7 +261,7 @@ export function pickProvider(originUrl: unknown, repoConfig?: AvatarRepoConfig |
 export function isAllowedRequestHost(host: string, repoConfig?: AvatarRepoConfig | null): boolean {
   if (ALLOWED_PROVIDER_HOSTS.has(host)) return true;
   const confirmedHost = repoConfig && repoConfig.avatarsSelfHostedGitLabHost;
-  return !!confirmedHost && host === String(confirmedHost).toLowerCase();
+  return !!confirmedHost && host === hostNameOf(confirmedHost);
 }
 
 export function isAllowedAssetHost(host: string): boolean {
@@ -295,6 +309,17 @@ async function httpsGetPinned(hostname: string, requestPath: string, headers: Re
   });
 }
 
+/** Where a redirect from `host` and `reqPath` leads: https only, on the same host or an asset host. */
+function redirectTarget(location: string | string[], host: string, reqPath: string): { host: string; reqPath: string } {
+  const url = new URL(String(location), `https://${host}${reqPath}`);
+  if (url.protocol !== 'https:') throw new Error('Refusing a non-https redirect');
+  const nextHost = url.hostname.toLowerCase();
+  if (nextHost !== host && !isAllowedAssetHost(nextHost)) {
+    throw new Error(`Refusing a cross-host redirect to ${nextHost}`);
+  }
+  return { host: nextHost, reqPath: url.pathname + (url.search || '') };
+}
+
 /**
  * GET https://hostname/requestPath, following only same-host (or asset-
  * allow-listed) redirects. Callers must have already checked the initial
@@ -308,14 +333,7 @@ export async function fetchSafely(hostname: string, requestPath: string, { heade
     const res = await httpsGetPinned(host, reqPath, headers);
     const statusCode = res.statusCode ?? 0;
     if (statusCode >= 300 && statusCode < 400 && res.headers.location) {
-      const location = new URL(String(res.headers.location), `https://${host}${reqPath}`);
-      if (location.protocol !== 'https:') throw new Error('Refusing a non-https redirect');
-      const nextHost = location.hostname.toLowerCase();
-      if (nextHost !== host && !isAllowedAssetHost(nextHost)) {
-        throw new Error(`Refusing a cross-host redirect to ${nextHost}`);
-      }
-      host = nextHost;
-      reqPath = location.pathname + (location.search || '');
+      ({ host, reqPath } = redirectTarget(res.headers.location, host, reqPath));
       continue;
     }
     return res;
@@ -326,20 +344,11 @@ export async function fetchSafely(hostname: string, requestPath: string, { heade
 // --- Cache ---
 
 export function cacheKeyFor(email: unknown): string {
-  return crypto
-    .createHash('sha256')
-    .update(
-      String(email || '')
-        .trim()
-        .toLowerCase(),
-    )
-    .digest('hex');
+  return crypto.createHash('sha256').update(textOr(email).trim().toLowerCase()).digest('hex');
 }
 
 function extFromContentType(contentType: unknown): string {
-  const type = present(String(contentType || '').split(';')[0], 'content type')
-    .trim()
-    .toLowerCase();
+  const type = present(textOr(contentType).split(';')[0], 'content type').trim().toLowerCase();
   if (type === 'image/png') return '.png';
   if (type === 'image/jpeg' || type === 'image/jpg') return '.jpg';
   if (type === 'image/gif') return '.gif';
@@ -366,22 +375,32 @@ export function clearCache(): { ok: true } {
   for (const name of fs.readdirSync(dir)) {
     try {
       fs.unlinkSync(path.join(dir, name));
-    } catch {}
+    } catch {
+      // A file that cannot be removed stays; the rest still goes.
+    }
   }
   return { ok: true };
 }
 
 function toPreviewUrl(filePath: string): string {
-  // Lazy: preview-assets pulls in electron-side modules only when a URL is needed.
-  const { createPreviewAssetUrl } = require('./preview-assets') as typeof import('./preview-assets');
   return createPreviewAssetUrl(filePath, ensureDataDir());
 }
 
 // --- Provider lookups (email -> image bytes), each host-gated ---
 
-async function lookupGravatar(email: string): Promise<LookedUpAvatar | null> {
+/** What a provider answered, read; null when it is not JSON. */
+function jsonOf(body: Buffer): unknown {
+  try {
+    return JSON.parse(body.toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** `email` as the window sent it: nothing proves it a text. */
+async function lookupGravatar(email: unknown): Promise<LookedUpAvatar | null> {
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_md5 -- Gravatar identifies an address by its MD5: the protocol, not a security use
-  const hash = crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex');
+  const hash = crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex'); // eslint-disable-line sonarjs/hashing -- Gravatar identifies an address by its MD5: the protocol, not a security use
   const res = await fetchSafely('gravatar.com', `/avatar/${hash}?s=80&d=404`);
   if (res.statusCode !== 200) return null;
   return { buffer: res.body, contentType: res.headers['content-type'] };
@@ -390,15 +409,9 @@ async function lookupGravatar(email: string): Promise<LookedUpAvatar | null> {
 async function lookupGitLab(host: string, email: string): Promise<LookedUpAvatar | null> {
   const res = await fetchSafely(host, `/api/v4/avatar?email=${encodeURIComponent(email)}`);
   if (res.statusCode !== 200) return null;
-  let parsed: { avatar_url?: string; items?: Array<{ avatar_url?: string } | undefined> } | null;
-  try {
-    parsed = JSON.parse(res.body.toString('utf8'));
-  } catch {
-    return null;
-  }
-  const avatarUrl = parsed && parsed.avatar_url;
+  const avatarUrl = fieldsIn(jsonOf(res.body)).avatar_url;
   if (!avatarUrl) return null;
-  const url = new URL(avatarUrl);
+  const url = new URL(textOr(avatarUrl));
   if (url.protocol !== 'https:') return null;
   const assetHost = url.hostname.toLowerCase();
   if (assetHost !== host && !isAllowedAssetHost(assetHost)) return null;
@@ -412,21 +425,23 @@ async function lookupGitHub(email: string): Promise<LookedUpAvatar | null> {
     headers: { Accept: 'application/vnd.github+json' },
   });
   if (res.statusCode !== 200) return null;
-  let parsed: { avatar_url?: string; items?: Array<{ avatar_url?: string } | undefined> } | null;
-  try {
-    parsed = JSON.parse(res.body.toString('utf8'));
-  } catch {
-    return null;
-  }
-  const avatarUrl = parsed && parsed.items && parsed.items[0] && parsed.items[0].avatar_url;
+  const firstUser = fieldsIn(fieldsIn(jsonOf(res.body)).items)['0'];
+  const avatarUrl = fieldsIn(firstUser).avatar_url;
   if (!avatarUrl) return null;
-  const url = new URL(avatarUrl);
+  const url = new URL(textOr(avatarUrl));
   if (url.protocol !== 'https:') return null;
   const assetHost = url.hostname.toLowerCase();
   if (!isAllowedAssetHost(assetHost)) return null;
   const imgRes = await fetchSafely(assetHost, url.pathname + (url.search || ''), { isAssetHost: true });
   if (imgRes.statusCode !== 200) return null;
   return { buffer: imgRes.body, contentType: imgRes.headers['content-type'] };
+}
+
+/** An address's picture from the provider of its repository; null when it has none. */
+function lookUp({ provider, requestHost }: AvatarProvider, email: string): Promise<LookedUpAvatar | null> {
+  if (provider === 'gravatar') return lookupGravatar(email);
+  if (provider === 'gitlab') return lookupGitLab(requestHost, email);
+  return lookupGitHub(email);
 }
 
 /**
@@ -441,18 +456,16 @@ export async function getAvatarUrl(email: string | null | undefined, { originUrl
   const cached = findCachedFile(key);
   if (cached) return toPreviewUrl(cached);
 
-  const { provider, requestHost } = pickProvider(originUrl, repoConfig);
-  if (!isAllowedRequestHost(requestHost, repoConfig)) return null;
+  const provider = pickProvider(originUrl, repoConfig);
+  if (!isAllowedRequestHost(provider.requestHost, repoConfig)) return null;
 
   // The DNS-resolve-then-pin check runs inside httpsGetPinned/fetchSafely
   // for every request this makes, including the self-hosted-GitLab case —
   // a confirmed host string is still re-validated against private ranges
   // every time, not just at confirmation time.
-  let looked: LookedUpAvatar | null = null;
+  let looked: LookedUpAvatar | null;
   try {
-    if (provider === 'gravatar') looked = await lookupGravatar(email);
-    else if (provider === 'gitlab') looked = await lookupGitLab(requestHost, email);
-    else if (provider === 'github') looked = await lookupGitHub(email);
+    looked = await lookUp(provider, email);
   } catch (err) {
     log.info?.('[git-graph-avatars] lookup failed', messageOf(err));
     return null;

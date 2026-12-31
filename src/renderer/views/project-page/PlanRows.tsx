@@ -52,7 +52,7 @@ function editInRow(entry: EntryRef, { button, row, text }: { button: Element; ro
 }
 
 /** The "…" button of a row. */
-function MoreButton({ className, onOpen }: { className: string; onOpen(anchor: Element): void }): ReactElement {
+function MoreButton({ className, onOpen }: Readonly<{ className: string; onOpen: (anchor: Element) => void }>): ReactElement {
   return (
     <button
       type="button"
@@ -132,7 +132,7 @@ export const phaseClass = (data: PlanData, phase: PlanPhase, expanded: boolean):
 interface PhaseBodyProps extends PhaseModel {
   expanded: boolean;
   /** The head was clicked: fold or unfold (the caller keeps `expanded`). */
-  onToggle(open: boolean): void;
+  onToggle: (open: boolean) => void;
 }
 
 /** The phase as the entry its title edits. */
@@ -271,12 +271,35 @@ function PhaseItems({ project, state, data, phase, addingTo, again }: Readonly<P
   );
 }
 
-/** What a phase row holds: its head and, when it has items, their list. */
-export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, redraw }: PhaseBodyProps): ReactElement {
+/** The phase whose Add field is open, when it is this one. */
+function openAddField(state: PlanTabState, data: PlanData, phase: PlanPhase): string | null {
+  const phaseId = phase.id;
+  return !planReadOnly(data) && phaseId !== undefined && state.adding === phaseId ? phaseId : null;
+}
+
+/** The end of a phase's head: Start, the "…" menu and the chevron. */
+function PhaseHeadTools({ project, state, data, phase, expanded, again }: Readonly<PhaseModel & { expanded: boolean; again: () => void }>): ReactElement {
   const readOnly = planReadOnly(data);
   const phaseId = phase.id;
-  // The phase whose Add field is open, when it is this one.
-  const addingTo = !readOnly && phaseId !== undefined && state.adding === phaseId ? phaseId : null;
+  const isArchived = !!phase.archivedAt;
+  return (
+    <>
+      {!phase.done && !isArchived ? <PhaseStartButton project={project} data={data} phase={phase} /> : null}
+      {!readOnly && phaseId !== undefined ? <MoreButton className="ws-ghost ws-ghost--sm ws-phase-more" onOpen={(anchor) => showPhaseMenu({ project, state, data, phase, id: phaseId, anchor, again })} /> : null}
+      {phase.items.length > 0 ? <PhaseChevron expanded={expanded} /> : null}
+    </>
+  );
+}
+
+/** Tick a phase, an item or a todo and, once that is saved, read the plan again and draw it. */
+async function tickAndReload(asked: Readonly<{ project: ShellProject; state: PlanTabState; kind: string; entry: { id?: string | undefined; line: number } }>, box: HTMLInputElement, setBusy: (busy: boolean) => void): Promise<void> {
+  if (await tick(asked, box, setBusy)) await own.reloadPlanAndRender(asked.project, asked.state);
+}
+
+/** What a phase row holds: its head and, when it has items, their list. */
+export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, redraw }: Readonly<PhaseBodyProps>): ReactElement {
+  const readOnly = planReadOnly(data);
+  const addingTo = openAddField(state, data, phase);
   const hasItems = phase.items.length > 0;
   const isNext = isNextPhase(data, phase);
   const [busy, setBusy] = useDrawState(false);
@@ -292,34 +315,31 @@ export function PhaseRowBody({ project, state, data, phase, expanded, onToggle, 
     onToggle(!expanded);
   };
   const titleItem = titleItemOf(phase);
-  const isArchived = !!phase.archivedAt;
   return (
     <>
       <div className="ws-phase-head" onClick={hasItems ? toggle : undefined}>
         <Checkbox
           className="ws-phase-box"
-          ticked={!!phase.done}
+          ticked={phase.done}
           title={phase.done ? 'Mark the phase as not done' : 'Mark the whole phase as done'}
           disabled={busy || readOnly}
           onClick={(e) => e.stopPropagation()}
-          onChange={async (e) => {
-            if (await tick({ project, kind: 'plan', entry: phase }, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
+          onChange={(e) => {
+            void tickAndReload({ project, state, kind: 'plan', entry: phase }, e.currentTarget, setBusy);
           }}
         />
         <EditableText project={project} kind="plan" item={titleItem} className="ws-phase-title" noDoubleClick />
         <span className="ws-phase-meta">{phaseMetaText(phase, isNext)}</span>
         <LinkedBadge data={data} kind="plan" text={phase.title} />
         <span className="ws-flex"></span>
-        {!phase.done && !isArchived ? <PhaseStartButton project={project} data={data} phase={phase} /> : null}
-        {!readOnly && phaseId !== undefined ? <MoreButton className="ws-ghost ws-ghost--sm ws-phase-more" onOpen={(anchor) => showPhaseMenu({ project, state, data, phase, id: phaseId, anchor, again })} /> : null}
-        {hasItems ? <PhaseChevron expanded={expanded} /> : null}
+        <PhaseHeadTools project={project} state={state} data={data} phase={phase} expanded={expanded} again={again} />
       </div>
       {hasItems || addingTo !== null ? <PhaseItems project={project} state={state} data={data} phase={phase} addingTo={addingTo} again={again} /> : null}
     </>
   );
 }
 
-function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: PlanItem }): ReactElement {
+function PhaseItem({ project, state, data, phase, item }: Readonly<PhaseModel & { item: PlanItem }>): ReactElement {
   const readOnly = planReadOnly(data);
   const [busy, setBusy] = useDrawState(false);
   const items = phase.items;
@@ -328,8 +348,8 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
       <Checkbox
         ticked={item.done}
         disabled={busy || readOnly}
-        onChange={async (e) => {
-          if (await tick({ project, kind: 'plan', entry: item }, e.currentTarget, setBusy)) await own.reloadPlanAndRender(project, state);
+        onChange={(e) => {
+          void tickAndReload({ project, state, kind: 'plan', entry: item }, e.currentTarget, setBusy);
         }}
       />
       <EditableText project={project} kind="plan" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
@@ -357,7 +377,7 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
 }
 
 /** A phase of the Plan tab. The one another place asked for comes into sight, once. */
-export function PhaseRow(props: PhaseModel): ReactElement {
+export function PhaseRow(props: Readonly<PhaseModel>): ReactElement {
   const { project, state, phase } = props;
   const [expanded, setExpanded] = useDrawState(() => phaseStartsOpen(state, props.data, phase));
   const row = useRef<HTMLDivElement>(null);
@@ -373,7 +393,7 @@ export function PhaseRow(props: PhaseModel): ReactElement {
 }
 
 /** A phase row as an element of its own (legacy buildPhaseRow): the row is the root's container, so its class follows the fold. */
-export function buildPhaseRow(project: ShellProject, state: PlanTabState, phase: PlanPhase, _index?: number): HTMLElement {
+export function buildPhaseRow(project: ShellProject, state: PlanTabState, phase: PlanPhase): HTMLElement {
   const data = planOf(state);
   const row = document.createElement('div');
   const draw = (expanded: boolean): void => {
@@ -395,7 +415,7 @@ interface TodoModel {
 const todoClass = (item: PlanItem): string => 'ws-todo' + (item.done ? ' done' : '');
 
 /** What a todo row of the Todos tab holds. */
-export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
+export function TodoRowBody({ project, state, item }: Readonly<TodoModel>): ReactElement {
   const data = planOf(state);
   const readOnly = planReadOnly(data);
   const [busy, setBusy] = useDrawState(false);
@@ -406,9 +426,8 @@ export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
         ticked={item.done}
         title={item.done ? 'Mark open' : 'Mark done'}
         disabled={busy || readOnly}
-        onChange={async (e) => {
-          if (!(await tick({ project, kind: 'todos', entry: item }, e.currentTarget, setBusy))) return;
-          await own.reloadPlanAndRender(project, state);
+        onChange={(e) => {
+          void tickAndReload({ project, state, kind: 'todos', entry: item }, e.currentTarget, setBusy);
         }}
       />
       <EditableText project={project} kind="todos" item={item} noDoubleClick={readOnly} afterSave={() => own.loadProjectPlan(project)} />
@@ -435,7 +454,7 @@ export function TodoRowBody({ project, state, item }: TodoModel): ReactElement {
   );
 }
 
-export function TodoRow(props: TodoModel): ReactElement {
+export function TodoRow(props: Readonly<TodoModel>): ReactElement {
   return (
     <div className={todoClass(props.item)}>
       <TodoRowBody {...props} />

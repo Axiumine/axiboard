@@ -4,13 +4,12 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { pathToFileURL } = require('node:url');
 
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = { getItem: (k) => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)) };
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 
 test('Vim is off by default and has nothing until its add-on is loaded', async () => {
   const { readPref } = await editorModule('prefs');

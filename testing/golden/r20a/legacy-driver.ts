@@ -8,17 +8,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { GLOBAL_NAMES, NOW, PAGE_BODY, createWorld, plainValue } from './helpers.fixtures';
 import type { Consts, Driver, Scenario, World } from './helpers.fixtures';
-import type { Golden } from '../types';
+import { golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 export const GOLDENS = path.join(__dirname, '__goldens__');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const END = '// --- Sidebar: the project list ---';
 
 const read = (file: string): string => fs.readFileSync(legacyOrClassic(legacyDir, file), 'utf8');
@@ -51,7 +46,8 @@ const isConsts = (v: unknown): v is Consts => typeof v === 'object' && v !== nul
 /** Runs a scenario on the legacy code, returns its steps. */
 export async function runLegacy(scenario: Scenario | { results?: Record<string, unknown>; run(d: Driver): Promise<void> }, wanted: Wanted): Promise<unknown[]> {
   const tags = [...SCRIPTS, ...(wanted === 'launches' || hasLaunchesScript() ? ['session-launches.js'] : [])].filter((f) => exists(f));
-  const html = `<!doctype html><html><body>${PAGE_BODY}${tags.map((src) => `<script src="${src}"></script>`).join('')}</body></html>`;
+  const scripts = tags.map((src) => `<script src="${src}"></script>`).join('');
+  const html = `<!doctype html><html><body>${PAGE_BODY}${scripts}</body></html>`;
   let world!: World;
   const legacy = await golden.loadLegacy({
     html,
@@ -98,7 +94,7 @@ export async function runLegacy(scenario: Scenario | { results?: Record<string, 
     setPlatform(platform) {
       const real: unknown = win.api;
       if (typeof real !== 'object' || real === null) throw new TypeError('the page has no window.api');
-      Object.defineProperty(win, 'api', { value: new Proxy(real, { get: (target, prop) => (prop === 'platform' ? platform : Reflect.get(target, prop)) }), configurable: true, writable: true });
+      Object.defineProperty(win, 'api', { value: new Proxy(real, { get: (target, prop): unknown => (prop === 'platform' ? platform : Reflect.get(target, prop)) }), configurable: true, writable: true });
     },
     html: (node) => (node ? golden.normalizeHtml(node) : null),
     storage: () => ({ local: legacy.localStorage.dump(), session: legacy.sessionStorage.dump() }),

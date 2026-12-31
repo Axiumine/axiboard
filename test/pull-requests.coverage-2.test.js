@@ -100,6 +100,10 @@ test('an answer of GitHub that is not data, or has no repository in it, is a fai
   assert.deepEqual(await pr.graphql({ host: 'github.com' }, 'query', {}), { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' });
   pr.init({ git, runGh: async () => answer({}) });
   assert.equal((await pr.graphql({ host: 'github.com' }, 'query', {})).code, 'not-found');
+  for (const stdout of ['5', 'null', '[1]', 'not JSON']) {
+    pr.init({ git, runGh: async () => ({ code: 0, stderr: '', stdout }) });
+    assert.deepEqual(await pr.graphql({ host: 'github.com' }, 'query', {}), { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' }, stdout);
+  }
 });
 
 test('a list with no pull requests in the answer, a null in it, or no count is an empty list', async () => {

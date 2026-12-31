@@ -48,6 +48,23 @@ function startupImports(P) {
   const sessionTransitions = load('session-transitions');
   /** @type {typeof import('../src/main/app/start-theme')} */
   const startTheme = load('app/start-theme');
+  /** @type {typeof import('../src/main/app/settings-reads')} */
+  const settingsReads = load('app/settings-reads');
+  /** @type {typeof import('../src/main/app/setting-defaults')} */
+  const settingDefaults = load('app/setting-defaults');
+  // What main.ts registers on its own lines, and hands to those registrations.
+  /** @type {typeof import('../src/main/ipc/sessions')} */
+  const sessionsIpc = load('ipc/sessions');
+  /** @type {typeof import('../src/main/ipc/terminals')} */
+  const terminalsIpc = load('ipc/terminals');
+  /** @type {typeof import('../src/main/ipc/squads')} */
+  const squadsIpc = load('ipc/squads');
+  /** @type {typeof import('../src/main/ipc/genui')} */
+  const genuiIpc = load('ipc/genui');
+  /** @type {typeof import('../src/main/genui-store')} */
+  const genuiStore = load('genui-store');
+  /** @type {typeof import('../src/main/app/squad-start')} */
+  const squadStart = load('app/squad-start');
   /** @type {typeof import('../shared/src/session-config')} */
   const sessionConfig = require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts'));
   return {
@@ -68,6 +85,15 @@ function startupImports(P) {
     sessionTransitions,
     applyStartTheme: startTheme.applyStartTheme,
     sessionConfig,
+    createSettingsReads: settingsReads.createSettingsReads,
+    SETTING_DEFAULTS: settingDefaults.SETTING_DEFAULTS,
+    registerSessionsIpc: sessionsIpc.register,
+    registerTerminalsIpc: terminalsIpc.register,
+    registerSquadsIpc: squadsIpc.register,
+    registerGenuiIpc: genuiIpc.register,
+    getGenUi: genuiStore.get,
+    pruneGenUi: genuiStore.prune,
+    registerSquadStart: squadStart.register,
     keptSessionIds: null,
     sessionControlReady: Promise.resolve(),
   };

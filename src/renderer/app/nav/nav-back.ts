@@ -99,7 +99,7 @@ const SETTLE_MS = 80;
 
 type TabEntry = NavEntry & TabScreen;
 
-const projectNavigation = (projectId: string): ProjectNavigationState => projectHelpers().projectNavigation(projectId) as ProjectNavigationState;
+const projectNavigation = (projectId: string): ProjectNavigationState => projectHelpers().projectNavigation(projectId);
 
 /** A page that covers the main area (Settings, the Task Manager), when one is on show. */
 function pageOnShow(): Screen | null {
@@ -160,7 +160,7 @@ function currentScreen(): Screen {
   }
 }
 
-const tabButton = (tab: string): HTMLElement | null => queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${tab}"]`);
+const tabButton = (tab: string): HTMLElement | null => queryInPage(`.sidebar-tab[data-tab="${tab}"]`);
 
 function isProjectScreenGone(screen: TabEntry): boolean {
   if (screen.projectId && !projectHelpers().findTreeProject(screen.projectId)) return true;

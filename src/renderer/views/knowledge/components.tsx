@@ -14,12 +14,12 @@ import type { KnFolderRow } from './state';
 export type KnIconName = keyof typeof KN_ICONS;
 
 /** An icon of the page (legacy PICONS.name(size)) as elements. */
-export function KnIcon({ name, size }: { name: KnIconName; size?: number }) {
+export function KnIcon({ name, size }: Readonly<{ name: KnIconName; size?: number }>) {
   return <SvgIcon html={KN_ICONS[name](size)} />;
 }
 
 /** An option that carries the `selected` attribute when it is the one chosen, as the legacy markup did. */
-export function KnOption({ value, label, selected }: { value: string; label: string; selected: boolean }) {
+export function KnOption({ value, label, selected }: Readonly<{ value: string; label: string; selected: boolean }>) {
   return (
     <option
       value={value}
@@ -56,7 +56,7 @@ export function KnProjectTag({ folder }: { folder: KnFolderRow | null | undefine
 }
 
 /** A page's notice: a title, a text and the actions under them (legacy knNoticeHtml). */
-export function KnNotice({ title, text, actions }: { title: string; text?: string; actions?: ReactNode }) {
+export function KnNotice({ title, text, actions }: Readonly<{ title: string; text?: string; actions?: ReactNode }>) {
   return (
     <div className="kn-notice">
       <div className="kn-notice-title">{title}</div>
@@ -75,6 +75,9 @@ export interface KnTableOptions {
   /** A row's click (legacy: wired by the Overview after the markup, by data-kn-row). */
   onRow?: (row: Record<string, unknown>, index: number) => void;
 }
+
+/** A cell's text: a list's items one after the other. */
+const listedText = (v: unknown): string => KnowledgeModel.cellText(isList(v) ? v.join(', ') : v);
 
 /** A table of rows of objects (legacy knTableHtml). */
 export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max = 50, onRow }: { columns: string[]; rows: Record<string, unknown>[] } & KnTableOptions) {
@@ -96,7 +99,7 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
               <tr key={i} className={linked ? 'kn-row-link' : undefined} data-kn-row={linked ? String(i) : undefined} onClick={linked && onRow ? () => onRow(row, i) : undefined}>
                 {columns.map((c) => {
                   const v = row[c];
-                  const text = c === qnColumn ? KnowledgeModel.shortName(v) : KnowledgeModel.cellText(isList(v) ? v.join(', ') : v);
+                  const text = c === qnColumn ? KnowledgeModel.shortName(v) : listedText(v);
                   return (
                     <td key={c} title={c === qnColumn ? String(v) : undefined}>
                       {text}
@@ -114,7 +117,7 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
 }
 
 /** Bars by a value (legacy knBarsHtml). */
-export function KnBars({ rows, labelKey, valueKey }: { rows: Record<string, unknown>[]; labelKey: string; valueKey: string }) {
+export function KnBars({ rows, labelKey, valueKey }: Readonly<{ rows: Record<string, unknown>[]; labelKey: string; valueKey: string }>) {
   const max = Math.max(1, ...rows.map((r) => Number(r[valueKey]) || 0));
   return (
     <div className="kn-bars">

@@ -16,6 +16,7 @@ import { chevronRight, menuPlacement, menuRowClass, menuSideClass, submenuPlacem
 import type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 import { useOverlayTarget } from './overlay-target';
 import { nodeOf } from './event-target';
+import { textIfAny } from '../../common/unknown-values';
 
 export type { MenuEntry, MenuPosition } from './menu-model';
 
@@ -23,7 +24,7 @@ export interface ContextMenuProps {
   items: readonly MenuEntry[];
   /** At a point, or under an anchor; { x: 20, y: 20 } when left out (as showContextMenu). */
   position?: MenuPosition | null | undefined;
-  onClose(): void;
+  onClose: () => void;
 }
 
 interface MenuScope {
@@ -92,6 +93,19 @@ function sideButton(side: NonNullable<MenuItem['side']>, scope: MenuScope): Reac
   );
 }
 
+/** What a row shows of its item: the icon, the label, the hint and the arrow of a submenu. */
+function rowFace(item: MenuItem): ReactElement {
+  return (
+    <>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- item.icon is SVG the app's code puts in its menu items; the label and hint are escaped text */}
+      <span className="ctx-icon" dangerouslySetInnerHTML={{ __html: item.icon || '' }} />
+      <span className="ctx-label">{textIfAny(item.label)}</span>
+      {item.hint ? <span className="ctx-hint">{item.hint}</span> : null}
+      {item.submenu ? <span className="ctx-arrow" dangerouslySetInnerHTML={{ __html: chevronRight(10) }} /> : null}
+    </>
+  );
+}
+
 function menuRow(item: MenuItem, index: number, list: ListState): ReactElement {
   const { depth, scope, opened } = list;
   const open = opened?.index === index && !!item.submenu;
@@ -99,13 +113,9 @@ function menuRow(item: MenuItem, index: number, list: ListState): ReactElement {
   const { onMouseEnter, onClick } = rowHandlers(item, index, list);
   return (
     <div key={index} className={menuRowClass(item) + (open ? ' open' : '')} onMouseEnter={onMouseEnter} onClick={onClick}>
-      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- item.icon is SVG the app's code puts in its menu items; the label and hint are escaped text */}
-      <span className="ctx-icon" dangerouslySetInnerHTML={{ __html: item.icon || '' }} />
-      <span className="ctx-label">{item.label == null ? '' : String(item.label)}</span>
-      {item.hint ? <span className="ctx-hint">{item.hint}</span> : null}
-      {item.submenu ? <span className="ctx-arrow" dangerouslySetInnerHTML={{ __html: chevronRight(10) }} /> : null}
+      {rowFace(item)}
       {side ? sideButton(side, scope) : null}
-      {open && item.submenu && opened ? <SubMenu items={item.submenu} depth={depth + 1} row={opened.row} /> : null}
+      {open && item.submenu ? <SubMenu items={item.submenu} depth={depth + 1} row={opened.row} /> : null}
     </div>
   );
 }
@@ -122,7 +132,7 @@ function menuEntry(item: MenuItem, index: number, list: ListState): ReactElement
   return menuRow(item, index, list);
 }
 
-function MenuList({ items, depth, scope, menuRef }: { items: readonly MenuEntry[]; depth: number; scope: MenuScope; menuRef?: (el: HTMLDivElement | null) => void }): ReactElement {
+function MenuList({ items, depth, scope, menuRef }: Readonly<{ items: readonly MenuEntry[]; depth: number; scope: MenuScope; menuRef?: (el: HTMLDivElement | null) => void }>): ReactElement {
   const [opened, setOpened] = useState<Opened>(null);
   const list: ListState = { depth, scope, opened, setOpened };
   const out: ReactElement[] = [];
@@ -136,7 +146,7 @@ function MenuList({ items, depth, scope, menuRef }: { items: readonly MenuEntry[
   );
 }
 
-function SubMenu({ items, depth, row }: { items: readonly MenuEntry[]; depth: number; row: HTMLElement }): ReactElement | null {
+function SubMenu({ items, depth, row }: Readonly<{ items: readonly MenuEntry[]; depth: number; row: HTMLElement }>): ReactElement | null {
   const scope = useContext(ScopeContext);
   const ref = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
@@ -144,7 +154,7 @@ function SubMenu({ items, depth, row }: { items: readonly MenuEntry[]; depth: nu
     const anchor = row;
     /* v8 ignore if -- the ref is set before this effect and a SubMenu is only drawn inside the provider */ if (!el || !scope) return undefined;
     scope.subs.add(el);
-    const view = el.ownerDocument?.defaultView || window;
+    const view = el.ownerDocument.defaultView || window;
     const { left, top } = submenuPlacement({ w: el.offsetWidth, h: el.offsetHeight }, anchor.getBoundingClientRect(), view);
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
@@ -193,7 +203,7 @@ function useCloseFromOutside(doc: Document, menu: RefObject<HTMLDivElement | nul
   }, [doc, menu, scope]);
 }
 
-export function ContextMenu({ items, position, onClose }: ContextMenuProps): ReactElement {
+export function ContextMenu({ items, position, onClose }: Readonly<ContextMenuProps>): ReactElement {
   const target = useOverlayTarget('menu');
   const menu = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
@@ -204,7 +214,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps): Rea
     const el = menu.current;
     /* v8 ignore if -- the ref of the menu is set before this effect */ if (!el) return;
     const at = position || { x: 20, y: 20 };
-    const view = el.ownerDocument?.defaultView || window;
+    const view = el.ownerDocument.defaultView || window;
     const anchorRect = at.anchor ? at.anchor.getBoundingClientRect() : null;
     const { left, top } = menuPlacement({ w: el.offsetWidth, h: el.offsetHeight }, { x: at.x, y: at.y, anchorRect }, view);
     el.style.left = `${left}px`;

@@ -7,10 +7,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { spawnSync } = require('child_process');
+const { gitSync, hasGit } = require('./helpers/programs');
 const git = require(srcPaths.file('git'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 
 // A throwaway repository with one commit, so branches and worktrees have
 // something to point at. Identity is set locally so the test does not depend
@@ -62,7 +62,9 @@ test('worktreeAdd creates the branch once and reuses it; remove keeps the branch
   } finally {
     try {
       await git.worktreeRemove(repo, target, { force: true });
-    } catch {}
+    } catch {
+      // Removed by the test already, or never added: the folders are deleted all the same.
+    }
     fs.rmSync(path.dirname(path.dirname(target)), { recursive: true, force: true });
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -90,7 +92,9 @@ test('a dirty worktree is refused without force and reported as dirty', { skip: 
   } finally {
     try {
       await git.worktreeRemove(repo, target, { force: true });
-    } catch {}
+    } catch {
+      // Removed by the test already, or never added: the folders are deleted all the same.
+    }
     fs.rmSync(path.dirname(target), { recursive: true, force: true });
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -146,8 +150,11 @@ test("a user's color.ui=always does not colour the diff or the snapshot", { skip
   try {
     fs.writeFileSync(path.join(repo, 'README.md'), '# changed\n');
     fs.writeFileSync(path.join(repo, 'new file.txt'), 'new line\n');
-    assert.doesNotMatch((await git.fileDiff(repo, 'README.md')).diff, /\x1b\[/);
-    assert.doesNotMatch((await git.fileDiff(repo, 'new file.txt')).diff, /\x1b\[/);
+    // No colour code of the terminal (ESC [) in either diff.
+    for (const file of ['README.md', 'new file.txt']) {
+      const { diff } = await git.fileDiff(repo, file);
+      assert.ok(!diff.includes('\x1b['), diff);
+    }
     const info = await git.snapshot(repo);
     assert.equal(info.commits[0].subject, 'init');
     assert.ok(info.stats.insertions >= 1);
@@ -237,24 +244,13 @@ test("logWithParents reports a merge commit's two parents and honours skip/limit
 // just naturally-ordered fixture commits.
 test('logWithParents orders by author date vs. commit date against real out-of-order timestamps', { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
-  const commitWithDates = (branch, message, authorDate, committerDate) =>
-    new Promise((resolve, reject) => {
-      require('child_process').execFile(
-        'git',
-        ['commit', '--allow-empty', '-q', '-m', message],
-        {
-          cwd: repo,
-          env: { ...process.env, GIT_AUTHOR_DATE: authorDate, GIT_COMMITTER_DATE: committerDate },
-        },
-        (err) => (err ? reject(err) : resolve()),
-      );
-    });
+  const commitWithDates = (branch, message, authorDate, committerDate) => gitSync(['commit', '--allow-empty', '-q', '-m', message], { cwd: repo, env: { ...process.env, GIT_AUTHOR_DATE: authorDate, GIT_COMMITTER_DATE: committerDate } });
   try {
     await git.run(['checkout', '-q', '-b', 'branch-a'], repo);
-    await commitWithDates('branch-a', 'authored early, committed late', '2021-06-01T00:00:00', '2023-01-01T00:00:00');
+    commitWithDates('branch-a', 'authored early, committed late', '2021-06-01T00:00:00', '2023-01-01T00:00:00');
     await git.run(['checkout', '-q', 'main'], repo);
     await git.run(['checkout', '-q', '-b', 'branch-b'], repo);
-    await commitWithDates('branch-b', 'authored late, committed early', '2022-06-01T00:00:00', '2020-01-01T00:00:00');
+    commitWithDates('branch-b', 'authored late, committed early', '2022-06-01T00:00:00', '2020-01-01T00:00:00');
 
     const byCommitDate = await git.logWithParents(repo, { revspec: ['branch-a', 'branch-b'], order: 'date' });
     assert.equal(byCommitDate[0].subject, 'authored early, committed late', 'newest commit date wins under --date-order');

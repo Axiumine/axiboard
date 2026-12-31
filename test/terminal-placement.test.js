@@ -78,7 +78,8 @@ async function play() {
   const describeActive = () => {
     const active = doc.activeElement;
     const i = textareas.indexOf(active);
-    return active === doc.body ? 'body' : i >= 0 ? `textarea S${i + 1}` : `${active.tagName.toLowerCase()} other`;
+    if (active === doc.body) return 'body';
+    return i >= 0 ? `textarea S${i + 1}` : `${active.tagName.toLowerCase()} other`;
   };
   const fitsOf = (lines) => lines.filter((l) => /^(fitAndScroll|safeFit) /.test(l));
   const record = async (name, move) => {

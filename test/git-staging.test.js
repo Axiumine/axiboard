@@ -6,12 +6,12 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { hasGit } = require('./helpers/programs');
 
 const git = require(srcPaths.file('git'));
 const model = require(srcPaths.file('public/git-diff-model'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 const skip = !haveGit && 'git not installed';
 
 const lines = (n, f = (i) => String(i)) => Array.from({ length: n }, (_, i) => f(i + 1)).join('\n') + '\n';
@@ -94,7 +94,7 @@ test('picked lines are staged, then some of them unstaged, the rest untouched', 
   try {
     fs.writeFileSync(
       path.join(repo, 'f.txt'),
-      lines(30, (i) => (i === 3 ? 'three' : i === 20 ? 'twenty' : String(i))),
+      lines(30, (i) => ({ 3: 'three', 20: 'twenty' })[i] ?? String(i)),
     );
     let side = await git.sideDiff(repo, 'f.txt', 'unstaged');
     await git.stageLines(repo, 'f.txt', 'unstaged', side.diffId, pickWhere(side.diff, ['add', 'remove'], /^(20|twenty)$/));

@@ -5,15 +5,13 @@
 const srcPaths = require('../testing/paths');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const { createListedFiles } = require(srcPaths.file('src/main/remote-listed-files'));
 
-// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only names a file's content, as the app's file version does, and secures nothing
-const sha1 = (data) => crypto.createHash('sha1').update(data).digest('hex');
+const { sha1 } = require('./helpers/file-version');
 
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'listed-files-')));
 fs.mkdirSync(path.join(dir, 'sub'));

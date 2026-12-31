@@ -100,7 +100,9 @@ test('the schemas have the arguments and the limits of the design', () => {
   const shape = (name) =>
     Object.fromEntries(
       Object.entries(properties(name)).map(([key, schema]) => {
-        const { description, ...rest } = schema;
+        // The words a model reads of an argument are not part of its shape.
+        const rest = { ...schema };
+        delete rest.description;
         return [key, rest];
       }),
     );

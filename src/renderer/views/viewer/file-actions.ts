@@ -47,28 +47,34 @@ export function projectEntryPath(root: string, relativePath = ''): string {
   return root.replace(/[\\/]$/, '') + (relativePath ? separator + relativePath : '');
 }
 
+/** A path as it is compared: with forward slashes, and on Windows without regard to case. */
+function comparable(path: string): string {
+  const normalized = path.replace(/\\/g, '/');
+  return window.api.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+/** What a change moved: each path from where it was to where it is (nothing where it went). */
+function movesOf(change: FileActionChange): [string, string | false | undefined][] {
+  return [
+    // A move can land in another root (newProjectPath): a folder attached to the same project.
+    [projectEntryPath(String(change.projectPath), change.relativePath), change.newRelativePath && projectEntryPath(change.newProjectPath || String(change.projectPath), change.newRelativePath)],
+    [String(change.filePath), change.newFilePath],
+  ];
+}
+
 export function remapFileActionPath(value: string | null | undefined, change: FileActionChange): string | null | undefined {
   if (!value) return value;
   // Several entries moved to the Trash at once: the first one that holds it decides.
-  if (Array.isArray(change?.changes)) {
+  if (Array.isArray(change.changes)) {
     for (const one of change.changes) {
       const mapped = remapFileActionPath(value, one);
       if (mapped !== value) return mapped;
     }
     return value;
   }
-  const normalize = (path: string) => {
-    const normalized = path.replace(/\\/g, '/');
-    return window.api.platform === 'win32' ? normalized.toLowerCase() : normalized;
-  };
-  const sources: [string, string | false | undefined][] = [
-    // A move can land in another root (newProjectPath): a folder attached to the same project.
-    [projectEntryPath(String(change.projectPath), change.relativePath), change.newRelativePath && projectEntryPath(change.newProjectPath || String(change.projectPath), change.newRelativePath)],
-    [String(change.filePath), change.newFilePath],
-  ];
-  for (const [from, to] of sources) {
-    const key = normalize(from);
-    if (normalize(value) === key || normalize(value).startsWith(key + '/')) {
+  for (const [from, to] of movesOf(change)) {
+    const key = comparable(from);
+    if (comparable(value) === key || comparable(value).startsWith(key + '/')) {
       return to ? to + value.slice(from.length) : null;
     }
   }
@@ -83,11 +89,7 @@ export function remapFileActionRelative(root: string, relativePath: string | nul
   if (mapped === null) return null;
   // Moved into another folder altogether: gone from this one.
   const base = projectEntryPath(root);
-  const normalize = (path: string) => {
-    const normalized = path.replace(/\\/g, '/');
-    return window.api.platform === 'win32' ? normalized.toLowerCase() : normalized;
-  };
-  if (!normalize(String(mapped)).startsWith(normalize(base) + '/')) return null;
+  if (!comparable(String(mapped)).startsWith(comparable(base) + '/')) return null;
   return String(mapped).slice(base.length + 1);
 }
 
@@ -104,31 +106,56 @@ export async function openUnsupportedFile(result: { code?: string } | null | und
   return true;
 }
 
+/** What the file manager of this system is called. */
+function fileManagerName(): string {
+  if (window.api.platform === 'darwin') return 'Finder';
+  return window.api.platform === 'win32' ? 'Explorer' : 'File Manager';
+}
+
+/** The actions that change the entry: the others only show it. */
+const changesEntry = (action: string): boolean => action === 'rename' || action === 'trash';
+
+/** Whether the entry may be changed: not while its diff is open, which the user is told. */
+function mayChange(root: string, entry: FileEntry): boolean {
+  // Only index.html has an explorer (the hook is set there): another window has nothing to refuse.
+  if (viewerPageHooks.canManageBrowserEntry && !viewerPageHooks.canManageBrowserEntry(root, entry.relativePath)) {
+    alertOnTarget('Resolve or close the open diff for this item before changing it.');
+    return false;
+  }
+  return true;
+}
+
+/** The new name asked for; null when the entry keeps its own. */
+async function askNewName(entry: FileEntry): Promise<string | null> {
+  const name = await showPromptDialog({ title: 'Rename ' + entry.name, label: 'Name', value: entry.name, confirm: 'Rename' });
+  return !name || name === entry.name ? null : name;
+}
+
+/** Has main do the action; the explorers then show what it changed. */
+async function manageEntry(root: string, entry: FileEntry, action: string, name: string | undefined): Promise<void> {
+  const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name);
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not complete the file action.');
+    return;
+  }
+  if (result.cancelled || !changesEntry(action)) return;
+  if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result);
+  if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result);
+}
+
 export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => unknown): FileMenuItem[] {
-  const manager = window.api.platform === 'darwin' ? 'Finder' : window.api.platform === 'win32' ? 'Explorer' : 'File Manager';
+  const manager = fileManagerName();
   const trash = window.api.platform === 'win32' ? 'Recycle Bin' : 'Trash';
   const run = (action: string) => async () => {
     try {
-      let name: string | null | undefined;
-      if (action === 'rename' || action === 'trash') {
-        // Only index.html has an explorer (the hook is set there): another window has nothing to refuse.
-        if (viewerPageHooks.canManageBrowserEntry && !viewerPageHooks.canManageBrowserEntry(root, entry.relativePath)) {
-          alertOnTarget('Resolve or close the open diff for this item before changing it.');
-          return;
-        }
-      }
+      let name: string | undefined;
+      if (changesEntry(action) && !mayChange(root, entry)) return;
       if (action === 'rename') {
-        name = await showPromptDialog({ title: 'Rename ' + entry.name, label: 'Name', value: entry.name, confirm: 'Rename' });
-        if (!name || name === entry.name) return;
+        const asked = await askNewName(entry);
+        if (asked === null) return;
+        name = asked;
       }
-      const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name);
-      if (!result?.ok) {
-        alertOnTarget(result?.error || 'Could not complete the file action.');
-        return;
-      }
-      if (result.cancelled || (action !== 'rename' && action !== 'trash')) return;
-      if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result);
-      if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result);
+      await manageEntry(root, entry, action, name);
     } catch (err) {
       alertOnTarget(messageOf(err) || 'Could not complete the file action.');
     }

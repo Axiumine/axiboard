@@ -124,10 +124,10 @@ type PageApi = {
 };
 const api = (): PageApi => window.api;
 /** The head script's theme objects (theme-boot.js). */
-const accentColor = () => headScriptValue<Accent>('AccentColor');
+const accentColor = (): Accent | undefined => headScriptValue('AccentColor');
 const accent = (): Accent => present(accentColor(), 'accent colour');
-const appTheme = () => headScriptValue<{ apply(id: unknown): void }>('AppTheme');
-const appFont = () => headScriptValue<{ apply(key: string, value: unknown): void }>('AppFont');
+const appTheme = (): { apply(id: unknown): void } | undefined => headScriptValue('AppTheme');
+const appFont = (): { apply(key: string, value: unknown): void } | undefined => headScriptValue('AppFont');
 
 type Ctx = {
   body: HTMLElement;

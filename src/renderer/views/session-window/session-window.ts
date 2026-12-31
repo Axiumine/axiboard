@@ -61,8 +61,11 @@ import { wrapNavigateSession } from '../grid/grid-view';
 import { setupWindowPin } from '../../ui/tool-window';
 import { placeTileSplit, removeFromSplit, tileCurrentId, tileStore, tileViewState } from '../tiles/tile-view';
 import { restoredWindow } from './restored-window';
+import { rowOfState } from './window-row';
 import type { SessionStateAnswer } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
+import type { Optional } from '../../../common/maybe';
 import { isList } from '../../../common/unknown-values';
 import type { OpenRaw, OpenResult, Relay, ReplayEntry, WindowSession } from './session-window-types';
 export type { ReplayEntry } from './session-window-types';
@@ -103,7 +106,7 @@ export function muteTerminalInput(entry: ReplayEntry): void {
     entry.terminal.options.disableStdin = !!(entry.replaying || entry.shadow);
   } catch (err) {
     // The replay's protection rests on this: say so when it cannot be set (a terminal already disposed).
-    console.warn('[session window] Could not set whether the terminal of', entry?.session?.sessionId, 'answers:', err);
+    console.warn('[session window] Could not set whether the terminal of', entry.session?.sessionId, 'answers:', err);
   }
 }
 
@@ -126,7 +129,7 @@ export function beginTerminalReplay(entry: ReplayEntry | null | undefined): void
   const id = entry?.session?.sessionId;
   if (!id) return;
   const live = replayExpected.has(id) || app.activePtyIds.has(id);
-  if (live) calls.holdTerminalReplies(entry as ReplayEntry);
+  if (live) calls.holdTerminalReplies(entry);
 }
 
 /**
@@ -228,23 +231,7 @@ export async function sessionToOpen(id: string): Promise<WindowSession | null> {
     console.warn('[session window] Could not ask main which sessions run:', err);
   }
   if (!state) return null;
-  const terminal = state.type === 'terminal';
-  const now = new Date().toISOString();
-  const session: WindowSession = {
-    sessionId: id,
-    summary: terminal ? 'Terminal' : 'New session',
-    firstPrompt: '',
-    projectPath: state.projectPath,
-    projectId: state.projectId || null,
-    trackId: state.trackId || null,
-    name: null,
-    starred: 0,
-    archived: 0,
-    messageCount: 0,
-    modified: now,
-    created: now,
-    ...(terminal ? { type: 'terminal' } : { runtime: state.runtime || 'claude' }),
-  };
+  const session = rowOfState(id, state);
   sessionMap().set(id, session);
   return session;
 }
@@ -254,7 +241,7 @@ export async function startSessionWindow(): Promise<void> {
   const own = present(SESSION_WINDOW, 'session window');
   // The window's own layouts, when the page has the tile view (every window of the app; not the goldens' pages
   // without tiles). Asked when called, as the script did.
-  const tiles = tileViewState();
+  const tiles: Optional<ReturnType<typeof tileViewState>> = tileViewState();
   const restored = restoredWindow();
   if (tiles.tileState !== undefined) {
     const state = tiles.tileState;
@@ -292,7 +279,7 @@ export function installSessionWindowChrome(): void {
   const name = document.getElementById('terminal-header-name');
   const idEl = document.getElementById('terminal-header-id');
   const follow = () => {
-    document.title = (name?.textContent as string | undefined)?.trim() || 'Session';
+    document.title = maybe(name?.textContent)?.trim() || 'Session';
     // On screen, the session in focus counts as seen in the main window too.
     window.api.setSessionWindowViewing(document.hidden ? null : app.activeSessionId || null);
   };
@@ -480,12 +467,14 @@ export function installSessionWindow(): void {
   if (typeof document === 'undefined') return;
   if (SESSION_WINDOW) document.body.classList.add('session-window');
   // The classic script asked window.api unguarded (a page without it threw); the bundle goes on without it.
-  if (!window.api) return;
+  if (!maybe(window.api)) return;
   window.api.onTerminalReplayed((id) => calls.onTerminalReplayed(id));
   if (!SESSION_WINDOW) return;
   // Every script has run by then: the chains are wrapped at that moment, as project-window.js does.
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
-  window.api.onMoveSessionToWindow((id, token) => calls.adoptMovedSession(id, token).catch((err: unknown) => console.warn('[session window] Could not adopt the session', id, err)));
+  window.api.onMoveSessionToWindow((id, token) => {
+    void calls.adoptMovedSession(id, token).catch((err: unknown) => console.warn('[session window] Could not adopt the session', id, err));
+  });
   window.api.onRelayedStartFailed((startId, error) => relayedStartFailed(startId, error));
   window.api.onSessionOwnerChanged((id, _kind, mine) => {
     if (!mine) calls.leaveSessionWindow(id);

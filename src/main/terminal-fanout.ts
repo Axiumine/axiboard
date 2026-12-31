@@ -198,7 +198,7 @@ function feedRing({ setTimer, clearTimer }: Timers, session: FanoutSession, data
   }
 }
 
-export function createTerminalFanout({ setTimer = setTimeout as (callback: () => void, ms: number) => Timer, clearTimer = clearTimeout as (timer: Timer) => void }: { setTimer?: (callback: () => void, ms: number) => Timer; clearTimer?: (timer: Timer) => void } = {}): TerminalFanout {
+export function createTerminalFanout({ setTimer = setTimeout, clearTimer = clearTimeout }: { setTimer?: (callback: () => void, ms: number) => Timer; clearTimer?: (timer: Timer) => void } = {}): TerminalFanout {
   /**
    * Start sending a session's output to a client. With `sinceSeq` the client
    * gets what it missed since that position, if it is still in the ring;

@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { installPullRequestHelpers } = require('../../../../testing/pull-requests-vm.js') as {
-  installPullRequestHelpers(win: unknown, tab: unknown): void;
+  installPullRequestHelpers: (win: unknown, tab: unknown) => void;
 };
 
 const TAB = path.join(import.meta.dirname, 'tab.tsx');
@@ -20,12 +20,14 @@ let instance = 0;
 
 /** Installs the helpers in `win` (a jsdom window of testing/golden), from a fresh tab.ts. */
 export async function installPullRequestHelpersIn(win: unknown): Promise<void> {
+  // eslint-disable-next-line no-unsanitized/method -- the path is this folder's tab.tsx and a counter: no text from outside
   const tab: unknown = await import(/* @vite-ignore */ `${TAB}?page=${++instance}`);
   installPullRequestHelpers(win, tab);
 }
 
 /** A loadLegacy `beforeScripts` hook that installs the helpers in the page. */
 export async function pullRequestsBeforeScripts(): Promise<(env: { window: unknown }) => void> {
+  // eslint-disable-next-line no-unsanitized/method -- the path is this folder's tab.tsx and a counter: no text from outside
   const tab: unknown = await import(/* @vite-ignore */ `${TAB}?page=${++instance}`);
   return (env) => {
     installPullRequestHelpers(env.window, tab);

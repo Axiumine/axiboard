@@ -7,13 +7,14 @@
 import { memo, useState } from 'react';
 import type { SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import type { Coverage, DirGroup, IndexGaps, Modules } from '../../../../shared/src/knowledge-model';
+import type { Coverage, DirGroup, IndexGaps, KnowledgeModule, Modules } from '../../../../shared/src/knowledge-model';
 import { present } from '../../../common/present';
-import { fieldOf, fieldsIn } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
+import { fieldOf, fieldsIn, textOr } from '../../../common/unknown-values';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
-import { knApi, knCall, knEditIgnore, knFolderStatus, knLoadStatus, knNumber, knOpenInFiles, knToastError, knViewData } from './state';
+import { knApi, knCall, knEditIgnore, knFolderStatus, knLoadStatus, knNumber, knOpenInFiles, knToastError, knViewData, withoutEndSeparators } from './state';
 import type { KnInnerGraph, KnProject, KnTabState } from './state';
 
 /** The Coverage view's data of a folder (legacy knCoverageState). */
@@ -33,7 +34,7 @@ export interface CoverageView {
 }
 
 export function knCoverageState(s: KnTabState, folder: string): CoverageView {
-  const d = knViewData<CoverageView>(s, 'coverage', folder);
+  const d = knViewData(s, 'coverage', folder);
   if (!d.init) Object.assign(d, { init: true, gaps: null, generation: null, loading: false, error: null, paths: '', check: null, modules: null, modulesGeneration: null, modulesLoading: false, modulesError: null });
   return d;
 }
@@ -49,7 +50,7 @@ interface GapItem {
   reason?: string | null;
 }
 
-function KnGapList({ title, items, total = items.length, hint = '', groups = [], onItem }: { title: string; items: GapItem[]; total?: number; hint?: string; groups?: { folder: string; count: number }[]; onItem: (item: GapItem) => void }) {
+function KnGapList({ title, items, total = items.length, hint = '', groups = [], onItem }: Readonly<{ title: string; items: GapItem[]; total?: number; hint?: string; groups?: { folder: string; count: number }[]; onItem: (item: GapItem) => void }>) {
   if (!total) return null;
   return (
     <div className="ws-card" data-kn-gap-card={title}>
@@ -82,7 +83,7 @@ function KnGapList({ title, items, total = items.length, hint = '', groups = [],
 }
 
 /** The left-out folders by name: ".claude" in eight places is one rule. */
-function KnDirGroups({ groups }: { groups: DirGroup[] }) {
+function KnDirGroups({ groups }: Readonly<{ groups: DirGroup[] }>) {
   if (!groups.length) return null;
   return (
     <div className="kn-chips">
@@ -100,8 +101,14 @@ function KnDirGroups({ groups }: { groups: DirGroup[] }) {
   );
 }
 
+/** What a repository's row says after where its code is: the gaps flagged in it, or the name of its own graph. */
+function moduleExtra(m: KnowledgeModule): string {
+  if (m.state === 'in' && m.gaps) return ` · ${knNumber(m.gaps)} gap${m.gaps === 1 ? '' : 's'} flagged`;
+  return m.state === 'own' && m.graph ? ` · ${m.graph}` : '';
+}
+
 /** The repositories inside the folder, and where their code is. */
-function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<HTMLButtonElement>, i: number) => void }) {
+function KnModules({ d, onAttach }: Readonly<{ d: CoverageView; onAttach: (e: MouseEvent<HTMLButtonElement>, i: number) => void }>) {
   if (d.modulesError)
     return (
       <div className="ws-card">
@@ -124,7 +131,7 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
       <div className="kn-results kn-gap-list">
         {modules.map((m, i) => {
           const state = KnowledgeModel.MODULE_STATE_TEXT[m.state];
-          const extra = m.state === 'in' && m.gaps ? ` · ${knNumber(m.gaps)} gap${m.gaps === 1 ? '' : 's'} flagged` : m.state === 'own' && m.graph ? ` · ${m.graph}` : '';
+          const extra = moduleExtra(m);
           return (
             <div className={`kn-result kn-result--static kn-module kn-module--${m.state}`} key={i}>
               <span className="kn-result-name mono" title={m.path}>
@@ -148,7 +155,7 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
 }
 
 /** Other CBM graphs of folders inside this one (made by a session that started in a subfolder): its files are here already. */
-function KnInnerGraphs({ inner, onDelete }: { inner: KnInnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: KnInnerGraph) => void }) {
+function KnInnerGraphs({ inner, onDelete }: Readonly<{ inner: KnInnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: KnInnerGraph) => void }>) {
   if (!inner.length) return null;
   return (
     <div className="ws-card" data-kn-inner="">
@@ -173,7 +180,7 @@ function KnInnerGraphs({ inner, onDelete }: { inner: KnInnerGraph[]; onDelete: (
 }
 
 /** The answer of check_index_coverage as a table. */
-function KnCheck({ c }: { c: NonNullable<CoverageView['check']> }) {
+function KnCheck({ c }: Readonly<{ c: NonNullable<CoverageView['check']> }>) {
   if (c.error) return <div className="kn-notice-error">{knErrorText(c.error)}</div>;
   const model = present(c.model, 'coverage answer');
   return (
@@ -198,8 +205,8 @@ function KnCheck({ c }: { c: NonNullable<CoverageView['check']> }) {
           ))}
           {model.scopes.map((sc, i) => (
             <tr key={`s${i}`}>
-              <td>{`${String(fieldOf(sc, 'scope') || fieldOf(sc, 'requested_scope') || '')}/`}</td>
-              <td>{String(fieldOf(sc, 'status') || '')}</td>
+              <td>{`${textOr(fieldOf(sc, 'scope') || fieldOf(sc, 'requested_scope'))}/`}</td>
+              <td>{textOr(fieldOf(sc, 'status'))}</td>
               <td></td>
               <td>{`${knNumber(fieldOf(sc, 'total') || 0)} gap${Number(fieldOf(sc, 'total')) === 1 ? '' : 's'}`}</td>
             </tr>
@@ -230,9 +237,10 @@ function startGapsLoad({ project, folder, d, generation, drawAgain, connected }:
     d.generation = generation;
     // 'full': every row CBM keeps (up to 500 of each list); 'summary' would give five.
     void knCall('knowledgeQuery', project.id, folder, 'index_status', { verbose: true, diagnostics: 'full' }).then((r) => {
+      const failed = maybe(r)?.error;
       d.loading = false;
-      d.error = r?.error || null;
-      d.gaps = r?.error ? null : KnowledgeModel.indexGaps(r);
+      d.error = failed || null;
+      d.gaps = failed ? null : KnowledgeModel.indexGaps(r);
       if (connected()) drawAgain();
     });
   }
@@ -244,9 +252,10 @@ function startModulesLoad({ project, folder, d, generation, drawAgain, connected
     d.modulesLoading = true;
     d.modulesGeneration = generation;
     void knCall('knowledgeModules', project.id, folder).then((r) => {
+      const failed = maybe(r)?.error;
       d.modulesLoading = false;
-      d.modulesError = r?.error || null;
-      d.modules = r?.error ? null : KnowledgeModel.modulesModel(r);
+      d.modulesError = failed || null;
+      d.modules = failed ? null : KnowledgeModel.modulesModel(r);
       if (connected()) drawAgain();
     });
   }
@@ -271,7 +280,7 @@ function coverageArgs(typed: string): Record<string, unknown> | null {
   const paths = items.filter((p) => !/[\\/]$/.test(p)).slice(0, 128);
   const scopes = items
     .filter((p) => /[\\/]$/.test(p))
-    .map((p) => p.replace(/[\\/]+$/, ''))
+    .map(withoutEndSeparators)
     .filter(Boolean)
     .slice(0, 32);
   if (!paths.length && !scopes.length) return null;
@@ -287,7 +296,8 @@ async function checkCoverage({ project, folder, d, hostRef, full }: CoveragePage
   const args = coverageArgs(d.paths);
   if (!args) return;
   const r = await knCall('knowledgeQuery', project.id, folder, 'check_index_coverage', args);
-  d.check = r?.error ? { error: r.error } : { model: KnowledgeModel.coverageModel(r) };
+  const failed = maybe(r)?.error;
+  d.check = failed ? { error: failed } : { model: KnowledgeModel.coverageModel(r) };
   if (viewConnected(hostRef)) full();
 }
 
@@ -375,7 +385,7 @@ function CoverageGaps({ project, folder, d }: Readonly<{ project: KnProject; fol
   const g = d.gaps;
   if (!g) return <div className="kn-loading">Reading the index…</div>;
   const onGap = (item: GapItem) => {
-    const first = item.ranges ? Number(String(item.ranges).split(/[-,]/)[0]) : null;
+    const first = item.ranges ? Number(item.ranges.split(/[-,]/)[0]) : null;
     void knOpenInFiles(project, folder, item.path, first);
   };
   return (
@@ -448,7 +458,7 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
   );
 });
 
-export function KnowledgeCoverage(props: KnowledgeViewProps) {
+export function KnowledgeCoverage(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   return <CoveragePageView key={gen} {...props} full={full} />;
 }

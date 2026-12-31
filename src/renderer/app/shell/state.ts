@@ -289,8 +289,10 @@ export function pageElement(id: string): HTMLElement | null {
   return byIdInPage(id);
 }
 
-/** One of the shell's elements (the old app.js's constants), looked up now. */
-export function el<T extends HTMLElement = HTMLElement>(name: ElementName): T;
+/** One of the shell's elements (the old app.js's constants), looked up now: a field or a list as what it is. */
+export function el(name: 'searchInput' | 'groupFoldersToggle'): HTMLInputElement;
+export function el(name: 'sessionStatusSelect' | 'sessionPinnedSelect' | 'sessionOrderSelect'): HTMLSelectElement;
+export function el(name: ElementName): HTMLElement;
 export function el(name: ElementName): HTMLElement | null {
   return byIdInPage(ELEMENT_IDS[name]);
 }

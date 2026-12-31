@@ -33,7 +33,7 @@ export interface LspDeps {
     redetect(projectId: unknown): Promise<unknown>;
     folderOf: FolderOf;
   };
-  watchLspOwner(sender: WebContents): void;
+  watchLspOwner: (sender: WebContents) => void;
   languageServersOn(): boolean;
   settingsPatcher: { patch(scope: string, patch: object): Promise<{ ok?: boolean }> };
   lspEdits: { writeFileEdits(fileEdits: unknown, options: { folderOf: FolderOf }): unknown };
@@ -104,28 +104,40 @@ function registerProjectServers(ipcMain: IpcMainLike, guarded: Wrappers['guarded
   );
 }
 
+/** The question before a rename changes files no editor has open: eight of them named, the others counted. */
+function applyQuestion(title: string, files: string[]): MessageBoxOptions {
+  const shown = files.slice(0, 8).map((f) => `• ${f}`);
+  if (files.length > shown.length) shown.push(`+ ${files.length - shown.length} more`);
+  const one = files.length === 1;
+  return {
+    type: 'question',
+    message: `${title} also in ${files.length} file${one ? '' : 's'} that ${one ? 'is' : 'are'} not open?`,
+    detail: `${shown.join('\n')}\n\nThe files are changed on disk.`,
+    buttons: ['Change Them', 'Cancel'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  };
+}
+
+/** The window a question is asked over: the one that asked, else the main one. */
+function askingWindow({ BrowserWindow, mainWindow }: LspDeps, event: IpcEvent | null | undefined): ReturnType<LspDeps['BrowserWindow']['fromWebContents']> {
+  const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+  return sender && !sender.isDestroyed() ? sender : mainWindow;
+}
+
 /** What changes files: a rename's edits to files no editor has open, and Format Document. */
 function registerFileChanges(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => LspDeps): void {
   // A rename's edits to files no editor has open, written here (only inside a project's folders).
   ipcMain.handle(
     'lsp-apply-edits',
     guardedEvent(async (event: IpcEvent | null | undefined, fileEdits: Record<string, unknown> | null | undefined, { title = 'Rename' }: { title?: string } = {}) => {
-      const { BrowserWindow, mainWindow, dialog, lspEdits, lspProjects } = get();
+      const deps = get();
+      const { dialog, lspEdits, lspProjects } = deps;
       const files = Object.keys(fileEdits || {});
       if (!files.length) return { ok: true, files: 0 };
-      const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
-      const win = sender && !sender.isDestroyed() ? sender : mainWindow;
-      const shown = files.slice(0, 8).map((f) => `• ${f}`);
-      if (files.length > shown.length) shown.push(`+ ${files.length - shown.length} more`);
-      const options: MessageBoxOptions = {
-        type: 'question',
-        message: `${title} also in ${files.length} file${files.length === 1 ? '' : 's'} that ${files.length === 1 ? 'is' : 'are'} not open?`,
-        detail: `${shown.join('\n')}\n\nThe files are changed on disk.`,
-        buttons: ['Change Them', 'Cancel'],
-        defaultId: 0,
-        cancelId: 1,
-        noLink: true,
-      };
+      const win = askingWindow(deps, event);
+      const options = applyQuestion(title, files);
       const { response } = win && !win.isDestroyed() ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
       if (response !== 0) return { cancelled: true };
       return lspEdits.writeFileEdits(fileEdits, { folderOf: (f) => lspProjects.folderOf(f) });

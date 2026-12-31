@@ -91,10 +91,10 @@ const until = async (check) => {
   await waitUntil(check, { interval: 5 });
   assert.ok(check(), 'timed out');
 };
-const sameLocks = async (expected) => {
+async function sameLocks(expected) {
   await waitUntil(() => JSON.stringify(locks()) === JSON.stringify(expected), { interval: 5 });
   assert.deepEqual(locks(), expected);
-};
+}
 
 const diffArgs = (file) => ({ old_file_path: file, new_file_path: file, new_file_contents: 'new text\n', tab_name: `✻ [Claude Code] ${path.basename(file)}` });
 

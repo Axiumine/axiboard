@@ -13,8 +13,8 @@
 import type { BrowserWindow, Shell, WebContents } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
-import type { Dialogs, IpcMainLike } from './handler-types';
-import { fieldOf, messageIn } from '../../common/unknown-values';
+import type { Checked, Dialogs, IpcMainLike } from './handler-types';
+import { fieldOf, messageIn, textOr } from '../../common/unknown-values';
 import type { TimelineNames } from '../file-timeline';
 import { savePanelFile } from '../panel-save';
 import type { PanelSaveOptions } from '../panel-save';
@@ -37,51 +37,71 @@ export interface FilesDeps {
   resolvePendingDiff(sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown): unknown;
   resolveTerminalFiles(references: unknown, context: unknown): unknown;
   resolveDocumentLink(reference: unknown, fromFile: unknown): unknown;
-  openFileExternally(filePath: unknown, projectRoot: unknown, shell: Shell): Promise<Done & { unconfirmed?: true }>;
+  openFileExternally: Checked<(filePath: unknown, projectRoot: unknown, shell: Shell) => Promise<Done & { unconfirmed?: true }>>;
   shell: Shell;
   log: { warn(...args: unknown[]): void };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
   ShareMenu: new (options: { filePaths: string[] }) => { popup(options: object): void };
-  shareFile(filePath: unknown, options: { share(file: string): void }): Done;
-  readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
+  shareFile: Checked<(filePath: unknown, options: { share(file: string): void }) => Done>;
+  readPreviewFile: Checked<(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }) => Done>;
   stagedVersion(filePath: unknown): Promise<unknown>;
-  listProjectDirectory(projectPath: unknown, relativePath: unknown): unknown;
-  manageProjectEntry(
-    projectPath: unknown,
-    relativePath: unknown,
-    request: { action: unknown; newName?: unknown },
-    options: {
-      shell: Shell;
-      confirmTrash(filePath: string, isDirectory: boolean): Promise<boolean>;
-    },
-  ): Promise<Done>;
+  listProjectDirectory: Checked<(projectPath: unknown, relativePath: unknown) => unknown>;
+  manageProjectEntry: Checked<
+    (
+      projectPath: unknown,
+      relativePath: unknown,
+      request: { action: unknown; newName?: unknown },
+      options: {
+        shell: Shell;
+        confirmTrash(filePath: string, isDirectory: boolean): Promise<boolean>;
+      },
+    ) => Promise<Done>
+  >;
   dialog: Pick<Dialogs, 'showMessageBox' | 'showOpenDialog'>;
   mainWindow: BrowserWindow | null;
   path: Pick<typeof PathModule, 'basename' | 'isAbsolute' | 'relative' | 'resolve' | 'dirname'>;
   drafts: { follow(result: unknown): void };
-  trashProjectEntries(
-    projectPath: unknown,
-    relativePaths: unknown,
-    options: {
-      shell: Shell;
-      confirm(entries: unknown): Promise<boolean>;
-    },
-  ): Promise<Done>;
+  trashProjectEntries: Checked<
+    (
+      projectPath: unknown,
+      relativePaths: unknown,
+      options: {
+        shell: Shell;
+        confirm(entries: unknown): Promise<boolean>;
+      },
+    ) => Promise<Done>
+  >;
   FileSelection: { trashQuestion(entries: unknown, options: { platform: string }): TrashQuestion };
   createProjectEntry(projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown): Done;
   duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Promise<Done>;
-  pasteProjectEntry(source: { projectPath: unknown; relativePath: unknown }, target: { projectPath: unknown; folderRelative: unknown }, mode: unknown): Promise<Done>;
+  pasteProjectEntry: Checked<(source: { projectPath: unknown; relativePath: unknown }, target: { projectPath: unknown; folderRelative: unknown }, mode: unknown) => Promise<Done>>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
     getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, names: TimelineNames): Done;
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
-  resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
+  resolveProjectEntry: Checked<(root: unknown, relativePath?: string) => { root: string; resolved: string }>;
   fs: Pick<typeof FsModule, 'readFileSync' | 'realpathSync' | 'statSync' | 'existsSync' | 'writeFileSync'>;
-  execFile(file: string, args: string[], callback: (err: Error | null, stdout: string, stderr: string) => void): unknown;
+  execFile: Checked<(file: string, args: string[], callback: (err: Error | null, stdout: string, stderr: string) => void) => unknown>;
   projectSearch: { search(root: string, options: unknown): unknown; replace(root: string, options: unknown): unknown };
   /** read-project-file asks for the file's version too, as read-file-for-panel has it: the editor of a project's file is told when it changed before a save. */
-  readProjectFile(projectPath: unknown, relativePath: unknown, options?: { withVersion?: boolean }): Done;
+  readProjectFile: Checked<(projectPath: unknown, relativePath: unknown, options?: { withVersion?: boolean }) => Done>;
+}
+
+/** `answer` as an async handler gives it: run at once, and what it throws is a rejection. */
+const answered = <T>(answer: () => T): Promise<T> =>
+  new Promise<T>((resolve) => {
+    const given = answer();
+    resolve(given);
+  });
+
+/** What reading a file for a panel or the editor answers: what was read, or why it could not be and the system's code. */
+function fileAnswer(read: () => Done): object {
+  try {
+    return { ok: true, ...read() };
+  } catch (err) {
+    return { ok: false, error: messageIn(err), code: fieldOf(err, 'code') };
+  }
 }
 
 /** Opens a file in its default application. The log names the file when the system does not answer or refuses. */
@@ -102,8 +122,8 @@ function openFileExternallyHandler(get: () => FilesDeps) {
 /** Finding files: Go to File's names, and search and replace across a folder's files, as VS Code's Search view does. */
 function registerSearch(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('list-project-file-names', (_event: unknown, folders: unknown) => listFileNames(folders));
-  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(String(root || ''), options || {}));
-  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
+  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(textOr(root), options || {}));
+  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(textOr(root), options || {}));
 }
 
 /** Moves one entry of a project to the Trash after a question, renames it, or does the other `action` to it. */
@@ -237,7 +257,7 @@ const isApplication = ({ path, fs }: FilesDeps, app: unknown): app is string => 
 
 function openIn({ execFile }: FilesDeps, app: string, resolved: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    execFile('open', ['-a', app, resolved], (err, _stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
+    execFile('open', ['-a', app, resolved], (err, _stdout, stderr) => (err ? reject(new Error((stderr || err.message).trim())) : resolve()));
   });
 }
 
@@ -282,14 +302,12 @@ function registerViewers(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   });
 
   // With the file's version, which a save sends back to write only over the file that was read.
-  ipcMain.handle('read-file-for-panel', async (_event: unknown, filePath: unknown) => {
-    const { readPreviewFile } = get();
-    try {
-      return { ok: true, ...readPreviewFile(filePath, undefined, { withVersion: true }) };
-    } catch (err) {
-      return { ok: false, error: messageIn(err), code: fieldOf(err, 'code') };
-    }
-  });
+  ipcMain.handle('read-file-for-panel', (_event: unknown, filePath: unknown) =>
+    answered(() => {
+      const { readPreviewFile } = get();
+      return fileAnswer(() => readPreviewFile(filePath, undefined, { withVersion: true }));
+    }),
+  );
 
   // What the file editor marks changed lines against: git's staged copy, or null.
   ipcMain.handle('get-file-change-base', async (_event: unknown, filePath: unknown) => ({ base: await get().stagedVersion(filePath) }));
@@ -319,14 +337,12 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
 
   registerSearch(ipcMain, get);
 
-  ipcMain.handle('read-project-file', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
-    const { readProjectFile } = get();
-    try {
-      return { ok: true, ...readProjectFile(projectPath, relativePath, { withVersion: true }) };
-    } catch (err) {
-      return { ok: false, error: messageIn(err), code: fieldOf(err, 'code') };
-    }
-  });
+  ipcMain.handle('read-project-file', (_event: unknown, projectPath: unknown, relativePath: unknown) =>
+    answered(() => {
+      const { readProjectFile } = get();
+      return fileAnswer(() => readProjectFile(projectPath, relativePath, { withVersion: true }));
+    }),
+  );
 
-  ipcMain.handle('save-file-for-panel', async (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => savePanelFile(get(), filePath, content, options));
+  ipcMain.handle('save-file-for-panel', (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => answered(() => savePanelFile(get(), filePath, content, options)));
 }

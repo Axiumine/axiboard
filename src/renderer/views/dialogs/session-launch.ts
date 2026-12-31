@@ -7,6 +7,7 @@
 // showSession are still called through the page's global, looked up when
 // called, because the project and session windows replace them there.
 // openRawTerminalSession is this module's: a chain those windows wrap.
+import { maybe } from '../../../common/maybe';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { answerOfStart, sayStartFailed } from '../../app/shell/answer-of-start';
 import { addToCachedProjects } from '../../app/shell/cached-projects';
@@ -198,7 +199,7 @@ export async function launchTerminalSession(project: LaunchProject, { show = tru
 
   const result = await launchCalls.openRawTerminalSession(session, { show });
   launchCalls.pollActiveSessions();
-  return result?.ok ? sessionId : undefined;
+  return maybe(result)?.ok ? sessionId : undefined;
 }
 
 /** What a raw terminal that did not start says when main gave no reason. */

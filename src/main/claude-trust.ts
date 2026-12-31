@@ -33,7 +33,7 @@ import childProcess from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { codeOf, messageOf } from '../common/unknown-values';
+import { codeOf, fieldsIn, isObject, isRecord, messageOf } from '../common/unknown-values';
 
 /** One project record of Claude Code's config, as far as this module reads it. */
 export interface ProjectRecord {
@@ -43,13 +43,8 @@ export interface ProjectRecord {
   [field: string]: unknown;
 }
 
-type Projects = Record<string, ProjectRecord>;
-
-/** Claude Code's global config (~/.claude.json). */
-interface ClaudeConfig {
-  projects?: Projects;
-  [field: string]: unknown;
-}
+/** The `projects` of Claude Code's global config (~/.claude.json): what a user's file holds there is not checked. */
+type Projects = Record<string, unknown>;
 
 interface Location {
   real: string;
@@ -100,6 +95,7 @@ function realPath(p: string): string | null {
 function runGit(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
     childProcess.execFile(
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
       'git',
       ['-C', cwd, ...args],
       {
@@ -107,7 +103,7 @@ function runGit(cwd: string, args: string[]): Promise<string | null> {
         env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
         windowsHide: true,
       },
-      (err, stdout) => resolve(err ? null : String(stdout)),
+      (err, stdout) => resolve(err ? null : stdout),
     );
   });
 }
@@ -155,16 +151,17 @@ function keepsRecord(key: string): boolean {
   return key !== configKey(realPath(os.homedir()) || '') && key !== path.parse(key).root && key !== '/';
 }
 
-function readConfig(file: string = configPath()): ClaudeConfig {
+/** What Claude Code's global config holds, whatever that is. */
+function readConfig(file: string = configPath()): unknown {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-function accepted(config: ClaudeConfig | null | undefined, key: string): boolean {
-  return config?.projects?.[key]?.hasTrustDialogAccepted === true;
+function accepted(config: unknown, key: string): boolean {
+  return fieldsIn(fieldsIn(fieldsIn(config).projects)[key]).hasTrustDialogAccepted === true;
 }
 
 /** Whether Claude Code already trusts a folder, read the way it reads it. */
-export async function isTrusted(folder: string, config: ClaudeConfig | null | undefined): Promise<boolean> {
+export async function isTrusted(folder: string, config: unknown): Promise<boolean> {
   const where = await locate(folder);
   if (!where) return true; // A folder that is gone gets no question either way.
   const keys = [where.repoRoot || where.real, where.mainRoot].filter((key): key is string => Boolean(key)).map(configKey);
@@ -172,7 +169,7 @@ export async function isTrusted(folder: string, config: ClaudeConfig | null | un
   // A trusted parent counts, up to the repository's root inside a repository.
   const stop = where.repoRoot;
   let dir = where.real;
-  while (true) {
+  for (;;) {
     if (accepted(config, configKey(dir))) return true;
     if (stop && dir === stop) return false;
     const parent = path.dirname(dir);
@@ -183,7 +180,7 @@ export async function isTrusted(folder: string, config: ClaudeConfig | null | un
 
 /** The attached folders Claude Code would ask about. Never throws: an unreadable config asks about none. */
 export async function untrustedFolders(folders: Array<string | null | undefined> | null | undefined, { file = configPath() }: TrustOptions = {}): Promise<string[]> {
-  let config: ClaudeConfig;
+  let config: unknown;
   try {
     config = readConfig(file);
   } catch {
@@ -196,37 +193,53 @@ export async function untrustedFolders(folders: Array<string | null | undefined>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Makes the lock: false when it is held already. Any other failure is thrown. */
+function made(lock: string): boolean {
+  try {
+    fs.mkdirSync(lock);
+    return true;
+  } catch (err) {
+    if (codeOf(err) !== 'EEXIST') throw err;
+    return false;
+  }
+}
+
+/** Removes the lock; one that cannot be removed is left. */
+function removeLock(lock: string): void {
+  try {
+    fs.rmdirSync(lock);
+  } catch {
+    // Still there: it turns stale, and a later try removes it.
+  }
+}
+
+/** Whether a held lock is not waited for: gone by now, or left behind by a program that died (then it is removed). */
+function freed(lock: string): boolean {
+  let stale: boolean;
+  try {
+    stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS;
+  } catch {
+    return true;
+  }
+  if (stale) removeLock(lock);
+  return stale;
+}
+
 /** Take the lock Claude Code takes on its config (proper-lockfile: a directory next to it). */
 async function withLock<T>(file: string, fn: () => T | Promise<T>): Promise<T> {
   const lock = `${file}.lock`;
-  for (let attempt = 0; ; attempt++) {
-    try {
-      fs.mkdirSync(lock);
-      break;
-    } catch (err) {
-      if (codeOf(err) !== 'EEXIST') throw err;
-      let stale = false;
-      try {
-        stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS;
-      } catch {
-        continue;
-      }
-      if (stale) {
-        try {
-          fs.rmdirSync(lock);
-        } catch {}
-        continue;
-      }
-      if (attempt >= LOCK_TRIES) throw new Error("Claude Code's config is locked");
-      await sleep(LOCK_WAIT_MS);
-    }
+  // Waited for here: a free lock is taken and `fn` run with nothing awaited in between.
+  let attempt = 0;
+  while (!made(lock)) {
+    attempt++;
+    if (freed(lock)) continue;
+    if (attempt > LOCK_TRIES) throw new Error("Claude Code's config is locked");
+    await sleep(LOCK_WAIT_MS);
   }
   try {
     return await fn();
   } finally {
-    try {
-      fs.rmdirSync(lock);
-    } catch {}
+    removeLock(lock);
   }
 }
 
@@ -240,8 +253,8 @@ async function changeProjects(file: string, change: (projects: Projects) => stri
   if (!target) throw new Error(`${file} does not exist`);
   return withLock(target, () => {
     const config = readConfig(target);
-    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Unexpected config format');
-    const projects = config.projects && typeof config.projects === 'object' ? config.projects : {};
+    if (!isRecord(config)) throw new Error('Unexpected config format');
+    const projects: Projects = isObject(config.projects) ? config.projects : {};
     const keys = change(projects);
     if (!keys.length) return { ok: true, keys };
     config.projects = projects;
@@ -265,7 +278,8 @@ async function changeProjects(file: string, change: (projects: Projects) => stri
 
 /** A record as Claude Code would have it: the one there, or the shape of a new one. */
 function recordOf(projects: Projects, key: string): ProjectRecord {
-  return projects[key] && typeof projects[key] === 'object' ? projects[key] : DEFAULT_PROJECT;
+  const record = projects[key];
+  return isObject(record) ? record : DEFAULT_PROJECT;
 }
 
 /** Marks these records trusted, those Claude keeps one for. Resolves with the ones it added. */
@@ -325,10 +339,33 @@ export async function renewTrust(folders: string[], { file = configPath() }: Tru
 }
 
 /** The answer a record keeps to "Allow external CLAUDE.md file imports?": true, false, or null when it was never asked. */
-function includesAnswer(record: ProjectRecord | null | undefined): boolean | null {
-  if (record?.hasClaudeMdExternalIncludesApproved === true) return true;
-  if (record?.hasClaudeMdExternalIncludesWarningShown === true) return false;
+function includesAnswer(record: unknown): boolean | null {
+  const fields = fieldsIn(record);
+  if (fields.hasClaudeMdExternalIncludesApproved === true) return true;
+  if (fields.hasClaudeMdExternalIncludesWarningShown === true) return false;
   return null;
+}
+
+/** Whether any record of the config at `file` answers that question, or why it cannot be told. */
+function includesAsked(file: string): { answered: boolean } | { error: string } {
+  const existing = realPath(file);
+  if (!existing) return { error: `${file} does not exist` };
+  const config = readConfig(existing);
+  if (!isRecord(config)) return { error: 'Unexpected config format' };
+  const records = isObject(config.projects) ? Object.values(config.projects) : [];
+  return { answered: records.some((record) => includesAnswer(record) !== null) };
+}
+
+/** Writes the answer of `source` in the record of `target`, unless there is none or `target` has its own. */
+function carryAnswer(projects: Projects, source: string, target: string): string[] {
+  const answer = includesAnswer(projects[source]);
+  if (answer === null || includesAnswer(projects[target]) !== null) return [];
+  projects[target] = {
+    ...recordOf(projects, target),
+    hasClaudeMdExternalIncludesApproved: answer,
+    hasClaudeMdExternalIncludesWarningShown: true,
+  };
+  return [target];
 }
 
 /**
@@ -342,24 +379,12 @@ export async function copyIncludesDecision(from: string, to: string, { file = co
   try {
     // The config first: locating the folders runs git, which a start waits for,
     // and without an answer in any record there is nothing to carry.
-    const existing = realPath(file);
-    if (!existing) return { error: `${file} does not exist` };
-    const config = readConfig(existing);
-    if (!config || typeof config !== 'object' || Array.isArray(config)) return { error: 'Unexpected config format' };
-    const records = config.projects && typeof config.projects === 'object' ? Object.values(config.projects) : [];
-    if (!records.some((record) => includesAnswer(record) !== null)) return { ok: true, keys: [] };
+    const asked = includesAsked(file);
+    if ('error' in asked) return asked;
+    if (!asked.answered) return { ok: true, keys: [] };
     const [source, target] = await Promise.all([projectKeyFor(from), projectKeyFor(to)]);
     if (!source || !target || source === target || !keepsRecord(target)) return { ok: true, keys: [] };
-    return await changeProjects(file, (projects) => {
-      const answer = includesAnswer(projects[source]);
-      if (answer === null || includesAnswer(projects[target]) !== null) return [];
-      projects[target] = {
-        ...recordOf(projects, target),
-        hasClaudeMdExternalIncludesApproved: answer,
-        hasClaudeMdExternalIncludesWarningShown: true,
-      };
-      return [target];
-    });
+    return await changeProjects(file, (projects) => carryAnswer(projects, source, target));
   } catch (err) {
     return { error: messageOf(err) };
   }

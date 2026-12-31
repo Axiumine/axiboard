@@ -95,10 +95,8 @@ test('afterPack says when GitHub has a newer gh, as a warning in GitHub Actions'
   const options = { fetchBinary: async () => fetched, latest: async () => '9.9.9', log: (line) => lines.push(line) };
   await afterPack(context, { ...options, env: {} });
   await afterPack(context, { ...options, env: { GITHUB_ACTIONS: 'true' } });
-  assert.match(
-    lines.find((l) => l.includes('9.9.9')),
-    new RegExp(`gh 9\\.9\\.9 is out, the app carries ${GH_VERSION.replace(/\./g, '\\.')}`),
-  );
+  const said = lines.find((l) => l.includes('9.9.9'));
+  assert.ok(said.includes(`gh 9.9.9 is out, the app carries ${GH_VERSION}`), said);
   assert.ok(lines.some((l) => l.startsWith('::warning::gh 9.9.9 is out')));
   lines.length = 0;
   await afterPack(context, { ...options, latest: async () => GH_VERSION, env: {} });

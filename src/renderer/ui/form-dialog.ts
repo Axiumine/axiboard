@@ -12,6 +12,7 @@ import { escapeHtml } from './utils';
 import { placeOverlay } from './overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
 import { present } from '../../common/present';
+import type { Optional } from '../../common/maybe';
 import { elementOf } from './event-target';
 import { saidOr } from '../views/git-graph/view-values';
 
@@ -63,10 +64,12 @@ export function isSubmitKey(e: KeyboardEvent, modifierEnterOnly = false): boolea
   if (e.key !== 'Enter') return false;
   // keyCode 229 is how Safari and Chromium mark the Enter that ends an IME composition: no other event field says it.
   // noinspection JSDeprecatedSymbols
+  // eslint-disable-next-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- only keyCode 229 marks the Enter that ends a composition where isComposing is already false
   if (e.isComposing || e.keyCode === 229) return false;
-  if (modifierEnterOnly && !(e.metaKey || e.ctrlKey)) return false;
-  const target = elementOf(e.target);
-  return !(target && target.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey));
+  const chorded = e.metaKey || e.ctrlKey;
+  if (modifierEnterOnly && !chorded) return false;
+  // Without Cmd/Ctrl, Enter in a textarea is a new line.
+  return chorded || elementOf(e.target)?.tagName !== 'TEXTAREA';
 }
 
 /** Whether `el` is a field whose text can be selected: by what it has, a detached window's classes are not this one's. */
@@ -86,6 +89,7 @@ function placeFormDialog(options: FormDialogOptions): { overlay: HTMLDivElement;
   dialog.className = 'add-project-dialog gg-dialog';
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
+  // eslint-disable-next-line no-unsanitized/property -- formDialogHtml escapes the title and the labels; the body is markup its caller composed, its text escaped there (escapeHtml, the gg-field helpers)
   dialog.innerHTML = formDialogHtml(options);
   overlay.appendChild(dialog);
   placeOverlay(overlay, 'dialog');
@@ -117,12 +121,14 @@ function busyToggle(dialog: HTMLDivElement, primaryBtn: HTMLButtonElement, prima
     dialog.setAttribute('aria-busy', on ? 'true' : 'false');
     if (on) {
       // An action that can be stopped (onBusyCancel) keeps its Cancel button.
-      disabledWhileBusy = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((el) => !el.disabled && !(onBusyCancel && String(el.className).includes('gg-dialog-cancel')));
+      disabledWhileBusy = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((el) => !el.disabled && !(onBusyCancel && el.className.includes('gg-dialog-cancel')));
       for (const el of disabledWhileBusy) el.disabled = true;
+      // eslint-disable-next-line no-unsanitized/property -- the label is escaped above, the rest is written here
       primaryBtn.innerHTML = `<span class="gg-dialog-spinner" aria-hidden="true"></span>${primaryHtml}`;
     } else {
       for (const el of disabledWhileBusy) el.disabled = false;
       disabledWhileBusy = [];
+      // eslint-disable-next-line no-unsanitized/property -- the label, escaped above
       primaryBtn.innerHTML = primaryHtml;
     }
   };
@@ -134,6 +140,9 @@ interface DialogState {
   busy: boolean;
 }
 
+/** Whether the dialog has closed: read through a call, as it may close while its action runs. */
+const isClosed = (state: DialogState): boolean => state.closed;
+
 /** The primary action: run once at a time, its failure shown in the dialog. */
 function submitter(state: DialogState, dialog: HTMLDivElement, options: FormDialogOptions, setBusy: (on: boolean) => void): () => Promise<void> {
   const { onSubmit, canSubmit, onIdle } = options;
@@ -144,9 +153,9 @@ function submitter(state: DialogState, dialog: HTMLDivElement, options: FormDial
     try {
       await onSubmit();
     } catch (err) {
-      if (!state.closed) showDialogError(dialog, saidOr(err, String(err)));
+      if (!isClosed(state)) showDialogError(dialog, saidOr(err, String(err)));
     } finally {
-      if (!state.closed) {
+      if (!isClosed(state)) {
         setBusy(false);
         if (onIdle) onIdle();
       }
@@ -174,7 +183,9 @@ function dialogKeys(state: DialogState, options: FormDialogOptions, cancel: () =
     }
     if (e.key === 'Enter') {
       if (!isSubmitKey(e, modifierEnterOnly)) return;
-      if (e.preventDefault) e.preventDefault();
+      // A key handed to the listener by hand may have no preventDefault.
+      const event: Optional<Pick<KeyboardEvent, 'preventDefault'>> = e;
+      event.preventDefault?.();
       void submit();
     }
   };
@@ -235,6 +246,7 @@ export function confirmDestructive(message: string): Promise<boolean> {
     dialog.className = 'add-project-dialog gg-dialog gg-confirm-dialog';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
+    // eslint-disable-next-line no-unsanitized/property -- the only text from outside, the message, is escaped
     dialog.innerHTML = `
       <h3>Are you sure?</h3>
       <div class="add-project-hint">${escapeHtml(message)}</div>

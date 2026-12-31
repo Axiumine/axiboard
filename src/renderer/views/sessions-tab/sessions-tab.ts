@@ -61,7 +61,7 @@
 import { createElement } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
-import type { OverviewPrefs } from '../overview/session-overview-model';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { elementOf } from '../../ui/event-target';
 import { mountIsland } from '../../app/mount';
@@ -71,12 +71,12 @@ import { app, el, projectWindow, sessionMap, sessionWindow } from '../../app/she
 import { showContextMenu } from '../../ui/context-menu';
 import { projectFlows } from '../project-flows/island';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
-import { closeSessionOverview, ensureOverviewPrefs, isSessionOverviewOpen, openSessionOverview, overviewAppliedPrefs, overviewProjectScope, refreshSessionOverview, setOverviewPrefs } from '../overview/overview';
+import { closeSessionOverview, ensureOverviewPrefs, isSessionOverviewOpen, openSessionOverview, overviewProjectScope, refreshSessionOverview, setOverviewPrefs } from '../overview/overview';
 import { getOverviewSearch, hideOverviewPanelIn, overviewPanel, showOverviewPanelIn, typeOverviewSearch } from '../overview/panel';
 import { hideAllViewers } from '../plans/controller';
 import { enterWorking, showProjectOverview } from '../project-page/routing';
-import { activeElementInPage } from '../sidebar/owner-document';
 import { tileIds } from '../tiles/tile-layout-model';
+import { cardsControls, chatOffReason, sessionsViewChoicesOn, switchedTo } from './bar-summary';
 import { placeTileDrop, placeTileSplit, tileDropTargetAt, tileState } from '../tiles/tile-view';
 import { placeSessionButtons } from './bar-buttons';
 import { SessionsBar, initialSessionsBarState } from './SessionsBar';
@@ -231,7 +231,7 @@ function renderSessionsBar(patch: Partial<SessionsBarState> = {}): void {
 
 export function buildSessionsBar(): void {
   if (sessionsTab.bar || own.sessionsTabUnavailable()) return;
-  const area = el('terminalArea');
+  const area = maybe(el('terminalArea'));
   if (!area) return;
   // The root's container: React draws its children.
   const bar = document.createElement('div');
@@ -240,7 +240,7 @@ export function buildSessionsBar(): void {
   sessionsTab.bar = bar;
   // The bar is a project's: "Folder or project" is its folder alone.
   const sortChoices = SessionViewModel.sortChoices(true);
-  barState = initialSessionsBarState(sortChoices as SessionsBarState['sortChoices']);
+  barState = initialSessionsBarState(sortChoices);
   renderSessionsBar();
 }
 
@@ -280,6 +280,16 @@ function focusedSessionOf(project: TabProject): TabSession | null {
   return session && projectForSession(session)?.project?.id === project.id ? session : null;
 }
 
+/** Which view of the project is on screen, and the session in focus it has. */
+function viewOnScreen(project: TabProject): { cards: boolean; focused: TabSession | null; chatOk: boolean; inChat: TabSession | null } {
+  const cards = own.projectCardsOpen(project);
+  // Chat needs an agent: a plain terminal session in focus keeps the terminal (the mode stays remembered).
+  const focused = focusedSessionOf(project);
+  const chatOk = !!focused && !isShellSession(focused);
+  const inChat = !cards && own.sessionsTabMode(project) === 'chat' && chatOk ? focused : null;
+  return { cards, focused, chatOk, inChat };
+}
+
 /** The bar as the project and the view on screen are now. Cheap: called on every status poll. */
 export function refreshSessionsBar(): void {
   const bar = sessionsTab.bar;
@@ -288,31 +298,23 @@ export function refreshSessionsBar(): void {
   if (!project) return;
   // A button made after the bar showed (the catalog's, at a start) comes in too.
   own.placeSessionsBarButtons(true);
-  const cards = own.projectCardsOpen(project);
-  // Chat needs an agent: a plain terminal session in focus keeps the terminal (the mode stays remembered).
-  const focused = focusedSessionOf(project);
-  const chatOk = !!focused && !isShellSession(focused);
-  const inChat = !cards && own.sessionsTabMode(project) === 'chat' && chatOk ? focused : null;
+  const view = viewOnScreen(project);
+  const { cards, focused, chatOk, inChat } = view;
   bar.classList.toggle('ax-cards', cards);
   bar.classList.toggle('ax-chat', !!inChat);
   syncChatView(!!inChat, inChat?.sessionId ?? null);
-  const mode: SessionsTabMode = cards ? 'cards' : inChat ? 'chat' : 'terminal';
   // With the cards open there is no session in focus to tell: Chat is there when one open session has an agent.
   const chatAvailable = cards ? own.projectOpenSessions(project).some((s) => !isShellSession(s)) : chatOk;
   const patch: Partial<SessionsBarState> = {
-    mode,
-    chatDisabledReason: chatAvailable ? null : cards || !focused ? 'No session with a coding agent is open in this project, so there is no chat to show' : 'A plain terminal session has no chat: open a session with a coding agent to see its chat',
+    mode: switchedTo(view),
+    chatDisabledReason: chatOffReason({ available: chatAvailable, noneToTell: cards || !focused }),
     addDisabled: own.addToSplitCandidates(project).length === 0,
   };
   let sortValue: string | null = null;
   if (cards) {
-    const prefs = ensureOverviewPrefs();
-    const sort = bar.querySelector('.ax-sort');
-    if (activeElementInPage() !== sort) sortValue = prefs.sort.by;
-    patch.dirAsc = prefs.sort.dir === 'asc';
-    const active = own.sessionsViewChoicesOn(overviewAppliedPrefs());
-    patch.badgeHidden = active === 0;
-    patch.badgeText = String(active);
+    const controls = cardsControls(bar, (prefs) => own.sessionsViewChoicesOn(prefs));
+    Object.assign(patch, controls.patch);
+    sortValue = controls.sortValue;
   } else {
     own.closeSessionsViewPopover();
   }
@@ -320,18 +322,10 @@ export function refreshSessionsBar(): void {
   patch.stopHidden = running.sessions.length === 0;
   patch.stopText = `Stop ${running.sessions.length} running`;
   renderSessionsBar(patch);
-  // The Sort's value, left alone while the list is in focus (React does not hold it).
   if (sortValue !== null) present(bar.querySelector<HTMLSelectElement>('.ax-sort'), '.ax-sort').value = sortValue;
 }
 
-/** How many choices hide sessions or search them: the filters set, Include closed, a search. */
-export function sessionsViewChoicesOn(prefs: OverviewPrefs): number {
-  const f = prefs.filters;
-  let n = Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any') + Number(!!f.place);
-  if (prefs.includeClosed) n++;
-  if (getOverviewSearch()) n++;
-  return n;
-}
+export { sessionsViewChoicesOn };
 
 // ---- Add to split ----
 
@@ -339,8 +333,7 @@ export function sessionsViewChoicesOn(prefs: OverviewPrefs): number {
 export function addToSplitCandidates(project: TabProject | null | undefined): TabSession[] {
   if (!project || own.projectCardsOpen(project)) return [];
   const focused = app.activeSessionId;
-  const focusedSession = focused ? sessionMap().get(focused) || openTabSessions().get(focused)?.session : null;
-  if (!focused || !focusedSession || projectForSession(focusedSession)?.project?.id !== project.id) return [];
+  if (!focused || !focusedSessionOf(project)) return [];
   const shown = new Set([focused]);
   const tree = tileState.tree;
   if (tree && tileIds(tree).includes(focused)) for (const id of tileIds(tree)) shown.add(id);
@@ -493,6 +486,6 @@ export const sessionsTabPage = { functions, calls: own, constants };
 
 /** What sessions-tab.js did when it loaded: its DOMContentLoaded listener. */
 export function installSessionsTab(): void {
-  if (typeof document === 'undefined' || typeof window === 'undefined' || !window.api) return;
+  if (typeof document === 'undefined' || typeof window === 'undefined' || !maybe(window.api)) return;
   document.addEventListener('DOMContentLoaded', () => onSessionsTabPageReady(), { once: true });
 }

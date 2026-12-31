@@ -7,6 +7,7 @@
 // focused button and an open drawer; the drawers are refreshed after it (drawers-render.ts).
 import { present } from '../../../common/present';
 import { createElement } from 'react';
+import type { ReactElement } from 'react';
 import { projectDrawerOpen, otherSessionsOpen, sessionsWithoutProject } from './drawers-model';
 import { loadProjectCounts, refreshProjectDrawers } from './drawers-render';
 import { E } from './list-env';
@@ -100,9 +101,15 @@ function appendOtherSessions({ model, found, shown }: Draft): void {
   if (found) for (const group of otherGroups) shown.push(...group.sessions);
 }
 
+/** The key of the drawer an entry is, if it is one. */
+function drawerKeys(entry: ListEntry): string[] {
+  if (entry.kind === 'drawer') return [entry.id];
+  return entry.kind === 'other-drawer' ? ['other'] : [];
+}
+
 /** A closed drawer's content goes: it is drawn afresh when it opens again. */
 function dropClosedDrawers({ entries, drawers }: ListModel): void {
-  const open = new Set(entries.flatMap((entry: ListEntry) => (entry.kind === 'drawer' ? [entry.id] : entry.kind === 'other-drawer' ? ['other'] : [])));
+  const open = new Set(entries.flatMap(drawerKeys));
   for (const key of [...drawers.keys()]) if (!open.has(key)) drawers.delete(key);
 }
 
@@ -115,7 +122,7 @@ export function renderProjectList(): void {
   const found = searchFound(projects);
   if (found) projects = projects.filter((p) => found.has(p.id));
   const before = listModel(projectsContent);
-  const model: ListModel = { entries: [], rows: new Map(), drawers: before?.drawers ?? new Map(), searchRows: new Map() };
+  const model: ListModel = { entries: [], rows: new Map(), drawers: before?.drawers ?? new Map<string, ReactElement>(), searchRows: new Map() };
   const draft: Draft = { model, found, shown: [] };
   model.entries.push({ kind: 'toolbar' });
   appendSections(draft, projects);

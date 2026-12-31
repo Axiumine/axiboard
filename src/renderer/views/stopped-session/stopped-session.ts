@@ -111,7 +111,7 @@ export async function isSessionLive(sessionId: string): Promise<boolean> {
     return (await window.api.getActiveSessions()).includes(sessionId);
   } catch (err) {
     console.warn('[sessions] Could not ask which sessions run:', err);
-    return !!app.activePtyIds.has(sessionId);
+    return app.activePtyIds.has(sessionId);
   }
 }
 
@@ -215,7 +215,7 @@ export function hideStoppedSession(): void {
 /** Which sessions run was read again (app/shell/running.ts): one started elsewhere, the phone say, can be opened. */
 export function syncStoppedSession(): void {
   if (!stoppedView) return;
-  stoppedView.running = !!app.activePtyIds.has(stoppedView.session.sessionId);
+  stoppedView.running = app.activePtyIds.has(stoppedView.session.sessionId);
   paintStoppedSession();
 }
 
@@ -225,6 +225,12 @@ function stoppedSessionNow(): StoppedSession {
   return (sessionMap().get(view.session.sessionId) as StoppedSession | undefined) || view.session;
 }
 
+/** What the panel says of a stopped session, and what its resume button does. */
+function stoppedWords(session: StoppedSession, view: StoppedView): { state: string; resume: string } {
+  if (session.archived) return { state: 'Archived', resume: 'Unarchive & resume' };
+  return view.running ? { state: 'Running', resume: 'Open' } : { state: 'Not running', resume: 'Resume' };
+}
+
 function paintStoppedSession(): void {
   stoppedEl('stopped-session').hidden = !stoppedView;
   paintLoadEarlier();
@@ -232,10 +238,11 @@ function paintStoppedSession(): void {
   const { running, resuming, error } = stoppedView;
   const session = stoppedSessionNow();
   const archived = !!session.archived;
-  stoppedEl('stopped-state').textContent = archived ? 'Archived' : running ? 'Running' : 'Not running';
+  const words = stoppedWords(session, stoppedView);
+  stoppedEl('stopped-state').textContent = words.state;
   stoppedEl('stopped-error').textContent = error;
   const resume = button('stopped-resume');
-  resume.textContent = archived ? 'Unarchive & resume' : running ? 'Open' : 'Resume';
+  resume.textContent = words.resume;
   resume.disabled = resuming;
   const options = button('stopped-options');
   options.hidden = running && !archived;
@@ -303,18 +310,30 @@ export async function loadEarlierMessages(count: number): Promise<void> {
 
 const earlierChoices = (earlier: number): number[] => sharedEarlierChoices(earlier);
 
-function paintLoadEarlier(): void {
+/** The view whose button that loads earlier messages is on screen: null when there is none. */
+function earlierOffered(): StoppedView | null {
   const view = stoppedView;
-  const shown = !!view && view.earlier > 0 && (view.loading || !!view.press || el('jsonlViewerBody').scrollTop < STOPPED_TOP_PX);
-  stoppedEl('load-earlier').hidden = !shown;
+  const offered = !!view && view.earlier > 0 && (view.loading || !!view.press || el('jsonlViewerBody').scrollTop < STOPPED_TOP_PX);
+  return offered ? view : null;
+}
+
+/** What that button says: of the `count` messages it would load, null while a press would load none. */
+function earlierText(view: StoppedView, count: number | null): string {
+  if (view.loading) return 'Loading…';
+  return count === null ? 'Release to cancel' : earlierLabel(count);
+}
+
+function paintLoadEarlier(): void {
+  const view = earlierOffered();
+  stoppedEl('load-earlier').hidden = !view;
   const bubble = stoppedEl('load-earlier-bubble');
-  bubble.hidden = !shown || !(view as StoppedView).press;
-  if (!shown || !view) return;
+  bubble.hidden = !view?.press;
+  if (!view) return;
   const { press } = view;
   const choices = earlierChoices(view.earlier);
   const count = press ? press.count : present(choices[Math.min(view.choice, choices.length - 1)], 'choice of earlier messages');
   button('load-earlier-btn').disabled = view.loading;
-  stoppedEl('load-earlier-label').textContent = view.loading ? 'Loading…' : count === null ? 'Release to cancel' : earlierLabel(count);
+  stoppedEl('load-earlier-label').textContent = earlierText(view, count);
   if (!press) return;
   bubble.textContent = count === null ? '×' : String(count);
   bubble.style.transform = `translate(-50%, ${Math.min(0, -press.up)}px)`;

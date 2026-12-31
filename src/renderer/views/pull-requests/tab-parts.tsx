@@ -28,38 +28,81 @@ const propName = (name: string): string => {
 
 const parsed = new Map<string, ReactNode[]>();
 
-function toNode(node: Node | string, key: number): ReactNode {
-  if (typeof node === 'string') return node;
+function toElement(node: Node, key: number): ReactElement {
   const props: Record<string, string> = { key: String(key) };
   for (const [name, value] of Object.entries(node.attrs)) props[propName(name)] = value;
   return createElement(node.tag, props, ...node.children.map(toNode));
+}
+
+const toNode = (node: Node | string, key: number): ReactNode => (typeof node === 'string' ? node : toElement(node, key));
+
+// A tag, read piece by piece where it starts: its name, its attributes, then ">" or "/>".
+const TAG_OPEN = /<(\/?)([\w-]+)/y;
+const ATTRIBUTE = /\s+([\w:-]+)(="[^"]*"|)/y;
+const BLANKS = /\s*/y;
+
+/** What the sticky `pattern` reads of `text` at `at`, or null. */
+function readAt(pattern: RegExp, text: string, at: number): RegExpExecArray | null {
+  pattern.lastIndex = at;
+  return pattern.exec(text);
+}
+
+/** A tag that ends before `end`: `closing` as </name>, `empty` as <name/>. */
+type Tag = { end: number; closing: boolean; empty: boolean; name: string; attrs: Record<string, string> };
+
+/** The tag at `at`; null where what is there is none. */
+function tagAt(html: string, at: number): Tag | null {
+  const open = readAt(TAG_OPEN, html, at);
+  if (!open) return null;
+  const attrs: Record<string, string> = {};
+  let end = TAG_OPEN.lastIndex;
+  for (let attr = readAt(ATTRIBUTE, html, end); attr; attr = readAt(ATTRIBUTE, html, end)) {
+    // The value without its `="` and `"`; '' for an attribute that has none.
+    attrs[present(attr[1], 'attribute name')] = present(attr[2], 'attribute value').slice(2, -1);
+    end = ATTRIBUTE.lastIndex;
+  }
+  readAt(BLANKS, html, end);
+  end = BLANKS.lastIndex;
+  const empty = html.charAt(end) === '/';
+  if (empty) end++;
+  if (html.charAt(end) !== '>') return null;
+  return { end: end + 1, closing: !!open[1], empty, name: present(open[2], 'tag name'), attrs };
+}
+
+/** What a tag does to the elements open: it closes the innermost, or adds one inside it. */
+function placeTag(stack: Node[], { closing, empty, name, attrs }: Tag): void {
+  if (closing) {
+    if (stack.length > 1) stack.pop();
+    return;
+  }
+  const node: Node = { tag: name, attrs, children: [] };
+  present(stack.at(-1), 'open tag').children.push(node);
+  if (!empty) stack.push(node);
 }
 
 /** The tags and texts of an SVG string, without the page's DOM (the tests render these with none). */
 function parseMarkup(html: string): (Node | string)[] {
   const root: Node = { tag: '', attrs: {}, children: [] };
   const stack: Node[] = [root];
-  for (const match of html.matchAll(/<(\/?)([\w-]+)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g)) {
-    const top = present(stack.at(-1), 'open tag');
-    if (match[5] !== undefined) {
-      top.children.push(match[5]);
+  let at = 0;
+  while (at < html.length) {
+    if (html.charAt(at) !== '<') {
+      const next = html.indexOf('<', at);
+      const end = next < 0 ? html.length : next;
+      present(stack.at(-1), 'open tag').children.push(html.slice(at, end));
+      at = end;
       continue;
     }
-    if (match[1]) {
-      if (stack.length > 1) stack.pop();
-      continue;
-    }
-    const attrs: Record<string, string> = {};
-    for (const attr of (match[3] || '').matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[present(attr[1], 'attribute name')] = attr[2] ?? '';
-    const node: Node = { tag: present(match[2], 'tag name'), attrs, children: [] };
-    top.children.push(node);
-    if (!match[4]) stack.push(node);
+    // A "<" that opens no tag is left out.
+    const tag = tagAt(html, at);
+    if (tag) placeTag(stack, tag);
+    at = tag ? tag.end : at + 1;
   }
   return root.children;
 }
 
 /** An icon given as an SVG string (PICONS, PR_ICONS), as React elements in place: the DOM innerHTML made. */
-export function IconSvg({ svg }: { svg: string }): ReactElement | null {
+export function IconSvg({ svg }: Readonly<{ svg: string }>): ReactElement | null {
   if (!svg) return null;
   let nodes = parsed.get(svg);
   if (!nodes) {
@@ -73,7 +116,7 @@ export function IconSvg({ svg }: { svg: string }): ReactElement | null {
 
 export type PrNoticeData = { kind: string; text: string | undefined } | null | undefined;
 
-export function PrNotice({ notice, icons, onClose }: { notice: PrNoticeData; icons: Icons; onClose?: () => void }): ReactElement | null {
+export function PrNotice({ notice, icons, onClose }: Readonly<{ notice: PrNoticeData; icons: Icons; onClose?: () => void }>): ReactElement | null {
   if (!notice) return null;
   return (
     <div className={`wt-notice wt-notice--${notice.kind}`} role="status">
@@ -93,7 +136,7 @@ export function PrNotice({ notice, icons, onClose }: { notice: PrNoticeData; ico
 export type RemoteData = { remotes?: { name: string; slug: string }[]; remote?: string | null };
 
 /** The Remote choice of one repository: a combo, when it has two remotes or more (prRemoteSelectHtml). */
-export function PrRemoteSelect({ data, onPick }: { data: RemoteData; onPick?: (remote: string) => void }): ReactElement | null {
+export function PrRemoteSelect({ data, onPick }: Readonly<{ data: RemoteData; onPick?: (remote: string) => void }>): ReactElement | null {
   const remotes = data.remotes || [];
   if (remotes.length < 2) return null;
   const current = data.remote || present(remotes[0], 'remote').name;
@@ -107,7 +150,7 @@ export function PrRemoteSelect({ data, onPick }: { data: RemoteData; onPick?: (r
 }
 
 /** The Remote choice of several repositories: one button, when one of them has 2 remotes or more (prRemotesButtonHtml). */
-export function PrRemotesButton({ entries, icons, onClick }: { entries: readonly { data: RemoteData }[]; icons: Icons; onClick?: (button: HTMLElement) => void }): ReactElement | null {
+export function PrRemotesButton({ entries, icons, onClick }: Readonly<{ entries: readonly { data: RemoteData }[]; icons: Icons; onClick?: (button: HTMLElement) => void }>): ReactElement | null {
   if (!entries.some((entry) => (entry.data.remotes || []).length >= 2)) return null;
   return (
     <button type="button" className="ws-btn ws-btn--sm pr-filter-btn" id="pr-remotes" aria-haspopup="menu" title="Whose pull requests are listed, for each repository that has several remotes" onClick={onClick ? (event) => onClick(event.currentTarget) : undefined}>
@@ -149,7 +192,7 @@ export const PR_ACTION_COPY: Readonly<Record<PrAction, { title: string; primary:
 type DialogPr = Pick<PullRequest, 'number' | 'title' | 'head' | 'base' | 'state' | 'isDraft'>;
 
 /** What the pull request is, at the top of its dialogs (prDialogHeadHtml). */
-export function PrDialogHead({ pr }: { pr: DialogPr }): ReactElement {
+export function PrDialogHead({ pr }: Readonly<{ pr: DialogPr }>): ReactElement {
   const status = prStatus(pr);
   return (
     <>
@@ -164,7 +207,7 @@ export function PrDialogHead({ pr }: { pr: DialogPr }): ReactElement {
 }
 
 /** The body of the confirmations: Convert to draft, Ready for review, Close, Reopen (prConfirmHtml). */
-export function PrConfirmBody({ pr, action }: { pr: DialogPr; action: PrAction }): ReactElement {
+export function PrConfirmBody({ pr, action }: Readonly<{ pr: DialogPr; action: PrAction }>): ReactElement {
   return (
     <>
       <PrDialogHead pr={pr} />
@@ -175,16 +218,30 @@ export function PrConfirmBody({ pr, action }: { pr: DialogPr; action: PrAction }
 
 export type MergeRepo = PrRepo & { defaultMethod?: string; deleteBranchOnMerge?: boolean };
 
-/** The body of the merge dialog: what could go wrong, the method, deleting the branch (prMergeDialogHtml). */
-export function PrMergeBody({ pr, repo, methodRef, deleteRef }: { pr: DialogPr & Pick<PullRequest, 'checks' | 'reviewDecision' | 'mergeable' | 'crossRepository'>; repo: MergeRepo | null | undefined; methodRef?: Ref<HTMLSelectElement>; deleteRef?: Ref<HTMLInputElement> }): ReactElement {
-  const methods = (repo && repo.mergeMethods) || [];
-  const chosen = repo?.defaultMethod && methods.includes(repo.defaultMethod) ? repo.defaultMethod : methods[0];
+type MergePr = DialogPr & Pick<PullRequest, 'checks' | 'reviewDecision' | 'mergeable' | 'crossRepository'>;
+
+/** What could go wrong with a merge of this pull request. */
+function mergeWarnings(pr: MergePr): string[] {
   const warnings: string[] = [];
   if (pr.checks === 'FAILURE' || pr.checks === 'ERROR') warnings.push('Its checks failed.');
   else if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED') warnings.push('Its checks are still running.');
   if (pr.reviewDecision === 'CHANGES_REQUESTED') warnings.push('A reviewer asked for changes.');
   else if (pr.reviewDecision === 'REVIEW_REQUIRED') warnings.push('It has not been approved yet.');
   if (pr.mergeable === 'UNKNOWN') warnings.push('GitHub has not worked out yet whether it can be merged.');
+  return warnings;
+}
+
+/** The repository's merge methods, and the one the dialog starts on. */
+function mergeMethodsOf(repo: MergeRepo | null | undefined): { methods: readonly string[]; chosen: string | undefined } {
+  const methods = (repo && repo.mergeMethods) || [];
+  const chosen = repo?.defaultMethod && methods.includes(repo.defaultMethod) ? repo.defaultMethod : methods[0];
+  return { methods, chosen };
+}
+
+/** The body of the merge dialog: what could go wrong, the method, deleting the branch (prMergeDialogHtml). */
+export function PrMergeBody({ pr, repo, methodRef, deleteRef }: Readonly<{ pr: MergePr; repo: MergeRepo | null | undefined; methodRef?: Ref<HTMLSelectElement>; deleteRef?: Ref<HTMLInputElement> }>): ReactElement {
+  const { methods, chosen } = mergeMethodsOf(repo);
+  const warnings = mergeWarnings(pr);
   const fork = !!pr.crossRepository;
   const deleteHint = fork ? 'Its branch is in another repository (a fork), so it stays.' : 'On GitHub only: the branch on this computer, and any worktree on it, stay.';
   return (
@@ -224,7 +281,7 @@ export function PrMergeBody({ pr, repo, methodRef, deleteRef }: { pr: DialogPr &
 // --- The filter and People menus ---
 
 /** The states filter: a checkbox per state (the last one stays chosen), and a way back to the default. */
-export function PrFilterMenuContent({ filter, onToggle, onReset }: { filter: readonly string[]; onToggle: (key: string) => void; onReset: () => void }): ReactElement {
+export function PrFilterMenuContent({ filter, onToggle, onReset }: Readonly<{ filter: readonly string[]; onToggle: (key: string) => void; onReset: () => void }>): ReactElement {
   return (
     <>
       {PR_FILTERS.map(([key, label]) => {
@@ -251,7 +308,7 @@ export function PrFilterMenuContent({ filter, onToggle, onReset }: { filter: rea
 }
 
 /** The People filter: the authors, the account's own first, each with how many it wrote; Everyone takes the choice away. */
-export function PrPeopleMenuContent({ choices, people, onToggle, onEveryone }: { choices: readonly PersonChoice[]; people: readonly string[]; onToggle: (login: string) => void; onEveryone: () => void }): ReactElement {
+export function PrPeopleMenuContent({ choices, people, onToggle, onEveryone }: Readonly<{ choices: readonly PersonChoice[]; people: readonly string[]; onToggle: (login: string) => void; onEveryone: () => void }>): ReactElement {
   return (
     <>
       {choices.length ? (
@@ -287,7 +344,7 @@ export function PrPeopleMenuContent({ choices, people, onToggle, onEveryone }: {
 }
 
 /** The states filter, open: each change is made at once and the menu starts over from what the filter is now. */
-export function PrFilterMenu({ state, onSet }: { state: { filter: string[] }; onSet: (filter: string[]) => void }): ReactElement {
+export function PrFilterMenu({ state, onSet }: Readonly<{ state: { filter: string[] }; onSet: (filter: string[]) => void }>): ReactElement {
   // The menu starts over from the filter: a box whose state changed is a new one (the others keep theirs, which is the filter's).
   const [, setAgain] = useState(0);
   const set = (filter: string[]): void => {
@@ -300,7 +357,7 @@ export function PrFilterMenu({ state, onSet }: { state: { filter: string[] }; on
 type PeopleData = { open?: { items?: PullRequest[] } | null; page?: { items?: PullRequest[] } | null };
 
 /** People, open: the authors of what the states filter shows in `datas` (one per repository shown). */
-export function PrPeopleMenu({ state, datas, onSet }: { state: { filter: string[]; people: string[] }; datas: readonly PeopleData[]; onSet: (people: string[]) => void }): ReactElement {
+export function PrPeopleMenu({ state, datas, onSet }: Readonly<{ state: { filter: string[]; people?: string[] }; datas: readonly PeopleData[]; onSet: (people: string[]) => void }>): ReactElement {
   const [, setAgain] = useState(0);
   const set = (people: string[]): void => {
     onSet(people);
@@ -316,7 +373,7 @@ export function PrPeopleMenu({ state, datas, onSet }: { state: { filter: string[
  * so Enter on a button presses that button instead of submitting the form:
  * this listener is on the document before the dialog's own.
  */
-export function PrActionDialog({ title, primaryLabel, primaryDanger, focusSelector, onCancel, onSubmit, children }: { title: string; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string; onCancel(): void; onSubmit(): Promise<void>; children: ReactNode }): ReactElement {
+export function PrActionDialog({ title, primaryLabel, primaryDanger, focusSelector, onCancel, onSubmit, children }: Readonly<{ title: string; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string; onCancel: () => void; onSubmit: () => Promise<void>; children: ReactNode }>): ReactElement {
   useGlobalEvent(
     'document',
     'keydown',

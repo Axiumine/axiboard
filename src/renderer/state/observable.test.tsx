@@ -16,7 +16,7 @@ describe('ObservableMap', () => {
     }
     expect([...seen]).toEqual([...plain]);
     expect(seen.size).toBe(plain.size);
-    expect(seen instanceof Map).toBe(true);
+    expect(seen).toBeInstanceOf(Map);
     expect(new ObservableMap([['x', 1]]).get('x')).toBe(1);
   });
 
@@ -24,8 +24,8 @@ describe('ObservableMap', () => {
     const map = new ObservableMap<string, number>();
     const listener = vi.fn();
     const off = map.subscribe(listener);
-    map.set('a', 1);
-    map.set('a', 2);
+    // 'a' is set again on purpose: writing over a key is a change too.
+    map.set('a', 1).set('a', 2);
     map.delete('missing');
     map.delete('a');
     map.clear();

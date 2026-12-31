@@ -14,7 +14,6 @@ import { app, attentionSessions, el, openSessions, pendingSessions, responseRead
 import { paintSessionMemory, sessionMemoryElement } from '../../../app/shell/status-bar';
 import { forgetTerminalHistory } from '../../../terminal/terminal-manager';
 import { showContextMenu } from '../../../ui/context-menu';
-import type { MenuEntry } from '../../../ui/menu-model';
 import { showContinueDialog, showResumeSessionDialog } from '../../dialogs/dialogs';
 import { showNewSessionPopover } from '../../dialogs/new-session-popover';
 import { forkSession } from '../../dialogs/session-launch';
@@ -31,6 +30,7 @@ import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import type { SessionListPrefs } from '../session-list';
 
 /** Another module's function or the shell's state, with this list's view of its types (the overload says so). */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- this is the view's one cast: T is what the caller says the value is, where the shell's types and the list's say it differently
 function as<T>(value: unknown): T;
 function as(value: unknown): unknown {
   return value;
@@ -41,6 +41,10 @@ interface MenuItem {
   onClick?: () => unknown;
   [key: string]: unknown;
 }
+
+/** The project helpers this list hands on as they are: none of them uses `this`. */
+type DetachedHelpers = Record<'projectRootLabel' | 'projectFolderMode' | 'projectForSession' | 'launchMenuItems', (...args: never[]) => unknown>;
+const helpers = (): DetachedHelpers => projectHelpers();
 
 /** What the list asks of the page. */
 export const env = {
@@ -137,33 +141,33 @@ export const env = {
   forkSession: (session: SidebarSession, project: SidebarFolder): unknown => withReveal('forkSession', as<(s: SidebarSession, p: SidebarFolder) => unknown>(forkSession))(session, project),
   showContinueDialog: (session: SidebarSession, agentId?: string): unknown => withReveal('showContinueDialog', showContinueDialog)(session.sessionId, undefined, agentId),
   dismissSession: (sessionId: string): unknown => dismissSession(sessionId),
-  showContextMenu: (items: MenuItem[], at: { anchor: Element }): unknown => showContextMenu(items as MenuEntry[], at),
+  showContextMenu: (items: MenuItem[], at: { anchor: Element }): unknown => showContextMenu(items, at),
   createProjectTaskButton: (project: SidebarFolder, worktree?: boolean): HTMLElement | null => createProjectTaskButton(as(project), worktree),
   decorateScheduleButton: (button: HTMLElement, schedules: unknown[]): void => decorateScheduleButton(button, as(schedules)),
   schedulesForFolder: (projectPath: string): unknown[] => schedulesForFolder(projectPath),
   currentLaunchIndex: (): unknown => projectHelpers().currentLaunchIndex(),
 
-  // ---- what the legacy code guarded with typeof x === 'function' (always there in index.html) ----
+  // ---- what the legacy code guarded with typeof x === 'function': always there in index.html, a test's page may lack them ----
   get projectRootLabel() {
-    return as<(projectPath: string) => string | null>(projectHelpers().projectRootLabel);
+    return as<((projectPath: string) => string | null) | undefined>(helpers().projectRootLabel);
   },
   get projectFolderMode() {
-    return as<(projectPath: string) => string | null>(projectHelpers().projectFolderMode);
+    return as<((projectPath: string) => string | null) | undefined>(helpers().projectFolderMode);
   },
   get projectForSession() {
-    return as<(session: SidebarSession) => { project?: { name: string } } | null | undefined>(projectHelpers().projectForSession);
+    return as<((session: SidebarSession) => { project?: { name: string } } | null | undefined) | undefined>(helpers().projectForSession);
   },
   get isDismissibleSession() {
-    return as<(sessionId: string) => boolean>(isDismissibleSession);
+    return as<((sessionId: string) => boolean) | undefined>(isDismissibleSession);
   },
   get scheduleChipHtml() {
-    return as<(session: SidebarSession, options?: { compact?: boolean }) => string>(scheduleChipHtml);
+    return as<((session: SidebarSession, options?: { compact?: boolean }) => string) | undefined>(scheduleChipHtml);
   },
   get launchChipHtml() {
-    return as<(session: SidebarSession, index: unknown) => string>(projectHelpers().launchChipHtml);
+    return as<((session: SidebarSession, index: unknown) => string) | undefined>(projectHelpers().launchChipHtml);
   },
   get launchMenuItems() {
-    return as<(session: SidebarSession, index: unknown, select: unknown) => MenuItem[]>(projectHelpers().launchMenuItems);
+    return as<(session: SidebarSession, index: unknown, select: unknown) => MenuItem[]>(helpers().launchMenuItems);
   },
 };
 

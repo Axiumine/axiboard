@@ -24,10 +24,11 @@ export function folderChipLabelHtml(project: ShellProject, folder: ShellFolder):
 export function folderChipHtml(project: ShellProject, folder: ShellFolder): string {
   const isWorktree = folder.mode === 'worktree';
   const icon = isWorktree ? PICONS.branch(12) : PICONS.folder(12);
+  const detach = `Detach ${pathBasename(folder.path)}`;
   return (
     `<span class="ws-chip ws-chip--folder mono ${isWorktree ? 'ws-chip--worktree' : ''}" data-path="${escapeAttr(folder.path)}" title="${escapeAttr(folder.path)}">${icon}<span class="ws-chip-label">${folderChipLabelHtml(project, folder)}</span>` +
     (maybe.repoWebLinkHtml ? maybe.repoWebLinkHtml(folder.path) : '') +
-    `<button type="button" class="ws-chip-x" title="Detach from the project" aria-label="${escapeAttr(`Detach ${pathBasename(folder.path)}`)}">${PICONS.x(10)}</button></span>`
+    `<button type="button" class="ws-chip-x" title="Detach from the project" aria-label="${escapeAttr(detach)}">${PICONS.x(10)}</button></span>`
   );
 }
 

@@ -5,6 +5,7 @@
 // written by hand.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { app } from '../../app/shell/state';
 import { refreshQuotaGauge } from '../../app/shell/status-bar';
 import { StatusBar, statusBarView } from '../../app/shell/StatusBar';
@@ -21,12 +22,12 @@ const ACCOUNTS = [
 const WORK = must(ACCOUNTS[1]).id;
 const limits = (percent: number) => ({ limits: [{ kind: 'session', label: 'Current session', percent }] });
 
-let api: Record<string, ReturnType<typeof vi.fn>>;
+let api: Record<string, Mock>;
 beforeEach(() => {
   api = {
-    getClaudeAccounts: vi.fn(async (id: string) => ({ accounts: ACCOUNTS, current: id === 'work' ? WORK : 'default', pending: id === 'new' })),
-    getUsage: vi.fn(async (id?: string) => limits(id === WORK ? 12 : 62)),
-    getCodexUsage: vi.fn(async () => ({})),
+    getClaudeAccounts: vi.fn((id: string) => Promise.resolve({ accounts: ACCOUNTS, current: id === 'work' ? WORK : 'default', pending: id === 'new' })),
+    getUsage: vi.fn((id?: string) => Promise.resolve(limits(id === WORK ? 12 : 62))),
+    getCodexUsage: vi.fn(() => Promise.resolve({})),
   };
   Object.assign(window, { api: api });
   claudeAccounts.set(ACCOUNTS);
@@ -39,6 +40,12 @@ afterEach(() => {
 });
 
 const gauge = () => must(document.getElementById('status-bar-quota')).textContent;
+/** A click, with what it starts waited for inside act(). */
+const clickAndSettle = (element: Element) =>
+  act(() => {
+    fireEvent.click(element);
+    return Promise.resolve();
+  });
 
 test('the status bar shows the account of the session in front', async () => {
   render(<StatusBar onOpenQuota={() => {}} />);
@@ -93,7 +100,7 @@ test('with one account nothing speaks of accounts', async () => {
 
 test('the Stats open on the account of the session in front, and read another only when its tab is shown', async () => {
   must(api.getClaudeAccounts).mockResolvedValue({ accounts: ACCOUNTS, current: WORK, pending: false });
-  api.refreshStats = vi.fn(async (id: string) => ({ stats: null, usage: limits(id === WORK ? 12 : 62) }));
+  api.refreshStats = vi.fn((id: string) => Promise.resolve({ stats: null, usage: limits(id === WORK ? 12 : 62) }));
   let load: LoadStats = async () => {};
   const { container } = render(
     <StatsBody
@@ -106,38 +113,28 @@ test('the Stats open on the account of the session in front, and read another on
   expect(screen.getByRole('tab', { selected: true }).textContent).toBe('~/.claude-work');
   expect(container.textContent).toContain('12%');
   expect(callsOf(api.refreshStats)).toEqual([[WORK]]);
-  await act(async () => {
-    fireEvent.click(screen.getByRole('tab', { name: '~/.claude' }));
-  });
+  await clickAndSettle(screen.getByRole('tab', { name: '~/.claude' }));
   await waitFor(() => expect(container.textContent).toContain('62%'));
-  await act(async () => {
-    fireEvent.click(screen.getByRole('tab', { name: '~/.claude-work' }));
-  });
+  await clickAndSettle(screen.getByRole('tab', { name: '~/.claude-work' }));
   expect(container.textContent).toContain('12%');
   expect(callsOf(api.refreshStats)).toEqual([[WORK], ['default']]);
 });
 
 test('the picker saves the account chosen, or the folder written by hand', async () => {
   const onSave = vi.fn(async () => {});
-  api.addClaudeFolder = vi.fn(async (folder: string) => (folder === '~/.claude-new' ? { ok: true, id: '/home/me/.claude-new' } : { ok: false, error: 'Write the whole path' }));
+  api.addClaudeFolder = vi.fn((folder: string) => Promise.resolve(folder === '~/.claude-new' ? { ok: true, id: '/home/me/.claude-new' } : { ok: false, error: 'Write the whole path' }));
   const picker = () => render(<ClaudeDirPicker title="Claude account" current={WORK} automatic="~/.claude" onSave={onSave} onClose={() => {}} />);
   picker();
   expect(instance(screen.getByRole('radio', { name: /claude-work/ }), HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole('radio', { name: /Automatic/ }));
-  await act(async () => {
-    fireEvent.click(screen.getByText('Save'));
-  });
+  await clickAndSettle(screen.getByText('Save'));
   expect(onSave).toHaveBeenLastCalledWith(null);
   cleanup();
   picker();
   fireEvent.change(screen.getByLabelText('Claude folder'), { target: { value: 'wrong' } });
-  await act(async () => {
-    fireEvent.click(screen.getByText('Save'));
-  });
+  await clickAndSettle(screen.getByText('Save'));
   expect(screen.getByRole('alert').textContent).toBe('Write the whole path');
   fireEvent.change(screen.getByLabelText('Claude folder'), { target: { value: '~/.claude-new' } });
-  await act(async () => {
-    fireEvent.click(screen.getByText('Save'));
-  });
+  await clickAndSettle(screen.getByText('Save'));
   expect(onSave).toHaveBeenLastCalledWith('/home/me/.claude-new');
 });

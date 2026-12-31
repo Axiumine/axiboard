@@ -92,6 +92,103 @@ function sameScript(/** @type {string} */ src, /** @type {string | RegExp} */ wa
 const isError = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
 
 /**
+ * The tags that run: those up to `upTo`, then those `scripts` picks. A script either lists that the page lacks throws.
+ * @param {ScriptTag[]} all
+ * @param {LegacyOptions} opts
+ * @param {string} page
+ */
+function pickedTags(all, { upTo, scripts }, page) {
+  let tags = all;
+  if (upTo) {
+    const at = tags.findIndex((t) => sameScript(t.src, upTo));
+    if (at < 0) throw new Error(`loadLegacy: ${upTo} is not a script of ${page}`);
+    tags = tags.slice(0, at + 1);
+  }
+  if (typeof scripts === 'function') return tags.filter((t) => scripts(t.src));
+  if (!Array.isArray(scripts)) return tags;
+  for (const wanted of scripts) {
+    if (!tags.some((t) => sameScript(t.src, wanted))) throw new Error(`loadLegacy: ${wanted} is not a script of ${page}`);
+  }
+  return tags.filter((t) => scripts.some((w) => sameScript(t.src, w)));
+}
+
+/**
+ * What the scripts of a page run with.
+ * @typedef {{ env: import('./types').LegacyEnv, context: import('node:vm').Context, opts: LegacyOptions, page: string }} PageRun
+ */
+
+/**
+ * The islands bundle of index.html is not built here: the UI primitives the page's scripts call by global name (RF2)
+ * run in the page before them (and before beforeScripts, whose stand-ins replace them).
+ * A stand-in the test gives in `globals` stays in place.
+ * @param {PageRun} run
+ */
+function runPrimitives({ env, context, opts }) {
+  new vm.Script(legacyPrimitivesScript(), { filename: 'ui/legacy-primitives.ts' }).runInContext(context);
+  for (const [name, value] of Object.entries(opts.globals || {})) {
+    Object.defineProperty(env.window, name, { value, configurable: true, writable: true, enumerable: true });
+  }
+}
+
+/** Whether the deny list leaves this script out. @param {string} src @param {LegacyOptions} opts */
+function denied(src, opts) {
+  const deny = opts.deny || DEFAULT_DENY;
+  const allow = opts.allow || [];
+  return deny.some((re) => re.test(src)) && !allow.some((w) => sameScript(src, w));
+}
+
+/** A tag's script: its own text, what the build would write, or its file's; null for a file that is not there. @param {ScriptTag} tag @param {boolean | undefined} islands */
+function codeOf(tag, islands) {
+  if (tag.inline) return tag.code ?? '';
+  const built = builtScript(tag.src, islands, tag.file);
+  if (built) return built();
+  const file = tag.file ?? '';
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+}
+
+/** A script that threw: kept in env.errors, or thrown again with its name, the window closed. @param {PageRun} run @param {string} src @param {unknown} error */
+function scriptThrew({ env, opts }, src, error) {
+  if (opts.onScriptError === 'collect') {
+    env.errors.push(isError(error) ? error : new Error(String(error)));
+    return;
+  }
+  if (isError(error)) error.message = `loadLegacy: ${src} threw while loading: ${error.message}`;
+  env.close();
+  throw error;
+}
+
+/** Runs one tag of the page, unless it is left out: noted then in env.skipped (denied) or env.missing. @param {PageRun} run @param {ScriptTag} tag */
+function runTag(run, tag) {
+  const { env, context, opts, page } = run;
+  const { scripts } = opts;
+  // A script listed in `scripts` or `allow` runs even when the deny list would skip it.
+  const asked = Array.isArray(scripts) && scripts.some((w) => sameScript(tag.src, w));
+  // With its islands bundle, the page has these globals already (testing/islands-build.js publishes them from
+  // testing/page-names/app/page-globals.ts): their old tag stays out.
+  if (tag.removed && opts.islands && !asked) return;
+  if (!tag.inline && !asked && denied(tag.src, opts)) {
+    env.skipped.push(tag.src);
+    return;
+  }
+  const code = codeOf(tag, opts.islands);
+  if (code === null) {
+    // Built files (the *-bundle.js of `npm run bundle`) are not in a fresh checkout.
+    if (opts.missing === 'throw') {
+      env.close();
+      throw new Error(`loadLegacy: ${tag.src} does not exist (${tag.file})`);
+    }
+    env.missing.push(tag.src);
+    return;
+  }
+  try {
+    new vm.Script(code, { filename: tag.inline ? `${page}#${tag.src}` : tag.file }).runInContext(context);
+  } catch (error) {
+    scriptThrew(run, tag.src, error);
+  }
+  env.loaded.push(tag.src);
+}
+
+/**
  * Builds a jsdom window from a legacy page and runs its classic scripts.
  * - `page`: 'index' or 'index.html' (default 'index'); its HTML is read from
  *   `root` (default: src/renderer/legacy/ when it exists, else public/), unless
@@ -135,70 +232,12 @@ async function loadLegacy(opts = {}) {
     { loaded, skipped, missing },
   );
 
-  let tags = scriptTags(html, root);
-  const { upTo } = opts;
-  if (upTo) {
-    const at = tags.findIndex((t) => sameScript(t.src, upTo));
-    if (at < 0) throw new Error(`loadLegacy: ${upTo} is not a script of ${page}`);
-    tags = tags.slice(0, at + 1);
-  }
-  const { scripts } = opts;
-  if (typeof scripts === 'function') tags = tags.filter((t) => scripts(t.src));
-  else if (Array.isArray(scripts)) {
-    for (const wanted of scripts) {
-      if (!tags.some((t) => sameScript(t.src, wanted))) throw new Error(`loadLegacy: ${wanted} is not a script of ${page}`);
-    }
-    tags = tags.filter((t) => scripts.some((w) => sameScript(t.src, w)));
-  }
-  const deny = opts.deny || DEFAULT_DENY;
-  const allow = opts.allow || [];
-  const context = env.dom.getInternalVMContext();
-  // The islands bundle of index.html is not built here: the UI primitives the
-  // page's scripts call by global name (RF2) run in the page before them (and
-  // before beforeScripts, whose stand-ins replace them).
-  // A stand-in the test gives in `globals` stays in place.
-  if (opts.primitives !== false && scriptTags(html, root).some((t) => sameScript(t.src, 'islands-index.js'))) {
-    new vm.Script(legacyPrimitivesScript(), { filename: 'ui/legacy-primitives.ts' }).runInContext(context);
-    for (const [name, value] of Object.entries(opts.globals || {})) {
-      Object.defineProperty(env.window, name, { value, configurable: true, writable: true, enumerable: true });
-    }
-  }
+  const all = scriptTags(html, root);
+  const tags = pickedTags(all, opts, page);
+  const run = { env, context: env.dom.getInternalVMContext(), opts, page };
+  if (opts.primitives !== false && all.some((t) => sameScript(t.src, 'islands-index.js'))) runPrimitives(run);
   if (opts.beforeScripts) opts.beforeScripts(env);
-
-  for (const tag of tags) {
-    // A script listed in `scripts` or `allow` runs even when the deny list would skip it.
-    const asked = Array.isArray(scripts) && scripts.some((w) => sameScript(tag.src, w));
-    // With its islands bundle, the page has these globals already (testing/islands-build.js publishes them from
-    // testing/page-names/app/page-globals.ts): their old tag stays out.
-    if (tag.removed && opts.islands && !asked) continue;
-    if (!tag.inline && !asked && deny.some((re) => re.test(tag.src)) && !allow.some((w) => sameScript(tag.src, w))) {
-      env.skipped.push(tag.src);
-      continue;
-    }
-    const file = tag.file ?? '';
-    const built = tag.inline ? null : builtScript(tag.src, opts.islands, tag.file);
-    if (!tag.inline && !built && !fs.existsSync(file)) {
-      // Built files (the *-bundle.js of `npm run bundle`) are not in a fresh checkout.
-      if (opts.missing === 'throw') {
-        env.close();
-        throw new Error(`loadLegacy: ${tag.src} does not exist (${tag.file})`);
-      }
-      env.missing.push(tag.src);
-      continue;
-    }
-    const code = tag.inline ? (tag.code ?? '') : built ? built() : fs.readFileSync(file, 'utf8');
-    try {
-      new vm.Script(code, { filename: tag.inline ? `${page}#${tag.src}` : tag.file }).runInContext(context);
-    } catch (error) {
-      if (opts.onScriptError === 'collect') env.errors.push(isError(error) ? error : new Error(String(error)));
-      else {
-        if (isError(error)) error.message = `loadLegacy: ${tag.src} threw while loading: ${error.message}`;
-        env.close();
-        throw error;
-      }
-    }
-    env.loaded.push(tag.src);
-  }
+  for (const tag of tags) runTag(run, tag);
 
   // jsdom fires DOMContentLoaded and load on its own, after construction.
   if (env.document.readyState !== 'complete') {

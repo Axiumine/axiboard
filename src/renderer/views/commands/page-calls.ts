@@ -5,7 +5,14 @@
 // their functions when they mount in the main window; a window without them (or before they mount) has none,
 // and each call then does nothing, as the `typeof name === 'function'` guards on the page globals did.
 import { improverMain } from '../prompt-improver/PromptImproverMain';
+import type { ImproverFunctions } from '../prompt-improver/PromptImproverMain';
 import { commandsMain, currentCommandPalette } from './CommandPalette';
+import type { CommandsFunctions } from './CommandPalette';
+import type { Optional } from '../../../common/maybe';
+
+/** The palette's and the improver's functions as this window may have made them: any of them may be missing. */
+const commandsMade = (): Optional<CommandsFunctions> | null => commandsMain();
+const improverMade = (): Optional<ImproverFunctions> | null => improverMain();
 
 /** Whether the palette is open under `anchor` (its button: a second click closes it). */
 export function commandPaletteOpenAt(anchor: Element): boolean {
@@ -14,15 +21,15 @@ export function commandPaletteOpenAt(anchor: Element): boolean {
 }
 
 export function closeCommandPalette(): void {
-  commandsMain()?.closeCommandPalette?.();
+  commandsMade()?.closeCommandPalette?.();
 }
 
 export function openCommandPalette(options: { anchor: HTMLElement }): void {
-  void commandsMain()?.openCommandPalette?.(options);
+  void commandsMade()?.openCommandPalette?.(options);
 }
 
 export function openPromptImprover(options: { anchor: HTMLElement }): void {
-  improverMain()?.openPromptImprover?.(options);
+  improverMade()?.openPromptImprover?.(options);
 }
 
 /** The page's functions as a card asks them: it hands the session it has, which they read the CLI and type of. */
@@ -32,7 +39,7 @@ type AskedImprover = { sessionCanImprove?(session: unknown): boolean };
 /** Whether the session has a command catalog (false where the palette is not made). */
 export function sessionHasCommandCatalog(session: unknown): boolean {
   const commands: AskedCommands | null = commandsMain();
-  return typeof commands?.sessionHasCommandCatalog === 'function' && !!commands.sessionHasCommandCatalog(session);
+  return typeof commands?.sessionHasCommandCatalog === 'function' && commands.sessionHasCommandCatalog(session);
 }
 
 /** Whether this window has the prompt improver at all (a card draws its button only then). */
@@ -43,5 +50,5 @@ export function promptImproverMade(): boolean {
 /** Whether the improver shows its button for the session now (its setting is on, a CLI it knows). */
 export function sessionCanImprove(session: unknown): boolean {
   const improver: AskedImprover | null = improverMain();
-  return typeof improver?.sessionCanImprove === 'function' && !!improver.sessionCanImprove(session);
+  return typeof improver?.sessionCanImprove === 'function' && improver.sessionCanImprove(session);
 }

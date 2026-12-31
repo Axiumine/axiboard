@@ -39,16 +39,17 @@ const esc = (text: string) =>
  * Markup, as the legacy view's: the icon is an SVG string of icons.js, put
  * straight in the note.
  */
-export function Target({ d }: { d: Dialog }) {
+export function Target({ d }: Readonly<{ d: Dialog }>) {
   const M = improverModel();
-  const where = `<strong>${esc(d.title || 'New session')}</strong> <span class="pi-target-meta">${esc(M.cliLabel(d.cli))}${d.folder ? ` · ${esc(d.folder)}` : ''}</span>`;
+  const folder = d.folder ? ` · ${esc(d.folder)}` : '';
+  const where = `<strong>${esc(d.title || 'New session')}</strong> <span class="pi-target-meta">${esc(M.cliLabel(d.cli))}${folder}</span>`;
   const rest = d.windowMode
     ? 'the session this window was opened for, even if another session is in front in the main window. You do not need to go back to it: Insert and Replace type there, and the main window then shows it.'
     : 'the session this window was opened for. If you open it in a window of its own and change session, it still goes here.';
   return <div className="pi-target" role="note" dangerouslySetInnerHTML={{ __html: `${icons().sparkle(12)}<span>Goes into ${where}: ${rest}</span>` }} />;
 }
 
-function Tools({ d, controller }: { d: Dialog; controller: PromptImproverController }) {
+function Tools({ d, controller }: Readonly<{ d: Dialog; controller: PromptImproverController }>) {
   if (d.windowMode) return null;
   return (
     <div className="pi-tools">
@@ -117,11 +118,17 @@ function promptBody({ d, live }: Phase) {
   );
 }
 
+/** What the button that leaves says: it stops a run first. */
+function leaveWord(d: Dialog): string {
+  if (d.running) return 'Stop';
+  return d.windowMode ? 'Close' : 'Cancel';
+}
+
 function promptActions({ d, controller, live }: Phase) {
   return (
     <>
       <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>
-        {d.running ? 'Stop' : d.windowMode ? 'Close' : 'Cancel'}
+        {leaveWord(d)}
       </button>
       <button
         type="button"
@@ -226,7 +233,7 @@ function resultPhase(phase: Phase, improved: string, copyRef: React.RefObject<HT
 }
 
 /** The dialog's content, drawn anew at each render() (the legacy view's innerHTML). */
-function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImproverController; blocker: string | null }) {
+function Content({ d, controller, blocker }: Readonly<{ d: Dialog; controller: PromptImproverController; blocker: string | null }>) {
   const phase: Phase = { d, controller, live: present(controller.dialog, 'dialog'), blocker };
   const copyRef = React.useRef<HTMLButtonElement>(null);
   const { body, actions } = d.improved === null ? promptPhase(phase) : resultPhase(phase, d.improved, copyRef);
@@ -270,7 +277,7 @@ function useDialogElement(el: HTMLElement | null, d: Dialog | null, seq: number)
 }
 
 /** The dialog's content inside `el` (a window's root, or the overlay's dialog). */
-export function ImproverDialog({ controller, el }: { controller: PromptImproverController; el: HTMLElement | null }): React.ReactElement | null {
+export function ImproverDialog({ controller, el }: Readonly<{ controller: PromptImproverController; el: HTMLElement | null }>): React.ReactElement | null {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const d = snap.dialog;
   useDialogElement(el, d, snap.seq);
@@ -294,7 +301,7 @@ const windowApi = (): WindowApi => window.api;
 
 /** Draws the window from what the page handed over under `token`, unless the window closed meanwhile (`isLive`). */
 async function showHandedState(made: PromptImproverController, root: HTMLElement | null, token: string | null, isLive: () => boolean): Promise<void> {
-  let state: ImproverState | null = null;
+  let state: ImproverState | null;
   try {
     const [taken, info] = await Promise.all([
       token ? windowApi().getPromptImproverWindowState(token) : null,

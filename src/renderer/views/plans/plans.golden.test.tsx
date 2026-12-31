@@ -62,8 +62,7 @@ describe('Plans tab, TypeScript/React twin against the legacy goldens', () => {
       startPlans();
       installPlans();
       const steps = await playScenario(unchecked<Env>(env), scenario, (value) => golden.cloneArg(value));
-      golden.matchGolden(`plans-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`plans-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

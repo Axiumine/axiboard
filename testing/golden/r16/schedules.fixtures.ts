@@ -11,6 +11,7 @@
 import type { Win, Hold, Scenario, Driver } from './schedules-page';
 import { plain, ALL_SCHEDULES, SHOP, FOLDER_OFF, FOLDER_DAILY, PROJECT, PROJECT_HOURLY, PROJECT_DONE, TRACK_DONE_SCHEDULE, TRACK_WEEKDAYS, NEVER_DUE, dialogResults, HOME, CANCEL } from './schedules-page';
 import { pageFunction, callPage, element } from '../read';
+import { setInnerHtml } from '../../test-dom';
 import { pick } from './menu-pick';
 import { DIALOG_SCENARIOS } from './schedules-dialog.fixtures';
 export { NOW, plain } from './schedules-page';
@@ -29,8 +30,9 @@ export function installStubs(page: Win, effects: unknown[], hold: Hold): void {
       hold.menu = items;
       effects.push({ showContextMenu: plain(items), options: plain(options) });
     },
-    launchNewSession: async (target: unknown, options: unknown, behavior: unknown) => {
+    launchNewSession: (target: unknown, options: unknown, behavior: unknown) => {
       effects.push({ launchNewSession: { target: plain(target), options: plain(options), behavior: plain(behavior) } });
+      return Promise.resolve();
     },
     loadProjects: () => {
       effects.push({ loadProjects: true });
@@ -42,7 +44,7 @@ export function installStubs(page: Win, effects: unknown[], hold: Hold): void {
         const entry = { runtime: options.runtime, onChange: options.onChange || (() => {}), current: { ...(options.overrides || {}) } };
         hold.mounts.push(entry);
         effects.push({ SessionConfigForm: { runtime: options.runtime, defaults: plain(options.defaults), overrides: plain(options.overrides), inherit: options.inherit } });
-        container.innerHTML = `<div class="stub-config-form" data-runtime="${options.runtime}"></div>`;
+        setInnerHtml(container, `<div class="stub-config-form" data-runtime="${options.runtime}"></div>`);
         return { getOverrides: () => ({ ...entry.current }) };
       },
     },
@@ -119,7 +121,7 @@ export async function playScenario(env: Env, scenario: Scenario, normalize: (ele
     },
     button(html = '') {
       const button = env.document.createElement('button');
-      button.innerHTML = html;
+      setInnerHtml(button, html);
       env.document.body.appendChild(button);
       return button;
     },

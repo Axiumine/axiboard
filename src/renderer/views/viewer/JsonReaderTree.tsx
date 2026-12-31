@@ -35,7 +35,7 @@ function scalarText(node: JsonReaderNode): string {
   return 'null';
 }
 
-function Key({ field }: { field: NodeKey | null }): ReactElement | null {
+function Key({ field }: Readonly<{ field: NodeKey | null }>): ReactElement | null {
   if (!field) return null;
   const classes = field.index ? 'json-reader-key json-reader-index' : 'json-reader-key';
   return (
@@ -58,6 +58,12 @@ function LeafRow({ field, className, text }: Readonly<{ field: NodeKey | null; c
   );
 }
 
+/** What the `count` children of a container are called. */
+function nounOf(type: 'object' | 'array', count: number): string {
+  if (type === 'object') return count === 1 ? 'key' : 'keys';
+  return count === 1 ? 'item' : 'items';
+}
+
 interface NodeProps {
   node: JsonReaderNode;
   field: NodeKey | null;
@@ -68,7 +74,7 @@ interface NodeProps {
   siblings: number;
 }
 
-function Node({ node, field, path, depth, open, firstRender, siblings }: NodeProps): ReactElement {
+function Node({ node, field, path, depth, open, firstRender, siblings }: Readonly<NodeProps>): ReactElement {
   const count = childCount(node);
   const container = node.type === 'object' || node.type === 'array';
   // First render: the top is open, and its containers too while there are
@@ -86,7 +92,7 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
   }
   const [brace, close] = node.type === 'object' ? ['{', '}'] : ['[', ']'];
   if (!count) return <LeafRow field={field} className="json-reader-brace" text={brace + close} />;
-  const noun = node.type === 'object' ? (count === 1 ? 'key' : 'keys') : count === 1 ? 'item' : 'items';
+  const noun = nounOf(node.type, count);
   return (
     <details
       className="json-reader-node"
@@ -139,7 +145,8 @@ function objectChildren(node: ObjectNode, { path, depth, open, firstRender, coun
     seen.set(entry.key, nth + 1);
     // encodeURIComponent never emits '#', so a duplicate's marker cannot
     // collide with another key's name.
-    const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
+    const marker = nth ? `#${nth}` : '';
+    const childPath = `${path}/${encodeURIComponent(entry.key)}${marker}`;
     return <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: Number(totals.get(entry.key)) > 1 }} path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />;
   });
 }
@@ -153,7 +160,7 @@ function MoreRow({ left, onMore }: Readonly<{ left: number; onMore: () => void }
   );
 }
 
-function Children(props: ChildrenProps): ReactElement {
+function Children(props: Readonly<ChildrenProps>): ReactElement {
   const { node, count } = props;
   const [shown, setShown] = useState(PAGE_SIZE);
   return (
@@ -165,6 +172,6 @@ function Children(props: ChildrenProps): ReactElement {
 }
 
 /** The tree of a parsed JSON value. `state.open` is the set of expanded node paths (made by the first render). */
-export function JsonReaderTree({ tree, state, firstRender }: { tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean }): ReactElement {
+export function JsonReaderTree({ tree, state, firstRender }: Readonly<{ tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean }>): ReactElement {
   return <Node node={tree} field={null} path="" depth={0} open={present(state.open, 'open nodes')} firstRender={firstRender} siblings={1} />;
 }

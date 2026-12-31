@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { gitSync } = require('./helpers/programs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -101,7 +101,7 @@ test('a folder gives the page of its repository, and none outside one', async (t
   const plain = path.join(base, 'plain');
   fs.mkdirSync(inside, { recursive: true });
   fs.mkdirSync(plain);
-  const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  const git = (...args) => gitSync(args, { cwd: repo, stdio: 'ignore' });
   git('init');
   assert.deepEqual(await folderWebUrl(repo), { ok: true, url: null });
   git('remote', 'add', 'origin', 'git@github.com:acme/widgets.git');

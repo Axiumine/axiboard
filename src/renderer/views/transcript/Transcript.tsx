@@ -43,7 +43,7 @@ function toggle(event: MouseEvent<HTMLDivElement>): void {
   header.classList.toggle('expanded', !showing);
 }
 
-function Collapsible({ view }: { view: CollapsibleView }): ReactElement {
+function Collapsible({ view }: Readonly<{ view: CollapsibleView }>): ReactElement {
   return (
     <div className={view.className}>
       <div className={'jsonl-toggle' + (view.expanded ? ' expanded' : '')} onClick={toggle}>
@@ -56,7 +56,7 @@ function Collapsible({ view }: { view: CollapsibleView }): ReactElement {
   );
 }
 
-function Content({ view }: { view: ContentView }): ReactElement {
+function Content({ view }: Readonly<{ view: ContentView }>): ReactElement {
   switch (view.kind) {
     case 'collapsible':
       return <Collapsible view={view} />;
@@ -84,7 +84,7 @@ function Content({ view }: { view: ContentView }): ReactElement {
   }
 }
 
-function ToolBlock({ block }: { block: ToolBlockView }): ReactElement {
+function ToolBlock({ block }: Readonly<{ block: ToolBlockView }>): ReactElement {
   const painter = usePainter();
   return (
     <div className={`jsonl-tool-block${block.isFound ? ' jsonl-tool-found' : ''}`}>
@@ -106,7 +106,7 @@ function ToolBlock({ block }: { block: ToolBlockView }): ReactElement {
   );
 }
 
-function Item({ item }: { item: ItemView }): ReactElement {
+function Item({ item }: Readonly<{ item: ItemView }>): ReactElement {
   switch (item.kind) {
     case 'collapsible':
       return <Collapsible view={item} />;
@@ -119,7 +119,7 @@ function Item({ item }: { item: ItemView }): ReactElement {
   }
 }
 
-function Time({ time }: { time: string }): ReactElement | null {
+function Time({ time }: Readonly<{ time: string }>): ReactElement | null {
   return time ? (
     <>
       {' '}
@@ -128,7 +128,7 @@ function Time({ time }: { time: string }): ReactElement | null {
   ) : null;
 }
 
-function Meta({ meta }: { meta: MetaView }): ReactElement {
+function Meta({ meta }: Readonly<{ meta: MetaView }>): ReactElement {
   switch (meta.kind) {
     case 'title':
       return (
@@ -167,7 +167,7 @@ function Meta({ meta }: { meta: MetaView }): ReactElement {
   }
 }
 
-function Entry({ view }: { view: EntryView }): ReactElement {
+function Entry({ view }: Readonly<{ view: EntryView }>): ReactElement {
   switch (view.kind) {
     case 'tool':
       return <ToolBlock block={view.block} />;
@@ -185,7 +185,7 @@ function Entry({ view }: { view: EntryView }): ReactElement {
 }
 
 /** The viewer's body: one element for each entry. */
-export function Transcript({ entries }: { entries: EntryView[] }): ReactElement {
+export function Transcript({ entries }: Readonly<{ entries: EntryView[] }>): ReactElement {
   return (
     <>
       {entries.map((view, i) => (

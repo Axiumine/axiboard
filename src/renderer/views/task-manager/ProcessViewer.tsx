@@ -13,7 +13,7 @@ import { appGlobals } from './legacy';
 import type { Owner, OwnerRef, TaskManagerHost } from './types';
 
 interface MainApi {
-  onTaskManagerOpenOwner?: (listener: (owner: OwnerRef) => void) => (() => void) | void;
+  onTaskManagerOpenOwner?: (listener: (owner: OwnerRef) => void) => (() => void) | undefined;
 }
 const api = (): MainApi => window.api;
 
@@ -82,6 +82,6 @@ export function setupProcessViewer(): { controller: TaskManagerController; dispo
 }
 
 /** The body of the viewer, drawn from a controller set up with setupProcessViewer. */
-export function ProcessViewerBody({ controller }: { controller: TaskManagerController }): React.ReactElement {
+export function ProcessViewerBody({ controller }: Readonly<{ controller: TaskManagerController }>): React.ReactElement {
   return <TaskManagerBody controller={controller} />;
 }

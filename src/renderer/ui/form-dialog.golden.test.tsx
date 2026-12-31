@@ -10,7 +10,7 @@
 // goldens in testing/golden/rf2/__goldens__/form-*.json and confirm-*.json.
 // Run: npx vitest run src/renderer/ui/form-dialog.golden
 /// <reference types="node" />
-import { afterEach, beforeEach, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { act, createElement } from 'react';
@@ -140,7 +140,7 @@ function deferred() {
 const snap = (note: string, extra: Record<string, unknown> = {}) => ({ note, html: html(), focused: document.activeElement?.id || document.activeElement?.className || null, log: log.splice(0), ...extra });
 
 const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
-  'form-render': async (api) => {
+  'form-render': (api) => {
     const out: unknown[] = [];
     let h = api.open({ title: 'Rename <branch>', bodyHtml: BODY, primaryLabel: 'Rename & go', cancelLabel: 'Back <', primaryDanger: true, onCancel: rec('cancel') });
     out.push(snap('full'));
@@ -158,7 +158,7 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
     api.open({ title: 'Cancel', bodyHtml: BODY, onCancel: rec('cancel') });
     api.act(() => first(document, '.gg-dialog-cancel').click());
     out.push(snap('Cancel button'));
-    return out;
+    return Promise.resolve(out);
   },
   'form-submit': async (api) => {
     const out: unknown[] = [];
@@ -181,6 +181,7 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
       key('Enter', { isComposing: true }, byId('f-name'));
     });
     api.act(() => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- a composing Enter of an IME is a keydown with keyCode 229, which the dialog must ignore
       key('Enter', { keyCode: 229 }, byId('f-name'));
     });
     out.push(snap('a textarea Enter and composing Enters do not submit'));
@@ -223,6 +224,7 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
       onCancel: rec('cancel'),
       onSubmit: () => {
         log.push('submit');
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the case under test: a thrown string, which the dialog shows as it is
         throw 'plain string';
       },
     });
@@ -314,7 +316,7 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
   },
 };
 
-let disposers: (() => void)[] = [];
+const disposers: (() => void)[] = [];
 beforeEach(() => {
   document.body.innerHTML = '';
   log = [];
@@ -328,14 +330,17 @@ for (const name of Object.keys(SCENARIOS)) {
   test(`legacy dialog scaffold: ${name} (captures the golden)`, async () => {
     const l = legacyApi();
     if (!l) return;
-    golden.expectGolden(name, await must(SCENARIOS[name])(l), { dir: GOLDENS });
+    const drawn = await must(SCENARIOS[name])(l);
+    expect(() => golden.expectGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
   test(`ui/form-dialog equals the legacy scaffold: ${name}`, async () => {
-    golden.matchGolden(name, await must(SCENARIOS[name])(twinApi), { dir: GOLDENS });
+    const drawn = await must(SCENARIOS[name])(twinApi);
+    expect(() => golden.matchGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
   test(`<FormDialog> / <ConfirmDestructive> equal the legacy scaffold: ${name}`, async () => {
     const api = reactApi();
     disposers.push(api.dispose);
-    golden.matchGolden(name, await must(SCENARIOS[name])(api), { dir: GOLDENS });
+    const drawn = await must(SCENARIOS[name])(api);
+    expect(() => golden.matchGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
 }

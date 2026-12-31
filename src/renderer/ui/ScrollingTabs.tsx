@@ -74,7 +74,7 @@ function useWheelAndResize(bar: RefObject<HTMLDivElement | null>, activeSelector
   }, [bar, activeSelector]);
 }
 
-export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0, children, barRef, revealKey }: ScrollingTabsProps): ReactElement {
+export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0, children, barRef, revealKey }: Readonly<ScrollingTabsProps>): ReactElement {
   const bar = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
@@ -83,7 +83,8 @@ export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0,
     tabs.scrollLeft = scrollLeft;
     revealActiveTab(tabs, activeSelector);
     syncScrollFades(tabs);
-  }, [activeSelector, revealKey]); // scrollLeft is where the bar starts, not a value it follows
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scrollLeft is where the bar starts, not a value it follows
+  }, [activeSelector, revealKey]);
 
   // A render gives the bar its className again: the fades follow what it has now.
   useLayoutEffect(() => {

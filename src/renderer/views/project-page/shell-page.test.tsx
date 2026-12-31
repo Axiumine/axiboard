@@ -111,7 +111,7 @@ describe('shell-page: call', () => {
 });
 
 describe('shell-page: maybe', () => {
-  const entries = forwardEntries(maybe);
+  const entries = forwardEntries({ ...maybe });
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(10);

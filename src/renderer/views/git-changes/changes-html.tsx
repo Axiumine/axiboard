@@ -18,10 +18,15 @@ function propName(name: string): string {
 
 const isElement = (node: Node): node is Element => node.nodeType === 1;
 
+/** A node of the markup: its text, its element, or nothing (a comment). */
 function convert(node: Node, key: number): React.ReactNode {
-  if (node.nodeType === 3) return node.nodeValue;
-  if (!isElement(node)) return null;
-  const el = node;
+  let drawn: React.ReactNode = null;
+  if (node.nodeType === 3) drawn = node.nodeValue;
+  else if (isElement(node)) drawn = toElement(node, key);
+  return drawn;
+}
+
+function toElement(el: Element, key: number): React.ReactElement {
   const props: Record<string, unknown> = { key };
   for (const attr of Array.from(el.attributes)) props[propName(attr.name)] = attr.value;
   const children = Array.from(el.childNodes).map(convert);
@@ -30,16 +35,22 @@ function convert(node: Node, key: number): React.ReactNode {
 
 const cache = new Map<string, React.ReactNode>();
 
+function parseNodes(html: string): React.ReactNode {
+  const template = document.createElement('template');
+  // eslint-disable-next-line no-unsanitized/property -- the app's own markup (the tab's icons, a file icon picked from the theme's table, the Impact button), no text from outside; a template's content is inert
+  template.innerHTML = html;
+  const nodes = Array.from(template.content.childNodes).map(convert);
+  return nodes.length === 1 ? nodes[0] : nodes;
+}
+
 /** The elements an HTML string holds (a single one when it holds one), for use among other children. */
 export function htmlNodes(html: string): React.ReactNode {
   if (!html) return null;
-  const cached = cache.get(html);
-  if (cached !== undefined) return cached;
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const nodes = Array.from(template.content.childNodes).map(convert);
-  const out: React.ReactNode = nodes.length === 1 ? nodes[0] : nodes;
-  cache.set(html, out);
+  let out = cache.get(html);
+  if (out === undefined) {
+    out = parseNodes(html);
+    cache.set(html, out);
+  }
   return out;
 }
 

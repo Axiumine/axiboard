@@ -48,9 +48,11 @@ type FsImpl = Pick<typeof fs, 'existsSync' | 'readdirSync' | 'statSync' | 'readF
 type ProjectForCwd = (cwd: string, rows: PlanProjectRow[]) => PlanProjectRow | null | undefined;
 type ResolveProject = (sessions: SlugSession[]) => PlanProjectRow | null;
 
+const asText = (value: unknown): string => String(value);
+
 /** The text after `# ` on the first line with text, or the file's name without `.md`. */
 export function planTitle(content: unknown, filename: unknown): string {
-  const firstLine = String(content || '')
+  const firstLine = asText(content || '')
     .split('\n')
     .find((l) => l.trim());
   return firstLine && firstLine.startsWith('# ') ? firstLine.slice(2).trim() : String(filename).replace(/\.md$/, '');
@@ -67,7 +69,7 @@ export function planTitle(content: unknown, filename: unknown): string {
 export function readPlans(plansDir: string, fsImpl: FsImpl = fs): Plan[] {
   if (!fsImpl.existsSync(plansDir)) return [];
   const plans: Plan[] = [];
-  for (const filename of (fsImpl.readdirSync(plansDir) as string[]).filter((f) => f.endsWith('.md'))) {
+  for (const filename of fsImpl.readdirSync(plansDir).filter((f) => f.endsWith('.md'))) {
     try {
       const filePath = path.join(plansDir, filename);
       const stat = fsImpl.statSync(filePath);
@@ -80,7 +82,9 @@ export function readPlans(plansDir: string, fsImpl: FsImpl = fs): Plan[] {
         created: born.toISOString(),
         content,
       });
-    } catch {}
+    } catch {
+      // A plan that cannot be read is left out of the list.
+    }
   }
   plans.sort((a, b) => new Date(b.modified).getTime() - new Date(a.modified).getTime());
   return plans;
@@ -110,15 +114,6 @@ export function projectResolver(projectRows: PlanProjectRow[] | null | undefined
   };
 }
 
-/**
- * The plans as the renderer gets them, each with the session that wrote it.
- * `slugSessions` are db.js getSlugSessions() rows ({ slug, sessionId,
- * projectPath, created, modified, projectId, archived }); several sessions can
- * share a slug (the one that carries out an accepted plan takes it on), and the
- * latest stands for the plan. `archived` is true when every one of them is
- * archived. `created` is when the first of them started (the plan cannot be
- * older), or the file's own date without a session.
- */
 /** When the earliest of a plan's sessions started (never after the plan's last edit), else the file's date. */
 function firstSessionStart(sessions: SlugSession[], plan: Plan): string {
   let first: number | null = null;
@@ -131,6 +126,32 @@ function firstSessionStart(sessions: SlugSession[], plan: Plan): string {
   return new Date(Number.isFinite(edited) ? Math.min(first, edited) : first).toISOString();
 }
 
+/** A plan's sessions, the latest first. */
+function latestFirst(sessions: SlugSession[]): SlugSession[] {
+  return sessions.slice().sort((a, b) => (b.modified || '').localeCompare(a.modified || ''));
+}
+
+/** What a plan says of the session that stands for it, the latest one, and of its project. */
+function standingFor(sessions: SlugSession[], resolveProject: ResolveProject | null | undefined) {
+  const latest = sessions[0] || null;
+  const project = latest && resolveProject ? resolveProject(sessions) : null;
+  return {
+    sessionId: latest ? latest.sessionId : null,
+    projectPath: latest ? latest.projectPath || null : null,
+    projectId: project ? project.id : null,
+    projectName: project ? project.name : null,
+  };
+}
+
+/**
+ * The plans as the renderer gets them, each with the session that wrote it.
+ * `slugSessions` are db.js getSlugSessions() rows ({ slug, sessionId,
+ * projectPath, created, modified, projectId, archived }); several sessions can
+ * share a slug (the one that carries out an accepted plan takes it on), and the
+ * latest stands for the plan. `archived` is true when every one of them is
+ * archived. `created` is when the first of them started (the plan cannot be
+ * older), or the file's own date without a session.
+ */
 export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugSession | null)[] | null | undefined, resolveProject?: ResolveProject | null) {
   const bySlug = new Map<string, SlugSession[]>();
   for (const row of slugSessions || []) {
@@ -140,21 +161,20 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
     else bySlug.set(row.slug, [row]);
   }
   return (plans || []).map((plan) => {
-    const sessions = (bySlug.get(String(plan.filename).replace(/\.md$/, '')) || []).slice().sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
-    const latest = sessions[0] || null;
-    const project = latest && resolveProject ? resolveProject(sessions) : null;
+    const sessions = latestFirst(bySlug.get(plan.filename.replace(/\.md$/, '')) || []);
+    const standing = standingFor(sessions, resolveProject);
     return {
       filename: plan.filename,
       ...(plan.dir ? { dir: plan.dir } : {}),
       title: plan.title,
       modified: plan.modified,
       created: firstSessionStart(sessions, plan),
-      sessionId: latest ? latest.sessionId : null,
+      sessionId: standing.sessionId,
       sessionCount: sessions.length,
-      projectPath: latest ? latest.projectPath || null : null,
+      projectPath: standing.projectPath,
       archived: sessions.length > 0 && sessions.every((s) => !!s.archived),
-      projectId: project ? project.id : null,
-      projectName: project ? project.name : null,
+      projectId: standing.projectId,
+      projectName: standing.projectName,
     };
   });
 }

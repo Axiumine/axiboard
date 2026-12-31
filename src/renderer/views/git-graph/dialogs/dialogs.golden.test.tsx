@@ -9,12 +9,13 @@
 // Goldens: testing/golden/r12b/__goldens__/dialogs-*.json.
 // Run: npx vitest run src/renderer/views/git-graph/dialogs/dialogs.golden
 /// <reference types="node" />
-import { afterEach, beforeEach, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { GIT_GRAPH_DIALOGS_GLOBALS, GIT_GRAPH_DIALOGS_VALUES, installGitGraphDialogs } from '../../../../../testing/page-names/views/git-graph/dialogs/island';
 import { GOLDENS, SCENARIOS, golden, helperTable } from './dialogs.scenarios';
 import type { Ctx, Dialogs, Scenario, Step } from './dialogs.scenarios';
 import { answerWith, isPromise } from '../../../../../testing/git-graph/kit';
 import { fieldsIn, isList } from '../../../../common/unknown-values';
+import { must } from '../../../../../testing/must';
 import { gitGraphCheckoutAlwaysAccept } from './dialogs';
 
 // What git-graph-dialogs.js exported: its top-level functions and the two consts other files read.
@@ -81,7 +82,7 @@ function loadDialogs(): Dialogs {
   return Object.fromEntries(LEGACY_GLOBALS.map((name): [string, unknown] => [name, Reflect.get(window, name)]));
 }
 
-let dialogs: Dialogs;
+let dialogs: Dialogs | undefined;
 
 // keydown listeners the dialogs add on the document: what a scenario leaves behind is removed.
 const added: { type: string; listener: EventListenerOrEventListenerObject; options?: boolean | AddEventListenerOptions | undefined }[] = [];
@@ -98,7 +99,7 @@ document.removeEventListener = (type: string, listener: EventListenerOrEventList
 };
 
 beforeEach(() => {
-  dialogs = dialogs || loadDialogs();
+  dialogs ??= loadDialogs();
   document.body.innerHTML = '';
 });
 afterEach(() => {
@@ -124,10 +125,12 @@ function plain(value: unknown): unknown {
   return value;
 }
 
-const html = () => golden.normalizeHtml(document.body, { inner: true, formState: true }) as string;
+const html = () => golden.normalizeHtml(document.body, { inner: true, formState: true });
 const focus = () => {
   const el = document.activeElement;
-  return el && el !== document.body ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : null;
+  if (!el || el === document.body) return null;
+  const id = el.id ? `#${el.id}` : '';
+  return `${el.tagName.toLowerCase()}${id}`;
 };
 const query = (selector: string) => {
   const el = document.querySelector<HTMLElement>(selector);
@@ -198,7 +201,7 @@ async function run(scenario: Scenario) {
   };
   gitGraphCheckoutAlwaysAccept.clear();
   let outcome: unknown = { status: 'pending' };
-  const opened = scenario.open(dialogs, ctx);
+  const opened = scenario.open(must(dialogs), ctx);
   if (isPromise(opened))
     void opened.then(
       (value) => {
@@ -208,7 +211,7 @@ async function run(scenario: Scenario) {
         outcome = { status: 'rejected', error: String(error) };
       },
     );
-  else outcome = { status: 'returned', keys: opened && typeof opened === 'object' ? Object.keys(opened).sort() : plain(opened) };
+  else outcome = { status: 'returned', keys: opened && typeof opened === 'object' ? Object.keys(opened).sort((a, b) => a.localeCompare(b)) : plain(opened) };
   await settle();
   let last = html();
   const steps: unknown[] = [{ step: 'open', html: last, focus: focus(), listeners: added.length }];
@@ -229,12 +232,13 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
 
 test('dialogs globals: the island publishes every name the legacy script defined', () => {
   installGitGraphDialogs();
-  const published = [...Object.keys(GIT_GRAPH_DIALOGS_GLOBALS), ...Object.keys(GIT_GRAPH_DIALOGS_VALUES)].sort();
-  if (JSON.stringify(published) !== JSON.stringify([...LEGACY_GLOBALS].sort())) throw new Error(`published names differ: ${published.join(' ')}`);
-  for (const name of LEGACY_GLOBALS) if (Reflect.get(window, name) === undefined) throw new Error(`window.${name} is not published`);
+  const byName = (a: string, b: string): number => a.localeCompare(b);
+  const published = [...Object.keys(GIT_GRAPH_DIALOGS_GLOBALS), ...Object.keys(GIT_GRAPH_DIALOGS_VALUES)].sort(byName);
+  expect(published, 'published names differ').toEqual([...LEGACY_GLOBALS].sort(byName));
+  for (const name of LEGACY_GLOBALS) expect(Reflect.get(window, name), `window.${name} is not published`).toBeDefined();
 });
 
-test('dialogs helpers: input to output tables', async () => {
+test('dialogs helpers: input to output tables', () => {
   Reflect.set(window, 'api', undefined);
-  golden.matchGolden('dialogs-helpers', plain(helperTable(dialogs)), { dir: GOLDENS });
+  expect(() => golden.matchGolden('dialogs-helpers', plain(helperTable(must(dialogs))), { dir: GOLDENS })).not.toThrow();
 });

@@ -8,6 +8,7 @@
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
 import { NEXT_STEPS, nextStepOf } from '../../../../shared/src/session-next-step';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { isSetAside, setAsideIn } from '../../state/session-later';
 import { pullRequestsOf } from '../../state/session-pull-requests';
@@ -108,7 +109,7 @@ export function sessionsWithoutProject(): FolderSessions[] {
   const folders = searching || E.showArchived ? E.cachedAllProjects : E.cachedProjects;
   const groups: FolderSessions[] = [];
   for (const folder of folders || []) {
-    const sessions = (folder.sessions || []).filter((s) => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId)))).sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
+    const sessions = (maybe(folder.sessions) || []).filter((s) => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId)))).sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
     if (sessions.length) groups.push({ folder, sessions });
   }
   groups.sort((a, b) => E.sessionEventTime(present(b.sessions[0], 'session of the folder')) - E.sessionEventTime(present(a.sessions[0], 'session of the folder')));
@@ -148,11 +149,11 @@ export function trackCwdLabel(project: PProject, track: PTrack | null | undefine
   return track.cwd === project.root ? 'project folder' : track.cwd.slice(project.root.length + 1);
 }
 
-/** The grouping every drawer uses. The argument is kept for callers that think per project. */
-export function paneGroupMode(_project?: PProject | null): string {
+/** The grouping every drawer uses. The argument is kept for callers that think per project: it is not read. */
+export const paneGroupMode: (project?: PProject | null) => string = () => {
   const mode = E.projectsUi.groupMode;
   return GROUP_MODES.some(([m]) => m === mode) ? mode : 'time';
-}
+};
 
 export function startOfDay(date: number | Date): number {
   const d = new Date(date);
@@ -183,7 +184,7 @@ function trackGroups(project: PProject): SessionGroup[] {
     title: track.name,
     color: E.trackColors(project, track).fg,
     track,
-    sessions: byEvent(track.sessions || []),
+    sessions: byEvent(maybe(track.sessions) || []),
     plus: true,
     done: track.status === 'done',
   }));

@@ -142,7 +142,9 @@ async function adoptActiveTerminals(): Promise<void> {
       pendingSessions.set(sessionId, { session, projectPath, folder });
       sessionMap().set(sessionId, session);
     }
-  } catch {}
+  } catch {
+    // The terminals that cannot be listed are not adopted this time: the rest of the list still loads.
+  }
 }
 
 export async function loadProjects({ resort = false, reason = 'project' }: { resort?: boolean; reason?: string } = {}): Promise<void> {

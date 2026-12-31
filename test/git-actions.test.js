@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const cp = require('child_process');
+const { gitSpawn } = require('./helpers/programs');
 const git = require(srcPaths.file('git'));
 const actions = require(srcPaths.file('git-actions'));
 
@@ -297,7 +298,7 @@ async function inLocale(locale, fn) {
 const gitSpeaksItalian =
   haveGit &&
   (() => {
-    const r = require('child_process').spawnSync('git', ['status'], { cwd: os.tmpdir(), encoding: 'utf8', env: { ...process.env, LC_ALL: 'it_IT.UTF-8', LANG: 'it_IT.UTF-8', LANGUAGE: 'it_IT', GIT_CEILING_DIRECTORIES: os.tmpdir() } });
+    const r = gitSpawn(['status'], { cwd: os.tmpdir(), encoding: 'utf8', env: { ...process.env, LC_ALL: 'it_IT.UTF-8', LANG: 'it_IT.UTF-8', LANGUAGE: 'it_IT', GIT_CEILING_DIRECTORIES: os.tmpdir() } });
     return /non è un repository/.test(String(r.stderr));
   })();
 
@@ -406,7 +407,7 @@ function withFakeSlowGit(fn) {
   const fakeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-fake-git-'));
   const script = path.join(fakeDir, 'git');
   fs.writeFileSync(script, '#!/bin/sh\nsleep 5\n');
-  fs.chmodSync(script, 0o755);
+  fs.chmodSync(script, 0o700);
   const originalPath = process.env.PATH;
   process.env.PATH = fakeDir + path.delimiter + originalPath;
   return Promise.resolve(fn()).finally(() => {

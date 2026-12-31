@@ -27,6 +27,7 @@
 // - The WebGL budget is the page's (window.terminalGpu): a moved terminal keeps
 //   its observer, so it gets or gives back its context as it comes on or goes
 //   off screen.
+import { maybe } from '../../common/maybe';
 import { el, openSessions } from '../app/shell/state';
 import { fitAndScroll } from './terminal-fit';
 import type { TerminalEntry } from './terminal-manager';
@@ -151,7 +152,8 @@ export class TerminalRegistry {
    * terminal is not in `host`.
    */
   giveBack(element: HTMLElement, host: Node, options: ReturnOptions = {}): boolean {
-    if (element.parentNode !== host) return false;
+    const parent: Node | null = element.parentNode;
+    if (parent !== host) return false;
     const token = this.owners.get(element);
     if (token && token.host === host) return this.release(token, options);
     this.restore(element, options);
@@ -165,7 +167,8 @@ export class TerminalRegistry {
   }
 
   private putBack(element: HTMLElement, { to, before = null }: ReturnOptions): void {
-    const home = to ?? this.homes.get(element)?.parent ?? el('terminalsEl') ?? undefined;
+    // A page may have no #terminals (a test's), whatever el() says.
+    const home = to ?? this.homes.get(element)?.parent ?? maybe(el('terminalsEl'));
     this.moves++;
     if (home) home.insertBefore(element, before);
     else element.remove();

@@ -9,16 +9,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { GLOBAL_NAMES, NOW, createWorld, plainValue } from './list-world';
 import type { Driver, Scenario } from './list-world';
-import type { Golden } from '../types';
+import { golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 
 export const GOLDENS = path.join(__dirname, '__goldens__');
 const BLOCKS: [[string, string], [string, string]] = [

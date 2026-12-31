@@ -71,6 +71,11 @@ export function done(answer: unknown, otherwise = 'It could not be done.'): void
   if (error || ok === false) throw new Error(otherwise);
 }
 
+/** Throws when no session of the project is open: there is no Session tab without one, and the page would stay as it is, without a word. */
+function needSession(project: Run['project']): void {
+  if (!call.projectTabSession(project) && !maybe.projectHasOpenSessions?.(project)) throw new Error('No session of this project is open.');
+}
+
 /**
  * Opens a tab of the project; `prepare` says to it what to show, before it is drawn. In a tab's own window the window moves
  * to it, unless that tab has a window too: then the whole action is done there, where the tab is, and here it answers false.
@@ -86,8 +91,7 @@ export async function showTab(run: Run, tab: ProjectTabKey, prepare?: () => void
     else await page.switchProjectWindowTab(project, tab);
     return true;
   }
-  // There is no Session tab without a session: the page would stay as it is, without a word.
-  if (tab === 'session' && !call.projectTabSession(project) && !maybe.projectHasOpenSessions(project)) throw new Error('No session of this project is open.');
+  if (tab === 'session') needSession(project);
   prepare?.();
   page.showProjectTab(project, tab);
   return true;

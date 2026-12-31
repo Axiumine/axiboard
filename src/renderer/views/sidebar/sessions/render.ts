@@ -6,7 +6,7 @@
 // holds the active session, and give the terminal back the focus.
 import { createElement } from 'react';
 import { mountIsland } from '../../../app/mount';
-import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
+import type { SidebarFolder, SidebarSession } from '../types';
 import { env } from './env';
 import { withLater } from './later';
 import type { ShownModel } from './later';
@@ -51,7 +51,10 @@ function rowsOfModel(model: ShownModel): SessionRowData[] {
 }
 
 export function renderProjects(projects: SidebarFolder[], resort?: boolean): void {
-  if (!env.sessionListPrefs.groupByFolders) return renderFlatSessions(projects, resort);
+  if (!env.sessionListPrefs.groupByFolders) {
+    renderFlatSessions(projects, resort);
+    return;
+  }
   commitSidebar(withLater(projects, resort, projectsModel));
 }
 
@@ -60,15 +63,36 @@ export function renderFlatSessions(projects: SidebarFolder[], resort?: boolean):
   commitSidebar(withLater(projects, resort, flatModel));
 }
 
+/** Marks the row of the session in front. */
+function markActive(rows: SessionRowData[], activeId: string): void {
+  const activeRow = rows.find((row) => row.sessionId === activeId);
+  if (activeRow) activeRow.active = true;
+}
+
+/** Opens the folded slug group that holds the session in front. */
+function unfoldGroupOf(model: ShownModel, activeId: string): void {
+  const holder = itemsOf(model).find((item) => item.kind === 'slug' && item.ordered.some((row) => row.sessionId === activeId));
+  if (holder && sidebarUi.isCollapsed(holder.id)) {
+    sidebarUi.setCollapsed(holder.id, false, true);
+    env.saveExpandedSlugs();
+  }
+}
+
+/** Gives the focus back to the terminal in front after a draw, unless the user is typing in a field or a dialog (search box, rename input …). */
+function refocusTerminal(container: HTMLElement, activeId: string): void {
+  const ae = htmlElement(container.ownerDocument.activeElement);
+  const isUserTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable || ae.closest('.modal-overlay'));
+  if (env.openSessions.has(activeId) && !isUserTyping) {
+    env.openSessions.get(activeId)?.terminal.focus();
+  }
+}
+
 /** Put a model on screen, and remember what it showed: the order for the next render, and the sessions a search found. */
 function commitSidebar(model: ShownModel): void {
   const rows = rowsOfModel(model);
   // Re-apply active state
   const activeId = env.activeSessionId;
-  if (activeId) {
-    const activeRow = rows.find((row) => row.sessionId === activeId);
-    if (activeRow) activeRow.active = true;
-  }
+  if (activeId) markActive(rows, activeId);
   const bound = new Map<string, SidebarSession | undefined>();
   for (const row of rows) bound.set(row.sessionId, env.sessionMap.get(row.sessionId));
 
@@ -78,22 +102,13 @@ function commitSidebar(model: ShownModel): void {
   mountIsland(container, createElement(SessionsTree, { model, ui, bound, generation: ++generation }), { sync: true });
 
   // Save the full sorted order (project order + item order) as source of truth
-  env.sortedOrder = model.sortedOrder as OrderEntry[];
+  env.sortedOrder = model.sortedOrder;
   searchShown = env.searchMatchIds !== null ? model.shown : [];
 
-  // Auto-expand slug group if it contains the active session
   if (activeId) {
-    const holder = itemsOf(model).find((item) => item.kind === 'slug' && item.ordered.some((row) => row.sessionId === activeId));
-    if (holder && ui.isCollapsed(holder.id)) {
-      ui.setCollapsed(holder.id, false, true);
-      env.saveExpandedSlugs();
-    }
-  }
-
-  // Restore terminal focus after the list was drawn, but not if the user is interacting with an input/textarea (search box, rename input, dialogs, etc.)
-  const ae = htmlElement(container.ownerDocument.activeElement);
-  const isUserTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable || ae.closest('.modal-overlay'));
-  if (activeId && env.openSessions.has(activeId) && !isUserTyping) {
-    env.openSessions.get(activeId)?.terminal.focus();
+    // Auto-expand slug group if it contains the active session
+    unfoldGroupOf(model, activeId);
+    // Restore terminal focus after the list was drawn
+    refocusTerminal(container, activeId);
   }
 }

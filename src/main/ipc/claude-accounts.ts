@@ -9,7 +9,7 @@ import path from 'path';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import { agentLaunches } from '../agents/agent-launch';
 import type { ClaudeAccounts } from '../claude-accounts';
-import type { Dialogs, IpcMainLike } from './handler-types';
+import type { Checked, Dialogs, IpcMainLike } from './handler-types';
 import { isObject } from '../../common/unknown-values';
 
 /** A running session, as these handlers read it. */
@@ -24,22 +24,34 @@ export interface ClaudeAccountsDeps {
   accounts: ClaudeAccounts;
   DEFAULT_HARNESS: string;
   /** The running session behind an id, or null. */
-  liveSession(sessionId: string): LiveSession | null;
-  liveSessions(): Iterable<LiveSession>;
-  getCachedSession(sessionId: string): { folder?: string | null; runtime?: string | null } | null | undefined;
+  liveSession: Checked<(sessionId: string) => LiveSession | null>;
+  liveSessions: () => Iterable<LiveSession>;
+  getCachedSession: Checked<(sessionId: string) => { folder?: string | null; runtime?: string | null } | null | undefined>;
   frontSessionId: string | null;
   /** The schedules, with the options each CLI starts with. */
-  listSchedules(): ({ name?: string; sessionConfig?: Record<string, unknown> | null } | null)[];
+  listSchedules: () => ({ name?: string; sessionConfig?: Record<string, unknown> | null } | null)[];
   /** The keys of the folders in the sessions' index, and what takes one out of it (its sessions and their search). */
-  indexedFolders(): Iterable<string>;
-  removeIndexedFolder(folder: string): void;
-  listProjects(): { name?: string; claudeConfigDir?: string | null }[];
+  indexedFolders: () => Iterable<string>;
+  removeIndexedFolder: Checked<(folder: string) => void>;
+  listProjects: () => { name?: string; claudeConfigDir?: string | null }[];
   /** An account was added or forgotten. */
-  accountsChanged(): void;
+  accountsChanged: () => void;
   BrowserWindow: { fromWebContents(contents: unknown): BrowserWindow | null };
   mainWindow: BrowserWindow | null;
   dialog: Pick<Dialogs, 'showOpenDialog'>;
   homedir: string;
+}
+
+/** The account a session is on, and whether it is still to be told. */
+interface Account {
+  current: string;
+  pending: boolean;
+}
+
+/** The account of a running session: `own` for a terminal and for a session of another CLI. */
+function liveAccount(session: LiveSession, own: Account, harness: string): Account {
+  if (session.isPlainTerminal || (session.runtime || harness) !== harness) return own;
+  return session.claudeAccount ? { current: session.claudeAccount, pending: false } : { current: own.current, pending: true };
 }
 
 /**
@@ -47,15 +59,12 @@ export interface ClaudeAccountsDeps {
  * just started has not told it yet. A session of another CLI, a terminal or no
  * session has the app's own.
  */
-export function accountOf(deps: Pick<ClaudeAccountsDeps, 'accounts' | 'DEFAULT_HARNESS' | 'liveSession' | 'getCachedSession'>, sessionId: unknown): { current: string; pending: boolean } {
+export function accountOf(deps: Pick<ClaudeAccountsDeps, 'accounts' | 'DEFAULT_HARNESS' | 'liveSession' | 'getCachedSession'>, sessionId: unknown): Account {
   const { accounts, DEFAULT_HARNESS, liveSession, getCachedSession } = deps;
   const own = { current: accounts.fallback(), pending: false };
   if (typeof sessionId !== 'string' || !sessionId) return own;
   const session = liveSession(sessionId);
-  if (session) {
-    if (session.isPlainTerminal || (session.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return own;
-    return session.claudeAccount ? { current: session.claudeAccount, pending: false } : { current: own.current, pending: true };
-  }
+  if (session) return liveAccount(session, own, DEFAULT_HARNESS);
   const row = getCachedSession(sessionId);
   if (!row || (row.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return own;
   return { current: accounts.idOfFolder(row.folder), pending: false };

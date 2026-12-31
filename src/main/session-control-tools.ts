@@ -3,13 +3,17 @@
 // Axiboard's tools as a session's CLI sees them: what each one is for, the
 // arguments it takes with their limits, and whether it only reads.
 // session-control.js does the work. A client may not check the schemas, so
-// readArguments checks every argument against them. What read_plan and
-// update_plan do is in session-control-plan.ts.
+// readArguments checks every argument against them. The plan's tools are
+// answered in plan-control.ts.
 
 import { DEVICE_ERRORS, DEVICE_TOOLS } from './manage/device-tools';
 import { MANAGE_TOOLS } from './manage/manage-tools';
 import { isRecord, isList } from '../common/unknown-values';
 import { MAKES_OTHERS_ACT, READS, STOPS, choice, schema, text, wholeNumber, yesOrNo, type Tool, type ToolAnnotations, type ToolProperty } from './tool-schema';
+
+/** @public The tests read planView and createPlanControl from here, by a path knip does not follow. */
+export { planView, createPlanControl } from './plan-control';
+export type { PlanEntryView, PlanReadOptions, PlanTools } from './plan-control';
 
 export const INSTRUCTIONS = `Axiboard runs this session. Its tools start other coding-agent sessions in the user's projects, read them, wait for them and stop them. Sessions you start appear in Axiboard under the session that started them.
 - Start a session only for work that can run on its own, with a self-contained prompt: the goal, the files, how to check the result, and whom to report to.
@@ -308,26 +312,45 @@ const OWN_ERRORS: Record<string, string> = {
 const isNumber = (value: unknown): value is number => typeof value === 'number';
 
 // A limit that a tool leaves out is NaN, which nothing is inside of: each number and list of TOOLS names both.
-function fits(value: unknown, { type, enum: choices, pattern, minLength = 0, maxLength = Infinity, minimum = NaN, maximum = NaN, minItems = NaN, maxItems = NaN, items, properties, required = [] }: ToolProperty): boolean {
-  if (type === 'integer') return isNumber(value) && Number.isInteger(value) && value >= minimum && value <= maximum;
-  if (type === 'object') {
-    if (!isRecord(value)) return false;
-    // Only its own properties (additionalProperties: false); null counts as left out.
-    if (Object.keys(value).some((key) => !properties || !Object.hasOwn(properties, key))) return false;
-    return Object.entries(properties || {}).every(([key, property]) => ((value[key] ?? undefined) === undefined ? !required.includes(key) : fits(value[key], property)));
-  }
-  if (type === 'boolean') return typeof value === 'boolean';
-  if (type === 'array') {
-    return isList(value) && value.length >= minItems && value.length <= maxItems && value.every((item) => !!items && fits(item, items));
-  }
+function fitsInteger(value: unknown, { minimum = NaN, maximum = NaN }: ToolProperty): boolean {
+  return isNumber(value) && Number.isInteger(value) && value >= minimum && value <= maximum;
+}
+
+function fitsObject(value: unknown, { properties, required = [] }: ToolProperty): boolean {
+  if (!isRecord(value)) return false;
+  // Only its own properties (additionalProperties: false); null counts as left out.
+  if (Object.keys(value).some((key) => !properties || !Object.hasOwn(properties, key))) return false;
+  return Object.entries(properties || {}).every(([key, property]) => ((value[key] ?? undefined) === undefined ? !required.includes(key) : fits(value[key], property)));
+}
+
+function fitsList(value: unknown, { minItems = NaN, maxItems = NaN, items }: ToolProperty): boolean {
+  return isList(value) && value.length >= minItems && value.length <= maxItems && value.every((item) => !!items && fits(item, items));
+}
+
+function fitsText(value: unknown, { enum: choices, pattern, minLength = 0, maxLength = Infinity }: ToolProperty): boolean {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is one of TOOLS above, never what an agent sends
   if (typeof value !== 'string') return false;
   if (choices) return choices.includes(value);
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern is from the app's own tool schemas, never from an agent, and each runs in linear time
-  if (pattern && !new RegExp(pattern).test(value)) return false;
+  if (pattern && !new RegExp(pattern).test(value)) return false; // eslint-disable-line security/detect-non-literal-regexp -- the pattern is one of the app's own tool schemas, never what an agent sends
   // A JSON schema counts characters, not the two halves of an emoji.
-  const length = value.length > maxLength ? [...value].length : value.length;
+  const length = value.length > maxLength ? Array.from(value).length : value.length;
   return length >= minLength && length <= maxLength;
+}
+
+function fits(value: unknown, property: ToolProperty): boolean {
+  switch (property.type) {
+    case 'integer':
+      return fitsInteger(value, property);
+    case 'object':
+      return fitsObject(value, property);
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'array':
+      return fitsList(value, property);
+    default:
+      return fitsText(value, property);
+  }
 }
 
 /** What an argument accepts, in words. */
@@ -360,7 +383,3 @@ export function readArguments(tool: Tool, args: unknown): { values: Record<strin
   }
   return { values };
 }
-
-/** @public test/session-control-plan.test.js reads planView from here. */
-export { createPlanControl, planView } from './session-control-plan';
-export type { PlanEntryView, PlanReadOptions, PlanTools } from './session-control-plan';

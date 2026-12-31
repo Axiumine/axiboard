@@ -19,7 +19,6 @@ import { wtFormDialog } from './WtFormDialog';
 import type { WtActionProject, WtActions, WtApiResult } from './worktrees-actions';
 import { WtMergedList } from './WtMergedList';
 import { WtOptions } from './WtCreateParts';
-import type { WtOption } from './WtCreateParts';
 import { WtCheck, WtDialogList } from './WtDialogParts';
 import { WtHookFields } from './WtHookFields';
 import { wtBranchWord, wtIsHg, wtToolName } from './worktrees-vcs';
@@ -155,6 +154,14 @@ function PruneBody({ lines, stale }: Readonly<{ lines: string[]; stale: StaleFol
   );
 }
 
+/** A record Git would prune, in words: its folder, its branch, why. */
+function pruneLine(item: PruneItem): string {
+  const path = wtShortPath(item.path, wtHomeDir());
+  const branch = item.branch ? ` · ${item.branch}` : '';
+  const reason = item.reason ? ` · ${item.reason}` : '';
+  return `${path}${branch}${reason}`;
+}
+
 async function submitPrune(projectId: string, repo: WorktreeRepo, ui: WtDialogUi) {
   const result = await wtApi<PrunedAnswer>('pruneWorktrees', projectId, repo.mainPath, { detachStale: !!ui.dialog.querySelector<HTMLInputElement>('#wt-p-detach')?.checked });
   return result.ok ? result : { error: result.error || 'Could not prune.' };
@@ -180,7 +187,7 @@ async function pruneDialog({ env, actions }: Deps, project: WtActionProject, rep
     actions.setNotice(project, { kind: 'ok', text: `Nothing to prune in ${repo.name}` });
     return null;
   }
-  const lines = worktrees.map((item) => `${wtShortPath(item.path, wtHomeDir())}${item.branch ? ` · ${item.branch}` : ''}${item.reason ? ` · ${item.reason}` : ''}`);
+  const lines = worktrees.map(pruneLine);
   const outcome = await env.withDialog(project, () =>
     env.formDialog({
       title: `Prune ${repo.name}?`,
@@ -312,7 +319,7 @@ function settingsBody(env: WtActionDialogsEnv, projectId: string, settings: Fold
       <WtHookFields settings={settings} />
       <label className="new-project-label">After creating, open</label>
       <select className="ws-select wt-field" id="wt-s-after">
-        <WtOptions items={WT_START_OPTIONS as readonly WtOption[]} selected={settings.startAfterCreate || 'none'} />
+        <WtOptions items={WT_START_OPTIONS} selected={settings.startAfterCreate || 'none'} />
       </select>
     </>
   );

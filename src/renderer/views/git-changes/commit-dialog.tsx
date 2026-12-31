@@ -15,8 +15,8 @@ import { pageBody } from '../../ui/overlay-target';
 import { pageDeps } from './page-deps';
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
-import { fieldsIn } from '../../../common/unknown-values';
-import type { GitChange } from '../../../common/ipc/git-changes-answers';
+import { fieldsIn, textIfAny, textOr } from '../../../common/unknown-values';
+import type { GitChange, GitInfoAnswer, GitRepo } from '../../../common/ipc/git-changes-answers';
 
 /** What a commit of a folder would take now, and onto what. */
 export interface CommitTarget {
@@ -40,7 +40,8 @@ export interface CommitInputContext {
   ready: Promise<CommitTarget | null>;
 }
 
-export type CommitInputBuild = (context: CommitInputContext) => Element | null | undefined | void;
+/** It returns the element to put in the slot; one that draws into the slot itself returns nothing. */
+export type CommitInputBuild = ((context: CommitInputContext) => Element | null | undefined) | ((context: CommitInputContext) => void);
 
 export interface CommitResult {
   ok?: boolean;
@@ -62,29 +63,38 @@ export function registerCommitInputAction(build: CommitInputBuild): void {
   if (typeof build === 'function') gitCommitInputActions.push(build);
 }
 
-/** What a commit of `repoPath` would take now, and onto what. */
-export async function gitCommitReadTarget(projectId: string, repoPath: string): Promise<CommitTarget> {
-  const result = await window.api.getProjectGitInfo(projectId);
+/** The repository at `repoPath` in what main read of the project's; why there is none to commit to is thrown. */
+function repositoryAt(result: GitInfoAnswer | null | undefined, repoPath: string): GitRepo {
   if (!result || !result.ok) throw new Error((result && result.error) || 'Could not read the repository.');
   const repo = (result.repositories || []).find((item) => item.path === repoPath);
   if (!repo || !repo.git) throw new Error('This folder is not a Git repository.');
   if (repo.error) throw new Error(repo.error);
+  return repo;
+}
+
+/** What a commit of `repoPath` would take now, and onto what. */
+export async function gitCommitReadTarget(projectId: string, repoPath: string): Promise<CommitTarget> {
+  const repo = repositoryAt(await window.api.getProjectGitInfo(projectId), repoPath);
   const stagedFiles = (maybe(repo.changes) || []).filter((change) => change.status !== 'conflicted' && !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?');
   return { branch: repo.branch || '', detached: !!repo.detached, head: repo.head || '', stagedFiles };
 }
 
 export function gitCommitBranchLabel(target: Pick<CommitTarget, 'branch' | 'detached' | 'head'>): string {
-  if (target.detached) return `detached HEAD${target.head ? ` at ${target.head}` : ''}`;
+  if (target.detached) {
+    const at = target.head ? ` at ${target.head}` : '';
+    return `detached HEAD${at}`;
+  }
   // Before the first commit git cannot yet say what HEAD is called.
   return target.branch || 'first commit';
 }
 
 export function gitCommitCountLabel(count: number): string {
-  return count ? `${count} staged file${count === 1 ? '' : 's'}` : 'No staged files';
+  if (!count) return 'No staged files';
+  return `${count} staged file${count === 1 ? '' : 's'}`;
 }
 
 export function gitCommitErrorText(error: unknown): string {
-  const text = String(error || 'Git could not commit.');
+  const text = textOr(error, 'Git could not commit.');
   if (/"commitStaged" was cancelled$/.test(text)) return 'The commit was cancelled.';
   if (/"commitStaged" timed out$/.test(text)) return 'The commit took too long and was stopped: a hook may be stuck.';
   return text;
@@ -98,7 +108,7 @@ export function gitCommitDoneText(result: { hash?: string; branch?: string }, me
       .find(Boolean) || '';
   const short = subject.length > 72 ? `${subject.slice(0, 71)}…` : subject;
   const where = result.branch ? `to ${result.branch}` : '(detached HEAD)';
-  return `Committed ${String(result.hash || '').slice(0, 8)} ${where}: ${short}`;
+  return `Committed ${(result.hash || '').slice(0, 8)} ${where}: ${short}`;
 }
 
 /** The root of the toast on screen (one at a time). */
@@ -106,7 +116,7 @@ let toastRoot: Element | null = null;
 
 /** A line that says what happened and goes away; a click closes it sooner. */
 export function gitCommitToast(text: string): void {
-  if (typeof document === 'undefined' || !document.body) return;
+  if (typeof document === 'undefined' || !maybe(document.body)) return;
   if (toastRoot) unmountIsland(toastRoot, { sync: true });
   // Its React root is an element of its own, never in the page: the toast is portalled to the end of the body.
   const root = document.createElement('div');
@@ -126,7 +136,7 @@ export function gitCommitToast(text: string): void {
     ),
     { sync: true },
   );
-  const timer: { unref?: () => void } = setTimeout(close, 6000);
+  const timer = maybe<{ unref?: () => void }>(setTimeout(close, 6000));
   timer?.unref?.();
 }
 
@@ -203,7 +213,7 @@ class CommitDialog {
     this.slot = partOf(dialog, '.git-commit-input-actions');
     this.primary = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
     this.input.value = gitCommitDrafts.get(this.key) || '';
-    if (this.input.setSelectionRange) this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+    if (typeof this.input.setSelectionRange === 'function') this.input.setSelectionRange(this.input.value.length, this.input.value.length);
     this.input.oninput = () => {
       this.remember();
       this.sync();
@@ -238,7 +248,9 @@ class CommitDialog {
       modifierEnterOnly: true,
       canSubmit: () => this.canCommit(),
       // While git (and the hooks) run, Cancel and Escape stop them.
-      onBusyCancel: () => window.api.cancelGitGraphAction(this.pid, this.path, 'commitStaged'),
+      onBusyCancel: () => {
+        void window.api.cancelGitGraphAction(this.pid, this.path, 'commitStaged');
+      },
       onCancel: () => this.resolve(null),
       onSubmit: () => this.submit(),
       onIdle: () => this.sync(),
@@ -259,7 +271,7 @@ class CommitDialog {
   }
 
   private setMessage(text: unknown): void {
-    this.input.value = String(text ?? '');
+    this.input.value = textIfAny(text);
     this.remember();
     this.sync();
   }

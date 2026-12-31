@@ -83,7 +83,8 @@ export interface GgRemote {
 export interface GgRow {
   hash: string;
   shortHash?: string;
-  kind?: 'commit' | 'stash' | 'uncommitted' | string;
+  /** 'commit', 'stash' or 'uncommitted'. */
+  kind?: string;
   parents?: string[];
   subject?: string;
   authorName?: string;

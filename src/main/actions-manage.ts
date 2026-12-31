@@ -4,7 +4,7 @@
 
 import * as AM from '../../shared/src/actions-model';
 import * as pr from './pull-requests';
-import { bad, textOf, validInt } from './actions-checks';
+import { bad, hasControl, textOf, validInt } from './actions-checks';
 import { login, orElse, orEmpty, orNull, present } from './actions-normalize';
 import { repoPath, restJson, restPages, reword } from './actions-rest';
 import { rateNow } from './actions-state';
@@ -14,8 +14,6 @@ import type { GhCache, GhRunner, GqlAnswer, GqlDeployment, Target } from './acti
 const CACHE_SORTS = ['last_accessed_at', 'created_at', 'size_in_bytes'];
 const CACHES_PAGE = 30;
 
-/** Whether `text` holds DEL or a character up to the code `upTo`. */
-const hasControl = (text: string, upTo: number): boolean => Array.from(text).some((c) => c === '\x7f' || c.charCodeAt(0) <= upTo);
 const isCacheRef = (v: unknown): v is string => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !hasControl(v, 0x20);
 const isCacheKey = (v: unknown): boolean => typeof v === 'string' && v.length <= 512 && !hasControl(v, 0x1f);
 

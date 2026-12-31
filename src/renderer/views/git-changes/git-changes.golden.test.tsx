@@ -35,16 +35,16 @@ const fail = (message: string) => () => Promise.reject(new Error(message));
 const PROJECT = { id: 'p1', name: 'Demo shop', path: '/work/shop' };
 
 const commits = [{ subject: 'Add the <cart> page', shortHash: 'abc1234', author: 'Ada', date: new Date(NOW - 3600_000).toISOString() }];
-const change = (p: string, status: string, indexStatus: string, worktreeStatus: string, extra: Record<string, unknown> = {}) => ({ path: p, status, indexStatus, worktreeStatus, ...extra });
+const change = (p: string, status: string, [indexStatus, worktreeStatus]: [string, string], extra: Record<string, unknown> = {}) => ({ path: p, status, indexStatus, worktreeStatus, ...extra });
 
 const TYPICAL_CHANGES = [
-  change('src/cart/total.js', 'modified', 'M', ' '),
-  change('src/cart/view.js', 'modified', 'M', 'M'),
-  change('src/api.js', 'modified', ' ', 'M'),
-  change('README.md', 'deleted', ' ', 'D'),
-  change('docs/new name.md', 'renamed', 'R', ' ', { oldPath: 'docs/old.md' }),
-  change('notes/todo.txt', 'untracked', '?', '?'),
-  change('src/merge.js', 'conflicted', 'U', 'U'),
+  change('src/cart/total.js', 'modified', ['M', ' ']),
+  change('src/cart/view.js', 'modified', ['M', 'M']),
+  change('src/api.js', 'modified', [' ', 'M']),
+  change('README.md', 'deleted', [' ', 'D']),
+  change('docs/new name.md', 'renamed', ['R', ' '], { oldPath: 'docs/old.md' }),
+  change('notes/todo.txt', 'untracked', ['?', '?']),
+  change('src/merge.js', 'conflicted', ['U', 'U']),
 ];
 
 const repo = (over: Record<string, unknown>) => ({
@@ -85,7 +85,7 @@ export const SCENARIOS: Record<string, Results> = {
     getProjectGitCommitMessage: ok({ ok: true, message: 'Update the cart\n\n- total.js\n- view.js' }),
   },
   multi: {
-    getProjectGitInfo: info([repo({ path: '/work/shop', ahead: null, behind: null, changes: [change('a.txt', 'added', 'A', ' ')] }), { path: '/work/assets', git: false }, repo({ path: '/work/api', branch: '', detached: true, head: 'fe12ab3', commits: [], changes: [] })]),
+    getProjectGitInfo: info([repo({ path: '/work/shop', ahead: null, behind: null, changes: [change('a.txt', 'added', ['A', ' '])] }), { path: '/work/assets', git: false }, repo({ path: '/work/api', branch: '', detached: true, head: 'fe12ab3', commits: [], changes: [] })]),
   },
   none: { getProjectGitInfo: info([]) },
   failed: { getProjectGitInfo: ok({ ok: false, error: 'git is not installed' }) },
@@ -204,10 +204,9 @@ export function legacyGitChanges(results: Results) {
   return golden.loadLegacy({ page: 'index', results: { ...PAGE, ...results }, time: NOW, onScriptError: 'collect', beforeScripts: (env: { window: { eval(code: string): unknown } }) => r20bInstallIslands(env.window) });
 }
 
-const renderEntry = path.join(import.meta.dirname, 'render.tsx');
 for (const name of Object.keys(SCENARIOS)) {
   test(`git changes React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
-    const { renderGitChanges } = unchecked<typeof import('./render.tsx')>(await import(/* @vite-ignore */ renderEntry));
+    const { renderGitChanges } = await import('./render');
     const react = await renderGitChanges(golden, { results: must(SCENARIOS[name]), time: NOW });
     const out = await scenario(react, name);
     await react.unmount();

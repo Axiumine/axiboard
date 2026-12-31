@@ -24,6 +24,7 @@ import { listedFiles, ownWriteAsync } from './agent-setup/own-writes';
 import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
 import type { ReplaceGate } from './replace-gate';
 import { outsideToolFolders } from './search-ignored';
+import { byCodeUnit, textOf } from './knowledge-text';
 import { fieldsOf, messageOf as errorMessage, isList } from '../common/unknown-values';
 import type { RawSearchOptions, ReplaceEdit, ReplaceMatch, ReplaceResult, ReplaceSuccess, ReplaceTarget, SearchFileResult, SearchMatch, SearchOptions, SearchResult, TextSearchApi, WorkerJob } from './project-search-types';
 
@@ -44,10 +45,20 @@ const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumb
 
 function gitFiles(root: string, which: string[]): string[] | null {
   try {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
     const out = execFileSync('git', ['ls-files', '-z', ...which, '--exclude-standard'], { cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' } });
     return [...new Set(String(out).split('\0').filter(Boolean))];
   } catch {
     return null;
+  }
+}
+
+/** The entries of a folder of `root`; none for one that cannot be read. */
+function entriesOf(root: string, rel: string): fs.Dirent[] {
+  try {
+    return fs.readdirSync(path.join(root, rel), { withFileTypes: true });
+  } catch {
+    return [];
   }
 }
 
@@ -56,13 +67,7 @@ function walkFiles(root: string): string[] {
   const stack = [''];
   while (stack.length && out.length < MAX_FILES) {
     const rel = String(stack.pop());
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
+    for (const entry of entriesOf(root, rel)) {
       if (SKIPPED_NAMES.has(entry.name)) continue;
       const child = rel ? `${rel}/${entry.name}` : entry.name;
       // Symbolic links to folders are not followed (a link to a parent would never end).
@@ -70,7 +75,7 @@ function walkFiles(root: string): string[] {
       else if (entry.isFile() || entry.isSymbolicLink()) out.push(child);
     }
   }
-  return out.sort();
+  return out.sort(byCodeUnit);
 }
 
 /** The folder's files, relative with '/' separators, in a stable order; with `includeIgnored`, the ones .gitignore ignores too. */
@@ -82,7 +87,7 @@ export function listFiles(root: string, includeIgnored = false): string[] {
   return files
     .filter((rel) => !rel.split('/').some((part) => SKIPPED_NAMES.has(part)))
     .slice(0, MAX_FILES)
-    .sort();
+    .sort(byCodeUnit);
 }
 
 /** The file's text, or null for one that is not searched (too big, binary, gone). */
@@ -106,7 +111,7 @@ function readText(absolute: string): { buffer: Buffer; text: string } | null {
 
 function normalizeOptions(opts: RawSearchOptions = {}): SearchOptions {
   return {
-    query: String(opts.query || ''),
+    query: textOf(opts.query || ''),
     isRegex: !!opts.isRegex,
     matchCase: !!opts.matchCase,
     wholeWord: !!opts.wholeWord,
@@ -138,6 +143,20 @@ function matchesIn(regex: RegExp, text: string, room: number): SearchMatch[] {
   return matches;
 }
 
+/** The files of `root` the options ask for: those to include, but for those to exclude. */
+function wantedFiles(root: string, options: SearchOptions): string[] {
+  const include = textSearch.globListMatcher(options.include);
+  const exclude = textSearch.globListMatcher(options.exclude);
+  return listFiles(root, options.includeIgnored).filter((rel) => !(include && !include(rel)) && !exclude?.(rel));
+}
+
+/** The matches in one file, `room` of them at most; none in a file that is not searched, or whose whole text has none. */
+function matchesInFile(absolute: string, { regex, quick }: { regex: RegExp; quick: RegExp | null }, room: number): SearchMatch[] {
+  const read = readText(absolute);
+  if (!read || (quick && !quick.test(read.text))) return [];
+  return matchesIn(regex, read.text, room);
+}
+
 /**
  * { ok, files: [{ path, matches: [{ line, column, length, text, before, after }] }],
  * matchCount, fileCount, limitHit } for the query in `root`. Lines are 1-based,
@@ -151,25 +170,19 @@ export function searchRoot(root: string, rawOptions: RawSearchOptions | undefine
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
   }
-  const include = textSearch.globListMatcher(options.include);
-  const exclude = textSearch.globListMatcher(options.exclude);
   // A plain query is looked for in the whole text first: most files do not have it.
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a copy, without the g flag, of the expression made of the user's own search
   const quick = options.isRegex ? null : new RegExp(regex.source, regex.flags.replace('g', ''));
   const files: SearchFileResult[] = [];
   let matchCount = 0;
   let limitHit = false;
   let timedOut = false;
-  for (const rel of listFiles(root, options.includeIgnored)) {
-    if (include && !include(rel)) continue;
-    if (exclude && exclude(rel)) continue;
+  for (const rel of wantedFiles(root, options)) {
     if (Date.now() > deadline) {
       timedOut = true;
       break;
     }
-    const read = readText(path.join(root, rel));
-    if (!read) continue;
-    if (quick && !quick.test(read.text)) continue;
-    const matches = matchesIn(regex, read.text, options.maxResults - matchCount);
+    const matches = matchesInFile(path.join(root, rel), { regex, quick }, options.maxResults - matchCount);
     matchCount += matches.length;
     limitHit = matchCount >= options.maxResults;
     if (matches.length) files.push({ path: rel, matches });
@@ -225,8 +238,8 @@ function lineAt(pieces: string[], index: number): string {
 
 /** The line and column a match of the search names, or null when the file has no such line. */
 function placeOf(pieces: string[], match: ReplaceMatch): { index: number; column: number } | null {
-  const index = Number(match?.line) - 1;
-  const column = Number(match?.column);
+  const index = Number(match.line) - 1;
+  const column = Number(match.column);
   return Number.isInteger(index) && index >= 0 && index < pieces.length && Number.isInteger(column) ? { index, column } : null;
 }
 
@@ -337,6 +350,14 @@ function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): bo
   return next === read.text || writeReplaced({ absolute, rel, next, count }, run);
 }
 
+/** The replacement and the files of a replace, as they came from a window: either may be anything. */
+function askedOf(rawOptions: RawSearchOptions | undefined): { replace: string; targets: unknown[] } {
+  return {
+    replace: typeof rawOptions?.replace === 'string' ? rawOptions.replace : '',
+    targets: isList(rawOptions?.files) ? rawOptions.files : [],
+  };
+}
+
 /**
  * Replace in the listed files: the matches given for a file (each checked
  * against the file as it is now; one that changed is left alone), or every
@@ -354,9 +375,10 @@ export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undef
     return { ok: false, error: errorMessage(err) };
   }
   const out: ReplaceSuccess = { ok: true, replaced: 0, files: 0, skipped: [] };
-  const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
-  const run: ReplaceRun = { options, replace, regex, sticky: new RegExp(regex.source, regex.flags.replace('g', '') + 'y'), gate, out };
-  const targets: unknown[] = isList(rawOptions?.files) ? rawOptions.files : [];
+  const { replace, targets } = askedOf(rawOptions);
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a sticky copy of the expression made of the user's own search
+  const sticky = new RegExp(regex.source, regex.flags.replace('g', '') + 'y');
+  const run: ReplaceRun = { options, replace, regex, sticky, gate, out };
   for (const target of targets) {
     if (Date.now() > deadline || !replaceInFile(root, fieldsOf(target), run)) {
       out.timedOut = true;
@@ -384,6 +406,7 @@ function endedReplace(gate: ReplaceGate, hung: boolean): ReplaceSuccess {
 }
 
 function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult | ReplaceResult> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- a built-in the tests replace is read when called
   const { Worker } = require('worker_threads') as typeof import('worker_threads');
   const previous = key ? running.get(key) : null;
   if (previous) {
@@ -400,6 +423,7 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
       if (key && running.get(key)?.worker === worker) running.delete(key);
       resolve(result);
     };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only when a worker is started
     const worker = new Worker((require('./app-paths') as typeof import('./app-paths')).worker('search-files'), { workerData: job });
     let waits = 0;
     const giveUp = () => {

@@ -7,6 +7,7 @@
 // with the app's window closed.
 
 // common/project-icon is a classic script for the pages and a CommonJS module for main: required.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { iconSourceKind } = require('../common/project-icon') as { iconSourceKind: (name: unknown) => string | null };
 import { page } from './app-paths';
 import { messageOf } from '../common/unknown-values';
@@ -33,7 +34,8 @@ export type IconRenderResult = { png?: string; error?: string };
 
 /** `render(name, base64)` resolves { png } (base64) or { error }. */
 export function createIconRenderer({ BrowserWindow, timeoutMs = RENDER_TIMEOUT_MS }: IconRendererOptions) {
-  return async function renderIcon(name: string, base64: string): Promise<IconRenderResult> {
+  // The name comes from a window or a phone: what it is made of is not certain.
+  return async function renderIcon(name: unknown, base64: string): Promise<IconRenderResult> {
     if (!iconSourceKind(name)) return { error: 'Choose a PNG, JPG or SVG image.' };
     if (typeof base64 !== 'string' || !base64) return { error: 'The file is empty' };
     let win: IconWindow | null = null;

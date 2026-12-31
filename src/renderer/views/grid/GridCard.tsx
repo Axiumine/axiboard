@@ -22,12 +22,12 @@ export interface GridCardHeaderProps {
   commandsIcon: string | null;
   /** The Improve button; null for a terminal or a page without the prompt improver. */
   improve: { icon: string; visible: boolean } | null;
-  onStop(): void;
-  onCommands(button: HTMLButtonElement): void;
-  onImprove(button: HTMLButtonElement): void;
+  onStop: () => void;
+  onCommands: (button: HTMLButtonElement) => void;
+  onImprove: (button: HTMLButtonElement) => void;
 }
 
-export function GridCardHeader(props: GridCardHeaderProps) {
+export function GridCardHeader(props: Readonly<GridCardHeaderProps>) {
   const { sessionId, commandsIcon, improve } = props;
   const click = (action: (button: HTMLButtonElement) => void) => (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -48,7 +48,7 @@ export function GridCardHeader(props: GridCardHeaderProps) {
 }
 
 /** The footer: the status span (the shell fills it) and the time span. */
-export function GridCardFooter({ time }: { time: string }) {
+export function GridCardFooter({ time }: Readonly<{ time: string }>) {
   return (
     <>
       <span />
@@ -58,6 +58,6 @@ export function GridCardFooter({ time }: { time: string }) {
 }
 
 /** A project heading's text. */
-export function GridProjectHeading({ text }: { text: string }) {
+export function GridProjectHeading({ text }: Readonly<{ text: string }>) {
   return <>{text}</>;
 }

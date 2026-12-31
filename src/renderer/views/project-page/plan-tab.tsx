@@ -36,7 +36,7 @@ export function renderPlanTab(project: ShellProject, body: HTMLElement, tab: str
     );
   }
   const before = own.planSignature(state, tab);
-  own.loadProjectPlan(project).then(() => {
+  void own.loadProjectPlan(project).then(() => {
     if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== tab) return;
     if (!present(projectViewerEl(), 'project page').contains(body)) return;
     // Redraw only when what the tab shows actually moved, so a field being

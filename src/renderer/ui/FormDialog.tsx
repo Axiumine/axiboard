@@ -51,7 +51,7 @@ interface DialogState {
 
 /** While the primary action runs every field and button is disabled; an action that can be stopped keeps its Cancel. */
 function disableFields(dialog: HTMLDivElement, state: DialogState, latest: RefObject<FormDialogProps>): void {
-  state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((x) => !x.disabled && !(latest.current.onBusyCancel && String(x.className).includes('gg-dialog-cancel')));
+  state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((x) => !x.disabled && !(latest.current.onBusyCancel && x.className.includes('gg-dialog-cancel')));
   for (const x of state.disabled) x.disabled = true;
 }
 
@@ -68,6 +68,8 @@ function useFormActions(dialog: RefObject<HTMLDivElement | null>, latest: RefObj
   const [error, setError] = useState<string | null>(null);
   const state = useRef<DialogState>({ busy: false, closed: false, disabled: [] });
 
+  // Read through a call: the dialog may close while its action runs.
+  const isClosed = (): boolean => state.current.closed;
   const setBusy = (on: boolean) => {
     state.current.busy = on;
     if (dialog.current && on) disableFields(dialog.current, state.current, latest);
@@ -87,9 +89,9 @@ function useFormActions(dialog: RefObject<HTMLDivElement | null>, latest: RefObj
     try {
       await onSubmit();
     } catch (err) {
-      if (!state.current.closed) setError(saidOr(err, String(err)));
+      if (!isClosed()) setError(saidOr(err, String(err)));
     } finally {
-      if (!state.current.closed) {
+      if (!isClosed()) {
         setBusy(false);
         if (onIdle) onIdle();
       }
@@ -129,9 +131,11 @@ function useDialogKeys(doc: Document, latest: RefObject<FormDialogProps>, form: 
   }, [doc, latest, state]);
 
   useEffect(() => {
-    state.current.closed = false;
+    // The one object for the life of the dialog.
+    const kept = state.current;
+    kept.closed = false;
     return () => {
-      state.current.closed = true;
+      kept.closed = true;
     };
   }, [state]);
 }
@@ -189,12 +193,14 @@ export function FormDialog(props: FormDialogProps): ReactElement {
   useEffect(() => {
     const el = dialog.current?.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
     if (el) focusAndSelect(el);
-    // The focus is given once, when the dialog opens.
-  }, []); // eslint-disable-line
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the focus is given once, when the dialog opens: a new focusSelector does not move it
+  }, []);
+
+  const extra = className ? ` ${className}` : '';
 
   return createPortal(
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
-      <div className={`add-project-dialog gg-dialog${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-busy={busy == null ? undefined : busy ? 'true' : 'false'} ref={dialog}>
+      <div className={`add-project-dialog gg-dialog${extra}`} role="dialog" aria-modal="true" aria-busy={busy ?? undefined} ref={dialog}>
         <h3>{title}</h3>
         {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- no view passes bodyHtml to this component: they give React children, which are escaped */}
         {bodyHtml != null ? <div className="gg-dialog-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="gg-dialog-body">{children}</div>}
@@ -211,7 +217,7 @@ export function FormDialog(props: FormDialogProps): ReactElement {
 export interface ConfirmDestructiveProps {
   message: string;
   /** true on Continue, false on Cancel or Escape. */
-  onResult(confirmed: boolean): void;
+  onResult: (confirmed: boolean) => void;
 }
 
 /** In-app Cancel/Continue confirmation, as confirmDestructive (form-dialog.ts). */

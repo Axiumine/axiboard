@@ -14,7 +14,7 @@ import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
 export type WtOption = readonly [string, string, boolean?];
 
 /** The options of a select, as wtOptionsHtml draws them: the chosen one carries the `selected` attribute. */
-export function WtOptions({ items, selected }: { items: readonly WtOption[]; selected: string }): ReactElement {
+export function WtOptions({ items, selected }: Readonly<{ items: readonly WtOption[]; selected: string }>): ReactElement {
   return (
     <>
       {items.map(([value, label, disabled], i) => (
@@ -38,7 +38,7 @@ export function WtOptions({ items, selected }: { items: readonly WtOption[]; sel
 }
 
 /** The "Local files to copy" list: a box per file, ticked when it is in the defaults. */
-export function WtEnvList({ files, defaults }: { files: readonly string[]; defaults: readonly string[] }): ReactElement {
+export function WtEnvList({ files, defaults }: Readonly<{ files: readonly string[]; defaults: readonly string[] }>): ReactElement {
   const set = new Set(defaults);
   return (
     <>
@@ -100,7 +100,7 @@ function repoField(repos: readonly WorktreeRepo[], current: WorktreeRepo, homeDi
 }
 
 /** The body of the New worktree dialog (createDialogHtml is its markup twin): the repository, the mode, the fields of each mode, the folder, the options. */
-export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', hg = false }: { repos: readonly WorktreeRepo[]; current: WorktreeRepo; settings?: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string }; homeDir?: string; hg?: boolean }): ReactElement {
+export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', hg = false }: Readonly<{ repos: readonly WorktreeRepo[]; current: WorktreeRepo; settings?: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string }; homeDir?: string; hg?: boolean }>): ReactElement {
   const words = wtCreateWords(hg);
   return (
     <>
@@ -144,7 +144,7 @@ export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', 
       ) : null}
       <label className="new-project-label">Then open</label>
       <select className="ws-select wt-field" id="wt-c-after">
-        <WtOptions items={WT_START_OPTIONS as readonly WtOption[]} selected={settings.startAfterCreate || 'none'} />
+        <WtOptions items={WT_START_OPTIONS} selected={settings.startAfterCreate || 'none'} />
       </select>
     </>
   );

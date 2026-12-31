@@ -19,10 +19,14 @@ import type { Pr, PrEntry, PrMerged, PrRepoData, PrTabState, PrView } from '../s
 import { must } from './must';
 import { unchecked } from './stand-in';
 
-const legacyBooleans = (html: string): string => html.replace(/ (checked|hidden|selected|readonly)=""/g, ' $1').replace(/<(input|img|br|hr)((?:[^>"]|"[^"]*")*?)\/>/g, '<$1$2>');
+// A void element's tag: its text outside quotes, or a whole quoted value (which may hold `>`).
+// eslint-disable-next-line security/detect-unsafe-regex -- the two alternatives start with different characters, so it reads each once: linear, which a count of nested repetitions cannot tell
+const VOID_TAG = /<(input|img|br|hr)((?:[^>"]|"[^"]*")*?)\/>/g;
+
+const legacyBooleans = (html: string): string => html.replace(/ (checked|hidden|selected|readonly)=""/g, ' $1').replace(VOID_TAG, '<$1$2>');
 const markup = (element: ReactElement | null): string => (element ? legacyBooleans(renderToStaticMarkup(element)) : '');
 
-const icons = (): Icons => (pageGlobal('PICONS') ?? {}) as Icons;
+const icons = (): Icons => unchecked<Icons>(pageGlobal('PICONS') ?? {});
 
 /** What the list's components take from the page: the icons, and the search's marks. */
 function listDeps(): ListDeps {

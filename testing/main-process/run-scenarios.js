@@ -33,6 +33,7 @@ const PARTS = [
   'alerts-boot',
   'app-ipc-wiring',
   'app-menu',
+  'as-declared',
   'claude-accounts-wiring',
   'cli-tools-wiring',
   'data-boot',

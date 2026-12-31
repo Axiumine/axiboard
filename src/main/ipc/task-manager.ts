@@ -8,7 +8,7 @@
 // through `get` when the window asks.
 
 import type { BrowserWindow } from 'electron';
-import type { IpcMainLike } from './handler-types';
+import type { Checked, IpcMainLike } from './handler-types';
 import { saidBy, present } from '../../common/unknown-values';
 
 interface Owner {
@@ -25,16 +25,16 @@ interface OwnedSession {
 }
 
 export interface TaskManagerDeps {
-  isProcessOwner(owner: unknown): boolean;
+  isProcessOwner: Checked<(owner: unknown) => boolean>;
   mainWindow: BrowserWindow | null;
-  ownerRootPid(owner: Owner): number | null | undefined;
+  ownerRootPid: Checked<(owner: Owner) => number | null | undefined>;
   processMonitor: {
     stopTree(rootPid: number, stop: () => unknown): unknown;
-    killInTree(rootPid: number, pid: number, signal: string): unknown;
-    killTree(rootPid: number): unknown;
+    killInTree(rootPid: number, pid: number, signal: string): Promise<unknown>;
+    killTree(rootPid: number): Promise<unknown>;
   };
   taskManager: { stopTask(projectPath: unknown, label: unknown): unknown };
-  ownedSession(id: string): OwnedSession | null;
+  ownedSession: Checked<(id: string) => OwnedSession | null>;
 }
 
 /**

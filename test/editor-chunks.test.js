@@ -8,9 +8,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { importFile } = require('./helpers/import-file');
 
-const load = () => import(pathToFileURL(path.join(__dirname, '../scripts/editor-chunks.mjs')).href);
+const load = () => importFile(path.join(__dirname, '../scripts/editor-chunks.mjs'));
 const ADDONS_DIR = path.join(__dirname, '../src/renderer/editor/addons');
 
 test('the editor loads every add-on of editor/addons/ by its name, and no other', () => {

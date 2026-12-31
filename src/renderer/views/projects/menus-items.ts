@@ -7,6 +7,7 @@
 import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
@@ -119,7 +120,9 @@ export async function attachFolderAsk(project: PProject): Promise<void> {
       let info: Awaited<ReturnType<typeof window.api.getFolderGitStatus>> = { git: false };
       try {
         info = await window.api.getFolderGitStatus(path);
-      } catch {}
+      } catch {
+        // Git cannot be asked: the folder attaches as it is.
+      }
       return { path, info };
     }),
   );
@@ -273,7 +276,8 @@ function moveWithinItems(session: PSession, project: PProject, move: Move): Menu
       const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
       if (!name) return;
       const created = await window.api.createTrack(project.id, { name, cwd: null });
-      if (created?.error) {
+      // Main may answer nothing, whatever the type says.
+      if (maybe(created)?.error) {
         alertOnTarget(created.error);
         return;
       }
@@ -345,30 +349,38 @@ export function forkSessionInPlace(session: PSession): void {
   E.forkSession(session, target);
 }
 
-export function sessionMenuItems(session: PSession): MenuItem[] {
-  const moveItems = standIn('sessionMoveItems', sessionMoveItems)(session, { inMenu: true });
-  const running = E.isSessionRunning(session.sessionId);
+/** Marks a session read or unread. */
+function readItem(session: PSession): MenuItem {
   const unread = !!E.responseReadySessions && E.responseReadySessions.has(session.sessionId);
-  const sessionActions: MenuEntry[] = [
+  return {
+    label: unread ? 'Mark as read' : 'Mark as unread',
+    icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14),
+    onClick: () => {
+      if (unread) E.clearUnread(session.sessionId);
+      else E.markUnread(session.sessionId);
+      E.refreshSidebar();
+    },
+  };
+}
+
+/** What to do with a session's work: stop, resume, fork, read it, continue it. */
+function sessionActionItems(session: PSession, running: boolean): MenuEntry[] {
+  // A plain terminal has no agent: it is not resumed, forked or read.
+  const agent = session.type !== 'terminal';
+  return [
     running ? { label: 'Stop', icon: STOP_ICON, onClick: () => E.confirmAndStopSession(session.sessionId) } : null,
-    session.type !== 'terminal' && !running ? { label: 'Resume with config…', icon: ICONS.launchConfig(14), onClick: () => E.showResumeSessionDialog(session) } : null,
-    session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
-    session.type !== 'terminal'
-      ? {
-          label: unread ? 'Mark as read' : 'Mark as unread',
-          icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14),
-          onClick: () => {
-            if (unread) E.clearUnread(session.sessionId);
-            else E.markUnread(session.sessionId);
-            E.refreshSidebar();
-          },
-        }
-      : null,
-    session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
+    agent && !running ? { label: 'Resume with config…', icon: ICONS.launchConfig(14), onClick: () => E.showResumeSessionDialog(session) } : null,
+    agent && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
+    agent ? readItem(session) : null,
+    agent ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
     hasSessionChanges(session.sessionId) ? { label: 'Changes it made', icon: PICONS.clock(14), onClick: () => showSessionChanges(session.sessionId, E.sessionTitle(session)) } : null,
-    session.type !== 'terminal' ? continueItem({ label: 'Continue in…', icon: PICONS.rebase(14) }, (agentId) => E.showContinueDialog(session.sessionId, undefined, agentId)) : null,
+    agent ? continueItem({ label: 'Continue in…', icon: PICONS.rebase(14) }, (agentId) => E.showContinueDialog(session.sessionId, undefined, agentId)) : null,
   ].filter(Boolean);
-  const stateActions: MenuEntry[] = [
+}
+
+/** What to do with a session's row: split, pin, rename, copy its id, dismiss or archive it. */
+function sessionStateItems(session: PSession): MenuEntry[] {
+  return [
     ...(E.splitMenuItems ? E.splitMenuItems(session) : []),
     { label: session.starred ? 'Unpin session' : 'Pin session', icon: E.starIconSvg(!session.starred, 14), onClick: () => E.toggleSessionStar(session) },
     { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameSessionFlow(session) },
@@ -376,6 +388,13 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
     E.isDismissibleSession(session.sessionId) ? { label: 'Dismiss', icon: PICONS.x(14), hint: 'never started', onClick: () => E.dismissSession(session.sessionId) } : null,
     session.type !== 'terminal' ? { label: session.archived ? 'Unarchive' : 'Archive', icon: PICONS.archive(14), onClick: () => E.toggleArchiveSession(session) } : null,
   ].filter(Boolean);
+}
+
+export function sessionMenuItems(session: PSession): MenuItem[] {
+  const moveItems = standIn('sessionMoveItems', sessionMoveItems)(session, { inMenu: true });
+  const running = E.isSessionRunning(session.sessionId);
+  const sessionActions = sessionActionItems(session, running);
+  const stateActions = sessionStateItems(session);
   // Who launched it, and whom it launched (session-launches.js).
   const launchItems = E.launchMenuItems ? E.launchMenuItems(session, E.currentLaunchIndex(), E.selectSession) : [];
   const all: MenuEntry[] = [

@@ -37,7 +37,7 @@ export async function pickAgent(id: string | null, tabId?: string): Promise<bool
   return true;
 }
 
-const agentsTab = (): HTMLElement | null => queryInPage<HTMLElement>('.sidebar-tab[data-tab="agents"]');
+const agentsTab = (): HTMLElement | null => queryInPage('.sidebar-tab[data-tab="agents"]');
 
 function openNow(id: string | null, tabId?: string): void {
   // A click on the tab that is already picked brings its page back, as the one on another tab picks it.

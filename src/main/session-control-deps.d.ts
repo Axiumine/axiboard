@@ -34,7 +34,7 @@ export interface SessionControlDeps {
   usage?: import('./launch-quota').ReadUsage;
   launcher: Launcher;
   db: {
-    getMeta(id: string): SessionMeta | null | undefined;
+    getMeta: (id: string) => SessionMeta | null | undefined;
     readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
     setSessionLaunch(id: string, link: { launchedBy: string | null; squadId: string; squadName: string }): unknown;
     countLaunchedBy(id: string): number;

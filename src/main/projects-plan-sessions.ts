@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { entryNamed } from './plan-marks';
-import { readPlanSteps } from './plan-migration';
+import { readPlanSteps } from './plan-migration-read';
 import type { PlanOp } from './plan-store';
 import { messageOf as errMessage } from '../common/unknown-values';
 import { state } from './projects-state';

@@ -9,6 +9,7 @@ import path from 'path';
 import { readHg } from './hg-exec';
 import { hgRootOf } from './hg-status';
 import { hasGitEntry } from './repo-nested';
+import * as git from './git';
 import { present } from '../common/present';
 
 /** A configured remote, as ./git's remoteList gives it. */
@@ -18,17 +19,10 @@ export interface RemoteEntry {
   pushUrl?: string | null;
 }
 
-/** What this module uses of ./git, which is not converted yet. */
-interface GitApi {
-  remoteList(dir: string): Promise<RemoteEntry[]>;
-}
-
 export interface FolderWebUrlResult {
   ok: true;
   url: string | null;
 }
-
-const git = require('./git') as GitApi;
 
 const SSH_PROTOCOLS = new Set(['ssh:', 'git:', 'git+ssh:', 'ssh+git:']);
 
@@ -69,7 +63,8 @@ function sshPageUrl(sshHost: string, remotePath: string): string | null {
   const alias = SSH_ALIAS_RE.exec(lower);
   const host: string = alias ? present(alias[1], 'host') : SSH_HOSTS.get(lower) || lower;
   // A name without a dot is an alias of ~/.ssh/config: no page can be told from it.
-  if (!/^[\w-]+(\.[\w-]+)+$/.test(host)) return null;
+  const labels = host.split('.');
+  if (labels.length < 2 || !labels.every((label) => /^[\w-]+$/.test(label))) return null;
   const segments = pathSegments(remotePath);
   // A path in the home folder of a server's account is not a hosted repository.
   if (segments[0]?.startsWith('~')) return null;
@@ -104,11 +99,15 @@ export function remoteWebUrl(url: unknown): string | null {
     return SSH_PROTOCOLS.has(parsed.protocol) ? sshPageUrl(parsed.hostname, parsed.pathname) : null;
   }
   // [user@]host:path. A "host" of one letter is a Windows drive.
+  // eslint-disable-next-line security/detect-unsafe-regex -- linear as written: the optional user ends at its own "@", and the host ends at the first ":"
   const scp = /^(?:[^@/\\\s]+@)?([^/\\:@\s]{2,}):(.+)$/.exec(text);
   return scp ? sshPageUrl(present(scp[1], 'host'), present(scp[2], 'path')) : null;
 }
 
-const remoteRank = (name: string): number => (name === 'origin' ? 0 : name === 'upstream' ? 1 : 2);
+function remoteRank(name: string): number {
+  if (name === 'origin') return 0;
+  return name === 'upstream' ? 1 : 2;
+}
 
 /** The page that stands for a repository: origin's, else upstream's, else the one of the first remote that has a page. */
 export function repositoryWebUrl(remotes: readonly RemoteEntry[] | null | undefined): string | null {

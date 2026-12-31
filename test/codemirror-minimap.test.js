@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
 
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
@@ -14,7 +12,7 @@ globalThis.localStorage = {
   },
 };
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 const state = () => import('@codemirror/state');
 
 test('a file shorter than the minimap does not scroll it; the slider covers the lines on screen', async () => {

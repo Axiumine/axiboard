@@ -37,9 +37,6 @@ export const SHARED_MODULES = [
   '@lezer/css',
 ];
 
-/** @param {string} s */
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-
 /**
  * A package from SHARED_MODULES among the files bundled, if any.
  * @param {Record<string, unknown>} inputs  the metafile's inputs, by file
@@ -79,7 +76,7 @@ export function editorChunkProblems(meta, addons) {
   for (const name of addons) if (!found.has(name)) problems.push(`the editor's ${name} add-on is in no chunk`);
   for (const name of SHARED_MODULES) {
     const where = Object.entries(meta.outputs)
-      .filter(([, { inputs }]) => Object.keys(inputs).some((file) => new RegExp(`(^|/)node_modules/${escape(name)}/`).test(file)))
+      .filter(([, { inputs }]) => Object.keys(inputs).some((file) => file.startsWith(`node_modules/${name}/`) || file.includes(`/node_modules/${name}/`)))
       .map(([output]) => output);
     if (where.length > 1) problems.push(`${name} is in ${where.length} outputs, not one: ${where.join(', ')}`);
   }

@@ -44,14 +44,16 @@ describe('file icons in the real renderer modules', () => {
   });
 
   it('the Files tab tree draws a .ts file, a markdown file and a src folder with their icons', async () => {
-    const listProjectDirectory = vi.fn(async () => ({
-      ok: true,
-      entries: [
-        { name: 'src', relativePath: 'src', type: 'directory' },
-        { name: 'NOTES.md', relativePath: 'NOTES.md', type: 'file' },
-        { name: 'index.ts', relativePath: 'index.ts', type: 'file' },
-      ],
-    }));
+    const listProjectDirectory = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        entries: [
+          { name: 'src', relativePath: 'src', type: 'directory' },
+          { name: 'NOTES.md', relativePath: 'NOTES.md', type: 'file' },
+          { name: 'index.ts', relativePath: 'index.ts', type: 'file' },
+        ],
+      }),
+    );
     vi.stubGlobal('api', { listProjectDirectory, platform: 'darwin' });
     const project = { id: 'demo-alpha', name: 'demo-alpha', root: '/work/demo-alpha' };
     const state: FilesState = {

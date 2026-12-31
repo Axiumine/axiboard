@@ -62,7 +62,7 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
     setHeld('');
     // A message that names an agent with @ also asks the CLI to call it.
     const line = withAgentRequests(
-      text.replace(/\s+$/, ''),
+      text.trimEnd(),
       agents.map(({ slug }) => slug),
     );
     setChatDraft(sessionId, '');
@@ -79,7 +79,7 @@ export function ChatComposer({
   activity,
   working,
   onOpenTerminal,
-}: {
+}: Readonly<{
   sessionId: string;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
@@ -87,7 +87,7 @@ export function ChatComposer({
   activity: ChatActivity;
   working?: string | undefined;
   onOpenTerminal: () => void;
-}) {
+}>) {
   // The draft stays with the session until it is sent, whatever the view does meanwhile (chat-drafts.ts).
   const text = useSyncExternalStore(subscribeChatDrafts, () => getChatDraft(sessionId));
   const files = useChatAttachments(sessionId, running);

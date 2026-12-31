@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// read_plan and update_plan (session-control-tools.ts): the plan of a project,
-// the calling session's own unless the agent names another (plan-store.ts), and
-// what read_plan answers.
+// read_plan and update_plan (session-control-tools.ts): what read_plan answers
+// of a project's plan, and the project a call is about.
 
 import type { OpsResult } from './plan-store';
 
@@ -72,6 +71,8 @@ export function planView(project: { id: string; name: string }, { phases, todos 
     ...(wantsArchive ? { archived: { phases: archivedPhases.map(({ id, title, done }) => ({ id, title, done })), todos: archivedTodos.map(textOf) } } : {}),
   };
 }
+
+// --- read_plan and update_plan: the plan of a project, the calling session's own unless the agent names another (plan-store.ts) ---
 
 /** What the plan's tools use of the projects' plans (projects.js planTools). */
 export interface PlanTools {

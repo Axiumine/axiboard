@@ -237,7 +237,8 @@ const PACKAGE_JSON =
       name: 'demo-shop',
       version: '1.2.3',
       private: true,
-      big: 12345678901234567890,
+      // More digits than a number holds, as a file may have.
+      big: Number('12345678901234567890'),
       ratio: 1.5,
       scripts: { build: 'vite build', test: 'vitest run' },
       tags: ['shop', 'demo', null, true],

@@ -35,12 +35,12 @@ export interface TooltipProps {
   children?: ReactNode;
 }
 
-export function Tooltip({ className, at, id, children }: TooltipProps): ReactElement {
+export function Tooltip({ className, at, id, children }: Readonly<TooltipProps>): ReactElement {
   const el = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = el.current;
     /* v8 ignore if -- the ref is set before the layout effect runs */ if (!node) return;
-    const view = node.ownerDocument?.defaultView || window;
+    const view = node.ownerDocument.defaultView || window;
     if ('pointer' in at) {
       node.style.left = '0px';
       node.style.top = '0px';
@@ -49,7 +49,7 @@ export function Tooltip({ className, at, id, children }: TooltipProps): ReactEle
       node.style.left = `${left}px`;
       node.style.top = `${top}px`;
     } else {
-      const { left, top } = anchorTooltipPlacement(at.anchor.getBoundingClientRect(), node.offsetWidth, at.anchor.ownerDocument?.defaultView || view);
+      const { left, top } = anchorTooltipPlacement(at.anchor.getBoundingClientRect(), node.offsetWidth, at.anchor.ownerDocument.defaultView || view);
       node.style.left = `${left}px`;
       node.style.top = `${top}px`;
     }

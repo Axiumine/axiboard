@@ -7,8 +7,8 @@
 // main.js's state is read through `get` when a page asks.
 
 import type * as OsModule from 'os';
-import type { IpcMainLike } from './handler-types';
-import { messageIn } from '../../common/unknown-values';
+import type { Checked, IpcMainLike } from './handler-types';
+import { messageIn, textOr } from '../../common/unknown-values';
 
 interface ServerStatus {
   running: boolean;
@@ -26,10 +26,10 @@ interface TunnelParams {
 }
 
 export interface RemoteDeps {
-  remoteAccessStatus(): unknown;
+  remoteAccessStatus: () => unknown;
   setRemoteAccessEnabled(enabled: boolean): Promise<unknown>;
-  remoteAccessSettings(): object;
-  setSetting(key: string, value: object): void;
+  remoteAccessSettings: () => object;
+  setSetting: (key: string, value: object) => void;
   /** Stop the server and listen on another port, the tunnels following it (remote-access-run.ts). */
   moveRemoteAccess: (port: number) => Promise<{ running: boolean; error: string | null }>;
   remoteServer: {
@@ -51,17 +51,17 @@ export interface RemoteDeps {
     listDevices(): unknown;
     revokeDevice(id: string): boolean;
   };
-  reachableAddresses(interfaces: ReturnType<typeof OsModule.networkInterfaces>, hostname: string): unknown;
+  reachableAddresses: (interfaces: ReturnType<typeof OsModule.networkInterfaces>, hostname: string) => unknown;
   os: Pick<typeof OsModule, 'networkInterfaces' | 'hostname'>;
-  pairingLink(details: object): string;
+  pairingLink: Checked<(details: object) => string>;
   desktopName: string;
-  qrcode(typeNumber: number, errorCorrection: string): QrCode;
-  emit(channel: string, ...args: unknown[]): void;
+  qrcode: Checked<(typeNumber: number, errorCorrection: string) => QrCode>;
+  emit: (channel: string, ...args: unknown[]) => void;
 }
 
 /** Ends what a paired device has here: its connections, and what others keep for it ('remote-device-removed'). */
 function revokeDevice({ remoteAuth, remoteServer, emit, remoteAccessStatus }: RemoteDeps, id: unknown): unknown {
-  if (remoteAuth.revokeDevice(String(id || ''))) {
+  if (remoteAuth.revokeDevice(textOr(id))) {
     remoteServer.disconnectDevice(id);
     emit('remote-device-removed', id);
   }

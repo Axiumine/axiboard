@@ -17,6 +17,8 @@ interface IpcMainLike {
 import type * as ProjectsModule from '../projects';
 import { fieldsOf, messageIn } from '../../common/unknown-values';
 import { notHere } from '../hands/tried';
+import { byCodeUnit } from '../knowledge-text';
+import type { Checked } from './handler-types';
 
 /** A CLI as these handlers list it (harnesses/). */
 interface HarnessInfo {
@@ -30,20 +32,20 @@ interface HarnessInfo {
 type SettingValue = { disabledHarnesses?: string[]; [key: string]: unknown } | null | undefined;
 
 export interface SettingsDeps {
-  allHarnesses(): HarnessInfo[];
-  deleteSetting(key: string): unknown;
-  disabledHarnessIds(): Set<string>;
+  allHarnesses: () => HarnessInfo[];
+  deleteSetting: Checked<(key: string) => unknown>;
+  disabledHarnessIds: () => Set<string>;
   effectiveSettings(projectPath: unknown): unknown;
   getHarness(id: string): HarnessInfo | null | undefined;
-  getSetting(key: string): unknown;
+  getSetting: Checked<(key: string) => unknown>;
   shellProfileChoices(settings: unknown, again?: boolean): Promise<Array<{ id: string; name: string }>>;
-  harnessSetChanged(): void;
-  keepOneHarnessOn(disabled: string[], before: Set<string> | null, launchable: string[]): string[];
-  launchableHarnessIds(): string[];
+  harnessSetChanged: () => void;
+  keepOneHarnessOn: Checked<(disabled: string[], before: Set<string> | null, launchable: string[]) => string[]>;
+  launchableHarnessIds: () => string[];
   log: { error(...args: unknown[]): void; warn(...args: unknown[]): void };
   opencodeTools: { settingsChanged(): void };
   projects: Pick<typeof ProjectsModule, 'templatesRoot'>;
-  setSetting(key: string, value: unknown): unknown;
+  setSetting: Checked<(key: string, value: unknown) => unknown>;
   SETTING_DEFAULTS: unknown;
   SettingsModel: { effectiveGlobalValues(global: unknown, defaults: unknown): unknown };
   settingsPatcher: { patch(key: string, patch: unknown): Promise<unknown> };
@@ -132,7 +134,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   ipcMain.handle('set-setting', (_event: unknown, key: string, value: SettingValue) => {
     const { disabledHarnessIds, harnessSetChanged, keepOneHarnessOn, launchableHarnessIds, log, opencodeTools, setSetting } = ctx;
     const beforeSet = key === 'global' ? disabledHarnessIds() : null;
-    const before = beforeSet ? [...beforeSet].sort().join(',') : null;
+    const before = beforeSet ? [...beforeSet].sort(byCodeUnit).join(',') : null;
 
     if (key === 'global' && Array.isArray(value?.disabledHarnesses)) {
       // The settings panel already prevents switching off every CLI: this is for any other writer.
@@ -147,7 +149,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     setSetting(key, value);
     opencodeTools.settingsChanged();
 
-    if (key === 'global' && before !== [...disabledHarnessIds()].sort().join(',')) harnessSetChanged();
+    if (key === 'global' && before !== [...disabledHarnessIds()].sort(byCodeUnit).join(',')) harnessSetChanged();
     return { ok: true };
   });
 

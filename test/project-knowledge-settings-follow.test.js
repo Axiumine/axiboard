@@ -20,7 +20,8 @@ function control(key, type) {
     value: '',
     checked: false,
     addEventListener(name, fn) {
-      (listeners[name] ||= []).push(fn);
+      listeners[name] ||= [];
+      listeners[name].push(fn);
     },
     fire(name) {
       for (const fn of listeners[name] || []) fn();

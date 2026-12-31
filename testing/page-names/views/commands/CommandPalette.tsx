@@ -27,7 +27,7 @@ export function CommandsMain(): React.ReactElement | null {
     setController(made.controller);
     return () => {
       made.dispose();
-      for (const name of names) delete win[name];
+      for (const name of names) Reflect.deleteProperty(win, name);
       delete win.commandPalette;
     };
   }, []);

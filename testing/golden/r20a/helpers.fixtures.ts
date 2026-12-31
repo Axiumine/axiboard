@@ -69,9 +69,9 @@ export function createWorld(document: Document): World {
     showSession: (id: string) => record({ showSession: id }),
     schedulesForProject: (p: Json) => world.schedules[String(p.id)] || [],
     scheduleChipHtml: (s: Json) => `<span class="sched-chip">${String(s.scheduleId)}</span>`,
-    resolveDefaultSessionOptions: async (target: Json) => {
+    resolveDefaultSessionOptions: (target: Json) => {
       record({ resolveDefaultSessionOptions: target });
-      return { runtime: 'claude', permissionMode: 'default' };
+      return Promise.resolve({ runtime: 'claude', permissionMode: 'default' });
     },
     launchNewSession: (target: Json, options: Json) => record({ launchNewSession: { target, options } }),
     showNewSessionMenu: (p: Json, t: Json | null, anchor: unknown) => record({ showNewSessionMenu: { project: p.id, track: t ? t.id : null, anchor: isPageElement(anchor) ? nodeName(anchor) : anchor } }),
@@ -120,7 +120,7 @@ export function createWorld(document: Document): World {
 export const SCENARIOS: Record<string, Scenario> = {
   // --- projectsUi and its storage ---
   'state-defaults': {
-    async run(d) {
+    run(d) {
       d.snap('fresh', { ui: plainValue(d.consts.projectsUi) });
       d.snap(
         'constants',
@@ -132,20 +132,23 @@ export const SCENARIOS: Record<string, Scenario> = {
           dots: d.consts.PROJECT_DOT_STATES,
         }),
       );
+      return Promise.resolve();
     },
   },
   'state-from-storage': {
     sessionStorage: { 'projects.selected': 'p1', 'projects.track': '{"p1":"t1"}', 'projects.archivedOpen': '{"pane:p1":true}' },
     localStorage: { 'projects.groupMode': 'state', 'projects.expanded': '{"p1":true,"p2":false}', 'projects.otherOpen': '1' },
-    async run(d) {
+    run(d) {
       d.snap('seeded', { ui: plainValue(d.consts.projectsUi) });
+      return Promise.resolve();
     },
   },
   'state-bad-storage': {
     sessionStorage: { 'projects.track': '{broken', 'projects.archivedOpen': '[' },
     localStorage: { 'projects.expanded': 'null-ish', 'projects.otherOpen': '0' },
-    async run(d) {
+    run(d) {
       d.snap('fallbacks', { ui: plainValue(d.consts.projectsUi) });
+      return Promise.resolve();
     },
   },
   'state-save': {
@@ -243,10 +246,11 @@ export const SCENARIOS: Record<string, Scenario> = {
 
   // --- icons ---
   'icons-all': {
-    async run(d) {
+    run(d) {
       const out: Record<string, string[]> = {};
       for (const [name, make] of Object.entries(d.consts.PICONS)) out[name] = [make(), make(10), make(18)];
       d.snap('picons', { names: Object.keys(d.consts.PICONS), markup: out });
+      return Promise.resolve();
     },
   },
   'icons-cli': {

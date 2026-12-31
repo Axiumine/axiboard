@@ -9,7 +9,7 @@
 import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
-import { isList } from '../../common/unknown-values';
+import { isList, textOr } from '../../common/unknown-values';
 import { splitVcsId } from '../../../shared/src/vcs-id';
 
 interface GitFile {
@@ -24,11 +24,11 @@ interface GitFile {
 }
 
 export interface GitWindowsDeps {
-  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
+  createPageWindow: (kind: string, spec: PageWindowSpec, options: { offset: number }) => BrowserWindow;
   appPaths: { page(name: string): string };
-  bringForward?(win: BrowserWindow): void;
+  bringForward?: (win: BrowserWindow) => void;
   /** Keep git-graph-repo-changed coming for a repository (git-graph-service ensureRepoWatch). */
-  watchRepo?(dir: string): unknown;
+  watchRepo?: (dir: string) => unknown;
 }
 
 /** What a window that lives on events adds to the main process's send (main.js addSink). */
@@ -51,6 +51,12 @@ const textAt = (list: unknown, i: number): unknown => (isList(list) && list[i]) 
 
 type Get = () => GitWindowsDeps;
 
+/** A text a page sent, not empty and at most `max` long. */
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value !== '' && value.length <= max;
+
+/** What a page sent to be shown, as text ('' for nothing) and cut to `max`. */
+const shownText = (value: unknown, max: number): string => textOr(value).slice(0, max);
+
 // --- The Git History's Compare in a window of its own ---
 // From the toolbar of the History or the Compare popup (git-graph-compare.js):
 // index.html again, as a project window that shows only the comparison of
@@ -60,16 +66,23 @@ type Get = () => GitWindowsDeps;
 const GIT_COMPARE_WINDOW_SPEC = { title: 'Compare', width: 1280, height: 820, minWidth: 640, minHeight: 420, onTop: false };
 const GIT_COMPARE_HASH = /^(#uncommitted|[0-9a-f]{4,64})$/i;
 
+const isCompareHash = (hash: unknown): hash is string => typeof hash === 'string' && GIT_COMPARE_HASH.test(hash);
+
+/** The 2 to 4 commits a page asked to compare; null when that is not what it sent. */
+function comparedHashes(hashes: unknown): string[] | null {
+  if (!isList(hashes) || hashes.length < 2 || hashes.length > 4) return null;
+  return hashes.every(isCompareHash) ? hashes : null;
+}
+
 function compareWindowsOf(get: Get) {
   const compareWindows = new Set<BrowserWindow>();
 
   function openGitCompareWindow(projectId: unknown, repoPath: unknown, ...shown: unknown[]): boolean {
-    const [hashes, labels, subjects] = shown;
+    const [compared, labels, subjects] = shown;
     const { createPageWindow, appPaths } = get();
-    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
-    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
-    if (!isList(hashes) || hashes.length < 2 || hashes.length > 4) return false;
-    if (!hashes.every((hash): hash is string => typeof hash === 'string' && GIT_COMPARE_HASH.test(hash))) return false;
+    if (!isText(projectId, 200) || !isText(repoPath, 4096)) return false;
+    const hashes = comparedHashes(compared);
+    if (!hashes) return false;
     const names = hashes.map((_, i) => String(textAt(labels, i)).slice(0, 60));
     const titles = hashes.map((_, i) => String(textAt(subjects, i)).slice(0, 200));
     const win = createPageWindow('git-compare', GIT_COMPARE_WINDOW_SPEC, { offset: 24 * compareWindows.size });
@@ -99,28 +112,46 @@ const GIT_FILE_FROM_REV = /^([0-9a-f]{4,64}\^?|HEAD)$/i;
 const GIT_FILE_TO_REV = /^[0-9a-f]{4,64}$/i;
 const GIT_FILE_KINDS = new Set(['diff', 'working', 'revision']);
 
+/** The file's path, and the one it had before a rename; null when either is no path. */
+function pathsOf(file: GitFile): { path: string; oldPath: string | null } | null {
+  if (!isText(file.path, 4096)) return null;
+  const before = file.oldPath ?? null;
+  if (before !== null && (typeof before !== 'string' || before.length > 4096)) return null;
+  return { path: file.path, oldPath: before || null };
+}
+
+/** A revision a page named: null for none, undefined for what is not one. */
+function revisionOf(value: unknown, form: RegExp): string | null | undefined {
+  if (value === null || value === undefined) return null;
+  return typeof value === 'string' && form.test(value) ? value : undefined;
+}
+
+/** The revisions a file is shown at, when both are sound and the one its kind needs is there. */
+function revisionsOf(file: GitFile, kind: string): { fromRev: string | null; toRev: string | null } | null {
+  const fromRev = revisionOf(file.fromRev, GIT_FILE_FROM_REV);
+  const toRev = revisionOf(file.toRev, GIT_FILE_TO_REV);
+  if (fromRev === undefined || toRev === undefined) return null;
+  const needed = kind === 'revision' ? toRev : fromRev;
+  return needed ? { fromRev, toRev } : null;
+}
+
+const statusOf = (status: unknown): string | null => (typeof status === 'string' && /^[a-z]{1,20}$/.test(status) ? status : null);
+
 /** The file a window shows, checked and trimmed; null when it is not one. */
 function gitFileWindowSpec(file: GitFile | null | undefined) {
   if (!file || typeof file !== 'object') return null;
   const kind = typeof file.kind === 'string' && GIT_FILE_KINDS.has(file.kind) ? file.kind : null;
   if (!kind) return null;
-  if (typeof file.path !== 'string' || !file.path || file.path.length > 4096) return null;
-  if (file.oldPath != null && (typeof file.oldPath !== 'string' || file.oldPath.length > 4096)) return null;
-  const fromRev = file.fromRev == null ? null : file.fromRev;
-  const toRev = file.toRev == null ? null : file.toRev;
-  if (fromRev !== null && (typeof fromRev !== 'string' || !GIT_FILE_FROM_REV.test(fromRev))) return null;
-  if (toRev !== null && (typeof toRev !== 'string' || !GIT_FILE_TO_REV.test(toRev))) return null;
-  if (kind === 'revision' ? !toRev : !fromRev) return null;
-  const status = typeof file.status === 'string' && /^[a-z]{1,20}$/.test(file.status) ? file.status : null;
+  const paths = pathsOf(file);
+  const revisions = paths && revisionsOf(file, kind);
+  if (!paths || !revisions) return null;
   return {
     kind,
-    path: file.path,
-    oldPath: file.oldPath || null,
-    status,
-    fromRev,
-    toRev,
-    label: String(file.label || '').slice(0, 60),
-    subject: String(file.subject || '').slice(0, 200),
+    ...paths,
+    status: statusOf(file.status),
+    ...revisions,
+    label: shownText(file.label, 60),
+    subject: shownText(file.subject, 200),
   };
 }
 
@@ -129,8 +160,7 @@ function fileWindowsOf(get: Get) {
 
   function openGitFileWindow(projectId: unknown, repoPath: unknown, file: GitFile | null | undefined): boolean {
     const { createPageWindow, appPaths } = get();
-    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
-    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
+    if (!isText(projectId, 200) || !isText(repoPath, 4096)) return false;
     const spec = gitFileWindowSpec(file);
     if (!spec) return false;
     const win = createPageWindow('git-file', GIT_FILE_WINDOW_SPEC, { offset: 24 * fileWindows.size });
@@ -169,8 +199,7 @@ function changesWindowsOf(get: Get, addSink: AddSink | null) {
 
   function openGitChangesWindow(projectId: unknown, repoPath: unknown): boolean {
     const { createPageWindow, appPaths, bringForward, watchRepo } = get();
-    if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
-    if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
+    if (!isText(projectId, 200) || !isText(repoPath, 4096)) return false;
     const key = `${projectId}\n${repoPath}`;
     const open = changesWindows.get(key);
     if (open && !open.isDestroyed()) {

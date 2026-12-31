@@ -40,10 +40,12 @@ import { gitGraphSendPatch } from './config-patches';
 import { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState } from './apply-config';
 import { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes } from './settings-rules';
 import type { DialogActions, GgProject, GgRepo, GlobalActions, RepositoryActions, ReviewDetails, SettingsState } from './settings-types';
+import { gitGraphDetectExternalConfigSummary, gitGraphMaybePromptTrust, gitGraphOptionalDialog } from './trust-prompt';
 
 export { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes };
 export type { GgRepo, GlobalActions, RepositoryActions, SettingsState };
 export { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState };
+export { gitGraphDetectExternalConfigSummary, gitGraphMaybePromptTrust, gitGraphOptionalDialog };
 
 export { GG_DATE_FORMAT_OPTIONS, GG_DATE_TYPE_OPTIONS, GG_GRAPH_STYLE_OPTIONS, GG_UNCOMMITTED_STYLE_OPTIONS, GG_ORDER_OPTIONS, GG_FILE_VIEW_OPTIONS, GG_DETAILS_LOCATION_OPTIONS, GG_DROPDOWN_ORDER_OPTIONS, GG_REF_ALIGNMENT_OPTIONS, GG_FETCH_AVATARS_OPTIONS } from './SettingsPanels';
 
@@ -51,19 +53,6 @@ type Body = HTMLElement;
 
 const gitGraphApi = (name: string, ...args: unknown[]): Promise<ApiResult | null> => pageDeps.gitGraphApi(name, ...args);
 const pathBasename = (p: string): string => pageDeps.pathBasename(p);
-
-// --- Small shared helpers ---
-
-const isDialog = (fn: unknown): fn is (...args: unknown[]) => Promise<unknown> => typeof fn === 'function'; // a dialog answers once it is closed
-export function gitGraphOptionalDialog(name: string, ...args: unknown[]): Promise<unknown> {
-  const fn: unknown = Reflect.get(pageDeps, name);
-  if (!isDialog(fn)) {
-    // Not one of the dialogs page-deps.ts knows: never a native alert popup, just decline the open.
-    console.error(`Git Graph: ${name} is not available yet.`);
-    return Promise.resolve(null);
-  }
-  return fn(...args);
-}
 
 // --- Repository picker ordering ---
 
@@ -77,42 +66,6 @@ export function gitGraphSortRepositories(repos: readonly GgRepo[] | null | undef
   // 'attachmentOrder' (the default): leave in the order the project already lists them.
   // The project folder (a repository of its own) stays the first tab whatever the order.
   return [...list.filter((repo) => repo.project), ...list.filter((repo) => !repo.project)];
-}
-
-/**
- * getGitGraphRepoConfig() deliberately never reveals an untrusted file's
- * contents (that's the whole point of "not applied until trusted"), so
- * there's no signal in that endpoint's reply for "a file exists but isn't
- * trusted yet" vs. the ordinary case of no such file at all. The generic
- * project-file reader (already used by the Files tab, not something this
- * tab introduces) doubles as that missing signal here: it just reads bytes
- * within the repo folder with no opinion on trust.
- */
-export async function gitGraphDetectExternalConfigSummary(repo: GgRepo): Promise<Record<string, unknown> | null> {
-  const result = await gitGraphApi('readProjectFile', repo.path, GG_EXTERNAL_CONFIG_FILENAME);
-  if (!result || !result.ok || typeof result.content !== 'string') return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(result.content);
-  } catch {
-    return null;
-  }
-  return gitGraphSummarizeExternalConfig(parsed);
-}
-
-export async function gitGraphMaybePromptTrust(project: GgProject, state: SettingsState, body: Body, repo: GgRepo | null | undefined): Promise<void> {
-  if (!repo || !state.repoConfig || state.repoConfig.trustedExternalConfig) return;
-  if (!state.trustPromptShownFor) state.trustPromptShownFor = new Set();
-  if (state.trustPromptShownFor.has(repo.path)) return;
-  state.trustPromptShownFor.add(repo.path);
-  const summary = await gitGraphDetectExternalConfigSummary(repo);
-  if (!summary) return;
-  if (!pageDeps.gitGraphStillActive(project) || !body.isConnected || state.selectedRepo !== repo.path) return;
-  const ctx = { projectId: project.id, folderPath: repo.path };
-  const decision = await gitGraphOptionalDialog('gitGraphShowTrustRepoConfigDialog', ctx, summary);
-  if (decision === null || decision === undefined) return; // dismissed without a decision; asked once, leave it
-  await gitGraphApi('trustGitGraphRepoConfig', project.id, repo.path, !!decision);
-  if (pageDeps.gitGraphStillActive(project) && body.isConnected) await pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
 // --- Loading the preferences (applied onto the tab's working state by apply-config.ts) ---
@@ -216,7 +169,7 @@ export async function gitGraphPersistCodeReview(project: GgProject, state: Setti
   const current = (config && config.codeReview) || {};
   const next = { ...current };
   if (record) next[key] = record;
-  else delete next[key];
+  else Reflect.deleteProperty(next, key);
   const path = pageDeps.gitGraphDetailsRepoPath(state);
   return gitGraphPatchRepoConfigFor(project, state, path, { codeReview: next });
 }
@@ -286,6 +239,12 @@ export function gitGraphRepositorySettingsProps(state: SettingsState, repo: GgRe
   return { config: state.repoConfig || {}, remotes: state.remotes || [], placeholder: pathBasename(repo.path) || repo.path, icon };
 }
 
+/** The panel of the drawer's open tab: the Global Preferences, the repository's settings, or none selected. */
+function drawerPanel(state: GgDrawState, repo: GgRepo | undefined): DrawerPanel {
+  if ((state.settingsTab || 'repository') === 'global') return { kind: 'global', ...gitGraphGlobalPreferencesProps(state) };
+  return repo ? { kind: 'repository', props: gitGraphRepositorySettingsProps(state, repo) } : { kind: 'none' };
+}
+
 export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDrawState, body: Body): void {
   const drawer = body.querySelector<HTMLElement>('#gg-settings-drawer');
   if (!drawer) return;
@@ -300,8 +259,7 @@ export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDr
     const top = toolbar.offsetTop + toolbar.offsetHeight + 6;
     gitGraphHostStyle(drawer, { top: `${top}px`, maxHeight: `calc(100% - ${top + 12}px)` });
   }
-  const tab = state.settingsTab || 'repository';
-  const panel: DrawerPanel = tab === 'global' ? { kind: 'global', ...gitGraphGlobalPreferencesProps(state) } : repo ? { kind: 'repository', props: gitGraphRepositorySettingsProps(state, repo) } : { kind: 'none' };
+  const panel = drawerPanel(state, repo);
   // The notes of the last draw go (an export note, a parse error); the controls stay and are put back to what the draw says.
   gitGraphResetDrawerNotes(drawer);
   gitGraphDraw(drawer, createElement(SettingsDrawerContent, { host: drawer, ...gitGraphSettingsHeaderProps(state), panel, calls: DRAWER_CALLS }), {
@@ -333,16 +291,16 @@ function remoteDialogActions(project: GgDrawProject, state: GgDrawState, ctxBase
   const remoteOf = (name: string) => (read.remotes || []).find((r) => r.name === name);
   return {
     addRemote: () => {
-      gitGraphOptionalDialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer);
+      void gitGraphOptionalDialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer);
     },
     editRemote: (name) => {
-      gitGraphOptionalDialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+      void gitGraphOptionalDialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
     },
     deleteRemote: (name) => {
-      gitGraphOptionalDialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+      void gitGraphOptionalDialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
     },
     fetchRemote: (name) => {
-      gitGraphOptionalDialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+      void gitGraphOptionalDialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
     },
     remoteVisible: (name, checked) => {
       const current: Record<string, boolean> = { ...(state.repoConfig && state.repoConfig.perRemoteVisibility) };
@@ -367,11 +325,11 @@ function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, bod
   };
   return {
     displayName: (value) => {
-      gitGraphPatchRepoConfig(project, state, { customDisplayName: value.trim() || null }).then(reloadDrawer);
+      void gitGraphPatchRepoConfig(project, state, { customDisplayName: value.trim() || null }).then(reloadDrawer);
     },
     ...remoteDialogActions(project, state, ctxBase, reloadDrawer),
     userDetails: () => {
-      gitGraphApi('getGitGraphUserDetails', project.id, repo.path)
+      void gitGraphApi('getGitGraphUserDetails', project.id, repo.path)
         .then((r) => gitGraphOptionalDialog('gitGraphShowUserDetailsDialog', ctxBase, r && r.ok ? r.details : null))
         .then(reloadDrawer);
     },
@@ -380,12 +338,12 @@ function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, bod
     // value for *this* caller to persist, rather than calling
     // runGitGraphAction themselves the way every mutating dialog above does.
     issueLinking: () => {
-      gitGraphOptionalDialog('gitGraphShowIssueLinkingDialog', ctxBase, state.repoConfig && state.repoConfig.issueLinking)
+      void gitGraphOptionalDialog('gitGraphShowIssueLinkingDialog', ctxBase, state.repoConfig && state.repoConfig.issueLinking)
         .then((r) => r && gitGraphPatchRepoConfig(project, state, { issueLinking: { regex: fieldsIn(r).regex, url: fieldsIn(r).url, useGlobally: fieldsIn(r).useGlobally } }))
         .then(reloadDrawer);
     },
     pullRequestConfig: () => {
-      gitGraphOptionalDialog('gitGraphShowPullRequestConfigDialog', ctxBase, state.repoConfig && state.repoConfig.pullRequestProvider)
+      void gitGraphOptionalDialog('gitGraphShowPullRequestConfigDialog', ctxBase, state.repoConfig && state.repoConfig.pullRequestProvider)
         .then((result) => result && gitGraphPatchRepoConfig(project, state, { pullRequestProvider: result }))
         .then(reloadDrawer);
     },
@@ -393,10 +351,16 @@ function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, bod
       void gitGraphExportRepoConfig(project, state, body);
     },
     clearAvatars: () => {
-      gitGraphClearAvatarCache(project, state, body).then(reloadDrawer);
+      void gitGraphClearAvatarCache(project, state, body).then(reloadDrawer);
     },
   };
 }
+
+/** What the Fetch avatars choices set for a repository; any other inherits the global preference (null). */
+const FETCH_AVATAR_CHOICES = new Map([
+  ['on', true],
+  ['off', false],
+]);
 
 /** The switches and the fields of the drawer, each persisted as it changes. */
 function repositoryToggleActions(project: GgDrawProject, state: GgDrawState, body: Body): Omit<RepositoryActions, keyof DialogActions> {
@@ -440,8 +404,8 @@ function repositoryToggleActions(project: GgDrawProject, state: GgDrawState, bod
       void gitGraphPatchRepoConfig(project, state, { onLoadShowSpecificBranches: list });
     },
     fetchAvatars: (value) => {
-      const fetched = value === 'on' ? true : value === 'off' ? false : null;
-      gitGraphPatchRepoConfig(project, state, { fetchAvatars: fetched }).then(() => pageDeps.gitGraphPaint(project, state, body));
+      const fetched = FETCH_AVATAR_CHOICES.get(value) ?? null;
+      void gitGraphPatchRepoConfig(project, state, { fetchAvatars: fetched }).then(() => pageDeps.gitGraphPaint(project, state, body));
     },
   };
 }
@@ -471,7 +435,7 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
       void patch({ [key]: Math.max(1, Number(value) || fallback) });
     },
     clearAvatars: () => {
-      gitGraphApi('clearGitGraphAvatarCache').then(() => {
+      void gitGraphApi('clearGitGraphAvatarCache').then(() => {
         if (state.avatarCache) state.avatarCache.clear();
       });
     },

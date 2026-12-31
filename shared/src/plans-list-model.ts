@@ -16,6 +16,8 @@
 // No DOM and no Node: the phone app's Plans tab uses it too (@axiboard/shared);
 // the window's controller.ts and PlansList.tsx draw the list.
 
+import { textOf } from './text-of';
+
 /** A plan as main.js get-plans returns it (plans-source.js). */
 export interface Plan {
   filename: string;
@@ -170,7 +172,7 @@ function planFolderKey(plan: Plan | null | undefined): string {
 /** A folder's last two segments, as the sidebar shows folders (utils.js shortProjectPath). */
 function planFolderLabel(folderPath: string | null | undefined): string {
   if (!folderPath || folderPath === PLAN_NONE) return 'Unknown folder';
-  return String(folderPath).split(/[\\/]/).filter(Boolean).slice(-2).join('/') || String(folderPath);
+  return textOf(folderPath).split(/[\\/]/).filter(Boolean).slice(-2).join('/') || textOf(folderPath);
 }
 
 function planProjectLabel(plan: Plan | null | undefined): string {
@@ -211,7 +213,7 @@ function filterPlans(plans: readonly Plan[] | null | undefined, prefs?: Partial<
 }
 
 function comparePlanTitles(a: unknown, b: unknown): number {
-  return String(a || '').localeCompare(String(b || ''), undefined, { sensitivity: 'base', numeric: true });
+  return textOf(a || '').localeCompare(textOf(b || ''), undefined, { sensitivity: 'base', numeric: true });
 }
 
 /** A sorted copy. Ties fall back to the newest edit, then the file name. */
@@ -244,6 +246,35 @@ function planDateBucket(time: number, now: number): string {
   return 'older';
 }
 
+/** The groups of a time, those that hold a plan: newest first, or oldest first when the list is sorted so. */
+function dateGroups(plans: Plan[], sort: string, now: number): PlanGroup[] {
+  const field = sort === 'created' ? 'created' : 'modified';
+  const buckets = sort === 'oldest' ? PLAN_DATE_BUCKETS.slice().reverse() : PLAN_DATE_BUCKETS;
+  return buckets.map(([key, title]) => ({ key, title, hint: '', plans: plans.filter((plan) => planDateBucket(planTime(plan, field), now) === key) })).filter((g) => g.plans.length);
+}
+
+/** The empty group of a project or of a folder, made for the first of its plans. */
+function newGroup(mode: 'project' | 'folder', key: string, plan: Plan): PlanGroup {
+  if (mode === 'project') return { key, title: planProjectLabel(plan), hint: '', plans: [] };
+  return { key, title: planFolderLabel(key), hint: key === PLAN_NONE ? '' : key, plans: [] };
+}
+
+/** The groups by project or by folder, "No project" / "Unknown folder" last. */
+function placeGroups(plans: Plan[], mode: 'project' | 'folder', sort: string): PlanGroup[] {
+  const keyOf = mode === 'project' ? planProjectKey : planFolderKey;
+  const groups = new Map<string, PlanGroup>();
+  for (const plan of plans) {
+    const key = keyOf(plan);
+    const group = groups.get(key) ?? newGroup(mode, key, plan);
+    groups.set(key, group);
+    group.plans.push(plan);
+  }
+  const list = [...groups.values()];
+  if (sort === 'title') list.sort((a, b) => comparePlanTitles(a.title, b.title));
+  const none = list.filter((g) => g.key === PLAN_NONE);
+  return [...list.filter((g) => g.key !== PLAN_NONE), ...none];
+}
+
 /**
  * The sorted plans in groups: [{ key, title, hint, plans }], in the order the
  * tab shows them. Project and folder groups follow the sort (the group of the
@@ -254,29 +285,11 @@ function planDateBucket(time: number, now: number): string {
  */
 function groupPlans(sortedPlans: readonly Plan[] | null | undefined, mode: string, sort: string = 'modified', now: number = Date.now()): PlanGroup[] {
   const plans: Plan[] = [...(sortedPlans || [])];
-  if (mode === 'date') {
-    const field = sort === 'created' ? 'created' : 'modified';
-    const buckets = sort === 'oldest' ? PLAN_DATE_BUCKETS.slice().reverse() : PLAN_DATE_BUCKETS;
-    return buckets.map(([key, title]) => ({ key, title, hint: '', plans: plans.filter((plan) => planDateBucket(planTime(plan, field), now) === key) })).filter((g) => g.plans.length);
-  }
+  if (mode === 'date') return dateGroups(plans, sort, now);
   if (mode !== 'project' && mode !== 'folder') {
     return plans.length ? [{ key: 'all', title: '', hint: '', plans }] : [];
   }
-  const keyOf = mode === 'project' ? planProjectKey : planFolderKey;
-  const groups = new Map<string, PlanGroup>();
-  for (const plan of plans) {
-    const key = keyOf(plan);
-    let group = groups.get(key);
-    if (!group) {
-      group = mode === 'project' ? { key, title: planProjectLabel(plan), hint: '', plans: [] } : { key, title: planFolderLabel(key), hint: key === PLAN_NONE ? '' : key, plans: [] };
-      groups.set(key, group);
-    }
-    group.plans.push(plan);
-  }
-  const list = [...groups.values()];
-  if (sort === 'title') list.sort((a, b) => comparePlanTitles(a.title, b.title));
-  const none = list.filter((g) => g.key === PLAN_NONE);
-  return [...list.filter((g) => g.key !== PLAN_NONE), ...none];
+  return placeGroups(plans, mode, sort);
 }
 
 /**

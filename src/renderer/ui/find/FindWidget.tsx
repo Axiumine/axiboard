@@ -17,6 +17,7 @@ import { findCountText } from './find-controller';
 import type { FindController, FindState } from './find-controller';
 import type { FindOption } from './find-engine';
 import { FIND_OPTION_ICONS } from './find-icons';
+import { nodeOf } from '../event-target';
 
 const isMacPlatform = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -112,17 +113,25 @@ function BarButtons({ controller, mac }: Readonly<{ controller: FindController; 
   );
 }
 
+/** The bar's classes: its own, where it sits, and that the text to look for is no expression. */
+function barClasses(className: string | undefined, { error }: ReturnType<FindController['getState']>): string {
+  const classes = ['terminal-search-bar', 'cm-find-bar', 'find-widget'];
+  if (className) classes.push(className);
+  if (error) classes.push('is-invalid');
+  return classes.join(' ');
+}
+
 export function FindWidget({
   controller,
   className,
   label = 'Find',
-}: {
+}: Readonly<{
   controller: FindController;
   /** Added to the bar's classes (where it sits). */
   className?: string;
   /** The field's accessible name. */
   label?: string;
-}) {
+}>) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const input = useRef<HTMLInputElement>(null);
   const mac = isMacPlatform();
@@ -135,18 +144,15 @@ export function FindWidget({
   }, [state.focusToken, state.shown]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const inField = e.target === input.current;
+    // The key bubbles from the field: the target is not always the bar, as the event's type says.
+    const inField = nodeOf(e.target) === input.current;
     if (!runBarKey(e, controller, mac) && !(inField && runFieldKey(e, controller))) return;
     e.preventDefault();
     e.stopPropagation();
   };
 
-  const classes = ['terminal-search-bar', 'cm-find-bar', 'find-widget'];
-  if (className) classes.push(className);
-  if (state.error) classes.push('is-invalid');
-
   return (
-    <div className={classes.join(' ')} style={{ display: state.shown ? 'flex' : 'none' }} onKeyDown={onKeyDown}>
+    <div className={barClasses(className, state)} style={{ display: state.shown ? 'flex' : 'none' }} onKeyDown={onKeyDown}>
       <div className="cm-find-rows">
         <div className="cm-find-row">
           <span className="cm-find-box">

@@ -15,7 +15,7 @@ import { useGlobalEvent } from '../views/sidebar/owner-document';
 export type { PromptOptions } from './prompt-dialog';
 
 export interface PromptDialogProps extends PromptOptions {
-  onResult(value: string | null): void;
+  onResult: (value: string | null) => void;
 }
 
 /** `finish` answers once; `finishRef` is it for a listener that outlives a render. */

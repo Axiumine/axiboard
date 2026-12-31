@@ -8,7 +8,7 @@
 // draws the dialog's content anew each time, as the legacy innerHTML did.
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
 import type { ApplyRequest, ImproverState, PromptRead } from '../../../common/ipc/types';
-import { messageIn, reasonOf } from '../../../common/unknown-values';
+import { messageIn, reasonOf, textOr } from '../../../common/unknown-values';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
 const PROMPT_IMPROVER_MAX_KEY = 'promptImprover.expanded';
@@ -78,6 +78,19 @@ function setImproverExpanded(on: boolean): void {
 
 export type Snapshot = { dialog: Dialog | null; seq: number };
 
+type Rewrite = Awaited<ReturnType<ImproverApi['improvePrompt']>>;
+
+/** What the run answered, into the dialog: the improved prompt, or why there is none (nothing of a run that was stopped). */
+function takeRewrite(d: Dialog, res: Rewrite): void {
+  if (res && res.ok) {
+    d.improved = res.text ?? '';
+    d.engine = res.engine || d.engine;
+    d.ms = res.ms || 0;
+  } else if (!(res && res.cancelled)) {
+    d.error = (res && res.error) || 'The prompt could not be improved.';
+  }
+}
+
 export class PromptImproverController {
   readonly host: ImproverHost;
   dialog: Dialog | null = null;
@@ -135,29 +148,34 @@ export class PromptImproverController {
     const onKey = (e: KeyEvent) => {
       if (this.dialog !== d) return;
       if (e.key === 'Escape') {
-        if (d.running) {
-          e.stopPropagation();
-          e.preventDefault();
-          this.stop(d);
-          return;
-        }
-        if (d.windowMode) return;
-        e.stopPropagation();
-        e.preventDefault();
-        this.close();
+        this.escape(d, e);
         return;
       }
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) {
         e.preventDefault();
-        if (d.running) return;
-        if (d.improved === null) void this.run(d);
-        else void this.apply(d, d.canReplace === false ? 'insert' : 'replace');
+        this.submit(d);
       }
     };
     this.stopKeyListener?.();
     this.stopKeyListener = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     this.dialog = d;
     this.render();
+  }
+
+  /** Escape stops a run going, else closes the dialog; a window of its own stays. */
+  private escape(d: Dialog, e: KeyEvent): void {
+    if (!d.running && d.windowMode) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (d.running) this.stop(d);
+    else this.close();
+  }
+
+  /** Mod+Enter: improves the prompt, or puts the improved one to use. */
+  private submit(d: Dialog): void {
+    if (d.running) return;
+    if (d.improved === null) void this.run(d);
+    else void this.apply(d, d.canReplace === false ? 'insert' : 'replace');
   }
 
   close({ focus = true } = {}): void {
@@ -194,7 +212,7 @@ export class PromptImproverController {
     d.running = true;
     d.error = null;
     this.render();
-    let res: Awaited<ReturnType<ImproverApi['improvePrompt']>>;
+    let res: Rewrite;
     try {
       res = await api().improvePrompt(this.sessionId(d), d.original, { mode: d.mode, runtime: d.cli });
     } catch (err) {
@@ -202,13 +220,7 @@ export class PromptImproverController {
     }
     if (this.dialog !== d) return;
     d.running = false;
-    if (res && res.ok) {
-      d.improved = res.text ?? '';
-      d.engine = res.engine || d.engine;
-      d.ms = res.ms || 0;
-    } else if (!(res && res.cancelled)) {
-      d.error = (res && res.error) || 'The prompt could not be improved.';
-    }
+    takeRewrite(d, res);
     this.render();
   }
 
@@ -253,23 +265,28 @@ export class PromptImproverController {
       res = { ok: false, error: err ? messageIn(err) : undefined };
     }
     if (!res || !res.ok) {
-      d.error = (res && res.error) || 'The window could not open.';
-      this.render();
+      this.notDone(d, res, 'The window could not open.');
       return;
     }
     this.close({ focus: false });
   }
 
+  /** Says in the dialog why what was asked was not done: what the answer says, else `words`. */
+  private notDone(d: Dialog, res: { error?: string | undefined } | null, words: string): void {
+    d.error = res?.error || words;
+    this.render();
+  }
+
   /** Puts the improved prompt to use: copy, insert at the cursor, or replace the terminal's prompt. */
   async apply(d: Dialog, how: string, copyButton?: HTMLElement | null): Promise<void> {
-    const text = String(d.improved || '').trim();
+    const text = textOr(d.improved).trim();
     if (!text) return;
     if (how === 'copy') {
       await api().writeClipboard(text);
       if (copyButton) copyButton.textContent = 'Copied';
       return;
     }
-    const request: ApplyRequest = { sessionId: this.sessionId(d), cli: d.cli, how, readText: d.read.text, readConfident: !!d.read.confident, text };
+    const request: ApplyRequest = { sessionId: this.sessionId(d), cli: d.cli, how, readText: d.read.text, readConfident: d.read.confident, text };
     let res: { ok: boolean; error?: string | undefined } | null;
     try {
       res = await this.host.apply(request);
@@ -278,8 +295,7 @@ export class PromptImproverController {
     }
     if (this.dialog !== d) return;
     if (!res || !res.ok) {
-      d.error = (res && res.error) || 'Not done.';
-      this.render();
+      this.notDone(d, res, 'Not done.');
       return;
     }
     this.close({ focus: false });

@@ -21,7 +21,7 @@ export function Checkbox({ ticked, ref, ...rest }: CheckboxProps): ReactElement 
   const draw = useDraw();
   useLayoutEffect(() => {
     /* v8 ignore else -- the box is attached before its layout effects run */ if (own.current) own.current.checked = ticked;
-  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps -- at each draw only: between two, the box is as the user left it
   return (
     <input
       {...rest}
@@ -61,14 +61,14 @@ export function TextField({ text, grab = false, noSpellcheck = false, onBlurNati
       input.focus();
       input.select();
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the field appears: later the text is the user's
   useLayoutEffect(() => {
     const input = own.current;
     if (!input || !onBlurNative) return undefined;
     const heard = (e: FocusEvent): void => blurred.current?.(e);
     input.addEventListener('blur', heard);
     return () => input.removeEventListener('blur', heard);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- heard once; the handler of the last draw is read from its ref
   return (
     <input
       {...rest}

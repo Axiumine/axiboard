@@ -104,8 +104,7 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
   await scenario.run(driver);
   await golden.settle();
   steps.push({ label: 'end', calls: env.fake.take(), effects: world.effects.splice(0), dialogs: env.dialogs.splice(0) });
-  golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS });
-  expect(true).toBe(true);
+  expect(() => golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
   await env.unmount();
 }
 

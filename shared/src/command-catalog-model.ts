@@ -16,6 +16,8 @@
 // conversation, signs in or out or writes files.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { textOf } from './text-of';
+
 export type CatalogCli = 'claude' | 'codex' | 'opencode';
 export type CommandKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'mcp' | 'shortcut';
 export type CommandFlag = 'endsSession' | 'replacesConversation' | 'account' | 'writesFiles' | 'opensMenu' | 'runsTask' | 'runsWhileBusy';
@@ -83,8 +85,9 @@ const BUSY = new Set<string>(['busy', 'subagent']);
 const PROMPT_KINDS = new Set<string>(['slash', 'skill', 'custom', 'mcp']);
 
 /** The tab an entry is listed in. */
-function tabOf(entry: CommandDoc): CatalogTab['id'] {
-  return TAB_OF[entry && entry.kind] || 'commands';
+function tabOf(entry: CommandDoc | null | undefined): CatalogTab['id'] {
+  const kind = entry?.kind;
+  return (kind && TAB_OF[kind]) || 'commands';
 }
 
 /**
@@ -102,18 +105,24 @@ function tabsFor(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | un
   return tabs;
 }
 
-const fold = (s: unknown): string => String(s || '').toLowerCase();
+const fold = (s: unknown): string => textOf(s || '').toLowerCase();
 const bare = (s: unknown): string => fold(s).replace(/^[/$@-]+/, '');
 
-function score(entry: CommandDoc, q: string): number {
-  const names = [entry.name, entry.command, ...(entry.aliases || [])].map(bare);
-  if (names.some((n) => n === q)) return 0;
-  if (names.some((n) => n.startsWith(q))) return 1;
-  if (names.some((n) => n.split(/[\s:._/-]+/).some((w) => w.startsWith(q)))) return 2;
-  if (names.some((n) => n.includes(q))) return 3;
+/** How a name matches the query: it is the query, starts with it, has a word that does, or holds it; -1 when not. */
+function nameRank(names: string[], q: string): number {
+  const ways: ((name: string) => boolean)[] = [(n) => n === q, (n) => n.startsWith(q), (n) => n.split(/[\s:._/-]+/).some((w) => w.startsWith(q)), (n) => n.includes(q)];
+  return ways.findIndex((matches) => names.some(matches));
+}
+
+/** 4 when the description, output, group or origin of an entry hold every word of the query, else -1. */
+function textRank(entry: CommandDoc, q: string): number {
   const text = fold(`${entry.description || ''} ${entry.outputBehavior || ''} ${entry.group || ''} ${entry.origin || ''}`);
-  if (q.split(/\s+/).every((w) => text.includes(w))) return 4;
-  return -1;
+  return q.split(/\s+/).every((w) => text.includes(w)) ? 4 : -1;
+}
+
+function score(entry: CommandDoc, q: string): number {
+  const rank = nameRank([entry.name, entry.command, ...(entry.aliases || [])].map(bare), q);
+  return rank >= 0 ? rank : textRank(entry, q);
 }
 
 /**
@@ -124,10 +133,10 @@ function score(entry: CommandDoc, q: string): number {
  * that order, so a shell's search lists the CLI's commands before slash
  * commands it cannot run. With no query, the entries in their own order.
  */
-function searchCommands(entries: readonly CommandDoc[], query: string, options?: { tab?: string | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
+function searchCommands(entries: readonly CommandDoc[] | null | undefined, query: string, options?: { tab?: string | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
   const { tab = null, limit = Infinity, tabs = null } = options || {};
   const list = (entries || []).filter((e) => !tab || tabOf(e) === tab);
-  const q = bare(String(query || '').trim());
+  const q = bare(textOf(query || '').trim());
   if (!q) return list.slice(0, limit);
   const group = (entry: CommandDoc): number => {
     if (!tabs) return 0;
@@ -158,7 +167,7 @@ const SIGILS: readonly ('/' | '$' | '@')[] = ['/', '$', '@'];
  * mention for Claude Code and Codex). Without a catalog, any of the three.
  */
 function typedCommand(text: string, catalog?: Pick<CommandCatalog, 'entries' | 'target'> | null): { sigil: '/' | '$' | '@'; query: string } | null {
-  const m = /^([/$@])(\S*)$/.exec(String(text || ''));
+  const m = /^([/$@])(\S*)$/.exec(textOf(text || ''));
   const sigil = m && SIGILS.find((known) => known === m[1]);
   if (!m || !sigil) return null;
   if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(sigil))) return null;
@@ -222,13 +231,22 @@ function withAgentRequests(text: string, slugs: readonly string[]): string {
 
 /** Text without control characters: nothing picked from the catalog can press a key. */
 function cleanText(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  return String(text || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+  // eslint-disable-next-line no-control-regex -- the control characters are what is looked for: one would press a key in the session
+  return textOf(text || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
 }
 
 /** A name read from the user's files, when it is a plain one (letters, digits, `:._/-`). */
 function safeName(name: unknown): string | null {
   return typeof name === 'string' && /^\w[\w:./-]*$/.test(name) ? name : null;
+}
+
+/** A pick that is no command of the prompt: in a shell a command of the CLI joins the line, anything else is copied. */
+function shellInsertion(entry: CommandDoc, target: CommandCatalog['target']): CommandInsertion {
+  // In a shell: `claude -p `, `codex exec ` or a flag to add to the line.
+  if (target === 'terminal' && (entry.kind === 'flag' || entry.command.split(/\s+/)[0] === entry.cli)) {
+    return { mode: 'insert', text: cleanText(`${entry.command} `) };
+  }
+  return { mode: 'copy', text: cleanText(entry.example || entry.command) };
 }
 
 /**
@@ -238,18 +256,20 @@ function safeName(name: unknown): string | null {
  * flag) would be a chat message, so it is copied; in a plain terminal a
  * slash command means nothing, so it is copied too.
  */
-function insertionFor(entry: CommandDoc, options?: { target?: CommandCatalog['target'] }): CommandInsertion | null {
+function insertionFor(entry: CommandDoc | null | undefined, options?: { target?: CommandCatalog['target'] }): CommandInsertion | null {
   const { target = 'agent' } = options || {};
   if (!entry || entry.kind === 'shortcut') return null;
   if (PROMPT_KINDS.has(entry.kind)) {
     const text = cleanText(`${entry.command} `);
     return { mode: target === 'agent' ? 'insert' : 'copy', text };
   }
-  // In a shell: `claude -p `, `codex exec ` or a flag to add to the line.
-  if (target === 'terminal' && (entry.kind === 'flag' || entry.command.split(/\s+/)[0] === entry.cli)) {
-    return { mode: 'insert', text: cleanText(`${entry.command} `) };
-  }
-  return { mode: 'copy', text: cleanText(entry.example || entry.command) };
+  return shellInsertion(entry, target);
+}
+
+/** Why the session's state keeps a command from running now, or null when it does not. */
+function busyReason(state: CatalogSessionState): string | null {
+  if (state === 'attention') return 'The CLI is waiting for your answer.';
+  return BUSY.has(state) ? 'The CLI is working: insert it, it runs after the current turn.' : null;
 }
 
 /**
@@ -257,13 +277,12 @@ function insertionFor(entry: CommandDoc, options?: { target?: CommandCatalog['ta
  * the prompt that needs no argument, in a CLI's session that is idle.
  * `{ ok, reason }`, the reason saying why not.
  */
-function canRun(entry: Pick<CommandDoc, 'kind' | 'argsRequired' | 'inputArgs'>, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
+function canRun(entry: Pick<CommandDoc, 'kind' | 'argsRequired' | 'inputArgs'> | null | undefined, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
   const { target = 'agent', state = 'idle' } = options || {};
   if (!entry || !PROMPT_KINDS.has(entry.kind) || target !== 'agent') return { ok: false, reason: 'Only commands typed at the prompt can run.' };
   if (entry.argsRequired) return { ok: false, reason: `Needs ${entry.inputArgs || 'an argument'}: insert it and add the rest.` };
-  if (state === 'attention') return { ok: false, reason: 'The CLI is waiting for your answer.' };
-  if (BUSY.has(state)) return { ok: false, reason: 'The CLI is working: insert it, it runs after the current turn.' };
-  return { ok: true };
+  const reason = busyReason(state);
+  return reason ? { ok: false, reason } : { ok: true };
 }
 
 const CONFIRM: Partial<Record<CommandFlag, string>> = {
@@ -274,8 +293,9 @@ const CONFIRM: Partial<Record<CommandFlag, string>> = {
 };
 
 /** The question to ask before running an entry, or null when it can run as it is. */
-function needsConfirm(entry: CommandDoc): string | null {
-  for (const flag of (entry && entry.flags) || []) {
+function needsConfirm(entry: CommandDoc | null | undefined): string | null {
+  if (!entry) return null;
+  for (const flag of entry.flags || []) {
     if (CONFIRM[flag]) return `Run ${entry.command}? ${CONFIRM[flag]}`;
   }
   return null;
@@ -286,7 +306,7 @@ function needsConfirm(entry: CommandDoc): string | null {
  * what is typed goes to its question, while it works a command waits for
  * the turn to end (a few run at once). Null when there is nothing to say.
  */
-function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'>, state: CatalogSessionState): string | null {
+function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'> | null | undefined, state: CatalogSessionState): string | null {
   if (state === 'attention') return 'The CLI is waiting for your answer: what you insert goes to its question.';
   if (BUSY.has(state) && entry && PROMPT_KINDS.has(entry.kind)) {
     return (entry.flags || []).includes('runsWhileBusy') ? 'Runs at once, while the CLI works.' : 'Runs after the current turn.';
@@ -301,7 +321,7 @@ function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'>, state: CatalogSe
 function applyToDraft(draft: string, text: string): string {
   const pick = cleanText(text);
   // A command's name only: a path (/etc/hosts) or $HOME/x at the start is part of the message.
-  const rest = String(draft || '').replace(/^\s*[/$][\w:.-]*(?!\S)\s*/, '');
+  const rest = textOf(draft || '').replace(/^\s*[/$][\w:.-]*(?!\S)\s*/, '');
   return rest ? `${pick.trimEnd()} ${rest}` : pick;
 }
 
@@ -309,14 +329,20 @@ function applyToDraft(draft: string, text: string): string {
 function appendToLine(line: string, text: string): string {
   const pick = cleanText(text);
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one space at the end, with nothing repeated
-  const before = String(line || '');
+  const before = textOf(line || '');
   if (!before.trim()) return pick;
   return /\s$/.test(before) ? `${before}${pick}` : `${before} ${pick}`;
 }
 
+/** The first three numbers of `v` with a dot between one and the next. */
 function parseVersion(v: unknown): [number, number, number] | null {
-  const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v || ''));
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  // Each run of digits and dots is looked at once, so the time grows with the text's length only.
+  for (const run of textOf(v || '').match(/[\d.]+/g) ?? []) {
+    const parts = run.split('.');
+    const at = parts.findIndex((part, i) => part && parts[i + 1] && parts[i + 2]);
+    if (at >= 0) return [Number(parts[at]), Number(parts[at + 1]), Number(parts[at + 2])];
+  }
+  return null;
 }
 
 /** Is version `a` at least `b`? Null when either cannot be read. */
@@ -328,34 +354,51 @@ function versionAtLeast(a: string | null | undefined, b: string | null | undefin
 }
 
 /** 'ok', 'newer' (the CLI in the session is older than the entry needs) or 'unknown'. */
-function availability(entry: CommandDoc, version: string | null | undefined): 'ok' | 'newer' | 'unknown' {
+function availability(entry: CommandDoc | null | undefined, version: string | null | undefined): 'ok' | 'newer' | 'unknown' {
   if (!entry || !entry.requires) return 'ok';
   const ok = versionAtLeast(version, entry.requires);
-  return ok === null ? 'unknown' : ok ? 'ok' : 'newer';
+  if (ok === null) return 'unknown';
+  return ok ? 'ok' : 'newer';
 }
 
 const SOURCE_LABELS: Partial<Record<CommandSource, string>> = { project: 'Project', user: 'User', plugin: 'Plugin', config: 'Config' };
 
-/** Short labels for an entry, for its row and its details. */
-function badgesOf(entry: CommandDoc, version?: string | null): CommandBadge[] {
+// The badge of each flag, in the order they are shown.
+const FLAG_BADGES: readonly [CommandFlag, CommandBadge['id'], string][] = [
+  ['endsSession', 'danger', 'Ends the session'],
+  ['replacesConversation', 'danger', 'New conversation'],
+  ['account', 'danger', 'Account'],
+  ['writesFiles', 'danger', 'Writes files'],
+  ['opensMenu', 'menu', 'Opens a menu'],
+  ['runsTask', 'task', 'Runs a task'],
+];
+
+/** Where an entry comes from: bundled with the CLI, or added by a user, a project or a plugin. */
+function originBadges(entry: CommandDoc): CommandBadge[] {
   const out: CommandBadge[] = [];
-  if (!entry) return out;
   if (entry.bundled === 'skill') out.push({ id: 'bundled', label: 'Bundled skill' });
   if (entry.bundled === 'workflow') out.push({ id: 'bundled', label: 'Workflow' });
   const source = SOURCE_LABELS[entry.source];
   if (source) out.push({ id: 'source', label: entry.origin ? `${source}: ${entry.origin}` : source });
-  const flags = entry.flags || [];
-  if (flags.includes('endsSession')) out.push({ id: 'danger', label: 'Ends the session' });
-  if (flags.includes('replacesConversation')) out.push({ id: 'danger', label: 'New conversation' });
-  if (flags.includes('account')) out.push({ id: 'danger', label: 'Account' });
-  if (flags.includes('writesFiles')) out.push({ id: 'danger', label: 'Writes files' });
-  if (flags.includes('opensMenu')) out.push({ id: 'menu', label: 'Opens a menu' });
-  if (flags.includes('runsTask') && !entry.bundled) out.push({ id: 'task', label: 'Runs a task' });
-  if (entry.requires) {
-    const state = availability(entry, version);
-    out.push({ id: state === 'newer' ? 'newer' : 'requires', label: `${state === 'newer' ? 'Needs' : 'Since'} v${entry.requires}` });
-  }
   return out;
+}
+
+/** What an entry does; what is bundled with the CLI needs no word on the task it runs. */
+function flagBadges(entry: CommandDoc): CommandBadge[] {
+  const flags = entry.flags || [];
+  return FLAG_BADGES.filter(([flag]) => flags.includes(flag) && !(flag === 'runsTask' && entry.bundled)).map(([, id, label]) => ({ id, label }));
+}
+
+function versionBadges(entry: CommandDoc, version: string | null | undefined): CommandBadge[] {
+  if (!entry.requires) return [];
+  const newer = availability(entry, version) === 'newer';
+  return [{ id: newer ? 'newer' : 'requires', label: `${newer ? 'Needs' : 'Since'} v${entry.requires}` }];
+}
+
+/** Short labels for an entry, for its row and its details. */
+function badgesOf(entry: CommandDoc | null | undefined, version?: string | null): CommandBadge[] {
+  if (!entry) return [];
+  return [...originBadges(entry), ...flagBadges(entry), ...versionBadges(entry, version)];
 }
 
 /** The CLI's name for people. */

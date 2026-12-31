@@ -173,7 +173,7 @@ function call(holder: object, name: string): unknown {
   return Reflect.apply(held, holder, []);
 }
 
-async function setup(view: View) {
+function setup(view: View) {
   view.window.close = () => {
     call(view.fake.api, 'windowClose');
   };
@@ -185,7 +185,7 @@ for (const name of Object.keys(scenarios())) {
     const s = must(scenarios()[name]);
     const { renderPromptImproverWindow } = await import('./PromptImprover');
     const react: View & { unmount(): Promise<void> } = await renderPromptImproverWindow(golden, { url: URL, results: s.results, time: NOW });
-    await setup(react);
+    setup(react);
     const out = await scenario(react, name, s);
     await react.unmount();
     golden.matchGolden(`prompt-improver-window-${name}`, out, { dir: GOLDENS });

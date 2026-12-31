@@ -94,7 +94,7 @@ export function gitGraphValidateRefName(name: string): string | null {
 
 /** What a reference name may not hold. */
 function refCharacterError(name: string): string | null {
-  // eslint-disable-next-line no-control-regex
+  // eslint-disable-next-line no-control-regex -- control characters are what it looks for
   if (/[\x00-\x1f\x7f]/.test(name)) return 'Name cannot contain control characters.';
   if (name.includes('..')) return 'Name cannot contain "..".';
   if (name.includes('//')) return 'Name cannot contain "//".';

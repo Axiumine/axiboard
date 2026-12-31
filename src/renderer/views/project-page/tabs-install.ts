@@ -7,13 +7,17 @@
 import { closeOnMenu } from '../../ui/context-menu';
 import { onProjectNoteChanged, onProjectPlanChanged, onProjectPlanStraggler } from './plan-events';
 import { closeProjectPopover } from './move-popover';
+import { maybe } from '../../../common/maybe';
+import type { Optional } from '../../../common/maybe';
 
 export function installProjectTabs(): void {
   // A menu that opens closes the Move popover (ui/context-menu).
   closeOnMenu(() => closeProjectPopover());
+  // A page may have no preload, or an older one that lacks an event.
+  const api = maybe<Optional<typeof window.api>>(window.api);
   // A session ticked something, or a file changed on disk; a note was written or emptied.
-  window.api?.onProjectPlanChanged?.(onProjectPlanChanged);
-  window.api?.onProjectNoteChanged?.(onProjectNoteChanged);
+  api?.onProjectPlanChanged?.(onProjectPlanChanged);
+  api?.onProjectNoteChanged?.(onProjectNoteChanged);
   // A session that still writes the plan's old files.
-  window.api?.onProjectPlanStraggler?.(onProjectPlanStraggler);
+  api?.onProjectPlanStraggler?.(onProjectPlanStraggler);
 }

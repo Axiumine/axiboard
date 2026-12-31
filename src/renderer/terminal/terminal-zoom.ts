@@ -82,7 +82,9 @@ export function terminalFontSize(): number {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(TERMINAL_FONT_SIZE_KEY);
-    } catch {}
+    } catch {
+      // No storage: the default size.
+    }
     currentTerminalFontSize = clampTerminalFontSize(saved);
   }
   return currentTerminalFontSize;
@@ -160,10 +162,14 @@ function applyTerminalZoom(entry: ZoomEntry): void {
             terminal.scrollLines(1);
             terminal.scrollLines(-terminal.buffer.active.length);
             terminal.scrollToLine(atBottom ? terminal.buffer.active.baseY : line);
-          } catch {}
+          } catch {
+            // The terminal was disposed in the meantime: there is nothing to scroll.
+          }
         }),
       );
-    } catch {}
+    } catch {
+      // The terminal cannot take the size now: it gets it when it is shown again.
+    }
   });
 }
 
@@ -174,7 +180,9 @@ export function setTerminalFontSize(value: unknown): void {
   currentTerminalFontSize = size;
   try {
     localStorage.setItem(TERMINAL_FONT_SIZE_KEY, String(size));
-  } catch {}
+  } catch {
+    // No storage, or a full one: the size holds for this page only.
+  }
   for (const entry of zoomableTerminals) applyTerminalZoom(entry);
 }
 

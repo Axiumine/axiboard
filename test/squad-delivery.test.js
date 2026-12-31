@@ -65,7 +65,7 @@ function makeDelivery() {
     },
   });
   /** A session's state now, and the event that says it changed. */
-  app.set = (id, state) => {
+  app.change = (id, state) => {
     app.states.set(id, { live: true, busy: false, attention: false, exited: false, channel: 'terminal', ...app.states.get(id), ...state });
     app.delivery.onStateChange(id);
   };
@@ -91,11 +91,11 @@ function makeDelivery() {
 
 test('a busy session gets nothing; once idle, the line 1500 ms later and Enter 80 ms after it', async () => {
   const app = makeDelivery();
-  app.set('s1', { busy: true });
+  app.change('s1', { busy: true });
   app.delivery.enqueue('s1', LINE);
   await app.wait(20_000);
   assert.deepEqual(app.written, []);
-  app.set('s1', { busy: false });
+  app.change('s1', { busy: false });
   await app.wait(1499);
   assert.deepEqual(app.written, []);
   await app.wait(1);
@@ -108,7 +108,7 @@ test('a busy session gets nothing; once idle, the line 1500 ms later and Enter 8
 
 test('a session that is idle already gets it 1500 ms after the message', async () => {
   const app = makeDelivery();
-  app.set('s1', {});
+  app.change('s1', {});
   app.delivery.enqueue('s1', LINE);
   await app.wait(1499);
   assert.deepEqual(app.written, []);
@@ -118,17 +118,17 @@ test('a session that is idle already gets it 1500 ms after the message', async (
 
 test('a session that waits for the user gets nothing until it no longer does', async () => {
   const app = makeDelivery();
-  app.set('s1', { attention: true });
+  app.change('s1', { attention: true });
   app.delivery.enqueue('s1', LINE);
   await app.wait(20_000);
   assert.deepEqual(app.written, []);
   // A question just after the idle title: the 1500 ms wait starts again.
-  app.set('s1', { attention: false });
+  app.change('s1', { attention: false });
   await app.wait(1000);
-  app.set('s1', { attention: true });
+  app.change('s1', { attention: true });
   await app.wait(5000);
   assert.deepEqual(app.written, []);
-  app.set('s1', { attention: false });
+  app.change('s1', { attention: false });
   await app.wait(1580);
   assert.deepEqual(app.typed('s1'), [LINE, '\r']);
 });
@@ -136,10 +136,10 @@ test('a session that waits for the user gets nothing until it no longer does', a
 test("the user's draft holds it: text typed and not sent; Enter, Ctrl-C or Ctrl-U close it", async () => {
   for (const end of ['\r', '\x03', '\x15']) {
     const app = makeDelivery();
-    app.set('s1', { busy: true });
+    app.change('s1', { busy: true });
     app.delivery.onUserInput('s1', 'ab');
     app.delivery.enqueue('s1', LINE);
-    app.set('s1', { busy: false });
+    app.change('s1', { busy: false });
     await app.wait(20_000);
     assert.deepEqual(app.written, [], JSON.stringify(end));
     app.delivery.onUserInput('s1', `c${end}`);
@@ -150,14 +150,14 @@ test("the user's draft holds it: text typed and not sent; Enter, Ctrl-C or Ctrl-
 
 test("keys that type nothing open no draft: arrows, the focus reports of a window, a paste's marks around nothing", async () => {
   const app = makeDelivery();
-  app.set('s1', {});
+  app.change('s1', {});
   app.delivery.onUserInput('s1', '\x1b[A\x1b[B\x1bOA\x1b[I\x1b[O\x1b[200~\x1b[201~\x7f\t');
   app.delivery.enqueue('s1', LINE);
   await app.wait(1580);
   assert.deepEqual(app.typed('s1'), [LINE, '\r']);
   // A paste is text.
   const pasted = makeDelivery();
-  pasted.set('s1', {});
+  pasted.change('s1', {});
   pasted.delivery.onUserInput('s1', '\x1b[200~some text\x1b[201~');
   pasted.delivery.enqueue('s1', LINE);
   await pasted.wait(20_000);
@@ -166,7 +166,7 @@ test("keys that type nothing open no draft: arrows, the focus reports of a windo
 
 test('no work within 8000 ms: one more time, then nothing until the session is next idle', async () => {
   const app = makeDelivery();
-  app.set('s1', {});
+  app.change('s1', {});
   app.delivery.enqueue('s1', LINE);
   await app.wait(1580);
   assert.deepEqual(app.typed('s1'), [LINE, '\r']);
@@ -178,33 +178,33 @@ test('no work within 8000 ms: one more time, then nothing until the session is n
   await app.wait(60_000);
   assert.equal(app.typed('s1').length, 4, 'then nothing');
   // It worked for some other reason, and is idle again: the line, once more.
-  app.set('s1', { busy: true });
-  app.set('s1', { busy: false });
+  app.change('s1', { busy: true });
+  app.change('s1', { busy: false });
   await app.wait(1580);
   assert.deepEqual(app.typed('s1'), [LINE, '\r', LINE, '\r', LINE, '\r']);
 });
 
 test('once the session goes to work, the line was taken: nothing more, not even at its next idle', async () => {
   const app = makeDelivery();
-  app.set('s1', {});
+  app.change('s1', {});
   app.delivery.enqueue('s1', LINE);
   await app.wait(1580);
-  app.set('s1', { busy: true });
+  app.change('s1', { busy: true });
   await app.wait(20_000);
-  app.set('s1', { busy: false });
+  app.change('s1', { busy: false });
   await app.wait(20_000);
   assert.deepEqual(app.typed('s1'), [LINE, '\r']);
 });
 
 test('a newer line takes the place of one not given yet', async () => {
   const app = makeDelivery();
-  app.set('s1', { busy: true });
+  app.change('s1', { busy: true });
   app.delivery.enqueue('s1', LINE);
   app.delivery.enqueue('s1', NEWER);
-  app.set('s1', { busy: false });
+  app.change('s1', { busy: false });
   await app.wait(1580);
   assert.deepEqual(app.typed('s1'), [NEWER, '\r']);
-  app.set('s1', { busy: true });
+  app.change('s1', { busy: true });
   await app.wait(20_000);
   assert.deepEqual(app.typed('s1'), [NEWER, '\r']);
 });
@@ -212,23 +212,23 @@ test('a newer line takes the place of one not given yet', async () => {
 test('a session that is not open, or ends, gets nothing', async () => {
   const app = makeDelivery();
   app.delivery.enqueue('gone', LINE);
-  app.set('s1', { busy: true });
+  app.change('s1', { busy: true });
   app.delivery.enqueue('s1', LINE);
-  app.set('s1', { live: false, exited: true });
-  app.set('s1', { live: true, exited: false, busy: false });
+  app.change('s1', { live: false, exited: true });
+  app.change('s1', { live: true, exited: false, busy: false });
   await app.wait(20_000);
   assert.deepEqual(app.written, []);
 });
 
 test('a session that gets another id keeps its line, its draft and its wait', async () => {
   const app = makeDelivery();
-  app.set('temp', { busy: true });
+  app.change('temp', { busy: true });
   app.delivery.onUserInput('temp', 'draft');
   app.delivery.enqueue('temp', LINE);
   app.states.set('real', app.states.get('temp'));
   app.states.delete('temp');
   app.delivery.rekey('temp', 'real');
-  app.set('real', { busy: false });
+  app.change('real', { busy: false });
   await app.wait(20_000);
   assert.deepEqual(app.written, [], 'the draft came along');
   app.delivery.onUserInput('real', '\r');
@@ -245,19 +245,19 @@ const OPENCODE = { channel: 'api' };
 
 test('OpenCode: the line goes through the service once it says that the session is idle, and is never typed', async () => {
   const app = makeDelivery();
-  app.set('oc', { ...OPENCODE, busy: true });
+  app.change('oc', { ...OPENCODE, busy: true });
   app.delivery.enqueue('oc', LINE);
   await app.wait(20_000);
   assert.deepEqual([app.idleChecks, app.prompts], [[], []]);
-  app.set('oc', { busy: false });
+  app.change('oc', { busy: false });
   await app.wait(1499);
   assert.deepEqual(app.idleChecks, []);
   await app.wait(1);
   assert.deepEqual(app.idleChecks, ['oc']);
   assert.deepEqual(app.prompts, [['oc', LINE, 'msg_1']]);
   // Sent: done, also at its next idle.
-  app.set('oc', { busy: true });
-  app.set('oc', { busy: false });
+  app.change('oc', { busy: true });
+  app.change('oc', { busy: false });
   await app.wait(20_000);
   assert.equal(app.prompts.length, 1);
   assert.deepEqual(app.written, []);
@@ -265,7 +265,7 @@ test('OpenCode: the line goes through the service once it says that the session 
 
 test("OpenCode: a draft does not hold it, since the service does not touch the user's text", async () => {
   const app = makeDelivery();
-  app.set('oc', OPENCODE);
+  app.change('oc', OPENCODE);
   app.delivery.onUserInput('oc', 'half a sentence');
   app.delivery.enqueue('oc', LINE);
   await app.wait(1500);
@@ -276,21 +276,21 @@ test("OpenCode: a draft does not hold it, since the service does not touch the u
 test('OpenCode: not sent when the service does not say idle, when the session waits for the user, or when its TUI is closed', async () => {
   const notIdle = makeDelivery();
   notIdle.confirm = [false];
-  notIdle.set('oc', OPENCODE);
+  notIdle.change('oc', OPENCODE);
   notIdle.delivery.enqueue('oc', LINE);
   await notIdle.wait(20_000);
   assert.deepEqual([notIdle.idleChecks, notIdle.prompts], [['oc'], []]);
 
   const waiting = makeDelivery();
-  waiting.set('oc', { ...OPENCODE, attention: true });
+  waiting.change('oc', { ...OPENCODE, attention: true });
   waiting.delivery.enqueue('oc', LINE);
   await waiting.wait(20_000);
   assert.deepEqual([waiting.idleChecks, waiting.prompts], [[], []]);
 
   const closed = makeDelivery();
-  closed.set('oc', { ...OPENCODE, live: false });
+  closed.change('oc', { ...OPENCODE, live: false });
   closed.delivery.enqueue('oc', LINE);
-  closed.set('oc', { live: true });
+  closed.change('oc', { live: true });
   await closed.wait(20_000);
   assert.deepEqual([closed.idleChecks, closed.prompts], [[], []]);
   for (const app of [notIdle, waiting, closed]) assert.deepEqual(app.written, []);
@@ -298,10 +298,10 @@ test('OpenCode: not sent when the service does not say idle, when the session wa
 
 test('OpenCode: a question that comes while the service is asked holds the line', async () => {
   const app = makeDelivery();
-  app.set('oc', OPENCODE);
+  app.change('oc', OPENCODE);
   app.confirm = [
     () => {
-      app.set('oc', { attention: true });
+      app.change('oc', { attention: true });
       return true;
     },
   ];
@@ -326,7 +326,7 @@ test('OpenCode: after a lost answer the message is looked for, and sent again wi
     const app = makeDelivery();
     app.sends = ['unknown', 'sent'];
     app.found = [found];
-    app.set('oc', OPENCODE);
+    app.change('oc', OPENCODE);
     app.delivery.enqueue('oc', LINE);
     await app.wait(20_000);
     assert.deepEqual(app.finds, [['oc', 'msg_1']], found);
@@ -339,12 +339,12 @@ test('OpenCode: one whose answer was lost is looked for first at the next idle; 
   const lost = makeDelivery();
   lost.sends = ['unknown', 'sent'];
   lost.found = ['unknown', 'missing'];
-  lost.set('oc', OPENCODE);
+  lost.change('oc', OPENCODE);
   lost.delivery.enqueue('oc', LINE);
   await lost.wait(20_000);
   assert.deepEqual(lost.prompts, [['oc', LINE, 'msg_1']]);
-  lost.set('oc', { busy: true });
-  lost.set('oc', { busy: false });
+  lost.change('oc', { busy: true });
+  lost.change('oc', { busy: false });
   await lost.wait(20_000);
   assert.deepEqual(lost.finds, [
     ['oc', 'msg_1'],
@@ -357,12 +357,12 @@ test('OpenCode: one whose answer was lost is looked for first at the next idle; 
 
   const refused = makeDelivery();
   refused.sends = ['failed', 'sent'];
-  refused.set('oc', OPENCODE);
+  refused.change('oc', OPENCODE);
   refused.delivery.enqueue('oc', LINE);
   await refused.wait(20_000);
   assert.deepEqual(refused.prompts, [['oc', LINE, 'msg_1']], 'not again before its next idle');
-  refused.set('oc', { busy: true });
-  refused.set('oc', { busy: false });
+  refused.change('oc', { busy: true });
+  refused.change('oc', { busy: false });
   await refused.wait(20_000);
   assert.deepEqual(refused.finds, []);
   assert.deepEqual(refused.prompts, [

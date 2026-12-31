@@ -88,7 +88,9 @@ export function ensureWrappers(dir: string): string {
     let current: string | null = null;
     try {
       current = fs.readFileSync(file, 'utf8');
-    } catch {}
+    } catch {
+      // Not there, or not readable: it is written again.
+    }
     if (current === content) continue;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content, 'utf8');
@@ -108,7 +110,9 @@ export function ensureAccountFile(dir: string, text: string): string {
   let current: string | null = null;
   try {
     current = fs.readFileSync(file, 'utf8');
-  } catch {}
+  } catch {
+    // Not there, or not readable: it is written below.
+  }
   if (current !== content) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(file, content, 'utf8');
@@ -129,6 +133,17 @@ interface TerminalEnvLaunch {
   files: string[];
 }
 
+/** What makes a shell, known by the name of its program, read the files of `list`. */
+function sourcing(base: string, list: string, { wrapperDir, env, args, slash }: { wrapperDir: string; env: Record<string, string | undefined>; args: string[]; slash: (p: string) => string }): Omit<TerminalEnvLaunch, 'files'> {
+  if (base.includes('zsh')) {
+    return { args, env: { ...env, ZDOTDIR: path.join(wrapperDir, 'zsh'), AXIBOARD_USER_ZDOTDIR: env.ZDOTDIR || '', AXIBOARD_ENV_FILES: list } };
+  }
+  if (base.includes('bash')) {
+    return { args: ['--rcfile', slash(path.join(wrapperDir, 'bash', 'bashrc')), '-i'], env: { ...env, AXIBOARD_ENV_FILES: list } };
+  }
+  return { args, env: { ...env, ENV: slash(path.join(wrapperDir, 'sh', 'env')), AXIBOARD_USER_ENV: env.ENV || '', AXIBOARD_ENV_FILES: list } };
+}
+
 /**
  * The argv and environment of a terminal that sources `files` at the end of
  * its startup. `args` is what shellArgs gives for a terminal and `env` the
@@ -141,24 +156,5 @@ export function terminalEnvLaunch(shellPath: string, files: unknown, { wrapperDi
   if (!usable.length || !wrapperDir || !isPosixShell(shellPath)) return { args, env, files: [] };
   const slash = (p: string): string => (windows ? p.replace(/\\/g, '/') : p);
   const list = usable.map(slash).join('\n');
-  const base = path.basename(shellPath).toLowerCase();
-  if (base.includes('zsh')) {
-    return {
-      args,
-      env: { ...env, ZDOTDIR: path.join(wrapperDir, 'zsh'), AXIBOARD_USER_ZDOTDIR: env.ZDOTDIR || '', AXIBOARD_ENV_FILES: list },
-      files: usable,
-    };
-  }
-  if (base.includes('bash')) {
-    return {
-      args: ['--rcfile', slash(path.join(wrapperDir, 'bash', 'bashrc')), '-i'],
-      env: { ...env, AXIBOARD_ENV_FILES: list },
-      files: usable,
-    };
-  }
-  return {
-    args,
-    env: { ...env, ENV: slash(path.join(wrapperDir, 'sh', 'env')), AXIBOARD_USER_ENV: env.ENV || '', AXIBOARD_ENV_FILES: list },
-    files: usable,
-  };
+  return { ...sourcing(path.basename(shellPath).toLowerCase(), list, { wrapperDir, env, args, slash }), files: usable };
 }

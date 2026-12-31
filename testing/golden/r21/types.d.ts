@@ -28,6 +28,8 @@ export interface Logged {
 export type Where = 'main' | 'child';
 export type EventKind = 'Event' | 'MouseEvent' | 'KeyboardEvent' | 'FocusEvent';
 export type EventFields = MouseEventInit & KeyboardEventInit & FocusEventInit;
+/** The members of an event that is fired, and which event it is. */
+export type FireInit = EventFields & { kind?: EventKind };
 export type InputKind = 'pointerdown' | 'keydown' | 'contextmenu';
 
 /** A file as a drop gives it to getPathForFile (`boom`: asking for its path throws). */
@@ -145,7 +147,7 @@ export interface WindowPage {
   detach(): Promise<unknown>;
   redock(): Promise<unknown>;
   userClosesChild(): Promise<void>;
-  fire(where: Where, target: FireTarget, type: string, init?: EventFields, ctor?: EventKind): Promise<Event>;
+  fire(where: Where, target: FireTarget, type: string, init?: FireInit): Promise<Event>;
   drag(where: Where, target: FireTarget, type: string, init?: DragInit): Promise<{ prevented: boolean; dropEffect: string }>;
   press(where: Where, type?: InputKind): Promise<Event>;
   listen(label: string, target: 'window' | 'document', type: string, options?: boolean | AddEventListenerOptions): Promise<void>;

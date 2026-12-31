@@ -14,6 +14,7 @@ import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo,
 import { pageDeps } from './page-deps';
 import { fieldsIn } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { gitGraphCompareBase, gitGraphCompareWithSelected, gitGraphSetSelecting, gitGraphToggleChecked } from './table';
 import { gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphViewFileAtRevision } from './details';
 
@@ -129,25 +130,86 @@ export function gitGraphRemoteBranchesByLocalName(refs: { remotes?: { name: stri
   return map;
 }
 
+/** Whether the record's side of a file is the working tree: Uncommitted Changes, or a comparison with them. */
+function isWorkingTreeSide(data: Partial<GgDetailsData>): boolean {
+  return (data.mode === 'single' && data.kind === 'uncommitted') || (data.mode === 'compare' && gitGraphPlainHash(data.toHash) === '#uncommitted');
+}
+
+/** The commit a file of the record can be reset to: only the record of one commit of the History has one. */
+function historicalRevision(data: Partial<GgDetailsData>): GgMenuCtx {
+  const isSingleHistorical = data.mode === 'single' && data.kind !== 'uncommitted';
+  return {
+    isHistoricalSingleCommit: isSingleHistorical,
+    revisionHash: isSingleHistorical ? gitGraphPlainHash(data.hash) : null,
+    revisionShortHash: isSingleHistorical ? data.commit && data.commit.shortHash : null,
+  };
+}
+
 /** Builds the file-menu target object git-graph-menus.js's gitGraphBuildFileMenu expects. */
 export function gitGraphBuildFileCtx(state: GgState, filePath: string | null): GgMenuCtx {
   const data: Partial<GgDetailsData> = state.detailsData || {}; // the open record
   const file = (data.files || []).find((f) => f.path === filePath) || { path: filePath, status: 'modified' };
   const repo = gitGraphDetailsRepo(state);
-  const isUncommittedSide = (data.mode === 'single' && data.kind === 'uncommitted') || (data.mode === 'compare' && gitGraphPlainHash(data.toHash) === '#uncommitted');
-  const isSingleHistorical = data.mode === 'single' && data.kind !== 'uncommitted';
   return {
     path: file.path,
     relativePath: file.path,
     absolutePath: repo ? `${repo.path}/${String(file.path)}` : file.path,
     status: file.status,
     existsOnDisk: file.status !== 'deleted',
-    isWorkingTreeSide: isUncommittedSide,
-    isHistoricalSingleCommit: isSingleHistorical,
-    revisionHash: isSingleHistorical ? gitGraphPlainHash(data.hash) : null,
-    revisionShortHash: isSingleHistorical ? data.commit && data.commit.shortHash : null,
+    isWorkingTreeSide: isWorkingTreeSide(data),
+    ...historicalRevision(data),
   };
 }
+
+/** The one field a target gives the menus' ctx, or none; `view` is the data of the repository it is of. */
+type GgTargetEntries = (target: GgTargetData, state: GgState, view: GgView) => GgMenuCtx;
+
+/** A commit's row, its hashes plain as git knows them; nothing when the row is not loaded. */
+function commitEntries(target: GgTargetData, state: GgState): GgMenuCtx {
+  const plain = gitGraphPlainHash<string>;
+  const row = state.rows.find((r) => r.hash === target.hash);
+  if (!row) return {};
+  const children = ((state.childrenByHash && state.childrenByHash.get(row.hash)) || []).map((c) => ({ hash: plain(c.hash), parents: (maybe(c.parents) || []).map(plain) }));
+  return { commit: { hash: plain(row.hash), shortHash: row.shortHash, subject: row.subject, parents: (row.parents || []).map(plain), children } };
+}
+
+function remoteBranchEntries(target: GgTargetData): GgMenuCtx {
+  return { remoteBranch: { remote: target.remote, name: target.refName, hash: gitGraphPlainHash(target.hash) } };
+}
+
+/** A branch pill: local, unless it says it is a remote's. */
+function branchEntries(target: GgTargetData): GgMenuCtx {
+  if (target.refType === 'remote') return remoteBranchEntries(target);
+  return { localBranch: { name: target.refName, hash: gitGraphPlainHash(target.hash) } };
+}
+
+function tagEntries(target: GgTargetData, _state: GgState, view: GgView): GgMenuCtx {
+  const known = ((view.refs && view.refs.tags) || []).find((t) => t.name === target.refName);
+  return { tag: { name: target.refName, hash: gitGraphPlainHash(target.hash), annotated: !!(known && known.annotated) } };
+}
+
+function stashEntries(target: GgTargetData, _state: GgState, view: GgView): GgMenuCtx {
+  const stash = (view.stashes || []).find((s) => s.hash === gitGraphPlainHash(target.hash));
+  if (!stash) return { stash: { hash: gitGraphPlainHash(target.hash) } };
+  return { stash: { hash: stash.hash, index: stash.index, branch: stash.branch, message: stash.message, ...(typeof stash.ref === 'string' && { ref: stash.ref }) } };
+}
+
+function linkEntries(target: GgTargetData): GgMenuCtx {
+  const el = maybe(target.el);
+  return { link: { url: (el && (el.getAttribute('href') || fieldsIn(el).href)) || '' } };
+}
+
+const TARGET_ENTRIES = new Map<string | null, GgTargetEntries>([
+  ['commit', commitEntries],
+  ['uncommitted', commitEntries],
+  ['branch', branchEntries],
+  ['remote-branch', remoteBranchEntries],
+  ['tag', tagEntries],
+  ['stash', stashEntries],
+  ['file', (target, state) => ({ file: gitGraphBuildFileCtx(state, target.filePath) })],
+  ['column-header', (_target, state) => ({ columnHeader: { columnVisibility: state.columns, commitsOrder: state.order } })],
+  ['link', linkEntries],
+]);
 
 /**
  * Fills in the one target-specific field (commit/localBranch/remoteBranch/tag/stash/file/columnHeader/link) git-graph-menus.js's ctx contract expects, from the frozen data-gg-* attributes.
@@ -157,30 +219,8 @@ export function gitGraphBuildFileCtx(state: GgState, filePath: string | null): G
  */
 export function gitGraphPopulateTargetField(ctx: GgMenuCtx, state: GgState, target: GgTargetData | null | undefined, view: GgView = state): void {
   if (!target) return;
-  const plain = gitGraphPlainHash<string>;
-  if (target.kind === 'commit' || target.kind === 'uncommitted') {
-    const row = state.rows.find((r) => r.hash === target.hash);
-    if (row) {
-      const children = ((state.childrenByHash && state.childrenByHash.get(row.hash)) || []).map((c) => ({ hash: plain(c.hash), parents: (c.parents || []).map(plain) }));
-      ctx.commit = { hash: plain(row.hash), shortHash: row.shortHash, subject: row.subject, parents: (row.parents || []).map(plain), children };
-    }
-  } else if (target.kind === 'branch' && target.refType !== 'remote') {
-    ctx.localBranch = { name: target.refName, hash: gitGraphPlainHash(target.hash) };
-  } else if (target.kind === 'remote-branch' || (target.kind === 'branch' && target.refType === 'remote')) {
-    ctx.remoteBranch = { remote: target.remote, name: target.refName, hash: gitGraphPlainHash(target.hash) };
-  } else if (target.kind === 'tag') {
-    const known = ((view.refs && view.refs.tags) || []).find((t) => t.name === target.refName);
-    ctx.tag = { name: target.refName, hash: gitGraphPlainHash(target.hash), annotated: !!(known && known.annotated) };
-  } else if (target.kind === 'stash') {
-    const stash = (view.stashes || []).find((s) => s.hash === gitGraphPlainHash(target.hash));
-    ctx.stash = stash ? { hash: stash.hash, index: stash.index, branch: stash.branch, message: stash.message, ...(typeof stash.ref === 'string' && { ref: stash.ref }) } : { hash: gitGraphPlainHash(target.hash) };
-  } else if (target.kind === 'file') {
-    ctx.file = gitGraphBuildFileCtx(state, target.filePath);
-  } else if (target.kind === 'column-header') {
-    ctx.columnHeader = { columnVisibility: state.columns, commitsOrder: state.order };
-  } else if (target.kind === 'link') {
-    ctx.link = { url: (target.el && (target.el.getAttribute('href') || fieldsIn(target.el).href)) || '' };
-  }
+  const entries = TARGET_ENTRIES.get(target.kind);
+  if (entries) Object.assign(ctx, entries(target, state, view));
 }
 
 /** The repository the menu is about: its data (its slice with several shown) and what makes a plain hash its rows' key. */
@@ -216,7 +256,7 @@ function menuRepoEntries({ project, state, body }: GgCtx, { repo, multi }: GgMen
 function menuRefEntries(view: GgView): GgMenuCtx {
   return {
     head: { hash: view.headHash || null, branch: view.headBranchName || null },
-    remotes: view.remotes || [],
+    remotes: maybe(view.remotes) || [],
     localBranches: ((view.refs && view.refs.heads) || []).map((h) => ({ name: h.name, hash: h.hash })),
     selectedBranchKeys: view.branchSelection,
   };
@@ -358,6 +398,31 @@ export function gitGraphOpenContextMenu(tab: GgCtx, el: Element, position: unkno
 /** What the double-click handler reads of the tab (git-graph-menus.js's ctx). */
 export type GgDoubleClickCtx = { projectId: string; repoPath: string | undefined } & Partial<Record<'localBranchNames', Set<string> | undefined>>;
 
+/** The repository a double-clicked element is of, what reads it again, and its local branches. */
+function doubleClickRepo({ project, state, body }: GgCtx, hash: string | null, ctx: GgDoubleClickCtx) {
+  // A row of a History of several repositories acts on its own repository,
+  // with the plain hash git knows (the key's tag says which it is).
+  const rowRepo = gitGraphSplitKey(hash).tag ? gitGraphRowRepo(state, String(hash)) : null;
+  if (!rowRepo) return { repoPath: ctx.repoPath, refresh: () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }), localBranchNames: ctx.localBranchNames };
+  return {
+    repoPath: rowRepo.path,
+    refresh: () => pageDeps.gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true }),
+    localBranchNames: new Set(((gitGraphRowView(state, String(hash)).refs || {}).heads || []).map((h) => h.name)),
+  };
+}
+
+/**
+ * The branch a double-click checks out, or null. Either half of a combined
+ * local+remote pill checks out the local branch (the remote half carries
+ * data-gg-kind="remote-branch"); a standalone remote pill with no matching
+ * local branch has nothing to check out.
+ */
+function branchToCheckOut(data: GgTargetData, localBranchNames: Set<string> | undefined): string | null {
+  if (data.kind === 'branch') return data.refName || null;
+  if (data.kind === 'remote-branch' && data.refName && localBranchNames && localBranchNames.has(data.refName)) return data.refName;
+  return null;
+}
+
 /**
  * Double-click checks out. A commit goes through the same in-app "Checkout
  * Commit…" dialog (and its detached-HEAD warning + session "Always Accept")
@@ -365,36 +430,22 @@ export type GgDoubleClickCtx = { projectId: string; repoPath: string | undefined
  * fire-and-forget action; a branch is a normal, reversible switch, so it
  * runs immediately the same way the branch menu's Checkout Branch item does.
  */
-export function gitGraphHandleDoubleClick({ project, state, body }: GgCtx, target: Element, ctx: GgDoubleClickCtx): string | null {
+export function gitGraphHandleDoubleClick(tab: GgCtx, target: Element, ctx: GgDoubleClickCtx): string | null {
   const data = gitGraphReadTargetData(target);
   if (!data) return null;
-  // A row of a History of several repositories acts on its own repository,
-  // with the plain hash git knows (the key's tag says which it is).
-  const multiRow = !!gitGraphSplitKey(data.hash).tag;
-  const rowRepo = multiRow ? gitGraphRowRepo(state, String(data.hash)) : null;
-  const repoPath = rowRepo ? rowRepo.path : ctx.repoPath;
-  const refresh = rowRepo ? () => pageDeps.gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true }) : () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
+  const { project, state, body } = tab;
+  const { repoPath, refresh, localBranchNames } = doubleClickRepo(tab, data.hash, ctx);
+  if (data.kind === 'commit' && data.hash) {
+    const row = state.rows.find((r) => r.hash === data.hash);
+    void pageDeps.gitGraphShowCheckoutCommitDialog({ projectId: ctx.projectId, folderPath: repoPath, refresh, commitHash: gitGraphPlainHash(data.hash), commitShortHash: row && row.shortHash });
+    return 'checkoutCommit';
+  }
+  const name = branchToCheckOut(data, localBranchNames);
+  if (name === null) return null;
   const onActionError = (message: string): void => {
     state.error = message;
     pageDeps.gitGraphPaint(project, state, body);
   };
-  const plainHash = gitGraphPlainHash(data.hash);
-  const localBranchNames = rowRepo ? new Set(((gitGraphRowView(state, String(data.hash)).refs || {}).heads || []).map((h) => h.name)) : ctx.localBranchNames;
-  if (data.kind === 'commit' && data.hash) {
-    const row = state.rows.find((r) => r.hash === data.hash);
-    void pageDeps.gitGraphShowCheckoutCommitDialog({ projectId: ctx.projectId, folderPath: repoPath, refresh, commitHash: plainHash, commitShortHash: row && row.shortHash });
-    return 'checkoutCommit';
-  }
-  if (data.kind === 'branch' && data.refName) {
-    void pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
-    return 'checkoutBranchImmediate';
-  }
-  // Either half of a combined local+remote pill checks out the local branch
-  // (the remote half carries data-gg-kind="remote-branch"); a standalone
-  // remote pill with no matching local branch has nothing to check out.
-  if (data.kind === 'remote-branch' && data.refName && localBranchNames && localBranchNames.has(data.refName)) {
-    void pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name: data.refName });
-    return 'checkoutBranchImmediate';
-  }
-  return null;
+  void pageDeps.gitGraphRunImmediateAction({ projectId: ctx.projectId, folderPath: repoPath, refresh, onActionError }, 'checkoutBranchImmediate', { name });
+  return 'checkoutBranchImmediate';
 }

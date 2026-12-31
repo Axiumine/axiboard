@@ -77,7 +77,7 @@ export interface ViewerPanelHooks {
 const CONFLICT_TEXT = 'This file changed on disk, and you have unsaved changes.';
 const COMPARE_TEXT = 'Red is the file on disk, green your unsaved changes.';
 
-function ConflictBar({ ui, hooks }: { ui: ViewerPanelUi; hooks: ViewerPanelHooks }): ReactElement {
+function ConflictBar({ ui, hooks }: Readonly<{ ui: ViewerPanelUi; hooks: ViewerPanelHooks }>): ReactElement {
   return (
     <div className="viewer-conflict-bar" role="alert" hidden={ui.conflictHidden} ref={hooks.conflict} onClick={(event) => hooks.onConflictClick(event.nativeEvent)}>
       {'\n        '}
@@ -104,7 +104,7 @@ function ConflictBar({ ui, hooks }: { ui: ViewerPanelUi; hooks: ViewerPanelHooks
  * (it fires once), then the referrer policy, then the address or the text. The
  * title and the sandbox are drawn with it, before it navigates.
  */
-function PreviewFrame({ content }: { content: Extract<ViewerPreviewContent, { kind: 'frame' }> }): ReactElement {
+function PreviewFrame({ content }: Readonly<{ content: Extract<ViewerPreviewContent, { kind: 'frame' }> }>): ReactElement {
   const frame = useRef<HTMLIFrameElement>(null);
   // StrictMode runs the effect twice: the frame navigates once.
   const started = useRef(false);
@@ -128,7 +128,7 @@ function PreviewFrame({ content }: { content: Extract<ViewerPreviewContent, { ki
 }
 
 /** An image, or what says it could not be shown (the picture is gone then, as before). */
-function PreviewImage({ alt, src }: { alt: string; src: string }): ReactElement {
+function PreviewImage({ alt, src }: Readonly<{ alt: string; src: string }>): ReactElement {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return <div className="viewer-preview-error">This image could not be displayed. The file may be damaged or use an unsupported image format.</div>;
@@ -136,7 +136,7 @@ function PreviewImage({ alt, src }: { alt: string; src: string }): ReactElement 
   return <ZoomableImage alt={alt} src={src} onError={() => flushSync(() => setFailed(true))} />;
 }
 
-function JsonError({ message, onJump }: { message: string; onJump: () => void }): ReactElement {
+function JsonError({ message, onJump }: Readonly<{ message: string; onJump: () => void }>): ReactElement {
   return (
     <div className="json-reader-error">
       <div>{message}</div>
@@ -162,7 +162,7 @@ function previewChildren(content: ViewerPreviewContent | null): ReactElement | n
   }
 }
 
-export function ViewerPanelView({ ui, hooks }: { ui: ViewerPanelUi; hooks: ViewerPanelHooks }): ReactElement {
+export function ViewerPanelView({ ui, hooks }: Readonly<{ ui: ViewerPanelUi; hooks: ViewerPanelHooks }>): ReactElement {
   const markdown = ui.preview?.kind === 'markdown' ? ui.preview.html : null;
   return (
     <>

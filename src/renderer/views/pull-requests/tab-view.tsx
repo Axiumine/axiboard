@@ -10,6 +10,7 @@
 // nodes (typed text, focus and open <details> start over, as when the HTML was
 // replaced), and a "touch" draws the same nodes again. Nothing here calls the
 // reading or the API: a click calls the controller's `actions`.
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
@@ -25,9 +26,10 @@ import type { ListLive, RowProps, SearchPart, StatusView } from './list';
 import { PR_ICONS, prFilterLabel, prIsDefaultFilter } from './list-helpers';
 import { prPeopleLabel } from './search';
 import { itemKey, type ListSnap, type PickerSnap, type PrTabCtl } from './tab-ctl';
+import { prPeopleOf } from './tab-model';
 import { IconSvg, PrNotice, PrRemoteSelect, PrRemotesButton } from './tab-parts';
 
-const icons = (): Icons => pageDeps.PICONS() ?? {};
+const icons = (): Icons => maybe(pageDeps.PICONS()) ?? {};
 const iconOf = (name: string, size: number): string => icons()[name]?.(size) ?? '';
 
 /** A region's counters: `paint:` makes new nodes, `touch:` draws the same ones again. */
@@ -38,7 +40,7 @@ function useChannel(ctl: PrTabCtl, channel: string): number {
 
 // --- The tab ---
 
-export function PullRequestsTab({ ctl }: { ctl: PrTabCtl }): ReactElement {
+export function PullRequestsTab({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   return (
     <>
       <TabRegion ctl={ctl} />
@@ -48,7 +50,7 @@ export function PullRequestsTab({ ctl }: { ctl: PrTabCtl }): ReactElement {
 }
 
 /** The dialog on screen, if one is: a portal over the window, apart from the regions, so a repaint of the tab leaves it be. */
-function DialogSlot({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
+function DialogSlot({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement | null {
   useChannel(ctl, 'touch:dialog');
   return ctl.dialog ? <Fragment key={ctl.dialog.key}>{ctl.dialog.node}</Fragment> : null;
 }
@@ -59,9 +61,10 @@ function DialogSlot({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
  * legacy repaint reset (the search box's text, the filter buttons' menu state,
  * the Remote choice) starts over, keyed by the tab's paint.
  */
-function TabRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
+function TabRegion({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   const paint = useChannel(ctl, 'paint:tab');
-  return ctl.phase === 'loading' ? <Reading /> : ctl.phase === 'shell' ? <Shell ctl={ctl} paint={paint} /> : <></>;
+  if (ctl.phase === 'loading') return <Reading />;
+  return ctl.phase === 'shell' ? <Shell ctl={ctl} paint={paint} /> : <></>;
 }
 
 function Reading(): ReactElement {
@@ -72,7 +75,7 @@ function Reading(): ReactElement {
   );
 }
 
-function Picker({ ctl, picker }: { ctl: PrTabCtl; picker: PickerSnap }): ReactElement | null {
+function Picker({ ctl, picker }: Readonly<{ ctl: PrTabCtl; picker: PickerSnap }>): ReactElement | null {
   if (!picker) return null;
   return <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={(repo) => ctl.actions.pickOnly(repo)} onToggle={(repo) => ctl.actions.toggleRepo(repo)} />;
 }
@@ -104,7 +107,7 @@ function TopActions({ ctl, paint, search }: Readonly<{ ctl: PrTabCtl; paint: num
   );
 }
 
-function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement | null {
+function Shell({ ctl, paint }: Readonly<{ ctl: PrTabCtl; paint: number }>): ReactElement | null {
   const shell = ctl.shell;
   if (!shell) return null;
   if (shell.kind === 'empty') {
@@ -148,7 +151,7 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
 
 // --- The heading and its buttons (changed in place) ---
 
-function Summary({ ctl, title }: { ctl: PrTabCtl; title: string }): ReactElement {
+function Summary({ ctl, title }: Readonly<{ ctl: PrTabCtl; title: string }>): ReactElement {
   useChannel(ctl, 'touch:live');
   return (
     <div className="git-tab-path" id="pr-summary" title={title}>
@@ -157,7 +160,7 @@ function Summary({ ctl, title }: { ctl: PrTabCtl; title: string }): ReactElement
   );
 }
 
-function FilterButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
+function FilterButton({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   useChannel(ctl, 'touch:live');
   const { filter } = ctl.state;
   return (
@@ -169,9 +172,9 @@ function FilterButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
   );
 }
 
-function PeopleButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
+function PeopleButton({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   useChannel(ctl, 'touch:live');
-  const people = ctl.state.people || [];
+  const people = prPeopleOf(ctl.state);
   return (
     <button type="button" className={`ws-btn ws-btn--sm pr-filter-btn${people.length ? ' is-on' : ''}`} id="pr-people" aria-haspopup="true" aria-expanded="false" title="Whose pull requests to show, by their author" onClick={(event) => ctl.actions.openPeople(event.currentTarget)}>
       <IconSvg svg={PR_ICONS.people(12)} />
@@ -182,7 +185,7 @@ function PeopleButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
 }
 
 /** The search box: the list follows the text a moment after typing stops, at once on Enter; Escape empties it. */
-function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactElement {
+function SearchBox({ ctl, value }: Readonly<{ ctl: PrTabCtl; value: string }>): ReactElement {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const apply = (input: HTMLInputElement): void => {
@@ -233,7 +236,7 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
 }
 
 /** The Remote choice of one repository (a combo), or of several (a menu): painted again with the list. */
-function RemoteRegion({ ctl, tab }: { ctl: PrTabCtl; tab: number }): ReactElement {
+function RemoteRegion({ ctl, tab }: Readonly<{ ctl: PrTabCtl; tab: number }>): ReactElement {
   const paint = useChannel(ctl, 'paint:remote');
   // The combo's chosen value is its own until the choice is painted again.
   return (
@@ -243,27 +246,27 @@ function RemoteRegion({ ctl, tab }: { ctl: PrTabCtl; tab: number }): ReactElemen
   );
 }
 
-function RemoteChoice({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
+function RemoteChoice({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement | null {
   const choice = ctl.actions.remoteChoice();
   if (!choice) return null;
   if (choice.kind === 'multi') return <PrRemotesButton entries={choice.entries} icons={icons()} onClick={(button) => ctl.actions.openRemotes(button)} />;
   return <PrRemoteSelect data={choice.data} onPick={(remote) => ctl.actions.pickRemote(choice.path, remote)} />;
 }
 
-function NoticeRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
+function NoticeRegion({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   useChannel(ctl, 'paint:notice');
   return <PrNotice notice={ctl.state.notice} icons={icons()} onClose={() => ctl.actions.closeNotice()} />;
 }
 
 // --- The list ---
 
-function ListRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
+function ListRegion({ ctl }: Readonly<{ ctl: PrTabCtl }>): ReactElement {
   // A paint of the list draws the rows again over the same nodes (each row says what starts over in it: LiveRow).
   useChannel(ctl, 'paint:list');
   return ctl.list ? <ListBody ctl={ctl} snap={ctl.list} /> : <></>;
 }
 
-function ListBody({ ctl, snap }: { ctl: PrTabCtl; snap: ListSnap }): ReactElement {
+function ListBody({ ctl, snap }: Readonly<{ ctl: PrTabCtl; snap: ListSnap }>): ReactElement {
   const [live] = useState<ListLive>(() => ({
     renderRow: (spec, repoPath) => <LiveRow key={itemKey(repoPath, spec.pr.number)} ctl={ctl} spec={spec} repoPath={repoPath} />,
     pageMore: () => ctl.actions.pageMore(),
@@ -287,7 +290,7 @@ function ListBody({ ctl, snap }: { ctl: PrTabCtl; snap: ListSnap }): ReactElemen
 }
 
 /** The search's line, a region of its own: when texts come only it is painted again. */
-function StatusRegion({ ctl, view, parts }: { ctl: PrTabCtl; view: StatusView; parts: readonly SearchPart[] }): ReactElement {
+function StatusRegion({ ctl, view, parts }: Readonly<{ ctl: PrTabCtl; view: StatusView; parts: readonly SearchPart[] }>): ReactElement {
   const paint = useChannel(ctl, 'paint:status');
   const snap = paint > 0 && ctl.statusSnap ? ctl.statusSnap : { view, parts };
   return <PrSearchStatusLine view={snap.view} parts={snap.parts} />;
@@ -300,14 +303,14 @@ function StatusRegion({ ctl, view, parts }: { ctl: PrTabCtl; view: StatusView; p
  * counters) gives what it is made of and starts over what has a state of its own
  * (the address's check, the title field, what is under it).
  */
-function LiveRow({ ctl, spec, repoPath }: { ctl: PrTabCtl; spec: RowProps; repoPath: string }): ReactElement {
+function LiveRow({ ctl, spec, repoPath }: Readonly<{ ctl: PrTabCtl; spec: RowProps; repoPath: string }>): ReactElement {
   const key = itemKey(repoPath, spec.pr.number);
   const paint = useChannel(ctl, `paint:item:${key}`);
   const listed = useChannel(ctl, 'paint:list');
   useChannel(ctl, `touch:item:${key}`);
   const stamp = `${listed}.${paint}`;
   // What the row is made of is what it was when it was painted; only its opening is read now.
-  /* eslint-disable react-hooks/exhaustive-deps */
+  /* eslint-disable react-hooks/exhaustive-deps -- the stamp says when the row is painted again, and nothing else may change it */
   const frozen = useMemo<RowProps>(() => ctl.rowOverrides.get(key) ?? spec, [stamp]);
   const pr: Pr = frozen.pr;
   const live = useMemo(() => ctl.actions.rowLive(repoPath, pr), [frozen]);

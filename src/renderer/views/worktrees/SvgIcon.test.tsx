@@ -22,6 +22,9 @@ describe('isPlainElement', () => {
     expect(isPlainElement('just text')).toBe(false);
     // An element that is neither closed nor void nor self-closed has no exact React form.
     expect(isPlainElement('<span>')).toBe(false);
+    // Nor has one with text after it that nothing closes, or one whose opening tag does not end.
+    expect(isPlainElement('<span>text')).toBe(false);
+    expect(isPlainElement('<span x=1>')).toBe(false);
   });
 });
 

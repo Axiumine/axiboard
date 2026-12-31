@@ -57,7 +57,7 @@ const jobTimers = {
 };
 const WT = '/work/api.worktrees/feat-login';
 
-function addWorktree(db, projectId, folderPath, sourcePath, branch) {
+function addWorktree(db, projectId, folderPath, { sourcePath, branch }) {
   db.rows.folders.push({ projectId, path: folderPath, mode: 'worktree', sourcePath, branch, sortOrder: 9 });
 }
 
@@ -83,10 +83,10 @@ test('a worktree is named after its repository and branch, and remembered as one
   const world = cbmWorld();
   world.graphs.set('billing-api', '/work/api');
   const { db } = setup({ handlers: world.handlers, projects: { p1: ['/work/api'] } });
-  addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
-  addWorktree(db, 'p1', '/elsewhere/login', '/work/api', 'feat/login');
-  addWorktree(db, 'p1', '/tmp/wt/fix', '/work/web', 'fix: the #2 bug');
-  addWorktree(db, 'p1', '/tmp/wt/detached-head', '/work/web', '');
+  addWorktree(db, 'p1', WT, { sourcePath: '/work/api', branch: 'feat/login' });
+  addWorktree(db, 'p1', '/elsewhere/login', { sourcePath: '/work/api', branch: 'feat/login' });
+  addWorktree(db, 'p1', '/tmp/wt/fix', { sourcePath: '/work/web', branch: 'fix: the #2 bug' });
+  addWorktree(db, 'p1', '/tmp/wt/detached-head', { sourcePath: '/work/web', branch: '' });
   assert.equal(await knowledge.nameFor('p1', WT), 'billing-api-wt-feat-login', 'the name CBM has for the repository');
   assert.equal(await knowledge.nameFor('p1', '/elsewhere/login'), 'billing-api-wt-feat-login-2', 'made unique');
   assert.equal(await knowledge.nameFor('p1', '/tmp/wt/fix'), 'web-wt-fix-the-2-bug', "else the repository folder's name");
@@ -101,7 +101,7 @@ test('a worktree that joins a project with the graph on is indexed on its own, o
   const { db, client } = setup({ handlers: world.handlers, timers: jobTimers });
   await knowledge.status('p1');
   const folder = { path: WT, mode: 'worktree', sourcePath: '/work/api', branch: 'feat/login' };
-  addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
+  addWorktree(db, 'p1', WT, { sourcePath: '/work/api', branch: 'feat/login' });
   const starts = () => client.calls.filter((c) => c.tool === 'index_repository' && c.args.async);
 
   knowledge.folderChanged({ projectId: 'p1', folder, change: 'attached' });
@@ -139,7 +139,7 @@ test('a worktree that leaves the project loses its graph, once the job reading i
   const world = cbmWorld({ polls: 3 });
   const { db, client, events } = setup({ handlers: world.handlers, timers: jobTimers, projects: { p1: ['/work/api'], p2: ['/work/web'] } });
   graphOn(db, 'p1');
-  addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
+  addWorktree(db, 'p1', WT, { sourcePath: '/work/api', branch: 'feat/login' });
   await knowledge.index('p1', WT);
   knowledge.folderChanged({ projectId: 'p1', folder: removeFolder(db, 'p1', WT), change: 'detached' });
   await until(() => world.order.includes('delete api-wt-feat-login'), 'the delete');
@@ -156,8 +156,8 @@ test('a worktree that leaves the project loses its graph, once the job reading i
   assert.equal(knowledge.settingsFor('p2').names['/work/web'], 'web');
 
   // A worktree another project still has keeps its graph: only this project forgets it.
-  addWorktree(db, 'p1', '/wt/shared', '/work/api', 'shared');
-  addWorktree(db, 'p2', '/wt/shared', '/work/api', 'shared');
+  addWorktree(db, 'p1', '/wt/shared', { sourcePath: '/work/api', branch: 'shared' });
+  addWorktree(db, 'p2', '/wt/shared', { sourcePath: '/work/api', branch: 'shared' });
   await knowledge.nameFor('p1', '/wt/shared');
   await knowledge.nameFor('p2', '/wt/shared');
   knowledge.folderChanged({ projectId: 'p1', folder: removeFolder(db, 'p1', '/wt/shared'), change: 'detached' });
@@ -170,10 +170,10 @@ test('a worktree that moves keeps its name: the old graph goes before the new on
   const world = cbmWorld();
   const { db } = setup({ handlers: world.handlers, timers: jobTimers, projects: { p1: ['/work/api'] } });
   graphOn(db, 'p1');
-  addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
+  addWorktree(db, 'p1', WT, { sourcePath: '/work/api', branch: 'feat/login' });
   await knowledge.index('p1', WT, { wait: true });
   const row = removeFolder(db, 'p1', WT);
-  addWorktree(db, 'p1', '/work/moved', '/work/api', 'feat/login');
+  addWorktree(db, 'p1', '/work/moved', { sourcePath: '/work/api', branch: 'feat/login' });
   knowledge.folderChanged({ projectId: 'p1', folder: row, change: 'detached' });
   knowledge.folderChanged({ projectId: 'p1', folder: { ...row, path: '/work/moved' }, change: 'attached' });
   await until(() => knowledge.settingsFor('p1').indexed['/work/moved'], "the moved worktree's graph");
@@ -189,7 +189,7 @@ test('the sweep deletes what CBM did not take, and graphs of folders that left w
   assert.deepEqual(await knowledge.sweepOrphans(), { ok: true, deleted: 0 });
   assert.equal(client.calls.length, 0, 'nothing to delete: CBM is not asked');
 
-  addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
+  addWorktree(db, 'p1', WT, { sourcePath: '/work/api', branch: 'feat/login' });
   await knowledge.index('p1', WT, { wait: true });
   world.failDelete = true;
   knowledge.folderChanged({ projectId: 'p1', folder: removeFolder(db, 'p1', WT), change: 'detached' });

@@ -6,6 +6,7 @@
 import type { GgRow } from './types';
 import { gitGraphRefName } from './render';
 import { pageDeps } from './page-deps';
+import { textOr } from '../../../common/unknown-values';
 
 /**
  * Case-sensitive/-insensitive substring match across message/date/author/hash/branch/tag;
@@ -14,7 +15,7 @@ import { pageDeps } from './page-deps';
 export function gitGraphFindMatches(rows: GgRow[], query: string, caseSensitive: boolean, nameOf: (path: string) => string = (path) => pageDeps.pathBasename(path)): number[] {
   if (!query) return [];
   const q = caseSensitive ? query : query.toLowerCase();
-  const norm = (v: unknown): string => (caseSensitive ? String(v || '') : String(v || '').toLowerCase());
+  const norm = (v: unknown): string => (caseSensitive ? textOr(v) : textOr(v).toLowerCase());
   const matches: number[] = [];
   rows.forEach((row, index) => {
     const refNames = [...(row.refs?.heads || []).map(gitGraphRefName), ...(row.refs?.remotes || []).map((r) => r.name), ...(row.refs?.tags || []).map(gitGraphRefName)];
@@ -65,6 +66,9 @@ export interface GgTargetData {
   filePath: string | null;
 }
 
+/** An attribute of the contract: null when the element lacks it or it is empty. */
+const attribute = (value: string | undefined): string | null => value || null;
+
 /** Reads the frozen data-gg-* contract off the closest carrying element. */
 export function gitGraphReadTargetData(target: Element | null | undefined): GgTargetData | null {
   const el = target && typeof target.closest === 'function' ? target.closest<Element & { dataset?: DOMStringMap }>('[data-gg-kind]') : null;
@@ -72,11 +76,11 @@ export function gitGraphReadTargetData(target: Element | null | undefined): GgTa
   const ds: DOMStringMap = el.dataset || {};
   return {
     el,
-    kind: ds.ggKind || null,
-    hash: ds.ggHash || null,
-    refName: ds.ggRefName || null,
-    remote: ds.ggRemote || null,
-    refType: ds.ggRefType || null,
-    filePath: ds.ggFilePath || null,
+    kind: attribute(ds.ggKind),
+    hash: attribute(ds.ggHash),
+    refName: attribute(ds.ggRefName),
+    remote: attribute(ds.ggRemote),
+    refType: attribute(ds.ggRefType),
+    filePath: attribute(ds.ggFilePath),
   };
 }

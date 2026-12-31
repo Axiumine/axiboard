@@ -18,6 +18,8 @@ import type { MouseEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { ThemeWindow } from '../../theme/types';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
+import { textOr } from '../../../common/unknown-values';
 import type { KnLensInfo } from '../../../common/ipc/knowledge-api';
 import { KnIcon, KnNotice } from './components';
 import { pageDeps } from './page-deps';
@@ -207,8 +209,9 @@ async function knLoadLens(project: KnProject, folder: string, d: KnLensData): Pr
   d.loading = true;
   const r = await knCall('knowledgeLens', project.id, folder, d.workspace);
   d.loading = false;
-  d.error = r?.error || null;
-  d.info = r?.error ? null : r;
+  const failed = maybe(r)?.error;
+  d.error = failed || null;
+  d.info = failed ? null : r;
 }
 
 const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
@@ -240,7 +243,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
   if (d.error || !info) {
     return (
       <div className="kn-page">
-        <KnNotice title="The Lens could not be reached" text={String(d.error || '')} actions={<LensRetry onRetry={onRetry} />} />
+        <KnNotice title="The Lens could not be reached" text={textOr(d.error)} actions={<LensRetry onRetry={onRetry} />} />
       </div>
     );
   }
@@ -326,7 +329,7 @@ function liveLens(d: KnLensData) {
 }
 
 /** The Lens view: the registered component of 'lens' (legacy renderKnowledgeLens). */
-export function KnowledgeLens({ project, folder, state, hostRef, redraw }: KnowledgeViewProps) {
+export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Readonly<KnowledgeViewProps>) {
   const d = knLensState(state, folder);
   const slot = useRef<HTMLDivElement | null>(null);
   const live = liveLens(d);
@@ -360,7 +363,15 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
   };
 
   if (live) return <LensFrame info={live} slot={slot} />;
-  return <LensMissing d={d} onRetry={retry} onEnable={enable} />;
+  return (
+    <LensMissing
+      d={d}
+      onRetry={retry}
+      onEnable={(e) => {
+        void enable(e);
+      }}
+    />
+  );
 }
 
 /** Open the Lens view on a folder, at one of its workspaces (from elsewhere in the tab). */

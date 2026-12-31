@@ -17,6 +17,8 @@ import { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphComputeChildren } from './data-a
 import { pageDeps } from './page-deps';
 import { gitGraphApi } from './api-call';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
+import { fieldsIn } from '../../../common/unknown-values';
 
 export { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphApi };
 
@@ -159,10 +161,16 @@ export function gitGraphUiKey(projectId: string): string {
   return `gitGraph.ui.${projectId}`;
 }
 
+/** The saved text, taken as gitGraphSaveUiPrefs wrote it; one that holds no object says nothing. */
+function savedPrefs(text: string): GgUiPrefs;
+function savedPrefs(text: string): unknown {
+  return fieldsIn(JSON.parse(text));
+}
+
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {
   try {
     const raw = localStorage.getItem(gitGraphUiKey(projectId));
-    return raw ? JSON.parse(raw) : {};
+    return raw ? savedPrefs(raw) : {};
   } catch {
     return {};
   }
@@ -312,12 +320,12 @@ export function gitGraphRowView(state: GgState, key: string): GgView {
   const { tag } = gitGraphSplitKey(key);
   if (!tag) return state;
   const repo = gitGraphRepoByTag(state, tag);
-  return (repo && state.slices && state.slices.get(repo.path)) || state;
+  return (repo && maybe(state.slices)?.get(repo.path)) || state;
 }
 
 /** The same for a repository by its path. */
 export function gitGraphViewByPath(state: GgState, path: string): GgView {
-  const slice = state.slices && state.slices.get(path);
+  const slice = maybe(state.slices)?.get(path);
   return slice && gitGraphIsMulti(state) ? slice : state;
 }
 
@@ -449,7 +457,7 @@ export function gitGraphCopySettings(from: GgView, to: GgView): void {
 
 /** The slices for the repositories shown: made for the new ones, dropped for those no longer shown, tagged for where the tabs are now. */
 export function gitGraphSyncSlices(state: GgState, repos: GgRepo[]): void {
-  if (!state.slices) state.slices = new Map();
+  if (!maybe(state.slices)) state.slices = new Map();
   const paths = new Set(repos.map((r) => r.path));
   for (const path of [...state.slices.keys()]) if (!paths.has(path)) state.slices.delete(path);
   for (const repo of repos) {
@@ -470,7 +478,7 @@ export function gitGraphSyncSlices(state: GgState, repos: GgRepo[]): void {
 
 /** A repository becomes the primary: the state takes its settings and data, as the state holds the primary's. */
 export function gitGraphAdoptPrimary(state: GgState): void {
-  const slice = state.slices && state.slices.get(String(state.selectedRepo));
+  const slice = maybe(state.slices)?.get(String(state.selectedRepo));
   if (!slice) return;
   gitGraphCopySettings(slice, state);
   gitGraphMirrorPrimary(state);
@@ -478,11 +486,11 @@ export function gitGraphAdoptPrimary(state: GgState): void {
 
 /** The primary's data from its slice onto the state, for what reads the state's own fields (the settings drawer, Fetch). */
 export function gitGraphMirrorPrimary(state: GgState): void {
-  const slice = state.slices && state.slices.get(String(state.selectedRepo));
+  const slice = maybe(state.slices)?.get(String(state.selectedRepo));
   if (!slice) return;
   if (slice.repoConfig) state.repoConfig = slice.repoConfig;
   if (slice.refs) state.refs = slice.refs;
-  state.remotes = slice.remotes || [];
+  state.remotes = maybe(slice.remotes) || [];
   state.stashes = slice.stashes;
   state.uncommitted = slice.uncommitted;
   state.stagedCount = slice.stagedCount || 0;

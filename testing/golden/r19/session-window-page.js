@@ -259,10 +259,16 @@ async function loadSessionWindowPage(golden, opts = {}) {
       // The split's tiles and the overview's dock: a store of layouts and trees that record what is done to them.
       w.tileState = { scope: 'main', tree: null };
       /** @type {import('./types').SessionWindow['tileIds']} */
-      const tileIds = (tree) => (!tree ? [] : tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)]);
+      const tileIds = (tree) => {
+        if (!tree) return [];
+        return tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)];
+      };
       /** graftTile: the leaf of `anchor` becomes `sub`. */
       /** @type {import('./types').SessionWindow['graftTile']} */
-      const graft = (tree, anchor, sub) => (tree.a ? { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) } : tree.session === anchor ? sub : tree);
+      const graft = (tree, anchor, sub) => {
+        if (tree.a) return { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) };
+        return tree.session === anchor ? sub : tree;
+      };
       w.tileIds = tileIds;
       w.graftTile = (tree, anchor, sub) => {
         L('graftTile', tree, anchor, sub);

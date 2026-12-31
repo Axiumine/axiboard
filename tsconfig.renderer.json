@@ -7,6 +7,6 @@
     "jsx": "react-jsx",
     "types": []
   },
-  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx", "testing/**/*.tsx", "testing/page-doubles/**/*.ts", "testing/page-names/**/*.ts"],
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx", "testing/**/*.tsx", "testing/jsdom-shim.d.ts", "testing/page-doubles/**/*.ts", "testing/page-names/**/*.ts"],
   "exclude": ["src/renderer/legacy/**"]
 }

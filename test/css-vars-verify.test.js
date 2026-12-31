@@ -8,11 +8,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+const { importFile } = require('./helpers/import-file');
 
 const SCRIPTS = path.join(__dirname, '..', 'scripts', 'css-vars');
 
 test('every theme paints the converted sheets as it paints the sheets as written', async () => {
-  const { verify } = await import(path.join(SCRIPTS, 'verify.mjs'));
+  const { verify } = await importFile(path.join(SCRIPTS, 'verify.mjs'));
   assert.deepEqual(verify(), []);
 });
 

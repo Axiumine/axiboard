@@ -322,6 +322,8 @@
     "wrapOpenRawTerminalSession(wrap) openRawTerminalSession",
     "wrapShowSession(wrap) showSession"
   ],
+  "views/session-window/window-start.ts": ["launchNewSession", "loadProjects"],
+  "views/sessions-tab/bar-summary.ts": ["ensureOverviewPrefs", "getOverviewSearch() overviewSearch", "overviewAppliedPrefs"],
   "views/sessions-tab/sessions-tab.ts": [
     "PROJECT_WINDOW",
     "SESSION_WINDOW",
@@ -380,6 +382,7 @@
   ],
   "views/stopped-session/stopped-session.ts": ["activePtyIds", "clearNotifications", "cliCanFork", "earlierChoiceAt", "earlierChoices", "earlierLabel", "forkSessionInPlace", "jsonlViewerBody", "launchNewSession", "openSession", "openSessions", "sessionMap", "showResumeSessionDialog", "showSession", "unarchiveSession"],
   "views/task-runner/TaskPopover.tsx": ["pathBasename"],
+  "views/task-runner/task-lists.ts": ["cachedAllProjects", "cachedProjects"],
   "views/task-runner/task-runner.ts": [
     "activeSessionId",
     "activeTaskView",

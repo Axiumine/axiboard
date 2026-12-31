@@ -39,7 +39,10 @@ function showError(message: string): void {
 }
 
 async function navigate(index: number): Promise<void> {
-  if (!loaded || busy || !Number.isInteger(index)) return updateControls();
+  if (!loaded || busy || !Number.isInteger(index)) {
+    updateControls();
+    return;
+  }
   busy = true;
   updateControls();
   try {
@@ -53,10 +56,17 @@ async function navigate(index: number): Promise<void> {
   }
 }
 
-previous.addEventListener('click', () => navigate(present(viewer, 'deck').currentSlideIndex - 1));
-next.addEventListener('click', () => navigate(present(viewer, 'deck').currentSlideIndex + 1));
-slideInput.addEventListener('change', () => navigate(slideInput.valueAsNumber - 1));
-zoom.addEventListener('change', async () => {
+previous.addEventListener('click', () => {
+  void navigate(present(viewer, 'deck').currentSlideIndex - 1);
+});
+next.addEventListener('click', () => {
+  void navigate(present(viewer, 'deck').currentSlideIndex + 1);
+});
+slideInput.addEventListener('change', () => {
+  void navigate(slideInput.valueAsNumber - 1);
+});
+
+async function applyZoom(): Promise<void> {
   if (!loaded || busy) return;
   busy = true;
   updateControls();
@@ -71,11 +81,21 @@ zoom.addEventListener('change', async () => {
     busy = false;
     updateControls();
   }
+}
+zoom.addEventListener('change', () => {
+  void applyZoom();
 });
+
+/** The slide a key goes to; null for a key that goes nowhere. */
+function slideOfKey(key: string, deck: PptxViewer): number | null {
+  if (key === 'ArrowRight') return deck.currentSlideIndex + 1;
+  if (key === 'ArrowLeft') return deck.currentSlideIndex - 1;
+  if (key === 'Home') return 0;
+  return key === 'End' ? deck.slideCount - 1 : null;
+}
 scroll.addEventListener('keydown', (event) => {
   if (!loaded || event.target !== scroll || event.altKey || event.ctrlKey || event.metaKey) return;
-  const deck = present(viewer, 'deck');
-  const index = event.key === 'ArrowRight' ? deck.currentSlideIndex + 1 : event.key === 'ArrowLeft' ? deck.currentSlideIndex - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? deck.slideCount - 1 : null;
+  const index = slideOfKey(event.key, present(viewer, 'deck'));
   if (index !== null) {
     event.preventDefault();
     void navigate(index);
@@ -101,7 +121,7 @@ function previewFailed(): void {
 
 async function openPresentation(event: MessageEvent<PptxMessage | null>): Promise<void> {
   if (event.source !== parent || event.data?.type !== 'axiboard-pptx') return;
-  window.removeEventListener('message', openPresentation);
+  window.removeEventListener('message', receivePresentation);
   try {
     const buffer = event.data.buffer;
     if (!(buffer instanceof ArrayBuffer) || !buffer.byteLength || buffer.byteLength > 32 * 1024 * 1024) {
@@ -136,10 +156,15 @@ async function openPresentation(event: MessageEvent<PptxMessage | null>): Promis
   }
 }
 
+function receivePresentation(event: MessageEvent<PptxMessage | null>): void {
+  void openPresentation(event);
+}
+
 // The app theme: the app sends the theme's values of the sheets' variables
 // ('' for its own look, src/renderer/theme/app-theme.ts), set here over
 // palette.css. The slides keep their own.
 const themeStyle = document.createElement('style');
+// eslint-disable-next-line sonarjs/post-message -- only the parent's window is heard (event.source); its pages are file:// ones, with no origin to compare
 window.addEventListener('message', (event: MessageEvent<ThemeMessage | null>) => {
   if (event.source !== parent || event.data?.type !== 'axiboard-theme' || typeof event.data.vars !== 'string') return;
   themeStyle.textContent = event.data.vars && `:root {\n${event.data.vars}\n}\n#slides [data-slide-index] { color-scheme: light; color: black; }`;
@@ -154,7 +179,8 @@ document.addEventListener(
   },
   true,
 );
-window.addEventListener('message', openPresentation);
+// eslint-disable-next-line sonarjs/post-message -- openPresentation hears the parent's window alone (event.source): a file:// page has no origin to compare
+window.addEventListener('message', receivePresentation);
 window.addEventListener(
   'pagehide',
   () => {

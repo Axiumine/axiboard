@@ -28,7 +28,6 @@ import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { gitRepoColors, gitRepoSelectionOf, gitSetRepoSelection } from '../worktrees/repo-tabs';
 import { mountIsland, unmountIsland } from '../../app/mount';
-import type { RepoSelection } from '../../ui/RepoTabs';
 import type { GgRepo } from '../git-graph/types';
 import { gitTabState } from '../git-workspace/workspace';
 import {
@@ -226,7 +225,7 @@ function bind(project: Project, state: PrTabState, body: HTMLElement): PrTabCtl 
 
 /** The repository tabs: the repositories, the selection made valid for them, their colors. */
 function pickerSnap(project: Project, state: PrTabState, repos: Repository[]): PickerSnap {
-  return { repos, selection: gitRepoSelectionOf(state, repos) as RepoSelection, colors: gitRepoColors(project, repos) };
+  return { repos, selection: gitRepoSelectionOf(state, repos), colors: gitRepoColors(project, repos) };
 }
 
 export function prPaint(project: Project, state: PrTabState, body: HTMLElement): void {
@@ -288,10 +287,13 @@ export function prRepoPaths(project: Project): string[] {
   return [project.root, ...(project.folders || []).map((f) => f.path)].filter((p): p is string => !!p && !seen.has(p) && !!seen.add(p));
 }
 
+/** By code units, as sort() alone does it: two paths that differ are never taken for one, as a locale's order may take them. */
+const byCodeUnits = (a: string, b: string): number => Number(a > b) - Number(a < b);
+
 export function prSameSet(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
-  const sortedA = [...a].sort();
-  const sortedB = [...b].sort();
+  const sortedA = [...a].sort(byCodeUnits);
+  const sortedB = [...b].sort(byCodeUnits);
   return sortedA.every((value, i) => value === sortedB[i]);
 }
 
@@ -303,7 +305,7 @@ export async function prLoadRepositories(project: Project, state: { repositories
   }
   const holder: { repositories?: GgRepo[] } = {};
   await pageDeps.gitGraphLoadRepositories(project, holder);
-  state.repositories = pageDeps.gitGraphSortRepositories(holder.repositories || [], pageDeps.gitGraphState(project.id).repositoryDropdownOrder) as Repository[];
+  state.repositories = pageDeps.gitGraphSortRepositories(holder.repositories || [], pageDeps.gitGraphState(project.id).repositoryDropdownOrder);
 }
 
 // The modules split out of this one take what they need of it from here (tab-host.ts).
@@ -369,7 +371,7 @@ export function installPullRequestsFocus(): void {
   focusInstalled.add(window);
   // Installed with the islands, before the sidebar bridge: this window only, as before.
   listenOnThisWindow('window', 'focus', () => {
-    const project = (pageDeps.selectedProject() as Project | null | undefined) ?? null;
+    const project = pageDeps.selectedProject() ?? null;
     if (!project || !prActiveBody(project)) return;
     const state = prTabState(project.id);
     if (state.dialogOpen) return;

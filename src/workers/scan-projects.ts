@@ -4,15 +4,17 @@ import * as threads from 'worker_threads';
 import { readdirSync } from 'fs';
 import { join } from 'path';
 import { getFolderIndexMtimeMs } from '../main/folder-index-state';
-import { fieldsOf, messageOf } from '../common/unknown-values';
+import { fieldOf, fieldsOf, messageOf } from '../common/unknown-values';
 // @types/node declares workerData as any: it is taken here as a value nothing has declared.
-const { parentPort, workerData }: { parentPort: typeof threads.parentPort; workerData: unknown } = threads;
+const workerData = fieldOf(threads, 'workerData');
+const { parentPort } = threads;
 // What this worker uses of the default harness (Claude's reads the folder key too).
 interface ScanHarness {
-  deriveProjectPath(folderPath: string, folder: string): string | null;
-  readSessionFile(file: string, folder: string, projectPath: string): unknown;
+  deriveProjectPath: (folderPath: string, folder: string) => string | null;
+  readSessionFile: (file: string, folder: string, projectPath: string) => unknown;
 }
-const { getHarness, DEFAULT_HARNESS } = require('../main/harnesses') as { getHarness(harnessId?: string): ScanHarness; DEFAULT_HARNESS: string };
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- it exports through module.exports, which has no type for an import
+const { getHarness, DEFAULT_HARNESS } = require('../main/harnesses') as { getHarness: (harnessId?: string) => ScanHarness; DEFAULT_HARNESS: string };
 
 interface FolderResult {
   folder: string;
@@ -41,7 +43,9 @@ function readFolderFromFilesystem(folder: string): FolderResult | null {
       const s = readSessionFile(join(folderPath, file), folder, projectPath);
       if (s) sessions.push(s);
     }
-  } catch {}
+  } catch {
+    // A folder that cannot be listed gives the sessions read so far.
+  }
 
   return { folder, projectPath, sessions, indexMtimeMs };
 }

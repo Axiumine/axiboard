@@ -29,7 +29,7 @@ export type WtOnAction = (action: WtAction, target: WtTarget, event: MouseEvent<
 
 // --- Row pieces ---
 
-export function Badges({ wt }: { wt: Worktree }) {
+export function Badges({ wt }: Readonly<{ wt: Worktree }>) {
   return (
     <>
       {wtBadges(wt).map((badge) => (
@@ -43,7 +43,7 @@ export function Badges({ wt }: { wt: Worktree }) {
 }
 
 /** "N running" as a button: it lists the sessions, and a click on one opens it. */
-export function LiveButton({ live, onClick }: { live: readonly LiveSession[]; onClick?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined }) {
+export function LiveButton({ live, onClick }: Readonly<{ live: readonly LiveSession[]; onClick?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined }>) {
   return (
     <button type="button" className="ws-badge wt-live wt-live-btn" data-act="running" aria-haspopup="menu" title={wtLiveTitle(live)} onClick={onClick}>
       {`${live.length} running`}
@@ -52,7 +52,7 @@ export function LiveButton({ live, onClick }: { live: readonly LiveSession[]; on
   );
 }
 
-export function Status({ wt, live, order = 'default', onRunning }: { wt: Worktree; live?: readonly LiveSession[]; order?: string; onRunning?: (event: MouseEvent<HTMLButtonElement>) => void }) {
+export function Status({ wt, live, order = 'default', onRunning }: Readonly<{ wt: Worktree; live?: readonly LiveSession[]; order?: string; onRunning?: (event: MouseEvent<HTMLButtonElement>) => void }>) {
   const status = wtStatus(wt, order);
   return (
     <>
@@ -146,7 +146,7 @@ function rowActions(wt: Worktree, env: WtEnv, act: (action: WtAction) => (event:
 }
 
 /** One worktree (legacy wtRowHtml). */
-export function WorktreeRow({ wt, rowKey, live = [], repo = null, order = 'default', env = {}, onAction, onContextMenu }: WorktreeRowProps) {
+export function WorktreeRow({ wt, rowKey, live = [], repo = null, order = 'default', env = {}, onAction, onContextMenu }: Readonly<WorktreeRowProps>) {
   const target: WtTarget = { repo: repo ?? undefined, wt, live: [...live] };
   const act = (action: WtAction) => (event: MouseEvent<HTMLElement>) => onAction?.(action, target, event);
   return (
@@ -182,7 +182,7 @@ export function WorktreeRow({ wt, rowKey, live = [], repo = null, order = 'defau
 // --- Notice ---
 
 /** The line above the list (legacy wtNoticeHtml): busy, info or an error, with its output when there is one. */
-export function Notice({ notice, onDismiss }: { notice: WtNotice | null | undefined; onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void }) {
+export function Notice({ notice, onDismiss }: Readonly<{ notice: WtNotice | null | undefined; onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void }>) {
   if (!notice) return null;
   const busy = notice.kind === 'busy';
   return (
@@ -206,7 +206,7 @@ export function Notice({ notice, onDismiss }: { notice: WtNotice | null | undefi
 
 // --- The list ---
 
-function Group({ group, order, env, onAction, onContextMenu }: { group: WtListGroup; order: string; env: WtEnv; onAction?: WtOnAction | undefined; onContextMenu?: WorktreeRowProps['onContextMenu'] }) {
+function Group({ group, order, env, onAction, onContextMenu }: Readonly<{ group: WtListGroup; order: string; env: WtEnv; onAction?: WtOnAction | undefined; onContextMenu?: WorktreeRowProps['onContextMenu'] }>) {
   const painter = usePainter();
   const { repo, closed, color } = group;
   const target: WtTarget = { repo };
@@ -249,7 +249,7 @@ export interface WorktreesListProps {
 }
 
 /** The list the tab paints under its toolbar (legacy wtListHtml(project, state)). */
-export function WorktreesList({ project, state, env = {}, onAction, onContextMenu }: WorktreesListProps) {
+export function WorktreesList({ project, state, env = {}, onAction, onContextMenu }: Readonly<WorktreesListProps>) {
   const model = wtListModel(project, state, env);
   if (model.kind === 'no-repositories') {
     return (
@@ -271,9 +271,10 @@ export function WorktreesList({ project, state, env = {}, onAction, onContextMen
     );
   }
   if (model.kind === 'filter-empty') {
+    const matching = model.query ? ` matching “${model.query}”` : '';
     return (
       <div className="git-empty-state">
-        <div className="git-empty-title">{`${model.title}${model.query ? ` matching “${model.query}”` : ''}`}</div>
+        <div className="git-empty-title">{`${model.title}${matching}`}</div>
         <button type="button" className="ws-btn ws-btn--sm" data-act="show-all" onClick={(event) => onAction?.('show-all', {}, event)}>
           Show all worktrees
         </button>

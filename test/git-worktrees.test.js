@@ -8,10 +8,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { spawnSync } = require('child_process');
+const { hasGit } = require('./helpers/programs');
 const git = require(srcPaths.file('git'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 const skip = !haveGit && 'git not installed';
 
 // A repository with one commit inside its own temp folder, so worktrees can

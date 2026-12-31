@@ -22,7 +22,7 @@ export interface GenUiViewProps {
 const rootClass = (className?: string) => ['genui-root', className].filter(Boolean).join(' ');
 
 /** What a view shows when the renderer could not load or crashed: the message, and the source behind a toggle. */
-function Failure({ message, source, className }: { message: string; source: string; className?: string | undefined }): ReactElement {
+function Failure({ message, source, className }: Readonly<{ message: string; source: string; className?: string | undefined }>): ReactElement {
   const [showSource, setShowSource] = useState(false);
   return (
     <div className={rootClass(className)}>
@@ -72,11 +72,11 @@ class GenUiBoundary extends Component<BoundaryProps, BoundaryState> {
 
   override render(): ReactNode {
     if (this.state.error) return <Failure message={this.state.error.message || 'Unknown error'} source={this.props.source} className={this.props.className} />;
-    return this.props.children;
+    return <>{this.props.children}</>;
   }
 }
 
-export function GenUiView({ source, onSend, className }: GenUiViewProps): ReactElement {
+export function GenUiView({ source, onSend, className }: Readonly<GenUiViewProps>): ReactElement {
   return (
     <GenUiBoundary source={source} className={className}>
       <Suspense

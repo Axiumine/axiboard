@@ -80,6 +80,7 @@ test('a permission shows its whole command, and Allow waits a moment', async () 
   expect(host().textContent).toContain('Fernwood Shop · wants to run');
   expect(host().textContent).toContain('Fernwood Shop · wants to use Edit');
   expect(byLabel('Allow: Checkout bug').disabled).toBe(true);
+  expect(byLabel('Allow: Checkout bug').nextElementSibling).toBe(byLabel('Deny: Checkout bug'));
   await press(byLabel('Deny: Checkout bug'));
   expect(api.answerPermission).toHaveBeenCalledWith('s1', 'c1', false);
   await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false), { timeout: 3000 });

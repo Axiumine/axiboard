@@ -67,6 +67,7 @@ import { installNotifications } from '../views/notifications/install';
 import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
 import { installConfirmations } from '../views/confirmations/install';
+import { installNeeds } from '../views/needs/install';
 import { installDictation } from '../views/listening/install';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
@@ -363,6 +364,10 @@ step('installSessionChanges', () => {
 // The questions of sessions that wait for the user's yes or no.
 step('installConfirmations', () => {
   installConfirmations();
+});
+// “Needs you”, first in the sidebar.
+step('installNeeds', () => {
+  installNeeds();
 });
 // Dictation: the microphone in the terminal's header, and the words that could not go where they were meant to.
 step('installDictation', () => {

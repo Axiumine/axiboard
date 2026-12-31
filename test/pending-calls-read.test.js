@@ -35,3 +35,10 @@ test('a long transcript is read from its end, and only as far as it takes', asyn
   assert.deepEqual(await read([said('go'), ...filler, call('last', 'npm test')]), [['last', 'npm test']]);
   assert.deepEqual(await read([...filler, said('stop'), call('last', 'ls')]), [['last', 'ls']]);
 });
+
+test('calls with much text are read further back, until the turn says enough', async () => {
+  const long = 'x'.repeat(40 * 1024);
+  const calls = Array.from({ length: 12 }, (_, i) => call(`big${i}`, long));
+  assert.equal((await read([said('go'), ...calls])).length, 12);
+  assert.equal((await read([...calls.slice(0, 2), said('go'), call('end', long), ...calls.slice(2, 3)])).length, 2);
+});

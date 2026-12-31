@@ -44,3 +44,18 @@ test('a merged branch that was deleted, and a record that is not there, have no 
   assert.equal(branchNameOf(rows, 'one'), 'main');
   assert.equal(branchNameOf(rows, 'gone'), undefined);
 });
+
+test('a ref with no name is no branch, and a record with no list of parents starts its line', () => {
+  const rows = [row('c', ['a'], heads('main')), { hash: 'a', refs: { heads: [null, {}], remotes: [null] } }];
+  assert.equal(branchNameOf(rows, 'a'), 'main');
+});
+
+test('the last record of a line with no branch has none, and nor has a record that is not there', () => {
+  assert.equal(branchNameOf([row('a', [])], 'a'), undefined);
+  assert.equal(branchNameOf([row('a', [])], 'z'), undefined);
+});
+
+test('a record listed twice, as two pages of a history can give it, is followed once', () => {
+  const rows = [row('b', ['a']), row('b', ['a']), row('a', [])];
+  assert.equal(branchNameOf(rows, 'a'), undefined);
+});

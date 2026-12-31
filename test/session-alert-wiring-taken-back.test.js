@@ -188,3 +188,18 @@ test('a question that is dismissed goes from the list, and everybody hears that 
   h.ask('dismiss-open-question', callId);
   assert.deepEqual([count() - before, await h.ask('get-open-questions')], [1, []]);
 });
+
+test('a permission answered outside the terminal types the first choice into the session, and nothing once it has ended', async (t) => {
+  const h = harness(t);
+  const typed = [];
+  h.state.live.a = { projectPath: '/shop', _needsAttention: true, pty: { write: (key) => typed.push(key) } };
+  h.state.pending = [{ id: 'c1', name: 'Bash', input: { command: 'npm test' } }];
+  h.emit('terminal-notification', 'a', 'Claude needs your permission to use Bash', 'attention');
+  assert.equal((await h.ask('get-asked-permission', 'a')).text, 'npm test');
+  assert.deepEqual(await h.ask('answer-permission', 'a', 'c1', true), { ok: true });
+  assert.deepEqual(typed, ['1']);
+  h.state.pending = [{ id: 'c2', name: 'Bash', input: { command: 'ls' } }];
+  h.state.live.a.exited = true;
+  assert.ok((await h.ask('answer-permission', 'a', 'c2', true)).error);
+  assert.equal(typed.length, 1);
+});

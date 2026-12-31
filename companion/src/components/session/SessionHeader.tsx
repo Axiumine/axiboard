@@ -10,10 +10,9 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { RunsAs } from '@/components/agents/RunsAs';
-import { ComputerLine } from '@/components/page/ComputerLine';
+import { InnerLine } from '@/components/page/ComputerLine';
 import { BandActions, BandButton, BandTitle } from '@/components/project/tabs/SessionBand';
 import { LaunchedBy } from '@/components/session/LaunchedBy';
-import { useStatusBarShown } from '@/computer/StatusBar';
 import type { Session, SessionState } from '@/sessions/model';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
@@ -102,7 +101,6 @@ export function SessionHeader(props: HeaderProps) {
   const { top } = useSafeAreaInsets();
   const dot = STATE_COLORS[state];
   const context = useContextUsage(session?.sessionId);
-  const inBar = useStatusBarShown();
   if (ON_COMPUTER) return <ComputerBand {...props} back={back} />;
   return (
     <View style={[styles.container, { paddingTop: top }]}>
@@ -135,7 +133,7 @@ export function SessionHeader(props: HeaderProps) {
           </View>
         ) : null}
       </View>
-      {inBar ? null : <ComputerLine style={styles.line} />}
+      <InnerLine style={styles.line} />
       <RunsAs session={session} />
       <LaunchedBy session={session} />
       {showTabs ? (

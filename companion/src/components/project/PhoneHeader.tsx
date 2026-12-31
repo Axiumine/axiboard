@@ -6,8 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeaderButton } from '@/components/HeaderButton';
-import { ComputerLine } from '@/components/page/ComputerLine';
-import { useStatusBarShown } from '@/computer/StatusBar';
+import { InnerLine } from '@/components/page/ComputerLine';
 import { homeHref } from '@/needs/home';
 import { openNote } from '@/notes/panel';
 import { chrome, colors, spacing } from '@/theme';
@@ -33,7 +32,6 @@ function goBack() {
  */
 export function PhoneHeader({ project, onFolders, onNewSession, onSessionActions, onActions }: Props) {
   const { top } = useSafeAreaInsets();
-  const inBar = useStatusBarShown();
   return (
     <View style={[styles.header, { paddingTop: top }]}>
       <View style={styles.bar}>
@@ -53,7 +51,7 @@ export function PhoneHeader({ project, onFolders, onNewSession, onSessionActions
         {onNewSession ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={onNewSession} /> : null}
         <HeaderButton icon="ellipsis-horizontal" accessibilityLabel={onSessionActions ? 'Session actions' : 'Project actions'} onPress={onSessionActions ?? onActions} />
       </View>
-      {inBar ? null : <ComputerLine style={styles.line} />}
+      <InnerLine style={styles.line} />
     </View>
   );
 }

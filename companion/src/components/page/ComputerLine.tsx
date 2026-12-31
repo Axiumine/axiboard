@@ -11,7 +11,8 @@ import { ComputerSheet } from './ComputerSheet';
 import { HeaderFigures } from './HeaderFigures';
 
 // The thin line of the computer in use, on every page of the phone: its name (a tap opens its sheet), then the figures of
-// the Task Manager and of Stats. Where there is a status bar (a computer, DeX), that says it all on the pages inside.
+// the Task Manager and of Stats. Where there is a status bar (a computer, DeX), the pages
+// inside leave it to that.
 
 /** The computer's name and whether it is connected. */
 function ComputerName() {
@@ -49,13 +50,18 @@ export function ComputerLine({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** The line under a header that is not drawn here: the system's, over the pages inside. */
-export function UnderHeader({ children }: { children: ReactNode }) {
+/** The line of a page inside, a project or a session: not where the status bar is, which says it on every page. */
+export function InnerLine({ style }: { style?: StyleProp<ViewStyle> }) {
   const paired = useConnection((s) => !!s.desktop);
   const inBar = useStatusBarShown();
+  return paired && !inBar ? <ComputerLine style={style} /> : null;
+}
+
+/** The line under a header that is not drawn here: the system's, over the other pages inside. */
+export function UnderHeader({ children }: { children: ReactNode }) {
   return (
     <View style={styles.screen}>
-      {paired && !inBar ? <ComputerLine style={styles.strip} /> : null}
+      <InnerLine style={styles.strip} />
       {children}
     </View>
   );

@@ -7,6 +7,7 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { create } from 'zustand';
 
+import { SaveAsTrialButton } from '@/components/agents/away/SaveAsTrialButton';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
@@ -414,6 +415,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
               <Ionicons name="ellipsis-horizontal" size={20} color={colors.textDim} />
             </Pressable>
           </View>
+          {head?.state === 'CLOSED' ? <SaveAsTrialButton request={{ projectId: pullRef.projectId, folder: pullRef.folder, head: head.headOid, base: head.base, title: item?.title || `#${pullRef.number}` }} /> : null}
           {notice ? (
             <Pressable onPress={() => setPullNotice(pullRef.projectId, null)} style={[styles.notice, { borderLeftColor: notice.kind === 'error' ? colors.danger : notice.kind === 'ok' ? colors.running : colors.accent }]} accessibilityRole="alert" accessibilityHint="Dismiss">
               <Text style={styles.noticeText}>{notice.text}</Text>

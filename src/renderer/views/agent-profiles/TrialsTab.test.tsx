@@ -13,7 +13,8 @@ import { agent, agentRow, fakeApi, project, type FakeApi } from '../../../../tes
 import { callArg, must } from '../../../../testing/must';
 import { app } from '../../app/shell/state';
 import { agentsData } from './agents-view-state';
-import { BLANK_CASE, editedCase, isCaseUnsaved, openCase } from './trials-reads';
+import { BLANK_CASE } from '../../../../shared/src/agents-away-trials';
+import { editedCase, isCaseUnsaved, openCase } from './trials-reads';
 import { TrialsTab } from './TrialsTab';
 import { unchecked } from '../../../../testing/stand-in';
 

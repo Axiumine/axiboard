@@ -11,7 +11,8 @@ import { colors, spacing } from '@/theme';
  * A small dialog with one text field. Resolves through onSubmit with the
  * trimmed text. `message` is a line under the title. With `canSubmit` the
  * confirm button waits until the text passes it (a word to type, say), and
- * `destructive` paints it as a removal.
+ * `destructive` paints it as a removal. A `multiline` field takes a text of
+ * several lines, given as it was written.
  */
 export function TextPrompt({
   visible,
@@ -25,6 +26,7 @@ export function TextPrompt({
   canSubmit,
   destructive,
   autoCapitalize,
+  multiline,
 }: {
   visible: boolean;
   title: string;
@@ -37,13 +39,14 @@ export function TextPrompt({
   canSubmit?: (value: string) => boolean;
   destructive?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  multiline?: boolean;
 }) {
   const [value, setValue] = useState(initialValue);
   const ready = !canSubmit || canSubmit(value);
   const submit = () => {
     if (!ready) return;
     onClose();
-    onSubmit(value.trim());
+    onSubmit(multiline ? value : value.trim());
   };
   // With the keyboard taking most of the window (a phone held sideways) the field and the buttons share a row.
   const { tight } = useDialogRoom();
@@ -64,12 +67,14 @@ export function TextPrompt({
       autoFocus
       disableFullscreenUI
       selectTextOnFocus
-      onSubmitEditing={submit}
-      returnKeyType="done"
+      multiline={multiline}
+      // In a text of several lines the return key makes a new line.
+      onSubmitEditing={multiline ? undefined : submit}
+      returnKeyType={multiline ? undefined : 'done'}
       placeholder={placeholder}
       autoCapitalize={autoCapitalize}
       autoCorrect={autoCapitalize === 'none' ? false : undefined}
-      style={[styles.input, tight && styles.grow]}
+      style={[styles.input, multiline && styles.lines, tight && styles.grow]}
       placeholderTextColor={colors.textFaint}
     />
   );
@@ -111,6 +116,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: colors.surface,
   },
+  lines: { minHeight: 88, maxHeight: 160, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   buttonOff: { opacity: 0.4 },

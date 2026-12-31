@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentSkillDraft } from '../../../../shared/src/agent-knowledge';
+import { changeText, proposalsText, skippedText, tidyEndText } from '../../../../shared/src/agents-learn-words';
 import type { AgentLearnResult } from '../../../common/ipc/agents-learn-api';
 import { changing } from './agent-changes';
 import { SkillEditor } from './SkillsTab-editor';
@@ -17,14 +18,14 @@ export function ProposalsResult({ result, onReview }: Readonly<{ result: Result<
   const tabs = [...new Set(items.map((item) => (item.type === 'skill' ? 'skills' : 'memory')))];
   return (
     <>
-      <p>{items.length ? 'These wait for your yes with the proposals of the agent. Nothing is used until you accept it.' : 'Nothing new to keep was found.'}</p>
+      <p>{proposalsText(items.length)}</p>
       {items.map((item) => (
         <div key={`${item.type}\n${item.title}`} className="agp-learn-item">
           <span>{item.type === 'skill' ? `Skill: ${item.title}` : item.title}</span>
           <q className="agp-dim">{item.quote}</q>
         </div>
       ))}
-      {skipped ? <p className="agp-dim">{skipped} left out: known already, or with no passage of the text behind it.</p> : null}
+      {skipped ? <p className="agp-dim">{skippedText(skipped)}</p> : null}
       <div className="agp-form-row">
         <span className="ws-flex" />
         {onReview
@@ -54,7 +55,7 @@ export function TidyResult({ result, onApply }: Readonly<{ result: Result<'tidy'
   const [index, setIndex] = useState(0);
   const [isBusy, setBusy] = useState(false);
   const change = result.changes[index];
-  if (!change) return <p>{result.changes.length ? 'No change is left to look at.' : 'Nothing to tidy was found.'}</p>;
+  if (!change) return <p>{tidyEndText(result.changes.length)}</p>;
   const accept = async (): Promise<void> => {
     setBusy(true);
     const isDone = await onApply(index);
@@ -63,9 +64,7 @@ export function TidyResult({ result, onApply }: Readonly<{ result: Result<'tidy'
   };
   return (
     <>
-      <p>
-        Change {index + 1} of {result.changes.length}: {change.type === 'merge' ? 'merge' : 'remove'}. {change.reason}
-      </p>
+      <p>{changeText(index, result.changes.length, change)}</p>
       <div className="agp-change" role="group" aria-label="Proposed change">
         {change.before.map((entry) => (
           <del key={entry.id}>{entry.text}</del>

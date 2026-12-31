@@ -329,7 +329,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
             {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
           </Text>
           <ContextMeter usage={context} />
-          <AgentMark name={session.agentName} />
+          <AgentMark agentId={session.agentId} name={session.agentName} />
           <LaunchChip label={launch} />
           <View style={styles.flex} />
           <RamText bytes={ram} />

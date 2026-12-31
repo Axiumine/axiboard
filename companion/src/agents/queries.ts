@@ -3,6 +3,7 @@
 // What the phone reads of the agents (the desktop's remote-agents.ts). A computer without the methods is asked nothing.
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import type { AgentCli } from '@axiboard/shared/agent-profile';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -11,6 +12,18 @@ import { request, useCapability, useConnection } from '@/store/connection';
 export const useHasAgents = (): boolean => useCapability('get-agents');
 
 const useOnline = (): boolean => useConnection((s) => s.status.state === 'online');
+
+/**
+ * Whether agents can be made and changed from here (the computer has create-agent-profile); without it the screens stay
+ * read only. While the connection is down the last answer holds, so that a form on screen is not taken away.
+ */
+export function useCanEditAgents(): boolean {
+  const can = useCapability('create-agent-profile');
+  const online = useOnline();
+  const [last, setLast] = useState(can);
+  if (online && last !== can) setLast(can);
+  return online ? can : last;
+}
 
 export function useAgents() {
   const supported = useHasAgents();
@@ -47,7 +60,7 @@ export function useAgentDefaults(projectId: string | undefined) {
   return { defaults: query.data, loading: query.isLoading, error: query.data ? null : query.error };
 }
 
-export type StartToCheck = { profileId: string; projectId: string | null; projectPath: string; cli: AgentCli | null; readOnly: boolean };
+export type StartToCheck = { profileId: string; projectId: string | null; projectPath: string; cli: AgentCli | null; readOnly: boolean; claudeConfigDir?: string | null };
 
 /** The check before a start; null while there is nothing to check. */
 export function useAgentCheck(start: StartToCheck | null) {

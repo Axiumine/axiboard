@@ -4,6 +4,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AskReturn } from '@/components/agents/ask/AskReturn';
+import { ContinueAt } from '@/components/agents/away/ContinueAt';
+import { QualityBar } from '@/components/agents/quality/QualityBar';
 import { CHAT_COLUMN, ChatView } from '@/components/ChatView';
 import { AttachDrop } from '@/components/composer/AttachDrop';
 import { ChatComposer } from '@/components/composer/ChatComposer';
@@ -75,6 +78,8 @@ export function SessionBody({
     <>
       <DiffBanner data={data} />
       <LimitOffer session={session} />
+      <ContinueAt sessionId={sessionId} />
+      <QualityBar sessionId={sessionId} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {terminalMounted ? (
@@ -101,6 +106,7 @@ export function SessionBody({
         ) : null}
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
+      <AskReturn sessionId={sessionId} />
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}

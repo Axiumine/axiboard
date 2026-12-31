@@ -4,7 +4,7 @@
 import { openInBody } from '../dialogs/open-in-body';
 import { WhoChangedDialog } from './WhoChangedDialog';
 
-export const WHO_CHANGED = 'Who changed it';
+export { WHO_CHANGED } from '../../../../shared/src/agents-quality-checks';
 
 export function openWhoChanged(filePath: string): void {
   openInBody((close) => <WhoChangedDialog filePath={filePath} onClose={close} />, { holdsFocus: true });

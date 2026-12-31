@@ -12,6 +12,7 @@ import { colors, spacing } from '@/theme';
 import type { Draft, FolderDraft, Form } from '@axiboard/shared/factory-settings-draft';
 import { FactoryProviders } from './FactoryProviders';
 import { FactorySettingsConsents } from './FactorySettingsConsents';
+import { FactoryAgents } from '@/components/agents/roster/FactoryAgents';
 import { FactorySettingsFolder } from './FactorySettingsFolder';
 import { FactorySettingsBudgets, FactorySettingsHours, FactorySettingsLimits, FactorySettingsRules, FactorySettingsView } from './FactorySettingsLimits';
 import { FactorySettingsModels } from './FactorySettingsModels';
@@ -78,6 +79,7 @@ export function FactorySettings({ project, state, form: held, onForm }: { projec
       {result ? <SaveNotes notes={saveNotes(result)} /> : null}
       <ErrorText>{error}</ErrorText>
       <FactorySettingsConsents project={project} settings={settings} />
+      <FactoryAgents projectId={project.id} />
     </View>
   );
 }

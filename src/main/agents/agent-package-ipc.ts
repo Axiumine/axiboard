@@ -39,8 +39,7 @@ function handle(ipcMain: PackageIpcDeps['ipcMain'], channel: string, run: Run): 
 
 /** The files are made again and must be those that were shown. */
 async function save({ packages, choose }: PackageIpcDeps, event: unknown, [id, includeMemory, hash]: unknown[]): Promise<unknown> {
-  const preview = packages.preview(textOf(id), flagOf(includeMemory));
-  if (preview.hash !== textOf(hash)) throw new Refusal('The agent changed since this preview. Look at it again.');
+  const preview = packages.shown(textOf(id), flagOf(includeMemory), textOf(hash));
   const parent = await choose(event, 'destination');
   return parent === null ? { canceled: true } : { ok: true, folder: packages.save(parent, preview) };
 }

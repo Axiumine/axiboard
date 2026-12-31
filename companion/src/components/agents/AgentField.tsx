@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { BILLING_LABELS } from '@/agents/model';
 import type { NewAgent } from '@/agents/useNewAgent';
+import { RunsWith } from '@/components/agents/actions/RunsWith';
 import { AgentBadge } from '@/components/agents/AgentBadge';
 import { colors, spacing } from '@/theme';
 
@@ -46,11 +48,12 @@ function AgentChecks({ state }: { state: NewAgent }) {
   const billing = result ? BILLING_LABELS[result.billing] : null;
   return (
     <>
-      <Text style={styles.note}>Model, effort and permissions come from the agent and the folder.</Text>
+      {state.runs.on ? null : <Text style={styles.note}>Model, effort and permissions come from the agent and the folder.</Text>}
       <View style={styles.switchRow}>
         <Text style={styles.switchLabel}>Read only</Text>
         <Switch value={readOnly} onValueChange={setReadOnly} trackColor={{ true: colors.accent }} accessibilityLabel="Read only" />
       </View>
+      {state.runs.on ? <FormOfStart state={state} /> : null}
       {checking ? <Text style={styles.note}>Checking before the start…</Text> : null}
       {error ? <Text style={styles.stop}>{error}</Text> : null}
       {result?.problems.map((problem) => (
@@ -67,10 +70,16 @@ function AgentChecks({ state }: { state: NewAgent }) {
   );
 }
 
+/** "Runs with" of New session. A worktree already is a checkout of its own: no other one is offered on top of it. */
+function FormOfStart({ state }: { state: NewAgent }) {
+  const { worktree } = useLocalSearchParams<{ worktree?: string }>();
+  return <RunsWith state={state.runs} readOnly={state.readOnly} without={worktree && worktree === state.projectPath ? ['worktree', 'worktreeName'] : []} />;
+}
+
 const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, marginTop: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: colors.accent },
   chipText: { color: colors.textDim, fontSize: 14 },
   chipTextOn: { color: colors.text },

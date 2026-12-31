@@ -14,6 +14,8 @@ import { useSharedContent } from '@/share/content';
 let mockParams: Record<string, string> = {};
 const mockReplace = jest.fn();
 const mockReturn = jest.fn(() => false);
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
+jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
 jest.mock('expo-router', () => ({ router: { replace: (to: unknown) => mockReplace(to) }, Stack: { Screen: () => null }, useLocalSearchParams: () => mockParams, useNavigation: () => ({}) }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-image', () => ({ Image: () => null }));

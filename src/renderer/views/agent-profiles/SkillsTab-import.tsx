@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentImportableSkill } from '../../../../shared/src/agent-knowledge';
+import { SKILL_WORDS } from '../../../../shared/src/agents-knowledge-skills';
 import { startProjects } from './agent-actions';
 import { changing } from './agent-changes';
 import { useAgentData } from './agent-knowledge-data';
@@ -52,7 +53,7 @@ export function SkillImport({ agentId, onClose, onImported }: Readonly<Props>): 
       <div className="ws-card-h">
         <span className="ws-card-title">Import skills</span>
         <select className="settings-select" aria-label="Look in the project" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-          <option value="">Your own skills</option>
+          <option value="">{SKILL_WORDS.own}</option>
           {startProjects().map((project) => (
             <option key={project.id} value={project.id}>
               Yours and {project.name}
@@ -61,12 +62,12 @@ export function SkillImport({ agentId, onClose, onImported }: Readonly<Props>): 
         </select>
       </div>
       <ReadState read={read}>
-        {read.data.length ? null : <div className="ws-card-text">No skill found.</div>}
+        {read.data.length ? null : <div className="ws-card-text">{SKILL_WORDS.noneFound}</div>}
         {read.data.map((skill) => (
           <Found key={skill.path} skill={skill} isPicked={picked.includes(skill.path)} onPick={() => toggle(skill.path)} />
         ))}
       </ReadState>
-      <div className="ws-card-text agp-dim">Each copy waits for your yes here before a session is given it.</div>
+      <div className="ws-card-text agp-dim">{SKILL_WORDS.importNote}</div>
       <div className="ws-card-row agp-buttons">
         <button type="button" className="ws-btn ws-btn--sm" onClick={onClose}>
           Cancel

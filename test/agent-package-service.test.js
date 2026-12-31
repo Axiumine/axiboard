@@ -12,6 +12,8 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { createAgents } = require(paths.file('src/main/app/agents-wiring.ts'));
 const { registerAgentPackages } = require(paths.file('src/main/app/agent-package-wiring.ts'));
+const { createRemoteApi } = require(paths.file('src/main/remote-api.ts'));
+require(paths.file('src/main/remote-agents-package.ts'));
 const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -211,4 +213,89 @@ test('the models Codex has decide which model an import keeps', async (t) => {
     world.chosen = dir;
     assert.equal((await world.ask('pick-agent-import', 'folder')).model, kept);
   }
+});
+
+// What a paired device asks (remote-agents-package.ts): the engine the wiring gave it, with a path it chose in place of
+// the computer's dialogs, or with the text of a file it has.
+
+/** What a device is answered. */
+function device() {
+  const api = createRemoteApi({ getHandler: () => null });
+  return async (method, ...params) => {
+    const answer = await api.call(method, params, null);
+    return answer.error ? answer : plain(answer.result);
+  };
+}
+
+test('a device saves the export it was shown in a folder it names, and reads it back from that folder', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  const agent = full(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, true);
+  const saved = await ask('save-agent-export-to', agent.id, true, hash, world.out);
+  assert.deepEqual(saved, { ok: true, folder: path.join(world.out, 'reviewer-agent') });
+  const preview = await ask('read-agent-import', { kind: 'folder', path: saved.folder });
+  assert.equal(preview.name, 'Reviewer');
+  const { id } = await world.ask('import-agent', preview.token);
+  assert.equal(world.agents.store.get(id).approved, false);
+  assert.equal((await ask('read-agent-import', { kind: 'file', path: path.join(saved.folder, 'INSTRUCTIONS.md') })).error, 'This is not a subagent file: it has no name and no description.');
+  assert.equal(world.dialogs.length, 0, 'no window of the computer opens');
+});
+
+test('a device writes nothing when the agent changed, or the folder is not one', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  const agent = full(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, false);
+  const file = path.join(world.root, 'notes.txt');
+  fs.writeFileSync(file, 'x');
+  for (const folder of [file, path.join(world.root, 'gone')]) assert.deepEqual(await ask('save-agent-export-to', agent.id, false, hash, folder), { error: 'Choose a folder that is there.' }, folder);
+  assert.match((await ask('save-agent-export-to', agent.id, true, hash, world.out)).error, /changed since this preview/, 'with the memory, which was not shown');
+  world.agents.update(agent.id, { instructions: 'Something else.' });
+  assert.match((await ask('save-agent-export-to', agent.id, false, hash, world.out)).error, /changed since this preview/);
+  for (const bad of [
+    [agent.id, false, 'abc', world.out],
+    [agent.id, false, hash, 'out'],
+    [agent.id, 'no', hash, world.out],
+    [agent.id, false, hash],
+  ])
+    assert.match((await ask('save-agent-export-to', ...bad)).error, /Wrong parameter/, JSON.stringify(bad));
+  assert.deepEqual(fs.readdirSync(world.out), []);
+});
+
+test('a device sends the text of a subagent file it has, with the limits of a file of the computer', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  const text = '---\nname: helper\ndescription: Helps.\ntools: Bash\n---\n\nHelp.\n';
+  const preview = await ask('read-agent-import-text', { name: 'helper.md', text });
+  assert.deepEqual([preview.name, preview.role, preview.cli], ['helper', 'Helps.', 'claude']);
+  assert.ok(preview.files.some((file) => file.text.includes('Help.')));
+  assert.match(preview.notes.join(' '), /Not imported: tools/);
+  const { id } = await world.ask('import-agent', preview.token);
+  assert.equal(world.agents.store.get(id).instructions, 'Help.');
+  assert.deepEqual(await ask('read-agent-import-text', { name: 'helper.txt', text }), { error: 'A subagent is a .md file.' });
+  // As many characters as a file may have bytes, and twice as many bytes.
+  const most = require(paths.file('src/main/agents/agent-package-read.ts')).MOST_BYTES.subagent;
+  assert.deepEqual(await ask('read-agent-import-text', { name: 'big.md', text: '\u00e8'.repeat(most) }), { error: 'big.md is too large.' });
+  for (const bad of [{ name: 'a/helper.md', text }, { name: 'a\\helper.md', text }, { name: 'helper.md\0', text }, { name: '', text }, { name: 'helper.md', text: 'x'.repeat(most + 1) }, { name: 'helper.md' }, { name: 'helper.md', text, path: '/x' }])
+    assert.match((await ask('read-agent-import-text', bad)).error, /Wrong parameter/, JSON.stringify(bad).slice(0, 80));
+});
+
+test('a device names a folder or a file by its full path, and nothing else', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  for (const bad of [{ kind: 'link', path: world.out }, { kind: 'folder', path: 'out' }, { kind: 'folder' }, { kind: 'folder', path: world.out, hidden: true }]) assert.match((await ask('read-agent-import', bad)).error, /Wrong parameter/, JSON.stringify(bad));
+  assert.match((await ask('read-agent-import', { kind: 'folder', path: path.join(world.out, 'gone') })).error, /is not a folder, or is a link/);
+});
+
+test('a folder that does not answer is not read on the main thread', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  const agent = full(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, false);
+  t.mock.method(fs.promises, 'readdir', () => new Promise(() => {}));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const asked = [ask('read-agent-import', { kind: 'folder', path: world.out }), ask('read-agent-import', { kind: 'file', path: path.join(world.attached, 'helper.md') }), ask('save-agent-export-to', agent.id, false, hash, world.project)];
+  t.mock.timers.tick(5000);
+  for (const answer of await Promise.all(asked)) assert.match(answer.error, /This folder is not answering/);
 });

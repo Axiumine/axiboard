@@ -6,14 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentAction } from '../../../../shared/src/agent-knowledge';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { SCHEDULE_AGENT_HELP, SCHEDULE_AGENT_NOTES } from '../../../../shared/src/agents-actions-text';
 import { ActionChips, actionPrompt, useFormActions } from '../agent-profiles/ActionChips';
 import { startableAgents } from '../agent-profiles/agent-start';
 import type { Schedule } from './schedules-model';
-
-const NOTES: Readonly<Record<string, string>> = {
-  session: 'A session wrote this prompt or chose the agent: it runs with the folder’s permissions, or with the agent’s where they are stricter.',
-  wider: 'The agent may do more today than when you saved this task. It keeps what you approved until you save it again.',
-};
 
 export interface ScheduleAgent {
   /** '' for no agent. */
@@ -75,8 +71,8 @@ function AgentOptions({ agent, schedule }: Pick<FieldProps, 'agent' | 'schedule'
 
 /** What is said under the label: main's note on the saved agent, while it is still the one picked. */
 function descriptionOf(id: string, schedule: Schedule | null): string {
-  const note = id === schedule?.agentProfileId ? NOTES[schedule.agentNote ?? ''] : undefined;
-  return note ?? 'Who runs it: its instructions, memory and model. Saving approves the permissions it has today.';
+  const note = id === schedule?.agentProfileId ? SCHEDULE_AGENT_NOTES[schedule.agentNote ?? ''] : undefined;
+  return note ?? SCHEDULE_AGENT_HELP;
 }
 
 export function ScheduleAgentField({ agent, schedule, projectName, onPick, onPrompt }: FieldProps): ReactElement | null {

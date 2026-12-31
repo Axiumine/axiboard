@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useWhoChangedOptions } from '@/agents/quality/useWhoChangedOptions';
 import { CommitSheet } from '@/components/git/CommitSheet';
 import { FileIcon } from '@/components/files/FileIcon';
 import { UnreadRepository } from '@/components/git/UnreadRepository';
@@ -33,6 +34,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
   const [busy, setBusy] = useState<string | null>(null);
   // The row a long press opened the menu of.
   const [menu, setMenu] = useState<{ section: Section; target: ChangeTarget } | null>(null);
+  const whoChanged = useWhoChangedOptions();
   const canDiscard = useCanDiscard();
   const canIgnore = useCanIgnore();
   const canCommit = useCanCommit();
@@ -284,11 +286,14 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
             title={menu?.target.path}
             options={
               menu
-                ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded, hg }).map((entry) => ({
-                    label: entry.label,
-                    destructive: entry.destructive,
-                    onPress: () => runMenu(menu.section, menu.target, entry.action),
-                  }))
+                ? [
+                    ...changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded, hg }).map((entry) => ({
+                      label: entry.label,
+                      destructive: entry.destructive,
+                      onPress: () => runMenu(menu.section, menu.target, entry.action),
+                    })),
+                    ...(menu.target.dir ? [] : whoChanged(`${repo.path}/${menu.target.path}`)),
+                  ]
                 : []
             }
             onClose={() => setMenu(null)}

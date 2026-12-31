@@ -9,6 +9,7 @@ import AgentsScreen from '@/app/agents/index';
 
 const mockRouter = { push: jest.fn() };
 const mockTitles: string[] = [];
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('expo-router', () => ({
   router: { push: (to: unknown) => mockRouter.push(to) },
   Stack: { Screen: ({ options }: { options: { title: string } }) => (mockTitles.push(options.title), null) },
@@ -17,6 +18,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
 jest.mock('@/components/ConnectionBanner', () => ({ ConnectionBanner: () => null }));
+jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
 let mockTree: object | undefined;
 jest.mock('@/projects/queries', () => ({ useProjectTree: () => ({ data: mockTree }) }));
 

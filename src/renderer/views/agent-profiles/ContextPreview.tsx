@@ -4,14 +4,14 @@
 // part weighs, and the panel beside the instructions with the exact text.
 import { useEffect, useState, type ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { CLI_GUIDES, contextParts } from '../../../../shared/src/agents-words-context';
 import { messageOf } from '../../../common/unknown-values';
 import { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
 import { startProjects } from './agent-actions';
-import { CLI_GUIDES, CLI_NAMES } from './agent-look';
+import { CLI_NAMES } from './agent-look';
 import { agentsData } from './agents-view-state';
 import { pickAgent } from './agents-page';
-import { contextParts } from './context-parts';
 
 /** The agent whose exact text is beside its instructions; null for none. */
 export const exactTextOf = new ObservableValue<string | null>(null);

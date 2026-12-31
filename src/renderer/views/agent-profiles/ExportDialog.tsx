@@ -3,6 +3,7 @@
 // Export…: every file of the folder that will be saved, and what was taken out of it, before anything is written.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { PACKAGE_WORDS, exportTitle, exportedText, removedLines } from '../../../../shared/src/agents-learn-package';
 import type { AgentExportPreview } from '../../../common/ipc/agents-package-api';
 import { present } from '../../../common/present';
 import { textIn } from '../../../common/unknown-values';
@@ -38,12 +39,12 @@ function usePreview(id: string, includeMemory: boolean): Read {
 }
 
 function Preview({ preview }: Readonly<{ preview: AgentExportPreview }>): ReactElement {
-  const removed = preview.removed.map(({ file, what, count }) => `${file}: ${what} (${count})`);
+  const removed = removedLines(preview.removed);
   return (
     <>
       <PackageFiles files={preview.files} />
-      {removed.length ? <PackageLines title="Taken out" lines={removed} isWarning /> : <div className="agp-dim">No secret, path or address was found. Read the files before you share them.</div>}
-      <PackageLines title="Not in the folder" lines={preview.leftOut} />
+      {removed.length ? <PackageLines title={PACKAGE_WORDS.takenOut} lines={removed} isWarning /> : <div className="agp-dim">{PACKAGE_WORDS.nothingTaken}</div>}
+      <PackageLines title={PACKAGE_WORDS.leftOut} lines={preview.leftOut} />
     </>
   );
 }
@@ -57,16 +58,16 @@ function ExportDialog({ id, name, onClose }: Readonly<{ id: string; name: string
     if ('error' in answer) throw new Error(answer.error);
     if ('canceled' in answer) return;
     onClose();
-    alertOnTarget(`Exported to ${answer.folder}`);
+    alertOnTarget(exportedText(answer.folder));
   };
   return (
-    <FormDialog title={`Export "${name}"`} primaryLabel="Save…" className="agp-package" onSubmit={save} onCancel={onClose} canSubmit={() => !!preview}>
+    <FormDialog title={exportTitle(name)} primaryLabel="Save…" className="agp-package" onSubmit={save} onCancel={onClose} canSubmit={() => !!preview}>
       <label className="agp-package-check">
         <input type="checkbox" checked={includeMemory} onChange={(event) => setIncludeMemory(event.target.checked)} />
-        Include the memory that holds everywhere
+        {PACKAGE_WORDS.includeMemory}
       </label>
       {error ? <div role="alert">{error}</div> : null}
-      {!preview && !error ? <div className="agp-dim">Reading…</div> : null}
+      {!preview && !error ? <div className="agp-dim">{PACKAGE_WORDS.reading}</div> : null}
       {preview ? <Preview preview={preview} /> : null}
     </FormDialog>
   );

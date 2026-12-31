@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 
+import { useLandingGuard } from '@/agents/quality/useLandingGuard';
 import { Code, ErrorText, formStyles, Hint, Label, PrimaryButton, SelectRow, SwitchRow } from '@/components/form';
 import { mergeBlock, mergeWarnings, METHOD_LABELS, type MergeMethod } from '@/pulls/model';
 import { runPullRequestAction, setPullNotice, useOpenPullRequests } from '@/pulls/queries';
@@ -26,6 +27,7 @@ export default function MergePullRequestScreen() {
   const [deleteBranch, setDeleteBranch] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const mayLand = useLandingGuard();
 
   if (!pr || !repo) {
     return (
@@ -44,6 +46,10 @@ export default function MergePullRequestScreen() {
   const go = async () => {
     setError('');
     setBusy(true);
+    if (!(await mayLand(projectId, folder, pr.headOid))) {
+      setBusy(false);
+      return;
+    }
     const answer = await runPullRequestAction(projectId, folder, chosenRemote, { number: pr.number, action: 'merge', method: how, deleteBranch: remove, headOid: pr.headOid });
     setBusy(false);
     if (!answer.ok) {

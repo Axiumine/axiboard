@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { LEARN_WORDS, SESSION_DRAFTS, lessonsText } from '../../../../shared/src/agents-learn-words';
 import { present } from '../../../common/present';
 import type { AgentLearnRequest } from '../../../common/ipc/agents-learn-api';
 import { sessionMap } from '../../app/shell/state';
@@ -48,7 +49,7 @@ function Select({ label, value, options, onPick }: Readonly<{ label: string; val
 function Continue({ isReady, onClick }: Readonly<{ isReady: boolean; onClick: () => void }>): ReactElement {
   return (
     <div className="agp-form-row">
-      <span className="agp-dim">You see the text before it is sent.</span>
+      <span className="agp-dim">{LEARN_WORDS.seeFirst}</span>
       <span className="ws-flex" />
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-continue" disabled={!isReady} onClick={onClick}>
         Continue
@@ -78,11 +79,6 @@ function useSessionChoices(profileId: string): Option[] {
   return [...own, ...others.slice(0, 100)];
 }
 
-const WHATS: readonly Option[] = [
-  { id: 'session', name: 'Memories and skills (at most 5)' },
-  { id: 'skill', name: 'A skill out of this session' },
-];
-
 /** The agent, the draft and the session, from the request and then as the user picks them. */
 function useSessionPick({ sessionId, profileId, what }: SetupProps<'session'>['request'], agents: readonly AgentProfileRow[]) {
   // The agent of the session may be archived: then the first of those offered.
@@ -102,8 +98,8 @@ export function SessionSetup({ request, agents, onAsk }: Readonly<SetupProps<'se
     <>
       {request.sessionId ? null : <Select label="Session" value={session} options={choices} onPick={setPicked} />}
       <Select label="For the agent" value={agent} options={agents} onPick={setAgent} />
-      <Select label="Draft" value={draft} options={WHATS} onPick={setDraft} />
-      <p className="agp-dim">The words of the session are sent, without what its tools answered.</p>
+      <Select label="Draft" value={draft} options={SESSION_DRAFTS} onPick={setDraft} />
+      <p className="agp-dim">{LEARN_WORDS.sessionSent}</p>
       <Continue isReady={!!session} onClick={ask} />
     </>
   );
@@ -114,7 +110,7 @@ export function LessonsSetup({ request, agents, onAsk }: Readonly<SetupProps<'le
   const { projectId, phaseId, phaseTitle } = request;
   return (
     <>
-      <p>The phase “{phaseTitle}”, its items and what was said in its latest sessions.</p>
+      <p>{lessonsText(phaseTitle)}</p>
       <Select label="For the agent" value={profileId} options={agents} onPick={setProfile} />
       <Continue isReady onClick={() => onAsk({ kind: 'lessons', projectId, phaseId, profileId })} />
     </>
@@ -127,7 +123,7 @@ export function ProjectSetup({ request, onAsk }: Readonly<SetupProps<'project'>>
   return (
     <>
       <Select label="Project" value={projectId} options={projects} onPick={setProject} />
-      <p className="agp-dim">Its instruction files and manifests, the latest commit messages and the code graph are read. No file of variables.</p>
+      <p className="agp-dim">{LEARN_WORDS.projectRead}</p>
       <Continue isReady={!!projectId} onClick={() => onAsk({ kind: 'project', projectId })} />
     </>
   );
@@ -136,7 +132,7 @@ export function ProjectSetup({ request, onAsk }: Readonly<SetupProps<'project'>>
 export function DescribeSetup({ description, onDescription, onAsk }: Readonly<{ description: string; onDescription: (text: string) => void; onAsk: () => void }>): ReactElement {
   return (
     <>
-      <Field label="What should the agent do?">
+      <Field label={LEARN_WORDS.describeAsk}>
         <textarea className="settings-input agp-area" rows={5} maxLength={4000} autoFocus value={description} onChange={(event) => onDescription(event.target.value)} />
       </Field>
       <Continue isReady={!!description.trim()} onClick={onAsk} />

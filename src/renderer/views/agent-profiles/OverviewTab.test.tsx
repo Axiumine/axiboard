@@ -24,7 +24,7 @@ import { howStarted, sessionAge } from './agent-sessions';
 import { pickAgent } from './agents-page';
 import { agentsData } from './agents-view-state';
 import { exactTextOf, ExactText, ReceivesCard } from './ContextPreview';
-import { contextParts } from './context-parts';
+import { contextParts } from '../../../../shared/src/agents-words-context';
 import { OverviewTab } from './OverviewTab';
 import { SessionsTab } from './SessionsTab';
 

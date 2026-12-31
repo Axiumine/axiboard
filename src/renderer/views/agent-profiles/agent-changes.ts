@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What changes an agent, from its page and its menus. A refusal of main is told in its words.
 import type { AgentDraft, AgentProfile, AgentStatus } from '../../../../shared/src/agent-profile';
+import { deleteAgentQuestion, NEW_AGENT_WORDS, pausedTasksText } from '../../../../shared/src/agents-roster-list';
 import { showContextMenu, type MenuEntry } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
@@ -36,14 +37,14 @@ export async function duplicateAgent(id: string): Promise<void> {
 export const setAgentStatus = (id: string, status: AgentStatus): Promise<AgentProfile | null> => changing(() => window.api.setAgentProfileStatus(id, status));
 
 export async function deleteAgent(agent: Pick<AgentProfile, 'id' | 'name'>): Promise<void> {
-  if (!confirmOnTarget(`Delete the agent "${agent.name}"?\n\nIts instructions, memory, skills and actions are deleted. Its past sessions stay readable, and its scheduled tasks are paused.`)) return;
+  if (!confirmOnTarget(deleteAgentQuestion(agent.name))) return;
   const done = await changing(() => window.api.deleteAgentProfile(agent.id));
   if (!done) return;
   dropDraft(agent.id);
   await loadAgents();
   openAgentPage(null);
-  const paused = done.pausedSchedules;
-  if (paused > 0) alertOnTarget(paused === 1 ? '1 scheduled task of this agent was paused.' : `${paused} scheduled tasks of this agent were paused.`);
+  const paused = pausedTasksText(done.pausedSchedules);
+  if (paused) alertOnTarget(paused);
 }
 
 function menuEntries(templates: readonly { id: string; name: string; text: string; icon: string; color: string }[]): MenuEntry[] {
@@ -53,13 +54,13 @@ function menuEntries(templates: readonly { id: string; name: string; text: strin
     icon: `<span class="agp-menu-icon" style="--agp-color:${agentColor(template.color)}">${agentIcon(template.icon, 13)}</span>`,
     onClick: () => void createAgent(template.id),
   }));
-  const blank = { label: 'Blank agent', icon: agentIcon('sparkle', 13), onClick: () => void createAgent() };
-  const imported = { label: 'Import an agent or a subagent…', icon: PICONS.file(13), onClick: openImportDialog };
+  const blank = { label: NEW_AGENT_WORDS.blank, icon: agentIcon('sparkle', 13), onClick: () => void createAgent() };
+  const imported = { label: NEW_AGENT_WORDS.import, icon: PICONS.file(13), onClick: openImportDialog };
   const asked = [
-    { label: 'Describe it, Axiboard writes it…', icon: agentIcon('pencil', 13), onClick: () => openLearnDialog({ mode: 'describe' }) },
-    { label: 'From this project…', icon: PICONS.folder(13), onClick: () => openLearnDialog({ mode: 'project' }) },
+    { label: NEW_AGENT_WORDS.describe, icon: agentIcon('pencil', 13), onClick: () => openLearnDialog({ mode: 'describe' }) },
+    { label: NEW_AGENT_WORDS.project, icon: PICONS.folder(13), onClick: () => openLearnDialog({ mode: 'project' }) },
   ];
-  return fromTemplate.length ? [blank, ...asked, imported, { sep: true }, { head: 'Start from' }, ...fromTemplate] : [blank, ...asked, imported];
+  return fromTemplate.length ? [blank, ...asked, imported, { sep: true }, { head: NEW_AGENT_WORDS.templates }, ...fromTemplate] : [blank, ...asked, imported];
 }
 
 /** The menu of New agent, under `anchor`: a blank one, or one of the ready ones. */

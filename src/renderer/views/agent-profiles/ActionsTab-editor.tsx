@@ -4,25 +4,16 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, RefObject } from 'react';
 import { present } from '../../../common/present';
-import { AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, type AgentActionDraft } from '../../../../shared/src/agent-knowledge';
+import { AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS } from '../../../../shared/src/agent-knowledge';
+import { checkKeys, type KeysCheck } from '../../../../shared/src/agents-actions-model';
+import { DISCARD_ACTION, PLACEHOLDER_MEANINGS, type ActionFields } from '../../../../shared/src/agents-actions-text';
 import { shortcutChanges } from '../../app/shortcuts/bindings';
 import { useValue } from '../../state/useStore';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { platformIsMac } from '../../terminal/platform';
-import { checkKeys, type KeysCheck } from './ActionsTab-model';
 import { ShortcutField } from './ActionsTab-shortcut-field';
 import { allAgentActions } from './actions-store';
 import { useUnsaved } from './unsaved-editors';
-
-export type ActionFields = Required<Omit<AgentActionDraft, 'id'>> & { id?: string };
-
-export const BLANK_ACTION: ActionFields = { name: '', prompt: '', opens: 'ask', shortcut: '' };
-
-const MEANINGS: Record<string, string> = {
-  '{{selection}}': 'the text selected when you run it',
-  '{{project}}': 'the name of the project',
-  '{{branch}}': 'the branch the folder is on',
-};
 
 type Change = (change: Partial<ActionFields>) => void;
 
@@ -39,7 +30,7 @@ function Placeholders({ prompt, area, set }: Readonly<{ prompt: string; area: Re
           <button type="button" className="agp-link agp-mono" onClick={() => insert(placeholder)}>
             {placeholder}
           </button>{' '}
-          <span className="agp-dim">{MEANINGS[placeholder]}</span>
+          <span className="agp-dim">{PLACEHOLDER_MEANINGS[placeholder]}</span>
         </li>
       ))}
     </ul>
@@ -95,7 +86,7 @@ function useActionForm({ start, onSave, onClose }: Readonly<Props>) {
   const isDirty = fields.name !== start.name || fields.prompt !== start.prompt || fields.opens !== start.opens || fields.shortcut !== start.shortcut;
   useUnsaved(isDirty);
   const close = (): void => {
-    if (!isDirty || confirmOnTarget('Discard what you wrote of this action?')) onClose();
+    if (!isDirty || confirmOnTarget(DISCARD_ACTION)) onClose();
   };
   const save = (): void => {
     if (!canSave) return;

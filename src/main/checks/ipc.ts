@@ -4,7 +4,7 @@
 // checked here.
 import path from 'node:path';
 import type { FileConflict, FileSession, SessionBranchReport } from '../../common/ipc/agents-checks-api';
-import { findingsText } from '../../common/checks/findings-text';
+import { findingsText } from '../../../shared/src/agents-quality-checks';
 import { fieldOf, messageOf } from '../../common/unknown-values';
 import { paste } from '../../../shared/src/chat/answer-keys';
 import { plainText } from '../agents/ask-prompt';

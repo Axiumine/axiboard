@@ -200,7 +200,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
           </Text>
           <ContextMeter usage={context} />
           <SessionMarks sessionId={session.sessionId} />
-          <AgentMark name={session.agentName} />
+          <AgentMark agentId={session.agentId} name={session.agentName} />
           <LaunchChip label={launch} />
         </View>
         {extra ? (

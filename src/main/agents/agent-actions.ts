@@ -11,7 +11,7 @@ import { fieldsOf } from '../../common/unknown-values';
 import { Refusal } from '../session-control-messages';
 import { manyLines, oneLine, textOf } from './knowledge-text';
 
-const NAME_MAX = 60;
+export const AGENT_ACTION_NAME_MAX = 60;
 const NO_ACTION = 'There is no such action.';
 const SELECT = 'SELECT id, profileId, name, prompt, opens, shortcut, sortOrder FROM agent_profile_actions';
 
@@ -67,7 +67,7 @@ export class AgentActionBook {
   #read({ name, prompt, opens, shortcut }: Record<string, unknown>, base: AgentAction, before: AgentAction | null): AgentAction {
     return {
       ...base,
-      name: textOf(name, 'name of an action', { max: NAME_MAX, clean: oneLine }),
+      name: textOf(name, 'name of an action', { max: AGENT_ACTION_NAME_MAX, clean: oneLine }),
       prompt: textOf(prompt, 'prompt of an action', { max: AGENT_ACTION_PROMPT_MAX, clean: manyLines }),
       opens: opensOf(opens ?? base.opens),
       shortcut: this.#shortcutOf(shortcut ?? base.shortcut, before),

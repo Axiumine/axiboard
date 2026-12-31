@@ -78,7 +78,7 @@ test('an agent that is archived, not approved or unknown has no page and no chec
   assert.deepEqual(asked, []);
 });
 
-test('the check is asked with what the device chose, and its words never name an account or its folder', async () => {
+test('the check is asked with what the device chose, and the words of its problems name no account and no folder', async () => {
   const asked = [];
   const codes = ['account-gone', 'chosen-account-gone', 'project-account-gone', 'login-not-seen', 'quota-full', 'cli-missing'];
   const { writer } = world({
@@ -95,7 +95,7 @@ test('the check is asked with what the device chose, and its words never name an
     },
   });
   const answer = await ask('check-agent-start', [{ profileId: writer.id, projectId: 'p1', projectPath: '/p', cli: null, readOnly: false }]);
-  assert.deepEqual(Object.keys(answer).sort(), ['billing', 'cli', 'notes', 'ok', 'problems']);
+  assert.deepEqual(Object.keys(answer).sort(), ['account', 'billing', 'cli', 'notes', 'ok', 'problems']);
   assert.deepEqual(
     answer.problems.map(({ code }) => code),
     codes,
@@ -140,11 +140,12 @@ test('the default agents of a project are given only while they can be used', as
   const second = agents.create({ name: 'Second' });
   agents.setDefault('project', 'p1', writer.id);
   agents.setDefault('track', 't1', second.id);
-  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: writer.id, tracks: { t1: second.id } });
+  const saved = { project: { id: writer.id, name: 'Test writer' }, tracks: { t1: { id: second.id, name: 'Second' } } };
+  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: writer.id, tracks: { t1: second.id }, saved });
   agents.setStatus(writer.id, 'archived');
   agents.store.save({ ...agents.store.get(second.id), approved: false });
-  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: null, tracks: {} });
-  assert.deepEqual(await ask('get-agent-defaults', ['none']), { project: null, tracks: {} });
+  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: null, tracks: {}, saved });
+  assert.deepEqual(await ask('get-agent-defaults', ['none']), { project: null, tracks: {}, saved: { project: null, tracks: {} } });
 });
 
 test('a phone hears that the agents changed, and may read them without being able to change them', () => {
@@ -152,4 +153,40 @@ test('a phone hears that the agents changed, and may read them without being abl
   const methods = api.capabilities();
   for (const method of ['get-agents', 'get-agent-page', 'check-agent-start', 'get-agent-defaults']) assert.ok(JSON.stringify(methods).includes(`"${method}"`), method);
   assert.doesNotMatch(JSON.stringify(methods), /create-agent|update-agent|approve-agent|delete-agent|save-agent/);
+});
+
+test('an account the device chose goes to the check, and a folder that is none is refused', async () => {
+  const asked = [];
+  const { writer } = world({
+    check: async (request) => {
+      asked.push(request);
+      return { ok: true, cli: 'claude', account: 'Work', billing: 'subscription', problems: [], notes: [] };
+    },
+  });
+  const request = { profileId: writer.id, projectId: null, projectPath: '/p' };
+  assert.equal((await ask('check-agent-start', [{ ...request, claudeConfigDir: '/home/demo/.claude-work' }])).account, 'Work');
+  await ask('check-agent-start', [{ ...request, claudeConfigDir: null }]);
+  assert.deepEqual(asked, [{ ...request, claudeConfigDir: '/home/demo/.claude-work' }, request]);
+  assert.match((await api.call('check-agent-start', [{ ...request, claudeConfigDir: '' }], null)).error, /Wrong parameter/);
+});
+
+test('with no project and no folder, how an agent is paid is asked of one that cannot start yet too', async () => {
+  const { old, draft } = world();
+  const nowhere = { projectId: null, projectPath: '' };
+  for (const id of [old.id, draft.id]) {
+    assert.equal((await ask('check-agent-start', [{ profileId: id, ...nowhere }])).billing, 'subscription', id);
+    assert.deepEqual(await ask('check-agent-start', [{ profileId: id, ...nowhere, projectId: 'p1' }]), GONE, id);
+  }
+  assert.deepEqual(await ask('check-agent-start', [{ profileId: 'nobody', ...nowhere }]), GONE);
+});
+
+test('a saved default that was deleted is not named', async () => {
+  const { agents, writer } = world();
+  agents.setDefault('project', 'p1', writer.id);
+  agents.setDefault('track', 't1', writer.id);
+  const { defaults } = agents.store;
+  const kept = defaults.of.bind(defaults);
+  // As a database that still names an agent that is gone.
+  defaults.of = (projectId) => ({ ...kept(projectId), project: 'gone', tracks: { t1: 'gone' } });
+  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: null, tracks: {}, saved: { project: null, tracks: {} } });
 });

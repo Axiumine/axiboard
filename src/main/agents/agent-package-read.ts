@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AGENT_SKILL_BODY_MAX, isAgentSkillName } from '../../../shared/src/agent-knowledge';
 import { AGENT_INSTRUCTIONS_MAX } from '../../../shared/src/agent-profile';
+import { SUBAGENT_MOST_BYTES } from '../../../shared/src/agents-learn-package';
 import { Refusal } from '../session-control-messages';
 
 /** The largest files in bytes: a character takes four of them at most. */
@@ -15,7 +16,7 @@ export const MOST_BYTES = {
   'INSTRUCTIONS.md': AGENT_INSTRUCTIONS_MAX * 4,
   'memory.md': 100_000,
   skill: AGENT_SKILL_BODY_MAX * 4 + 8000,
-  subagent: AGENT_INSTRUCTIONS_MAX * 4 + 8000,
+  subagent: SUBAGENT_MOST_BYTES,
 } as const;
 const MOST_SKILLS = 50;
 /** What a file manager leaves in any folder it shows. */

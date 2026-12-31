@@ -40,6 +40,9 @@ export function Field(props: TextInputProps & { mono?: boolean }) {
   return <TextInput disableFullscreenUI placeholderTextColor={chrome.input.placeholder} autoCapitalize="none" autoCorrect={false} spellCheck={false} {...rest} style={[styles.input, mono && styles.mono, rest.multiline && styles.multiline, style]} />;
 }
 
+/** A chip is drawn lower than a finger: this is what it takes around it, to reach 44. */
+const CHIP_SLOP = { top: 7, bottom: 7 };
+
 /** One of a few choices, as a row of chips. */
 export function Chips<K extends string>({ items, selected, onSelect }: { items: readonly { key: K; label: string }[]; selected: K | null; onSelect: (key: K) => void }) {
   return (
@@ -47,7 +50,7 @@ export function Chips<K extends string>({ items, selected, onSelect }: { items: 
       {items.map((item) => {
         const on = selected === item.key;
         return (
-          <Pressable key={item.key} onPress={() => onSelect(item.key)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+          <Pressable key={item.key} onPress={() => onSelect(item.key)} hitSlop={CHIP_SLOP} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
             <Text style={[styles.chipText, on && styles.chipTextOn]}>{item.label}</Text>
           </Pressable>
         );
@@ -145,7 +148,7 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, color: chrome.input.text, fontSize: 15 },
   pressed: { opacity: 0.7 },
   flex: { flex: 1 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, minHeight: 44 },
   switchLabel: { color: colors.text, fontSize: 15 },
   switchHelp: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: 2 },
   primary: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: spacing.lg, ...chrome.button.frame },

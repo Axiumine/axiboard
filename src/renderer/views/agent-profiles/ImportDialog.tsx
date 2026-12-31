@@ -3,6 +3,7 @@
 // Import an agent or a subagent…: choose it, read what will be made, then make it. It waits for the user's approval.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { PACKAGE_WORDS, importedRunsWith } from '../../../../shared/src/agents-learn-package';
 import type { AgentImportPreview } from '../../../common/ipc/agents-package-api';
 import { present } from '../../../common/present';
 import { FormDialog } from '../../ui/FormDialog';
@@ -14,7 +15,7 @@ import { ImportSources } from './ImportDialog-sources';
 import { PackageFiles, PackageLines } from './package-parts';
 
 function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; onBack: () => void }>): ReactElement {
-  const runsWith = [CLI_NAMES[preview.cli], preview.model || 'default model', preview.effort].filter(Boolean).join(' · ');
+  const runsWith = importedRunsWith(CLI_NAMES[preview.cli], preview);
   return (
     <>
       <div className="agp-package-lines">
@@ -22,12 +23,12 @@ function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; on
         <span>{preview.role}</span>
         <span className="agp-dim">{runsWith}</span>
       </div>
-      <PackageLines title="Look at this before approving" lines={preview.warnings} isWarning />
-      <PackageLines title="Notes" lines={preview.notes} />
+      <PackageLines title={PACKAGE_WORDS.warnings} lines={preview.warnings} isWarning />
+      <PackageLines title={PACKAGE_WORDS.notes} lines={preview.notes} />
       <PackageFiles files={preview.files} />
-      <div className="agp-dim">It comes not approved and with no permissions of its own. Its skills are off and its memories wait for your yes.</div>
+      <div className="agp-dim">{PACKAGE_WORDS.arrives}</div>
       <button type="button" className="ws-btn ws-btn--sm agp-package-back" onClick={onBack}>
-        Choose another
+        {PACKAGE_WORDS.another}
       </button>
     </>
   );
@@ -44,7 +45,7 @@ function ImportDialog({ onClose }: Readonly<{ onClose: () => void }>): ReactElem
     openAgentPage(answer.id, 'overview');
   };
   return (
-    <FormDialog title="Import an agent or a subagent" primaryLabel="Import" className="agp-package" onSubmit={make} onCancel={onClose} canSubmit={() => !!preview}>
+    <FormDialog title={PACKAGE_WORDS.importTitle} primaryLabel={PACKAGE_WORDS.importButton} className="agp-package" onSubmit={make} onCancel={onClose} canSubmit={() => !!preview}>
       {preview ? <Preview preview={preview} onBack={() => setPreview(null)} /> : <ImportSources onRead={setPreview} />}
     </FormDialog>
   );

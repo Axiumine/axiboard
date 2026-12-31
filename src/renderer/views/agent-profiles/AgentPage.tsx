@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfile, AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { AGENT_LIST_WORDS, agentStateOf } from '../../../../shared/src/agents-roster-list';
 import { claudeAccounts, accountLabel } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { showContextMenu } from '../../ui/context-menu';
@@ -27,15 +28,6 @@ import { whyNotStartable } from './startable';
 interface HeaderProps {
   agent: AgentProfile;
   row: AgentProfileRow | undefined;
-}
-
-/** What it is doing now, as the chip beside its name says. */
-function stateOf({ agent, row }: HeaderProps): { text: string; tone: string } {
-  if (agent.status === 'archived') return { text: 'Archived', tone: ' done' };
-  if (!agent.approved) return { text: 'Not approved', tone: ' snoozed' };
-  if (row?.figures.attention) return { text: 'Needs input', tone: ' snoozed' };
-  if (!row?.figures.running) return { text: 'Ready', tone: '' };
-  return isAgentBusy(agent.id) ? { text: 'Working', tone: ' active' } : { text: 'Idle', tone: '' };
 }
 
 /** The mark, which opens the choice of its icon and color. */
@@ -127,7 +119,7 @@ function TabBar({ tabs, current, row, onPick }: Readonly<{ tabs: readonly AgentT
 
 function Header({ agent, row }: Readonly<HeaderProps>): ReactElement {
   useBusyChanges();
-  const state = stateOf({ agent, row });
+  const state = agentStateOf(agent, row, isAgentBusy(agent.id));
   return (
     <div className="ws-title-row">
       <MarkButton agent={agent} />
@@ -136,7 +128,7 @@ function Header({ agent, row }: Readonly<HeaderProps>): ReactElement {
           <span className="ws-title" title={agent.name}>
             {agent.name}
           </span>
-          <span className={`ws-chip ws-chip--status${state.tone}`}>{state.text}</span>
+          <span className={['ws-chip ws-chip--status', state.tone].filter(Boolean).join(' ')}>{state.text}</span>
         </div>
         <Chips agent={agent} />
       </div>
@@ -182,19 +174,19 @@ function Picked({ id }: Readonly<{ id: string }>): ReactElement {
 /** With no agent to show: what an agent is, and how to make one. */
 function NoAgent(): ReactElement {
   const { status, error, rows } = useValue(agentsData);
-  if (status === 'loading') return <div className="plans-empty">Loading agents…</div>;
+  if (status === 'loading') return <div className="plans-empty">{AGENT_LIST_WORDS.loading}</div>;
   if (status === 'error') {
     return (
       <div className="plans-empty" role="alert">
-        The agents could not be read. {error}
+        {AGENT_LIST_WORDS.unread} {error}
       </div>
     );
   }
   if (rows.length) return <div className="plans-empty">Pick an agent from the list.</div>;
   return (
     <div className="agp-first">
-      <h2>Create your first agent</h2>
-      <p>An agent is a profile Axiboard starts a normal Claude Code, Codex or OpenCode session with. The login stays the one of the CLI.</p>
+      <h2>{AGENT_LIST_WORDS.first}</h2>
+      <p>{AGENT_LIST_WORDS.firstText}</p>
       <button type="button" className="ws-btn ws-btn--primary" aria-haspopup="menu" onClick={(event) => void showNewAgentMenu(event.currentTarget)}>
         <Icon svg={PICONS.plus(12)} /> New agent
       </button>

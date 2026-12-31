@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// update_agent (agents/agent-update-tool.ts): nothing is made or changed without the user's yes at the computer to all of
-// it, over the real store and the real questions to the user.
+// update_agent (agents/agent-update-tool.ts): nothing is made or changed without the user's yes, at the computer or on a
+// paired phone, to all of it, over the real store and the real questions to the user.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
@@ -12,7 +12,7 @@ const { AgentUpdates } = src('agents/agent-update-tool.ts');
 const { Confirmations } = src('manage/confirmations.ts');
 const { Refusal } = src('session-control-messages.ts');
 
-function setup({ hasWindow = true, limit = null, agentOf = null, cases = [], answer = true, gone = null, during } = {}) {
+function setup({ limit = null, agentOf = null, cases = [], answer = true, gone = null, during } = {}) {
   const world = createAgentWorld();
   const proposed = [];
   world.agents.trials = { overview: () => ({ cases }), propose: (...args) => proposed.push(args) };
@@ -32,7 +32,6 @@ function setup({ hasWindow = true, limit = null, agentOf = null, cases = [], ans
   const updates = new AgentUpdates({
     agents: () => world.agents,
     confirmations: () => confirmations,
-    hasWindow: () => hasWindow,
     nameOf: () => 'dev-1',
     agentOf: () => agentOf?.(world) ?? null,
     limitOf: () => limit,
@@ -46,10 +45,13 @@ const detailsOf = (question) => Object.fromEntries(question.details.map(({ label
 const refusedWith = (promise, pattern) => assert.rejects(promise, (err) => err instanceof Refusal && pattern.test(err.message));
 const all = (world) => world.agents.store.list();
 
-test('without a window on the computer nothing is asked and nothing is made', async () => {
-  const world = setup({ hasWindow: false });
-  await refusedWith(world.call({ name: 'Scout' }), /a phone cannot say it/);
-  assert.deepEqual([world.questions, all(world)], [[], []]);
+test('a paired phone hears of the question, all of it, and its yes is one', async () => {
+  const world = setup({ answer: null });
+  const made = world.call({ name: 'Scout', instructions: 'Read first.' });
+  const [question] = world.confirmations.forPhones();
+  assert.equal(detailsOf(question).Instructions, 'Read first.');
+  assert.deepEqual([all(world), world.confirmations.answerFromPhone(question.id, true)], [[], true]);
+  assert.equal((await made).agent, 'scout');
 });
 
 test('a new agent is shown in full, made after the yes, and gets no more tools than the session that makes it', async () => {
@@ -57,7 +59,7 @@ test('a new agent is shown in full, made after the yes, and gets no more tools t
   const made = await world.call({ name: 'Scout', role: 'looks around', instructions: 'Read first.' });
   assert.deepEqual(made, { agent: 'scout', name: 'Scout', revision: 1, created: true });
   const [question] = world.questions;
-  assert.deepEqual([question.title, question.where, question.tool, question.from, question.sessionId], ['Create the agent "Scout"', 'computer', 'update_agent', '"dev-1"', 's']);
+  assert.deepEqual([question.title, question.tool, question.from, question.sessionId], ['Create the agent "Scout"', 'update_agent', '"dev-1"', 's']);
   const details = detailsOf(question);
   assert.deepEqual([details.Name, details['What it is for'], details.Instructions], ['"Scout"', '"looks around"', 'Read first.']);
   assert.match(details.Also, /Axiboard tools: Read, Plan and todos\./);
@@ -103,7 +105,7 @@ test('a call cancelled, or a question nobody answers in time, does nothing', asy
   const late = setup({ answer: null });
   const waiting = late.call({ name: 'Scout' });
   t.mock.timers.tick(10 * 60_000);
-  await refusedWith(waiting, /did not say yes at the computer in time/);
+  await refusedWith(waiting, /did not say yes in time/);
   assert.equal(all(cancelled).length + all(late).length, 0);
 });
 

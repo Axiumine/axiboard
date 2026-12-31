@@ -6,6 +6,9 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AskReturn } from '@/components/agents/ask/AskReturn';
+import { ContinueAt } from '@/components/agents/away/ContinueAt';
+import { QualityBar } from '@/components/agents/quality/QualityBar';
 import { CHAT_COLUMN, ChatView } from '@/components/ChatView';
 import { ChatComposer } from '@/components/composer/ChatComposer';
 import { KeyboardSpacer } from '@/components/composer/KeyboardSpacer';
@@ -13,6 +16,7 @@ import { TerminalComposer } from '@/components/composer/TerminalComposer';
 import { DiffBanner, NotRunning, SessionBody } from '@/components/session/SessionBody';
 import { SessionHeader } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
+import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
 import { TerminalView } from '@/components/TerminalView';
 import { opensSplit } from '@/layout/carousel';
@@ -43,6 +47,10 @@ export default function SessionScreen() {
       setView(next);
     },
     [setView],
+  );
+  useChatAsked(
+    sessionId,
+    useCallback(() => showView('chat'), [showView]),
   );
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // On a Surface Duo open across both screens, a session in front may take
@@ -87,6 +95,8 @@ export default function SessionScreen() {
           <View style={{ width: hinge.x }}>
             <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
+            <ContinueAt sessionId={sessionId} />
+            <QualityBar sessionId={sessionId} />
             <View style={styles.body}>
               <ChatView
                 sessionId={sessionId}
@@ -103,6 +113,7 @@ export default function SessionScreen() {
                 onFindOpen={setFinding}
               />
             </View>
+            <AskReturn sessionId={sessionId} />
             {running ? (
               <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
             ) : (

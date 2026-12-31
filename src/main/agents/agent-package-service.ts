@@ -13,7 +13,7 @@ import type { KnownFolder } from './agent-package-mask';
 import { parsePackage } from './agent-package-parse';
 import { previewOf, type ImportPlan, type Runners } from './agent-package-plan';
 import { readPackageFolder } from './agent-package-read';
-import { listSubagents, readSubagent } from './agent-package-subagent';
+import { listSubagents, readSubagent, readSubagentText } from './agent-package-subagent';
 import { newProfile } from './new-profile';
 import type { AgentProfiles } from './service';
 
@@ -62,6 +62,13 @@ export class AgentPackages {
     return buildPackage({ profile, includeMemory, actions: actions.list(id), skills: skillBook.list(id), memory: memories.list(id), folders: this.#deps.knownFolders() });
   }
 
+  /** The preview the user was shown, made again: the files are written only when they are still those. */
+  shown(id: string, includeMemory: boolean, seen: string): AgentExportPreview {
+    const preview = this.preview(id, includeMemory);
+    if (preview.hash !== seen) throw new Refusal('The agent changed since this preview. Look at it again.');
+    return preview;
+  }
+
   /** Writes the previewed files in a new folder of `parent`, and says which. Nothing is written over. */
   save(parent: string, preview: AgentExportPreview): string {
     const dir = makeFolder(parent, folderName(preview));
@@ -82,6 +89,11 @@ export class AgentPackages {
   /** What the user chose in the system's dialog. */
   readChosen(kind: 'folder' | 'file', chosen: string): AgentImportPreview {
     return this.#shown(kind === 'folder' ? parsePackage(readPackageFolder(chosen), this.#deps) : readSubagent(chosen, this.#deps));
+  }
+
+  /** A subagent file that is not on this computer. */
+  readText(name: string, text: string): AgentImportPreview {
+    return this.#shown(readSubagentText(name, text, this.#deps));
   }
 
   readListed(file: string): AgentImportPreview {

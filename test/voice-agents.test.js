@@ -285,7 +285,7 @@ test('an agent named with nothing to ask it: the user is told to say what, and n
 
 test('the page of the agents, a new agent and the settings of the CLIs are each asked for by name', async () => {
   const app = talkingTo();
-  for (const sentence of ['vai agli agenti', 'apri nuovo agente', 'apri impostazioni CLI e sessioni']) await app.say(sentence);
+  for (const sentence of ['vai agli agenti', 'apri nuovo agente', 'apri impostazioni CLI']) await app.say(sentence);
   assert.equal(app.ran.length, 3);
   assert.equal(new Set(app.ran.map((command) => JSON.stringify(command))).size, 3, 'three different places');
   assert.match(JSON.stringify(app.ran[0]), /tab-agents/);

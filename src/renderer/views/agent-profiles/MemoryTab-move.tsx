@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import type { AgentMemoryMove } from '../../../common/ipc/agents-facts-api';
+import { MEMORY_WORDS } from '../../../../shared/src/agents-knowledge-memory';
 import { MergeView } from '../../editor/MergeView';
 import { changing } from './agent-changes';
 import { useAgentData } from './agent-knowledge-data';
@@ -27,7 +28,7 @@ function Buttons({ entry, move, reload, onClose }: Readonly<Props & { move: Agen
   return (
     <div className="ws-card-row agp-buttons">
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" disabled={!move.file} onClick={write}>
-        Write and remove from memory
+        {MEMORY_WORDS.move}
       </button>
       <button type="button" className="ws-btn ws-btn--sm agp-discard" onClick={onClose}>
         Cancel
@@ -44,7 +45,7 @@ export function MemoryMove({ entry, reload, onClose }: Readonly<Props>): ReactEl
     <div className="agp-move-panel" data-memory-id={entry.id}>
       <ReadState read={read}>
         <div className="agp-form-row">
-          <span>Everyone who works in the folder reads it. It is not committed for you.</span>
+          <span>{MEMORY_WORDS.moveNote}</span>
           <span className="ws-flex" />
           <select className="settings-select" aria-label="File" value={move.file} onChange={(event) => setFile(event.target.value)}>
             {move.targets.map((target) => (

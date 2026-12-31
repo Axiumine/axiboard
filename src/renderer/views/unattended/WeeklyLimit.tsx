@@ -3,6 +3,7 @@
 // An agent's Settings › Weekly limit: over it, what you did not ask for does not start; what you start says so.
 import type { ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { AWAY_WORDS } from '../../../../shared/src/agents-away-unattended';
 import { changing } from '../agent-profiles/agent-changes';
 import { Field, Group, TextSetting } from '../agent-profiles/settings-fields';
 import { useAgentUsage } from './use-agent-usage';
@@ -15,9 +16,9 @@ export function WeeklyLimit({ agent }: Readonly<{ agent: AgentProfile }>): React
     return done !== null;
   };
   return (
-    <Group title="Weekly limit">
-      <Field label="Tokens a week" text="Input, output and cache writes since Monday. Over it, nothing you did not ask for starts with this agent, and your own starts warn you. What it uses in a project whose activity index is off is not counted. Empty is no limit.">
-        <TextSetting label="Tokens a week" value={usage?.weeklyTokens ? String(usage.weeklyTokens) : ''} placeholder="No limit" maxLength={16} onSave={save} />
+    <Group title={AWAY_WORDS.weekly}>
+      <Field label={AWAY_WORDS.weeklyLabel} text={AWAY_WORDS.weeklyText}>
+        <TextSetting label={AWAY_WORDS.weeklyLabel} value={usage?.weeklyTokens ? String(usage.weeklyTokens) : ''} placeholder={AWAY_WORDS.noLimit} maxLength={16} onSave={save} />
       </Field>
     </Group>
   );

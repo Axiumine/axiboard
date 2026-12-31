@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { create } from 'zustand';
 
+import { agentStaleKeys } from '@/agents/events';
+import { clearHandoffs } from '@/agents/handoff';
 import { DemoClient } from '@/demo/client';
 import { DEMO_DESKTOP, isDemo } from '@/demo/demo';
 import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, type RequestOptions, type RouteName } from '@/remote/client';
@@ -223,6 +225,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
     client = null;
     liveRead = false;
     listRefresh.cancel();
+    clearHandoffs();
     set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, live: {}, notices: noNotices(), diffs: {}, viewing: null });
     // First: the screens on show ask again at once, and the new computer is the one they ask.
     if (desktop) connect(desktop);
@@ -268,6 +271,9 @@ export const useConnection = create<ConnectionStore>((set, get) => {
             listener(event, args);
           } catch {}
         }
+        // What the event makes old of the agents (agents/events); some events also mean something else, below.
+        for (const queryKey of agentStaleKeys(event)) void queryClient.invalidateQueries({ queryKey: [...queryKey] });
+        if (event === 'agent-profiles-changed' || event === 'unattended-changed') return;
         if (event === 'session-notices-changed') {
           set({ notices: noticesFrom(args[0]) });
           return;
@@ -332,11 +338,6 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'overview-layout-changed') {
           // A project's Overview was composed again, or the common one, on the computer or from another device. Its sources: overview/queries.
           queryClient.invalidateQueries({ queryKey: overviewLayoutKey(args[0]) });
-          return;
-        }
-        if (event === 'agent-profiles-changed') {
-          // An agent was made, changed or removed, or its sessions changed. A task shows its agent's name.
-          for (const key of ['agents', 'agent-page', 'agent-defaults', 'agent-check', 'schedules']) void queryClient.invalidateQueries({ queryKey: [key] });
           return;
         }
         if (event === 'installers-changed') {

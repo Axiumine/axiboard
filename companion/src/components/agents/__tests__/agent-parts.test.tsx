@@ -12,6 +12,7 @@ import { RunsAs } from '@/components/agents/RunsAs';
 import { ScheduleAgentNote } from '@/components/agents/ScheduleAgentNote';
 
 const mockRouter = { push: jest.fn() };
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockRouter.push(to) } }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);

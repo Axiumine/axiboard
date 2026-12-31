@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
+import { FixerAgent } from '@/components/agents/roster/FixerAgent';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { FailureCard } from '@/components/merge-queue/FailureCard';
 import { LiveDashboard } from '@/components/merge-queue/LiveDashboard';
@@ -61,7 +62,7 @@ function Entries({ project, state, busy, act }: { project: Project; state: Merge
       {rejected.length ? (
         <Section title="Rejected">
           {rejected.map((item) => (
-            <FailureCard key={item.id} item={item} project={project} now={now} busy={busy} act={act} withdraw={withdraw} />
+            <FailureCard key={item.id} item={item} project={project} folder={state.repository} now={now} busy={busy} act={act} withdraw={withdraw} />
           ))}
         </Section>
       ) : null}
@@ -154,6 +155,7 @@ export function QueueTab({ project, active = true }: { project: Project; active?
             dashboard={canWatch ? () => setWatching(true) : undefined}
           />
           {watching && active ? <LiveDashboard projectId={project.id} onClose={() => setWatching(false)} /> : null}
+          <FixerAgent projectId={project.id} />
           <Entries project={project} state={state} busy={busy} act={act} />
         </>
       ) : null}

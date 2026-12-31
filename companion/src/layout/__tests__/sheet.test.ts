@@ -12,11 +12,11 @@ describe('sheetBounds', () => {
   });
 
   it('lifts the sheet above the keyboard, so the field in use is not under it', () => {
-    expect(sheetBounds(window, 300)).toEqual({ paddingBottom: 308, maxHeight: 460 });
+    expect(sheetBounds(window, 300)).toEqual({ paddingBottom: 308, maxHeight: 760 });
   });
 
   it('keeps the sheet inside the window under a tall keyboard, with its list scrolling in what is left', () => {
-    expect(sheetBounds({ ...window, height: 400 }, 320)).toEqual({ paddingBottom: 328, maxHeight: 40 });
+    expect(sheetBounds({ ...window, height: 400 }, 320)).toEqual({ paddingBottom: 328, maxHeight: 360 });
   });
 
   it('counts the gesture bar only where it is deeper than the keyboard (a keyboard height already holds it)', () => {

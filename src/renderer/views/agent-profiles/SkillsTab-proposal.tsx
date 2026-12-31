@@ -6,7 +6,7 @@ import type { AgentSkill } from '../../../../shared/src/agent-knowledge';
 import { MergeView } from '../../editor/MergeView';
 import { changing } from './agent-changes';
 import { sessionNameOf } from './MemoryTab-parts';
-import { isNewSkill, skillText } from './SkillsTab-model';
+import { isNewSkill, skillText } from '../../../../shared/src/agents-knowledge-skills';
 import { Warnings } from './SkillsTab-warnings';
 import { useOneAtATime } from './useOneAtATime';
 

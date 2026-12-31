@@ -39,8 +39,19 @@ export function parseSubagent(text: string, fileName: string, runners: Runners):
   };
 }
 
-export function readSubagent(file: string, runners: Runners): ImportPlan {
+function mustBeMarkdown(file: string): void {
   if (!file.toLowerCase().endsWith('.md')) throw new Refusal('A subagent is a .md file.');
+}
+
+/** A subagent whose text a paired device sends, with the limits of a file of the computer. */
+export function readSubagentText(name: string, text: string, runners: Runners): ImportPlan {
+  mustBeMarkdown(name);
+  if (Buffer.byteLength(text, 'utf8') > MOST_BYTES.subagent) throw new Refusal(`${name} is too large.`);
+  return parseSubagent(text, name, runners);
+}
+
+export function readSubagent(file: string, runners: Runners): ImportPlan {
+  mustBeMarkdown(file);
   return parseSubagent(readPlainFile(file, MOST_BYTES.subagent, path.basename(file)), path.basename(file), runners);
 }
 

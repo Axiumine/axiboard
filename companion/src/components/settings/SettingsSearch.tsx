@@ -13,7 +13,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsEntries, type SettingsEntry } from '@/settings/search';
 import type { PhoneSettingsTab } from '@/settings/tabs';
 import { SEARCH_GROUPS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
-import { useConnection } from '@/store/connection';
+import { useCapability, useConnection } from '@/store/connection';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
 import { colors, spacing } from '@/theme';
 
@@ -45,6 +45,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
   const binary = useKnowledgeBinary();
   const config = useKnowledgeConfig(!!binary.data?.found?.ok);
   const improver = usePromptImproverInfo();
+  const away = useCapability('get-unattended-settings');
   const hello = status.state === 'online' ? status.hello : null;
   const routes = desktop ? routesOffered(desktop.internet, desktop.route ?? 'lan') : [];
   const entries = settingsEntries(tabs, {
@@ -63,6 +64,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
     binary: binary.data,
     config: config.data,
     improver: improver.data,
+    away,
   });
   const queries = [global, binary, config, improver];
   return {

@@ -6,11 +6,13 @@
 
 import { paste } from '../../../shared/src/chat/answer-keys';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
+import { ASK_QUESTION_MAX, ASK_SELECTION_MAX } from '../../../shared/src/agents-ask-model';
 import type { AgentAskOrigin, AgentAskPreview, AgentAskReady, AgentInsertHow } from '../../common/ipc/agents-api';
 import { fieldsOf, messageOf } from '../../common/unknown-values';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { AskFiles } from './ask-files';
-import { ASK_INLINE_MAX, ASK_QUESTION_MAX, ASK_SELECTION_MAX, askPrompt, envelopeId, maskSecrets, plainText, providerOf, quoteFileText } from './ask-prompt';
+import { keepReading } from './ask-grants';
+import { ASK_INLINE_MAX, askPrompt, envelopeId, maskSecrets, plainText, providerOf, quoteFileText } from './ask-prompt';
 import type { AgentStore } from './store';
 
 /** What is known of a session: its CLI ('terminal' for a shell), its name, and whether it has a conversation. */
@@ -145,6 +147,7 @@ async function prepare(deps: AgentAskDeps, request: unknown): Promise<AgentAskRe
     from,
     unreadTitle: unreadTitleOf(ask.from, from, quote.text),
   });
+  if (from) keepReading(initialPrompt, { profileId: ask.profile.id, sessionId: from.sessionId });
   return {
     options: {
       agentProfileId: ask.profile.id,

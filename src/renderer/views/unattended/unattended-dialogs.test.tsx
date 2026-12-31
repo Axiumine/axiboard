@@ -17,7 +17,7 @@ vi.mock('../../app/shell/open-in-app', () => ({ openInApp: inApp }));
 import { app } from '../../app/shell/state';
 import { agentActions } from '../agent-profiles/agent-actions';
 import { installUnattended, openedSummary } from './install';
-import { nightWindow, whenText } from './night-window';
+import { nightWindow, whenText } from '../../../../shared/src/agents-away-unattended';
 import { openHandOver, openUnattended } from './open';
 
 const settings: UnattendedSettings = { reserveDay: 0, reserveNight: 0, nightFrom: '23:00', nightTo: '07:00', unread: 'start', morningAt: '' };

@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a new session with an agent is started with: which agents can start, which comes first, what the form shows,
+// and what is sent. Main decides what the agent brings: only what the user changed is sent beside the folder's settings.
+//
+// Shared with the phone app: no DOM, no Node.
+
+import { agentLaunchOptions } from './agent-profile';
+import type { AgentCli, AgentProfileRow } from './agent-profile';
+import * as SessionConfig from './session-config';
+import type { AgentDefaults } from './remote/dto-agents-profiles';
+
+type Values = Record<string, unknown>;
+
+type Startable = Pick<AgentProfileRow, 'status' | 'approved'>;
+
+/** The agents a session can start with: active and approved. */
+const startableAgents = <A extends Startable>(rows: readonly A[]): A[] => rows.filter((row) => row.status === 'active' && row.approved);
+
+/** The options of a list of agents for a saved one that is not in it: without it the list would show "none". */
+function unavailableChoice(agents: readonly AgentProfileRow[], saved: string): { id: string; label: string } | null {
+  const agent = saved ? agents.find((one) => one.id === saved) : undefined;
+  return agent && !startableAgents([agent]).length ? { id: saved, label: `${agent.name} (cannot start)` } : null;
+}
+
+function defaultAgentOf(defaults: AgentDefaults | null | undefined, trackId: string | null | undefined): string | null {
+  return (trackId ? defaults?.tracks[trackId] : null) ?? defaults?.project ?? null;
+}
+
+/** The list with the default agent first, the others in their order. */
+function defaultFirst<A extends { id: string }>(agents: readonly A[], id: string | null): A[] {
+  return [...agents.filter((agent) => agent.id === id), ...agents.filter((agent) => agent.id !== id)];
+}
+
+interface FormSource {
+  agent: Pick<AgentProfileRow, 'cli' | 'model' | 'effort' | 'permissions' | 'claudeConfigDir'>;
+  cli: AgentCli;
+  /** The folder's effective settings. */
+  folder: Values;
+  /** The Claude account of the project, which comes before the agent's. */
+  projectAccount?: string | null | undefined;
+}
+
+/** What the form of a session with an agent shows before the user changes anything. */
+function agentFormDefaults({ agent, cli, folder, projectAccount }: FormSource): Values {
+  const account = projectAccount || (cli === 'claude' ? agent.claudeConfigDir : '');
+  return { ...folder, ...agentLaunchOptions(agent, cli), ...(account ? { claudeConfigDir: account } : {}) };
+}
+
+/** The settings of the folder a CLI reads, as a quick launch sends them. */
+function folderOptions(cli: string, folder: Values): Values {
+  const keys = SessionConfig.fieldsFor(cli).map((field) => field.key);
+  return Object.fromEntries(keys.filter((key) => SessionConfig.own(folder, key)).map((key) => [key, folder[key]]));
+}
+
+/** What the session is started with: the folder's settings, what the user changed over them, and the agent. */
+function agentStartOptions(agentId: string, cli: string, folder: Values, changed: Values): Values {
+  return { ...folderOptions(cli, folder), ...changed, runtime: cli, agentProfileId: agentId, ...(Object.keys(changed).length ? { agentOverrides: changed } : {}) };
+}
+
+export type { FormSource };
+
+export { startableAgents, unavailableChoice, defaultAgentOf, defaultFirst, agentFormDefaults, agentStartOptions };

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import { calibrationScore, type CalibrationRun, type TrialOverview } from '../../../../shared/src/agent-trials';
+import { TRIAL_WORDS, calibrationOutcome, calibrationText } from '../../../../shared/src/agents-away-trials';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { CLI_NAMES } from './agent-look';
@@ -14,15 +15,10 @@ async function calibrate(agent: AgentProfile, place: { projectId: string; folder
   const { projectId, folder } = place;
   const plan = await changing(() => window.api.planAgentCalibration(agent.id, projectId, folder));
   if (!plan) return;
-  const text = `Calibrate “${agent.name}”?\n\n${plan.questions} questions with no tool on ${CLI_NAMES[agent.cli]} (${plan.model || 'default model'}): recent diffs of the repository, with and without a planted error. Secrets of a known shape are masked. They use your quota.`;
+  const text = calibrationText(agent.name, CLI_NAMES[agent.cli], plan);
   if (!confirmOnTarget(text)) return;
   await changing(() => window.api.startAgentCalibration(agent.id, projectId, folder));
   reload();
-}
-
-function outcomeOf({ planted, found, verdict }: CalibrationRun['rows'][number]): string {
-  if (planted) return `${planted.what}: ${found ? 'found' : 'missed'}`;
-  return `clean: ${verdict === 'issues' ? 'false alarm' : verdict}`;
 }
 
 function Result({ last }: Readonly<{ last: CalibrationRun }>): ReactElement {
@@ -47,14 +43,14 @@ function Result({ last }: Readonly<{ last: CalibrationRun }>): ReactElement {
       {last.rows.map((row) => (
         <details key={`${row.commit}:${row.planted ? 'planted' : 'clean'}`} className="agp-trial-result">
           <summary>
-            {row.subject} · {outcomeOf(row)}
+            {row.subject} · {calibrationOutcome(row)}
           </summary>
           {row.planted ? (
             <div className="agp-dim">
               Planted in {row.planted.file}:{row.planted.line}
             </div>
           ) : null}
-          <pre className="agp-check-detail">{row.note || 'No finding.'}</pre>
+          <pre className="agp-check-detail">{row.note || TRIAL_WORDS.noFinding}</pre>
         </details>
       ))}
     </>
@@ -68,8 +64,8 @@ export function TrialCalibrate({ agent, trials, reload }: Readonly<{ agent: Agen
   return (
     <div className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">Calibrate as a reviewer</span>
-        <span className="ws-card-meta">planted errors and clean diffs</span>
+        <span className="ws-card-title">{TRIAL_WORDS.calibrate}</span>
+        <span className="ws-card-meta">{TRIAL_WORDS.calibrateMeta}</span>
       </div>
       <div className="agp-form">
         <TrialPlace projectId={place.projectId} folder={place.folder} onPick={setPlace} onFolder={(folder) => setPlace((before) => ({ ...before, folder }))} />

@@ -6,11 +6,12 @@ import type { ReactElement } from 'react';
 import type { AgentAction } from '../../../../shared/src/agent-knowledge';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
+import { ACTIONS_INTRO, BLANK_ACTION, NO_ACTIONS, type ActionFields } from '../../../../shared/src/agents-actions-text';
 import { changing } from './agent-changes';
 import { useAgentActions } from './agent-knowledge-reads';
 import { ReadState } from './agent-knowledge-state';
 import type { AgentTabProps } from './agent-tabs';
-import { ActionEditor, BLANK_ACTION, type ActionFields } from './ActionsTab-editor';
+import { ActionEditor } from './ActionsTab-editor';
 import { ActionRow } from './ActionsTab-row';
 import { loadAllActions } from './actions-store';
 import { leaveEditors } from './unsaved-editors';
@@ -31,7 +32,7 @@ function List({ actions, reload, onEdit }: Readonly<ListProps>): ReactElement {
         <span className="ws-card-title">Actions</span>
         <span className="ws-card-meta">{actions.length}</span>
       </div>
-      {actions.length ? null : <div className="ws-card-text">No action yet. New action makes something you ask often one click.</div>}
+      {actions.length ? null : <div className="ws-card-text">{NO_ACTIONS}</div>}
       {actions.map((action, index) => (
         <ActionRow key={action.id} action={action} index={index} count={actions.length} move={move} reload={reload} onEdit={() => onEdit({ id: action.id, name: action.name, prompt: action.prompt, opens: action.opens, shortcut: action.shortcut })} />
       ))}
@@ -59,7 +60,7 @@ export function ActionsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
     <ReadState read={read}>
       <div className="agp-page">
         <div className="agp-toolbar">
-          <span className="agp-dim">A prompt with a name and a place to run: from this page, a shortcut or the palette.</span>
+          <span className="agp-dim">{ACTIONS_INTRO}</span>
           <span className="ws-flex" />
           <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-new-action" onClick={() => edit(BLANK_ACTION)}>
             <Icon svg={PICONS.plus(11)} /> New action

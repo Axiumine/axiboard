@@ -44,6 +44,8 @@ export function typedFirst({ keyboard, room }: { keyboard: number; room: number 
 /** The room under the sheet's last line, and how tall it may be, with a keyboard `keyboard` dp high (0 when none is up). */
 export function sheetBounds({ height, top, bottom }: SheetWindow, keyboard: number): { paddingBottom: number; maxHeight: number } {
   const lifted = roomUnder(bottom, keyboard);
-  const room = height - lifted - top - spacing.lg;
-  return { paddingBottom: lifted + spacing.sm, maxHeight: Math.max(0, Math.min(height * 0.75, room)) };
+  const room = Math.max(0, height - lifted - top - spacing.lg);
+  // A height holds its padding: over a keyboard the padding's room is added, or the content would keep only what is left of it.
+  const maxHeight = keyboard > bottom && room ? room + lifted : Math.min(height * 0.75, room);
+  return { paddingBottom: lifted + spacing.sm, maxHeight };
 }

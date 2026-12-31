@@ -95,6 +95,19 @@ test('a squad of agents is offered beside the presets: one session leads it, wit
   await vi.waitFor(() => expect(document.querySelector('.schedule-dialog')).toBeNull());
 });
 
+test('it opens on the squad it was asked for, whose lead has the CLI of the user once the squads are read', async () => {
+  const startSquad = starting(vi.fn().mockResolvedValue({ sessions: [{}] }));
+  showSquadDialog(PROJECT, 'bug-squad');
+  const preset = instance(document.getElementById('sq-preset'), HTMLSelectElement);
+  await vi.waitFor(() => expect(preset.value).toBe('bug-squad'));
+  expect(document.querySelector<HTMLSelectElement>('#sq-members select')?.value).toBe('codex');
+  expect(screen.getByText(/^Finds and fixes\./)).toBeTruthy();
+  fireEvent.change(instance(document.getElementById('sq-goal'), HTMLTextAreaElement), { target: { value: 'the crash' } });
+  fireEvent.click(screen.getByText('Start squad'));
+  expect(startSquad).toHaveBeenCalledWith({ projectId: 'p', trackId: null, presetId: 'bug-squad', goal: 'the crash', clis: { lead: 'codex' } });
+  await vi.waitFor(() => expect(document.querySelector('.schedule-dialog')).toBeNull());
+});
+
 test('a dialog that is closed before the squads come, or that gets none, is as it was', async () => {
   let give: (value: unknown) => void = () => {};
   Object.assign(window, { api: { getAgentSquads: () => new Promise((resolve) => (give = resolve)) } });

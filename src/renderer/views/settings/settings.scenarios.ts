@@ -80,6 +80,12 @@ export function defaultApi(): Api {
     saveUnattendedSettings: vi.fn((change: Record<string, unknown>) => Promise.resolve({ ...UNATTENDED, ...change })),
     getInstallers: vi.fn(ok({ installers: [], runs: {}, settings: { ...DEFAULT_SETTINGS }, changedDefaults: 0, clis: ['claude', 'codex'] })),
     onInstallersChanged: vi.fn(() => () => {}),
+    getAgentSquads: vi.fn(ok({ squads: [], changedDefaults: 0, leadCli: 'claude' })),
+    getAgentProfiles: vi.fn(ok([])),
+    getAgentCatalog: vi.fn(ok({ areas: [], agents: [] })),
+    getChangedAgents: vi.fn(ok([])),
+    onAgentSquadsChanged: vi.fn(() => () => {}),
+    onAgentProfilesChanged: vi.fn(() => () => {}),
   };
 }
 

@@ -4,7 +4,7 @@
 // catalog's id, whether it is the user's already or not, and one of the user's by its own id, which no change of name
 // touches. Nothing is made by looking.
 
-import { isSquadMember, type AgentSquad, type SquadMember, type SquadMemberFacts } from '../../../../shared/src/agent-squads';
+import { agentProblem, isSquadMember, type AgentSquad, type SquadMember, type SquadMemberFacts } from '../../../../shared/src/agent-squads';
 import { catalogIdOf } from '../../../../shared/src/agent-catalog';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import type { AgentProfiles } from '../service';
@@ -13,14 +13,7 @@ type Agents = Pick<AgentProfiles, 'store' | 'catalog'>;
 
 const GONE: SquadMemberFacts = { slug: '', name: 'Not here any more', role: '', problem: 'It was deleted, or it never was on this computer.' };
 
-/** Why sessions cannot have an agent of the user's work, or ''. */
-function problemOf({ status, approved, callable }: AgentProfile): string {
-  if (status !== 'active') return 'It is archived.';
-  if (!approved) return 'It waits for your approval.';
-  return callable ? '' : 'You do not let sessions call it.';
-}
-
-const factsOf = (profile: AgentProfile): SquadMemberFacts => ({ slug: profile.slug, name: profile.name, role: profile.role, problem: problemOf(profile) });
+const factsOf = (profile: AgentProfile): SquadMemberFacts => ({ slug: profile.slug, name: profile.name, role: profile.role, problem: agentProblem(profile) });
 
 /** The agents as they are at this moment, by what a squad keeps of one. */
 export class KnownAgents {

@@ -6,10 +6,12 @@
 // for a folder. Same ids, classes, attributes, text and order as the legacy
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { AgentsSections } from './AgentsSections';
+import { AgentsSquadsSection } from './AgentsSquadsSection';
 import { ClaudeSection } from './ClaudeSection';
 import { DatabaseSection } from './DatabaseSection';
 import { ExternalAppsSection } from './ExternalAppsSection';
 import * as React from 'react';
+import { SQUADS_WORDS } from '../../../../shared/src/agents-squads-text';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
@@ -367,13 +369,13 @@ function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }
   );
 }
 
-// The phone's Settings have the shared tabs; these three more are the desktop's alone.
-const TABS = [...SettingsModel.DESKTOP_TABS, { key: 'claude', label: 'Claude Code' }, { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
+// The phone's Settings have the shared tabs; these are the desktop's own.
+const TABS = [...SettingsModel.DESKTOP_TABS, { key: 'claude', label: 'Claude Code' }, { key: 'squads', label: SQUADS_WORDS.page }, { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
 
 /** The index of the page, in groups: the keys of the tabs, in the order the arrows follow. */
 const GROUPS: readonly (readonly [string, readonly string[]])[] = [
   ['App', ['application', 'notifications', 'editor', 'shortcuts']],
-  ['Sessions', ['claude', 'agents', 'improver', 'voice']],
+  ['Sessions', ['claude', 'agents', 'squads', 'improver', 'voice']],
   ['Tools', ['features', 'knowledge', 'installers']],
 ];
 
@@ -428,6 +430,9 @@ function GlobalPanes({ data, repositoryUrl, stores, fields }: Readonly<{ data: F
       <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden>
         <AgentsSections />
         <ExternalAppsSection />
+      </div>
+      <div className="settings-pane" data-tab="squads" id="sv-pane-squads" role="tabpanel" aria-labelledby="sv-tab-squads" hidden>
+        <AgentsSquadsSection />
       </div>
       <div className="settings-pane" data-tab="voice" id="sv-pane-voice" role="tabpanel" aria-labelledby="sv-tab-voice" hidden>
         <VoiceSection settings={data.current} fields={fields} />

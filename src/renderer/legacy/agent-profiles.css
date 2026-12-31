@@ -350,3 +350,25 @@ button.agp-session-mark { cursor: pointer; }
 input[type="time"].settings-input { color-scheme: var(--axc-scheme-dark); }
 .agp-un-actions { padding: 0 14px 12px; }
 .agp-send-back { border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; font-size: 10.5px; padding: 0 5px; cursor: pointer; }
+
+/* The squads: their rows in the Agents tab, their editor, and Settings › Agents & Squads. */
+.agp-squad-open { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.agp-squad-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.agp-squad-open > svg, .agp-squad-open > span:first-child { flex: none; transition: transform 0.12s; }
+.agp-squad-open[aria-expanded='true'] > svg, .agp-squad-open[aria-expanded='true'] > span:first-child { transform: rotate(90deg); }
+.agp-squad-members { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 0 10px 0 26px; font-size: 13px; line-height: 1.4; }
+.agp-squad-members .agp-dim { display: block; }
+.agp-members { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.agp-member { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; }
+.agp-member-head { display: flex; align-items: flex-start; gap: 10px; }
+.agp-member-moves { display: flex; flex: none; gap: 4px; }
+.gg-dialog.agp-squad-editor { width: 720px; }
+.agp-form .gg-dialog-body { display: flex; flex-direction: column; gap: 12px; }
+.gg-field textarea.agp-squad-how { min-height: 120px; }
+.gg-field textarea.agp-paste { min-height: 140px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; }
+.agp-settings-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.agp-settings-bar > .settings-input { flex: 1 1 220px; min-width: 0; }
+.agp-settings-list { max-height: 460px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--axc-border-ffffff14); border-radius: 8px; }
+.agp-settings-list > .agp-item:first-child { border-top: 0; }
+.agp-import-items { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.agp-import-item { flex: none; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; }

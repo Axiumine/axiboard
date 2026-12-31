@@ -721,7 +721,7 @@ The checkbox **Start a fixer by itself** (off by default) does the same without 
 
 An **agent** is a role you make once and use in any project: a name and what it is for, instructions, the CLI and model it runs on, permissions, a Claude account, the parts of Axiboard it may use, and a memory, skills and actions of its own. It is not another program: a session of an agent is a session of Claude Code, Codex or OpenCode that is told who it is.
 
-The **Agents** tab, between Sessions and Plans, has two lists: **Catalog**, with the ready agents and those of yours that have not worked yet, and **Used**, with those that have. **New agent** makes a blank one or one from a ready model, writes one from your description or from a project, or imports one. An agent's page has **Overview**, **Instructions** (with its earlier versions), **Memory**, **Skills**, **Actions**, **Trials**, **Sessions** and **Settings**.
+The **Agents** tab, between Sessions and Plans, has three lists: **Catalog**, with the ready agents and those of yours that have not worked yet, **Used**, with those that have, and **Squads**, with the [squads](#squads-of-agents): the members of each, **+** to start it in a project, and **Edit…**. **New agent** makes a blank one or one from a ready model, writes one from your description or from a project, or imports one. An agent's page has **Overview**, **Instructions** (with its earlier versions), **Memory**, **Skills**, **Actions**, **Trials**, **Sessions** and **Settings**.
 
 ### The catalog
 
@@ -757,6 +757,32 @@ Name one in a session, as `@interface-squad redo the settings page`, or choose i
 - **Sessions at most** are those it starts, beside the one that leads it. They do not all run at once: the [limits](#sessions-that-start-sessions) of sessions started by sessions hold for them. A squad of squads uses much of your quota.
 - A session that was itself started by a session cannot lead a squad of squads with the default limits: its agents would be a level too deep.
 - A member keeps its own permissions and memory. One that is archived, waits for your approval or that you closed to sessions is not started, and the session is told why.
+
+### Settings › Agents & Squads
+
+One page for the squads and for the agents that sessions can call. Axiboard Mobile and Axiboard Remote have it too: what you change is the computer's, for all of them. Axiboard Server shows the squads and starts them; change them from a paired phone or from Axiboard Remote.
+
+| Part | What you do there |
+|---|---|
+| Squads | **Create squad…**, and **Edit** any of them, also those of Axiboard: the name, what it is for (sessions choose by it), two to six members with the part of each, and how they work together. A member is any agent, a ready one or one of yours, or another squad. The menu of a squad has **Duplicate**, **Copy JSON**, **Delete…** and, for one of Axiboard that you changed, **Restore…** |
+| Agents | Every agent there is, narrowed by area, to those **Made by you** or to those **Changed by you**. The switch says whether sessions can call it. The menu changes its name, description and instructions, and has **Restore…** for one of the catalog that you changed. Memory, skills, permissions and trials are on its page |
+| Files | **Export…** and **Import…** of the squads and of the agents as JSON, and **Restore defaults** for each of the two |
+
+- **What sessions name a squad by does not change** when its name does. A squad and an agent never have the same one.
+- **Restore defaults** of the squads brings back those of Axiboard that you changed or deleted; yours stay. That of the agents gives those of the catalog their first name, description, instructions, skills and settings again: their memory, sessions and actions stay, the instructions of before are in the agent's history, and your own agents do not change. **Reset** in an agent's Settings is another thing: it takes away its memory too.
+- **The file of the squads** has every squad as it is now, those of Axiboard and yours, with the agents of yours that they use. **The file of the agents** has every agent, those of the catalog and yours, with the area, the CLI, the model and the skills. Neither has any memory, and what looks like a secret is masked. To move one agent with its memory, export it from its page.
+- **An import takes a file or a pasted JSON**, and shows first what is new, what replaces one that is here, what is the same and what is wrong, with the texts. Nothing is written before **Import**. A squad or an agent of Axiboard that the file changes can be restored; an agent that is new here waits for your approval before it works.
+
+```json
+{ "version": 1,
+  "squads": [
+    { "id": "review-squad", "name": "Review squad", "purpose": "Reads a change twice", "how": "One after the other.",
+      "members": [{ "agent": "code-reviewer", "part": "Reads the code" }, { "squad": "docs-squad", "part": "Checks the documentation" }] }
+  ],
+  "agents": [] }
+```
+
+The squads that the app brings are in [`src/common/squads/default-squads.json`](../src/common/squads/default-squads.json), in the same format; the ready agents are in [`templates/agent-catalog`](../templates/agent-catalog).
 
 ### Starting a session with an agent
 

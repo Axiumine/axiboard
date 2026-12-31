@@ -5,8 +5,9 @@ import * as sessionLaunch from '../../views/dialogs/session-launch';
 import { setPageAround } from '../../views/agent-profiles/page-around';
 import * as settingsCommands from '../../views/palette/settings-commands';
 import * as plans from '../../views/plans/controller';
+import * as squadDialog from '../../views/schedules/squad-dialog';
 import * as openSession from '../shell/open-session';
 
 export function wireAgents(): void {
-  setPageAround({ openSession, sessionLaunch, settingsCommands, plans });
+  setPageAround({ openSession, sessionLaunch, settingsCommands, plans, squadDialog });
 }

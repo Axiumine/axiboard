@@ -223,5 +223,5 @@ test("a device takes the user's own entries as a file's text, and gives one back
   assert.strictEqual(count, 1);
   assert.deepStrictEqual(importTextFromDevice(text), { ok: true, added: 0, duplicates: 1, invalid: 0 });
   assert.strictEqual(importTextFromDevice('not a list').ok, false);
-  assert.deepStrictEqual(importTextFromDevice('x'.repeat(2_000_000)), { ok: false, error: 'This file is too large for a list of installers.' });
+  assert.deepStrictEqual(importTextFromDevice('x'.repeat(3_000_000)), { ok: false, error: 'This file is too large for a list of installers.' });
 });

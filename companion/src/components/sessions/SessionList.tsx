@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -51,8 +51,14 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 export function SessionList({
   projectId,
   onShown,
+  hideSearch = false,
+  footer,
 }: {
   projectId?: string;
+  /** The page has its own search field over the list. */
+  hideSearch?: boolean;
+  /** What stands after the last session. */
+  footer?: ReactElement | null;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -161,7 +167,7 @@ export function SessionList({
 
   return (
     <View style={[styles.fill, !projectId && styles.side]}>
-      <ListControls model={model} />
+      <ListControls model={model} hideSearch={hideSearch} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}
@@ -183,6 +189,7 @@ export function SessionList({
         viewabilityConfig={VIEWABILITY}
         keyboardShouldPersistTaps="handled"
         refreshControl={pull}
+        ListFooterComponent={footer ?? undefined}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>

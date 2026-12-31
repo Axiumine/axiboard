@@ -39,6 +39,10 @@ jest.mock('../../Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/ComputersLoading', () => ({ ComputersLoading: () => null }));
 jest.mock('@/components/ComputerSwitcher', () => ({ ComputerSwitcher: () => null }));
 jest.mock('@/components/ConnectionBanner', () => ({ ConnectionBanner: () => null }));
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
+jest.mock('@/components/page/NewSessionFab', () => ({ NewSessionFab: () => null, FAB_ROOM: 0 }));
+jest.mock('@/components/projects/OneListControls', () => ({ OneListControls: () => null }));
+jest.mock('@/components/sessions/SessionList', () => ({ SessionList: () => null }));
 jest.mock('@/components/DonateBox', () => ({ DonateBox: () => null }));
 jest.mock('@/components/project/ProjectActions', () => ({ ProjectActions: () => null }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
@@ -79,10 +83,9 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe('the Projects tab', () => {
-  it('opens the agents from its header', async () => {
+  it('leaves them to the bar on a phone', async () => {
     const renderer = await show(<ProjectsScreen />);
-    expect(await pressLabel(renderer, 'Agents')).toBe(true);
-    expect(mockPush).toHaveBeenCalledWith('/agents');
+    expect(await pressLabel(renderer, 'Agents')).toBe(false);
   });
 
   it('also has them at the side on a computer', async () => {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { Need } from '@axiboard/shared/overview/needs';
+import { describe, expect, it } from '@jest/globals';
+
 import { asksText, kindOf, permissionOf } from '../need-words';
 
 const need = (key: string, more: Partial<Need['row']> = {}): Need => ({ place: 1, at: null, from: 'Sessions', row: { key, text: 'Fix the cart', ...more } as Need['row'] });

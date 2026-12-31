@@ -36,7 +36,7 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: { icon?:
  * (the desktop's panel, as a sheet) and Re-sort, how many sessions and what is
  * filtered. `tools` are more pills for the end of the row.
  */
-export function ListControls({ model, tools }: { model: ListModel; tools?: ReactNode }) {
+export function ListControls({ model, tools, hideSearch = false }: { model: ListModel; tools?: ReactNode; hideSearch?: boolean }) {
   const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, resort } = model;
   const { projects } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
@@ -53,7 +53,7 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
 
   return (
     <View style={styles.controls}>
-      <TextInput value={search.query} onChangeText={changeQuery} placeholder="Search sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search sessions" />
+      {hideSearch ? null : <TextInput value={search.query} onChangeText={changeQuery} placeholder="Search sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search sessions" />}
       {search.query ? (
         <Pressable onPress={() => update({ search: { inMessages: !prefs.search.inMessages } })} style={styles.inMessages} accessibilityRole="checkbox" accessibilityLabel="Search in messages" accessibilityState={{ checked: prefs.search.inMessages }}>
           <Ionicons name={prefs.search.inMessages ? 'checkbox' : 'square-outline'} size={18} color={prefs.search.inMessages ? colors.accent : colors.textDim} />

@@ -98,6 +98,9 @@ export default function RootLayout() {
             <Stack.Screen name="agents/ask" options={{ title: 'Ask an agent' }} />
             <Stack.Screen name="agents/learn" options={{ title: 'Learn' }} />
             <Stack.Screen name="agents/import" options={{ title: 'Import an agent' }} />
+            <Stack.Screen name="agents/import-json" options={{ title: 'Import agents and squads' }} />
+            <Stack.Screen name="agents/squads" options={{ title: 'Agents & Squads' }} />
+            <Stack.Screen name="agents/squad" options={{ title: 'Squad' }} />
             <Stack.Screen name="agents/export" options={{ title: 'Export the agent' }} />
             <Stack.Screen name="agents/duel" options={{ title: 'Try with two agents' }} />
             <Stack.Screen name="agents/duel-compare" options={{ title: 'Compare the two tries' }} />

@@ -82,8 +82,8 @@ async function choose(name: string, entry: string): Promise<void> {
   await flush();
 }
 const entries = (): (string | null)[] => [...document.querySelectorAll('.ctx-item')].map((one) => one.textContent);
-const squadNames = (): string[] => [...document.querySelectorAll('[data-squad-id]')].map((one) => String((one as HTMLElement).dataset.squadId));
-const agentKeys = (): string[] => [...document.querySelectorAll('[data-listed-agent]')].map((one) => String((one as HTMLElement).dataset.listedAgent));
+const squadNames = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-squad-id]')].map((one) => String(one.dataset.squadId));
+const agentKeys = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-listed-agent]')].map((one) => String(one.dataset.listedAgent));
 const dialog = (): HTMLElement => screen.getByRole('dialog');
 
 test('the squads say whose they are, how they are named and what is wrong; the search narrows them', async () => {

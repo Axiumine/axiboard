@@ -19,7 +19,7 @@ it('lists the pages in groups, the computer first with no heading, and opens the
       { key: 'computer', label: 'Computer' },
       { key: 'voice', label: 'Voice' },
     ],
-    true,
+    { installers: true, squads: false },
   );
   const renderer = createRoot();
   await act(async () => renderer.render(<SettingsList groups={groups} onOpen={open} />));

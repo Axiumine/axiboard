@@ -201,6 +201,10 @@
         "              Used",
         "              <span class=\"pane-sec-count\">0</span>",
         "            </button>",
+        "            <button aria-controls=\"agents-list-panel\" aria-selected=\"false\" class=\"agp-list-tab\" data-agents-list=\"squads\" id=\"agents-list-tab-squads\" role=\"tab\" type=\"button\">",
+        "              Squads",
+        "              <span class=\"pane-sec-count\">0</span>",
+        "            </button>",
         "          </div>",
         "        </div>",
         "        <div aria-labelledby=\"agents-list-tab-catalog\" class=\"agp-list\" id=\"agents-list-panel\" role=\"tabpanel\">",
@@ -752,6 +756,22 @@
         {
           "method": "getAgentProfiles",
           "args": []
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "onAgentSquadsChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onAgentProfilesChanged",

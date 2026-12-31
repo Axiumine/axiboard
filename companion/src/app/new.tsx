@@ -14,6 +14,7 @@ import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
 import { useStableOrder } from '@/sessions/stable-order';
+import { splitPane, splitScope } from '@/split/store';
 import { firstMessage } from '@/share/content';
 import { SharedImage } from '@/share/SharedImage';
 import { useSharedForScreen } from '@/share/useShared';
@@ -58,7 +59,7 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
 export default function NewSessionScreen() {
   // target: a project (p:<id>) or track (t:<id>) to start in, from its page.
   // prompt: a first message to start from (a file added from the Files tab).
-  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string; agent?: string; shared?: string }>();
+  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string; agent?: string; shared?: string; beside?: string; side?: 'right' | 'down' }>();
   const resume = params.mode === 'resume' && !!params.sessionId;
   const online = useConnection((s) => s.status.state === 'online');
   const refreshLive = useConnection((s) => s.refreshLive);
@@ -140,6 +141,8 @@ export default function NewSessionScreen() {
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       shared.done();
       await refreshLive();
+      // Asked for from a split: it goes beside the session that asked.
+      if (params.beside) splitPane(splitScope(), params.beside, result.sessionId, params.side);
       // Opened from a project page: the session shows on its Session tab, as on the desktop.
       const projectId = resume ? resumed?.projectId : target?.projectId || worktreeProject;
       // Started: this screen closes as it is, spinner and all. Changing it

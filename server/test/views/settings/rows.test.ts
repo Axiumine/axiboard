@@ -16,7 +16,7 @@ const row = (tab: 'application' | 'agents', id: string, info = infoWith()) => ca
 test('the tabs are those of the phone app, with About in place of its own Computer tab', () => {
   assert.deepEqual(
     SETTINGS_TABS.map(({ label }) => label),
-    ['Application', 'Notifications', 'Features', 'Agents', 'About'],
+    ['Application', 'Notifications', 'Features', 'CLIs & sessions', 'About'],
   );
 });
 

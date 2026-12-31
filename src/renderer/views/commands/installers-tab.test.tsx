@@ -144,7 +144,7 @@ test('the question can be refused, and names the CLI chosen in Settings', async 
 
 test('an install that cannot start says why, until something else is done', async () => {
   state.settings.confirm = false;
-  api.runInstaller.mockResolvedValueOnce({ ok: false, error: 'Codex is turned off in Settings → Agents.' });
+  api.runInstaller.mockResolvedValueOnce({ ok: false, error: 'Codex is turned off in Settings → CLIs & sessions.' });
   const user = await openTab();
   await user.click(button('Run in background'));
   expect(screen.getByRole('alert')).toHaveTextContent('Codex is turned off');

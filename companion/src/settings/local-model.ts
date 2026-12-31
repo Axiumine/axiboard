@@ -6,7 +6,7 @@ import type { LocalModelsDto } from '@axiboard/shared/remote/dto-local-model';
 import { request, useCapability, useConnection } from '@/store/connection';
 
 // The models that Ollama has on the computer (remote-local-model.ts), to pick
-// from in Voice › Model for commands and in Agents › Who does the work. They
+// from in Voice › Model for commands and in CLIs & sessions › Who does the work. They
 // are read again when a setting of the voice changes; a download is started on
 // the computer.
 

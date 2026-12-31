@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings › Agents** is now called **CLIs & sessions**, on the computer, on the phone and in Axiboard Server. It holds what it held.
+
 ## [1.40.0] - 2026-12-30
 
 ### Added

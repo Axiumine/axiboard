@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which CLI, model and effort a started session gets (start-choice.ts): what
-// the caller names, then the user's choice in Settings › Agents, then the
+// the caller names, then the user's choice in Settings › CLIs & sessions, then the
 // folder's settings and the caller's own CLI. session-control.test.js has the
 // same through start_session.
 const srcPaths = require('../testing/paths');

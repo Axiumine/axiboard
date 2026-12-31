@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Agents › Who does the work on the phone and in Axiboard Remote, drawn from the
+// CLIs & sessions › Who does the work on the phone and in Axiboard Remote, drawn from the
 // shared catalog: the computer clears the model and the effort of the provider
 // left behind, and a computer from before does not have the section.
 import { act } from 'react';

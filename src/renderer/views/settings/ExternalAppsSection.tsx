@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Agents › Apps outside Axiboard: whether an app such as Claude may
+// Settings › CLIs & sessions › Apps outside Axiboard: whether an app such as Claude may
 // use Axiboard's tools from the Internet, at which address, and which apps may
 // do what (src/main/external). Each change is saved at once.
 import * as React from 'react';

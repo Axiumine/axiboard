@@ -175,7 +175,7 @@ export function SettingsTab({
 
             {accounts.length ? (
               <>
-                <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
+                <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › CLIs & sessions." />
                 <SelectRow
                   title="Claude account"
                   choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}

@@ -75,7 +75,7 @@ export class Consent {
         details: [
           { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
           { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-          { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
+          { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › CLIs & sessions.' },
         ],
       },
       { timeoutMs: ANSWER_MS, signal },

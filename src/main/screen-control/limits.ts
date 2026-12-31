@@ -24,7 +24,7 @@ export const TURNED_OFF = 'Using the mouse and the keyboard was turned off in Se
 /** So was the one of the sessions that look, which ends all that is seen of the screen. */
 export const LOOKING_OFF = 'Looking at the screen was turned off in Settings, so this step stopped too.';
 /** Who thinks is another now: who did gets nothing more. */
-export const notTheirs = (provider: string): string => `Who thinks was changed in Settings › Agents, so this step stopped and ${providerLabel(provider)} gets no more pictures. Try again goes on with your new choice.`;
+export const notTheirs = (provider: string): string => `Who thinks was changed in Settings › CLIs & sessions, so this step stopped and ${providerLabel(provider)} gets no more pictures. Try again goes on with your new choice.`;
 const TOO_MANY = `The step was not done after ${MOST_ACTS} actions, so Axiboard stopped. Look at what was done before you press Try again.`;
 export const overAfter = (minutes: number): string => `The ${minutes} minutes for this step are over. Try again gives it ${minutes} more.`;
 

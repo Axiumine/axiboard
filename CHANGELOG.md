@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-31
+
 ### Added
 
 - An **Agents** section: make your own agents, each with its instructions, CLI, model, permissions, Claude account and the parts of Axiboard it may use, and start sessions with them. A session keeps its agent on resume, fork and continue.
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Settings › Agents** is now called **CLIs & sessions**, on the computer, on the phone and in Axiboard Server. It holds what it held.
+- **Settings › Agents** is now called **CLIs**, on the computer, on the phone and in Axiboard Server. It holds what it held.
 
 ### Fixed
 

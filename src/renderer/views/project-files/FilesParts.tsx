@@ -9,9 +9,29 @@
 // their own elements by <Html>.
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
-import { RootStrip, RootTabs } from './FilesRoots';
-import type { RootTab } from './FilesRoots';
+import { present } from '../../../common/present';
+import { OneRow } from '../../ui/OneRow';
 import { Html } from './HtmlNodes';
+
+export interface RootTab {
+  path: string;
+  label: string;
+  icon: string;
+  active: boolean;
+}
+
+export function RootTabs({ roots, onPick }: Readonly<{ roots: RootTab[]; onPick?: (path: string) => void }>) {
+  return (
+    <>
+      {roots.map((root) => (
+        <button key={root.path} type="button" className={`ws-files-root${root.active ? ' active' : ''}`} role="tab" aria-selected={root.active} data-root={root.path} title={root.path} onClick={() => onPick?.(root.path)}>
+          <Html html={root.icon} />
+          <span>{root.label}</span>
+        </button>
+      ))}
+    </>
+  );
+}
 
 export interface ViewButton {
   name: string;
@@ -93,9 +113,6 @@ export interface FilesTabViewProps {
   root: string;
   isProject: boolean;
   head: FilesHeadProps;
-  /** Whether every row of the folders' tabs shows, and what to do when the user changes it. */
-  rootsOpen?: boolean | undefined;
-  onRootsOpen?: ((open: boolean) => void) | undefined;
 }
 
 const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and the todos are kept by Axiboard: the Plan and Todos tabs show them. Each attached folder has its own tab above.';
@@ -106,10 +123,12 @@ const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and t
  * Search are bare containers other roots mount into; the two editor panes are hosts the
  * viewers and the diff are put in.
  */
-export function FilesTabView({ roots, onRoot, view, root, isProject, head, rootsOpen, onRootsOpen }: Readonly<FilesTabViewProps>) {
+export function FilesTabView({ roots, onRoot, view, root, isProject, head }: Readonly<FilesTabViewProps>) {
   return (
     <>
-      <RootStrip roots={roots} onPick={onRoot} initialOpen={rootsOpen} onOpen={onRootsOpen} />
+      <OneRow name={`files:${present(roots[0], 'project folder').path}`} className="ws-files-roots" itemClassName="ws-files-root" role="tablist" label="Folders">
+        <RootTabs roots={roots} onPick={onRoot} />
+      </OneRow>
       <div className="ws-files">
         <div className="ws-files-side" data-view={view}>
           <div className="ws-files-head">

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The folders' tabs of the Files tab show one row; **Show more** adds rows until all show, **Show less** hides them again.
+- The folder chips of a project's header and the folders' tabs of its Files tab show one row; **Show more** adds rows until all show, **Show less** hides them again.
 
 ### Fixed
 

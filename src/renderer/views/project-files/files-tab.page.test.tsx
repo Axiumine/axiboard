@@ -80,22 +80,6 @@ describe('the header and the roots', () => {
     expect([...body.querySelectorAll('.ws-file-row')]).toHaveLength(2);
   });
 
-  test('Show more on the folder tabs stays open when the tab is drawn again', async () => {
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.classList.contains('ws-files-roots') ? 1 : 0;
-      },
-    });
-    installApi({ listProjectDirectory: LISTING });
-    await draw();
-    fireEvent.click(pick(body, '.ws-files-roots-toggle'));
-    expect(world.tab.filesUi(world.project).rootsOpen).toBe(true);
-    await draw();
-    expect(pick(body, '.ws-files-roots-toggle').textContent).toBe('Show less');
-    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
-  });
-
   test("a click on another folder's tab shows it; on the one shown does nothing", async () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();

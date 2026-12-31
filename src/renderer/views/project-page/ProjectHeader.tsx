@@ -7,6 +7,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
+import { OneRow } from '../../ui/OneRow';
 import { ICONS, PICONS } from '../../ui/icons';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { ActivityTabEntry } from '../activity/ActivityTabEntry';
@@ -107,7 +108,7 @@ function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps,
           <span className="ws-flex"></span>
           <HeaderActions project={project} running={running} />
         </div>
-        <div className="ws-chips">
+        <OneRow key={project.id} name={`folders:${project.id}`} className="ws-chips" itemClassName="ws-chip">
           <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
             <Icon svg={PICONS.plus(10)} />
             <span>folder</span>
@@ -115,7 +116,7 @@ function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps,
           {(project.folders || []).map((f) => (
             <FolderChip key={f.path} project={project} folder={f} />
           ))}
-        </div>
+        </OneRow>
       </div>
     </div>
   );

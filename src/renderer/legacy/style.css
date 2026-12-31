@@ -5932,7 +5932,23 @@ button.cm-status-item:disabled { cursor: default; }
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  max-height: 22px;
 }
+
+/* One row until "Show more" (ui/OneRow.tsx), with room for a focus outline. */
+.ws-chips,
+.ws-files-roots { position: relative; align-content: flex-start; overflow: clip; overflow-clip-margin: 2px; }
+.ws-chips.is-open,
+.ws-files-roots.is-open { max-height: none; }
+.ws-chips.has-more { padding-right: 84px; }
+.ws-files-roots.has-more { padding-right: 94px; }
+.has-more > :first-child { order: -2; }
+.has-more > [data-row='pinned'] { order: -1; }
+.has-more > [data-row='below'] { visibility: hidden; }
+/* The toggle stays at the end of the first row. */
+.has-more > .row-toggle { position: absolute; top: 0; right: 0; justify-content: center; cursor: pointer; }
+.has-more > .ws-chip.row-toggle { width: 78px; }
+.has-more > .ws-files-root.row-toggle { width: 90px; }
 
 .ws-chip {
   display: inline-flex;
@@ -7948,23 +7964,13 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 
 /* One tab for the project folder and one per attached folder. */
 .ws-files-roots {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
   gap: 4px;
   margin-bottom: 10px;
   max-height: 28px;
-  /* One row, with room for its focus outline. */
-  overflow: clip;
-  overflow-clip-margin: 2px;
   flex-shrink: 0;
 }
-.ws-files-roots.is-open { max-height: none; }
-/* The toggle stays at the end of the first row. */
-.ws-files-roots.has-more { padding-right: 94px; }
-.ws-files-root.ws-files-roots-toggle { position: absolute; top: 0; right: 0; width: 90px; justify-content: center; }
-.ws-files-root:first-child { order: -2; }
 .ws-files-root {
   display: inline-flex;
   align-items: center;

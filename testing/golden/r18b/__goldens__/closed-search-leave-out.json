@@ -209,10 +209,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": {
           "count": "4 results",
           "restore": null,
@@ -294,10 +293,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": {
           "count": "4 results",
           "restore": null,
@@ -479,10 +477,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": {
           "count": "3 results",
           "restore": "Restore 1 left out",

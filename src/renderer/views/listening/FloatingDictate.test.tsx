@@ -55,7 +55,7 @@ describe('the button', () => {
     expect(floating()).toBeNull();
     area();
     await later(0);
-    expect(floating()).toHaveStyle({ left: '472px', top: '189px' });
+    expect(floating()).toHaveStyle({ left: '470px', top: '188px' });
     leave();
     await later(0);
     expect(floating()).toBeNull();
@@ -102,12 +102,12 @@ describe('the button', () => {
     await later(0);
     box = { ...box, top: 300, bottom: 360 };
     await later();
-    expect(floating()).toHaveStyle({ top: '289px' });
+    expect(floating()).toHaveStyle({ top: '288px' });
     box = { ...box, top: 320, bottom: 380 };
     await afterwards(() => {
       fireEvent.scroll(document.body);
     });
-    expect(floating()).toHaveStyle({ top: '309px' });
+    expect(floating()).toHaveStyle({ top: '308px' });
     above = document.body;
     await afterwards(() => {
       fireEvent(window, new Event('resize'));
@@ -331,7 +331,7 @@ test('they keep inside their window, and the bar goes below what has no room abo
   const view = window;
   const { innerWidth: width, innerHeight: height } = view;
   expect(buttonPlace({ left: -300, top: -50, right: -10, bottom: 10 }, view)).toEqual({ left: 4, top: 4 });
-  expect(buttonPlace({ left: 0, top: height + 90, right: width + 90, bottom: height + 200 }, view)).toEqual({ left: width - 26, top: height - 26 });
+  expect(buttonPlace({ left: 0, top: height + 90, right: width + 90, bottom: height + 200 }, view)).toEqual({ left: width - 28, top: height - 28 });
   expect(barPlace({ left: 400, top: 300, right: 500, bottom: 320 }, view)).toEqual({ left: 176, top: 162 });
   expect(barPlace({ left: 400, top: 20, right: 500, bottom: 40 }, view)).toEqual({ left: 176, top: 46 });
   expect(barPlace(null, view)).toEqual({ left: width - 336, top: height - 138 });

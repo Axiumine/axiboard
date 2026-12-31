@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-31
+
 ### Added
 
 - Axiboard Mobile and Axiboard Remote make, change and approve agents, and use them as the computer does: memory, skills, actions, trials, Ask, learning, export and import, reviews, two-agent tries, branch checks and unattended work. The computer needs this version too.

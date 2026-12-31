@@ -3,6 +3,7 @@
 // What the merge queue's tools do for a session. It acts on the worktree it runs in and on no other: the tools take no
 // folder, and the main checkout is refused. Who it is comes from the app, never from the agent.
 
+import { qualityHooks } from '../agents/quality/hooks';
 import { changesConfig } from './config-guard';
 import { QueueError } from './engine';
 import type { QueueEngine, QueueEntry, QueueStatus, Submission } from './engine';
@@ -163,6 +164,9 @@ export async function land(deps: LandingDeps, lander: Lander) {
   if (waiting) return waiting;
   const rejected = replacedBy(deps, before, lander, head);
   if (await changesConfig(git, folder, before.targetBranch, head)) throw new QueueError('refused', CHANGES_CONFIG);
+  // A review the project asks before landing (agents/quality/landing.ts).
+  const unreviewed = await qualityHooks.landingRefusal({ projectId, folder, commit: head, target: before.targetBranch });
+  if (unreviewed) throw new QueueError('refused', unreviewed);
   const replaces = rejected ? { replaces: rejected.id } : {};
   const made: Submission = await engine.submit(folder, { session: link, owner, ...replaces });
   if (rejected) {

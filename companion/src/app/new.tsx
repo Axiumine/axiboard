@@ -5,10 +5,18 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useHandoff } from '@/agents/handoff';
+import { useNewAgent } from '@/agents/useNewAgent';
+import { NewSessionActions } from '@/components/agents/actions/NewSessionActions';
+import { AgentField } from '@/components/agents/AgentField';
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
 import { useStableOrder } from '@/sessions/stable-order';
+import { firstMessage } from '@/share/content';
+import { SharedImage } from '@/share/SharedImage';
+import { useSharedForScreen } from '@/share/useShared';
 import { fieldsFor } from '@axiboard/shared/session-config';
 import { request, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
@@ -44,12 +52,13 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
  * (mode=resume&sessionId=…), through the computer's launch-session. From the
  * Worktrees tab, `worktree` (with `projectId` and `runtime`) starts it in that
  * worktree, without Claude making another worktree on top of it. From a folder's
- * group in the Sessions list, `folder` starts it in that folder.
+ * group in the Sessions list, `folder` starts it in that folder. `agent` asks
+ * for an agent (its page), and `shared` is what another app shared.
  */
 export default function NewSessionScreen() {
   // target: a project (p:<id>) or track (t:<id>) to start in, from its page.
   // prompt: a first message to start from (a file added from the Files tab).
-  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string }>();
+  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string; agent?: string; shared?: string }>();
   const resume = params.mode === 'resume' && !!params.sessionId;
   const online = useConnection((s) => s.status.state === 'online');
   const refreshLive = useConnection((s) => s.refreshLive);
@@ -85,9 +94,12 @@ export default function NewSessionScreen() {
   const shownTargets = showAll ? targets : targets.filter((t, i) => i < TARGETS_SHOWN || t.key === target?.key);
   const projectPath = resume ? resumed?.projectPath : target?.projectPath;
 
-  const runtimes = [...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ id: h.id, label: h.label })), ...(resume ? [] : [{ id: 'terminal', label: 'Terminal' }])];
+  const runtimes = [...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ id: h.id, label: h.label })), ...(resume || params.shared ? [] : [{ id: 'terminal', label: 'Terminal' }])];
   const [runtimeChoice, setRuntime] = useState<string | null>(params.runtime || null);
-  const runtime = resume ? resumed?.runtime || 'claude' : runtimeChoice || runtimes[0]?.id || 'claude';
+  // A sign-in on an account takes no agent.
+  const agent = useNewAgent(params.agent ?? (params.account ? null : undefined), { off: resume, projectId: target?.projectId, trackId: target?.trackId, projectPath, runtime: runtimeChoice });
+  // With an agent and no CLI picked by hand, the computer starts the agent's own.
+  const runtime = resume ? resumed?.runtime || 'claude' : runtimeChoice || agent.agent?.cli || runtimes[0]?.id || 'claude';
 
   // The folder's defaults, then whatever is changed here.
   const defaults = useQuery({
@@ -102,12 +114,17 @@ export default function NewSessionScreen() {
   // Only the options this CLI reads, as the desktop's form sends them.
   const keys = new Set(fieldsFor(runtime).map((f) => f.key));
   const options = Object.fromEntries(Object.entries({ ...(defaults.data || {}), ...(inWorktree ? { worktree: false } : {}), ...edits }).filter(([key]) => keys.has(key)));
-  const [prompt, setPrompt] = useState(params.prompt || '');
+  const shared = useSharedForScreen(params.shared);
+  const handed = useHandoff('newSession');
+  const [prompt, setPrompt] = useState(params.prompt || handed || shared.text);
   const [starting, setStarting] = useState(false);
 
   const start = async () => {
     setStarting(true);
     try {
+      // The desktop's question before a start with something to know.
+      if (!resume && runtime !== 'terminal' && !(await agent.confirm())) return setStarting(false);
+      const message = resume || runtime === 'terminal' ? '' : firstMessage(prompt, await shared.upload());
       const spec = resume
         ? { mode: 'resume', sessionId: params.sessionId, options }
         : {
@@ -115,11 +132,13 @@ export default function NewSessionScreen() {
             projectPath,
             projectId: target?.projectId,
             trackId: target?.trackId,
-            runtime,
-            ...(runtime === 'terminal' ? {} : { options, ...(prompt.trim() ? { initialPrompt: prompt.trim() } : {}) }),
+            ...(agent.options && !runtimeChoice ? {} : { runtime }),
+            // An agent's options do not hide that a worktree already is a checkout of its own.
+            ...(runtime === 'terminal' ? {} : { options: agent.options ? { ...agent.options, ...(inWorktree ? { worktree: false } : {}) } : options, ...(message ? { initialPrompt: message } : {}) }),
           };
       const result = await request<{ sessionId?: string; error?: string }>('launch-session', [spec]);
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
+      shared.done();
       await refreshLive();
       // Opened from a project page: the session shows on its Session tab, as on the desktop.
       const projectId = resume ? resumed?.projectId : target?.projectId || worktreeProject;
@@ -135,60 +154,75 @@ export default function NewSessionScreen() {
 
   const loading = projects.isLoading || harnesses.isLoading || (!resume && tree.isLoading);
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: resume ? 'Resume with options' : 'New session' }} />
-      {loading ? <ActivityIndicator color={colors.accent} /> : null}
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Stack.Screen options={{ title: resume ? 'Resume with options' : 'New session' }} />
+        {loading ? <ActivityIndicator color={colors.accent} /> : null}
 
-      {resume ? (
-        <Text style={styles.text}>{resumed ? sessionTitle(resumed) : params.sessionId}</Text>
-      ) : (
-        <>
-          <Text style={styles.label}>Where</Text>
-          <View style={styles.list}>
-            {shownTargets.map((t) => (
-              <Pressable key={t.key} onPress={() => setTargetKey(t.key)} style={[styles.target, target?.key === t.key && styles.targetOn]} accessibilityRole="radio" accessibilityState={{ selected: target?.key === t.key }}>
-                <Text style={styles.targetLabel} numberOfLines={1}>
-                  {t.label}
-                </Text>
-                <Text style={styles.targetHint} numberOfLines={1}>
-                  {t.hint}
-                </Text>
+        {resume ? (
+          <Text style={styles.text}>{resumed ? sessionTitle(resumed) : params.sessionId}</Text>
+        ) : (
+          <>
+            <Text style={styles.label}>Where</Text>
+            <View style={styles.list}>
+              {shownTargets.map((t) => (
+                <Pressable key={t.key} onPress={() => setTargetKey(t.key)} style={[styles.target, target?.key === t.key && styles.targetOn]} accessibilityRole="radio" accessibilityState={{ selected: target?.key === t.key }}>
+                  <Text style={styles.targetLabel} numberOfLines={1}>
+                    {t.label}
+                  </Text>
+                  <Text style={styles.targetHint} numberOfLines={1}>
+                    {t.hint}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {targets.length > shownTargets.length ? (
+              <Pressable onPress={() => setShowAll(true)} accessibilityRole="button">
+                <Text style={styles.showAll}>Show all {targets.length}</Text>
               </Pressable>
-            ))}
-          </View>
-          {targets.length > shownTargets.length ? (
-            <Pressable onPress={() => setShowAll(true)} accessibilityRole="button">
-              <Text style={styles.showAll}>Show all {targets.length}</Text>
-            </Pressable>
-          ) : null}
-          <Text style={styles.label}>With</Text>
-          <View style={styles.chips}>
-            {runtimes.map((r) => (
-              <Pressable key={r.id} onPress={() => setRuntime(r.id)} style={[styles.chip, runtime === r.id && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: runtime === r.id }}>
-                <Text style={[styles.chipText, runtime === r.id && styles.chipTextOn]}>{r.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {runtime !== 'terminal' ? (
-            <>
-              <Text style={styles.label}>First message (optional)</Text>
-              <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
-            </>
-          ) : null}
-        </>
-      )}
+            ) : null}
+            <AgentField
+              state={{
+                ...agent,
+                // An agent brings its own CLI: the one picked before is let go.
+                choose: (id) => {
+                  agent.choose(id);
+                  if (id) setRuntime(null);
+                },
+              }}
+            />
+            <NewSessionActions agentId={agent.agent?.id ?? null} projectId={target?.projectId} projectPath={projectPath} setPrompt={setPrompt} />
+            <Text style={styles.label}>With</Text>
+            <View style={styles.chips}>
+              {runtimes.map((r) => (
+                <Pressable key={r.id} onPress={() => setRuntime(r.id)} style={[styles.chip, runtime === r.id && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: runtime === r.id }}>
+                  <Text style={[styles.chipText, runtime === r.id && styles.chipTextOn]}>{r.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {shared.image ? <SharedImage uri={shared.image.uri} onRemove={shared.removeImage} /> : null}
+            {runtime !== 'terminal' ? (
+              <>
+                <Text style={styles.label}>First message (optional)</Text>
+                <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
+              </>
+            ) : null}
+          </>
+        )}
 
-      {runtime !== 'terminal' && projectPath ? (
-        <>
-          <Text style={styles.label}>Options</Text>
-          <OptionsForm runtime={runtime} values={options} resume={resume} onChange={(next) => setEdits({ ...edits, ...next })} />
-        </>
-      ) : null}
+        {runtime !== 'terminal' && projectPath && !agent.agent ? (
+          <>
+            <Text style={styles.label}>Options</Text>
+            <OptionsForm runtime={runtime} values={options} resume={resume} onChange={(next) => setEdits({ ...edits, ...next })} />
+          </>
+        ) : null}
 
-      <Pressable onPress={start} disabled={starting || !projectPath} style={[styles.primary, (starting || !projectPath) && { opacity: 0.5 }]} accessibilityRole="button">
-        {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{resume ? 'Resume' : 'Start'}</Text>}
-      </Pressable>
-    </ScrollView>
+        <Pressable onPress={start} disabled={starting || !projectPath || agent.blocked} style={[styles.primary, (starting || !projectPath || agent.blocked) && { opacity: 0.5 }]} accessibilityRole="button">
+          {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{resume ? 'Resume' : 'Start'}</Text>}
+        </Pressable>
+      </ScrollView>
+      <ScreenKeyboardSpacer />
+    </View>
   );
 }
 

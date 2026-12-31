@@ -48,7 +48,7 @@ export const PLACES: readonly Place[] = [
   settings('Claude Code', 'claude', 'Claude', 'Claude Code'),
   settings('Notifications', 'notifications', 'notifiche', 'notification', 'notifications'),
   settings('Features', 'features', 'funzioni', 'funzionalità', 'features'),
-  settings('Agents', 'agents', 'agenti', 'agent', 'agents'),
+  settings('CLIs', 'agents', 'agenti', 'agent', 'agents', 'CLI', 'CLIs'),
   settings('Voice', 'voice', 'voce', 'dettatura', 'microfono', 'voice', 'dictation', 'microphone'),
   settings('Editor', 'editor', 'editor'),
   settings('Node Knowledge', 'knowledge', 'node knowledge', 'knowledge'),
@@ -61,6 +61,8 @@ export const PLACES: readonly Place[] = [
   place('Previous session', 'previous-session', 'sessione precedente', 'sessione di prima', 'previous session'),
   place('Search', 'search', 'ricerca', 'search'),
   place('Command palette', 'command-palette', 'palette', 'palette dei comandi', 'command palette'),
+  place('Agents', 'tab-agents', 'agenti', 'i miei agenti', 'agents', 'my agents'),
+  place('New agent', 'new-agent', 'nuovo agente', 'un nuovo agente', 'agente nuovo', 'new agent', 'a new agent'),
   place('Task manager', 'task-manager', 'task manager', 'gestione dei task', 'gestore dei task'),
   ...MADE,
 ];

@@ -100,7 +100,7 @@ export function changeListeners(): { api: (callback: (projectId: string | null) 
 /** Puts a fake window.api in place with `api`'s functions; the returned function puts the old one back. */
 export function installApi(api: Record<string, unknown>): () => void {
   const before = window.api;
-  Object.assign(window, { api: { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), ...api } });
+  Object.assign(window, { api: { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), getInvalidReferences: vi.fn().mockResolvedValue([]), ...api } });
   // jsdom has no scrollIntoView, which the tab calls when a press takes the user to a part of it.
   Element.prototype.scrollIntoView = vi.fn();
   return () => {

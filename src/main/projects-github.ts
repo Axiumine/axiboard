@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // --- Pull Requests tab: the same attached-folder boundary, then pull-requests.js ---
 
+import { qualityHooks } from './agents/quality/hooks';
 import * as pullRequests from './pull-requests';
 import * as pullRequestDetail from './pull-request-detail';
 import * as pullRequestFileDiff from './pull-request-file-diff';
@@ -35,9 +36,17 @@ export async function projectPullRequestFileDiff(projectId: string, folderPath: 
   return pullRequestFileDiff.textDiff(folder.path, opts || {});
 }
 
+/** Why a merge must wait for a review the project asks before landing (agents/quality/landing.ts); null for the other actions. */
+function unreviewedMerge(projectId: string, folder: string, params: { action?: unknown; headOid?: unknown } | undefined): Promise<string | null> {
+  if (params?.action !== 'merge') return Promise.resolve(null);
+  return qualityHooks.landingRefusal({ projectId, folder, commit: typeof params.headOid === 'string' ? params.headOid : '' });
+}
+
 /** Merge, convert to draft, mark ready or close: pull-requests.js allows only those. */
 export async function runProjectPullRequestAction(projectId: string, folderPath: string, params?: Parameters<typeof pullRequests.runAction>[1]) {
   const folder = requireGitFolder(projectId, folderPath);
+  const unreviewed = await unreviewedMerge(projectId, folder.path, params);
+  if (unreviewed) return { error: unreviewed, code: 'needs-review' };
   return pullRequests.runAction(folder.path, params || {});
 }
 

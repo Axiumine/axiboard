@@ -85,7 +85,7 @@ interface Look {
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
 const WAYLAND = 'With Wayland a program sees only what you pick each time, and is not told where it is on the screen, so Axiboard cannot point at anything.';
 const OFF = 'To be shown where, turn on “Let sessions look at the screen” in Settings › Features › Screen.';
-const CHOOSE = 'To be shown where, choose Claude Code or the local model, in Settings › Agents.';
+const CHOOSE = 'To be shown where, choose Claude Code or the local model, in Settings › CLIs.';
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 const ANOTHER = 'Who looks is another one now. Read who gets the picture, then ask again.';
 const BUSY = 'It is looking already.';

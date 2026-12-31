@@ -11,6 +11,7 @@ const { fakeIpc, wrappers } = require('../testing/fake-ipc');
 const { at, call, commit } = require('../testing/activity-rig');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 const paths = require('../testing/paths');
+const { agentStore, NOW } = require('./helpers/agent-launch-rig');
 
 const { wireHandoffs } = require(paths.file('src/main/app/handoff-wiring'));
 const { ActivityService } = require(paths.file('src/main/activity/service'));
@@ -36,7 +37,7 @@ const ENTRIES = [
   { type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: 'On it.' }] } },
 ];
 
-function rig({ entries = ENTRIES, copies } = {}) {
+function rig({ entries = ENTRIES, copies, agents } = {}) {
   const app = path.join(dir, 'app');
   fs.mkdirSync(app, { recursive: true });
   const database = memoryDatabase();
@@ -54,6 +55,7 @@ function rig({ entries = ENTRIES, copies } = {}) {
     getAllMeta: () => meta,
     getMeta: (id) => meta.get(id) ?? null,
     getCachedSessionInfo: (id) => cached.get(id) ?? null,
+    ...(agents ? { database: agents.database } : {}),
   };
   const service = new ActivityService({ database, db, progress: () => null, todosOf: () => [] });
   const asked = [];
@@ -157,4 +159,27 @@ test('the links the windows show: by the session that continues, the oldest firs
   link('new', 'old-2', 'After');
   link('other', 'old', 'Before');
   assert.deepEqual(await invoke('get-handoffs'), { new: { from: ['old', 'old-2'], title: 'After' }, other: { from: ['old'], title: 'Before' } });
+});
+
+const linked = (sessionId, how) => ({ sessionId, profileId: 'a', profileName: 'Agent a', revision: 1, how, fromSessionId: null, projectId: null, choices: null, toolLimit: null, startedAt: NOW });
+
+test('the plan goes on with the agent of the old session, while that agent may start', async () => {
+  const agents = agentStore();
+  agents.add('a', { approved: true });
+  agents.store.links.linkSession(linked('old', 'started'));
+  const { invoke } = rig({ agents });
+  open();
+  assert.equal((await invoke('plan-handoff', 'old')).agentProfileId, 'a');
+  agents.database.exec("UPDATE agent_profiles SET approved = 0 WHERE id = 'a'");
+  assert.equal('agentProfileId' in (await invoke('plan-handoff', 'old')), false);
+});
+
+test('a session born from Ask is shown as continuing nothing', async () => {
+  const agents = agentStore();
+  agents.store.links.linkSession(linked('asked', 'asked'));
+  agents.store.links.linkSession(linked('new', 'started'));
+  const { invoke, service } = rig({ agents });
+  for (const sessionId of ['asked', 'new', 'plain']) service.store.addHandoff({ sessionId, fromSessionId: 'old', projectId: null, title: 'T', at: at(1) });
+  const link = { from: ['old'], title: 'T' };
+  assert.deepEqual(await invoke('get-handoffs'), { new: link, plain: link });
 });

@@ -5,6 +5,7 @@ import { router, type Href } from 'expo-router';
 import { resolveHref } from 'expo-router/build/link/href';
 import { Alert, AppRegistry } from 'react-native';
 
+import { takeAllHandoffs } from '@/agents/handoff';
 import { appliedLook } from '@/app-theme/active';
 import { useReloadHolds } from '@/app-theme/holds';
 import { readSaved } from '@/app-theme/saved';
@@ -55,7 +56,11 @@ async function takeLook() {
 
 export function runOwnWindow(spec: string): void {
   const { windows, onCommand } = needShell();
-  const inMain = (href: Href) => windows.openInMain(resolveHref(href));
+  // The texts waiting for a screen are of this page: they go with the address.
+  const inMain = (href: Href) => {
+    const texts = takeAllHandoffs();
+    windows.openInMain(resolveHref(href), Object.keys(texts).length ? JSON.stringify(texts) : undefined);
+  };
   Object.assign(router, {
     push: inMain,
     navigate: inMain,

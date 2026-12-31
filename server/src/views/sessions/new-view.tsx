@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "New session", and "Resume with options": where, with which CLI, its options and the first message.
+import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
@@ -10,7 +11,9 @@ import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { ask } from '../agents/data';
 import { useBusy } from '../attempt';
+import { agentOptions, givenWith, mayStart, useAgentChoice, useStartNotes } from './new-agent';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
 import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
 import { start, type Deps } from './session-actions';
@@ -20,13 +23,14 @@ interface Sources {
   readonly accounts: readonly ClaudeAccount[];
   readonly projects: readonly Project[];
   readonly folders: readonly Folder[];
+  readonly agents: readonly AgentProfileRow[];
 }
 
 /** The CLIs that are on, and the accounts Claude can run with. */
 function useSources() {
   return useLoaded('new-session', async (link) => {
-    const [harnesses, accounts] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null]);
-    return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [] };
+    const [harnesses, accounts, agents] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null, link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
+    return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [], agents };
   });
 }
 
@@ -60,42 +64,70 @@ function placeFields(sources: Sources, target: ViewTarget, values: FormValues): 
   return { fields, place, places };
 }
 
-function cliField(sources: Sources, runtime: string): Field {
-  const choices = [...sources.clis.map(({ id, label }) => ({ id, title: label })), { id: 'terminal', title: 'Terminal' }];
-  return { kind: 'choice', id: 'runtime', label: 'With', value: runtime, choices };
+/** An agent is not a plain terminal, and keeps its own CLI until the user picks another. */
+function cliField(sources: Sources, runtime: string, agent: AgentProfileRow | undefined): Field {
+  const terminal = agent ? [] : [{ id: 'terminal', title: 'Terminal' }];
+  const choices = [...sources.clis.map(({ id, label }) => ({ id, title: label })), ...terminal];
+  return { kind: 'choice', id: agent ? `runtime:${agent.id}` : 'runtime', label: 'With', value: runtime, choices };
+}
+
+/** The CLI picked for this agent, or for none; else the agent's own, else the first one. */
+const runtimeOf = (sources: Sources, values: FormValues, agent: AgentProfileRow | undefined): string => textOf(values, agent ? `runtime:${agent.id}` : 'runtime') || (agent?.cli ?? sources.clis[0]?.id ?? 'terminal');
+
+const promptOf = (values: FormValues, { focusOn }: ViewTarget): string => (typeof values['prompt'] === 'string' ? values['prompt'] : (focusOn?.['prompt'] ?? ''));
+
+/** What the form holds: where, which agent, with which CLI, and that CLI's options. */
+function useNewForm(target: ViewTarget, sources: Sources) {
+  // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
+  const { values, keep } = useEdits(askedFor(target));
+  const { fields: where, place } = placeFields(sources, target, values);
+  const { field: agentField, agent, problem } = useAgentChoice(sources.agents, { values, focusOn: target.focusOn }, place);
+  const runtime = runtimeOf(sources, values, agent);
+  const given = givenWith(useGiven(place.projectPath, target), agent, runtime);
+  const shape = { accounts: sources.accounts };
+  // The options are of this CLI in this folder, for this agent: another has its own.
+  const scope = `${runtime}:${textOf(values, 'place')}:${agent?.id ?? ''}`;
+  const prompt = promptOf(values, target);
+  const fields: Field[] = [...where, ...(agentField ? [agentField] : []), cliField(sources, runtime, agent)];
+  if (runtime !== 'terminal') {
+    fields.push({ kind: 'text', id: 'prompt', label: 'First message (optional)', value: prompt, multiline: true, placeholder: 'What should it work on?' });
+    fields.push(...scoped(scope, optionFields(runtime, { ...given, ...unscoped(scope, values) }, shape)));
+  }
+  /** The options to launch with: of an agent, only it and what the user changed. */
+  const optionsFor = (filled: FormValues): Record<string, unknown> => {
+    const options = optionsOf(runtime, unscoped(scope, filled), given, shape);
+    return agent ? agentOptions(agent.id, options, unscoped(scope, values)) : options;
+  };
+  return { fields, keep, place, runtime, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
 }
 
 function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const starting = useBusy();
-  // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
-  const { values, keep } = useEdits(askedFor(target));
-  const { fields: where, place } = placeFields(sources, target, values);
-  const runtime = textOf(values, 'runtime') || (sources.clis[0]?.id ?? 'terminal');
-  const given = useGiven(place.projectPath, target);
-  const shape = { accounts: sources.accounts };
-  // The options are of this CLI in this folder: another has its own.
-  const scope = `${runtime}:${textOf(values, 'place')}`;
-  const prompt = typeof values['prompt'] === 'string' ? values['prompt'] : (target.focusOn?.['prompt'] ?? '');
-  const fields: Field[] = [...where, cliField(sources, runtime)];
-  if (runtime !== 'terminal') {
-    fields.push({ kind: 'text', id: 'prompt', label: 'First message (optional)', value: prompt, multiline: true, placeholder: 'What should it work on?' });
-    fields.push(...scoped(scope, optionFields(runtime, { ...given, ...unscoped(scope, values) }, shape)));
-  }
+  const form = useNewForm(target, sources);
+  const { place, runtime, agent, prompt } = form;
+  const notes = useStartNotes(agent, place, runtime);
   const submit = async (filled: FormValues): Promise<void> => {
+    if (form.problem) {
+      dialogs.notice(form.problem, 'error');
+      return;
+    }
     if (!place.projectPath) {
       dialogs.notice('Choose a folder', 'error');
       return;
     }
+    if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
     const file = target.focusOn?.['planFile'];
     const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
     const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
-    await start(deps, newSpec({ place, runtime, options: optionsOf(runtime, unscoped(scope, filled), given, shape), prompt, planItem }), 'Could not start the session');
+    await start(deps, newSpec({ place, runtime, options: form.optionsFor(filled), prompt, planItem }), 'Could not start the session');
   };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
-      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
+      {form.problem ? <Message text={form.problem} tone="danger" /> : null}
+      {notes.text ? <Message text={notes.text} tone={notes.stopped ? 'danger' : 'muted'} /> : null}
+      <Form fields={form.fields} focused={focused} onChange={form.keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
     </box>
   );
 }

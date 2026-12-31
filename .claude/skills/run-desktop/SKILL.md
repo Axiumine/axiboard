@@ -59,6 +59,7 @@ The main process's output and every window's console go to
 
 ## Gotchas
 
+- **The first steps are off.** They would cover the page of a new data folder: start the driver with `AXIBOARD_ONBOARDING=on` to see them.
 - **Look at the screenshots.** A command that answers OK proves little; the PNG shows the page.
 - **Dialogs are dismissed by default.** Playwright would dismiss them silently, so `confirm()` answers false. The driver prints each one; send `dialogs accept` before an action whose confirmation must pass.
 - **Real data shows up.** The Files tab and the Plans tab read `~/.claude` of the machine, so screenshots can show real project names and paths. Keep them local: never commit or publish them (the repository is public).

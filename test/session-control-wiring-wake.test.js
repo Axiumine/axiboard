@@ -5,6 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+const { noAgents } = require('../testing/no-agents');
 const { SessionControlWiring } = require(srcPaths.file('app/session-control-wiring'));
 const { ScreenTools } = require(srcPaths.file('src/main/screen/screen-tools'));
 const { createSquadDelivery, IDLE_DELAY_MS, ENTER_AFTER_MS } = require(srcPaths.file('squad-delivery'));
@@ -29,12 +30,13 @@ function wiringOf(id, core = { onLiveEvent() {} }) {
       createRpcHandler: () => nothing,
       createOpencodeTools: () => ({}),
     },
-    db: { DATA_DIR: '/data' },
+    db: { DATA_DIR: '/data', getMeta: () => null },
     log: {},
     app: { getVersion: () => '1.0.0' },
     getSetting: () => null,
     ipcMain: { handle: nothing },
     projects: { planTools: () => ({}) },
+    ...noAgents(),
     launcher: {},
     addSink: (sink) => sinks.push(sink),
     activeSessions: new Map([[id, session]]),
@@ -85,7 +87,7 @@ test('what the merge queue asks about sessions comes from the app, and its tools
         },
       }),
       createSquadDelivery,
-      createSessionControl: () => ({ onLiveEvent: nothing, tools: () => [], checkCaller: (id) => ({ ok: true, callerId: id }) }),
+      createSessionControl: () => ({ shared: { live: { currentId: (id) => id } }, onLiveEvent: nothing, tools: () => [], checkCaller: (id) => ({ ok: true, callerId: id }) }),
       createControlTokens: () => ({}),
       createMcpHttpServer: () => ({}),
       createRpcHandler: () => nothing,
@@ -102,6 +104,7 @@ test('what the merge queue asks about sessions comes from the app, and its tools
     getSetting: () => null,
     ipcMain: { handle: nothing },
     projects: { planTools: () => ({}) },
+    ...noAgents(),
     launcher: {},
     addSink: nothing,
     activeSessions: new Map([['a', session]]),
@@ -119,17 +122,21 @@ test('what the merge queue asks about sessions comes from the app, and its tools
   assert.equal(posted.length, 1);
   assert.equal(host.hasTools('b'), false);
   host.wake('a', LINE);
-  assert.deepEqual(await wiring.control.toolsFor({ callerId: 'a' }), []);
+  const names = async () => (await wiring.control.toolsFor({ callerId: 'a' })).map(({ name }) => name);
+  // The core of this test has none: these are the ones every session has beside it (agents/).
+  const own = await names();
+  assert.deepEqual(own.toSorted(), ['read_guide', 'update_agent', 'wait_until']);
   wiring.serveQueue({ isFor: async () => true, call: async () => ({ ok: true, value: 'queued' }) });
-  assert.equal((await wiring.control.toolsFor({ callerId: 'a' })).length, 6);
+  assert.equal((await names()).length, own.length + 6);
   assert.deepEqual(await wiring.control.call('a', 'land', {}), { ok: true, value: 'queued' });
 });
 
 test('a session is told of the tools of the screen, and sees with them, once the app serves them', async () => {
-  const core = { onLiveEvent() {}, tools: () => [{ name: 'core' }], checkCaller: (id) => ({ ok: true, callerId: id }), call: async () => ({ ok: false, error: 'No such tool.' }) };
+  const core = { shared: { live: { currentId: (id) => id } }, onLiveEvent() {}, tools: () => [{ name: 'core' }], checkCaller: (id) => ({ ok: true, callerId: id }), call: async () => ({ ok: false, error: 'No such tool.' }) };
   const { wiring } = wiringOf('a', core);
   const names = async (callerId) => (await wiring.control.toolsFor({ callerId })).map(({ name }) => name);
-  assert.deepEqual(await names('a'), ['core']);
+  const own = ['read_guide', 'update_agent', 'wait_until']; // what every session has beside the core (agents/)
+  assert.deepEqual((await names('a')).toSorted(), ['core', ...own]);
   assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: false, error: 'No such tool.' });
   wiring.serveScreen(
     new ScreenTools({
@@ -140,7 +147,8 @@ test('a session is told of the tools of the screen, and sees with them, once the
       log: {},
     }),
   );
-  assert.deepEqual([await names('a'), await names('b')], [['core', 'look_at_screen', 'annotate_screen'], ['core']]);
+  assert.deepEqual((await names('a')).toSorted(), ['annotate_screen', 'core', 'look_at_screen', ...own]);
+  assert.deepEqual((await names('b')).toSorted(), ['core', ...own]);
   assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: true, value: 'seen by a' });
 });
 
@@ -171,6 +179,7 @@ test('what a fixer needs comes from the app: the running agents, the folder sett
     setSetting: nothing,
     ipcMain: { handle: nothing },
     projects: { planTools: () => ({}) },
+    ...noAgents(),
     launcher,
     addSink: nothing,
     activeSessions: sessions,

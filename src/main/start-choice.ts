@@ -6,7 +6,7 @@
 // 1. What the caller names always wins. A model named without a CLI is one of
 //    the caller's own CLI. So is an effort named alone, when the CLI of the
 //    user's choice is not known to have it.
-// 2. The user's choice in Settings › Agents › Who does the work, for the CLI it
+// 2. The user's choice in Settings › CLIs › Who does the work, for the CLI it
 //    was made for and no other. Its model and its effort go together: with
 //    another model the caller names, neither is used.
 // 3. The settings of the folder, and the CLI of the caller.

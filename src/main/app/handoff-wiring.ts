@@ -13,6 +13,7 @@ import { createOwnership } from '../activity/ownership';
 import { redact } from '../activity/redact';
 import type { ActivityService } from '../activity/service';
 import type { ActivityStore } from '../activity/store';
+import { AgentLinks, goingOnAgent } from '../agents/links';
 import type { Sink } from '../broadcast';
 import { continuations } from '../handoff/continuations';
 import { createHandoffFiles, type HandoffFiles } from '../handoff/files';
@@ -26,7 +27,7 @@ import { offerContinuation, type ContinuationDeps } from '../remote-handoff';
 import { messagesOf } from '../turn-text';
 
 export interface HandoffWiringDeps {
-  db: Pick<DbModule, 'DATA_DIR' | 'getMeta' | 'getCachedSessionInfo' | 'listProjects' | 'getAllMeta'>;
+  db: Pick<DbModule, 'DATA_DIR' | 'getMeta' | 'getCachedSessionInfo' | 'listProjects' | 'getAllMeta'> & Partial<Pick<DbModule, 'database'>>;
   service: Pick<ActivityService, 'store' | 'titleOf' | 'projectOf' | 'settings'>;
   transcripts: Pick<TranscriptReads, 'lastMessages'>;
   /** Starts what a paired phone continues (remote-handoff.ts). */
@@ -74,6 +75,7 @@ async function planOf(deps: HandoffWiringDeps, files: HandoffFiles, sessionId: u
   const path = files.pathOf(id);
   if (!path) return NO_CONVERSATION;
   const meta = deps.db.getMeta(id);
+  const agent = goingOnAgent(deps.db.database, id);
   return {
     title,
     cli,
@@ -82,6 +84,7 @@ async function planOf(deps: HandoffWiringDeps, files: HandoffFiles, sessionId: u
     trackId: meta?.trackId ?? null,
     running: await isRunning(id),
     head: headOf({ title, cli: label, sessionId: id, path, hasActions: hasActions(deps.service, id) }),
+    ...(agent ? { agentProfileId: agent } : {}),
   };
 }
 
@@ -99,9 +102,12 @@ async function writeCopy(deps: HandoffWiringDeps, files: HandoffFiles, sessionId
 }
 
 /** The links by the session that continues. */
-function linksOf(store: ActivityStore): Handoffs {
+function linksOf(store: ActivityStore, database: HandoffWiringDeps['db']['database']): Handoffs {
   const links = new Map<string, Handoffs[string]>();
+  const agents = database ? new AgentLinks(database) : null;
   for (const { sessionId, fromSessionId, title } of store.handoffs()) {
+    // A session born from Ask may read the one it was asked from, and continues nothing.
+    if (agents?.linkOf(sessionId)?.how === 'asked') continue;
     links.set(sessionId, { from: [...(links.get(sessionId)?.from ?? []), fromSessionId], title });
   }
   return Object.fromEntries(links);
@@ -155,7 +161,7 @@ export function wireHandoffs(ipcMain: IpcMainLike, deps: HandoffWiringDeps): voi
   });
   ipcMain.handle(
     'get-handoffs',
-    guarded(() => linksOf(service.store)),
+    guarded(() => linksOf(service.store, db.database)),
   );
   ipcMain.handle(
     'plan-handoff',

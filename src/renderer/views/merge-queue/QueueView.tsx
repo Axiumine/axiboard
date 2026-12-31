@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge queue of a project that has it on: what it does now, what waits for the user, the commits being checked,
 // those waiting and those that landed, and the program's own dashboard.
+import { ProjectRoleSelect } from '../agent-profiles/ProjectRoleSelect';
 import type { ReactElement, ReactNode } from 'react';
 import type { MergeQueueAction, MergeQueueState, QueueItem, QueueItemState } from '../../../common/ipc/merge-queue-api';
 import { confirmOnTarget } from '../../ui/overlay-target';
@@ -122,7 +123,7 @@ function Entries({ project, state, busy, act }: Readonly<{ project: PProject; st
         <Section title="Rejected">
           <ul className="mq-list">
             {rejected.map((item) => (
-              <FailureCard key={item.id} item={item} project={project} projectId={project.id} busy={busy} act={(action) => (action.op === 'cancel' ? withdraw(action.entryId) : act(action))} />
+              <FailureCard key={item.id} item={item} project={project} projectId={project.id} folder={state.repository} busy={busy} act={(action) => (action.op === 'cancel' ? withdraw(action.entryId) : act(action))} />
             ))}
           </ul>
         </Section>
@@ -208,6 +209,7 @@ export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): R
         <input type="checkbox" id="mq-auto-fixer" checked={state.autoFixer} disabled={busy} onChange={(event) => act({ op: 'auto-fixer', on: event.target.checked })} />
         {AUTO_FIXER}
       </label>
+      <ProjectRoleSelect projectId={project.id} role="fixer" label="Fixer › Agent" none="A plain session" />
       {error ? (
         <div className="fx-error" role="alert">
           {error}

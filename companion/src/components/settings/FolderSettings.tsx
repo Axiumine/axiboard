@@ -12,7 +12,7 @@ import { colors, spacing } from '@/theme';
 import { choiceKey, choicesFor, folderField, folderFields, type SettingsField } from '@axiboard/shared/settings-fields';
 
 /**
- * A folder's own settings, as the desktop's Folder Settings: the Agents
+ * A folder's own settings, as the desktop's Folder Settings: the CLIs
  * settings a folder may override, each with "Use global default". A change is
  * saved as it is made.
  */

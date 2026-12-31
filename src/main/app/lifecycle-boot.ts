@@ -59,7 +59,19 @@ function bootLaunchSteps(host: LifecycleHost) {
 // The scheduled tasks: their clock and the checks of their conditions (app/schedule-wiring.ts).
 function bootScheduleClock(host: LifecycleHost) {
   const { activeSessions, addSink, dbModule, activity, emit, log, cleanPtyEnv, state, notifyRendererProjectsChanged, userNotifications } = host;
-  return createSchedules({ activeSessions, addSink, db: dbModule, projects: activity.scheduling, emit, log, env: cleanPtyEnv, windowReady: () => !!state.mainWindow && !state.mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(), notifications: userNotifications });
+  return createSchedules({
+    activeSessions,
+    addSink,
+    db: dbModule,
+    projects: activity.scheduling,
+    effectiveSettings: host.effectiveSettings,
+    emit,
+    log,
+    env: cleanPtyEnv,
+    windowReady: () => !!state.mainWindow && !state.mainWindow.isDestroyed(),
+    notify: () => notifyRendererProjectsChanged(),
+    notifications: userNotifications,
+  });
 }
 
 // The software factory and the merge queue (app/factory-wiring.ts, app/merge-queue-wiring.ts): started with the app, stopped when it quits.

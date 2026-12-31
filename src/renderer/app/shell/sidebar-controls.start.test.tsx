@@ -38,6 +38,7 @@ vi.mock('../../views/settings/SettingsPanel', () => ({ settingsMain: doubles.set
 vi.mock('../../views/task-manager/island', () => ({ processViewerMain: doubles.processViewerMain }));
 
 import * as controls from './sidebar-controls';
+import { agentsQuery } from '../../views/agent-profiles/agents-view-state';
 import { searchActionsView } from './search-actions-view';
 import { app, ELEMENT_IDS, searchExcluded, sessionBusyState } from './state';
 import type { AppProject, AppSession } from './state';
@@ -245,6 +246,15 @@ describe('the search box', () => {
     vi.useFakeTimers();
     api.getSetting.mockResolvedValue(false);
     controls.startSidebarControls();
+  });
+
+  it('on the Agents tab searches the list of the agents as it is typed, with nothing asked of main', async () => {
+    controls.startSidebarControls();
+    app.activeTab = 'agents';
+    await typeQuery('rev');
+    await vi.waitFor(() => expect(agentsQuery.get()).toBe('rev'));
+    expect(api.search).not.toHaveBeenCalled();
+    agentsQuery.set('');
   });
 
   it('shows the clear button while there is a query, and waits for the typing to stop', async () => {

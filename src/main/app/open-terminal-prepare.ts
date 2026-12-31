@@ -4,6 +4,7 @@
 // OpenCode's service. Nothing may be awaited from the end of this until the process starts (open-terminal-cli.ts).
 
 import { messageIn, present, saidBy } from '../../common/unknown-values';
+import { withAgentChannel } from '../agents/agent-channel';
 import type { PlanChoice } from '../opencode-tools';
 import { projectIdOf } from './open-terminal-options';
 import { undoLaunch } from './open-terminal-undo';
@@ -57,6 +58,8 @@ export async function prepareCli(get: () => OpenTerminalDeps, launch: Launch, ma
   const { deps } = launch;
   const cli = present(launch.harness, 'CLI of the session'); // no CLI only for a plain terminal
   const graph = codeGraph(launch, cli);
+  // An agent's text goes where this CLI takes it (agents/agent-channel.ts).
+  launch.sessionOptions = withAgentChannel(cli.id, launch);
 
   // Every wait comes before giveTools. While the app starts, the server for
   // the tools may not run yet. Even if this wait failed, the session starts.

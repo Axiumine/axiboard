@@ -43,6 +43,9 @@ export interface ScheduleInfo {
   sourceFile: string | null;
   lastRunAt: string | null;
   paused: string | null;
+  /** The agent it runs as, when it has one. */
+  agentProfileId?: string;
+  agentName?: string | null;
 }
 
 /** What schedule_task needs of projects.ts: the schedules there are, and a new one. */
@@ -68,6 +71,8 @@ export interface ManageSources {
   confirmations: () => Confirmations;
   /** A session wrote the prompt of this scheduled task. */
   markAgentPrompt: (scheduleId: string, prompt: string) => void;
+  /** A scheduled task that a limited session made, changed or turned on keeps that session's limit. */
+  holdAgentTask: (scheduleId: string, callerId: string) => void;
   schedules: () => ScheduleInfo[];
   /** The unread ones, newest first. */
   notifications: () => UserNotification[];

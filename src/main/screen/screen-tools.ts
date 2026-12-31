@@ -67,7 +67,7 @@ const ANNOTATE: Tool = {
   annotations: CHANGES,
 };
 
-const SCREEN_TOOLS: readonly Tool[] = [LOOK, ANNOTATE];
+export const SCREEN_TOOLS: readonly Tool[] = [LOOK, ANNOTATE];
 
 interface ScreenToolsDeps {
   looks: Looks;

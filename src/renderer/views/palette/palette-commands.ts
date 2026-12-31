@@ -71,7 +71,7 @@ const ELSEWHERE: Partial<Record<CommandId, Run>> = {
 };
 
 /** Commands that do something wherever the user is. */
-const ANYWHERE = new Set<CommandId>(['session-overview', 'previous-session', 'next-session', 'back', 'new', 'new-menu', 'new-untitled-file', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'dictate']);
+const ANYWHERE = new Set<CommandId>(['session-overview', 'previous-session', 'next-session', 'back', 'new', 'new-menu', 'new-untitled-file', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'dictate', 'ask-agent']);
 
 function inSession(place: Place | null): place is Extract<Place, { kind: 'session' }> {
   return place?.kind === 'session';

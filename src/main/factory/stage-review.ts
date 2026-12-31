@@ -5,6 +5,7 @@
 import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
+import { qualityHooks } from '../agents/quality/hooks';
 import { runnerOf } from './agent-run';
 import { listChanges } from './change-list';
 import { diffWasCut } from './diff-cut';
@@ -98,7 +99,8 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
       log: `round-${job.round}/review-${role}.log`,
       mode: 'judge',
       cwd: worktreeOf(job),
-      prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })),
+      // With the instructions of the agent the user added to this reviewer, when there is one (agents/quality/).
+      prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })) + qualityHooks.factoryText(job.projectId, role),
       ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
       effort: 'medium',
       schema: REVIEW_SCHEMA,

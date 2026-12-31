@@ -19,7 +19,7 @@ jest.mock('@/gitlab/queries', () => ({
   useGitlabNotice: () => null,
 }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: (projectId: string, row: unknown, isGone: boolean) => mockGone(projectId, row, isGone) }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));

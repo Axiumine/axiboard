@@ -60,7 +60,7 @@
   padding: 0 10px;
   border: 1px solid var(--axc-border-ffffff14);
   border-radius: 7px;
-  background: var(--axc-plain-00000038);
+  background: var(--axc-plain-00000038-2);
   color: var(--axc-plain-a8a8c0);
   font: 12px var(--mono-font, ui-monospace, SFMono-Regular, Menlo, monospace);
   text-overflow: ellipsis;

@@ -8,6 +8,7 @@ What the desktop app does and how to work on it. Start from the [README](../READ
 - [Features at a glance](#features-at-a-glance)
 - [Sessions](#sessions)
 - [Projects](#projects)
+- [Agents](#agents)
 - [Sessions that start sessions](#sessions-that-start-sessions)
 - [Apps outside Axiboard](#apps-outside-axiboard)
 - [Project Tasks and Server Logs](#project-tasks-and-server-logs)
@@ -54,6 +55,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Numbers on the sidebar's icons** — The icons on top of the sidebar are in two rows, the pages above and the lists below, each with a number, beside the icon above and in its lower part below: Projects the active projects, Sessions the ones running, Plans the plans, Files the open files (as its "Opened files" lists them), Stats the Claude accounts, the Task Manager the share of the computer's memory Axiboard and its sessions use, the bell the unread notifications, and the gear Axiboard's version. They follow what the app reads anyway, every 15 seconds at most.
 - **Detachable sidebar** — The button beside Hide sidebar moves the sidebar into a floating window of its own, say on a second screen; the same button there, the rail left in the main window, or closing that window puts it back. What you pick in it opens in the main window, its pin keeps it above the others (on at first), and a sidebar left detached opens detached again, where it was.
 - **Prompt improver** — A button next to Commands in a session's terminal (Cmd/Ctrl+Shift+P) reads the prompt you are typing to the CLI, has it rewritten with the commands, skills and MCP servers the session has, and puts the result back in its place (or inserts or copies it); nothing is sent. It runs the CLI you are signed in to (`claude -p`, `codex exec --ephemeral`, `opencode run`) once and out of sight, on your subscription, with no API key, and leaves no session behind. The window says which session the prompt goes into and stays tied to it: Expand it, or open it in a window of its own, and Insert or Replace still go there even after you switch to another session. The rewriting instructions are yours to edit in Settings › Prompt improver; the phone has the same button beside "/".
+- **Agents** — Your own agents, each with instructions, a CLI and a model, memory, skills and actions. Start sessions with them, ask them a question beside the session you work in, let other sessions call them, and hand them work for the night ([details and limits](#agents)).
 - **Voice** — Speak where you would type, or tell Axiboard what to do, in Italian or in English. A speech model you download writes what you say on this computer, and the sound never leaves it. A task can be thought through into a plan, which you read and approve before anything is done. See [Voice](#voice).
 - **Your screen** — Off until you turn it on, at the computer. A session you started can look at a window, after your yes, and [point at something on it](#looking-at-your-screen). On Linux with X11 and on a Mac, Axiboard can also do a step of a plan you approved [with the mouse and the keyboard](#axiboard-at-the-mouse-and-the-keyboard).
 - **Dictation from a phone** — In a session's chat, Axiboard Mobile and Axiboard Remote have a microphone at the end of the message's field: tap it, speak for up to two minutes, tap again. The computer writes what you said with its own engine, and the text goes where the cursor was, beside what was already there. It stays there until you send it, and it is only ever text: no sentence of a dictation is taken for a command. **Cancel** throws it away, and leaving the chat or the app closes the microphone and writes what you had said. The sound goes to your computer over the same encrypted connection as everything else, and neither it nor the text is kept on the disk or in a log. The microphone is there when the computer has an engine for dictation; the system asks for the permission the first time you tap it.
@@ -65,7 +67,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Worktrees tab** — Every git worktree of a project's repositories in one list: create, open, lock, move, prune, and remove them, and start a session in any of them.
 - **The Git tab** — The project's repositories are on top, and under them the views of the one you pick: **History** and **Worktrees** for every repository, then **GH Pull Requests**, **GH Issues** and **GH Actions** for one on GitHub, or **GLab Merge Requests**, **GLab Issues** and **GLab Pipelines** for one on GitLab. A repository with remotes on both has both groups; one on neither has only the first two, with a line that says why. Picking a repository on the other service opens the view in the same place there (GH Issues and GLab Issues). With several repositories shown together, the tabs are those of the last one picked by its name. The same on the phone and in Axiboard Remote.
 - **Git History and its Uncommitted Changes** — The Git tab's History is the commit graph and where uncommitted work is staged: its Uncommitted Changes row opens the changed files by side (+ and − per file and folder, Stage All, Discard), each file's diff, staged by hunk or by the lines picked in the gutter, or with a right click (Stage Selection takes the picked lines, else the lines selected with the mouse, else the line under the pointer; Stage Hunk), Commit, and Refresh beside List and Tree. It updates as files change. Expand lays it over the History (Escape or the same button puts it back), and it opens in a window of its own. **Pull**, beside the checked-out branch, runs `git pull` from its upstream, as in a terminal: your `pull.rebase` and `pull.ff` decide how. `Cmd+F` / `Ctrl+F` finds in a diff shown as text (one whose lines cannot be staged), and in the diffs of a pull request. In Axiboard Mobile and Axiboard Remote the Git Graph also has the repository's settings and remotes, squash merge, force push with lease, a tag's details and archives (saved in the computer's Downloads folder), and the Commit dialog has **Write commit message**.
-- **Claude accounts** — Claude Code keeps one account in each folder: `~/.claude`, or the one `CLAUDE_CONFIG_DIR` names, with its sign-in, conversations, plans and settings. With more than one, a project's **New session** menu has a row for each account, and **Claude account…** (in the project's menu and Settings) sets the one its sessions and terminals use. A new folder is written there, with `~/` or whole; Claude Code asks to sign in at its first session. The strongest wins: a `CLAUDE_CONFIG_DIR` in the Pre-launch Command, the account chosen for the session, the project's, then `local.sh` and your shell ("Automatic"). Axiboard reads the account a session really has from its process (not on Windows), so it also learns the folders you set by hand. The status bar shows the usage of the account of the session in front, Stats has a tab for each, and a conversation that is resumed or forked stays in the account that keeps it. Settings › Claude Code lists the folders, and forgets one without touching its files. Axiboard Mobile and Axiboard Remote add and forget accounts too (Settings › Agents), and **Sign in** starts a session with the account on the computer.
+- **Claude accounts** — Claude Code keeps one account in each folder: `~/.claude`, or the one `CLAUDE_CONFIG_DIR` names, with its sign-in, conversations, plans and settings. With more than one, a project's **New session** menu has a row for each account, and **Claude account…** (in the project's menu and Settings) sets the one its sessions and terminals use. A new folder is written there, with `~/` or whole; Claude Code asks to sign in at its first session. The strongest wins: a `CLAUDE_CONFIG_DIR` in the Pre-launch Command, the account chosen for the session, the project's, then `local.sh` and your shell ("Automatic"). Axiboard reads the account a session really has from its process (not on Windows), so it also learns the folders you set by hand. The status bar shows the usage of the account of the session in front, Stats has a tab for each, and a conversation that is resumed or forked stays in the account that keeps it. Settings › Claude Code lists the folders, and forgets one without touching its files. Axiboard Mobile and Axiboard Remote add and forget accounts too (Settings › CLIs), and **Sign in** starts a session with the account on the computer.
 - **The project folder under Git** — A project folder with a `.git` of its own (run `git init` there, or **Init Git in project folder** in the History) is the Git tab's first repository, "project", in History, Pull Requests, Actions and Worktrees, and on the phone. Axiboard keeps a block at the top of its `.gitignore` that leaves out `local.sh`, `repos/` and the attached folders inside it; your own rules after the block can take a file back. A project folder inside another repository (a home kept in Git) is not one until it has its own.
 - **Issues** — GH Issues in the Git tab, through the GitHub CLI, as GitHub's own Issues tab: the list takes GitHub's search query (`is:open label:bug author:ann sort:updated-desc`; the Author, Labels, Milestones, Assignees and Sort menus write it for you) with the open and closed counts, 30 issues at a time. An issue opens on its own page: the description and the timeline (comments, labels, assignees, milestone, closing, locks), reactions, the box to comment in (with Write and Preview), and the sidebar. **New issue** starts from the repository's templates or a blank one. As far as your account may, you can edit the title and the text, comment, close as completed or as not planned, reopen, change labels, assignees and milestone, lock, pin and delete. **Start** on an issue, as on a todo, starts a session on it with a CLI you pick, in a track too; the issue then shows how many sessions started on it. The agents' own tools (the axiboard MCP) have no GitHub operations: a session reads and changes issues with `gh`.
 - **Pull Requests and Actions** — GH Pull Requests and GH Actions in the Git tab, through the GitHub CLI: pull requests as GitHub shows them (with New pull request, from two branches, as a draft if you want), and GitHub Actions as its Actions tab does (workflows, runs, the job graph, logs as each step finishes, Run workflow, re-run, cancel, deployments to review, caches, runners). Under Management, **Pending jobs** lists the jobs that have not started, how long each has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue; the organization's runners are read when the account may), refreshed every 30 seconds, with a **Columns** button to choose which columns show (kept between visits). A file GitHub gives no diff for, though its text can be compared (a NUL character makes it binary to git), shows its diff when you open it, on the desktop, the phone and Axiboard Remote; the phone and Axiboard Remote need a computer that can send it. Axiboard Mobile and Axiboard Remote have **Pending jobs**, New issue and the editing of title, labels, assignees and milestone too. They also download a job's log, a run's log archive and an artifact (as its zip; archives and artifacts up to 64 MB).
@@ -85,6 +87,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Crashed windows** — A window whose page crashes loads again by itself, and its sessions keep running; after three crashes in five minutes it asks you first.
 - **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password. Axiboard Mobile and Axiboard Remote can check, download and restart to install the computer's update too (Settings › Application).
 - **Activity stats** — Heatmap of your coding activity across all projects.
+- **First steps** — The first start opens **Set up Axiboard**, five steps in a window over the app: the coding agents found on the computer, with the command that installs a missing one; dictation, with its download and a field to try it in; what to be notified of; the access from a phone, with the code to pair one; and a first project, with its name, its folders and how to work in a repository. Any step can be left out, and nothing starts or is downloaded without a click. The list on the left says how each one is. They open by themselves until you close them, once: an install from before them sees dictation alone. **Settings › Application › Set up Axiboard** opens them all again.
 - **Check of the installation** — Settings › Application › **Installation** says whether what Axiboard works with on the computer is in order: Claude Code, Codex and OpenCode, gh and glab with their sign-in, codebase-memory-mcp, herdr-core, git-mq, the dictation engine, the microphone, Ollama with the model for spoken commands, Axiboard Screen on a Mac, the access from the phone and the data folder. Each row has a version, where the program comes from (Axiboard or the computer), what is wrong in plain words and, where one helps, a command to copy: Axiboard never runs it. A CLI turned off under CLI Agents is not a problem, and what you can do without is marked Optional, as is all that belongs to the voice while you do not use it. The check opens no microphone, asks the system for no permission, starts no dictation engine and loads no model. What cannot be told from there (a program that does not answer, a sign-in whose site is out of reach, sessions that start inside WSL, whether macOS lets Axiboard Screen see the screen and use the mouse and the keyboard) is marked Not known, and is not counted as a problem. The checks start when you reach the section, or with **Check again**, never at the app's start: three at a time, each with a time limit, and one that does not answer holds none of the others. Of the agents' CLIs only `--version` is run, by the name and from the shell a session starts with, so an alias or a function of yours counts. No account name, address, token or personal path is shown. **Show the log** opens the folder of the app's log. A paired phone and Axiboard Remote have the same list, to read, in Settings › Application. A new row goes in one place, `src/main/installation/parts.ts`.
 - **The database's space** — Settings › Application › **Database** says how much Axiboard's own database (`axiboard.db` in the data folder) takes on the disk, how much of it is empty and what fills the rest. What is deleted leaves empty room in the file, for new data: **Compact now** gives it back to the disk, in a few seconds. When Axiboard quits it does it by itself, if a fifth of the file and at least 50 MB are empty, unless it would take more than about ten seconds, or the app quits for an update or because the computer goes off. It needs free room on the disk for about twice the file. A paired phone and Axiboard Remote have the same section, in Settings › Application.
 
@@ -153,6 +156,8 @@ A scheduled task starts a session with a prompt on a timer: every 15 or 30 minut
 A schedule that comes due while the main window is closed or still loading starts as soon as the window has loaded, once however many times it came due meanwhile.
 
 **Calendar…**, at the end of the menu of a project's **Schedules** button and of a folder's clock, opens a month calendar of the tasks that are on: each day shows what is planned (the arrows and **Today** move between months), and a click on a day lists its runs under the grid. A repeating task is on every day it will run from now on; one that runs every few minutes or every hour is one entry for the day, and a task with more than three runs in a day is one entry saying how many. A one-time task is on its date whether it is still to come, done or missed. A click on a run opens the task's dialog. Tasks that are off or paused are left out, and a line under the calendar says how many.
+
+A task can run **as an [agent](#agents)**: pick it in the task's dialog, or use **Schedule** on the agent's page. Saving the task approves the permissions the agent has then; a task whose prompt or agent a session chose runs with the folder's permissions, or with the agent's where they are stricter.
 
 A task set to **Once** starts one session at the minute of its date and time (the date is in the computer's time, kept as an instant) and never again. It must be set for a time that has not begun. When it has run, the list says it is done and keeps it; change its date to a later one and it is armed again. **Run now** before its time does not use it up. If Axiboard was closed at that time, **Catch up on missed runs** (on by default for a new one-time task) starts it at the next launch; without it the task is shown as missed.
 
@@ -304,7 +309,7 @@ Selecting the **Sessions** tab opens the **Session Overview**, a page of its own
 - **Search** — The field finds sessions by title or folder name from the first letter. **Search in messages** looks in what was said, too: the **First** or **Last** N messages (1 to 20, user and agent, without tools and thinking) or **All** of them, from three characters. While a search is on, closed and archived sessions show too and none is held back, a result stays one when its session changes id (a fork, a plan accepted), and a bar says "N results", with "Stop N running" and, after a card's "Leave out of this search", "Restore N left out".
 - **Closed sessions** — **Include closed** adds the sessions that are not open, as light cards: name, folder, project and CLI, the last message, the number of messages and the last activity, with **Resume**, which opens the session right there as a live card. **Show archived** adds the archived ones. The **Not running** status lists closed sessions whether or not Include closed is ticked. Closed cards follow the limits in Settings: per group, pinned ones and up to **Max Visible Sessions** within **Session Max Age (days)** show, and the rest wait behind a "+ N older" card (a search or a filter shows them all). Closed sessions of one conversation show the latest, with "+n earlier" for the others.
 - **Filter and sort** — Status, Pinned, CLI, Period (of the last activity: today, yesterday, the last 3 days, week or month) and Place (a folder or a project), with Reset filters. Sort by Recent activity, Running & pinned first, Created, Name, Status, or Folder or project, either way round. A new filter, sort, grouping or search puts the cards in that order. The same filters, sorts and groups work in a project's [Cards](#sessions-tab-and-sessions-drawer).
-- **Groups** — Group by Folder (a worktree is a group of its own), Project, CLI, Kind, Status, Period, Pinned (pinned ones first) or Launched by, shown as **Sections** or as **Carousels** that go Across or Down and Fit their cards or Scroll. A click on a group's header folds it, and folded groups are remembered. A folder's group has a + for a new session there and a ⋯ with New session…, the folder's project tasks, its scheduled tasks, **Folder settings**, **Archive all sessions…** (after a confirmation), and Hide worktree for a worktree; a project's group has the project's own + and right-click menu.
+- **Groups** — Group by Folder (a worktree is a group of its own), Project, CLI, [Agent](#agents), Kind, Status, Period, Pinned (pinned ones first) or Launched by, shown as **Sections** or as **Carousels** that go Across or Down and Fit their cards or Scroll. A click on a group's header folds it, and folded groups are remembered. A folder's group has a + for a new session there and a ⋯ with New session…, the folder's project tasks, its scheduled tasks, **Folder settings**, **Archive all sessions…** (after a confirmation), and Hide worktree for a worktree; a project's group has the project's own + and right-click menu.
 - **Layouts** — Grid (fit) fills the page with columns × rows of cards and puts the rest on further pages; Grid, scroll down; Grid, scroll across; Rows; Columns. Card width and height sliders size the cards where the layout lets them, and Reset view goes back to the defaults.
 - **Hand tool** — The button at the right end of the header turns the mouse into a hand: clicks no longer reach the cards, the terminals or the docked panes, and a drag moves the sessions up, down, left and right. It scrolls what can scroll (a carousel under the pointer, then the page) and, past the edge, moves the whole cards area, also in Grid (fit). The wheel scrolls the same way. A double click puts the area back; the button turns the tool off and leaves the sessions where they are. The keyboard stays with the terminal in focus. Another page of cards or another layout puts the area back too.
 - **Keys** — Cmd/Ctrl+Arrows move to the nearest card that way (past the edge, to the next page), and Cmd/Ctrl+Shift+[ and ] go through the cards in order.
@@ -582,7 +587,7 @@ The **Activity** tab of a project shows what its agents did: every tool call of 
 
 - **Signals** — What the actions say by themselves, counted, with no model: a command that comes back in three sessions or more, scripts written in the command and thrown away, a tool that fails at least one time in ten, what failed and was tried again within ten minutes, a file read again and again. They are observations: a command that fails may be a test that was meant to. A press on one shows the actions it was counted from.
 - **Tool output size** — How much each tool gave back, which is what fills the context of an agent, and tells whether something that shortens outputs is worth it. Only the number of **characters** of the answer's text is kept, never the text: the one the transcript has, which is what the model got. An output the CLI cut, or saved in a file of its own with a preview in its place, counts as what is in the transcript; images, and the tools that a search of tools loads, count for nothing. In Codex a command run inside a script counts with the output Codex recorded for it, which the script may have shortened before the model saw it, and a change of files has no size. **Tools most used** has an **Output** column (a dash when nothing is known), **Largest outputs** lists the ten actions that gave back the most, and a tool or command with three or more outputs of 20,000 characters or more is a signal. Sessions whose transcript was deleted before this was read have no size. A paired phone shows the size of each tool and the signal; with an older Axiboard on the computer it shows neither.
-- **Review the sessions** — Starts a session, on your plan, that reads the 20 most recent ones and proposes what would make the next ones work better: a script or a tool, a skill, a line of `CLAUDE.md`. Each proposal is a todo of the project with the actions that show it, and the tab lists the reviews with what became of them. It never starts by itself, changes no file, and needs Axiboard's tools (Settings › Agents). What it reads is fixed before it starts, so its own work is not in it, nor that of the reviews before it. **Schedule...** makes it a scheduled task of the project, each Monday unless you choose otherwise: a task whose prompt is `/review-sessions` is a review, and what it reads is worked out each time it starts. Only you can schedule one: a session's `schedule_task` is refused.
+- **Review the sessions** — Starts a session, on your plan, that reads the 20 most recent ones and proposes what would make the next ones work better: a script or a tool, a skill, a line of `CLAUDE.md`. Each proposal is a todo of the project with the actions that show it, and the tab lists the reviews with what became of them. It never starts by itself, changes no file, and needs Axiboard's tools (Settings › CLIs). What it reads is fixed before it starts, so its own work is not in it, nor that of the reviews before it. **Schedule...** makes it a scheduled task of the project, each Monday unless you choose otherwise: a task whose prompt is `/review-sessions` is a review, and what it reads is worked out each time it starts. Only you can schedule one: a session's `schedule_task` is refused.
 - **Project memory updates** — Off until you turn it on in the project's Settings. It adds two buttons to the tab. **Update memory.md** keeps a copy of the project folder's `memory.md`, then starts a session, on your plan, that checks it against the repository and the past sessions, tells you what it would change and waits for your answer before it writes. **Restore memory.md**, there once there is a copy, puts back the newest one that differs from the file, after it has asked: everything written since that copy is taken out, and what the file held is kept too. The copies are in `.axiboard-backup` in the project folder, out of git, five of each kind: they keep what was since removed from `memory.md`, and stay until you delete them.
 - **Tokens and cost** — For each model, week and session. The cost is what the tokens would cost on the API, at the prices of the day Axiboard was built (`src/main/activity/pricing.ts`), to compare sessions with; it is not what your plan costs. A model with no known price says so, and a week or a session that used one says that it cost more than what is written. OpenCode's costs are its own. An answer is counted once, so the tokens are fewer than those of the Stats page: Claude Code's own statistics, shown there, count an answer again for each line it takes in the transcript, and leave the subagents out.
 - **Subagents** — Where there are any, a row over the actions chooses whose to show: everyone's, the main agent's, or those of one type of subagent, each with how many actions and errors it has. Each action of a subagent says its type, with its task and model in the tooltip. A subagent of Codex or OpenCode, or one Claude Code says nothing of, is known by its id.
@@ -691,6 +696,89 @@ The checkbox **Start a fixer by itself** (off by default) does the same without 
 
 **Sessions.** A session of a project with the queue on has tools to send its commit (`land`), follow it, withdraw it and update its worktree (`update_from_main`), and a message tells it whether the commit landed, was rejected or was withdrawn. It commits in a worktree and does not push to the target branch. A conflict is solved by merging: `update_from_main`, solve, `git add`, `git commit --no-edit`, `land`; never a rebase by hand. A new worktree branch starts from the target branch as `origin` has it. No session can be named `queue`. A session that was already open when you turned the queue on may have to reconnect before it sees the tools.
 
+## Agents
+
+An **agent** is a role you make once and use in any project: a name and what it is for, instructions, the CLI and model it runs on, permissions, a Claude account, the parts of Axiboard it may use, and a memory, skills and actions of its own. It is not another program: a session of an agent is a session of Claude Code, Codex or OpenCode that is told who it is.
+
+The **Agents** tab, between Sessions and Plans, lists yours. **New agent** makes a blank one or one from a ready model, writes one from your description or from a project, or imports one. An agent's page has **Overview**, **Instructions** (with its earlier versions), **Memory**, **Skills**, **Actions**, **Trials**, **Sessions** and **Settings**.
+
+### Starting a session with an agent
+
+**With an agent**, in the + popover and the New session menu, opens a window where you pick the agent, what it runs with and write its first message; only what you change there applies to that session. **New session** on the agent's page does the same. In a project's Settings you can set a default agent for the project and for each track: the Start buttons of the plan and the todos offer it first, and **Start with…** lists the others. **Continue in…** keeps the agent, hands the work to another or to none.
+
+- **Before anything starts**, Axiboard says what stops it (the agent not approved or archived, the CLI off or not found, an account that is gone, a usage limit reached) and what only warns. Next to the account it says whether it is paid by subscription, by use, or that this is not known. Of `local.sh` it reads only the names of the variables, never their values.
+- **A session keeps the agent it began with**, through resume, fork, **Continue in…** (unless you pick another) and Claude's `/clear`, which Axiboard sees after the first turn that follows. To change agent, start a new session.
+- **The agent's permissions and account** hold when you start the session, or a task you wrote. A session started by another session, by an app outside Axiboard or by a task a session wrote keeps the folder's permissions: it may be held tighter by the agent's (an agent in Plan stays in Plan), never looser. On a phone, New session shows them under **Runs with** before you start. What the form of a phone or of Axiboard Server showed is not widened by the agent's.
+- **Sessions show their agent's mark**, and the lists group, filter and search by agent.
+- **See the exact text**, on Instructions, shows what a new session is told and how much each part weighs.
+- An archived, deleted or unapproved agent starts no new session. An old session of it resumes without it, and says so; one that was read-only stays read-only.
+
+### Memory, skills and actions
+
+- **Memory** is what an agent remembers, at most 6,000 characters in a session: everywhere, in one project, or for a repository wherever it is used. You write entries, and its sessions propose them: **Accept**, **Edit** or **Discard**, one at a time. An entry can cite files and symbols; when they are gone it is marked and no longer given as a fact until you verify it, edit it or delete it. **Move to the repository…** writes it in `CLAUDE.md` or `AGENTS.md` after you have seen the change.
+- **Skills** are `SKILL.md` skills of this agent only. Write them, or copy those you have; a change a session proposes is shown as a diff and waits for you. Claude Code has them also as `/agent-slug:skill-name`.
+- **Actions** are named prompts with `{{selection}}`, `{{project}}` and `{{branch}}` that open Ask or a new session, from the agent's page, the command palette or a shortcut of their own (main window only).
+
+A change to the instructions or the memory is for **new conversations**: one already open, or resumed, can go on with what it was told when it began.
+
+### Ask an agent
+
+From a session's header or pane, from the right-click menu on selected text (terminal, editor, Chat), from the agent's page or the command palette, ask an agent a question. It answers in a session of its own, beside yours. The selected text is quoted with the secrets Axiboard recognises masked (it cannot recognise every one): you can edit it, and you see which provider gets it. The agent reads your session only when **It can read this session** is on, which it is at first when no text is selected. **Start it read-only** is on: it uses the CLI's own mode, which **helps and is not a barrier**. When it has answered, **Insert in …** puts the answer in your prompt without sending it (with OpenCode and shells, Copy).
+
+### Asking a model to write it for you
+
+**Learn from this session…** (a session's menu), **From a session…** (Memory and Skills), **Describe it** and **From this project** (New agent), **Tidy up** (Memory) and **Draw the lessons…** (a finished phase) ask a model, only when you press them. Before anything is sent you see the CLI, the account and the whole text, with secrets masked and without what tools answered. The model has no tools, and what it answers are proposals that nothing uses until you accept them.
+
+### Checks, reviews and trials
+
+- **Without a model.** A session's header says when its branch has things to look at: risky files, and tests that got weaker, with a message for the session as a draft. **Check that the test failed before** runs the changed tests on the code of before, in a temporary worktree, after your yes to the command. **Who changed it**, in a file's menu, lists the sessions that wrote it (changes made by shell commands do not show). A session's row warns when another running session changed or claimed the same file.
+- **Reviews.** **Ask a review** sends the request, the plan and the diff to an agent, preferably on another CLI, and the verdict is tied to the commit. A project's Settings can ask a pass **before landing**, for every change or by path. It holds for the merge queue and the app's merge buttons, **not for a `git push`** or a merge in a terminal. A diff too long to be sent whole cannot pass; you can still let it land yourself.
+- **Try with two agents…** runs the same work twice, in two worktrees, to compare. It uses about twice the quota.
+- **Trials** are a few cases of real work, each with what must be true at the end. A run compares two versions of an agent's instructions, each case in a copy of the repository that is removed after, and says first how many sessions it starts and on which CLI. The sessions edit files and run nothing; Axiboard runs the commands you saved in the case. When a session rewrites the instructions of an agent that has trial cases, the new text waits on the Instructions tab for you to try, accept or discard.
+
+### While you are away
+
+Settings › CLIs › **While you are away** has a **quota reserve**, by day and by night: from that use of your limit on, scheduled tasks, the software factory, the merge queue's fixer and the night shift wait. What you start yourself is never held. An agent's Settings › **Weekly limit** is a number of tokens a week: over it, its scheduled tasks, its night work and the starts that sessions ask for wait, and yours only warn (projects with the activity index off are not counted).
+
+- **Hand over tonight** gives todos and plan items to an agent, each in a worktree and on a `night/…` branch of its own. Axiboard never merges or pushes them: you review them in the morning.
+- A session can wait with `wait_until` (a time, another session, a branch's checks, a file) without using quota.
+- **Continue at …**, in the status bar, resumes a session when a 5-hour limit resets; **Send back** gives a pull request whose checks failed to the agent that wrote it, and you push.
+- An optional **morning summary** says what was done, what stopped and what to review.
+
+The computer must be on, with Axiboard open.
+
+### Sharing an agent
+
+**⋯ › Export…** makes a folder with its instructions, model, actions and approved skills, and its memory only if you ask. Secrets, addresses and paths of your computer that Axiboard recognises are taken out, and you read every file before it is saved. **Import** takes such a folder, or a Claude Code subagent: it arrives not approved, with no permissions, its skills off and its memories as proposals.
+
+### On a phone and in Axiboard Server
+
+Axiboard Mobile and Axiboard Remote have **Agents** too, when the computer runs an Axiboard that offers it; with an older one they only list the approved agents, show their pages and start sessions with them. It is on the **Projects** tab of a phone and in the sidebar of Axiboard Remote. What you do there happens on the computer, after the same confirmations and within the same limits:
+
+- **Make and look after agents**: blank, from a ready model, from a description or a project, or imported; approve, pause, duplicate, export, archive and delete. An agent's page has the same eight tabs, with its instructions and their history, memory, skills, actions, trials, sessions and settings. Instructions you have not saved are kept on the device.
+- **Work with them**: start a session, which you see under **Runs with** before it starts; ask (**Ask** on the agent's page, **Ask an agent…** in a session's menu, or hold a message in Chat); run actions; have a model learn from a session or a phase, after you have seen what is sent; choose the default agents of projects and tracks, the merge queue's fixer and the factory's reviewers.
+- **Check and leave alone**: the branch checks, **Who changed it**, reviews and the pass before landing, **Try with two agents…**, trials, **Hand over tonight**, the quota reserve and the weekly limit, **Continue at …**, **Send back** and the morning summary.
+
+Where it differs:
+
+- A folder to export to or import from is picked in a list of the computer's folders, not in a system window. A subagent file to import can also be on the device.
+- What the desktop puts in a session's prompt (an answer, a request to ask an agent, the findings of a branch) goes into the message box of that session on your device. It is not sent until you send it.
+- The shortcut of an action is recorded in Axiboard Remote; a phone shows it and can remove it. Actions are ordered with buttons, not dragged.
+- Differences are shown line by line, not side by side, and the session of a question opens on the whole screen, not in a split.
+- The settings of the microphone, the screen and the mouse stay at the computer. An agent's **Screen** tools can be chosen from a device, but open nothing that the computer's own switches have not opened.
+
+On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
+
+Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. Trials, reviews, export and import, the questions to a model and the unattended work are not in it.
+
+### What to know
+
+- Told is not forced: instructions guide a model and do not bind it. The permissions, the parts of Axiboard an agent may use and the yes you are asked for are what holds.
+- **Codex** gets the instructions added to your own `developer_instructions`. On Windows, or with a shell other than bash, zsh and sh, it gets a line in the first message that names a file with them.
+- **OpenCode** gets the same line on Windows or with a server of its own, and there it cannot start read-only. A session made with `/new` inside OpenCode does not have the agent.
+- **Windows** was not tried for any of this.
+- A verdict, a trial or a count of past sessions is a help to your judgement, not a mark of quality.
+
 ## Sessions that start sessions
 
 Every Claude Code, Codex and OpenCode session that Axiboard starts gets **Axiboard's tools**: with them, the agent in the session can start other sessions in your projects, list them, read them, wait for them, stop the ones it started, and message them. A session started this way appears in its project's Sessions tab like any other, marked with the session that started it. The ideas come from [crew](https://github.com/mrfoxes/crew) (MIT), built into Axiboard rather than used as a dependency.
@@ -699,7 +787,7 @@ Nobody watches a session that another one or a schedule starts, so before a Clau
 
 ### Who does the work
 
-Settings › Agents › **Who does the work** sets a provider, a model and an effort for two roles, for the whole app:
+Settings › CLIs › **Who does the work** sets a provider, a model and an effort for two roles, for the whole app:
 
 | Role | Default | What it does |
 |---|---|---|
@@ -720,7 +808,7 @@ The sessions you start yourself, the scheduled ones, those an app outside Axiboa
 
 ### Settings
 
-Settings › Agents › **Sessions started by sessions**:
+Settings › CLIs › **Sessions started by sessions**:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -753,6 +841,12 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `read_messages` | The caller's unread messages, those sent to it and to `all`. |
 | `set_status` | What the caller works on, the files it changes, what comes next and what blocks it, for the squad to see. |
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
+| `list_agents` | Your [agents](#agents) that sessions may call, with what each is for. Listed only when there is one. |
+| `ask_agent` | A question to one of them: no tools, no files, at most two at a time for a session and four in all. An agent on another provider asks you the first time. |
+| `update_agent` | Makes an agent, or changes its name, role and instructions, after **your yes**, at the computer or on a paired phone, with the whole text in front of you. It never changes permissions, accounts, tools or CLI. |
+| `agent_memory`, `agent_skills` | For a session of an agent: read its skills, and propose memories and changes to skills, which wait for you. |
+| `read_guide` | Short pages on how to use Axiboard. |
+| `wait_until` | Waits for a time, the end of another session, the checks of a branch or pull request, or a file, without using quota: at most 24 hours, three waits for a session. |
 | `ui_reference` | The guide to OpenUI Lang for `show_ui`: the syntax, the components' signatures, the actions and examples (about 32,000 characters, made by `npm run build-genui-guide`). It is not in the tool's description, so it weighs on a session's context only when the agent asks for it. |
 | `show_ui` | Shows you an interactive interface the agent wrote in OpenUI Lang (a `title` of 1 to 120 characters and the `ui` source of up to 100,000). The source is checked against the library: the agent gets a list of what to fix, or the link `axiboard-ui://<id>` and the call returns at once. A button or form with `@ToAssistant("...")` reaches the agent as a new message. The interface is kept in `<data folder>/genui/` for 30 days, at most 500 of them. Axiboard Mobile and Axiboard Remote draw it too: a card in the chat opens it, its page loads nothing from the network and a link opens only after asking. |
 | `read_plan` | The plan of the caller's project, or of another it names: an index of the active phases first (each with its id and its open items) and how many todos are open; then, when asked, the items of some phases, the open todos, or what is in the archive ([more](#the-project-folder-and-brief)). With `everyProject`, the index of every project that is not archived and has a plan. |
@@ -776,9 +870,13 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
 
+`start_session` also takes `agent`, to start one of your agents, and `done_when`, which says when the work is done: `wait_for_sessions` and `read_session` then report apart what Axiboard saw and what the session says. `schedule_task`, `update_schedules` and `search_sessions` take `agent` too. A session of an agent uses only the parts of Axiboard the agent was left, and so do the sessions it starts.
+
+In the Chat, `@` suggests the agents a session may call: the message then asks the CLI to ask that one, while the folder's Axiboard tools are on.
+
 ### What waits for your yes
 
-Some calls start commands, widen what agents may do or cannot be taken back: `add_project_folder`, `detach_project_folder`, `run_task` (start and restart), `update_schedules` (all but `disable`) and `update_project` when reopening would start scheduled tasks again. So does [a look at your screen](#looking-at-your-screen). The call waits while Axiboard asks you, with names, paths and commands written by the app itself; what an agent named is shown between quotes on one line. Only a yes counts: no answer in 9 minutes and a half, a cancelled call, a session that ends and quitting Axiboard are all a no. A session has one question open at a time, and no agent can answer one. This is Axiboard's own question, apart from the permissions of the CLI, so it is asked in every permission mode.
+Some calls start commands, widen what agents may do or cannot be taken back: `add_project_folder`, `detach_project_folder`, `run_task` (start and restart), `update_schedules` (all but `disable`), `update_agent`, `ask_agent` the first time on another provider (a yes separate from the voice's; Settings takes both back) and `update_project` when reopening would start scheduled tasks again. So does [a look at your screen](#looking-at-your-screen). The call waits while Axiboard asks you, with names, paths and commands written by the app itself; what an agent named is shown between quotes on one line. Only a yes counts: no answer in 9 minutes and a half, a cancelled call, a session that ends and quitting Axiboard are all a no. A session has one question open at a time, and no agent can answer one. This is Axiboard's own question, apart from the permissions of the CLI, so it is asked in every permission mode.
 
 **Where you answer.** A card in the corner of the window shows who asks. For the session in front it also says what would happen, with each command and path in full, and until when you can answer, with **Don't allow** and **Allow**. For another session it shows **Show**, which leads to that session and opens the card. Nothing takes the focus, so a key pressed in a terminal answers nothing. **Allow** waits a second after a question appears or the cards move, and, when what would happen does not fit in the card, until you have scrolled to its end; on a phone it waits a second after the list changes. A long run of empty lines or of spaces is written as its count. A project's window and a session's window show the questions of their own sessions. The card goes when the question is answered anywhere, or closed.
 
@@ -786,7 +884,7 @@ While it waits, the session counts as one that needs you: its row is marked, `wa
 
 ### What the voice may do
 
-The voice has tools of its own, over no port and with no token (`src/main/voice`): it is you who speaks, so what it starts is yours, as from the phone, and the limits on sessions that start sessions do not hold it. What keeps it in check is in the main process, never in the model or in the page.
+The voice has tools of its own, over no port and with no token (`src/main/voice`): it is you who speaks, so what it starts is yours, as from the phone, and the limits on sessions that start sessions do not hold it. It starts sessions with your [agents](#agents) too (“open a session with the Test writer”, “ask the reviewer to look at the changes”; the second always asks your yes). What keeps it in check is in the main process, never in the model or in the page.
 
 **What needs your yes.** One table says it for every action (`levels.ts`), and an action that is not in it does not compile:
 
@@ -837,7 +935,7 @@ A question too many is the price of it. A draft or a message that begins with `/
 
 ### What a session can read
 
-A session always sees the names and the state of the sessions of its project. How far it may read **what was said** in others is your choice, in Settings › Agents › **What sessions can read of other sessions**:
+A session always sees the names and the state of the sessions of its project. How far it may read **what was said** in others is your choice, in Settings › CLIs › **What sessions can read of other sessions**:
 
 | Setting | `read_session` | `search_sessions` | `list_sessions`, scheduled tasks and the titles of sessions |
 |---|---|---|---|
@@ -937,7 +1035,7 @@ While something may be looked at there is an eye in the menu bar, whose menu say
 | `notifications` | The unread ones, up to 20, as far as the caller may read; what you sent between your devices is never there. |
 | `resources` | The computer's memory, Axiboard's, and the 15 sessions and tasks that take the most; never a command line. |
 | `quota` | How much of each limit of the caller's Claude account and of Codex is used. Codex is asked once a minute at most. |
-| `clis` | Which CLIs are on, with the models and the efforts `start_session` takes: the ones Settings › Agents offers in [Who does the work](#who-does-the-work). |
+| `clis` | Which CLIs are on, with the models and the efforts `start_session` takes: the ones Settings › CLIs offers in [Who does the work](#who-does-the-work). |
 | `schedules` | The scheduled tasks of the project: when they run, their last run, and the first 300 characters of the prompt. Whether one has options of its own is said, and not which. |
 
 Without `parts`, the agent gets `me` and `overview`. A part that cannot be read says so, and the others are there.
@@ -1056,12 +1154,12 @@ Because a session that an agent starts is started exactly as yours, an agent tha
 
 ## Apps outside Axiboard
 
-An app that is not on this computer, such as Claude on the web or on your phone, can use a part of Axiboard's tools: read your projects and plans, change the plans, and start sessions after your yes. It is an [MCP](https://modelcontextprotocol.io) server on the Internet, off until you turn it on in Settings › Agents › **Apps outside Axiboard**, which only the computer has.
+An app that is not on this computer, such as Claude on the web or on your phone, can use a part of Axiboard's tools: read your projects and plans, change the plans, and start sessions after your yes. It is an [MCP](https://modelcontextprotocol.io) server on the Internet, off until you turn it on in Settings › CLIs › **Apps outside Axiboard**, which only the computer has.
 
 ### Connect an app
 
 1. Turn on Mobile access (the phone in the sidebar) and set up Cloudflare or ngrok there. The app comes in through that tunnel: there is no other way in, and no port to open.
-2. In Settings › Agents › Apps outside Axiboard, turn on **Let other apps use Axiboard**.
+2. In Settings › CLIs › Apps outside Axiboard, turn on **Let other apps use Axiboard**.
 3. **Add an app…**: its name, what it may do, whether it reads what was said in sessions, and the projects it sees.
 4. Copy the address (`https://<your tunnel>/mcp`) and the value of the `Authorization` header (`Bearer axb_…`). The token is shown once: Axiboard keeps only its SHA-256.
 5. In Claude, add a custom connector with that address and a request header named `Authorization` with that value. In another MCP client, add an HTTP server with the same two.
@@ -1074,7 +1172,7 @@ Name the connector something other than `axiboard`: the sessions of Axiboard alr
 |---|---|
 | Read | `list_projects`, `list_sessions`, `read_plan`, `read_axiboard` |
 | Read and plan | also `update_plan` |
-| Read, plan and start | also `start_session`, `check_request`, `wait_for_sessions`, `stop_session`, `notify_user`, `list_devices`, `send_to_devices` |
+| Read, plan and start | also `list_agents` (while you have an agent it may start), `start_session`, `check_request`, `wait_for_sessions`, `stop_session`, `notify_user`, `list_devices`, `send_to_devices` |
 
 **Read what was said in sessions**, off at first, adds `read_session`, `search_sessions`, `search_actions`, `read_action`, `read_activity`, `read_tasks` and the notifications of `read_axiboard`. They can hold code and secrets.
 
@@ -1086,7 +1184,7 @@ Each `start_session` asks you first, on the computer and on the paired phones, w
 
 Such a session:
 
-- is a Claude session, with the permissions of the folder's settings, and only where **Let sessions start other sessions** is on;
+- is a Claude session, with the permissions of the folder's settings (or those of the agent asked for, where they are stricter), and only where **Let sessions start other sessions** is on. An agent of yours can be asked for only when it runs on Claude Code;
 - counts in the limits of [the settings](#settings) on running sessions and quota, and an app has three running at most;
 - has none of Axiboard's tools, and always has [the command guard](#the-command-guard-claude-only), also when it is resumed. A fork of it is a session of yours, as any other;
 - says **Started from** and the app's name on its row.
@@ -1147,13 +1245,13 @@ Example:
 
 ## Voice
 
-Axiboard writes what you say with a speech model that runs on this computer. It has none until you download one in **Settings › Voice**, or use there [one that another app has](#models-that-another-app-has); until then no key opens the microphone.
+Axiboard writes what you say with a speech model that runs on this computer. It has none at first: the first click on a microphone downloads [TinyASR](#tinyasr) (39 MB), shows how far it is and then opens the microphone, and nothing is downloaded before that click. To use another one, choose it in **Settings › Voice**, where [one that another app has](#models-that-another-app-has) can be used too. Until an engine is here no key opens the microphone. If you dictate in a language that TinyASR does not write, you choose the engine yourself, there.
 
 **How the microphone is opened decides what your words are, never what you say:**
 
 | You open it with | Your words are |
 |---|---|
-| The microphone's button of a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
+| The microphone on a text field or in a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
 | `Ctrl+Alt+V` (on Windows `Win+Alt+V`), from any app | A command: the microphone closes when you stop speaking |
 | "Axiboard" and what to do, with **Always listening** on | A command, which can never be [a yes](#always-listening) |
 
@@ -1161,7 +1259,7 @@ So a text you dictate starts nothing, even when it begins with "Axiboard".
 
 While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone, and turns always listening off when it is on.
 
-**No sign, no microphone.** When the sign goes out of sight, as when `Cmd+H` hides Axiboard on a Mac, the microphone closes: a dictation or a command ends there, and what a dictation has written stays. The keys for a command bring Axiboard back, and its sign with it.
+**No sign, no microphone.** When the sign goes out of sight, as when `Cmd+H` hides Axiboard on a Mac, the microphone closes: a dictation or a command ends there. What a dictation has written stays, and what it had not written yet is kept on the page, to be copied. The keys for a command bring Axiboard back, and its sign with it.
 
 ### The voice's window
 
@@ -1192,7 +1290,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 - **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
 - **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. A step that uses the screen sends [more, and asks for it](#axiboard-at-the-mouse-and-the-keyboard), and so does [Show me where](#show-me-where). They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
 
-**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › Agents › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again.
+**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › CLIs › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again.
 
 **What a CLI has while it thinks.** Nothing you added to it is loaded, since a plugin, a hook or an MCP server is code that would see your task.
 
@@ -1241,13 +1339,13 @@ It is not there for a password manager, a terminal and the other apps Axiboard n
 
 ### Axiboard at the mouse and the keyboard
 
-A step of an approved plan that names an app can be done for you: Axiboard looks at the window of that app, clicks, scrolls, types and presses keys in it. It takes two choices of yours: the switch **Let Axiboard use the mouse and the keyboard**, in Settings › Features › Screen, which is off until you turn it on, and **Reasoning**, in Settings › Agents, set to Claude Code: it starts as the local model. Only the computer has that switch, and it is apart from the one that lets sessions look.
+A step of an approved plan that names an app can be done for you: Axiboard looks at the window of that app, clicks, scrolls, types and presses keys in it. It takes two choices of yours: the switch **Let Axiboard use the mouse and the keyboard**, in Settings › Features › Screen, which is off until you turn it on, and **Reasoning**, in Settings › CLIs, set to Claude Code: it starts as the local model. Only the computer has that switch, and it is apart from the one that lets sessions look.
 
 **Where it works today:** on Linux with X11 and on a Mac with macOS 14 or later. On Linux it was tried with programs made with GTK 3 and Qt 5, on one display: not yet on the desktops of GNOME and KDE, nor with more displays. On a Mac a person tried it with the real mouse and keyboard, on one computer and for a short time: stay by it. There it also asks you to [unlock it](#on-a-mac-axiboard-screen). On Windows the switch stays off and says why; on Linux with Wayland it can be turned on and does nothing yet. Where it does not work, you do a step that uses an app yourself, and the board says so before you approve.
 
 **One action at a time.** Axiboard takes a picture of the window, whoever thinks says the one thing to do next, Axiboard checks it, does it and takes another picture. Right before the action it takes one more: when the window has moved, or shows something else at that place, nothing is done and it begins again. What is not in the picture is never guessed: the step stops and says what is missing.
 
-**Who looks** is who thinks about your tasks, in Settings › Agents, and today that has to be Claude Code. The local model is not left the mouse and the keyboard: tried on windows made for it, it said that a step was done when it was not, and did eight times what was asked for once. With it you do such a step yourself, and the board says so before you approve. With Claude Code the step and a picture of the window go to its model before each action, with all that the window shows, so you are asked each time a control begins; the frame counts the pictures that went. They are in memory only, never in a file. Codex and OpenCode take a picture only as a file: with them you do such a step yourself.
+**Who looks** is who thinks about your tasks, in Settings › CLIs, and today that has to be Claude Code. The local model is not left the mouse and the keyboard: tried on windows made for it, it said that a step was done when it was not, and did eight times what was asked for once. With it you do such a step yourself, and the board says so before you approve. With Claude Code the step and a picture of the window go to its model before each action, with all that the window shows, so you are asked each time a control begins; the frame counts the pictures that went. They are in memory only, never in a file. Codex and OpenCode take a picture only as a file: with them you do such a step yourself.
 
 **What it may do**
 
@@ -1282,7 +1380,7 @@ What a window shows was written by others. It can lead whoever thinks to a wrong
 | "Stop", "pause", "aspetta", without the name | The same as the two buttons, only while [Always listening](#always-listening) is on. Nothing else you say is heard meanwhile. A "stop" in the middle of a longer sentence is not recognised |
 | **Resume**, or `Ctrl+Alt+V` and then "resume", "riprendi" | It goes on. Said after "Axiboard" alone it does not: [a sound of the computer could say it](#always-listening) |
 | A paired phone | It sees the app and the state, and can pause it and end the plan |
-| Turning off a switch of Settings › Features › Screen, taking back the yes to the CLI that looks, or choosing somebody else to think in Settings › Agents | The step ends, says why, and no more pictures go to who got them. Turning it on again does not bring it back: **Try again** does |
+| Turning off a switch of Settings › Features › Screen, taking back the yes to the CLI that looks, or choosing somebody else to think in Settings › CLIs | The step ends, says why, and no more pictures go to who got them. Turning it on again does not bring it back: **Try again** does |
 
 It always goes on from a new picture. An action that a pause cut short may have been done in part: whoever thinks is told so, and one that seems to send something is not done again on its own. While a step uses the screen, no phone writes in the sessions of that step.
 
@@ -1292,11 +1390,25 @@ What it did stays in the log of the voice's changes: the action and the app, nev
 
 | Engine | Download | Made for |
 |---|---|---|
-| Qwen3-ASR 1.7B | 2.2 GB | A computer with a graphics processor it can use, such as a Mac with Apple silicon |
-| Parakeet Ultra | 742 MB | The other computers |
-| Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than the other two |
+| Qwen3-ASR 1.7B | 2.2 GB | The fewest mistakes, on a computer with a graphics processor it can use, such as a Mac with Apple silicon |
+| Parakeet Ultra | 742 MB | Fewer mistakes than TinyASR, on the other computers |
+| Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than Qwen3-ASR and Parakeet Ultra |
+| TinyASR | 39 MB | Whoever has chosen no engine, on any computer. It writes English, Spanish, Italian and Portuguese |
 
-Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+Settings › Voice marks the suggested one, which is used when you chose none, and the best one for this computer, which makes fewer mistakes and takes more space. It shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+
+#### TinyASR
+
+[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) is small: 39 MB on the disk and up to 200 MB of memory while it is in use, on the processor alone. A sentence of some seconds takes it about a seventh of a second on a Mac with an M1 Pro. In our trials, on 160 Italian sentences that computer voices said:
+
+| | TinyASR | Parakeet Ultra | Qwen3-ASR 1.7B |
+|---|---|---|---|
+| Words wrong in Italian alone | 4% | 3% | 3% |
+| Words wrong in Italian with English words | 23% | 17% | 11% |
+| English words wrong | 39% | 27% | 14% |
+
+- **It writes one language at a time.** Choose yours in **Language**: a sentence in another one often gives no text at all. With Automatic it finds the language of each sentence, and when it is not sure it takes the last one it was sure of, then the one of the computer. With a language it does not write, Axiboard says so and does not open the microphone.
+- **It is told no names of your projects**, as they change nothing in Italian and make it worse in English.
 
 #### Models that another app has
 
@@ -1312,10 +1424,16 @@ macOS gets Parakeet v3 and Fluid Parakeet Pro ready the first time each is used,
 
 ### Dictation
 
-- **In a session**, the microphone in the bar of its terminal, or beside the field of its Chat, opens with a click and closes with another. The words go at the prompt, or in the Chat's field after what is there, also when you go somewhere else meanwhile.
+- **In any text field of Axiboard**, a small microphone sits on its top right corner while you are in it: a note, a dialog, an editor, the windows of the commands and of a file. A session has its own, in the bar of its terminal and beside the field of its Chat; in the overview of the sessions it is on the terminal you are in.
 - **With the keys held**, the words are written where the cursor is: a session, or any field of Axiboard, a dialog's too. Let them go and the last words are written. Settings › Shortcuts changes the keys.
 
-They are always on one line and never sent: `Enter` is yours to press. A password field takes none. Nor does a session that waits for your answer, where the words would be the answer: Axiboard looks as it writes them, not only as the microphone opens. Words that found no place stay on the page, with the reason and **Copy**.
+A click on a microphone opens it, with a small bar that has the words so far, **Stop** and **Cancel**. The bar stays where it is until you stop, also when you leave the field or go to another page, and you can drag it out of the way: no silence ends it, only ten minutes do. At the stop, the words go in the field that is selected then, or in the session you are in; with none selected they are copied to the clipboard, and the bar says so. **Cancel** throws away what is not written yet.
+
+**Write while I speak**, in the bar and in Settings › Voice, writes each sentence as soon as you have said it, where the cursor is at that moment. A sentence said with no field selected waits for the next one, or for the stop.
+
+**Settings › Voice › Dictation button** takes the microphones off the fields, the Chat and the terminal. The keys still work. A web page open in Axiboard never has one.
+
+The words are always on one line and never sent: `Enter` is yours to press. A password field takes none. Nor does a session that waits for your answer, where the words would be the answer: Axiboard looks as it writes them, not only as the microphone opens. What a session does not take is in the clipboard, with the reason. Words dictated with the keys held that found no place, and those of a dictation cut short by a locked screen, stay on the page with the reason and **Copy**.
 
 ### Always listening
 
@@ -1341,7 +1459,7 @@ These count in any way they are said:
 
 ### What is kept
 
-Axiboard keeps nothing of what you say: the sound and the words are in memory only, never in a file or in the log. What a model of this computer is asked goes to Ollama, which is another program: Axiboard asks only the models that Ollama runs [without writing that to the disk](#commands-in-your-own-words). The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
+Axiboard keeps nothing of what you say: the sound and the words are in memory only, never in a file or in the log. What a model of this computer is asked goes to Ollama, which is another program: Axiboard asks only the models that Ollama runs [without writing that to the disk](#commands-in-your-own-words). The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. So is what a dictation leaves in the clipboard when you stop it with no field selected: other programs can read the clipboard, as always. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
 
 On a Mac this holds back no other program: once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard, and Axiboard does not know of it. macOS shows an orange dot in the menu bar while any program uses the microphone.
 
@@ -1382,6 +1500,8 @@ They work in every window of Axiboard, also while you type in a terminal, and Se
 
 **The command palette** runs any of these commands by its name, without its keys: it lists the ones that can run where you are, with the keys each has now, the five you used last first (a session, a project or a tab you went to counts too). In a project it also has the Files tab's searches (in the files, in the ignored files too, Replace, Go to file), a new file or folder, and, with a file open on screen, Format document, Go to line, Go to symbol and the preview; the Git tab's views and Commit, Pull, Push, Fetch, Create branch, Switch branch, Stash and New worktree, which go through the same dialogs (a project with several repositories asks which one first); and Start a session…, which asks the CLI, among the ones that are on, then the model. Everywhere it has the pages of Settings (in the main window), Change theme…, the zoom of the window, Compact the database and Check for updates. Once you type, it also goes to places by name: a tab of the project on screen, a project, an open session. Choose with the arrows and `Enter`. `>!` lists the open sessions alone, by their names, `@` the symbols of the file open in the Files tab, and `?` the prefixes. Delete the `>` in front and the same field is **Go to File**: it finds a file of the project you are in by its name, as `Cmd+P` / `Ctrl+P` does in the Files tab. Axiboard Mobile and Axiboard Remote have a command palette too (Ctrl/Cmd+Shift+P with a keyboard, or a button on the Sessions tab): it goes to sessions, tabs, projects and settings and starts sessions, without the editor, Git and symbol commands.
 
+The palette also goes to your [agents](#agents), asks one a question and runs their actions.
+
 **A new untitled file** is an empty editor for a text you want to paste or write down. It is in no file, and no copy of it is kept: a crash loses it. `Cmd+S` or `Ctrl+S` asks where to save it, starting in the folder of the session you are in as you save, else the project's, else the folder that holds the projects. The name it suggests ends in `.md`; write any other extension, or none. Saved, the window is that file's editor. Closing the window or quitting with text in it asks whether to save it, and Cancel keeps the app open.
 
 **New, for where you are** makes what the place is for:
@@ -1396,7 +1516,7 @@ They work in every window of Axiboard, also while you type in a terminal, and Se
 
 Anywhere else it does nothing.
 
-**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some (splitting right or down, Close pane and switching between Chat and Terminal are some). Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. A command whose first keys you had already given to another one starts with none. The shortcuts are this computer's, and change in every window at once.
+**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some (splitting right or down, Close pane, switching between Chat and Terminal, going to Agents, New agent and Ask an agent are some). Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. A command whose first keys you had already given to another one starts with none. The shortcuts are this computer's, and change in every window at once.
 
 ### The editor's
 
@@ -1531,7 +1651,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
+Of [agents](#on-a-phone-and-in-axiboard-server): trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
 
 ### New versions
 
@@ -1596,17 +1716,19 @@ npm run build:win       # NSIS installer (x64 + arm64)
 npm run build:linux     # AppImage + deb + pacman (x64 + arm64)
 ```
 
-**Rust, for macOS and Linux builds.** Each compiles git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
+**Rust, for the builds.** Those for macOS and Linux compile git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stop when they cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
 
 ```bash
 rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 ```
 
-For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build needs none of this.
+For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build has no git-mq, and needs Rust for [TinyASR](#tinyasr) alone (below).
 
 **The program that sees the screen.** A build for a Mac compiles Axiboard Screen (`mac/screen`) with `swiftc`, in a few seconds, so it needs Xcode or its command line tools (`xcode-select --install`), and stops without them. `AXIBOARD_SKIP_SCREEN=1` builds without it; no session can look at the screen then. A run from the sources (`npm run electron-dev`) has none. `AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js` builds it and tries it, without a permission and without asking you anything; `AXIBOARD_TEST_SCREEN=limits` with `test/screen-mac-limits.test.js` tries its limits on a screen that is made up, as the release does before it builds the app.
 
 **The dictation library.** Every build but the one for Windows on Arm carries transcribe-cpp, which npm brings for the computer it runs on: about 12 MB on a Mac, 60 to 70 MB on Linux and Windows, and a third of that in the installer. For the Linux arch that is not the computer's, `scripts/after-pack-speech.js` stops the build and names the `npm install --no-save --force …` that adds its part; `AXIBOARD_SKIP_SPEECH=1` builds without it, and that app has no dictation. The speech models are never in a build: the app downloads one when asked, from the addresses in `src/main/speech/catalog.ts`. A build asks whether they are still there, and says so as a warning when one is not.
+
+**The program for TinyASR.** Every build but the one for Windows on Arm also carries the program that runs the [TinyASR](#tinyasr) models, as `bin/tinyasr.wasm`: one file of WebAssembly, the same for every system. TinyASR publishes no built program, so `scripts/after-pack-tinyasr.js` compiles it in some seconds from the commit in `src/main/speech/tinyasr-program.ts`, and keeps it in a cache. It needs Rust and one target, on Windows too (`rustup target add wasm32-unknown-unknown`), and a build without them stops; `AXIBOARD_SKIP_TINYASR=1` builds without it, and so does `AXIBOARD_SKIP_SPEECH=1`. The app then does not offer that engine. A run from the sources has it after `npm run tinyasr`.
 
 **The program for Core ML models.** A build for a Mac also compiles `mac/speech` with `swiftc`, as `Contents/Resources/bin/axiboard-speech`: it runs the [models of another app](#models-that-another-app-has) that transcribe-cpp cannot. It needs what Axiboard Screen needs, and `AXIBOARD_SKIP_SPEECH=1` leaves it out too. A run from the sources has none, and offers only the files transcribe-cpp can read.
 
@@ -1697,6 +1819,10 @@ git push origin v0.1.0
 ```
 
 Beside the packages, a release has what installed copies update from: `latest.yml`, `latest-mac.yml` and `latest-linux.yml`, which name each file with its SHA-512, and the `.blockmap` files, which let a copy download only what changed. electron-builder writes them, and `scripts/check-update-feed.mjs` checks them after each build. Never rename or replace a file of a published release: the copies that update would refuse it.
+
+### The first steps
+
+`src/main/onboarding.ts` says who sees them, from the `onboarding` setting: `new` is written with a new database (`db-schema.ts`) and shows all of them, `done` is written when they are closed and shows none, and a database that has neither is of an install from before them, which sees dictation alone. The page asks once it has opened again what the user was at (`views/onboarding/open.tsx`). `AXIBOARD_ONBOARDING=off` shows them to nobody and changes nothing: the end-to-end tests and the driver of the run-desktop skill set it, as each starts from an empty data folder.
 
 ### Updates of the app
 

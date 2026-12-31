@@ -14,6 +14,8 @@ import { useGoneRow } from '@/overview/gone-rows';
 import { TextPrompt } from '@/components/TextPrompt';
 import { GithubIssueSide } from './GithubIssueSide';
 import { IssuePageView } from './IssuePageView';
+import { useStartOnItem } from '@/components/project/useStartOnItem';
+import { githubIssuePrompt, issueKey } from '@axiboard/shared/forge-prompts';
 
 /** An issue of GitHub: its page, with Comment and Close (as completed or as not planned) or Reopen where the account may. Each change asks first. */
 export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; number: number; title?: string }) {
@@ -68,7 +70,19 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
         ]
       : [];
   const rename = head?.can.update ? [{ label: 'Edit title', onPress: () => setRenaming(true) }] : [];
-  const buttons = [...build, ...rename, ...closing];
+  const onItem = useStartOnItem(issueRef.projectId);
+  // The repository's name is in the issue's address: the answer of one issue does not say it apart.
+  const nameWithOwner = head ? /^https:\/\/[^/]+\/([^/]+\/[^/]+)\/issues\/\d+$/.exec(head.url)?.[1] : undefined;
+  const session =
+    onItem.start && head && nameWithOwner
+      ? [
+          {
+            label: 'Start a session',
+            onPress: () => onItem.start?.({ title: `#${head.number} ${head.title}`, prompt: githubIssuePrompt(nameWithOwner, head, issueRef.folder), planItem: { file: 'issues', itemText: issueKey(nameWithOwner, head.number) } }),
+          },
+        ]
+      : [];
+  const buttons = [...session, ...build, ...rename, ...closing];
   const save = (doing: string, params: Record<string, unknown>) => {
     change({ title: doing, params }).catch(() => {});
   };
@@ -90,6 +104,7 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
         buttons={buttons}
         service="GitHub"
       />
+      {onItem.sheet}
       <TextPrompt
         visible={renaming}
         title="Edit title"

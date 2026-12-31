@@ -228,7 +228,7 @@ test('the CLI chosen in Settings runs it, when it is turned on', async (t) => {
   assert.equal(h.runs[0].spec.binary, 'codex');
   assert.match(h.runs[0].spec.stdin, /\(Codex\)/);
   const off = harness(t, { disabled: ['claude'] });
-  assert.deepEqual(await off.runner.start(ID, { sessionId: 's1', cli: 'claude' }), { ok: false, error: 'Claude Code is turned off in Settings → Agents.' });
+  assert.deepEqual(await off.runner.start(ID, { sessionId: 's1', cli: 'claude' }), { ok: false, error: 'Claude Code is turned off in Settings → CLIs.' });
   assert.equal(off.runOf(ID), undefined);
 });
 

@@ -6,6 +6,7 @@ import { Redirect, router, Tabs, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useAgentRead } from '@/agents/api';
 import { ComputersLoading } from '@/components/ComputersLoading';
 import { ComputerSwitcher } from '@/components/ComputerSwitcher';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -70,6 +71,10 @@ export default function ProjectsScreen() {
   const canOrderStarred = useCapability('set-starred-order');
   const canOrderPinned = useCapability('set-pinned-order');
   const canSetIcon = useCapability('import-project-icon');
+  const hasAgents = useCapability('get-agents');
+  // The desktop's number on its Agents tab: the active ones.
+  const agentRows = useAgentRead('get-agent-profiles', ON_COMPUTER && hasAgents ? [] : null).data;
+  const activeAgents = agentRows?.filter((agent) => agent.status === 'active').length;
   const donateDue = useDonateBoxDue();
   const closeDonate = useDonate((s) => s.close);
 
@@ -264,6 +269,7 @@ export default function ProjectsScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerButtons}>
+              {hasAgents ? <HeaderButton icon="people-outline" accessibilityLabel="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
               <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
               <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
             </View>
@@ -283,6 +289,7 @@ export default function ProjectsScreen() {
         {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
       </View>
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
+      {ON_COMPUTER && hasAgents ? <SideAction label="Agents" count={activeAgents} disabled={!online} onPress={() => router.push('/agents')} /> : null}
       {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
       <ReorderProvider
         onOrder={(group, ids) => {

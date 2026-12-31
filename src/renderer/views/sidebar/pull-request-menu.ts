@@ -6,6 +6,7 @@ import type { SessionPullRequest } from '../../../../shared/src/session-next-ste
 import { pullRequestsOf } from '../../state/session-pull-requests';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { showPromptDialog } from '../../ui/prompt-dialog';
+import { failedPullRequest, sendBack } from '../unattended/SendBack';
 
 // A type, not an interface: the menus take items with any other field.
 export type PullRequestMenuItem = {
@@ -32,13 +33,21 @@ async function linkOne(sessionId: string): Promise<void> {
   if ('error' in answer) alertOnTarget(answer.error);
 }
 
-export function pullRequestMenuItems(session: { sessionId: string; type?: string }): PullRequestMenuItem[] {
+/** "Send back to <agent>" for an agent's session whose pull request has failed checks. */
+function sendBackItems(sessionId: string, agentName: unknown, linked: readonly SessionPullRequest[]): PullRequestMenuItem[] {
+  const failed = failedPullRequest(linked);
+  if (!failed || typeof agentName !== 'string' || !agentName) return [];
+  return [{ label: `Send back to ${agentName}`, hint: nameOf(failed), onClick: () => sendBack(sessionId, failed.url) }];
+}
+
+export function pullRequestMenuItems(session: { sessionId: string; type?: string; agentName?: unknown }): PullRequestMenuItem[] {
   const { sessionId, type } = session;
   if (type === 'terminal') return [];
   const link: PullRequestMenuItem = { label: 'Link pull request…', onClick: () => linkOne(sessionId) };
   const linked = pullRequestsOf(sessionId);
   if (!linked.length) return [link];
   return [
+    ...sendBackItems(sessionId, session.agentName, linked),
     {
       label: 'Pull requests',
       submenu: [...linked.map((pr) => ({ label: `Open ${nameOf(pr)}`, hint: shortOf(pr.title), onClick: () => window.api.openExternal(pr.url) })), link, ...linked.map((pr) => ({ label: `Unlink ${nameOf(pr)}`, onClick: () => window.api.unlinkPullRequest(sessionId, pr.url) }))],

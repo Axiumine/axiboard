@@ -194,7 +194,7 @@ test('once the user has somebody else think, the step is over, and who thought g
   world.onAct = () => {
     world.who = LOCAL;
   };
-  assert.match(await world.run(), /Who thinks was changed in Settings › Agents, so this step stopped and Claude Code gets no more pictures\. Try again goes on with your new choice\./);
+  assert.match(await world.run(), /Who thinks was changed in Settings › CLIs, so this step stopped and Claude Code gets no more pictures\. Try again goes on with your new choice\./);
   assert.deepEqual([world.asked.length, world.acts().length], [1, 1]);
   const thinking = controlled({ who: CLAUDE, answers: [next()] });
   thinking.isDeaf = true;

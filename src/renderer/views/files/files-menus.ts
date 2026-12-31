@@ -6,6 +6,7 @@ import { pinnedShownStep } from './files-list';
 import type { FileEntry } from './files-list';
 import type { ProjectGroup, RowKind } from './FilesList';
 import type { MenuItem } from './page';
+import { openWhoChanged, WHO_CHANGED } from '../checks/who-changed';
 
 const SVG_OPEN = '<svg width="SIZE" height="SIZE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
 const filesIcon = (paths: string, size: number): string => `${SVG_OPEN.replaceAll('SIZE', String(size))}${paths}</svg>`;
@@ -85,6 +86,7 @@ export function fileMenu(file: FileEntry, kind: RowKind & { missing: boolean }, 
   const items = openItems(file, kind, menu);
   if (pinned && pins) items.push(...moveItems(menu.pinnedPaths(), pins.paths, file.filePath, (to) => menu.movePinned(file.filePath, to)));
   items.push({ sep: true }, { label: revealLabel(menu.platform), icon: menu.icons.folderOpen(), disabled: missing, onClick: () => menu.reveal(file.filePath) });
+  items.push({ label: WHO_CHANGED, onClick: () => openWhoChanged(file.filePath) });
   if (listed) items.push({ label: 'Close', icon: FILES_ICONS.x(14), onClick: () => menu.close(file.filePath) });
   else if (opened) items.push({ label: 'Remove from list', icon: FILES_ICONS.x(14), danger: true, onClick: () => menu.removeFromList(file.filePath) });
   return items;

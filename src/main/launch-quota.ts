@@ -15,7 +15,8 @@ export interface UsageReading {
   resetsAt: string | null;
 }
 
-export type ReadUsage = (cli: string, projectId: string | null) => Promise<UsageReading>;
+/** `account` is the Claude account to read when the session would not run on its project's: null is the default one. */
+export type ReadUsage = (cli: string, projectId: string | null, account?: string | null) => Promise<UsageReading>;
 
 export interface LaunchQuotaDeps {
   /** usage-cache.ts, shared with the status bar and the factory. */
@@ -28,15 +29,13 @@ export interface LaunchQuotaDeps {
 }
 
 export function createLaunchQuota(deps: LaunchQuotaDeps): ReadUsage {
-  // The gates ask by project: '' is a session in no project.
+  // The gates ask by account: '' is the default one.
   const settings = () => normalizeFactorySettings({});
-  const configDirOf = (projectId: string): string | null => {
-    const id = projectId ? deps.claudeAccountOf(projectId) : null;
-    return id !== null && deps.accounts.has(id) ? deps.accounts.configDir(id) : null;
-  };
+  const configDirOf = (id: string): string | null => (id !== '' && deps.accounts.has(id) ? deps.accounts.configDir(id) : null);
+  const projectAccount = (projectId: string | null): string | null => (projectId ? deps.claudeAccountOf(projectId) : null);
   const sources = createQuotaSources({
     claude: createQuotaGate({ fetchUsage: deps.claudeUsage, configDirOf, settings, now: deps.now }),
     codex: createCodexQuotaGate({ fetchUsage: deps.codexUsage, authMode: deps.codexAuthMode, settings, now: deps.now }),
   });
-  return (cli, projectId) => sources.check(projectId ?? '', cli === 'codex' || cli === 'opencode' ? cli : 'claude');
+  return (cli, projectId, account) => sources.check((account === undefined ? projectAccount(projectId) : account) ?? '', cli === 'codex' || cli === 'opencode' ? cli : 'claude');
 }

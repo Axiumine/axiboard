@@ -43,7 +43,7 @@ const shows = async (screen: Rendered, ...texts: string[]): Promise<void> => {
 
 test('Application shows its settings, Updates and the views beside them, under the tabs', async (t) => {
   const screen = await open(t, engine());
-  await shows(screen, 'Application', 'Notifications', 'Features', 'Agents', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
+  await shows(screen, 'Application', 'Notifications', 'Features', 'CLIs', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
   assert.ok(screen.hints().some(({ label }) => label === 'search'));
 });
 

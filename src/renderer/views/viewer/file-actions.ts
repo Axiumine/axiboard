@@ -11,6 +11,7 @@ import { showContextMenu } from '../../ui/context-menu';
 import { showPromptDialog } from '../../ui/prompt-dialog';
 import { viewerPageHooks } from './page-hooks';
 import { messageOf } from '../../../common/unknown-values';
+import { openWhoChanged, WHO_CHANGED } from '../checks/who-changed';
 
 /** A change a file action made (main's manageProjectEntry result), or several moved at once. */
 export interface FileActionChange {
@@ -164,6 +165,7 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
     { head: entry.name },
     entry.type === 'directory' ? { label: 'Open folder', icon: ICONS.folderOpen(14), onClick: run('open-folder') } : { label: entry.viewable ? 'Open in editor / preview' : 'Open in default application', icon: entry.viewable ? PICONS.file(14) : ICONS.fileOutput(14), disabled: entry.type !== 'file', onClick: open },
     { label: 'Reveal in ' + manager, icon: ICONS.folderOpen(14), onClick: run('reveal') },
+    { label: WHO_CHANGED, icon: PICONS.clock(14), disabled: entry.type !== 'file', onClick: () => openWhoChanged(projectEntryPath(root, entry.relativePath)) },
     { sep: true },
     { label: 'Copy path', onClick: () => window.api.writeClipboard(projectEntryPath(root, entry.relativePath)) },
     { label: 'Copy relative path', onClick: () => window.api.writeClipboard(entry.relativePath) },

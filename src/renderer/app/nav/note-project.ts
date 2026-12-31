@@ -12,7 +12,7 @@ import { SELECTED_PROJECT } from '../../views/projects/ui-state';
 import { withReveal } from '../../views/sidebar/reveal';
 
 /** The elements that, shown over the main area or away from it, change the place. */
-const COVERS = ['settingsViewer', 'processViewer', 'terminalArea'] as const;
+const COVERS = ['settingsViewer', 'processViewer', 'terminalArea', 'agentViewer'] as const;
 
 function projectInFront(): string | null {
   const place = currentPlace();

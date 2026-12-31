@@ -96,9 +96,11 @@ import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
 import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
+import type { ScheduleFields } from './dto-schedules';
 import type { Maybe } from './maybe';
 import type { ForgeMethods } from './contract-forges';
 import type { ComputerMethods } from './contract-computer';
+import type { AgentMethods } from './contract-agents';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -126,28 +128,7 @@ type CoreMethods = {
   'create-project-entry': { params: [p1: string, p2: string, p3: string, p4: 'file' | 'folder']; result: { relativePath: string } };
   'create-project-env-file': { params: [p1: string, p2: string]; result: unknown };
   'create-project-file': { params: [p1: string, p2: 'plan.md' | 'plan-tracker.md' | 'todos.md' | 'memory.md' | 'note.md', p3?: string | null | undefined]; result: OkAnswer };
-  'create-schedule': {
-    params: [
-      p1: {
-        name: string;
-        prompt: string;
-        trackId?: string | null | undefined;
-        every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once';
-        atHour?: number | null | undefined;
-        atMinute?: number | null | undefined;
-        weekday?: number | null | undefined;
-        runAt?: Maybe<string>;
-        cli?: string | null | undefined;
-        enabled?: boolean;
-        catchUp?: boolean;
-        sessionConfig?: object;
-        condition?: ScheduleCondition | null;
-        projectId?: string | null | undefined;
-        cwd?: string | null | undefined;
-      },
-    ];
-    result: unknown;
-  };
+  'create-schedule': { params: [p1: ScheduleFields & { name: string; prompt: string; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
   'create-track': { params: [p1: string, p2: { name: string; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
   'delete-project': { params: [p1: string]; result: unknown };
   'delete-schedule': { params: [p1: string]; result: unknown };
@@ -187,7 +168,7 @@ type CoreMethods = {
   'get-project-tree': { params: [p1?: boolean | null | undefined]; result: { projects: Project[] } };
   'get-projects': { params: [p1?: boolean | null | undefined]; result: Folder[] };
   'get-projects-root': { params: []; result: unknown };
-  'get-schedule-context': { params: [p1: { projectId?: string | null | undefined; trackId?: string | null | undefined; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
+  'get-schedule-context': { params: [p1: { projectId?: string | null | undefined; trackId?: string | null | undefined; cwd?: string | null | undefined; cli?: string | null | undefined; agentProfileId?: string | undefined }]; result: unknown };
   'get-session-alerts': { params: []; result: SessionAlert[] };
   'get-session-last-message': { params: [p1: string]; result: unknown };
   'get-session-notices': { params: []; result: unknown };
@@ -288,27 +269,7 @@ type CoreMethods = {
     params: [p1: string, p2: { name?: string; status?: 'active' | 'done'; sharedBranch?: boolean; branchName?: string | null | undefined; defaultCwd?: string | null | undefined; claudeConfigDir?: string | null | undefined; snoozedUntil?: string | null | undefined; starred?: boolean }];
     result: unknown;
   };
-  'update-schedule': {
-    params: [
-      p1: string,
-      p2: {
-        name?: string;
-        prompt?: string;
-        trackId?: string | null | undefined;
-        every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once';
-        atHour?: number | null | undefined;
-        atMinute?: number | null | undefined;
-        weekday?: number | null | undefined;
-        runAt?: Maybe<string>;
-        cli?: string | null | undefined;
-        enabled?: boolean;
-        catchUp?: boolean;
-        sessionConfig?: object;
-        condition?: ScheduleCondition | null;
-      },
-    ];
-    result: unknown;
-  };
+  'update-schedule': { params: [p1: string, p2: ScheduleFields]; result: unknown };
   'update-track': { params: [p1: string, p2: { name?: string; cwd?: string | null | undefined; cli?: string | null | undefined; status?: 'active' | 'done'; sortOrder?: number }]; result: unknown };
   'upload-project-file-chunk': { params: [p1: string, p2: string, p3: string, p4: { upload: string; offset: number; base64?: string | null | undefined; last?: boolean | null | undefined; conflict?: 'replace' | 'keep-both' | null | undefined; abort?: boolean | null | undefined }]; result: UploadAnswer };
   // remote-git-graph.js
@@ -485,7 +446,7 @@ type CoreMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
 };
 
-type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods;
+type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods & AgentMethods;
 type RemoteMethod = keyof RemoteMethods;
 type Params<M extends RemoteMethod> = RemoteMethods[M]['params'];
 type Result<M extends RemoteMethod> = RemoteMethods[M]['result'];

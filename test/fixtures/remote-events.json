@@ -1,5 +1,6 @@
 [
  "activity-changed",
+ "agent-profiles-changed",
  "chosen-remote-changed",
  "cli-busy-state",
  "cli-subagent-state",
@@ -42,5 +43,6 @@
  "task-output",
  "task-state-changed",
  "terminal-notification",
+ "unattended-changed",
  "voice-changed"
 ]

@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { addSession, createManageApp, createWorld, withChannels } = require('../testing/manage-app');
 
-const WHERE = 'The user decides what sessions can read in Settings › Agents.';
+const WHERE = 'The user decides what sessions can read in Settings › CLIs.';
 const NOT_YOURS = `Sessions can change their own project only. ${WHERE}`;
 
 /** The app with its handlers, and a session of the project that has ended. */

@@ -4,6 +4,7 @@
 // (editor-tabs.ts), or a window of its own (main.js openFileWindow). The view
 // (files-view.tsx) gives what it needs of the page and of the list.
 import { alertOnTarget } from '../../ui/overlay-target';
+import { hideAgentViewer } from '../../app/shell/agent-viewer';
 import { fileBaseName } from './not-answering';
 import { present } from '../../../common/present';
 import type { FileReadAnswer } from '../../../common/ipc/types';
@@ -121,6 +122,7 @@ function showViewer(env: EditorEnv): void {
   el('process-viewer').style.display = 'none';
   // The message history sits over this viewer when it stays shown (and takes its Cmd+F).
   el('jsonl-viewer').style.display = 'none';
+  hideAgentViewer();
   el('memory-viewer').style.display = 'flex';
 }
 

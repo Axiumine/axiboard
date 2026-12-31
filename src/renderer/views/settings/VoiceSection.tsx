@@ -197,6 +197,17 @@ function AlwaysListening({ choices: { isAlwaysListening }, listening, save, fiel
   return <VoiceSwitch name="voiceAlwaysListening" fields={fields} isOn={isAlwaysListening} isDisabled={isMissing && !isAlwaysListening} problem={isMissing ? NO_ENGINE : null} save={save} />;
 }
 
+/** The buttons that dictate, and when their words are written. */
+function DictationSection({ choices: { dictation }, save, fields }: Readonly<PartProps>): React.ReactElement {
+  return (
+    <div className="settings-section" id="sv-voice-dictation">
+      <div className="settings-section-title">Dictation</div>
+      <VoiceSwitch name="voiceDictationButton" fields={fields} isOn={dictation.hasButton} save={save} />
+      <VoiceSwitch name="voiceWriteWhileSpeaking" fields={fields} isOn={dictation.isLive} save={save} />
+    </div>
+  );
+}
+
 /** Which local model finds what was meant by a command. */
 function CommandsSection({ choices, save, fields, isSeen }: Readonly<PartProps>): React.ReactElement {
   return (
@@ -245,6 +256,7 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
         </VoiceField>
         <Language {...part} />
       </div>
+      <DictationSection {...part} />
       <div className="settings-section" id="sv-voice-microphone">
         <div className="settings-section-title">Microphone</div>
         <Shortcut {...part} />

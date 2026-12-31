@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.40.2",
+  "version": "1.42.0",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -39,6 +39,7 @@
     "electron": "electron .",
     "electron-dev": "npm run bundle && AXIBOARD_DATA_DIR=\"$HOME/.axiboard-dev\" electron .",
     "version:set": "node scripts/version.mjs",
+    "tinyasr": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/after-pack-tinyasr.js",
     "generate-icons": "node scripts/generate-icons.js && node scripts/generate-dmg-background.js",
     "build": "npm run bundle && electron-builder --publish never",
     "build:mac": "npm run bundle && electron-builder --mac --publish never && node scripts/postinstall.js",

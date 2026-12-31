@@ -37,6 +37,8 @@ export const factories = {
 
 const ok = (value: unknown) => () => Promise.resolve(value);
 
+const UNATTENDED = { reserveDay: 20, reserveNight: 5, nightFrom: '23:00', nightTo: '07:00', unread: 'hold', morningAt: '08:00' };
+
 const KNOWLEDGE_KEYS = { auto_watch: 'bool', auto_index: 'bool', auto_index_limit: 'number', doc_candidates: ['auto', 'on', 'off'], index_max_files: 'limit', ui_enabled: 'bool', ui_port: 'number' };
 const KNOWLEDGE_VALUES = { auto_watch: 'true', auto_index: 'false', auto_index_limit: '100', doc_candidates: 'auto', index_max_files: '', ui_enabled: 'false', ui_port: '' };
 const IMPROVER = {
@@ -74,6 +76,8 @@ export function defaultApi(): Api {
     getKnowledgeConfig: vi.fn(ok({ values: KNOWLEDGE_VALUES, keys: KNOWLEDGE_KEYS })),
     setKnowledgeConfig: vi.fn((key: string, value: string) => Promise.resolve({ values: { ...KNOWLEDGE_VALUES, [key]: value } })),
     getClaudeAccounts: vi.fn(ok({ accounts: [] })),
+    getUnattendedSettings: vi.fn(ok(UNATTENDED)),
+    saveUnattendedSettings: vi.fn((change: Record<string, unknown>) => Promise.resolve({ ...UNATTENDED, ...change })),
     getInstallers: vi.fn(ok({ installers: [], runs: {}, settings: { ...DEFAULT_SETTINGS }, changedDefaults: 0, clis: ['claude', 'codex'] })),
     onInstallersChanged: vi.fn(() => () => {}),
   };

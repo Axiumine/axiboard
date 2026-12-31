@@ -3,6 +3,8 @@
 // The plan of a project, read again when it changes, and what the keys do to it.
 import type { PlanChange, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { messageOf, useLoaded, useShell, type Loaded } from '../../ui/hooks';
+import { ask as askComputer } from '../agents/data';
+import { attempt } from '../attempt';
 import { idOf, moveChange, startOf, textOf, doneOf, type PlanPart, type PlanRow } from './model';
 
 export interface PlanActions {
@@ -14,6 +16,8 @@ export interface PlanActions {
   readonly archive: (row: Extract<PlanRow, { kind: 'phase' }>) => void;
   readonly move: (row: PlanRow, step: 1 | -1) => void;
   readonly start: (row: PlanRow) => void;
+  /** "Start with…" an agent; null where the computer has none. */
+  readonly startWith: ((row: PlanRow) => void) | null;
 }
 
 type Apply = (change: PlanChange) => Promise<void>;
@@ -41,8 +45,33 @@ function useAsk(apply: Apply) {
   };
 }
 
+/** Opens New session on the row, with the agent given or the place's default one. */
+function useStart(projectId: string, plan: Loaded<ProjectPlan>) {
+  const { link, dialogs, navigation } = useShell();
+  const start = (row: PlanRow, agent?: string): void => {
+    const { data } = plan;
+    if (data) {
+      const { prompt, file, itemText } = startOf(data, row);
+      navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText, ...(agent ? { agent } : {}) } });
+    }
+  };
+  const pick = async (row: PlanRow): Promise<void> => {
+    await attempt(dialogs, async () => {
+      const agents = (await askComputer(link, 'get-agent-profiles')).filter((agent) => agent.status === 'active' && agent.approved);
+      if (!agents.length) {
+        dialogs.notice('No agent can start a session yet: make one in Agents.');
+        return;
+      }
+      const picked = await dialogs.pick({ title: `Start “${textOf(row)}” with`, choices: agents.map((agent) => ({ id: agent.id, title: agent.name, ...(agent.role ? { detail: agent.role } : {}) })) });
+      if (picked !== null) start(row, picked);
+    });
+  };
+  return { start, startWith: link.has('get-agents') ? (row: PlanRow): void => void pick(row) : null };
+}
+
 function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectPlan>): PlanActions {
-  const { dialogs, navigation } = useShell();
+  const { dialogs } = useShell();
+  const starting = useStart(projectId, plan);
   const apply = useApply(projectId, plan);
   const ask = useAsk(apply);
   /** Runs `act` on a row the computer keeps an id for. */
@@ -71,13 +100,8 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
       const change = plan.data && moveChange(plan.data, row, step);
       if (change) void apply(change);
     },
-    start: (row) => {
-      const { data } = plan;
-      if (data) {
-        const { prompt, file, itemText } = startOf(data, row);
-        navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText } });
-      }
-    },
+    start: (row) => starting.start(row),
+    startWith: starting.startWith,
   };
 }
 

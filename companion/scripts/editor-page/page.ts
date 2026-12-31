@@ -401,6 +401,13 @@ function setLook(palette: EditorPalette | null) {
   view.dispatch({ effects: lookCompartment.reconfigure(look) });
 }
 
+/** What is selected, the ranges one a line; in a text that cannot be edited, what the page has selected. */
+function selectedText(): string {
+  const { state } = view;
+  const chosen = state.selection.ranges.filter((range) => !range.empty).map((range) => state.sliceDoc(range.from, range.to));
+  return chosen.length ? chosen.join(state.lineBreak) : (window.getSelection()?.toString() ?? '');
+}
+
 /** Back to the text as it was loaded, where the reader is now. */
 function revert() {
   const scrollTop = view.scrollDOM.scrollTop;
@@ -456,6 +463,7 @@ function saved(text?: unknown) {
   undo: () => undo(view),
   redo: () => redo(view),
   getText: (id: unknown) => post({ type: 'text', id, text: view.state.doc.toString() }),
+  getSelection: (id: unknown) => post({ type: 'text', id, text: selectedText() }),
   find,
   findNext: (direction?: number) => postFind(findNext(view, direction)),
   replace: (text: unknown, options?: Partial<FindOptions> | null) => {

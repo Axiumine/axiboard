@@ -78,6 +78,8 @@ export interface FieldContext {
   /** The tracks of the project; none for a task outside one. */
   readonly places: readonly Choice[];
   readonly clis: readonly Choice[];
+  /** The agent's field; none without agents. */
+  readonly agent?: readonly Field[];
   /** The session settings' fields. */
   readonly session: readonly Field[];
 }
@@ -113,6 +115,7 @@ export function draftFields(values: FormValues, context: FieldContext): Field[] 
     runsField(values, existing),
     ...timeFields(values),
     ...waits,
+    ...(context.agent ?? []),
     ...placeFields(values, context),
     ...session,
     { kind: 'switch', id: 'catchUp', label: 'Catch up on missed runs', value: values.catchUp === true },

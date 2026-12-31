@@ -829,6 +829,16 @@
       ],
       "calls": [
         {
+          "method": "checkAgentLanding",
+          "args": [
+            {
+              "projectId": "p1",
+              "folderPath": "/home/user/demo-shop",
+              "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        {
           "method": "runPullRequestAction",
           "args": [
             "p1",

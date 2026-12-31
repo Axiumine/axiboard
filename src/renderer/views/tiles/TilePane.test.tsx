@@ -12,9 +12,9 @@ import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, tilePaneModel, unmountTilePane } from './TilePane';
 import type { TilePaneConfig, TilePaneHandlers, TilePanePaint } from './TilePane';
 import { instance } from '../../../../testing/must';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'] as const;
+const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more', 'ask'] as const;
 const icon = (name: (typeof NAMES)[number]): string => `<i data-icon="${name}"></i>`;
 const icons: TilePaneConfig['icons'] = {
   commands: icon('commands'),
@@ -26,6 +26,7 @@ const icons: TilePaneConfig['icons'] = {
   remove: icon('remove'),
   stop: icon('stop'),
   more: icon('more'),
+  ask: icon('ask'),
 };
 
 function handlers(): TilePaneHandlers {
@@ -39,6 +40,7 @@ function handlers(): TilePaneHandlers {
     remove: vi.fn(),
     stop: vi.fn(),
     more: vi.fn(),
+    ask: vi.fn(),
     resume: vi.fn(),
     headerClick: vi.fn(),
     headerDoubleClick: vi.fn(),
@@ -75,9 +77,13 @@ const part = (pane: Element, selector: string): HTMLElement => {
   return found;
 };
 
+/** What a painted split pane reads of the session's agent: a pane asks for the note of a session back from Later. */
+const agentApi = { getAgentResumeNote: vi.fn(() => Promise.resolve(null)), dismissAgentResumeNote: vi.fn(() => Promise.resolve()) };
+
 beforeEach(() => {
   document.body.replaceChildren();
   openSessions.clear();
+  window.api = partly<typeof window.api>(unchecked(agentApi));
 });
 afterEach(() => {
   openSessions.clear();

@@ -143,7 +143,7 @@ const IS_OPEN: Partial<Record<CommandId, () => boolean>> = {
 };
 
 /** The commands that are done in the sidebar, whichever window it is in. */
-const IN_SIDEBAR = new Set<CommandId>(['tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications']);
+const IN_SIDEBAR = new Set<CommandId>(['tab-sessions', 'tab-projects', 'tab-agents', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications']);
 
 async function runCommand(id: CommandId): Promise<AppCommandDone> {
   // The palette does not list itself.

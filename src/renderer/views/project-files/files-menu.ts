@@ -21,6 +21,7 @@ import type { DirEntry, FilesState, MenuItemSpec } from './files-tab-state';
 import { openTimeline } from './files-timeline';
 import { renderFileTree } from './files-tree';
 import type { ExplorerTarget } from './files-tree';
+import { openWhoChanged, WHO_CHANGED } from '../checks/who-changed';
 
 /** Select all the rows in sight, none of them, or the others. */
 function markItems(state: FilesState, list: () => HTMLElement | null): MenuItemSpec[] {
@@ -134,6 +135,7 @@ function fileItems(project: Project, root: string, file: DirEntry): MenuItemSpec
   return [
     { label: 'Open to the Side', icon: FICONS.side(14), hint: filesKeyHint('⌃↩', 'Ctrl+Enter'), disabled: file.type !== 'file' || !file.viewable, onClick: () => openFileToSide(project, root, rel) },
     { label: 'Open With…', icon: env.ICONS.fileOutput(14), disabled: file.type !== 'file', submenu: file.type === 'file' ? openWithItems(project, root, file) : null },
+    { label: WHO_CHANGED, icon: env.PICONS.clock(14), disabled: file.type !== 'file', onClick: () => openWhoChanged(projectEntryPath(root, rel)) },
   ];
 }
 

@@ -11,6 +11,8 @@ import type { ReactElement, Ref, RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { pathBasename } from '../projects/helpers';
+import { LandingSettings } from '../agent-profiles/LandingSettings';
+import { DefaultAgentSelect, useDefaultAgent } from '../agent-profiles/DefaultAgentSelect';
 import { CwdField } from './CwdField';
 import { htmlElements } from './html-elements';
 import { TrackSettingsRow } from './TrackSettingsRow';
@@ -302,6 +304,23 @@ function StartFolderRow({ project }: Readonly<{ project: ShellProject }>): React
   );
 }
 
+/** The agent New session and the Start menus offer first; no row while no agent can start a session. */
+function DefaultAgentRow({ project }: Readonly<{ project: ShellProject }>): ReactElement | null {
+  const value = useDefaultAgent({ scope: 'project', projectId: project.id, scopeId: project.id });
+  if (!value.agents.length) return null;
+  return (
+    <div className="ws-row">
+      <div className="ws-row-k">
+        <b>Default agent</b>
+        <span>Offered first by New session and Start. A track can pick its own.</span>
+      </div>
+      <div className="ws-row-v">
+        <DefaultAgentSelect value={value} className="ws-select" none="None" />
+      </div>
+    </div>
+  );
+}
+
 /** The project's own card: its name, picture, folder, start folder and account. */
 function ProjectCard({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   return (
@@ -333,6 +352,8 @@ function ProjectCard({ project }: Readonly<{ project: ShellProject }>): ReactEle
       </div>
       <StartFolderRow project={project} />
       <ClaudeAccountRow project={project} />
+      <DefaultAgentRow project={project} />
+      <LandingSettings projectId={project.id} />
     </div>
   );
 }

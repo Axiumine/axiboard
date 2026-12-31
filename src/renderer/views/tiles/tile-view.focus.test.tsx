@@ -22,6 +22,9 @@ vi.mock('../task-runner/task-runner', async () => (await import('./tile-view.sce
 vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.scenarios')).modules['../../terminal/terminal-gpu']);
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
+// The note of a session back from Later is a pane's own read of main (TilePane.test.tsx gives it an answer).
+vi.mock('../agent-profiles/QualityBar', () => ({ ResumeNote: () => null }));
+
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { addSession, entryOf, fns, helperTable, resetWorld } from './tile-view.scenarios';
 import { focusTilePane, keepTileKeysAway, removeFromSplit, syncTileLayout, takeOutOfSplit, tileFocusAfter, tileKeysInLayout, tileSiblingIds, tileState, tileStore, toggleTileZoom } from './tile-view';

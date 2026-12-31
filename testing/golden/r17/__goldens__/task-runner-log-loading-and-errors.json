@@ -282,7 +282,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -384,7 +384,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -507,7 +507,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "broken\n          \n          ~/shop\n          Task\n        \n        \n          Failed",
+          "text": "broken\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed",
           "class": "",
           "style": ""
         },
@@ -693,7 +693,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "nothing\n          \n          ~/shop\n          Task\n        \n        \n          Ready",
+          "text": "nothing\n          \n          ~/shop\n          Task\n        \n        \n          \n          Ready",
           "class": "",
           "style": ""
         },
@@ -872,7 +872,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "nothing\n          \n          ~/shop\n          Task\n        \n        \n          Ready",
+          "text": "nothing\n          \n          ~/shop\n          Task\n        \n        \n          \n          Ready",
           "class": "",
           "style": ""
         },

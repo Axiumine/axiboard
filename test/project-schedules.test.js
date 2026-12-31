@@ -9,6 +9,7 @@ const path = require('path');
 const { setup } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
+const { onScheduleAgent } = require(srcPaths.file('src/main/schedules/agent.ts'));
 
 test('a task runs in its track folder, then the project default, then the project folder', async () => {
   const t = setup();
@@ -39,6 +40,31 @@ test('a save with no patch changes nothing and tells nobody', () => {
     assert.deepEqual(projects.updateSchedule(schedule.id), { ok: true, schedule });
     assert.equal(t.notifications(), told);
   } finally {
+    t.cleanup();
+  }
+});
+
+test('a task takes only an agent that can start, with what it may do today', () => {
+  const t = setup();
+  try {
+    const profile = { name: 'Scout', cli: 'claude', status: 'active', approved: true, permissions: { permissionMode: 'plan' }, toolGroups: null };
+    onScheduleAgent((id) => ({ a: profile, old: { ...profile, status: 'archived' } })[id] ?? null);
+    const spec = { name: 'Daily', prompt: 'x', cwd: t.root, every: 'day', atHour: 9 };
+    assert.match(projects.createSchedule({ ...spec, agentProfileId: 'old' }).error, /archived/);
+    assert.deepEqual(projects.listSchedules(), []);
+    const { schedule } = projects.createSchedule(spec);
+    assert.match(projects.updateSchedule(schedule.id, { agentProfileId: 'gone', name: 'Other' }).error, /deleted/);
+    assert.equal(projects.listSchedules()[0].name, 'Daily', 'a refused patch saves nothing');
+    const patches = [];
+    const write = t.db.updateSchedule;
+    t.db.updateSchedule = (id, patch) => (patches.push(patch), write(id, patch));
+    assert.equal(projects.updateSchedule(schedule.id, { agentProfileId: 'a' }).ok, true);
+    assert.equal(patches[0].agentProfileId, 'a');
+    assert.deepEqual(JSON.parse(patches[0].agentApproval), { by: 'user', permissions: { permissionMode: 'plan' }, toolLimit: null });
+    assert.equal(projects.updateSchedule(schedule.id, { agentProfileId: '' }).ok, true);
+    assert.deepEqual(patches[1], { agentProfileId: null, agentApproval: null });
+  } finally {
+    onScheduleAgent(() => null);
     t.cleanup();
   }
 });

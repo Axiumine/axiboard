@@ -69,10 +69,10 @@ test('the choices and defaults are the agreed ones', () => {
     constant('OVERVIEW_SORTS').map(([v]) => v),
     ['activity', 'priority', 'created', 'name', 'status', 'place'],
   );
-  assert.deepEqual(labels('OVERVIEW_GROUPS'), ['None', 'Folder', 'Project', 'CLI', 'Kind', 'Status', 'Period', 'Pinned', 'Launched by', 'Next step']);
+  assert.deepEqual(labels('OVERVIEW_GROUPS'), ['None', 'Folder', 'Project', 'CLI', 'Kind', 'Status', 'Period', 'Pinned', 'Launched by', 'Next step', 'Agent']);
   assert.deepEqual(
     constant('OVERVIEW_GROUPS').map(([v]) => v),
-    ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher', 'next'],
+    ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher', 'next', 'agent'],
   );
   assert.deepEqual(labels('OVERVIEW_PERIODS'), ['Any time', 'Today', 'Yesterday', 'Last 3 days', 'Last week', 'Last month']);
   assert.deepEqual(

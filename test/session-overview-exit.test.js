@@ -107,6 +107,7 @@ function harness({ selected = 'p', remembered = 'b', away = false, tab = 'sessio
     sidebarContent: element(),
     projectsContent: { ...element(), querySelectorAll: () => [] },
     plansContent: element(),
+    agentsContent: element(),
     statsContent: element(),
     memoryContent: element(),
     filesFilters: null,

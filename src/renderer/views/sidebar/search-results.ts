@@ -7,14 +7,14 @@ import type { SidebarFolder, SidebarSession } from './types';
 import { textOr } from '../../../common/unknown-values';
 
 /**
- * Whether the title a session row shows contains the query. It catches the
+ * Whether the title a session row shows, or the name of its agent, contains the query. It catches the
  * sessions the search index has not seen: terminals, and sessions with no
  * transcript yet, which are often the ones still running.
  */
 export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
   const q = textOr(query).trim().toLowerCase();
   if (!q || !session) return false;
-  return [session.name, session.aiTitle, session.summary].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
+  return [session.name, session.aiTitle, session.summary, session.agentName].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
 }
 
 /** The search's matches: the index's hits, plus every session whose title matches. */

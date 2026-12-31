@@ -21,6 +21,15 @@ import '../remote-pull-requests';
 import '../remote-actions';
 import '../remote-genui';
 import '../remote-squad';
+import '../remote-agents';
+import '../remote-agents-profiles';
+import '../remote-agents-knowledge';
+import '../remote-agents-ask';
+import '../remote-agents-learn';
+import '../remote-agents-package';
+import '../remote-agents-quality';
+import '../remote-agents-unattended';
+import '../remote-agents-branch';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { DbModule, ScheduleReaders, SessionIndexerModule } from '../main-types';
 

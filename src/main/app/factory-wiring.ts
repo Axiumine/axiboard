@@ -32,6 +32,7 @@ import { codexStatus, createSigningProbe } from '../factory/preflight-probes';
 import { codexProblem, codexProblemKind, createCodexStatus } from '../factory/provider-status';
 import { createCodexQuotaGate } from '../factory/codex-quota';
 import { createQuotaGate, createQuotaSources } from '../factory/quota';
+import { quotaReserve } from '../agents/quota-reserve';
 import { createSources } from '../factory/sources';
 import { createStageRunner } from '../factory/stages';
 import { FactoryStore } from '../factory/store';
@@ -336,6 +337,18 @@ function runAgentOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): Engin
   };
 }
 
+/** Whether a provider has no usage to read at all: the reserve cannot hold what it cannot measure. */
+const isUnmeasured = (provider: string | undefined): boolean => provider === 'opencode' || (provider === 'codex' && getAuthMode() === 'apikey');
+
+/** The quota reserve holds a stage as a full usage window does (agents/quota-reserve.ts). */
+const reserved = (sources: EngineDeps['quota']): EngineDeps['quota'] => ({
+  ...sources,
+  async check(projectId, provider) {
+    const view = await sources.check(projectId, provider);
+    return isUnmeasured(provider) ? view : quotaReserve.heldView(view);
+  },
+});
+
 /** What reads the world: the plan and the issues, the usage window and the preflight of a folder. */
 function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): Pick<EngineDeps, 'sources' | 'quota' | 'preflight'> {
   const { store, github, repoOf: remoteOf } = parts;
@@ -343,18 +356,20 @@ function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project
   const stored = { load: (key: string) => store.quotaReading(key), save: (key: string, good: unknown) => store.saveQuotaReading(key, good) };
   return {
     sources: createSources({ readPlan: (id) => deps.projects.planTools().read(id), github, repoOf: remoteOf, settings: (id) => store.settings(id), defaultFolder: project.defaultFolder }),
-    quota: createQuotaSources({
-      claude: createQuotaGate({
-        fetchUsage: io.fetchUsage,
-        configDirOf: (id) => configDirOf(deps, id),
-        settings: (id) => store.settings(id),
-        now: () => io.now().getTime(),
-        stored,
+    quota: reserved(
+      createQuotaSources({
+        claude: createQuotaGate({
+          fetchUsage: io.fetchUsage,
+          configDirOf: (id) => configDirOf(deps, id),
+          settings: (id) => store.settings(id),
+          now: () => io.now().getTime(),
+          stored,
+        }),
+        codex: createCodexQuotaGate({ fetchUsage: io.fetchCodexUsage, authMode: io.codexAuthMode, settings: (id) => store.settings(id), now: () => io.now().getTime(), stored }),
+        // OpenRouter's key (its spending limit, the free requests of the day) and the limits a run reports pause OpenCode, and only it.
+        opencode: createOpenCodeQuota({ settings: (id) => store.settings(id), pause: parts.opencode.pause, now: () => io.now().getTime() }, parts.limit),
       }),
-      codex: createCodexQuotaGate({ fetchUsage: io.fetchCodexUsage, authMode: io.codexAuthMode, settings: (id) => store.settings(id), now: () => io.now().getTime(), stored }),
-      // OpenRouter's key (its spending limit, the free requests of the day) and the limits a run reports pause OpenCode, and only it.
-      opencode: createOpenCodeQuota({ settings: (id) => store.settings(id), pause: parts.opencode.pause, now: () => io.now().getTime() }, parts.limit),
-    }),
+    ),
     preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign }),
   };
 }

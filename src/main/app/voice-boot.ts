@@ -63,6 +63,7 @@ function createVoiceServices(deps: VoiceBootDeps) {
     db,
     net,
     utilityProcess,
+    systemLanguages: () => app.getPreferredSystemLanguages(),
     listening: {
       app,
       BrowserWindow,

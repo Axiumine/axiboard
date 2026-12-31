@@ -78,7 +78,7 @@ test('Settings and the Task Manager close back onto the overview they covered', 
   // The Settings page is React now (src/renderer/views/settings/SettingsPanel.tsx, closeSettingsViewer).
   const settings = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/settings/SettingsPanel.tsx'), 'utf8');
   const closeSettings = settings.slice(settings.indexOf('closeSettingsViewer = (): void => {'));
-  const settingsHook = 'if (reopenCoveredOverview()) return;';
+  const settingsHook = 'if (reopenCoveredOverview() || restoreAgentViewer()) return;'; // or the page of the agent it covered
   // The Task Manager is React now (src/renderer/views/task-manager/controller.ts, closeViewer).
   const tasks = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/task-manager/controller.ts'), 'utf8');
   const closeTasks = tasks.slice(tasks.indexOf('closeViewer(): void {'));

@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ListViewToken, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
+import { useAskMessageOptions } from '@/agents/ask/useAskMessageOptions';
 import { chatRegExp, findInRows, locate, marksByText, rowHits, startIndex, stepIndex, type ChatFindOptions, type ChatMatch } from '@/chat/chat-find';
 import { mono } from '@/components/chat/ChatMarkdown';
 import { ChatFindContext } from '@/components/chat/FindMarks';
@@ -308,6 +309,7 @@ export function ChatView({
   const [menu, setMenu] = useState<string | null>(null);
   const [selecting, setSelecting] = useState<string | null>(null);
   const onLongPress = useCallback((text: string) => setMenu(text), []);
+  const askOptions = useAskMessageOptions(sessionId);
 
   return (
     <OpenFileProvider cwd={cwd}>
@@ -402,6 +404,7 @@ export function ChatView({
                         setTimeout(() => setSelecting(text), AFTER_SHEET_MS);
                       },
                     },
+                    ...(menu === null ? [] : askOptions(menu)),
                   ]}
                 />
                 <Sheet visible={selecting !== null} title="Select text" onClose={() => setSelecting(null)}>

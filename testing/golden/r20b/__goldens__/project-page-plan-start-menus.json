@@ -367,7 +367,7 @@
         }
       ],
       "log": [
-        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *]]"
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *] | - | Hand over tonight… * | - | Try with two agents… *]"
       ],
       "dialogs": [],
       "storage": {},
@@ -428,7 +428,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *]]",
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *] | - | Hand over tonight… * | - | Try with two agents… *]",
         "resolveDefaultSessionOptions({\"projectPath\":\"/demo/alpha/server\",\"projectId\":\"p1\",\"trackId\":\"t1\",\"projectName\":\"Alpha\"})",
         "launchNewSession({\"projectPath\":\"/demo/alpha/server\",\"projectId\":\"p1\",\"trackId\":\"t1\",\"projectName\":\"Alpha\"}, {\"model\":\"sonnet\",\"runtime\":\"codex\",\"initialPrompt\":\"Work on this phase of the project's plan: \\\"Phase 2: Build\\\" (id t6). Axiboard keeps the plan: read it with read_plan.\\n\\nOpen items:\\n- The screens (id t8)\\n- The docs (id t9)\\n\\nWhen an...)"
       ],
@@ -460,7 +460,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.ws-item-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *]]"
+        "menu anchor <button.ws-item-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *] | - | Hand over tonight… * | - | Try with two agents… *]"
       ],
       "dialogs": [],
       "storage": {},
@@ -521,7 +521,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *]]",
+        "menu anchor <button.ws-ghost.ws-ghost--sm.ws-phase-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *] | - | Hand over tonight… * | - | Try with two agents… *]",
         "resolveDefaultSessionOptions({\"projectPath\":\"/demo/alpha\",\"projectId\":\"p1\",\"trackId\":null,\"projectName\":\"Alpha\"})",
         "launchNewSession({\"projectPath\":\"/demo/alpha\",\"projectId\":\"p1\",\"trackId\":null,\"projectName\":\"Alpha\"}, {\"model\":\"sonnet\",\"runtime\":\"codex\",\"initialPrompt\":\"Work on this phase of the project's plan: \\\"Phase 3: Ship\\\" (id t11). Axiboard keeps the plan: read it with read_plan.\\n\\nWhen an item is finished, tick it with update_plan (set_done). Ti...)"
       ],

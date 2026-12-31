@@ -9,6 +9,7 @@ vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog: vi.f
 vi.mock('./menus-ask', () => ({ askRepoMode: vi.fn() }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn(() => true) }));
 
+import { agentsData } from '../agent-profiles/agents-view-state';
 import { claudeAccounts } from '../../state/claude-accounts';
 import type { MenuItem } from '../../ui/menu-model';
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
@@ -17,6 +18,7 @@ import type { ListEnv } from './list-env';
 import { askRepoMode } from './menus-ask';
 import { attachFolderAsk, lastAttachedFolder, newSessionItems, projectMenuItems, projectTabMenuItem, showNewSessionMenu, stopAllMenuItems, terminalLaunchItems } from './menus-items';
 import type { PProject, PTrack } from './types';
+import { agentRow } from '../../../../testing/agent-page-kit';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
 import { wireProjects } from '../../app/wire/projects';
@@ -93,6 +95,27 @@ afterEach(() => {
   setListEnv(restore);
   setStandIns(null);
   vi.clearAllMocks();
+});
+
+describe('the new session menu with agents', () => {
+  afterEach(() => {
+    agentsData.set({ status: 'ready', rows: [], error: '' });
+  });
+
+  test('the agents come first, the default of the track ahead, and a row opens the dialog with its agent', async () => {
+    const getAgentDefaults = vi.fn(() => Promise.resolve({ project: 'a1', tracks: { t1: 'a2' } }));
+    window.api = unchecked<typeof window.api>({ ...api, getAgentDefaults });
+    agentsData.set({ status: 'ready', rows: [agentRow(), agentRow({ id: 'a2', name: 'Writer' })], error: '' });
+    const track = partly<PTrack>({ id: 't1' });
+    newSessionItems(project(), track);
+    expect(getAgentDefaults).toHaveBeenCalledWith('p1');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const items = newSessionItems(project(), track);
+    expect(labels(items).slice(0, 5)).toEqual(['With an agent', 'Writer', agentRow().name, '---', 'Claude']);
+    at(items, 1).onClick?.();
+    expect(m('showNewSessionDialog')).toHaveBeenCalledWith(target, agentRow().cli, { agentId: 'a2' });
+    expect(getAgentDefaults).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the new session menu', () => {

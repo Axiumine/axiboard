@@ -343,6 +343,8 @@ const scheduleFields = {
   sessionConfig: isPlainObject,
   // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
   condition: optional(isScheduleCondition),
+  // Saving it approves the agent for this task, as at the computer. A phone that does not name it leaves it as it is.
+  agentProfileId: optional(isId),
 };
 allow('list-schedules');
 allow('create-schedule', [fields({ ...scheduleFields, projectId: optional(isId), cwd: optional(isPath) }, ['name', 'prompt'])]);
@@ -351,7 +353,7 @@ allow('delete-schedule', [isId]);
 allow('resolve-schedule-launch', [isId]);
 // Run now, with the schedule's own options (remote-launch.js).
 allow('run-schedule', [isId], { local: true });
-allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)) })]);
+allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)), agentProfileId: optional(isId) })]);
 allow('get-project-git-status', [isId, optional(isPlainObject)]);
 allow('get-project-git-info', [isId]);
 // Which of Git and Mercurial it has: its page offers each of the two screens only then. The Mercurial screen

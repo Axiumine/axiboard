@@ -103,7 +103,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -286,7 +286,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Stopped",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Stopped",
           "class": "",
           "style": ""
         },
@@ -400,7 +400,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          Stopped",
+          "text": "dev\n          \n          ~/shop\n          Task\n        \n        \n          \n          Stopped",
           "class": "",
           "style": ""
         },
@@ -523,7 +523,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -720,7 +720,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Failed",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed",
           "class": "",
           "style": ""
         },
@@ -858,7 +858,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Failed",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed",
           "class": "",
           "style": ""
         },
@@ -992,7 +992,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Failed",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Failed",
           "class": "",
           "style": ""
         },
@@ -1099,7 +1099,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -1236,7 +1236,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -1346,7 +1346,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },
@@ -1448,7 +1448,7 @@
       ],
       "header": {
         "terminal-header": {
-          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          Running",
+          "text": "serve\n          \n          ~/shop\n          Task\n        \n        \n          \n          Running",
           "class": "",
           "style": ""
         },

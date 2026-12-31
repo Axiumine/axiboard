@@ -37,7 +37,7 @@ async function load() {
 beforeEach(() => {
   vi.clearAllMocks();
   at(null);
-  document.body.innerHTML = '<div id="settings-viewer"></div><div id="process-viewer"></div><div id="terminal-area"></div>';
+  document.body.innerHTML = '<div id="settings-viewer"></div><div id="process-viewer"></div><div id="terminal-area"></div><div id="agent-viewer"></div>';
 });
 afterEach(() => {
   document.body.replaceChildren();

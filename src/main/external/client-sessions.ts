@@ -6,14 +6,17 @@
 // (app/session-tools-server.ts), and its dangerous commands are always held
 // back (app/open-terminal-launch.ts). Only those it started are its own.
 
+import { agentNamed } from '../agents/agent-tools';
 import { askedStart, CHANGED, detailsOf, sealOf, titleOf, type AskedStart } from '../manage/asked-start';
 import { createSquadLinks, type LaunchLink } from '../manage/squad-link';
 import { CANCELLED, TURNED_OFF, refuse } from '../session-control-messages';
 import { startingPrompt } from '../session-control-worktree';
 import { checkedPrompt } from '../session-starts';
+import { agentStart, type AgentStart } from './agent-start';
 import { clientIdOf } from './client-id';
 import type { ClientRequests } from './client-requests';
 import type { ClientView, ExternalSources } from './client-view';
+import { guardedAgents } from './offered-agents';
 import { LONGEST_WAIT_SECONDS } from './tool-list';
 
 /** How many sessions of one app may run at once. */
@@ -29,7 +32,15 @@ export interface StartArgs {
   name?: string;
   model?: string;
   effort?: string;
+  /** The slug of an agent that may be called (list_agents). */
+  agent?: string;
 }
+
+/** Where it would run and with what; `agent`: what a session of one is shown and started with. */
+type Plan = AskedStart & { agent?: AgentStart };
+
+const sealed = (plan: Plan): string => plan.agent?.seal ?? sealOf(plan);
+const detailsFor = (plan: Plan, prompt: string, name: string | undefined) => plan.agent?.details(prompt, name) ?? detailsOf(plan, prompt, name);
 
 export class ClientSessions {
   private readonly sources: ExternalSources;
@@ -47,15 +58,15 @@ export class ClientSessions {
     const { client } = view;
     const prompt = checkedPrompt(args.prompt);
     const plan = this.planOf(view, args);
-    this.links.chooseName(args.name, CLI, client.id);
+    this.links.chooseName(args.name, plan.cli, client.id);
     await this.room(view, plan);
     if (signal?.aborted) refuse(CANCELLED);
-    const shown = sealOf(plan);
-    const id = this.requests.ask(client, { projectId: plan.project.id, tool: 'start_session', title: titleOf(plan), details: detailsOf(plan, prompt, args.name) }, () =>
+    const shown = sealed(plan);
+    const id = this.requests.ask(client, { projectId: plan.project.id, tool: 'start_session', title: titleOf(plan), details: detailsFor(plan, prompt, args.name) }, () =>
       this.sources.core.inTurn(async () => {
         const now = viewNow();
         const planNow = this.planOf(now, args);
-        if (sealOf(planNow) !== shown) refuse(CHANGED);
+        if (sealed(planNow) !== shown) refuse(CHANGED);
         await this.room(now, planNow);
         return this.launch(now, planNow, { name: args.name, prompt });
       }),
@@ -80,18 +91,22 @@ export class ClientSessions {
     return host.db.getMeta(id)?.launchedBy === clientIdOf(client.id) && scope.mayName(caller.id, id) ? id : refuse(NOT_YOURS);
   }
 
-  /** Where it would run and with what, or the call ends. */
-  private planOf(view: ClientView, { project, model, effort }: StartArgs): AskedStart {
-    return askedStart(this.sources.host, {
+  /** Where it would run and with what, or the call ends. An agent runs on its CLI. */
+  private planOf(view: ClientView, { project, model, effort, agent }: StartArgs): Plan {
+    const profile = agent === undefined ? null : agentNamed(guardedAgents(), agent);
+    const plan = askedStart(this.sources.host, {
       project: view.project(project),
       model,
       effort,
-      choose: (settings) => (settings.agentSessions ? { cli: CLI, settings } : refuse(TURNED_OFF)),
+      choose: (settings) => (settings.agentSessions ? { cli: profile?.cli ?? CLI, settings } : refuse(TURNED_OFF)),
     });
+    if (!profile) return plan;
+    const started = agentStart(plan, profile, { model, effort }, clientIdOf(view.client.id));
+    return { ...started.shown, agent: started };
   }
 
   /** Whether one more may run now, or the call ends. */
-  private async room({ client }: ClientView, { project, folder }: AskedStart): Promise<void> {
+  private async room({ client }: ClientView, { project, folder, cli }: Plan): Promise<void> {
     const {
       core: { limits },
       host,
@@ -102,13 +117,13 @@ export class ClientSessions {
     const settings = host.settingsFor(folder);
     // Without how many: some may be in projects it does not see.
     if (limits.runningNow(settings.agentSessionsMaxRunning).refusal !== null) refuse(FULL);
-    const refusal = await limits.quotaRefusal(CLI, project.id, settings);
+    const refusal = await limits.quotaRefusal(cli, project.id, settings);
     if (refusal) refuse(refusal);
   }
 
-  private async launch({ client }: ClientView, { project, folder, options }: AskedStart, { name: wanted, prompt }: { name: string | undefined; prompt: string }) {
+  private async launch({ client }: ClientView, { project, folder, cli, options, agent }: Plan, { name: wanted, prompt }: { name: string | undefined; prompt: string }) {
     const { core, host } = this.sources;
-    const name = this.links.chooseName(wanted, CLI, client.id);
+    const name = this.links.chooseName(wanted, cli, client.id);
     // The sessions of an app are a squad of their own, whose lead is no session.
     const launch: LaunchLink = { launchedBy: clientIdOf(client.id), squadId: client.id, squadName: name };
     const launched = await host.launcher.launch(
@@ -117,9 +132,9 @@ export class ClientSessions {
         projectPath: folder,
         projectId: project.id,
         trackId: null,
-        runtime: CLI,
+        runtime: cli,
         initialPrompt: startingPrompt(prompt),
-        options,
+        options: agent?.options ?? options,
       },
       { launch },
     );

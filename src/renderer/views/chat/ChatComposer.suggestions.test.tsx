@@ -21,6 +21,8 @@ const api = {
     settingsChanged.push(callback);
   }),
   getCommandCatalog: vi.fn<(sessionId: string, options: { runtime: string }) => Promise<CommandCatalog | null>>(),
+  getEffectiveSettings: vi.fn<(folder: string) => Promise<Record<string, unknown>>>(),
+  getAgentProfiles: vi.fn<() => Promise<Record<string, unknown>[]>>(),
 };
 
 const command = (name: string, extra: Partial<CommandDoc> = {}): CommandDoc => ({
@@ -233,5 +235,73 @@ describe('nothing to suggest', () => {
     expect(list()).toBeNull();
     expect(error).toHaveBeenCalledWith('Could not read the commands:', expect.any(Error));
     error.mockRestore();
+  });
+});
+
+describe('naming an agent with @', () => {
+  const agent = (slug: string, extra: Record<string, unknown> = {}) => ({ slug, name: slug, role: `${slug} role`, status: 'active', approved: true, callable: true, ...extra });
+  const rows = [agent('reviewer'), agent('retired', { status: 'archived' }), agent('unapproved', { approved: false }), agent('private', { callable: false })];
+
+  beforeEach(() => {
+    api.getEffectiveSettings.mockResolvedValue({ agentSessions: true });
+    api.getAgentProfiles.mockResolvedValue(rows);
+  });
+
+  test('offers only the agents a session may call, completes the one picked, and the message asks for it', async () => {
+    await show();
+    await type('ask @r');
+    expect(options()).toEqual(['@reviewer']);
+    press('Enter');
+    expect(getChatDraft('s1')).toBe('ask @reviewer ');
+    await type('ask @reviewer to look');
+    press('Enter');
+    await act(async () => {});
+    const typed = api.sendInput.mock.calls.map(([, data]) => data).join('');
+    expect(typed).toContain('ask @reviewer to look');
+    expect(typed).toContain('Ask the Axiboard agent "reviewer" with the ask_agent tool');
+  });
+
+  test("offers none while Axiboard's tools are off in the folder, and a path is not a name", async () => {
+    api.getEffectiveSettings.mockResolvedValue({ agentSessions: false });
+    await show();
+    await type('@r');
+    expect(list()).toBeNull();
+    expect(api.getAgentProfiles).not.toHaveBeenCalled();
+    await type('@src/x');
+    expect(list()).toBeNull();
+  });
+
+  test('a session of a CLI this window does not know is still offered the agents', async () => {
+    sessionMap().set('s1', partly<NonNullable<ReturnType<ReturnType<typeof sessionMap>['get']>>>({ sessionId: 's1', runtime: 'other' }));
+    await show();
+    await type('@r');
+    expect(options()).toEqual(['@reviewer']);
+  });
+
+  test('a list that cannot be read is logged, and the box keeps working', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.getAgentProfiles.mockRejectedValue(new Error('closed'));
+    await show();
+    await type('@r');
+    expect(logged).toHaveBeenCalledWith('Could not read the agents:', expect.any(Error));
+    expect(list()).toBeNull();
+    logged.mockRestore();
+  });
+
+  test('an answer that comes after the box is gone changes nothing', async () => {
+    let answer: (value: Record<string, unknown>[]) => void = () => {};
+    api.getAgentProfiles.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await show();
+    await type('@r');
+    cleanup();
+    await act(() => {
+      answer(rows);
+      return Promise.resolve();
+    });
+    expect(list()).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import { TURNED_OFF } from '../session-control-messages';
 import { carryAnswers, startingPrompt } from '../session-control-worktree';
 import type { CachedSession, Cli, Project, SessionMeta } from '../session-control-types';
 import type { LaunchLimits, LimitSettings } from '../launch-limits';
+import type { SessionAgents } from '../session-starts';
 import type { createSquadLinks, LaunchLink } from './squad-link';
 import { isCli } from './update-schedules';
 
@@ -67,6 +68,8 @@ interface ResumeSessionDeps<Settings> {
   newId: () => string;
   carryClaudeAnswers: (from: string, to: string) => Promise<unknown>;
   log: { error(...args: unknown[]): void };
+  /** None where there are no agent profiles. */
+  agents?: Pick<SessionAgents, 'checkGoOn'> | undefined;
   refuse: (message: string) => never;
 }
 
@@ -103,7 +106,9 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     if (args.resume !== undefined && args.forkFrom !== undefined) refuse(BOTH);
     const extra = PLACE.find((key) => args[key] !== undefined);
     if (extra) refuse(`"${extra}" does not go with "resume" or "forkFrom": the session keeps its own folder and CLI.`);
-    return { id: reads.readableId(caller, String(args.forkFrom ?? args.resume)), forks: args.forkFrom !== undefined };
+    const id = reads.readableId(caller, String(args.forkFrom ?? args.resume));
+    this.deps.agents?.checkGoOn(caller.id, id);
+    return { id, forks: args.forkFrom !== undefined };
   }
 
   /** The session the call names, when it can be gone on from. */

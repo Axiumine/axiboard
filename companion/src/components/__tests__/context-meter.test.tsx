@@ -16,7 +16,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () 
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-router', () => ({ router: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
-jest.mock('@/store/connection', () => ({ request: jest.fn(), useConnection: (read: (state: typeof mockState) => unknown) => read(mockState) }));
+jest.mock('@/store/connection', () => ({ request: jest.fn(), useConnection: (read: (state: typeof mockState) => unknown) => read(mockState), useCapability: () => false }));
 jest.mock('@/projects/queries', () => ({ useProjectIcon: () => null }));
 jest.mock('@/components/session-extras/SessionMarks', () => ({ SessionMarks: () => null }));
 jest.mock('@/projects/open-session', () => ({ useOpenSession: () => jest.fn() }));

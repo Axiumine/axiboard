@@ -46,7 +46,7 @@ test('search_actions: the actions of the sessions the caller may read in its pro
 test('search_actions: with the project level the neighbours count, with every project another project may be named', async () => {
   const project = await setup({ agentSessionsRead: 'project' });
   assert.equal((await project.app.use('search_actions', {})).sessionsSearched, 3);
-  assert.equal(await project.app.refused('search_actions', { project: 'Shop' }), 'Sessions can look at their own project only. The user decides what sessions can read in Settings › Agents.');
+  assert.equal(await project.app.refused('search_actions', { project: 'Shop' }), 'Sessions can look at their own project only. The user decides what sessions can read in Settings › CLIs.');
   const everything = await setup({ agentSessionsRead: 'all' });
   assert.deepEqual(targets(await everything.app.use('search_actions', { project: 'Shop' })).sort(), [`${SHOP}/x`, 'ls']);
   assert.equal(await everything.app.refused('search_actions', { project: 'Nowhere' }), 'No project named "Nowhere".');
@@ -73,7 +73,7 @@ test('search_actions: one session, in its order, when the caller may read it', a
   const answer = await app.use('search_actions', { sessionId: 'lead' });
   assert.deepEqual(targets(answer).slice(0, 2), ['npm test', `${APP}/CLAUDE.md`]);
   assert.equal(answer.sessionsSearched, 1);
-  assert.equal(await app.refused('search_actions', { sessionId: 'neighbour' }), 'That session is not in your squad. The user decides what sessions can read in Settings › Agents.');
+  assert.equal(await app.refused('search_actions', { sessionId: 'neighbour' }), 'That session is not in your squad. The user decides what sessions can read in Settings › CLIs.');
 });
 
 test('search_actions: a time that is not one is refused, and one that is, is read as ISO', async () => {

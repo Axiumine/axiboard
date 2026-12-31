@@ -308,6 +308,9 @@ function sessionFrom(kept: Kept, facts: Facts, pty: HcPty | null | undefined, id
     runtime: runtimeId,
     activity: activityOf(kept, isPlainTerminal),
     ...launchedAs(labels, facts),
+    // The id its process was started on, and the tag of its conversations: absent from an older build's labels.
+    ...(labels.launchedAs && { launchedAs: labels.launchedAs }),
+    ...(labels.originTag && { originTag: labels.originTag }),
     // Its IDE server is the bridge's, which kept it while Axiboard was away
     // (ideKey). One started before the bridge went with the Axiboard that
     // started it, and Claude only reconnects to one that is back within

@@ -59,10 +59,13 @@ function maskValue(whole: string, name: string, between: string, value: string):
 
 const maskPlace = (whole: string, before: string): string => (isReference(whole.slice(before.length)) ? whole : `${before}${MASK}`);
 
+/** The tokens alone, for a title: the rules on names and values would take words of a sentence for a secret. */
+export const maskTokens = (text: string): string => TOKENS.reduce((masked, token) => masked.replace(token, MASK), text);
+
 export function redact(text: string): string {
   const placed = PLACES.reduce((masked, place) => masked.replace(place, maskPlace), text);
   const named = placed.replace(NAMED, maskValue).replace(OPTIONS, maskValue);
-  return TOKENS.reduce((masked, token) => masked.replace(token, MASK), named);
+  return maskTokens(named);
 }
 
 /** A name with its value as prose writes it, the value as code: NAME=`x`. In a command the same marks run one, and redact leaves them. */

@@ -74,6 +74,8 @@ const API_NAMES = [
   'getPullRequestConversation',
   'getPullRequestCommits',
   'getPullRequestChecks',
+  'checkAgentLanding',
+  'allowAgentLanding',
   'getPullRequestViewed',
   'getPullRequestBranches',
   'getPullRequestFileDiff',
@@ -82,12 +84,15 @@ const API_NAMES = [
 
 export type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
 
+// No project of these tests asks a review before landing.
+const UNSAID: Record<string, unknown> = { checkAgentLanding: { ok: true } };
+
 /** window.api: each call a spy answering `answers[name]` (a function answers each call); `{ ok: false }` when none is given. */
 export function installApi(answers: Record<string, unknown> = {}): Api {
   const spy = (name: string): ReturnType<typeof vi.fn> => {
     const given = answers[name];
     if (typeof given === 'function') return vi.fn(callable(given));
-    return vi.fn(() => Promise.resolve(name in answers ? given : { ok: false, error: 'Not read in this test.' }));
+    return vi.fn(() => Promise.resolve(name in answers ? given : (UNSAID[name] ?? { ok: false, error: 'Not read in this test.' })));
   };
   const api = partly<Api>(Object.fromEntries(API_NAMES.map((name) => [name, spy(name)])));
   Object.assign(window, { api: api });

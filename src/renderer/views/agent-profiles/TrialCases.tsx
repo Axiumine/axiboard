@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The cases of an agent: five at most.
+import type { ReactElement } from 'react';
+import { TRIAL_CASES_MAX, type TrialCase } from '../../../../shared/src/agent-trials';
+import { BLANK_CASE, TRIAL_WORDS, caseSummary } from '../../../../shared/src/agents-away-trials';
+import { confirmOnTarget } from '../../ui/overlay-target';
+import { changing } from './agent-changes';
+import { openCase } from './trials-reads';
+
+function CaseLine({ agentId, one, reload }: Readonly<{ agentId: string; one: TrialCase; reload: () => void }>): ReactElement {
+  const remove = (): void => {
+    if (!confirmOnTarget(`Delete the case “${one.name}”?`)) return;
+    void changing(() => window.api.removeAgentTrial(one.id)).then(reload);
+  };
+  return (
+    <div className="ws-card-row agp-line" data-trial-case={one.id}>
+      <span className="agp-line-text">
+        <span className="ws-card-strong">{one.name}</span>
+        <span className="agp-dim">{caseSummary(one)}</span>
+      </span>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={() => openCase(agentId, one, one)}>
+        Edit
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={remove}>
+        Delete
+      </button>
+    </div>
+  );
+}
+
+export function TrialCases({ agentId, cases, reload }: Readonly<{ agentId: string; cases: readonly TrialCase[]; reload: () => void }>): ReactElement {
+  return (
+    <div className="ws-card">
+      <div className="ws-card-h">
+        <span className="ws-card-title">{TRIAL_WORDS.cases}</span>
+        <span className="ws-card-meta">
+          {cases.length} of {TRIAL_CASES_MAX}
+        </span>
+      </div>
+      {cases.length ? null : <div className="ws-card-text agp-dim">{TRIAL_WORDS.noCases}</div>}
+      {cases.map((one) => (
+        <CaseLine key={one.id} agentId={agentId} one={one} reload={reload} />
+      ))}
+      {cases.length < TRIAL_CASES_MAX ? (
+        <div className="ws-card-row agp-buttons">
+          <button type="button" className="ws-btn ws-btn--sm" onClick={() => openCase(agentId, BLANK_CASE, BLANK_CASE)}>
+            New case
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

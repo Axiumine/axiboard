@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Agents › Who does the work, on the phone and in the terminal: what can be picked for a model or an
+// Settings › CLIs › Who does the work, on the phone and in the terminal: what can be picked for a model or an
 // effort, from the computer's own lists (cli-choices.ts). Any other name can still be written. No DOM, no Node.
 import { workOptions } from './cli-choices';
 import type { CliChoices, WorkOptions } from './cli-choices';

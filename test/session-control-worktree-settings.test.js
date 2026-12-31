@@ -91,6 +91,7 @@ function startApp(store) {
         return { sessionId };
       },
     },
+    ...require('../testing/no-agents').noAgents(),
     emit: nothing,
     addSink: nothing,
     getHarness: nothing,

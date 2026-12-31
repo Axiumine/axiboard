@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the editor of a task needs before it draws its form.
+import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import type { Choice, ViewTarget } from '../../ui/contract';
+import { ask } from '../agents/data';
 import { readSchedules } from './schedules-data';
 
 export interface EditorData {
@@ -14,15 +16,18 @@ export interface EditorData {
   readonly project: Project | undefined;
   readonly cwd: string | undefined;
   readonly harnesses: readonly Harness[];
+  /** Those a task can run as, and the task's own; none where the computer has no agents. */
+  readonly agents?: readonly AgentProfileRow[];
 }
 
 export async function readEditor(link: Link, target: ViewTarget): Promise<EditorData> {
-  const [{ schedules, projects }, harnesses] = await Promise.all([readSchedules(link), act(link, 'get-harnesses')]);
+  const [{ schedules, projects }, harnesses, agents] = await Promise.all([readSchedules(link), act(link, 'get-harnesses'), link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
   const { id, cwd } = target.focusOn ?? {};
   const existing = schedules.find((schedule) => schedule.id === id);
   if (id && !existing) throw new Error('This scheduled task is gone.');
   const projectId = existing ? existing.projectId : target.projectId;
-  return { existing, project: projects.find((project) => project.id === projectId), cwd: existing?.cwd ?? cwd, harnesses };
+  const usable = agents.filter((agent) => (agent.status === 'active' && agent.approved) || agent.id === existing?.agentProfileId);
+  return { agents: usable, existing, project: projects.find((project) => project.id === projectId), cwd: existing?.cwd ?? cwd, harnesses };
 }
 
 /** The project folder and its tracks that are still open, or the one the task is in. */

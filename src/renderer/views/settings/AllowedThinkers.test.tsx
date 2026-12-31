@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The CLIs that got the user's yes to think about their tasks, and how it is
-// taken back, in Settings › Agents.
+// taken back, in Settings › CLIs.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AllowedThinker } from '../../../common/ipc/voice-plan-api';

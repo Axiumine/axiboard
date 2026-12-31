@@ -17,10 +17,12 @@ export const notificationId = (sessionId: string): string => `${PREFIX}${session
 export const sessionOfNotification = (id: string): string | null => (id.startsWith(PREFIX) ? id.slice(PREFIX.length) : null);
 
 /** An alert as the computer sends it, or as a notification carries it; null for anything else. */
-export function readAlert(value: unknown): SessionAlert | null {
+export function readAlert(value: unknown): (SessionAlert & { agent?: string }) | null {
   if (!value || typeof value !== 'object') return null;
-  const { sessionId, kind, title, body, diffId, setup, at, notificationId } = value as Record<string, unknown>;
-  if (typeof sessionId !== 'string' || !sessionId) return null;
+  const { sessionId, kind, title, body, diffId, setup, at, notificationId, agent } = value as Record<string, unknown>;
+  if (typeof sessionId !== 'string') return null;
+  // One of the notification center may be of no session: about an agent, or the quota.
+  if (!sessionId && typeof notificationId !== 'number') return null;
   if (kind !== 'attention' && kind !== 'finished') return null;
   return {
     sessionId,
@@ -31,6 +33,7 @@ export function readAlert(value: unknown): SessionAlert | null {
     ...(typeof setup === 'string' ? { setup } : {}),
     ...(typeof at === 'number' ? { at } : {}),
     ...(typeof notificationId === 'number' ? { notificationId } : {}),
+    ...(typeof agent === 'string' && agent ? { agent } : {}),
   };
 }
 

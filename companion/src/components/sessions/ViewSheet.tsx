@@ -7,8 +7,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { SEARCH_N_MAX, SEARCH_N_MIN, type ViewPatch, type ViewPrefs } from '@/sessions/list-prefs';
 import { useKnowsPullRequests } from '@/session-extras/list';
-import { samePlace, type PlaceChoice } from '@/sessions/view';
-import { CLI_LABELS, defaults, filtersActive, groupChoices, includesClosed, PERIODS, PIN_FILTERS, sortChoices, STATUS_FILTERS, type Cli, type Place } from '@axiboard/shared/session-view-model';
+import { resetFilters, samePlace, type AgentChoice, type PlaceChoice } from '@/sessions/view';
+import { CLI_LABELS, filtersActive, groupChoices, includesClosed, PERIODS, PIN_FILTERS, sortChoices, STATUS_FILTERS, type Cli, type Place } from '@axiboard/shared/session-view-model';
 import { chrome, colors, spacing } from '@/theme';
 
 type Props = {
@@ -21,6 +21,8 @@ type Props = {
   inProject: boolean;
   clis: Cli[];
   places: { projects: PlaceChoice[]; folders: PlaceChoice[] };
+  /** The agents to filter by; null when the computer has none, and nothing of them shows. */
+  agents: AgentChoice[] | null;
   /** Whether the computer can search the first or last messages alone. */
   windows: boolean;
 };
@@ -37,7 +39,7 @@ const WHICH: [ViewPrefs['search']['which'], string][] = [
  * groups. How cards are laid out on a screen (layout, carousels, card sizes)
  * is the desktop's alone.
  */
-export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, places, windows }: Props) {
+export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, places, agents, windows }: Props) {
   const [placesOpen, setPlacesOpen] = useState(false);
   const knowsPullRequests = useKnowsPullRequests();
   const { filters, sort, group, search } = view;
@@ -85,6 +87,7 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
           ))}
         </Field>
         <Choices label="Period" choices={PERIODS} value={filters.period} onChange={(period) => onChange({ filters: { period } })} />
+        {agents?.length ? <Choices label="Agent" choices={[['', 'Any'], ...agents.map((a): [string, string] => [a.id, a.name])]} value={filters.agent ?? ''} onChange={(id) => onChange({ filters: { agent: id || undefined } })} /> : null}
         {showPlace ? (
           <>
             <Pressable onPress={() => setPlacesOpen((open) => !open)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${inProject ? 'Folder' : 'Place'}: ${placeLabel}`} accessibilityState={{ expanded: placesOpen }}>
@@ -109,7 +112,7 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
             ) : null}
           </>
         ) : null}
-        <Link label="Reset filters" disabled={!filtersActive(filters)} onPress={() => onChange({ filters: defaults().filters })} />
+        <Link label="Reset filters" disabled={!filtersActive(filters)} onPress={() => onChange({ filters: resetFilters() })} />
       </Section>
 
       <Section title="Sort">
@@ -118,7 +121,7 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
       </Section>
 
       <Section title="Group">
-        <Choices label="Group by" choices={groupChoices(inProject, knowsPullRequests)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
+        <Choices label="Group by" choices={groupChoices(inProject, knowsPullRequests).filter(([by]) => by !== 'agent' || !!agents)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
       </Section>
     </Sheet>
   );

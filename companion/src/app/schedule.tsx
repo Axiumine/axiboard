@@ -5,6 +5,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { useScheduleAgentField } from '@/agents/actions/useScheduleAgentField';
+import { useAgents } from '@/agents/queries';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { ConditionFields, useCondition } from '@/components/schedules/ConditionFields';
 import { SessionSettings, type Configs } from '@/components/schedules/SessionSettings';
@@ -47,13 +49,18 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
   const online = useConnection((s) => s.status.state === 'online');
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
 
-  const [name, setName] = useState(existing?.name || '');
+  // A new task asked from an agent's page is named after it, until a name is typed.
+  const { agent: asked } = useLocalSearchParams<{ agent?: string }>();
+  const { agents } = useAgents();
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? existing?.name ?? agents.find((one) => one.id === asked)?.name ?? '';
   const [prompt, setPrompt] = useState(existing?.prompt || '');
   const [every, setEvery] = useState<Every>(existing && existing.every !== 'cron' ? existing.every : 'day');
   const [date, setDate] = useState(dateText(existing?.runAt));
   const [catchUp, setCatchUp] = useState(!!existing?.catchUp);
   const [configs, setConfigs] = useState<Configs>(existing?.sessionConfig || {});
   const condition = useCondition(existing?.condition);
+  const agent = useScheduleAgentField({ task: existing, projectId, setPrompt });
   const canTest = useCapability('test-schedule-check');
   const [templates, setTemplates] = useState(false);
   const [time, setTime] = useState(`${existing?.atHour ?? 9}:${String(existing?.atMinute ?? 0).padStart(2, '0')}`);
@@ -92,7 +99,7 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
     // A task that starts once waits for its time alone; an older computer takes no condition.
     const waits = canTest && every !== 'once' ? condition.forSave() : null;
     if (waits && !waits.patch) return Alert.alert(waits.error);
-    const whole = { ...fields, ...waits?.patch, sessionConfig: configs, ...(projectId ? {} : { trackId: undefined }) };
+    const whole = { ...fields, ...waits?.patch, sessionConfig: configs, ...agent.fields, ...(projectId ? {} : { trackId: undefined }) };
     const command = waits?.patch?.condition?.command;
     // The command runs on the computer by itself: it is read in full before it is saved.
     if (command && command !== existing?.condition?.command)
@@ -135,6 +142,7 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
           </Pressable>
         ) : null}
         {!projectId ? <Text style={styles.hint}>In {cwd}</Text> : null}
+        {agent.element}
         <Label>Name</Label>
         <TextInput value={name} onChangeText={setName} placeholder="Nightly check" placeholderTextColor={colors.textFaint} style={styles.input} />
         <Label>Prompt</Label>
@@ -166,8 +174,8 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
           </>
         ) : null}
         <Label>CLI</Label>
-        <Chips items={[{ key: null as string | null, label: 'Default' }, ...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ key: h.id as string | null, label: h.label }))]} selected={cli} onSelect={setCli} />
-        <SessionSettings place={{ ...place, cli }} configs={configs} onChange={setConfigs} />
+        <Chips items={[{ key: null as string | null, label: agent.agentProfileId ? 'From the agent' : 'Default' }, ...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ key: h.id as string | null, label: h.label }))]} selected={cli} onSelect={setCli} />
+        <SessionSettings place={{ ...place, cli, ...(agent.agentProfileId ? { agentProfileId: agent.agentProfileId } : {}) }} configs={configs} onChange={setConfigs} />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Catch up on missed runs</Text>
           <Switch value={catchUp} onValueChange={setCatchUp} trackColor={{ true: colors.accent }} />

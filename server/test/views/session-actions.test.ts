@@ -126,8 +126,8 @@ const facts: MenuFacts = { running: false, unread: false, projects, later: undef
 
 test('the menu offers what the session can do, running or not', () => {
   const ids = (extra: Partial<MenuFacts>, one: Session = session, missing: never[] = []) => menuOf(fakeDeps({}, [], { missing }), one, { ...facts, ...extra }).map((item) => item.id);
-  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'rename', 'pin', 'move', 'read', 'later', 'continue', 'changes', `open:${pull.url}`, 'link', `unlink:${pull.url}`, 'new', 'archive']);
-  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'rename', 'pin', 'move', 'read', 'later', 'continue', 'link', 'attach', 'restart', 'new', 'stop', 'archive']);
+  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'rename', 'pin', 'move', 'read', 'later', 'continue', 'ask', 'changes', `open:${pull.url}`, 'link', `unlink:${pull.url}`, 'new', 'archive']);
+  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'rename', 'pin', 'move', 'read', 'later', 'continue', 'ask', 'link', 'attach', 'restart', 'new', 'stop', 'archive']);
   assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'rename', 'pin', 'new']);
   assert.ok(!ids({}, { ...session, runtime: 'opencode' }).includes('fork'));
 });
@@ -153,6 +153,7 @@ test('each item of the menu does its thing', async () => {
   await run('move');
   await run('later');
   assert.equal((await run('continue')).navigation.opened[0]?.viewId, 'sessions.handoff');
+  assert.deepEqual((await run('ask')).navigation.opened[0], { viewId: 'agents.ask', target: { focusOn: { from: 's1' } } });
   assert.equal((await run('changes')).navigation.opened[0]?.viewId, 'sessions.changes');
   assert.deepEqual((await run(`open:${pull.url}`)).dialogs.notices, [pull.url]);
   await run('link', {}, session, ['u']);

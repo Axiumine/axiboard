@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
+import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
@@ -80,7 +81,7 @@ type ControlProps = {
 };
 
 /**
- * Settings' Application, Notifications, Features, Agents, Voice and Editor tabs: the paired computer's global
+ * Settings' Application, Notifications, Features, CLIs, Voice and Editor tabs: the paired computer's global
  * settings, in the desktop panel's sections and order, each saved as it
  * changes (a switch or a choice when tapped, a text when its editing ends).
  * A refused value says why under its field, which shows the saved value
@@ -142,6 +143,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
+      {tab === 'agents' ? <AwaySettings /> : null}
       {tab === 'voice' ? (
         <Section title={VOICE_TRY.title}>
           <VoiceTry />

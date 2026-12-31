@@ -313,6 +313,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
       runningTasks: () => [],
       findText: () => [],
       markAgentPrompt: () => {},
+      holdAgentTask: () => {},
       ask: () => ({}),
       screen: { isLooking: () => false },
       devices: { targets: () => [{ id: 'p1', name: 'Phone', online: true, ready: true }], send: async () => ({ sent: 1 }) },

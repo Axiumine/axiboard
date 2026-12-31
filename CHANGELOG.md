@@ -7,11 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **TinyASR** is one more engine for dictation, in Settings › Voice: a download of 39 MB that uses little memory and answers at once, in English, Spanish, Italian and Portuguese. It gets more English words wrong in an Italian sentence than the other engines.
+- A microphone on every text field of Axiboard: a click opens it, with a small bar that stays until you stop it, wherever you go meanwhile. The words go in the field that is selected at the stop, or in the clipboard when none is. **Settings › Voice › Dictation** turns it off.
+- **Write while I speak**, in that bar and in Settings › Voice, writes each sentence as soon as it is said.
+- **Set up Axiboard**, at the first start: which coding agents are on the computer, the download of dictation with a field to try it in, the notifications, the pairing of a phone and a first project. Each step can be left out. An install from before sees the voice alone, once. Settings › Application opens all of it again.
+
+### Changed
+
+- Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.
+- The microphone of a Chat and of a terminal no longer closes by itself when you are silent: it listens until you stop it, for ten minutes at most, and writes all of it then.
+
+### Fixed
+
+- Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
+
+## [1.42.0] - 2026-12-31
+
+### Added
+
+- Axiboard Mobile and Axiboard Remote make, change and approve agents, and use them as the computer does: memory, skills, actions, trials, Ask, learning, export and import, reviews, two-agent tries, branch checks and unattended work. The computer needs this version too.
+- The pages of issues and merge requests on a phone have **Start a session**.
+
+### Changed
+
+- New session and the other starts on a phone show what an agent brings, permissions and account included, under **Runs with**.
+- New session on a phone asks before it starts an agent that has warnings, as the computer does.
+- When a session asks to make or change an agent, you can read it all and answer on a paired phone too.
+
+### Fixed
+
+- On a phone, a sheet with fields keeps its height when the keyboard is up.
+- New session on a phone no longer leaves the first message field under the keyboard.
+
+## [1.41.0] - 2026-12-31
+
+### Added
+
+- An **Agents** section: make your own agents, each with its instructions, CLI, model, permissions, Claude account and the parts of Axiboard it may use, and start sessions with them. A session keeps its agent on resume, fork and continue.
+- Start a session with an agent from New session, with a first message; default agents per project and track, **Start with…** on plan items and todos, and scheduled tasks that run as an agent.
+- Sessions show their agent, and can be grouped, filtered and searched by it.
+- Agents have memories and skills of their own (you write them, or their sessions propose them and wait for your yes) and actions: named prompts with an optional shortcut.
+- **Ask an agent** about a selected text or a session, and put the answer back in your prompt without sending it.
+- A model can propose, only when you ask and after showing what is sent, memories and skills from a session or a finished phase, a new agent, or a tidier memory.
+- Sessions can ask your agents, start sessions with them, and create or change one with your yes at the computer.
+- Before a session with an agent starts, Axiboard says what is missing and where to set it right.
+- Checks with no model: what to look at in a session's branch, tests that got weaker, whether a new test failed before, who changed a file, and two sessions on the same file.
+- Reviews by an agent, a pass required before landing, the same work tried with two agents, and trials that compare two versions of an agent's instructions.
+- Unattended work: hand todos and plan items to an agent for the night, a quota reserve, a weekly token limit per agent, **Continue at** a limit's reset, send back a pull request with failed checks, a morning summary.
+- Export an agent as a readable folder, and import it, or a Claude Code subagent.
+- Agents in Axiboard Server, and in Axiboard Mobile and Axiboard Remote (to read and to start sessions with them). Apps outside Axiboard and the voice can start a session with one.
+- Share a text, a link or an image from another Android app to a new session.
+
+### Changed
+
+- **Settings › Agents** is now called **CLIs**, on the computer, on the phone and in Axiboard Server. It holds what it held.
+
 ### Fixed
 
 - A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.
 - Searching the messages of a pull request no longer slows down on a very long one.
-- Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
+- Alerts and notifications no longer show a token of a known shape that is in a session's title.
+- A menu closed right after it opened no longer keeps the Escape key from what is behind it.
 
 ## [1.40.2] - 2026-12-31
 

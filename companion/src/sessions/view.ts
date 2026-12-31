@@ -11,6 +11,7 @@
 import {
   CLI_LABELS,
   CLIS,
+  defaults,
   filtersActive,
   fixedGroups,
   includesClosed,
@@ -265,10 +266,23 @@ export function appliedView<V extends SessionView>(view: V, sessions: readonly S
 
 export type FilterChip = { key: string; label: string; clear: Partial<SessionFilters> };
 
+export type AgentChoice = { id: string; name: string };
+
+/** The agents the sessions are of, by name, and the one chosen even when no session is of it. */
+export function agentChoices(sessions: readonly Session[], chosen: string | undefined): AgentChoice[] {
+  const names = new Map<string, string>();
+  for (const session of sessions) if (session.agentId) names.set(session.agentId, session.agentName || 'Agent');
+  if (chosen && !names.has(chosen)) names.set(chosen, 'Agent');
+  return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The filters as before any choice. The defaults name no agent, so it is taken off by hand. */
+export const resetFilters = (): Partial<SessionFilters> => ({ ...defaults().filters, agent: undefined });
+
 const labelIn = <V extends string>(list: [V, string][], value: V): string => list.find(([key]) => key === value)?.[1] ?? value;
 
 /** The filters that hide sessions, as chips: a label, and the filter values that take each one off. */
-export function filterChips(filters: SessionFilters, projects: readonly PlaceProject[]): FilterChip[] {
+export function filterChips(filters: SessionFilters, projects: readonly PlaceProject[], agents: readonly AgentChoice[] = []): FilterChip[] {
   const chips: FilterChip[] = [];
   if (filters.status !== 'all') chips.push({ key: 'status', label: labelIn(STATUS_FILTERS, filters.status), clear: { status: 'all' } });
   if (filters.pinned !== 'all') chips.push({ key: 'pinned', label: labelIn(PIN_FILTERS, filters.pinned), clear: { pinned: 'all' } });
@@ -279,13 +293,14 @@ export function filterChips(filters: SessionFilters, projects: readonly PlacePro
     const label = place.kind === 'folder' ? folderLabel(place.path, projects) : projects.find((p) => p.id === place.id)?.name || 'Project';
     chips.push({ key: 'place', label, clear: { place: null } });
   }
+  if (filters.agent) chips.push({ key: 'agent', label: agents.find((a) => a.id === filters.agent)?.name ?? 'Agent', clear: { agent: undefined } });
   return chips;
 }
 
 /** How many choices hide sessions or search them: the badge of "Filter & view". */
 export function choicesOn(view: SessionView, searching: boolean): number {
   const f = view.filters;
-  return Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any') + Number(!!f.place) + Number(view.includeClosed) + Number(searching);
+  return Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any') + Number(!!f.place) + Number(!!f.agent) + Number(view.includeClosed) + Number(searching);
 }
 
 /** "4 sessions · 2 running". */

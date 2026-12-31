@@ -184,3 +184,11 @@ test('the list in a window of its own hears the changes', async (t) => {
   await h.finish('b');
   assert.equal(h.state.list.sent.length, 1);
 });
+
+test('a click on a notification about an agent asks the main window for its page', (t) => {
+  const h = harness(t);
+  const { id } = h.notifications.send('', { kind: 'agent', title: 'The trial is over', body: '', agent: 'agent-1' });
+  assert.deepEqual(h.notifications.open(id), { opened: true });
+  assert.deepEqual(h.state.main.sent, [['open-agent-page', 'agent-1']]);
+  assert.ok(h.did.includes('show the main window'));
+});

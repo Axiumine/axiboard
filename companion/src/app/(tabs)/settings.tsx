@@ -23,7 +23,7 @@ const FOUND_MS = 2000;
 /**
  * The Settings tab, with the desktop's tabs under a fixed bar: Computer (the
  * paired computer, always first and where the page starts), then, when the
- * computer offers them, Application, Notifications, Features, Agents, Voice, Editor, Node Knowledge
+ * computer offers them, Application, Notifications, Features, CLIs, Voice, Editor, Node Knowledge
  * and Prompt Improver. A computer older than the global settings shows Computer and
  * the improver only. The tab's content scrolls under the bar. A search box
  * stays above them: while it holds something, its results take their place.

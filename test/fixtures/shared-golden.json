@@ -11962,7 +11962,7 @@
       "section": "Screen",
       "kind": "bool",
       "label": "Let Axiboard use the mouse and the keyboard",
-      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in CLIs: otherwise you do such a step yourself.",
       "default": false,
       "folder": false,
       "where": "computer"
@@ -12781,7 +12781,7 @@
      },
      {
       "key": "agents",
-      "label": "Agents"
+      "label": "CLIs"
      },
      {
       "key": "voice",
@@ -12819,7 +12819,7 @@
      },
      {
       "key": "agents",
-      "label": "Agents"
+      "label": "CLIs"
      },
      {
       "key": "voice",
@@ -13016,7 +13016,7 @@
       "section": "Screen",
       "kind": "bool",
       "label": "Let Axiboard use the mouse and the keyboard",
-      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in CLIs: otherwise you do such a step yourself.",
       "default": false,
       "folder": false,
       "where": "computer"
@@ -33734,6 +33734,10 @@
   },
   "command-catalog-model": {
    "keys": [
+    "typedMention",
+    "mentionSuggestions",
+    "applyMention",
+    "withAgentRequests",
     "timeAgo",
     "usageText",
     "TABS",
@@ -33756,6 +33760,26 @@
     "cliLabel"
    ],
    "values": {
+    "typedMention": {
+     "$": "fn",
+     "name": "typedMention",
+     "length": 1
+    },
+    "mentionSuggestions": {
+     "$": "fn",
+     "name": "mentionSuggestions",
+     "length": 3
+    },
+    "applyMention": {
+     "$": "fn",
+     "name": "applyMention",
+     "length": 2
+    },
+    "withAgentRequests": {
+     "$": "fn",
+     "name": "withAgentRequests",
+     "length": 2
+    },
     "timeAgo": {
      "$": "fn",
      "name": "timeAgo",
@@ -33892,6 +33916,208 @@
     }
    },
    "probes": {
+    "typedMention": [
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    "mentionSuggestions": [
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     },
+     {
+      "ok": []
+     }
+    ],
+    "applyMention": [
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'replace')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of null (reading 'replace')"
+     },
+     {
+      "ok": ""
+     },
+     {
+      "ok": "a/b.ts"
+     },
+     {
+      "ok": "# Title\n- [ ] one\n- [x] two"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "ok": "x"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "throws": "TypeError: draft.replace is not a function"
+     },
+     {
+      "ok": "a"
+     }
+    ],
+    "withAgentRequests": [
+     {
+      "ok": {
+       "$": "undefined"
+      }
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": ""
+     },
+     {
+      "ok": "a/b.ts"
+     },
+     {
+      "ok": "# Title\n- [ ] one\n- [x] two"
+     },
+     {
+      "ok": 0
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "ok": "x"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
+     },
+     {
+      "ok": "a"
+     }
+    ],
     "timeAgo": [
      {
       "ok": "NaN minutes ago"
@@ -37521,6 +37747,10 @@
      [
       "next",
       "Next step"
+     ],
+     [
+      "agent",
+      "Agent"
      ]
     ],
     "PERIOD_BUCKETS": [
@@ -38976,6 +39206,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39016,6 +39250,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39056,6 +39294,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39092,6 +39334,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39128,6 +39374,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39168,222 +39418,10 @@
        [
         "launcher",
         "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
        ],
        [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
-       ],
-       [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
-       ],
-       [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
-       ],
-       [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
-       ],
-       [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
-       ]
-      ]
-     },
-     {
-      "ok": [
-       [
-        "none",
-        "None"
-       ],
-       [
-        "folder",
-        "Folder"
-       ],
-       [
-        "cli",
-        "CLI"
-       ],
-       [
-        "kind",
-        "Kind"
-       ],
-       [
-        "status",
-        "Status"
-       ],
-       [
-        "period",
-        "Period"
-       ],
-       [
-        "pinned",
-        "Pinned"
-       ],
-       [
-        "launcher",
-        "Launched by"
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39422,8 +39460,8 @@
         "Launched by"
        ],
        [
-        "next",
-        "Next step"
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39462,8 +39500,168 @@
         "Launched by"
        ],
        [
-        "next",
-        "Next step"
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39504,6 +39702,10 @@
        [
         "next",
         "Next step"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      },
@@ -39544,6 +39746,98 @@
        [
         "next",
         "Next step"
+       ],
+       [
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
+       ],
+       [
+        "agent",
+        "Agent"
+       ]
+      ]
+     },
+     {
+      "ok": [
+       [
+        "none",
+        "None"
+       ],
+       [
+        "folder",
+        "Folder"
+       ],
+       [
+        "cli",
+        "CLI"
+       ],
+       [
+        "kind",
+        "Kind"
+       ],
+       [
+        "status",
+        "Status"
+       ],
+       [
+        "period",
+        "Period"
+       ],
+       [
+        "pinned",
+        "Pinned"
+       ],
+       [
+        "launcher",
+        "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
+       ],
+       [
+        "agent",
+        "Agent"
        ]
       ]
      }
@@ -41191,6 +41485,10 @@
    "error": null,
    "globals": {
     "CommandCatalogModel": [
+     "typedMention",
+     "mentionSuggestions",
+     "applyMention",
+     "withAgentRequests",
      "timeAgo",
      "usageText",
      "TABS",

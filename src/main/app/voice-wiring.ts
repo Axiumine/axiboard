@@ -8,6 +8,7 @@ import os from 'node:os';
 import type { WebContents } from 'electron';
 import { sayByHand } from '../../common/shortcuts/say-by-hand';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
+import { asset } from '../app-paths';
 import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
@@ -19,6 +20,7 @@ import { offerVoice } from '../remote-voice';
 import { coreMlProgram, preparedModelsOf } from '../speech/core-ml';
 import { otherAppsOf } from '../speech/other-apps';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
+import { tinyAsrProgram } from '../speech/tinyasr-program';
 import { AtOnce } from '../voice/at-once';
 import { Finder } from '../voice/find';
 import { Immediate } from '../voice/immediate';
@@ -53,6 +55,8 @@ export interface VoiceDeps extends AppCommandsDeps {
   /** Electron's. */
   net: { fetch: SpeechDeps['fetchImpl'] };
   utilityProcess: SpeechDeps['utilityProcess'];
+  /** The languages of the computer, the first one before the others ('it-IT'). */
+  systemLanguages: () => string[];
   /** What the microphone needs of Electron, of the settings and of the sessions. */
   listening: Omit<ListeningWiringDeps, 'ipcMain' | 'speech' | 'log'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
@@ -88,7 +92,7 @@ export interface Voice {
 }
 
 /** Dictation and the microphone, as Settings › Voice has them. */
-function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
+function createHearing({ db, net, utilityProcess, systemLanguages, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
   const speech = createSpeech({
     dataDir: db.DATA_DIR,
@@ -99,6 +103,8 @@ function createHearing({ db, net, utilityProcess, ipcMain, log, listening: heari
     otherApps: otherAppsOf(process.platform, os.homedir()),
     coreMlProgram: coreMlProgram({ platform: process.platform, release: os.release(), resourcesPath: process.resourcesPath, exists: fs.existsSync }),
     preparedModels: preparedModelsOf(os.homedir()),
+    tinyAsrProgram: tinyAsrProgram({ resourcesPath: process.resourcesPath, compiled: asset('build', 'tinyasr.wasm'), exists: fs.existsSync }),
+    systemLanguage: () => String(systemLanguages()[0]).split('-', 1).join(),
     projectNames: () => db.listProjects().map(({ name }) => sayable(name)),
     chosenEngine: () => choices().engine || null,
     language: () => choices().language || null,

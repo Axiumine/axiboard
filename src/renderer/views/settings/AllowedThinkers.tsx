@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Agents › Who does the work: the CLIs that the user let think about
+// Settings › CLIs › Who does the work: the CLIs that the user let think about
 // their tasks when the voice asked, and a way to take each yes back. Without
 // one there is nothing to show: the voice asks the first time.
 import * as React from 'react';
@@ -27,6 +27,9 @@ function useAllowedThinkers(): readonly AllowedThinker[] {
   return allowed;
 }
 
+const WHAT =
+  'The CLIs you said yes to, when the voice asked or when a session asked one of your agents, with any model and any account of theirs. By voice they get your task, the names of your projects and, for a change or an explanation, the plan; as an agent, the question, the text passed with it and the agent’s instructions and memory. Taking a yes back takes both, and you are asked again before anything is sent.';
+
 export function AllowedThinkers(): React.ReactElement | null {
   const allowed = useAllowedThinkers();
   const [said, setSaid] = React.useState('');
@@ -43,7 +46,7 @@ export function AllowedThinkers(): React.ReactElement | null {
     <div className="settings-field settings-field-wide" role="group" aria-label="Allowed to think about your tasks">
       <div className="settings-field-info">
         <span className="settings-label">Allowed to think about your tasks</span>
-        <div className="settings-description">The CLIs you said yes to when the voice asked, with any model and any account of theirs. They get your task, the names of your projects and, for a change or an explanation, the plan. Take a yes back, and you are asked again before anything is sent.</div>
+        <div className="settings-description">{WHAT}</div>
       </div>
       <div className="settings-field-control">
         <div className="voice-engines">

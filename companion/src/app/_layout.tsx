@@ -11,6 +11,7 @@ import { KeyboardProvider, useKeyboardState } from 'react-native-keyboard-contro
 
 import { ThemeNotice } from '@/app-theme/ThemeNotice';
 import { ThemeSync } from '@/app-theme/ThemeSync';
+import { ActionShortcuts } from '@/components/agents/actions/ActionShortcuts';
 import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
 import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
@@ -32,6 +33,7 @@ import { onFront } from '@/notifications/front';
 import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
+import { ShareReceiver } from '@/share/ShareReceiver';
 import { ShellCommands } from '@/shell/ShellCommands';
 import { StatusBar as ComputerStatusBar, useStatusBarShown } from '@/computer/StatusBar';
 import { ON_COMPUTER } from '@/shell/words';
@@ -89,6 +91,20 @@ export default function RootLayout() {
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
+            <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
+            <Stack.Screen name="agents/new" options={{ title: 'New agent' }} />
+            <Stack.Screen name="agents/ask" options={{ title: 'Ask an agent' }} />
+            <Stack.Screen name="agents/learn" options={{ title: 'Learn' }} />
+            <Stack.Screen name="agents/import" options={{ title: 'Import an agent' }} />
+            <Stack.Screen name="agents/export" options={{ title: 'Export the agent' }} />
+            <Stack.Screen name="agents/duel" options={{ title: 'Try with two agents' }} />
+            <Stack.Screen name="agents/duel-compare" options={{ title: 'Compare the two tries' }} />
+            <Stack.Screen name="agents/review" options={{ title: 'Review' }} />
+            <Stack.Screen name="agents/branch" options={{ title: 'Branch check' }} />
+            <Stack.Screen name="agents/who-changed" options={{ title: 'Who changed it' }} />
+            <Stack.Screen name="agents/hand-over" options={{ title: 'Hand over tonight' }} />
+            <Stack.Screen name="agents/unattended" options={{ title: 'While you are away' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
@@ -156,8 +172,12 @@ export default function RootLayout() {
           <SidebarDivider />
         </WithDownloadBar>
         <NotificationTaps />
+        {/* What another app shares opens New session. */}
+        <ShareReceiver />
         {/* Axiboard Remote's menu, links and notifications; nothing on a phone. */}
         <ShellCommands />
+        {/* The keys of the agents' actions, on a computer. */}
+        <ActionShortcuts />
         {/* A session's alert while the app is open and the system may not show notifications. */}
         {/* After the screens: it navigates once they are there. */}
         <ThemeSync />

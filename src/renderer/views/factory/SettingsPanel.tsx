@@ -10,6 +10,7 @@ import { factoryApi } from './api';
 import { showConsentDialog } from './ConsentDialog';
 import { FolderSection } from './FolderSection';
 import { ProviderSection } from './ProviderSection';
+import { FactoryAgents } from './FactoryAgents';
 import { CostFields, HoursField, LimitFields, ViewField, WhereFields } from './SettingsFields';
 import { CONSENT_ROW_TEXT, TURN_OFF_TEXT } from '../../../../shared/src/factory-consent-text';
 import { blankNote } from '../../../../shared/src/factory-field-text';
@@ -183,6 +184,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
       <ViewField draft={draft} onChange={change} />
       <ProviderSection projectId={projectId} projectName={projectName} settings={settings} providers={providers} quota={providerQuota} />
       <CostFields draft={draft} onChange={change} settings={settings} providers={providers} />
+      <FactoryAgents projectId={projectId} />
       <SaveActions
         busy={busy}
         result={result}

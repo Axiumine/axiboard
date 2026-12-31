@@ -59,7 +59,7 @@ function sessionRow(session: Session, data: LiveSessions, project: string | unde
   return {
     key: `session:${session.sessionId}`,
     title: sessionTitle(session),
-    detail: cliLabel(session),
+    detail: session.agentName ? `◇ ${session.agentName}` : cliLabel(session),
     mark: state.mark,
     tone: state.tone,
     indent: 2,

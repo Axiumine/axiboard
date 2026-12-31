@@ -34,7 +34,7 @@ export type EditorMessage =
   // The page shows a file whose grammar it does not carry: the app puts the grammar's script in (languageScript).
   | { type: 'needLanguage'; addon: string };
 
-export type EditorCall = 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind';
+export type EditorCall = 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'getSelection' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind';
 
 /**
  * The script that calls window.ax[fn](...args) in the page. Each argument

@@ -14,8 +14,8 @@ import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { askToStopOne } from '@/sessions/stop';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
-import { emptyLabel, filterChips, folderOf, projectOf, type Card, type ListGroup } from '@/sessions/view';
-import { defaults, includesClosed } from '@axiboard/shared/session-view-model';
+import { emptyLabel, filterChips, folderOf, projectOf, resetFilters, type Card, type ListGroup } from '@/sessions/view';
+import { includesClosed } from '@axiboard/shared/session-view-model';
 import { colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
@@ -205,7 +205,7 @@ export function OverviewPage({
               </Pressable>
             ) : null}
             {online && data.ready && !search.searching && chips.length ? (
-              <Pressable onPress={() => update({ filters: defaults().filters })} style={styles.emptyAction} accessibilityRole="button">
+              <Pressable onPress={() => update({ filters: resetFilters() })} style={styles.emptyAction} accessibilityRole="button">
                 <Text style={styles.emptyActionText}>Reset filters</Text>
               </Pressable>
             ) : null}

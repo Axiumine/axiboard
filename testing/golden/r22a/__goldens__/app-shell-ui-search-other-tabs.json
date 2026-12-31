@@ -14,6 +14,10 @@
         "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
+        "  <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "    <option value=\"recent\">Recent</option>",
+        "    <option value=\"name\">Name</option>",
+        "  </select>",
         "</div>"
       ],
       "calls": [
@@ -141,6 +145,10 @@
         "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
+        "  <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "    <option value=\"recent\">Recent</option>",
+        "    <option value=\"name\">Name</option>",
+        "  </select>",
         "</div>"
       ],
       "calls": [],
@@ -169,6 +177,10 @@
         "    <option value=\"state\">State</option>",
         "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "  <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "    <option value=\"recent\">Recent</option>",
+        "    <option value=\"name\">Name</option>",
         "  </select>",
         "</div>"
       ],
@@ -296,6 +308,10 @@
         "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
+        "  <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "    <option value=\"recent\">Recent</option>",
+        "    <option value=\"name\">Name</option>",
+        "  </select>",
         "</div>"
       ],
       "calls": [],
@@ -324,6 +340,10 @@
         "    <option value=\"state\">State</option>",
         "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
+        "  </select>",
+        "  <select aria-label=\"Order agents by\" id=\"agents-order-select\" title=\"Order the agents by\" @value=\"recent\">",
+        "    <option value=\"recent\">Recent</option>",
+        "    <option value=\"name\">Name</option>",
         "  </select>",
         "</div>"
       ],

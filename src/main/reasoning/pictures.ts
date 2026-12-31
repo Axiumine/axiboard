@@ -5,7 +5,7 @@
 
 import { providerLabel, type WorkChoice } from '../../../shared/src/settings-work';
 
-const NO_MODEL = 'There is no local model to look at the window. Choose one in Settings › Voice, or let Claude Code do it, in Settings › Agents.';
+const NO_MODEL = 'There is no local model to look at the window. Choose one in Settings › Voice, or let Claude Code do it, in Settings › CLIs.';
 const onDisk = (provider: string): string => `${providerLabel(provider)} can read a picture only from a file, and Axiboard never saves what your screen shows.`;
 const TAKE_PICTURES = new Set(['local', 'claude']);
 

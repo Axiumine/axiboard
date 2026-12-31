@@ -146,6 +146,8 @@ function rekeyOpenSession(oldId: string, newId: string, entry: OpenEntry): void 
   if (pendingEntry) {
     pendingEntry.sessionId = newId;
     pendingSessions.set(newId, pendingEntry);
+    // A name given before the id was the real one goes with it.
+    if (entry.session.name) void window.api.renameSession(newId, entry.session.name);
   }
   sessionMap().delete(oldId);
   sessionMap().set(newId, entry.session);

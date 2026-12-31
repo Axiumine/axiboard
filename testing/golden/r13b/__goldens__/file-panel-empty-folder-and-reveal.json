@@ -12,6 +12,7 @@
         "      <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "    </div>",
         "    <div id=\"terminal-header-controls\">",
+        "      <span id=\"terminal-header-ask\"></span>",
         "      <span id=\"terminal-header-status\"></span>",
         "      <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\">",
         "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",

@@ -81,6 +81,7 @@ async function startWholeApp(root, home) {
   const captured = {};
   const context = vm.createContext({
     ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P),
+    ...require(path.join(root, 'testing', 'main-startup.js')).quietLaterWires(),
     ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL,
     SettingsModel: load('public/settings-model'),
@@ -216,6 +217,7 @@ async function startWholeApp(root, home) {
   });
   context.state = context; // what changes while the app runs is read and written as main.ts's state
   context.make = context; // and the factories main.ts hands to the session tools are these globals
+  context.host = context; // and what app/session-boot.ts is handed is all of them
   vm.runInContext(
     [
       // As globals of the app, where a test reads them and puts a spy.
@@ -231,6 +233,7 @@ async function startWholeApp(root, home) {
       cut("// The helpers open-terminal uses for a session's launch", '\n  return {'),
       cut('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
       // The launcher and Axiboard's tools for sessions (app/session-boot.ts).
+      cut('function agentStartCheck(', 'export function bootLauncher('),
       cut('const sessionLauncher = createSessionLauncher({', '\n  return {'),
       cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
       cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),

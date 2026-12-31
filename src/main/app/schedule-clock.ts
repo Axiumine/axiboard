@@ -21,7 +21,8 @@
 
 import { attempt } from './steps';
 
-type Found = { error?: undefined; schedule: { name: string; condition?: object | null } };
+type Timing = 'every' | 'runAt' | 'cron' | 'atHour' | 'atMinute' | 'weekday' | 'lastRunAt';
+type Found = { error?: undefined; schedule: { name: string; condition?: object | null } & Partial<Record<Timing, unknown>> };
 export type ScheduleLaunch = { error: string } | Found;
 
 type IsBusy = (sessionId: string) => boolean;
@@ -40,6 +41,8 @@ export interface ScheduleClockDeps {
   };
   /** Why a task is not to start now, or null. */
   pausedReason: (id: string) => string | null;
+  /** The quota reserve and the agent's limit: why this start must wait, or null; null at once when neither is set. */
+  held?: (id: string) => Promise<string | null> | null;
   emit: (channel: string, launch: ScheduleLaunch) => void;
   /** Whether the main window is there. */
   windowReady: () => boolean;
@@ -48,11 +51,25 @@ export interface ScheduleClockDeps {
 
 const CATCH_UP_DELAY_MS = 20 * 1000;
 
+/** A start that was held and has no other time of its own: why it came due, and the task's timing then. */
+interface Waiting {
+  reason: string;
+  timing: string;
+  why: string;
+}
+
+/** Changes when the task has run or was given another time. */
+const timingOf = ({ schedule }: Found): string => JSON.stringify([schedule.every, schedule.runAt, schedule.cron, schedule.atHour, schedule.atMinute, schedule.weekday, schedule.lastRunAt]);
+
 class ScheduleClock {
   private readonly deps: ScheduleClockDeps;
   /** The schedules due while the page was not there, with why each one came due. */
   private readonly kept = new Map<string, string>();
   private loaded = false;
+  /** The held starts of one-shots and catch-ups, tried again at each tick: nothing else would start them. */
+  private readonly waiting = new Map<string, Waiting>();
+  /** The schedules asked about and not yet answered: a second ask would start them twice. */
+  private readonly asking = new Set<string>();
   /** The schedules whose condition is being checked. */
   private readonly checking = new Set<string>();
 
@@ -73,9 +90,57 @@ class ScheduleClock {
   }
 
   private launch(id: string, reason: string): void {
+    if (this.asking.has(id)) return;
     const found = this.resolve(id);
     if (!found) return;
+    const asked = this.deps.held?.(id);
+    if (!asked) {
+      this.waiting.delete(id);
+      this.go(id, reason, found);
+      return;
+    }
+    this.asking.add(id);
+    void asked
+      .then((why) => {
+        if (why) this.hold(id, { reason, timing: timingOf(found), why }, found);
+        else this.goAsked(id, reason, timingOf(found));
+      })
+      .catch((err: unknown) => {
+        this.deps.log.error(`[schedule] launching ${id} failed`, err);
+      })
+      .finally(() => {
+        this.asking.delete(id);
+      });
+  }
+
+  /** The ask takes a while: the task may have been paused, changed or deleted meanwhile. */
+  private goAsked(id: string, reason: string, timing: string): void {
+    this.waiting.delete(id);
+    const found = this.deps.pausedReason(id) ? null : this.resolve(id);
+    if (found && timingOf(found) === timing) this.go(id, reason, found);
+  }
+
+  private hold(id: string, held: Waiting, found: Found): void {
+    const said = this.waiting.get(id)?.why;
+    if (held.why !== said) this.deps.log.info(`[schedule] ${held.reason}, not started: ${found.schedule.name}: ${held.why}`);
+    if (held.reason === 'catch-up' || found.schedule.every === 'once') this.waiting.set(id, held);
+  }
+
+  /** What waits is asked about again, unless the task was paused, deleted, run or moved meanwhile. */
+  private retry(due: ReadonlySet<string>): void {
+    for (const [id, { reason, timing }] of this.waiting) {
+      // Due now in its own right: that launch is the one that goes.
+      if (due.has(id)) continue;
+      const found = this.deps.pausedReason(id) ? null : this.resolve(id);
+      if (!found || timingOf(found) !== timing) this.waiting.delete(id);
+      else if (this.loaded && this.deps.windowReady()) attempt(this.deps.log, 'schedule', `launching ${id}`, () => this.launch(id, reason));
+    }
+  }
+
+  private go(id: string, reason: string, found: Found): void {
     if (found.schedule.condition) this.checkFirst(id, reason);
+    // The page may have gone while the usage was read.
+    else if (!this.loaded || !this.deps.windowReady()) this.kept.set(id, reason);
     else this.send(found, reason);
   }
 
@@ -151,7 +216,13 @@ class ScheduleClock {
 
   readonly start = (): void => {
     const { projects, isBusy } = this.deps;
-    const tick = () => this.run('tick', 'due', () => projects.dueSchedules(new Date(), isBusy));
+    const tick = () => {
+      this.run('tick', 'due', () => {
+        const due = projects.dueSchedules(new Date(), isBusy);
+        attempt(this.deps.log, 'schedule', 'trying the held starts again', () => this.retry(new Set(due)));
+        return due;
+      });
+    };
     // Align to the minute so a 9:00 schedule fires at 9:00:00, not 9:00:37.
     setTimeout(
       () => {

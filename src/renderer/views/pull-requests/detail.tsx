@@ -34,6 +34,7 @@ import { textOr } from '../../../common/unknown-values';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
+import { SaveAsTrialButton } from '../agent-profiles/save-as-trial';
 import { Checks, Commits } from './commits-checks';
 import type { Commit } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
@@ -164,7 +165,18 @@ function tabContent(ctx: DetailCtx, repaint: () => void): ReactElement {
 function ConversationTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
   const { project, repoPath, pr, data, d } = ctx;
   const overlap = <PullOverlap projectId={project.id} folder={repoPath} ask={{ forge: 'github', remote: data.remote, number: pr.number }} />;
-  return <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={<GithubConflicts ctx={ctx} />} />;
+  const conversation = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={<GithubConflicts ctx={ctx} />} />;
+  if (pr.state !== 'CLOSED') return conversation;
+  // Closed without a merge: its work was turned down.
+  const request = { projectId: project.id, folder: repoPath, head: textOr(pr.headOid, ''), base: textOr(pr.base, ''), title: textOr(pr.title, `#${pr.number}`) };
+  return (
+    <>
+      <div className="ws-card-row">
+        <SaveAsTrialButton request={request} />
+      </div>
+      {conversation}
+    </>
+  );
 }
 
 /** The Files changed tab: the pull request's files, read once per head commit, with their Viewed boxes. */

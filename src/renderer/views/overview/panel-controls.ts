@@ -79,6 +79,11 @@ function bindSearchOptions(el: HTMLElement): void {
   });
 }
 
+function onAgentChosen(event: Event): void {
+  const chosen = elementOf(event.target);
+  if (chosen instanceof HTMLSelectElement && chosen.classList.contains('ovp-agent')) change({ filters: { agent: chosen.value } });
+}
+
 /** Which sessions, and the filters. */
 function bindFilters(el: HTMLElement): void {
   // Sessions.
@@ -93,7 +98,10 @@ function bindFilters(el: HTMLElement): void {
   });
   onValue(selectPart(el, '.ovp-period'), (period) => change({ filters: { period } }));
   onValue(selectPart(el, '.ovp-place'), (place) => change({ filters: { place: own.overviewPlaceFromValue(place) } }));
-  part(el, '.ovp-reset-filters').addEventListener('click', () => change({ filters: outer.overviewDefaults().filters }));
+  // The Agent select comes and goes with the agents of the sessions: heard on the panel's element, once.
+  el.addEventListener('change', onAgentChosen);
+  // The agent filter has no default of its own: emptied, it goes.
+  part(el, '.ovp-reset-filters').addEventListener('click', () => change({ filters: { ...outer.overviewDefaults().filters, ...(prefs().filters.agent ? { agent: '' } : {}) } }));
 }
 
 /** Sort and group. */

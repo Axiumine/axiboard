@@ -40,11 +40,11 @@
 // other through `own`, at call time, as the classic script's callers found them
 // through the page: tests replace tileViewOnScreen, tileViewBlocked, releaseTilePane,
 // refreshTileView, tileStore, and session-window.js and the dock call the published ones.
+import { paintSessionAgent } from '../agent-profiles/session-agent';
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
-import { graftTile } from './tile-layout-model';
+import { graftTile, type TileStore } from './tile-layout-model';
 import { createTileStore, watchTileStore } from './tile-layout-store';
-import type { TileStore } from './tile-layout-model';
 import { rekeyLaunchSpec } from '../split/launch-specs';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
 import { clearNotifications } from '../../app/shell/activity';
@@ -70,8 +70,7 @@ import { activeElementInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
 import { mountTileTree, tileHasLeaf } from './tile-tree';
 import { renderTilePane } from './TilePane';
-import { own, neighbours, bindTileCalls, bindTileShell } from './tile-own';
-import type { PaneHelpers, TilePage, TileShell } from './tile-own';
+import { own, neighbours, bindTileCalls, bindTileShell, type PaneHelpers, type TilePage, type TileShell } from './tile-own';
 import { TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, inProjectWindow, isTileId as isPaneId, tileCurrentId, tileOpen, tileSessions, tileState as state, tileSvg as svg } from './tile-state';
 import type { TilePaneElement, TileState } from './tile-state';
 import { createTilePane } from './tile-pane-make';
@@ -292,6 +291,8 @@ export function paintTilePaneState(pane: TilePaneElement, id: string, zoomed: bo
       zoomed,
     },
   });
+  const name = pane.querySelector('.tile-pane-name');
+  if (name?.parentElement) paintSessionAgent(name.parentElement, name, session);
 }
 
 /**

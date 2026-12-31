@@ -177,7 +177,7 @@ test('OpenCode: every action is denied, and the session it was asked in is hidde
 test('what went wrong is said in words for the user, and the folder goes all the same', async () => {
   for (const [answer, why] of [
     [{ timedOut: true }, 'Claude Code took longer than five minutes, and was stopped.'],
-    [{ code: 127 }, 'Claude Code was not found in your login shell. Install it, or pick another CLI in Settings → Agents.'],
+    [{ code: 127 }, 'Claude Code was not found in your login shell. Install it, or pick another CLI in Settings → CLIs.'],
     [{ stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'Not logged in' }) }, 'Claude Code: Not logged in'],
     [{ cancelled: true }, 'Cancelled.'],
   ]) {

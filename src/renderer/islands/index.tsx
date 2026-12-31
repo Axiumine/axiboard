@@ -62,6 +62,7 @@ import { installSessionWindow } from '../views/session-window/session-window';
 import { installSessionWindowHost } from '../views/session-window/host';
 import { installSidebarSessions } from '../views/sidebar/sessions-install';
 import { installTabFigures } from '../views/sidebar/TabFigures';
+import { installAgentProfiles } from '../views/agent-profiles/install';
 import { installNotifications } from '../views/notifications/install';
 import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
@@ -366,6 +367,10 @@ step('installConfirmations', () => {
 // Dictation: the microphone in the terminal's header, and the words that could not go where they were meant to.
 step('installDictation', () => {
   installDictation();
+});
+// The Agents tab: its list in the sidebar and its page in the main area.
+step('installAgentProfiles', () => {
+  installAgentProfiles();
 });
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 step('installTabFigures', () => {

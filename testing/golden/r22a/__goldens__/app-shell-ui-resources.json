@@ -1148,6 +1148,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -1223,6 +1224,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],

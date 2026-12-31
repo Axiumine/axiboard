@@ -38,6 +38,7 @@ vi.mock('../../views/settings/SettingsPanel', () => ({ settingsMain: doubles.set
 vi.mock('../../views/task-manager/island', () => ({ processViewerMain: doubles.processViewerMain }));
 
 import * as controls from './sidebar-controls';
+import { agentsQuery, setAgentQuery } from '../../views/agent-profiles/agents-view-state';
 import { searchActionsView } from './search-actions-view';
 import { app, ELEMENT_IDS, searchExcluded, sessionBusyState } from './state';
 import type { AppProject, AppSession } from './state';
@@ -347,6 +348,13 @@ describe('clearSearch', () => {
     expect(inputOf().value).toBe('');
     expect(named('searchBar').classList.contains('has-query')).toBe(false);
     expect(doubles.renderProjects).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes the search of the agents away on the Agents tab', () => {
+    setAgentQuery('rev');
+    app.activeTab = 'agents';
+    controls.clearSearch();
+    expect(agentsQuery.get()).toBe('');
   });
 
   it('clears the match of the Plans tab and redraws the Files tab', () => {

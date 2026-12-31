@@ -8,6 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ActivitySettings } from '@/components/activity/ActivitySettings';
+import { LandingSettings } from '@/components/agents/quality/LandingSettings';
+import { ProjectDefaultAgent } from '@/components/agents/roster/ProjectDefaultAgent';
+import { TrackDefaultAgent } from '@/components/agents/roster/TrackDefaultAgent';
 import { ProjectData } from '@/components/database/ProjectData';
 import { LanguageServers } from '@/components/project/LanguageServers';
 import { Field, MONO, SelectRow } from '@/components/form';
@@ -175,7 +178,7 @@ export function SettingsTab({
 
             {accounts.length ? (
               <>
-                <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
+                <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › CLIs." />
                 <SelectRow
                   title="Claude account"
                   choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}
@@ -186,6 +189,7 @@ export function SettingsTab({
                 />
               </>
             ) : null}
+            <ProjectDefaultAgent projectId={project.id} />
           </Section>
 
           <Section title="Folders" action="Attach…" onAction={() => router.push({ pathname: '/folders', params: { projectId: project.id } })}>
@@ -262,6 +266,7 @@ export function SettingsTab({
                     if (key !== (track.cli || '')) updateTrack(track, { cli: key || null });
                   }}
                 />
+                <TrackDefaultAgent projectId={project.id} trackId={track.id} />
                 <View style={styles.trackActions}>
                   <TextButton label={track.status === 'done' ? 'Reopen' : 'Done'} onPress={() => toggleTrackDone(project, track)} />
                   <TextButton label="Delete…" danger onPress={() => deleteTrack(project, track)} />
@@ -271,6 +276,7 @@ export function SettingsTab({
             {!project.tracks.length ? <Text style={styles.empty}>No tracks. A track is one line of work with its own sessions, start folder and CLI.</Text> : null}
           </Section>
 
+          <LandingSettings projectId={project.id} />
           <LanguageServers projectId={project.id} />
           <Sought
             isWanted={wantedPart?.part === 'activity'}

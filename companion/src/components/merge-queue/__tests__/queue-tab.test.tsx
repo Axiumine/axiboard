@@ -25,6 +25,8 @@ const mockSetupAgain = jest.fn<() => void>();
 
 jest.mock('@tanstack/react-query', () => ({
   useQuery: (options: { queryKey: unknown[]; queryFn: () => unknown }) => {
+    // The agent of the fixer has its own reads, and no answer here.
+    if (options.queryKey[0] === 'agent') return { data: undefined, refetch: (): void => {} };
     if (options.queryKey[0] === 'merge-queue-setup') {
       mockReadSetup = options.queryFn;
       return { ...mockSetup, refetch: mockSetupAgain };

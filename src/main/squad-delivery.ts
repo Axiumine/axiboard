@@ -23,7 +23,9 @@
 // when it is missing. One that was not sent waits for the next idle.
 //
 // A session has one wake at most: a newer one takes its place, since
-// read_messages reads every message the session has not read.
+// read_messages reads every message the session has not read. A line that is
+// not about a message (`keep`: Send back, Continue) is nowhere else to be read,
+// so it stays in the wake and what comes after joins it.
 
 export const IDLE_DELAY_MS = 1500;
 export const ENTER_AFTER_MS = 80;
@@ -59,7 +61,7 @@ export interface SquadDeliveryOptions {
 }
 
 export interface SquadDelivery {
-  enqueue(sessionId: string, line: string): void;
+  enqueue(sessionId: string, line: string, options?: { keep?: boolean }): void;
   onStateChange(sessionId: string): void;
   onUserInput(sessionId: string, data: unknown): void;
   rekey(from: string, to: string): void;
@@ -70,6 +72,8 @@ export interface SquadDelivery {
 interface Wake {
   id: string;
   line: string;
+  /** The lines of the wake that nothing else would say again. */
+  kept: readonly string[];
   wasReady: boolean;
   tries: number;
   timer: Timer | null;
@@ -265,6 +269,13 @@ function createSessionEvents({ stateOf }: SquadDeliveryOptions, { queue, drafts,
   return { onStateChange, onUserInput, rekey };
 }
 
+/** The line of a new wake: what the old one must still say, then what is said now. */
+function joined(before: readonly string[] = [], said: string, keep: boolean): { line: string; kept: readonly string[] } {
+  if (!keep) return { line: [...before, said].join(' '), kept: before };
+  const kept = before.includes(said) ? before : [...before, said];
+  return { line: kept.join(' '), kept };
+}
+
 /**
  *   stateOf(id)        a session by its current id: { live, busy, attention, exited,
  *                      channel: 'terminal' | 'api' }, or null
@@ -293,13 +304,15 @@ export function createSquadDelivery(options: SquadDeliveryOptions): SquadDeliver
   const giving: Giving = { queue, drafts, setTimer, clearTimer };
   const later = createGiver(options, giving);
 
-  function enqueue(sessionId: string, line: string): void {
+  function enqueue(sessionId: string, said: string, { keep = false }: { keep?: boolean } = {}): void {
+    const { line, kept } = joined(queue.waiting.get(sessionId)?.kept, said, keep);
     queue.drop(sessionId);
     const state = stateOf(sessionId);
     if (!state?.live) return;
     const wake: Wake = {
       id: sessionId,
       line,
+      kept,
       wasReady: isReady(state),
       tries: 0,
       timer: null,

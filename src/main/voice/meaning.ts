@@ -6,7 +6,9 @@
 // the words name the place in full, and ask for it.
 
 import type { AppCommand } from '../../common/shortcuts/app-commands';
+import { shortName } from '../manage/confirm-text';
 import { CLI_NAMES } from '../session-starts';
+import { agentsCalled } from './agent-names';
 import type { Finder, Thing } from './find';
 import { read, type Kind, type Reading, type Said } from './grammar';
 import { TABS } from './places';
@@ -63,17 +65,34 @@ async function inProject({ finder }: MeaningDeps, project: Said | undefined, her
   return project.isExact ? sure(...same.map(of)) : { sure: same.map(of), likely: part.map(of), near: near.map(of) };
 }
 
+/** A new session, of the CLI and the agent that were said. */
+function startIn({ cli }: Reading & { do: 'start' }, agent: { id: string; name: string } | null) {
+  return ({ id, name }: Thing): Doable => ({
+    action: ['New', ...(cli ? [CLI_NAMES[cli]] : []), 'session', ...(agent ? [`with “${shortName(agent.name)}”`] : []), 'in'].join(' '),
+    name,
+    where: '',
+    starts: { project: id, ...(cli && { cli }), ...(agent && { agent: agent.id }) },
+  });
+}
+
+/** An agent named in part, or nearly, makes what is meant no surer than that. */
+async function startOfAgent(deps: MeaningDeps, reading: Reading & { do: 'start' }, names: readonly string[], here: string | null): Promise<Meant> {
+  const { same, part, near } = agentsCalled(names);
+  const of = async (agents: typeof same): Promise<Meant[]> => Promise.all(agents.map((agent) => inProject(deps, reading.project, here, startIn(reading, agent))));
+  const [whole, partly, nearly] = await Promise.all([of(same), of(part), of(near)]);
+  return {
+    sure: whole.flatMap((meant) => meant.sure),
+    likely: [...whole.flatMap((meant) => meant.likely), ...partly.flatMap((meant) => [...meant.sure, ...meant.likely])],
+    near: [...[...whole, ...partly].flatMap((meant) => meant.near), ...nearly.flatMap((meant) => [...meant.sure, ...meant.likely, ...meant.near])],
+  };
+}
+
 async function meantBy(deps: MeaningDeps, reading: Reading, here: string | null): Promise<Meant> {
   switch (reading.do) {
     case 'place':
       return sure({ action: reading.place.isAction ? reading.place.label : `Open ${reading.place.label}`, name: '', where: '', opens: reading.place.command });
     case 'start':
-      return inProject(deps, reading.project, here, ({ id, name }) => ({
-        action: ['New', ...(reading.cli ? [CLI_NAMES[reading.cli]] : []), 'session in'].join(' '),
-        name,
-        where: '',
-        starts: { project: id, ...(reading.cli && { cli: reading.cli }) },
-      }));
+      return reading.agent ? startOfAgent(deps, reading, reading.agent.names, here) : inProject(deps, reading.project, here, startIn(reading, null));
     case 'tab':
       return inProject(deps, reading.project, here, ({ id, name }) => ({
         action: `Open ${TABS[reading.tab].label} of`,
@@ -86,21 +105,27 @@ async function meantBy(deps: MeaningDeps, reading: Reading, here: string | null)
   }
 }
 
+/** The name a reading is about: an agent's, where one is said. */
+function nameIn(reading: Reading): Said | undefined {
+  if (reading.do === 'go') return reading.name;
+  return reading.do === 'start' && reading.agent ? reading.agent : reading.project;
+}
+
 /** Whether the words taken for a name are more than a name nearly said: a word that was heard as two is still one. */
 function isMoreThan(near: readonly Doable[], reading: Reading): boolean {
-  const { names } = (reading.do === 'go' ? reading.name : reading.project) ?? { names: [] };
+  const { names } = nameIn(reading) ?? { names: [] };
   const fewest = Math.min(...names.map((name) => name.split(' ').length));
   return near.every(({ name }) => fewest > plain(name).split(' ').length + 1);
 }
 
 /** Why nothing was found, by the readings with the fewest words around them. */
 function whyNone(tries: readonly (readonly Reading[])[]): string {
-  if (tries.flat().some((reading) => (reading.do === 'start' || reading.do === 'tab') && !reading.project)) return 'There is no project to do it in.';
+  if (tries.flat().some((reading) => ((reading.do === 'start' && !reading.agent) || reading.do === 'tab') && !reading.project)) return 'There is no project to do it in.';
   // The name that was said, where the words say that it is one.
   const said = tries
     .toReversed()
     .flat()
-    .map((reading) => (reading.do === 'go' ? reading.name : reading.project))
+    .map(nameIn)
     .find((name) => name && !name.isExact);
   return said ? `Nothing was found by the name "${String(said.names.at(-1))}".` : 'That is no command I know.';
 }

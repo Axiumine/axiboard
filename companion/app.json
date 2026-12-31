@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard",
     "slug": "axiboard-mobile",
-    "version": "1.40.2",
+    "version": "1.42.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",
@@ -77,6 +77,20 @@
             {
               "scheme": "file",
               "mimeType": "text/x-markdown"
+            }
+          ]
+        },
+        {
+          "action": "SEND",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "text/plain"
+            },
+            {
+              "mimeType": "image/*"
             }
           ]
         }

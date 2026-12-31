@@ -9,6 +9,7 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { useOpenSession } from '@/projects/open-session';
+import { RunsAs } from '@/components/agents/RunsAs';
 import { launcherOf } from '@/sessions/launches';
 import { sessionTitle, type Session, type SessionState } from '@/sessions/model';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
@@ -143,6 +144,7 @@ export function SessionHeader({
           </View>
         ) : null}
       </View>
+      <RunsAs session={session} />
       <LaunchedBy session={session} />
       {showTabs ? (
         <View style={styles.tabs}>

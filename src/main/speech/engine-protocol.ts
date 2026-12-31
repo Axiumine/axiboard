@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the app and the process of the speech engine say to each other. Audio
 // goes one way and text the other; neither is written anywhere.
-import { isList, isRecord } from '../../common/unknown-values';
+import { fieldsOf, holdsTexts, isList, isRecord } from '../../common/unknown-values';
+import type { TinyAsrFiles } from './tinyasr';
 
 /**
  * dictation: everything that is said is wanted, from a shortcut to its release or from the phone.
@@ -14,8 +15,8 @@ export type StreamMode = 'dictation' | 'calls' | 'all';
 /** `stream` is one microphone, from its opening to its end. */
 export type ToEngine =
   | { type: 'probe' }
-  /** `program`: what runs a Core ML model, whose folder is then `engine`. */
-  | { type: 'load'; engine: string; detector: string; program?: string }
+  /** `program`: what runs a Core ML model, whose folder is then `engine`. `tinyAsr`: what a model of TinyASR needs beside it. */
+  | { type: 'load'; engine: string; detector: string; program?: string; tinyAsr?: TinyAsrFiles }
   | { type: 'open'; stream: number; mode: StreamMode; language?: string; vocabulary: string[] }
   | { type: 'audio'; stream: number; samples: Float32Array }
   | { type: 'close'; stream: number }
@@ -45,14 +46,16 @@ type Shapes = Readonly<Record<string, Readonly<Record<string, Check>>>>;
 const text: Check = (value) => typeof value === 'string';
 const number: Check = (value) => typeof value === 'number';
 const truth: Check = (value) => typeof value === 'boolean';
+const textOrNone: Check = (value) => value === undefined || text(value);
+const tinyAsr: Check = (value) => value === undefined || (holdsTexts(value, ['program', 'voice', 'languages']) && textOrNone(fieldsOf(value).usual));
 
 const TO_ENGINE: Shapes = {
   probe: {},
-  load: { engine: text, detector: text, program: (value) => value === undefined || text(value) },
+  load: { engine: text, detector: text, program: textOrNone, tinyAsr },
   open: {
     stream: number,
     mode: (value) => value === 'dictation' || value === 'calls' || value === 'all',
-    language: (value) => value === undefined || text(value),
+    language: textOrNone,
     vocabulary: (value) => isList(value) && value.every(text),
   },
   audio: { stream: number, samples: (value) => value instanceof Float32Array },

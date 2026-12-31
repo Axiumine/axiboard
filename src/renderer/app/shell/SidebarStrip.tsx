@@ -31,6 +31,17 @@ function ListTabs(): ReactElement {
         </svg>
       </button>
       {'\n          '}
+      <button className="sidebar-tab" data-tab="agents" data-tip="Agents" aria-label="Agents">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 8V4H8" />
+          <rect width="16" height="12" x="4" y="8" rx="2" />
+          <path d="M2 14h2" />
+          <path d="M20 14h2" />
+          <path d="M15 13v2" />
+          <path d="M9 13v2" />
+        </svg>
+      </button>
+      {'\n          '}
       <button className="sidebar-tab" data-tab="plans" data-tip="Plans" aria-label="Plans">
         <svg width="18" height="18" viewBox="0 0 17 17" fill="currentColor" stroke="currentColor" strokeWidth="0">
           <path d="M14 2v-2h-13v17h13v-2h2v-13h-2zM2 16v-15h2v15h-2zM13 16h-8v-15h8v15zM15 14h-1v-3h1v3zM15 10h-1v-3h1v3zM14 6v-3h1v3h-1zM6 4h5v1h-5v-1zM6 6h4v1h-4v-1z" />

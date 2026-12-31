@@ -62,6 +62,8 @@ function isolatedEnv(dataDir: string, home: string): Record<string, string> {
     ...env,
     AXIBOARD_DATA_DIR: dataDir,
     AXIBOARD_UPDATES: 'off',
+    // Every data folder of a test is new: the first steps would cover the page.
+    AXIBOARD_ONBOARDING: 'off',
     ...(process.platform === 'win32' ? {} : { PATH: '/usr/local/bin:/usr/bin:/bin' }),
     HOME: home,
     USERPROFILE: home,

@@ -116,7 +116,7 @@ test('a text shows the value read back, unless it is being typed in', () => {
   assert.equal(F.textAfterSave(name, undefined, 'a', false), 'a');
 });
 
-test('a folder has the Agents fields it may override, each following the global one until it has its own', () => {
+test('a folder has the CLIs fields it may override, each following the global one until it has its own', () => {
   const keys = F.folderFields().flatMap((s) => s.fields.map((f) => f.key));
   assert.ok(keys.includes('permissionMode') && !keys.includes('disabledHarnesses'));
   assert.deepEqual(F.folderField(field('chrome'), undefined, info), { inherits: true, value: false, override: false });

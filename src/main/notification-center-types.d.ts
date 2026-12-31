@@ -15,6 +15,8 @@ export interface NewNotification {
   diffId?: string;
   /** The project whose agent setup changed: a click shows the differences. */
   setup?: string;
+  /** The agent profile and the tab of its page it is about (agents/knowledge.ts): a click shows them. */
+  agent?: string;
   /** The one device it is for (send-model.ts); every device shows one without. */
   target?: string;
   /** What was sent, the same for each device that got it: its files are found by it. */
@@ -66,6 +68,8 @@ export interface SentNotification {
   body: string;
   /** The project whose agent setup changed (app/agent-setup-wiring.ts). */
   setup?: string;
+  /** The agent profile and the tab it is about, as `<id>/<tab>`. */
+  agent?: string;
 }
 
 /** What one device sent to others (sent-center.ts). */
@@ -108,6 +112,8 @@ export interface NotificationCenterDeps {
   openList: () => void;
   /** Shows what changed in a project's agent setup. */
   openSetup?: (projectId: string) => void;
+  /** Shows the tab of an agent's page. */
+  openAgent?: (target: string) => void;
   now?: () => number;
 }
 

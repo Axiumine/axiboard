@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a session's launch is given and what it makes (open-terminal.ts and the open-terminal-* modules beside it).
 
+import type { AgentSessionLink } from '../../../shared/src/agent-profile';
+import type { AgentStart } from '../agents/agent-launch-types';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
@@ -56,6 +58,22 @@ export interface LaunchOptions {
   opencodeEffort?: string;
   planItem?: { itemText?: string; file?: string } | null;
   scheduleId?: string | null;
+  /** The agent profile a new session starts with. A session that has one already keeps it. */
+  agentProfileId?: string | null;
+  agentHow?: unknown;
+  agentReadOnly?: boolean;
+  /** The session Ask was made from: where the answer goes back to. */
+  agentFromSessionId?: unknown;
+  /** What the user chose in the dialog in place of the agent's own choices. */
+  agentOverrides?: unknown;
+  /** Set by main alone, in agent-launch.ts. */
+  agentStart?: AgentStart;
+  /** Set by main alone, in agent-launch.ts: the agent's Claude account, after the session's and the project's. */
+  agentClaudeConfigDir?: string;
+  /** The session an asked agent may read (app/handoff-wiring.ts). */
+  continueFrom?: unknown;
+  /** Set by main alone, in agents/agent-channel.ts: what a Codex or OpenCode session takes as its agent's instructions. */
+  agentInstructions?: string;
   [option: string]: unknown;
 }
 
@@ -145,6 +163,8 @@ export interface LaunchedSession {
   _startup?: StartupWatch;
   tools: GivenTools['tools'] | null;
   launchedAs: string;
+  /** Of an agent's codex session: what its conversations carry (app/pending-launch.ts). */
+  originTag?: string;
   realSessionId?: string;
   /** The Claude account it was started for, when Axiboard chose it (claude-account-watch.ts). */
   launchAccount?: string | null;
@@ -260,6 +280,12 @@ export interface StartOptions {
   startFresh: boolean;
   sessionOptions: Options;
   projectEnv: Record<string, string | undefined>;
+  /** Why the agent of the session does not let it start. */
+  refused?: OpenResult;
+  /** The agent the session is bound to once it has started (agents/agent-launch.ts). */
+  agentLink?: AgentSessionLink;
+  /** Another session, or a task it wrote, starts the agent: its account is not used. */
+  agentBySession?: boolean;
 }
 
 /** The CLI that drives it; none for a plain terminal. */

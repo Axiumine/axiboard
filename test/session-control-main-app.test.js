@@ -14,7 +14,7 @@ function onWholeApp(body) {
 
 test("the core gets the app's own functions", () => {
   onWholeApp(`
-    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
+    assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'agents', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
       'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'usage', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);

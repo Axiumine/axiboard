@@ -17,6 +17,7 @@ import { LicensesStore } from './LicensesDialog';
 import { bindPanel, createChangeFollower } from './behaviour';
 import type { FormData, Harness, Settings, ShellProfile } from './SettingsForm';
 import { noteScreen } from '../../app/nav/note-screen';
+import { hideAgentViewer, restoreAgentViewer } from '../../app/shell/agent-viewer';
 import { openSessions } from '../../app/shell/state';
 import { shortProjectPath } from '../../ui/utils';
 import { reopenCoveredOverview } from '../overview/overview';
@@ -58,6 +59,7 @@ function showViewer(scope: string, shortName: string, projectPath: string | unde
   for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'process-viewer']) {
     pageElement(id).style.display = 'none';
   }
+  hideAgentViewer();
   const viewer = pageElement('settings-viewer');
   viewer.dataset.scope = scope;
   viewer.dataset.projectPath = isProject ? present(projectPath, 'folder of the settings') : '';
@@ -86,7 +88,7 @@ export class SettingsController {
     this.knowledgeChanges.stop();
     const viewer = pageElement('settings-viewer');
     viewer.style.display = 'none';
-    if (reopenCoveredOverview()) return;
+    if (reopenCoveredOverview() || restoreAgentViewer()) return;
     const terminalArea = pageElement('terminal-area');
     const terminalHeader = pageElement('terminal-header');
     const placeholder = pageElement('placeholder');

@@ -8,7 +8,7 @@ import { openSessions, sessionMap } from '../../app/shell/state';
 import { partly } from '../../../../testing/stand-in';
 import { dropChatDraft, getChatDraft, setChatDraft } from './chat-drafts';
 import { takeChatFocus } from './chat-focus';
-import { chatModeSource, insertFromElsewhere, insertIntoChat } from './chat-insert';
+import { chatModeSource, holdsChat, insertFromElsewhere, insertIntoChat } from './chat-insert';
 import { isInChatMode, showChat, switchChatAndTerminal } from './chat-mode';
 
 type Tab = { mode: string; project: { id: string } | undefined };
@@ -196,5 +196,17 @@ describe('insertFromElsewhere', () => {
   test('a session not shown as a Chat is a no', () => {
     expect(insertFromElsewhere('s1', 'Install it', 'text')).toBe(false);
     expect(getChatDraft('s1')).toBe('');
+  });
+});
+
+describe('whether this window shows a session as a Chat', () => {
+  test('its Chat is on screen, or its tab is a Chat one', () => {
+    expect(holdsChat('s1')).toBe(false);
+    document.body.innerHTML = '<div id="terminal-area" class="sessions-chat"><div class="chat-panel" data-session-id="s1"><textarea class="chat-field"></textarea></div></div>';
+    expect(holdsChat('s1')).toBe(true);
+    expect(holdsChat('s2')).toBe(false);
+    document.body.innerHTML = '';
+    chatModeSource.holds = (id) => id === 's1';
+    expect(holdsChat('s1')).toBe(true);
   });
 });

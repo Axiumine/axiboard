@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session a launch makes of its process, and what follows its start: who watches it, and where it is filed.
 
+import { agentLaunches } from '../agents/agent-launch';
 import { addedDirs } from './open-terminal-plan';
 import { launchEngineOf } from './session-launches';
 import type { Launch, LaunchedSession, LaunchHarness, Made, Options, SessionPty } from './open-terminal-types';
@@ -10,6 +11,14 @@ import type { Launch, LaunchedSession, LaunchHarness, Made, Options, SessionPty 
 function launchTag(harness: LaunchHarness, launchId: string, sessionId: string): string | null {
   if (launchId !== sessionId) return launchId;
   return harness.originatorTag ? harness.originatorTag(sessionId) : null;
+}
+
+/**
+ * What the conversations an agent's process begins later carry, of a CLI that can be told (codex): its /new names no
+ * other session (app/pending-launch.ts).
+ */
+export function originTagOf({ harness, sessionId, sessionOptions }: Pick<Launch, 'harness' | 'sessionId' | 'sessionOptions'>): string | undefined {
+  return sessionOptions?.agentStart ? (harness?.originatorTag?.(sessionId) ?? undefined) : undefined;
 }
 
 /**
@@ -57,7 +66,9 @@ function filedAs(sessionOptions: Options): Pick<LaunchedSession, 'forkFrom' | 'p
 
 export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }: Made): LaunchedSession {
   const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, isClaudeSession, runtimeId, sessionOptions, launchAccount } = launch;
+  const originTag = originTagOf(launch);
   return {
+    ...(originTag !== undefined && { originTag }),
     pty,
     rendererAttached: true,
     exited: false,
@@ -161,6 +172,7 @@ export function fileSession(launch: Launch, sessionId: string, session: Launched
   const { startFresh, isPlainTerminal, sessionOptions } = launch;
   if (startFresh && !isPlainTerminal && sessionOptions?.projectId) recordAssignment(launch, sessionId, session, sessionOptions);
   if (startFresh && !isPlainTerminal && sessionOptions?.scheduleId) recordSchedule(launch, sessionId, sessionOptions.scheduleId);
+  if (launch.agentLink) agentLaunches.started(sessionId, launch.agentLink);
   linkLaunch(launch, sessionId, session, asked);
   fileResumed(launch, sessionId, session);
 }

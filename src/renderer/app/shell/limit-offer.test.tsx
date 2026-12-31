@@ -24,6 +24,8 @@ const api = {
   getHarnesses: vi.fn(),
   onGlobalSettingsChanged: vi.fn(),
   onHarnessesChanged: vi.fn(),
+  getContinueAt: vi.fn(),
+  onUnattendedChanged: vi.fn(),
 };
 let settingsChanged: (event: { settings: Record<string, unknown> }) => void = () => {};
 let harnessesChanged = (): void => {};
@@ -49,6 +51,8 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.clearAllMocks();
   api.getSetting.mockResolvedValue(null);
+  api.getContinueAt.mockResolvedValue({ resetsAt: null, waitId: null });
+  api.onUnattendedChanged.mockReturnValue(() => {});
   api.getHarnesses.mockResolvedValue(clis);
   api.onGlobalSettingsChanged.mockImplementation((callback: typeof settingsChanged) => {
     settingsChanged = callback;

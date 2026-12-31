@@ -9,7 +9,8 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import { gridCards } from '../grid/grid-view';
 import * as dock from './dock';
 import * as ov from './overview';
-import { first, must } from '../../../../testing/must';
+import { headerActions } from './overview-data';
+import { callsOf, first, must } from '../../../../testing/must';
 import { mutation, overviewEntry } from '../../../../testing/overview-stand-ins';
 import type { OverviewEntry } from '../../../../testing/overview-stand-ins';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -245,6 +246,9 @@ describe('"+ N older"', () => {
     expect(older?.textContent).toBe('+ 2 older');
     expect(document.querySelector('.ov-count')?.textContent).toBe('4 sessions · 1 running');
     expect(ov.ovState.order).toEqual(['S1-0000', 'S2-0000']);
+    // Popping out what the page shows takes the live cards, not the "+ N older" one.
+    headerActions.onPopOut();
+    expect(callsOf(mocks.popOutSession)).toEqual([['S1-0000']]);
     older?.click();
     expect(document.querySelector('#session-overview .ov-older-card')).toBeNull();
     expect(document.querySelectorAll('#session-overview .ov-card.closed')).toHaveLength(3);
@@ -275,6 +279,37 @@ describe('the chips and the sizes of choices the page was not made for', () => {
     ov.openSessionOverview();
     expect(ov.ovState.layout?.shown).toEqual([]);
     expect(ov.ovState.cardsEl?.style.getPropertyValue('--ov-cards')).toBe('');
+  });
+});
+
+describe('the chip of the agent filter', () => {
+  const agentChip = (): HTMLElement => must(document.querySelector<HTMLElement>('.ov-filter-chip'), 'chip');
+
+  test('is named after the agent of its sessions, and taking it off shows them all', () => {
+    const sessions = demoSessions(2);
+    Object.assign(must(sessions[0], 'session'), { agentId: 'a1', agentName: 'Reviewer' });
+    ov.setOverviewPrefs({ filters: { agent: 'a1' } });
+    ov.openSessionOverview();
+    expect(agentChip().firstChild?.textContent).toBe('Reviewer');
+    expect(cardIds()).toEqual(['S1-0000']);
+    must(agentChip().querySelector('button'), 'clear').click();
+    expect(ov.ensureOverviewPrefs().filters.agent ?? '').toBe('');
+    expect(cardIds()).toHaveLength(2);
+  });
+
+  test('says "Agent" when no session on the page is of it', () => {
+    demoSessions(1);
+    ov.setOverviewPrefs({ filters: { agent: 'gone' } });
+    ov.openSessionOverview();
+    expect(agentChip().firstChild?.textContent).toBe('Agent');
+  });
+});
+
+describe('popping out what the page shows', () => {
+  test('takes nothing before the page has laid out its cards', () => {
+    demoSessions(2);
+    headerActions.onPopOut();
+    expect(mocks.popOutSession).not.toHaveBeenCalled();
   });
 });
 

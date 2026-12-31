@@ -25,6 +25,8 @@ const doubles = vi.hoisted(() => ({
   formatSelection: vi.fn(),
 }));
 
+const asking = vi.hoisted(() => ({ can: false, open: vi.fn() }));
+vi.mock('../views/agent-profiles/ask-dialog', () => ({ canAsk: () => asking.can, openAskDialog: asking.open }));
 vi.mock('./menu', () => ({ showEditorMenu: doubles.showEditorMenu }));
 vi.mock('./find', () => ({ openSearch: doubles.openSearch, openGotoLine: doubles.openGotoLine }));
 vi.mock('./symbols', () => ({ openSymbolPicker: doubles.openSymbolPicker }));
@@ -35,6 +37,7 @@ vi.mock('./format', () => ({ formatDocument: doubles.formatDocument, formatSelec
 import { editorContextMenu, menuItems } from './context-menu';
 import { PREFS, editorContext } from './prefs';
 import type { MenuEntry, MenuItem } from './menu';
+import { unchecked } from '../../../testing/stand-in';
 
 const views: EditorView[] = [];
 const clipboard = { readText: vi.fn(), writeText: vi.fn() };
@@ -326,5 +329,32 @@ describe('a right-click', () => {
     rightClick(view, null);
     expect(view.state.selection.main.from).toBe(0);
     expect(doubles.showEditorMenu).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('Ask an agent', () => {
+  const ask = (items: readonly unknown[]) => items.find((item) => (Object(item) as { label?: string }).label === 'Ask an agent…');
+
+  const pressAsk = (view: EditorView): void => {
+    const entry = unchecked<{ run: () => void }>(ask(menuItems(view)));
+    entry.run();
+  };
+
+  afterEach(() => {
+    asking.can = false;
+  });
+
+  test('takes the selected text, with the file it is from', () => {
+    asking.can = true;
+    pressAsk(editorOn({ ranges: [[0, 5]], file: '/tmp/example.ts' }));
+    expect(asking.open).toHaveBeenCalledWith({ selection: 'hello', filePath: '/tmp/example.ts' });
+    pressAsk(editorOn({ ranges: [[6, 11]] }));
+    expect(asking.open).toHaveBeenLastCalledWith({ selection: 'world' });
+  });
+
+  test('is not there without a selection, or in a window that cannot ask', () => {
+    expect(ask(menuItems(editorOn({ ranges: [[0, 5]] })))).toBeUndefined();
+    asking.can = true;
+    expect(ask(menuItems(editorOn()))).toBeUndefined();
   });
 });

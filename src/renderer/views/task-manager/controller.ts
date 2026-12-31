@@ -9,6 +9,7 @@
 // ring colours follow the same steps.
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import { appGlobals, legacy } from './legacy';
+import { hideAgentViewer, restoreAgentViewer } from '../../app/shell/agent-viewer';
 import { DiskDirs, dirOfRow, entriesShown } from '../../../../shared/src/disk-tree';
 import type { DiskDirState, DiskFolderAnswer } from '../../../../shared/src/disk-tree';
 import type { Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
@@ -125,6 +126,7 @@ function showViewer(viewer: HTMLElement | null): void {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   }
+  hideAgentViewer();
   if (viewer) viewer.style.display = 'flex';
 }
 
@@ -421,6 +423,7 @@ export class TaskManagerController {
 
 /** The terminal area of the active session or of the grid, or the placeholder. */
 function restoreCovered(g: ReturnType<typeof appGlobals>): void {
+  if (restoreAgentViewer()) return;
   const terminalArea = document.getElementById('terminal-area');
   const terminalHeader = document.getElementById('terminal-header');
   if (g.activeSessionId && g.openSessions.has(g.activeSessionId)) {

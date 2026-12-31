@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The methods a phone has that the terminal interface does not call, each with why (parity.test.ts).
+//
+// Parts of the agents that the window has and the terminal does not. A phone has methods for them, listed below: the
+// terminal reads the agents with channels of the computer (link/agent-methods.ts), which names none of these.
+// - Trials and duels, and the review of a branch with its verdicts and landing: no screen of the terminal shows them or
+//   compares two diffs side by side with them yet.
+// - Export and import of an agent: the computer's import and export are built on the window's file dialogs and on a
+//   preview of each file, and no screen of the terminal does either yet.
+// - Learn from a session, a phase, a project or a description: what goes to a model is shown first and its drafts are
+//   corrected before they are kept, and no screen of the terminal does that yet. What an agent proposes by itself is
+//   read and decided here.
+// - Unattended work (night shift, morning report): its settings and its reports have no screen here.
+// - Ask an agent is here, but the agent does not get to read the session it is asked from: the terminal starts sessions
+//   with launch-session, which takes no `continueFrom`. Putting the answer back in that session is not here either.
 
 const DICTATION = 'the terminal version has no dictation';
 const SPEECH = 'the models of dictation and of the voice, which the terminal version does not have';
@@ -16,10 +29,85 @@ const PREVIEWS = 'the list shows get-session-previews: the phone does not call t
 const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
 const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
 
+const AGENTS = 'the terminal is the computer: it reads the agents with the computer’s own methods (link/agent-methods.ts), which give all of them and everything of each';
+
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
+  'get-agent-page': AGENTS,
+  'allow-agent-landing': AGENTS,
+  'apply-agent-learn': AGENTS,
+  'ask-agent-review': AGENTS,
+  'cancel-agent-learn': AGENTS,
+  'cancel-night-item': AGENTS,
+  'cancel-red-proof': AGENTS,
+  'cancel-session-wait': AGENTS,
+  'change-night-item': AGENTS,
+  'check-agent-landing': AGENTS,
+  'check-agent-memory': AGENTS,
+  'continue-at-reset': AGENTS,
+  'decide-agent-proposal': AGENTS,
+  'decide-agent-trials': AGENTS,
+  'dismiss-agent-resume-note': AGENTS,
+  'draft-agent-trial': AGENTS,
+  'draft-branch-findings': AGENTS,
+  'get-agent-ask-origin': AGENTS,
+  'get-agent-duel': AGENTS,
+  'get-agent-duel-repositories': AGENTS,
+  'get-agent-experience': AGENTS,
+  'get-agent-landing-settings': AGENTS,
+  'get-agent-learnings': AGENTS,
+  'get-agent-memory-move': AGENTS,
+  'get-agent-repositories': AGENTS,
+  'get-agent-results': AGENTS,
+  'get-agent-resume-note': AGENTS,
+  'get-agent-reviews': AGENTS,
+  'get-agent-trial-folders': AGENTS,
+  'get-agent-trials': AGENTS,
+  'get-agent-usage': AGENTS,
+  'get-branch-report': AGENTS,
+  'get-continue-at': AGENTS,
+  'get-file-conflicts': AGENTS,
+  'get-file-sessions': AGENTS,
+  'get-hand-over-choices': AGENTS,
+  'get-importable-subagents': AGENTS,
+  'get-invalid-references': AGENTS,
+  'get-morning-summary': AGENTS,
+  'get-unattended-settings': AGENTS,
+  'get-unattended-state': AGENTS,
+  'hand-over-tonight': AGENTS,
+  'import-agent': AGENTS,
+  'insert-agent-answer': AGENTS,
+  'insert-agent-request': AGENTS,
+  'keep-agent-duel': AGENTS,
+  'move-agent-memory': AGENTS,
+  'plan-agent-calibration': AGENTS,
+  'plan-agent-trials': AGENTS,
+  'prepare-agent-learn': AGENTS,
+  'prepare-red-proof': AGENTS,
+  'preview-agent-export': AGENTS,
+  'preview-agent-review': AGENTS,
+  'propose-agent-instructions': AGENTS,
+  'propose-agent-note': AGENTS,
+  'read-agent-import': AGENTS,
+  'read-agent-import-text': AGENTS,
+  'read-importable-subagent': AGENTS,
+  'remove-agent-trial': AGENTS,
+  'run-red-proof': AGENTS,
+  'save-agent-export-to': AGENTS,
+  'save-agent-trial': AGENTS,
+  'save-unattended-settings': AGENTS,
+  'send-agent-learn': AGENTS,
+  'send-back-pull-request': AGENTS,
+  'set-agent-landing-rules': AGENTS,
+  'set-agent-project-role': AGENTS,
+  'set-agent-weekly-limit': AGENTS,
+  'start-agent-calibration': AGENTS,
+  'start-agent-duel': AGENTS,
+  'start-agent-trials': AGENTS,
+  'stop-agent-trials': AGENTS,
+  'verify-agent-memory': AGENTS,
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
   'start-dictation': DICTATION,

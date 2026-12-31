@@ -20,6 +20,7 @@ import { appCommands, matchCommands, paletteCommands, rememberCommand, usedFirst
 import { paletteJumps, sessionsByName } from '../palette/palette-jumps';
 import { editorCommands } from '../palette/editor-commands';
 import { gitCommands } from '../palette/git-commands';
+import { agentActionCommands } from '../agent-profiles/ActionsTab-commands';
 import { sessionCommands } from '../palette/session-commands';
 import { settingsCommands } from '../palette/settings-commands';
 import { symbolCommands } from '../palette/symbol-commands';
@@ -382,7 +383,7 @@ function filesCommands(project: TabProject, body: HTMLElement | null): PaletteCo
 /** The palette's own commands for a project: its Files tab, its editor, its Git; and starting a session where the user is. */
 function ownCommands(project: TabProject | null, body: HTMLElement | null): PaletteCommand[] {
   const here = project ? [...filesCommands(project, body), ...editorCommands(project), ...gitCommands(project)] : [];
-  return [...here, ...sessionCommands(projectOf(currentPlace()))];
+  return [...here, ...sessionCommands(projectOf(currentPlace())), ...agentActionCommands()];
 }
 
 let shown: HTMLElement | null = null;

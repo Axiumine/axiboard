@@ -77,6 +77,7 @@ export const CONFIRM_TOOLS: Tool[] = [
         atMinute: whole('Minute.', 59),
         weekday: whole('0 is Sunday.', 6),
         cli: choice('CLI.', ['claude', 'codex', 'opencode']),
+        agent: text('Slug.'),
         model: text('Model.'),
         effort: text('Effort.'),
         project: text('create: where.'),

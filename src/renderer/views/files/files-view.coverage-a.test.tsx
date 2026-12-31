@@ -5,8 +5,11 @@
 // Each test starts from a fresh copy of the module (its state is the module's) over a page it drives by hand.
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
+import { openWhoChanged } from '../checks/who-changed';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { confirmOnTarget, api, page, view, file, OPENED, fresh, rows, paths, rowFor, labels, lastMenu, item, setPlatform, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
+
+vi.mock('../checks/who-changed', async (original) => ({ ...(await original<typeof import('../checks/who-changed')>()), openWhoChanged: vi.fn() }));
 
 setUpFilesView();
 
@@ -208,7 +211,7 @@ describe('the menu of a row', () => {
     await view.loadFiles();
     open('/p/a.md');
     expect(lastMenu().position).toEqual({ x: 11, y: 22 });
-    expect(labels(lastMenu())).toEqual(['Open here', 'Open in new window', '-', 'Unpin', 'Move up', 'Move down', '-', 'Show in folder', 'Remove from list']);
+    expect(labels(lastMenu())).toEqual(['Open here', 'Open in new window', '-', 'Unpin', 'Move up', 'Move down', '-', 'Show in folder', 'Who changed it', 'Remove from list']);
     expect(item('Move up').disabled).toBe(true);
     expect(item('Move down').disabled).toBe(false);
     api.movePinnedFile.mockResolvedValue({ opened: [], pinned: [file('/p/b.md'), file('/p/a.md')], pinnedProjects: [] });
@@ -219,6 +222,8 @@ describe('the menu of a row', () => {
     api.removeOpenedFile.mockResolvedValue({ opened: [], pinned: [], pinnedProjects: [] });
     await item('Show in folder').onClick?.();
     expect(api.revealFile).toHaveBeenCalledWith('/p/a.md');
+    await item('Who changed it').onClick?.();
+    expect(openWhoChanged).toHaveBeenCalledWith('/p/a.md');
   });
 
   test('the reveal item is named for the platform', async () => {

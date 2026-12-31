@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -65,6 +66,7 @@
         "  <div class=\"sidebar-lists\">",
         "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
         "    <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
         "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
         "    <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",

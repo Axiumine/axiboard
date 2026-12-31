@@ -113,6 +113,7 @@ function createStart({ assert, fs, os, path, vm, inspect, root, home, P, load, d
     );
     const context = vm.createContext({
       ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P),
+      ...require(path.join(root, 'testing', 'main-startup.js')).quietLaterWires(),
       ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
       URL,
       bypassLoopbackProxy,

@@ -131,6 +131,8 @@ test('the schemas have the arguments and the limits of the design', () => {
     worktree: { type: 'string', pattern: '^[A-Za-z0-9._/-]{1,100}$' },
     resume: text,
     forkFrom: text,
+    agent: { type: 'string', minLength: 1, maxLength: 80 },
+    done_when: { type: 'string', minLength: 1, maxLength: 1000 },
   });
   assert.deepEqual(shape('schedule_task'), {
     name: { type: 'string', minLength: 1, maxLength: 100 },
@@ -141,6 +143,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     trackId: text,
     track: text,
     cli: { type: 'string', enum: ['claude', 'codex', 'opencode'] },
+    agent: { type: 'string', minLength: 1, maxLength: 80 },
   });
   assert.deepEqual(shape('read_session'), {
     sessionId: text,
@@ -175,7 +178,7 @@ test('the schemas have the arguments and the limits of the design', () => {
   });
   const parts = ['me', 'screen', 'overview', 'waiting', 'notifications', 'resources', 'quota', 'clis', 'schedules'];
   assert.deepEqual(shape('read_axiboard'), { parts: { type: 'array', items: { type: 'string', enum: parts }, minItems: 1, maxItems: 9 } });
-  assert.deepEqual(shape('search_sessions'), { query: { type: 'string', minLength: 3, maxLength: 200 }, project: text, limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 } });
+  assert.deepEqual(shape('search_sessions'), { query: { type: 'string', minLength: 3, maxLength: 200 }, project: text, agent: text, limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 } });
   const where = {
     sessionId: { type: 'string', maxLength: 200 },
     project: text,
@@ -230,7 +233,7 @@ test('the schemas have the arguments and the limits of the design', () => {
   });
   assert.deepEqual(shape('run_task'), { op: { type: 'string', enum: ['start', 'restart', 'stop'], default: 'start' }, label: text, project: text, folder: text });
   // No permission mode, sandbox, argument or command is among them.
-  assert.deepEqual(Object.keys(shape('update_schedules')), ['op', 'id', 'name', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cli', 'model', 'effort', 'project', 'track', 'folder']);
+  assert.deepEqual(Object.keys(shape('update_schedules')), ['op', 'id', 'name', 'prompt', 'every', 'atHour', 'atMinute', 'weekday', 'cli', 'agent', 'model', 'effort', 'project', 'track', 'folder']);
 
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });

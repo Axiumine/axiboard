@@ -540,9 +540,11 @@ function start() {
   on(CHANNEL.windowTitle, (view, title: unknown) => {
     if (view.spec !== null) view.window.setTitle(String(title).slice(0, 200));
   });
-  on(CHANNEL.windowInMain, (_view, to: unknown) => {
+  on(CHANNEL.windowInMain, (_view, to: unknown, carried: unknown) => {
     if (typeof to !== 'string' || !to.startsWith('/') || to.length > 16384) return;
-    command({ type: 'push', path: to });
+    // The texts the screen starts from, which an address never holds.
+    const texts = typeof carried === 'string' && carried.length <= 1_000_000 ? { carried } : {};
+    command({ type: 'push', path: to, ...texts });
     show();
   });
   handle(CHANNEL.windowsClose, closeOwned);

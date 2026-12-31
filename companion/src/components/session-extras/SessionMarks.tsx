@@ -3,6 +3,8 @@
 // The desktop's marks on a session's row and card: its pull request, that it has gone quiet, and when it comes back.
 import { StyleSheet, Text } from 'react-native';
 
+import { SendBackMark } from '@/components/agents/away/SendBackMark';
+import { ConflictMark } from '@/components/agents/quality/ConflictMark';
 import { useMinute } from '@/projects/queries';
 import { useSessionsLater } from '@/session-extras/later';
 import { useSessionPullRequests } from '@/session-extras/pull-requests';
@@ -39,6 +41,8 @@ export function SessionMarks({ sessionId }: { sessionId: string }) {
           {pullRequestShort(pulls ?? [])}
         </Text>
       ) : null}
+      <ConflictMark sessionId={sessionId} />
+      <SendBackMark sessionId={sessionId} />
       {later ? <Text style={styles.mark} numberOfLines={1} accessibilityLabel={`Set aside until ${snoozeWakeDescription(later.until)}`}>{`⏰ ${snoozeWakeDescription(later.until)}`}</Text> : null}
     </>
   );

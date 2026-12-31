@@ -40,6 +40,7 @@
           "global-settings-btn:",
           "projects:",
           "sessions:active",
+          "agents:",
           "plans:",
           "memory:"
         ],
@@ -564,6 +565,40 @@
           "args": []
         },
         {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentActions",
+          "args": [
+            null
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenAgentPage",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"
@@ -963,6 +998,28 @@
         },
         {
           "method": "getActiveSessions",
+          "args": []
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onProcessExited",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onCliBusyState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getFileConflicts",
           "args": []
         }
       ],

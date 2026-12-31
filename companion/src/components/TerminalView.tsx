@@ -3,10 +3,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Switch, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
+import { askAbout } from '@/agents/ask/about';
+import { useCanAsk } from '@/agents/ask/reads';
 import { paint, terminalLook } from '@/app-theme/active';
 import { useFileOpener } from '@/components/chat/OpenFile';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -33,6 +35,9 @@ type WebViewHandle = { injectJavaScript(script: string): void };
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewHandle> }>;
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
+/** A toolbar narrower than this leaves out the terminal's size. */
+const NARROW = 440;
 
 // The find's marks in the page: the desktop's colours, in the theme's terms when the terminal takes the theme's.
 const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgroundColor'), active: paint(fixed.terminalActiveMatch, 'backgroundColor') } : { match: fixed.terminalMatch, active: fixed.terminalActiveMatch };
@@ -107,6 +112,7 @@ export function TerminalView({
   const finding = (findOpen ?? ownFind) && visible;
   const setFinding = onFindOpen ?? setOwnFind;
   const [found, setFound] = useState<FindResult | null>(null);
+  const canAsk = useCanAsk();
   const files = useFileOpener(cwd);
   const openFile = files.can ? files.open : null;
   // Attached while open and connected, in front or not.
@@ -282,6 +288,9 @@ export function TerminalView({
         send(message.data);
       } else if (message.type === 'copy') {
         if (message.text) Clipboard.setStringAsync(message.text).catch(() => {});
+      } else if (message.type === 'ask') {
+        if (message.text) askAbout({ sessionId: idRef.current, selection: message.text });
+        else Alert.alert('Select text in the terminal first.');
       } else if (message.type === 'size') {
         setSize({ cols: message.cols || 0, rows: message.rows || 0, width: message.width || 0 });
       } else if (message.type === 'measure' && fitRef.current && message.cols && message.rows) {
@@ -363,7 +372,13 @@ export function TerminalView({
             </Pressable>
           )}
           <View style={styles.flex} />
-          <Text style={styles.size}>{sizeLabel(size.cols, size.rows)}</Text>
+          {/* A narrow screen has no room for both the size and Ask. */}
+          {canAsk && viewWidth < NARROW ? null : <Text style={styles.size}>{sizeLabel(size.cols, size.rows)}</Text>}
+          {canAsk ? (
+            <Pressable onPress={() => run('ax.ask()')} style={({ pressed }) => [styles.tool, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Ask an agent about the selection">
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.textDim} />
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => setFinding(!finding)} style={({ pressed }) => [styles.tool, (pressed || finding) && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find in terminal'} accessibilityState={{ expanded: finding }}>
             <Ionicons name="search-outline" size={18} color={finding ? colors.accent : colors.textDim} />
           </Pressable>

@@ -393,7 +393,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.ws-item-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *]]"
+        "menu anchor <button.ws-item-start> [# Start a session on this | Claude * | Codex * | OpenCode * | - | # In a track | Backend * > [Claude * | Codex * | OpenCode *] | Docs * > [Claude * | Codex * | OpenCode *] | - | Hand over tonight… * | - | Try with two agents… *]"
       ],
       "dialogs": [],
       "storage": {},

@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
+import { useContinueAgent } from '@/agents/actions/useContinueAgent';
+import { useMounted } from '@/agents/knowledge/hooks';
 import { Chips, ErrorText, Field, Hint, Label, PrimaryButton, SwitchRow } from '@/components/form';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { Sheet } from '@/components/Sheet';
@@ -49,6 +51,17 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   const [edits, setEdits] = useState<Options>({});
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const mounted = useMounted();
+  const agent = useContinueAgent({
+    runtime,
+    setRuntime: (cli) => {
+      setPicked(cli);
+      setEdits({});
+    },
+    projectPath: plan.projectPath,
+    agentId: plan.agentProfileId ?? null,
+    projectId: plan.projectId ?? undefined,
+  });
   const keys = new Set(
     fieldsFor(runtime)
       .map((f) => f.key)
@@ -59,7 +72,13 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   const start = async () => {
     setBusy(true);
     try {
-      const result = await request('continue-session', [sessionId, { runtime, options, instructions }]);
+      const may = await agent.mayStart();
+      // Closed while the agent was checked: nothing starts.
+      if (!mounted.current) return;
+      if (!may) return setBusy(false);
+      // With "Runs with" on screen the dialog's own settings are not, and are not sent.
+      const sent = agent.replaces ? agent.options : { ...options, ...agent.options };
+      const result = await request('continue-session', [sessionId, { runtime, options: sent, instructions }]);
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       await useConnection.getState().refreshLive();
       refreshSessionLists();
@@ -73,7 +92,8 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
 
   return (
     <>
-      <Label>Agent</Label>
+      {agent.element}
+      <Label>CLI</Label>
       <Chips
         items={clis}
         selected={runtime}
@@ -87,10 +107,10 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
       {plan.running ? <ErrorText>The old session is still running in this folder. Stop it first so two agents do not edit the same files.</ErrorText> : null}
       <Hint>The new session can read this conversation, including what its tools read and answered. A copy of the messages is saved on the computer for up to 30 days.</Hint>
       {runtime !== plan.cli || runtime === 'opencode' ? <Hint>{`What it reads is sent to ${PROVIDERS[runtime] ?? runtime}.`}</Hint> : null}
-      <OptionsForm runtime={runtime} values={options} onChange={setEdits} without={WITHOUT} />
+      {agent.replaces ? null : <OptionsForm runtime={runtime} values={options} onChange={setEdits} without={WITHOUT} />}
       <SwitchRow label="Added before your instructions" value={shown} onChange={setShown} />
       {shown ? <Hint>{plan.head}</Hint> : null}
-      <PrimaryButton label="Start" busy={busy} disabled={defaults.isLoading || !clis.length} onPress={start} />
+      <PrimaryButton label="Start" busy={busy} disabled={defaults.isLoading || !clis.length || !agent.ready} onPress={start} />
     </>
   );
 }

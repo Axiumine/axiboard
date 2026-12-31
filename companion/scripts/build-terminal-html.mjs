@@ -468,6 +468,8 @@ const bridge = `
       // which brackets the text when the program asked for bracketed paste.
       paste: function (text) { term.paste(text); },
       copy: function () { post({ type: 'copy', text: term.getSelection() }); },
+      // Ask an agent about the selection.
+      ask: function () { post({ type: 'ask', text: term.getSelection() }); },
       selectAll: function () { term.selectAll(); },
       // The find bar: options { isRegex, matchCase, wholeWord }, colours
       // { match, active } as #RRGGBB (the app's, in its theme). Typing keeps

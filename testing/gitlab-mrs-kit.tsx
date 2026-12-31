@@ -138,7 +138,7 @@ export const job = (id: number, extra: Partial<JobView> = {}): JobView => ({ id,
 const untouched = { ...pageDeps };
 
 type Fn = Mock<(...args: unknown[]) => Promise<unknown>>;
-type Name = 'getGitlabMergeRequests' | 'getGitlabMergeRequest' | 'getGitlabMergeRequestCandidates' | 'editGitlabMergeRequest' | 'getProjectPlan' | 'getOverlappingPulls' | 'getPullConflicts' | 'resolvePullConflicts' | 'writeClipboard' | 'openWebWindow' | 'openExternal';
+type Name = 'getGitlabMergeRequests' | 'getGitlabMergeRequest' | 'getGitlabMergeRequestCandidates' | 'editGitlabMergeRequest' | 'checkAgentLanding' | 'allowAgentLanding' | 'getProjectPlan' | 'getOverlappingPulls' | 'getPullConflicts' | 'resolvePullConflicts' | 'writeClipboard' | 'openWebWindow' | 'openExternal';
 
 export interface World {
   api: Record<Name, Fn>;
@@ -156,6 +156,8 @@ export function setUpWorld(): World {
     getGitlabMergeRequest: answering({ ok: true, head: head(), timeline: { items: [], truncated: false, error: null }, approvals: null, me: 'ann' }),
     getGitlabMergeRequestCandidates: answering({ ok: true, items: [] }),
     editGitlabMergeRequest: answering({ ok: true }),
+    checkAgentLanding: answering({ ok: true }),
+    allowAgentLanding: answering({ ok: true }),
     getProjectPlan: answering({ links: [] }),
     getOverlappingPulls: answering({ ok: true, items: [], incomplete: false }),
     getPullConflicts: answering({ ok: true, files: [], more: 0 }),

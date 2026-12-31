@@ -44,7 +44,7 @@ test('a page of Settings opens on its tab, in the main window only', async () =>
     settingsCommands()
       .filter((each) => each.label.startsWith('Settings:'))
       .map((each) => each.label),
-  ).toEqual(['Settings: Application', 'Settings: Claude Code', 'Settings: Notifications', 'Settings: Features', 'Settings: Agents', 'Settings: Voice', 'Settings: Editor', 'Settings: Node Knowledge', 'Settings: Prompt improver', 'Settings: Installers', 'Settings: Shortcuts']);
+  ).toEqual(['Settings: Application', 'Settings: Claude Code', 'Settings: Notifications', 'Settings: Features', 'Settings: CLIs', 'Settings: Voice', 'Settings: Editor', 'Settings: Node Knowledge', 'Settings: Prompt improver', 'Settings: Installers', 'Settings: Shortcuts']);
   expect(await command('Settings: Editor').run()).toBe(true);
   expect(h.opened).toEqual(['global']);
   expect(clicked).toHaveBeenCalledOnce();

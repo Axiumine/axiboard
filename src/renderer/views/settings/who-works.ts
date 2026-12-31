@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What Settings › Agents › Who does the work knows (WhoWorksSection.tsx): the
+// What Settings › CLIs › Who does the work knows (WhoWorksSection.tsx): the
 // saved settings with the changes still being saved over them, what each CLI
 // offers, and what a saved value can no longer do.
 import * as React from 'react';

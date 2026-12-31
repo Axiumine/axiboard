@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.
 - The microphone of a Chat and of a terminal no longer closes by itself when you are silent: it listens until you stop it, for ten minutes at most, and writes all of it then.
 
+### Fixed
+
+- Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
+
 ## [1.42.0] - 2026-12-31
 
 ### Added

@@ -30,6 +30,10 @@ jest.mock('@/components/files/CodeEditor', () => ({
 }));
 jest.mock('@/components/files/code/CodePanels', () => ({ CodePanels: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
+jest.mock('@/components/files/DocumentView', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { DocumentView: ({ kind }: { kind: string }) => <Text>{`draws a ${kind}`}</Text> };
+});
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));

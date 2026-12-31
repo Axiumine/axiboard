@@ -13,6 +13,7 @@ import { CodePanels } from '@/components/files/code/CodePanels';
 import { useCodeIntel } from '@/components/files/code/useCodeIntel';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
+import { DocumentView } from '@/components/files/DocumentView';
 import { FindBar } from '@/components/files/FindBar';
 import { FontSizeButtons } from '@/components/files/FontSizeButtons';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
@@ -32,9 +33,15 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 const CLEAN: EditorState = { dirty: false, canUndo: false, canRedo: false, cursors: 1 };
 
+/** Why a file could not be shown, in words; a document past the size that travels says what to do. */
+function failureText(name: string, data: { error?: string; code?: string } | undefined): string {
+  if (data?.code === 'PREVIEW_UNAVAILABLE' && /\.(pdf|pptx)$/i.test(name)) return `This file is too large to show here (over 8 MB). Open it on the computer, or download it to this ${DEVICE}.`;
+  return data?.error || 'Could not open the file.';
+}
+
 /**
- * A file of the computer (`source`: a project's, or one of its Files tab): text and Markdown to read or edit, images to look at, and
- * any file to share. Text is shown in the code editor (CodeEditor), which
+ * A file of the computer (`source`: a project's, or one of its Files tab): text and Markdown to read or edit, images, PDFs and
+ * PowerPoint presentations to look at, and any file to share. Text is shown in the code editor (CodeEditor), which
  * Edit makes editable in place; Markdown is shown formatted, or raw in the
  * editor. `inline` draws its own bar (beside the tree of the Files tab on a
  * wide screen); otherwise its buttons go in the screen's header.
@@ -214,7 +221,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   let body;
   // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
-  else if (!data?.ok) body = <Text style={styles.error}>{data?.error || 'Could not open the file.'}</Text>;
+  else if (!data?.ok) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
   else if (data.previewType === 'image' && data.base64) {
     body = (
       <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}>
@@ -230,6 +237,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
         <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} onCode={(action, at) => void code.run(action, at)} />
       </View>
     );
+  } else if ((data.previewType === 'pdf' || data.previewType === 'pptx') && data.base64) {
+    body = <DocumentView key={data.version} kind={data.previewType} base64={data.base64} name={name} />;
   } else {
     body = <Text style={styles.error}>This kind of file opens on the computer only.</Text>;
   }

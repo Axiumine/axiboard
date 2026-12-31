@@ -15,6 +15,7 @@ import type { Area } from './bubble-place';
 import { SIDE_BACKGROUND } from './look';
 import { NotificationsBubble } from './NotificationsBubble';
 import { SideComputer } from './SideComputer';
+import { stripGlyph } from './strip-glyphs';
 
 const AGENTS = { name: 'agents', label: 'Agents', icon: 'people-outline' } as const;
 
@@ -29,7 +30,7 @@ type Tab = ReturnType<typeof useAppTabs>[number];
 function StripTab({ tab, number, lit, here, onPress, at }: { tab: Tab; number?: string; lit: boolean; here: boolean; onPress: () => void; at?: Ref<ViewInstance> }) {
   return (
     <Pressable ref={at} style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: lit }} accessibilityLabel={tab.label}>
-      <NumberIcon name={tab.icon} size={ICON} color={lit ? colors.text : chrome.tabBar.inactive} lit={lit} litColor={colors.text} text={number} />
+      <NumberIcon name={tab.icon} size={ICON} color={lit ? colors.text : chrome.tabBar.inactive} lit={lit} litColor={colors.text} text={number} glyph={stripGlyph(tab.name)} />
       <View style={[styles.line, here && styles.here]} />
     </Pressable>
   );

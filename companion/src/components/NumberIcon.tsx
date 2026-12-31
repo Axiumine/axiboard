@@ -27,9 +27,10 @@ function Strip({ size, left, width, height, children }: { size: number; left: nu
  * until this one is `lit`.
  * A screen reader hears the button's name alone.
  */
-export function NumberIcon({ name, size, color, lit, litColor, text }: { name: ComponentProps<typeof Ionicons>['name']; size: number; color: string; lit: boolean; litColor: string; text?: string }) {
-  const icon = <Ionicons name={name} size={size} color={color} />;
-  if (!text) return icon;
+export function NumberIcon({ name, size, color, lit, litColor, text, glyph }: { name: ComponentProps<typeof Ionicons>['name']; size: number; color: string; lit: boolean; litColor: string; text?: string; glyph?: ((size: number, color: string) => ReactNode) | undefined }) {
+  // `glyph` draws the icon in place of the font's.
+  const icon = glyph ? glyph(size, color) : <Ionicons name={name} size={size} color={color} />;
+  if (!text) return <>{icon}</>;
   const { width, side } = figureShape(text);
   const edge = PixelRatio.roundToNearestPixel(side * size);
   const wide = Math.max(1, width * SLACK);

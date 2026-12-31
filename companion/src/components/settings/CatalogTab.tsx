@@ -9,6 +9,7 @@ import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
+import { OnlyOn } from '@/components/settings/AtTheComputer';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
 import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
@@ -252,7 +253,7 @@ function ReadOnlyControl({ field, info }: ControlProps) {
       <Label>{field.label}</Label>
       <Hint>{field.help}</Hint>
       <Text style={styles.readOnly}>{readOnlyText(field, info)}</Text>
-      <Hint>Changed only on the computer.</Hint>
+      <OnlyOn />
     </>
   );
 }

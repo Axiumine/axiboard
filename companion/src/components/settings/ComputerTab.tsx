@@ -12,6 +12,7 @@ import { Computers, confirmForget } from '@/components/settings/Computers';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { isDemo } from '@/demo/demo';
 import { routesOffered } from '@/remote/client';
+import { AtTheComputer } from '@/components/settings/AtTheComputer';
 import { COMPUTER, addressesText, desktopVersionText, mobileVersionText, pairedText } from '@/settings/rows';
 import { useConnection } from '@/store/connection';
 import { useNotificationPrefs } from '@/store/notificationPrefs';
@@ -120,6 +121,7 @@ export function ComputerTab() {
           <Text style={[styles.buttonText, { color: colors.danger }]}>{COMPUTER.forget}</Text>
         </Pressable>
       </SettingRow>
+      <AtTheComputer />
       {/* The donation box of the Projects tab, always here and without its X; nothing on a phone. */}
       <DonateBox style={styles.donate} />
     </SettingsScroll>

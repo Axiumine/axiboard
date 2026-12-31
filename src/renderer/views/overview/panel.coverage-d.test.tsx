@@ -120,6 +120,13 @@ describe('the Agent filter', () => {
     expect(root().querySelector('.ovp-agent')).toBeNull();
   });
 
+  test('Reset filters takes off the agent chosen too', () => {
+    world.sessions = [session('s1', { agentId: 'a1' })];
+    draw({ filters: { agent: 'a1' } });
+    element('.ovp-reset-filters').click();
+    expect(must(fns.setOverviewPrefs.mock.calls.at(-1))[0]).toMatchObject({ filters: { agent: '' } });
+  });
+
   test('offers the agents by name, shows the one chosen, and a choice filters by it', () => {
     world.sessions = [session('s1', { agentId: 'a2', agentName: 'Writer' }), session('s2', { agentId: 'a1' })];
     draw({ filters: { agent: 'a2' } });

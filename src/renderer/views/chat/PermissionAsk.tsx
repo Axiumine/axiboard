@@ -14,7 +14,7 @@ export function PermissionAsk({ sessionId, call, look, onOpenTerminal }: Readonl
   const [step, setStep] = useState<'guard' | 'choose' | 'sent'>('guard');
   const [error, setError] = useState('');
   useEffect(() => {
-    const timer = window.setTimeout(() => setStep((now) => (now === 'guard' ? 'choose' : now)), GUARD_MS);
+    const timer = window.setTimeout(() => setStep('choose'), GUARD_MS);
     return () => window.clearTimeout(timer);
   }, []);
   const answer = async (yes: boolean) => {

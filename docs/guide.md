@@ -733,6 +733,31 @@ The catalog has some two hundred ready agents, by area: software engineering, in
 - Most agents are adapted from [agency-agents](https://github.com/msitarzewski/agency-agents) (MIT), others are written for Axiboard, and the skills come from public repositories under open licences. Settings › About & licenses lists them all.
 - They give a well-prepared opinion, not a professional's: what they say of money, health, law or safety is for a person to check.
 
+### Squads of agents
+
+A squad is two to six agents that work on one goal, each with a part of its own, and a way of working together. A member can be another squad: that one has agents only, so a squad of squads goes one level deep.
+
+Name one in a session, as `@interface-squad redo the settings page`, or choose it in [New squad…](#ready-made-squads). **The session you ask leads the squad**: it reads who the members are and how they work (`list_agents` with `squad`), starts each one as a session of its own when its part is due, and checks what comes back. A squad inside another gets a session that leads it. Asked for an agent without a name, a session may propose a squad when the work needs several, and says how many sessions it may start.
+
+| Squad | What it does | Members | Sessions at most |
+|---|---|---|---|
+| `@interface-squad` | Designs, builds and checks a screen or a whole interface, up to the last review before it ships | UI Designer, Frontend Developer, Accessibility Auditor, UI Finish-Gate Reviewer | 4 |
+| `@feature-squad` | Builds a feature end to end: the design, the server side, the interface and the review | Software Architect, Backend Architect, Frontend Developer, Code Reviewer | 4 |
+| `@bug-squad` | Finds the cause of a bug, fixes it with the smallest change and makes sure it does not come back | Debugger, Test Engineer, Minimal Change Engineer, Code Reviewer | 4 |
+| `@security-squad` | Checks the security of an application: its design, its code, its secrets and what it depends on | Security Architect, Application Security Engineer, Secrets & Credential Engineer, Software Supply Chain Security Engineer | 4 |
+| `@performance-squad` | Measures what is slow, fixes the real bottleneck and proves the gain with numbers | Performance Benchmarker, Performance Engineer, Code Reviewer | 3 |
+| `@legacy-squad` | Brings old code up to date in small safe steps, without changing what it does | Codebase Archaeologist, Test Engineer, Legacy Modernization Engineer, Code Reviewer | 4 |
+| `@release-squad` | Gets a project ready to be released: dependencies, tests, pipeline and documentation | Dependency Upgrade Engineer, Test Automation Engineer, DevOps Automator, Technical Writer | 4 |
+| `@docs-squad` | Writes or corrects the documentation of a project, each statement checked against the code | Codebase Onboarding Engineer, Technical Writer, Fact Checker & Citation Auditor | 3 |
+| `@product-squad` | Turns an idea into something that can be built: for whom, why, what it must do and how to tell it works | Product Manager, UX Researcher, Business & Requirements Analyst | 3 |
+| `@launch-squad` | Prepares the launch of a product: positioning, texts, search and social channels | Product Marketing Manager, Copywriter & Content Editor, SEO Specialist, Social Media Strategist | 4 |
+| `@delivery-squad` | Takes an idea to a release, one squad after the other: product, interface, feature and release | Product squad, Interface squad, Feature squad, Release squad | 19 |
+| `@checkup-squad` | Examines a whole project, its security, its speed and its old code, and says what to do first | Security squad, Performance squad, Legacy squad | 14 |
+
+- **Sessions at most** are those it starts, beside the one that leads it. They do not all run at once: the [limits](#sessions-that-start-sessions) of sessions started by sessions hold for them. A squad of squads uses much of your quota.
+- A session that was itself started by a session cannot lead a squad of squads with the default limits: its agents would be a level too deep.
+- A member keeps its own permissions and memory. One that is archived, waits for your approval or that you closed to sessions is not started, and the session is told why.
+
 ### Starting a session with an agent
 
 **With an agent**, in the + popover and the New session menu, opens a window where you pick the agent, what it runs with and write its first message; only what you change there applies to that session. **New session** on the agent's page does the same. In a project's Settings you can set a default agent for the project and for each track: the Start buttons of the plan and the todos offer it first, and **Start with…** lists the others. **Continue in…** keeps the agent, hands the work to another or to none.
@@ -880,7 +905,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `read_messages` | The caller's unread messages, those sent to it and to `all`. |
 | `set_status` | What the caller works on, the files it changes, what comes next and what blocks it, for the squad to see. |
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
-| `list_agents` | The [agents](#agents) that sessions may call: yours, with what each is for, and the ready ones of the catalog, by area. With `area` or `search` it says what each ready one is for. Asking makes none of them yours. |
+| `list_agents` | The [agents](#agents) that sessions may call: yours, with what each is for, and the ready ones of the catalog, by area. With `area` or `search` it says what each ready one is for. It gives the [squads](#squads-of-agents) too, and with `squad` the members of one, their parts and how they work. Asking makes none of them yours. |
 | `ask_agent` | A question to one of them: no tools, no files, at most two at a time for a session and four in all. An agent on another provider asks you the first time. |
 | `agent_brief` | The instructions, memory and skills of one of them, for the session to give to a subagent of its own CLI: for short work that needs no session of its own. The subagent has the session's model, permissions and tools, so an agent with permissions or a use of Axiboard of its own is refused: it is started with `start_session`. |
 | `update_agent` | Makes an agent, or changes its name, role and instructions, after **your yes**, at the computer or on a paired phone, with the whole text in front of you. It never changes permissions, accounts, tools or CLI. |
@@ -1142,7 +1167,9 @@ axiboard: message 0007 from reviewer. Run the read_messages tool.
 | trio | lead (Claude), dev1 (Codex), reviewer (Claude) |
 | star | lead (Claude), dev1 (Claude), dev2 (Codex), reviewer (Codex) |
 
-Any member can run Claude, Codex or OpenCode instead. The sessions start where the project's or the track's sessions start, with the folder's settings, the lead first; the others are recorded as started by the lead, so they are its squad. Each one's first prompt is its role's text with the goal and the squad: the lead splits the goal and gives each developer a task by message, the developers claim the files they edit and report "Done:" to the lead, and the reviewer reviews what it is asked to and edits nothing. That prompt is the text of its role, so it gets no `Task:` line. A squad needs the tools in its folder ("Axiboard's tools are turned off for this folder." otherwise). If a member cannot start, the ones after it do not either; the ones already started keep running, and the app says which one failed. A squad's lead and members count as sessions started by a session: they get the command guard when it is on, and they are refused while herdr-core reconnects. The members use up the lead's limits.
+Under them are the [squads of agents](#squads-of-agents). One of those starts a single session, the lead, with the goal; it starts the agents when their part is due. The **CLI** you choose is the lead's: each agent runs on its own.
+
+Any member of a preset can run Claude, Codex or OpenCode instead. The sessions start where the project's or the track's sessions start, with the folder's settings, the lead first; the others are recorded as started by the lead, so they are its squad. Each one's first prompt is its role's text with the goal and the squad: the lead splits the goal and gives each developer a task by message, the developers claim the files they edit and report "Done:" to the lead, and the reviewer reviews what it is asked to and edits nothing. That prompt is the text of its role, so it gets no `Task:` line. A squad needs the tools in its folder ("Axiboard's tools are turned off for this folder." otherwise). If a member cannot start, the ones after it do not either; the ones already started keep running, and the app says which one failed. A squad's lead and members count as sessions started by a session: they get the command guard when it is on, and they are refused while herdr-core reconnects. The members use up the lead's limits.
 
 ### The command guard (Claude only)
 

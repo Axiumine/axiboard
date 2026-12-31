@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { branchesLabel, toggledBranch } from '@/git/history-find';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 type Branches = readonly string[] | 'all';
@@ -68,7 +69,7 @@ export function FindBar({ query, onQuery, matches, at, onStep, onClose }: FindPr
 
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
-  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1 },
+  button: { minHeight: ON_COMPUTER ? 28 : 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1 },
   faded: { opacity: 0.5 },
   text: { color: colors.text, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   find: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },

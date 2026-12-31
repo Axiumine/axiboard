@@ -441,6 +441,16 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: Readonly<{
     <FormContext.Provider value={ctx}>
       <div className="settings-form">
         <div className="settings-head">
+          {isProject ? null : (
+            <h1 className="settings-page-title">
+              {
+                present(
+                  TABS.find((tab) => tab.key === FIRST_TAB),
+                  FIRST_TAB,
+                ).label
+              }
+            </h1>
+          )}
           <input type="search" className="settings-input settings-search-input" id="sv-search" placeholder="Search settings" aria-label="Search settings" autoComplete="off" spellCheck={false} />
           {isProject ? null : <TabBar />}
         </div>

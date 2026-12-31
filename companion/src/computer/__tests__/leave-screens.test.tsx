@@ -15,6 +15,8 @@ const mockRouter = { canDismiss: jest.fn(() => true), dismissAll: jest.fn() };
 let mockIsLeft: boolean;
 const mockLeave = jest.fn(async () => mockIsLeft);
 let mockPick: (name: string) => void = () => {};
+let mockFirst = 'projects';
+let mockSaved: string | undefined;
 
 jest.mock('expo-router', () => ({
   get router() {
@@ -30,15 +32,14 @@ jest.mock('expo-router/react-navigation', () => ({
   Header: () => null,
   getHeaderTitle: () => '',
   useNavigationBuilder: () => ({
-    state: { index: 0, routes: [{ key: 'projects', name: 'projects' }], routeNames: ['projects', 'stats'] },
+    state: { index: 0, routes: [{ key: mockFirst, name: mockFirst }], routeNames: ['projects', 'stats'] },
     navigation: { dispatch: mockDispatch },
-    descriptors: { projects: { options: {}, route: { name: 'projects' }, render: () => null } },
+    descriptors: { [mockFirst]: { options: {}, route: { name: mockFirst }, render: () => null } },
     NavigationContent: ({ children }: { children: ReactNode }) => children,
   }),
 }));
-jest.mock('@/components/sessions/OverviewPage', () => ({ OverviewPage: () => null }));
 jest.mock('@/overview/edit/leave', () => ({ leaveOverviews: () => mockLeave() }));
-jest.mock('@/store/prefs', () => ({ loadPrefs: () => ({}), savePrefs: () => {} }));
+jest.mock('@/store/prefs', () => ({ loadPrefs: () => ({ sideTab: mockSaved }), savePrefs: () => {} }));
 jest.mock('../SideStrip', () => ({
   SideStrip: ({ onTab }: { onTab: (name: string) => void }) => {
     mockPick = onTab;
@@ -57,6 +58,7 @@ const pick = async (name: string) => {
 beforeEach(async () => {
   jest.restoreAllMocks();
   mockIsLeft = true;
+  mockFirst = 'projects';
   mockRouter.canDismiss = jest.fn(() => true);
   for (const mock of [mockDispatch, mockRouter.dismissAll, mockLeave]) mock.mockClear();
   useReloadHolds.setState({ count: 0 });
@@ -99,4 +101,20 @@ it('asks nothing for a list of the sidebar, nor with no screen over the workspac
   expect(await pick('stats')).toBe(true);
   expect(mockLeave).not.toHaveBeenCalled();
   expect(mockRouter.dismissAll).not.toHaveBeenCalled();
+});
+
+// The app starts on the Terminals, a page: a computer goes on to the list used last.
+it.each([
+  [undefined, 'projects'],
+  ['index', 'projects'],
+  ['plans', 'opened'],
+  ['opened', 'opened'],
+])('opens on the list saved as %s', async (saved, list) => {
+  mockFirst = 'index';
+  mockSaved = saved;
+  mockDispatch.mockClear();
+  await act(async () => {
+    createRoot().render(<Tabs />);
+  });
+  expect(mockDispatch).toHaveBeenCalledWith({ jumpTo: list });
 });

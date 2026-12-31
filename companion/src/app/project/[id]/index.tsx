@@ -9,6 +9,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { FolderChips } from '@/components/project/FolderChips';
 import type { Rename } from '@/components/project/actions';
 import { ProjectActions } from '@/components/project/ProjectActions';
+import { ProjectBar } from '@/components/project/ProjectBar';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
@@ -53,6 +54,7 @@ import { rowState } from '@/sessions/model';
 import { isLive } from '@/sessions/search-stop';
 import { ProjectHeader } from '@/computer/ProjectHeader';
 import { ON_COMPUTER } from '@/shell/words';
+import { useHinge } from '@/layout/hinge';
 import { usePaletteTabs } from '@/palette/store';
 import { useConnection } from '@/store/connection';
 import { useOpeningView } from '@/sessions/session-view';
@@ -76,6 +78,8 @@ export default function ProjectScreen() {
   const running = useConnection((s) => !!project && projectSessions(project).some((x) => isLive(s.live[x.sessionId])));
   const nav = useProjectTab(id, running);
   const canPopOut = useCanOpenWindows();
+  // Beside a sidebar, or a Duo's other screen, the bar is there already.
+  const alone = !useHinge() && !ON_COMPUTER;
   const { selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
   const cardsPage = useCardsPage();
@@ -252,6 +256,8 @@ export default function ProjectScreen() {
             ))}
         </SwipeTabs>
       </ProjectSessionContext.Provider>
+      {/* A session has the whole height, as its own screen. */}
+      {alone && !(tab === 'session' && sessionId && !cards) ? <ProjectBar /> : null}
 
       <ProjectActions
         project={actions ? project : null}

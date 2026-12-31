@@ -80,8 +80,9 @@
   --axc-plain-4fc3f7b3: rgba(79,195,247,0.7);
   --axc-plain-4fc3f799: rgba(79,195,247,0.6);
   --axc-border-f0a050b3: rgba(240,160,80,0.7);
-  --axc-plain-ffffff1a: rgba(255,255,255,0.1);
   --axc-plain-e36a78: #e36a78;
+  --axc-plain-ffffff1a: rgba(255,255,255,0.1);
+  --axc-plain-666666: #666;
   --axc-plain-ffffff26: rgba(255,255,255,0.15);
   --axc-plain-1e1e2e: #1e1e2e;
   --axc-border-ffffff26: rgba(255,255,255,0.15);
@@ -181,7 +182,6 @@
   --axc-plain-0d0d12: #0d0d12;
   --axc-border-ffffff09: rgba(255,255,255,0.035);
   --axc-plain-e0e0f0: #e0e0f0;
-  --axc-plain-666666: #666;
   --axc-border-f0f0f5: #f0f0f5;
   --axc-plain-9a9ab0: #9a9ab0;
   --axc-plain-ffbe3c1a: rgba(255, 190, 60, 0.1);

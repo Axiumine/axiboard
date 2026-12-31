@@ -161,6 +161,12 @@
             ]
           },
           {
+            "label": "Stop all sessions",
+            "hint": "2 sessions",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
+          {
             "label": "Stop all",
             "hint": "2 sessions, 1 task, 1 working",
             "icon": "svg:b7469768",
@@ -334,6 +340,12 @@
                 "click": "fn"
               }
             ]
+          },
+          {
+            "label": "Stop all sessions",
+            "hint": "2 sessions",
+            "icon": "svg:b7469768",
+            "click": "fn"
           },
           {
             "label": "Stop all",

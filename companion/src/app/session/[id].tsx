@@ -28,6 +28,7 @@ import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/session
 import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
+import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { SideBySide } from '@/components/session/SideBySide';
 import { useBeside, useFitsBeside } from '@/split/useBeside';
 import { useSplitMenu } from '@/split/useSplitMenu';
@@ -35,6 +36,12 @@ import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
 export default function SessionScreen() {
+  // Another session swiped to is this screen again, built anew: its own view, find bar and terminal.
+  const [turn, setTurn] = useState(0);
+  return <SessionPage key={turn} onTurn={() => setTurn(turn + 1)} />;
+}
+
+function SessionPage({ onTurn }: { onTurn: () => void }) {
   // `from=project`: opened on both screens from a project's Session tab, which One screen goes back to.
   const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string; beside?: string }>();
   const data = useSessionData(params.id);
@@ -97,6 +104,10 @@ export default function SessionScreen() {
     },
     [navigation, showView],
   );
+  const stepTo = (to: Session) => {
+    navigation.setParams({ id: to.sessionId, tab: undefined });
+    onTurn();
+  };
   const splitMenu = useSplitMenu({ sessionId, onShow: showPane, inPalette: true });
 
   // Two sessions, one a side: this one and `beside`, where they fit (a Duo open across both screens, a wide tablet).
@@ -169,21 +180,23 @@ export default function SessionScreen() {
   return (
     <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
-      <SessionHeader
-        title={title}
-        subtitle={subtitle}
-        state={state}
-        onMore={session ? () => setActions(session) : undefined}
-        onFind={canFind ? () => setFinding(!finding) : undefined}
-        finding={finding}
-        tab={isTerminal ? 'terminal' : view}
-        onTab={(next) => {
-          remember(next);
-          showView(next);
-        }}
-        showTabs={!isTerminal}
-        session={session}
-      />
+      <SessionSwipe sessionId={sessionId} onStep={stepTo}>
+        <SessionHeader
+          title={title}
+          subtitle={subtitle}
+          state={state}
+          onMore={session ? () => setActions(session) : undefined}
+          onFind={canFind ? () => setFinding(!finding) : undefined}
+          finding={finding}
+          tab={isTerminal ? 'terminal' : view}
+          onTab={(next) => {
+            remember(next);
+            showView(next);
+          }}
+          showTabs={!isTerminal}
+          session={session}
+        />
+      </SessionSwipe>
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
       <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />

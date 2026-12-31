@@ -10,6 +10,7 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { SessionBody } from '@/components/session/SessionBody';
 import { RunsAs } from '@/components/agents/RunsAs';
 import { LaunchedBy } from '@/components/session/SessionHeader';
+import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
 import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
@@ -115,6 +116,15 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   );
   const splitMenu = useSplitMenu({ sessionId: shownId, onShow: showPane, inPalette: active && focused });
   const besideMenu = useBeside(shownId, (beside) => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', beside, from: 'project' } }));
+  // A swipe on the header: another open session, on its own project's page.
+  const stepTo = useCallback(
+    (to: Session) => {
+      if (to.projectId === projectId) onSessionChange(to.sessionId);
+      else if (to.projectId) router.replace({ pathname: '/project/[id]', params: { id: to.projectId, tab: 'session', session: to.sessionId } });
+      else router.push({ pathname: '/session/[id]', params: { id: to.sessionId } });
+    },
+    [projectId, onSessionChange],
+  );
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
   const sheetSession: Session | null = actionsOpen ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
@@ -131,49 +141,51 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   const dot = STATE_COLORS[state];
   return (
     <View style={styles.fill} {...onTouch(touched)}>
-      <SessionsSwitchBar
-        projectId={projectId}
-        value={isTerminal ? 'terminal' : view}
-        plain={isTerminal}
-        waiting={state === 'attention'}
-        onChange={(next) => {
-          if (next === 'cards') {
-            onShowCards();
-            return;
-          }
-          if (!isTerminal) remember(next);
-          onChooseView();
-          showView(next);
-        }}
-      >
-        <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
-        <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {subtitle}
+      <SessionSwipe sessionId={shownId} onStep={stepTo}>
+        <SessionsSwitchBar
+          projectId={projectId}
+          value={isTerminal ? 'terminal' : view}
+          plain={isTerminal}
+          waiting={state === 'attention'}
+          onChange={(next) => {
+            if (next === 'cards') {
+              onShowCards();
+              return;
+            }
+            if (!isTerminal) remember(next);
+            onChooseView();
+            showView(next);
+          }}
+        >
+          <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
+          <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
             </Text>
+            {subtitle ? (
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          <ContextMeter usage={context} />
+          {splitMenu.add && view === 'terminal' ? (
+            <Pressable onPress={splitMenu.add} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Add to split">
+              <Ionicons name="albums-outline" size={18} color={colors.textDim} />
+            </Pressable>
           ) : null}
-        </View>
-        <ContextMeter usage={context} />
-        {splitMenu.add && view === 'terminal' ? (
-          <Pressable onPress={splitMenu.add} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Add to split">
-            <Ionicons name="albums-outline" size={18} color={colors.textDim} />
-          </Pressable>
-        ) : null}
-        {canFind ? (
-          <Pressable onPress={() => setFinding(!finding)} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find'}>
-            <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
-          </Pressable>
-        ) : null}
-        {onOpenActions ? (
-          <Pressable onPress={onOpenActions} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Session actions">
-            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
-          </Pressable>
-        ) : null}
-      </SessionsSwitchBar>
+          {canFind ? (
+            <Pressable onPress={() => setFinding(!finding)} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find'}>
+              <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
+            </Pressable>
+          ) : null}
+          {onOpenActions ? (
+            <Pressable onPress={onOpenActions} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Session actions">
+              <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
+            </Pressable>
+          ) : null}
+        </SessionsSwitchBar>
+      </SessionSwipe>
       <RunsAs session={session} />
       <LaunchedBy session={session} />
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />

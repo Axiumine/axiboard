@@ -5,6 +5,8 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+
+import { agentsHref } from '@/agents/routes';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -87,7 +89,7 @@ function Chips({ profile, onAccount }: { profile: AgentProfile; onAccount: () =>
 
 function Buttons({ profile }: { profile: AgentProfile }) {
   const [more, setMore] = useState(false);
-  const { manage } = useAgentCommands(() => (router.canGoBack() ? router.back() : router.replace('/agents')));
+  const { manage } = useAgentCommands(() => (router.canGoBack() ? router.back() : router.replace(agentsHref)));
   const why = whyNotStartable(profile);
   return (
     <>
@@ -113,9 +115,9 @@ const styles = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   mark: { minWidth: 44, minHeight: 44 },
   text: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: 18, fontWeight: '600' },
+  name: { color: colors.text, fontSize: 17, fontWeight: '600' },
   state: { fontSize: 12, fontWeight: '600' },
-  role: { color: colors.textDim, fontSize: 14 },
+  role: { color: colors.textDim, fontSize: 15 },
   picker: { padding: spacing.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   meta: { color: colors.textFaint, fontSize: 12 },
@@ -124,7 +126,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   primary: { flexGrow: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg, borderRadius: 10, backgroundColor: chrome.button.background, ...chrome.button.frame },
   off: { opacity: 0.5 },
-  primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
   more: { width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   approve: { minHeight: 44, justifyContent: 'center' },
   approveText: { color: colors.attention, fontSize: 13 },

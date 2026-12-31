@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
   chevron: { width: 22, height: 36, alignItems: 'center', justifyContent: 'center' },
   count: { flex: 1, color: colors.textDim, fontSize: 12, paddingHorizontal: spacing.md },
   countError: { color: colors.danger },
-  replaceAll: { height: 34, paddingHorizontal: spacing.md, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(128,136,255,0.14)' },
-  replaceAllText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  replaceAll: { height: 34, paddingHorizontal: spacing.md, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(128,136,255,0.14)' },
+  replaceAllText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
 });

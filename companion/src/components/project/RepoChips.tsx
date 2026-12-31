@@ -78,10 +78,10 @@ export function RepoChips({
 const styles = StyleSheet.create({
   chips: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   content: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: 240 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: 240 },
   chipActive: { borderColor: 'rgba(128,136,255,0.5)', backgroundColor: 'rgba(128,136,255,0.16)' },
   check: { marginLeft: -4, marginRight: -1 },
-  label: { color: colors.textDim, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
+  label: { color: colors.textDim, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   labelActive: { color: '#e4e4fa' },
   labelPrimary: { textDecorationLine: 'underline' },
 });

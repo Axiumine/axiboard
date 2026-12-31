@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { homeHref } from '@/needs/home';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,7 +30,7 @@ const CHAT_TERMINAL: readonly SessionsSegment[] = ['chat', 'terminal'];
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace(homeHref);
 }
 
 /**
@@ -169,16 +170,16 @@ const styles = StyleSheet.create({
   launched: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: spacing.lg },
   launchedPressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
   launchedText: { flexShrink: 1, color: colors.accent, fontSize: 13, fontWeight: '600' },
-  segments: { height: 40, flexDirection: 'row', backgroundColor: colors.background, borderRadius: 12, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  segments: { height: 40, flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   segmentsCompact: { height: 34, borderRadius: 10 },
-  segment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 9 },
+  segment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 6 },
   segmentWide: { flex: 1 },
   // As wide as what is in it, so with no `flex` at all, not even one set back: `flex: 0` is a width of nothing on a
   // computer, and over `flex: 1` a `flexBasis: 'auto'` is one on a phone (the icons had no room and were gone).
-  segmentCompact: { paddingHorizontal: 12, gap: 6, borderRadius: 8 },
-  segmentTextCompact: { fontSize: 13.5 },
+  segmentCompact: { paddingHorizontal: 12, gap: 6, borderRadius: 6 },
+  segmentTextCompact: { fontSize: 13 },
   segmentOn: { backgroundColor: colors.raised },
-  segmentText: { color: colors.textDim, fontSize: 14.5, fontWeight: '600' },
+  segmentText: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
   segmentTextOn: { color: '#e4e4fa' },
   pip: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.attention },
 });

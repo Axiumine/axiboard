@@ -63,9 +63,9 @@ const styles = StyleSheet.create({
     maxHeight: 160,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
-    borderRadius: 8,
+    borderRadius: 6,
     color: colors.text,
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.14)',
@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   tall: { minHeight: 80 },
-  failed: { color: colors.attention, fontSize: 12.5, lineHeight: 17 },
+  failed: { color: colors.attention, fontSize: 13, lineHeight: 17 },
 });

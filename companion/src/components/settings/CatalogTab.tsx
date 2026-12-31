@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
   swatchOn: { borderColor: colors.text },
   custom: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   customText: { color: colors.textDim, fontSize: 12 },
-  path: { color: colors.textDim, fontFamily: MONO, fontSize: 12.5, marginTop: spacing.sm, marginBottom: spacing.sm },
+  path: { color: colors.textDim, fontFamily: MONO, fontSize: 13, marginTop: spacing.sm, marginBottom: spacing.sm },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.xs },
   savedText: { color: colors.running, fontSize: 12 },
 });

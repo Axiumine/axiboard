@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { onComputerChange, onDesktopEvent, request, useConnection } from '@/store/connection';
@@ -74,6 +74,72 @@ export function useSources(projectId: string, names: readonly SourceName[], inVi
     wasLost.current = !online;
   }, [store, online]);
   return answers;
+}
+
+/** The sources of one project to keep up to date. */
+export type Wanted = { projectId: string; names: readonly SourceName[] };
+
+/** What several projects have, each under its id; `inView` false while nothing of it is on screen. */
+export function useEverySources(wanted: readonly Wanted[], inView: boolean): Readonly<Record<string, WidgetInput['sources']>> {
+  const [viewer] = useState(() => Symbol('viewer'));
+  const key = wanted.map(({ projectId, names }) => `${projectId}:${names.join()}`).join(' ');
+  // The same list for as long as it asks for the same.
+  const [held, setHeld] = useState({ key, wanted });
+  if (held.key !== key) setHeld({ key, wanted });
+  const current = held.wanted;
+  const [snapshot] = useState(() => new Snapshot());
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const offs = current.map(({ projectId }) => stores.of(projectId).subscribe(changed));
+      return () => offs.forEach((off) => off());
+    },
+    [current],
+  );
+  const read = () => snapshot.of(current);
+  const answers = useSyncExternalStore(subscribe, read, read);
+  const online = useConnection((s) => s.status.state === 'online');
+  const wasLost = useRef(false);
+  useEffect(() => {
+    if (!inView) return undefined;
+    const off = onDesktopEvent((event, args) => {
+      if (event !== 'overview-source-changed') return;
+      for (const { projectId } of current) if (args[0] === null || args[0] === projectId) stores.of(projectId).changed(args[1]);
+    });
+    const show = () => current.forEach(({ projectId, names }) => stores.of(projectId).show(viewer, names));
+    show();
+    const timer = setInterval(() => current.forEach(({ projectId }) => stores.of(projectId).tick()), tickOf(current.flatMap(({ names }) => names)));
+    const state = AppState.addEventListener('change', (next) => {
+      if (next === 'active') current.forEach(({ projectId }) => stores.of(projectId).back());
+    });
+    return () => {
+      off();
+      state.remove();
+      clearInterval(timer);
+      current.forEach(({ projectId }) => stores.of(projectId).leave(viewer));
+    };
+  }, [current, viewer, inView]);
+  useEffect(() => {
+    if (online && wasLost.current) current.forEach(({ projectId }) => stores.of(projectId).reconnected());
+    wasLost.current = !online;
+  }, [current, online]);
+  return answers;
+}
+
+/** The answers of several projects, the same object until one of them changes. */
+class Snapshot {
+  #parts: WidgetInput['sources'][] = [];
+  #ids = '';
+  #all: Record<string, WidgetInput['sources']> = {};
+
+  of(wanted: readonly Wanted[]): Record<string, WidgetInput['sources']> {
+    const parts = wanted.map(({ projectId }) => stores.of(projectId).answers());
+    const ids = wanted.map(({ projectId }) => projectId).join(' ');
+    if (ids === this.#ids && parts.every((part, index) => part === this.#parts[index])) return this.#all;
+    this.#ids = ids;
+    this.#parts = parts;
+    this.#all = Object.fromEntries(wanted.map(({ projectId }, index) => [projectId, parts[index] as WidgetInput['sources']]));
+    return this.#all;
+  }
 }
 
 /** Reads these sources of a project again now; it ends when their answers are on screen, or could not be had. */

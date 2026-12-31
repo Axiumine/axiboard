@@ -7,6 +7,7 @@ import { asked, desktop, newDesktop, settle, show, unmountAll } from '@/agents/t
 import { computer, fire, nav, propsOf, resetNav, row, type, watchAlerts } from '@/agents/testing/roster-words';
 import AgentsScreen from '@/app/agents/index';
 
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => jest.requireActual<typeof import('@/agents/testing/roster-words')>('@/agents/testing/roster-words').expoRouter);

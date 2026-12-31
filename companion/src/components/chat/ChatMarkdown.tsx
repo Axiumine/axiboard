@@ -245,9 +245,9 @@ const CODE_BACKGROUND = '#0c0c11';
 const styles = StyleSheet.create({
   code: { marginVertical: spacing.sm, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
   codeHeader: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingStart: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  language: { flex: 1, color: colors.textFaint, fontFamily: mono, fontSize: 11.5 },
+  language: { flex: 1, color: colors.textFaint, fontFamily: mono, fontSize: 12 },
   copy: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md },
-  copyText: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
+  copyText: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   codeBody: { paddingHorizontal: spacing.md, paddingVertical: 10 },
   codeText: { color: colors.text, fontFamily: mono, fontSize: 12, lineHeight: 18 },
   tableScroll: { marginVertical: spacing.sm },
@@ -263,8 +263,8 @@ const styles = StyleSheet.create({
 const markdown = StyleSheet.create({
   body: { color: colors.text, fontSize: 15, lineHeight: 22 },
   paragraph: { marginTop: 0, marginBottom: spacing.sm },
-  heading1: { fontSize: 18, lineHeight: 24, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.xs },
-  heading2: { fontSize: 16, lineHeight: 22, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.xs },
+  heading1: { fontSize: 17, lineHeight: 24, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.xs },
+  heading2: { fontSize: 17, lineHeight: 22, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.xs },
   heading3: { fontSize: 15, lineHeight: 22, fontWeight: '700', marginTop: spacing.xs, marginBottom: 2 },
   heading4: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   strong: { fontWeight: '700' },

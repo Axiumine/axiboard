@@ -57,9 +57,9 @@ const styles = StyleSheet.create({
   head: { padding: spacing.lg, gap: spacing.md },
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   text: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: 18, fontWeight: '600' },
-  role: { color: colors.textDim, fontSize: 14 },
+  name: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  role: { color: colors.textDim, fontSize: 15 },
   meta: { color: colors.textFaint, fontSize: 12 },
   primary: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', ...chrome.button.frame },
-  primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
 });

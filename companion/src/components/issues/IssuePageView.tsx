@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   pad: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   gap: { marginTop: spacing.lg, marginBottom: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  title: { color: colors.text, fontSize: 17, fontWeight: '700', lineHeight: 24 },
   message: { marginBottom: spacing.sm },
   event: { paddingVertical: 4 },
 });

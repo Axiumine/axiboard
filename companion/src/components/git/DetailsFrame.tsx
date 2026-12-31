@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', top: 0, bottom: 0, width: 2 },
   panel: {
     padding: spacing.md,
-    borderRadius: 8,
+    borderRadius: 6,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,

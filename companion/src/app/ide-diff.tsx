@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
   reject: { backgroundColor: 'rgba(224,108,117,0.25)' },
   edit: { backgroundColor: colors.border },
   accept: { backgroundColor: colors.running },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  buttonText: { color: '#fff', fontSize: 17, fontWeight: '600' },
   acceptText: { color: colors.onRunning },
 });

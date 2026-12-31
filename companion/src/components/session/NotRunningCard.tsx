@@ -57,7 +57,7 @@ export function NotRunningCard({
 }
 
 const styles = StyleSheet.create({
-  card: { margin: spacing.lg, padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.surface, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
+  card: { margin: spacing.lg, padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.surface, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   text: { color: colors.textFaint, fontSize: 13, lineHeight: 18 },
   spinner: { marginTop: spacing.md, alignSelf: 'flex-start' },

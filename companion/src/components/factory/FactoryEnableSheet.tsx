@@ -126,14 +126,14 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
 
 const styles = StyleSheet.create({
   body: { flexGrow: 0 },
-  intro: { color: colors.textDim, fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  intro: { color: colors.textDim, fontSize: 15, lineHeight: 20, marginTop: spacing.sm },
   points: { gap: spacing.xs, marginTop: spacing.xs },
-  point: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  point: { color: colors.text, fontSize: 15, lineHeight: 20 },
   typed: { marginTop: spacing.md },
   grow: { flex: 1, marginTop: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   buttons: { gap: spacing.xs },
   name: { color: colors.text, fontWeight: '600' },
-  input: { color: chrome.input.text, backgroundColor: chrome.input.background, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginTop: spacing.sm, ...chrome.input.frame },
+  input: { color: chrome.input.text, backgroundColor: chrome.input.background, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginTop: spacing.sm, ...chrome.input.frame },
   hint: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
 });

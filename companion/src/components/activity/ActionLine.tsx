@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
   glyphError: { color: colors.danger },
   body: { flex: 1, gap: 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tool: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
-  agent: { flexShrink: 1, color: colors.accent, fontSize: 11, backgroundColor: 'rgba(122,132,255,0.16)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  target: { color: colors.textDim, fontFamily: 'Menlo', fontSize: 12.5 },
+  tool: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+  agent: { flexShrink: 1, color: colors.accent, fontSize: 12, backgroundColor: 'rgba(122,132,255,0.16)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
+  target: { color: colors.textDim, fontFamily: 'Menlo', fontSize: 13 },
   when: { color: colors.textFaint, fontSize: 12 },
 });

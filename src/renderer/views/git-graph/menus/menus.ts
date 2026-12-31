@@ -135,6 +135,7 @@ export function gitGraphBuildCommitMenu(ctx: MenuCtx): GgMenuItem[] {
     { id: 'copyHash', label: 'Copy Commit Hash to Clipboard', onClick: () => gitGraphCopyText(commit.hash) },
     { id: 'copySubject', label: 'Copy Commit Subject to Clipboard', onClick: () => gitGraphCopyText(commit.subject) },
   );
+  if (ctx.branchName) items.push({ id: 'copyBranchName', label: 'Copy Branch Name to Clipboard', onClick: () => gitGraphCopyText(ctx.branchName) });
   return gitGraphApplyMenuVisibility(items, ctx, 'commit');
 }
 

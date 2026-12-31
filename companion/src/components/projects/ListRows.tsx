@@ -14,7 +14,7 @@ import { markTint, projectInitials, trackTint, type DrawerGroup } from '@/projec
 import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
 import { cliLabel, relativeTime, sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
-import { chrome, colors, spacing } from '@/theme';
+import { chrome, rowColors as colors, spacing } from '@/theme';
 import { contextText } from '@axiboard/shared/context-usage-text';
 
 // The rows of the Projects tab, drawn as the desktop's sidebar draws them

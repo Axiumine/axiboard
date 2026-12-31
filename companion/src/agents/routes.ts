@@ -3,7 +3,9 @@
 // The pages of the agents: how each is opened, and how its parameters are read. An address carries ids alone; a text
 // goes through agents/handoff.
 
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+
+import { ON_COMPUTER } from '@/shell/words';
 
 import { putHandoff, type Handoffs } from './handoff';
 import type { AgentTabKey } from './tabs';
@@ -19,6 +21,9 @@ export const learnModeParam = (value: unknown): LearnMode | undefined => LEARN_M
 const given = (params: Record<string, string | null | undefined>): Record<string, string> => Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => !!entry[1]));
 
 export const openAgentPage = (id: string, tab?: AgentTabKey): void => router.push({ pathname: '/agents/[id]', params: { id, ...given({ tab }) } });
+
+/** The list of the agents: on a phone the Agents of its bar. */
+export const agentsHref = (ON_COMPUTER ? '/agents' : '/roster') as Href;
 
 export const openNewAgent = (): void => router.push('/agents/new');
 

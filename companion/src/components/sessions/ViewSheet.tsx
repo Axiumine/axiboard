@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   field: { paddingHorizontal: spacing.xl, paddingVertical: spacing.xs, gap: spacing.xs },
   fieldLabel: { color: colors.textDim, fontSize: 13 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: colors.accent },
   chipText: { color: colors.textDim, fontSize: 13 },
   chipTextOn: { color: colors.text },
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   placeHead: { color: colors.textFaint, fontSize: 12, paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
   place: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40, paddingHorizontal: spacing.xl + spacing.md },
   link: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.xl },
-  linkText: { color: colors.accent, fontSize: 14 },
+  linkText: { color: colors.accent, fontSize: 15 },
   pressed: { backgroundColor: chrome.list.pressed ?? colors.surface },
   off: { opacity: 0.45 },
 });

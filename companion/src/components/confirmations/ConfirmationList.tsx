@@ -18,7 +18,7 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 type CardProps = { question: Confirmation; busy: boolean; held: boolean; onAnswer: (yes: boolean) => void };
 
-function Card({ question, busy, held, onAnswer }: CardProps) {
+export function ConfirmationCard({ question, busy, held, onAnswer }: CardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.from}>{question.from} asks</Text>
@@ -45,12 +45,11 @@ function Card({ question, busy, held, onAnswer }: CardProps) {
   );
 }
 
-export function ConfirmationList() {
-  const questions = useConfirmations();
-  const insets = useSafeAreaInsets();
+/** Answers Axiboard's own questions. `held` while what is under the finger may have just got there; `layout` is what else moves them. */
+export function useAnswerConfirmation(layout: string) {
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState(0);
-  const settled = useSettled([answered, ...questions.map((question) => question.id)].join());
+  const settled = useSettled(`${answered},${layout}`);
 
   const answer = async (id: string, yes: boolean) => {
     setBusy(true);
@@ -64,10 +63,17 @@ export function ConfirmationList() {
       setAnswered((count) => count + 1);
     }
   };
+  return { busy, held: !settled, answer };
+}
+
+export function ConfirmationList() {
+  const questions = useConfirmations();
+  const insets = useSafeAreaInsets();
+  const { busy, held, answer } = useAnswerConfirmation(questions.map((question) => question.id).join());
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-      {questions.length ? questions.map((question) => <Card key={question.id} question={question} busy={busy} held={!settled} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
+      {questions.length ? questions.map((question) => <ConfirmationCard key={question.id} question={question} busy={busy} held={held} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
     </ScrollView>
   );
 }
@@ -76,9 +82,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, gap: spacing.md },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, gap: spacing.sm },
   from: { color: colors.textDim, fontSize: 12 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   label: { color: colors.textDim, fontSize: 12 },
   value: { color: colors.text, fontFamily: mono, fontSize: 13, lineHeight: 18, backgroundColor: colors.raised, borderRadius: 6, padding: spacing.sm, marginTop: 2 },
   actions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
@@ -86,6 +92,6 @@ const styles = StyleSheet.create({
   no: { backgroundColor: colors.raised },
   yes: { backgroundColor: colors.running },
   held: { opacity: 0.45 },
-  buttonText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: colors.text, fontSize: 17, fontWeight: '600' },
   yesText: { color: colors.onRunning },
 });

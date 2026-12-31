@@ -189,6 +189,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   note: { flex: 1, color: colors.textDim, fontSize: 13, lineHeight: 18 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, padding: spacing.sm },
-  key: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
-  keyText: { color: colors.text, fontSize: 14 },
+  key: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
+  keyText: { color: colors.text, fontSize: 15 },
 });

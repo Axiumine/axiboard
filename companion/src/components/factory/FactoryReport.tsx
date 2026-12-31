@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   group: { gap: 2, marginBottom: spacing.sm },
   head: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   row: { paddingVertical: 2 },
-  title: { color: colors.text, fontSize: 14 },
+  title: { color: colors.text, fontSize: 15 },
   note: { color: colors.textFaint, fontSize: 12 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
 });

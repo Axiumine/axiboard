@@ -158,14 +158,14 @@ export function Tracks({ project, room, onAction }: OwnProps) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center' },
-  words: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
-  name: { flexShrink: 1, fontSize: 14, fontWeight: '600' },
+  words: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 6 },
+  name: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   count: { flexShrink: 0, color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },
-  plus: { width: 48, height: '100%', alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm, borderRadius: 8 },
+  plus: { width: 48, height: '100%', alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm, borderRadius: 6 },
   // The row has a padding of its own beside its words.
   row: { justifyContent: 'center', overflow: 'hidden', marginHorizontal: -spacing.sm },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  add: { justifyContent: 'center', paddingHorizontal: spacing.sm, marginRight: -spacing.sm, marginLeft: 'auto', borderRadius: 8 },
-  addText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  add: { justifyContent: 'center', paddingHorizontal: spacing.sm, marginRight: -spacing.sm, marginLeft: 'auto', borderRadius: 6 },
+  addText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   pressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
 });

@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   caption: { color: colors.textFaint, fontSize: 12 },
   value: { color: colors.text, fontSize: 15, fontWeight: '600', marginTop: 2 },
   description: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  chevron: { color: colors.textFaint, fontSize: 22 },
+  chevron: { color: colors.textFaint, fontSize: 20 },
   level: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   name: { color: colors.text, fontSize: 15, fontWeight: '600' },
   pressed: { opacity: 0.6 },

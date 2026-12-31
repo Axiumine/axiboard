@@ -9,7 +9,7 @@ import { useMinute } from '@/projects/queries';
 import { useSessionsLater } from '@/session-extras/later';
 import { useSessionPullRequests } from '@/session-extras/pull-requests';
 import { useConnection } from '@/store/connection';
-import { colors } from '@/theme';
+import { rowColors as colors } from '@/theme';
 import { mainPullRequest, pullRequestShort, pullRequestText, toneOf, type PullRequestTone } from '@axiboard/shared/session-next-step';
 import { quietShort, quietText } from '@axiboard/shared/session-quiet-text';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';

@@ -31,5 +31,5 @@ export function FactoryMark({ factory, itemKey, busy, onSend }: { factory: Facto
 const styles = StyleSheet.create({
   mark: { padding: 4, borderRadius: 6 },
   markOn: { backgroundColor: colors.raised },
-  chip: { color: colors.accent, fontSize: 11, fontWeight: '600', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.raised, overflow: 'hidden' },
+  chip: { color: colors.accent, fontSize: 12, fontWeight: '600', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.raised, overflow: 'hidden' },
 });

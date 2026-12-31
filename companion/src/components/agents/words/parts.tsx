@@ -27,7 +27,7 @@ export function Bar({ percent }: { percent: number }) {
 }
 
 export const words = StyleSheet.create({
-  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.text, fontSize: 15, lineHeight: 20 },
   dim: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   meta: { color: colors.textFaint, fontSize: 12, marginBottom: spacing.xs },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 18 },

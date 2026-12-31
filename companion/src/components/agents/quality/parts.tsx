@@ -46,7 +46,7 @@ export const styles = StyleSheet.create({
   card: { gap: spacing.xs, padding: spacing.md, borderRadius: 10, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginTop: spacing.sm },
   wait: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   note: { color: colors.textFaint, fontSize: 13, lineHeight: 18 },
-  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.text, fontSize: 15, lineHeight: 20 },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 18 },
   danger: { color: colors.danger, fontSize: 13, lineHeight: 18 },

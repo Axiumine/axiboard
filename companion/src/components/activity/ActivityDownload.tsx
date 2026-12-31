@@ -58,6 +58,6 @@ export function ActivityDownload({ projectId, settings }: { projectId: string; s
 const styles = StyleSheet.create({
   row: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   button: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-  text: { color: colors.accent, fontSize: 14 },
+  text: { color: colors.accent, fontSize: 15 },
   sheet: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
 });

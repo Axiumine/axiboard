@@ -78,7 +78,7 @@ export function FactoryRunSection({ project, state, onPick }: { project: Project
 }
 
 const styles = StyleSheet.create({
-  status: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  status: { color: colors.text, fontSize: 17, fontWeight: '600' },
   why: { color: colors.attention, fontSize: 12, marginTop: 2 },
   meta: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.sm },

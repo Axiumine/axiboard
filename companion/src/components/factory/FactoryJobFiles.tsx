@@ -61,5 +61,5 @@ const styles = StyleSheet.create({
   note: { color: colors.textFaint, fontSize: 13, paddingVertical: spacing.xs },
   error: { color: colors.danger },
   file: { marginTop: spacing.sm, gap: spacing.xs },
-  mono: { color: colors.text, fontSize: 11, lineHeight: 15, fontFamily: mono },
+  mono: { color: colors.text, fontSize: 12, lineHeight: 15, fontFamily: mono },
 });

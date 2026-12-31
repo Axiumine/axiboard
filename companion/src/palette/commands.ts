@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useActionCommands } from '@/agents/actions/useActionCommands';
 import { useAwayCommands } from '@/agents/away/useAwayCommands';
 import { useAgentJumps } from '@/agents/roster/useAgentJumps';
-import { openAsk } from '@/agents/routes';
+import { agentsHref, openAsk } from '@/agents/routes';
 import { useAppTabs } from '@/components/AppTabBar';
 import { useSettingsEntries } from '@/components/settings/SettingsSearch';
 import { useCenterDialogs } from '@/notifications/dialogs';
@@ -16,6 +16,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsTabs } from '@/settings/tabs';
 import { sessionTitle } from '@/sessions/model';
 import { useListData } from '@/sessions/useListData';
+import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
 import { command, type PaletteCommand } from './command';
 import { gitCommands } from './git-commands';
@@ -64,10 +65,11 @@ function useCommands(): PaletteCommand[] {
   const away = useAwayCommands();
   return [
     command('new', 'New session', 'App', () => router.push('/new'), ['⌘N', 'Ctrl+N']),
-    ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push('/agents'))] : []),
+    ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push(agentsHref))] : []),
     ...(canAskAgent ? [command('app:ask', 'Ask an agent', 'App', () => openAsk())] : []),
     ...actions,
     ...away,
+    ...(ON_COMPUTER ? [] : [command('app:needs', 'Needs you', 'App', () => router.navigate('/needs' as Href))]),
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),

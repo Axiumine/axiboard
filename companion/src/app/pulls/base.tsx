@@ -81,8 +81,8 @@ export default function ChangeBaseScreen() {
 }
 
 const styles = StyleSheet.create({
-  option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.md, borderRadius: 8 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.md, borderRadius: 6 },
   optionOn: { backgroundColor: 'rgba(128,136,255,0.12)' },
-  name: { flex: 1, color: colors.text, fontSize: 14, fontFamily: 'Menlo' },
-  flag: { color: colors.textDim, fontSize: 11, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+  name: { flex: 1, color: colors.text, fontSize: 15, fontFamily: 'Menlo' },
+  flag: { color: colors.textDim, fontSize: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
 });

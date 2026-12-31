@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   title: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  name: { color: colors.text, fontSize: 16, flexShrink: 1 },
+  name: { color: colors.text, fontSize: 17, flexShrink: 1 },
   nameUsed: { fontSize: 17, fontWeight: '600' },
   status: { color: colors.textDim, fontSize: 13 },
   more: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },

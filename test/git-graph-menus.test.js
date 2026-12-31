@@ -262,3 +262,11 @@ test('local branch Create Archive asks main to show the save dialog itself, with
   await items.find((i) => i.label === 'Create Archive').onClick();
   assert.deepEqual(calls, [['proj-1', '/repo', { ref: 'feature', refType: 'branch', remote: undefined, suggestedName: 'feature' }]]);
 });
+
+test('a commit on a known branch copies its name beside the hash and the subject', () => {
+  const commit = { hash: 'abc123', shortHash: 'abc123', subject: 's', parents: ['p1'], children: [] };
+  const base = { projectId: 'p', folderPath: '/repo', head: { hash: 'abc123', branch: 'main' }, commit };
+  const labelsOf = (ctx) => menus.gitGraphBuildCommitMenu(ctx).map((i) => i.label);
+  assert.deepEqual(labelsOf({ ...base, branchName: 'feature/x' }).slice(-3), ['Copy Commit Hash to Clipboard', 'Copy Commit Subject to Clipboard', 'Copy Branch Name to Clipboard']);
+  assert.ok(!labelsOf(base).includes('Copy Branch Name to Clipboard'));
+});

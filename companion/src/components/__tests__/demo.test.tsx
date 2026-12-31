@@ -47,7 +47,7 @@ describe('the demo', () => {
     const renderer = await show(<TryDemo />);
     expect(await pressText(renderer, 'Try the demo')).toBe(true);
     expect(mockStartDemo).toHaveBeenCalledTimes(1);
-    expect(mockReplace).toHaveBeenCalledWith('/');
+    expect(mockReplace).toHaveBeenCalledWith('/needs');
   });
 
   it('is not offered beside a paired computer', async () => {

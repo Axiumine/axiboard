@@ -105,9 +105,9 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   text: { color: colors.text, fontSize: 13 },
   meta: { color: colors.textFaint, fontSize: 12 },
-  link: { color: colors.accent, fontSize: 14, paddingVertical: spacing.xs },
+  link: { color: colors.accent, fontSize: 15, paddingVertical: spacing.xs },
   error: { color: colors.danger, fontSize: 13 },
-  log: { maxHeight: 280, backgroundColor: colors.surface, borderRadius: 8, padding: spacing.sm },
-  logText: { color: colors.textDim, fontSize: 11, fontFamily: 'monospace' },
+  log: { maxHeight: 280, backgroundColor: colors.surface, borderRadius: 6, padding: spacing.sm },
+  logText: { color: colors.textDim, fontSize: 12, fontFamily: 'monospace' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingTop: spacing.xs },
 });

@@ -61,7 +61,7 @@ export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, o
 const styles = StyleSheet.create({
   bar: { height: 46, backgroundColor: chrome.pageTabs.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: chrome.pageTabs.border },
   tab: { height: 46, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { color: chrome.pageTabs.inactive, fontSize: 14.5, fontWeight: '600' },
+  label: { color: chrome.pageTabs.inactive, fontSize: 15, fontWeight: '600' },
   labelActive: { color: chrome.pageTabs.active },
   meta: { color: chrome.pageTabs.meta, fontSize: 12 },
   dot: { width: 7, height: 7, borderRadius: 4 },

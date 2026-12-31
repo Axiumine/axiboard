@@ -63,12 +63,12 @@ function ToolList({ set }: { set: AgentToolSet }) {
 
 const styles = StyleSheet.create({
   groups: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
-  group: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  group: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   groupOn: { borderColor: colors.accent, backgroundColor: 'rgba(128,136,255,0.15)' },
   groupText: { color: colors.textDim, fontSize: 13 },
   groupTextOn: { color: colors.text },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   headText: { flex: 1 },
-  name: { color: colors.text, fontSize: 14 },
+  name: { color: colors.text, fontSize: 15 },
   tool: { paddingLeft: spacing.xl, paddingBottom: spacing.sm },
 });

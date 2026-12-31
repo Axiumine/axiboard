@@ -159,7 +159,7 @@ export function ActionEditor(props: Props) {
 
 const styles = StyleSheet.create({
   card: { margin: spacing.lg, padding: spacing.md, gap: spacing.sm, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   placeholder: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   code: { color: colors.accent, fontFamily: 'Menlo', fontSize: 13 },
   meaning: { color: colors.textFaint, fontSize: 12 },

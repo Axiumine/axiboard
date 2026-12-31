@@ -65,7 +65,7 @@ function Sources({ hidden, reader }: { hidden: boolean; reader: ReturnType<typeo
 }
 
 const styles = StyleSheet.create({
-  role: { color: colors.textDim, fontSize: 14 },
+  role: { color: colors.textDim, fontSize: 15 },
   sources: { gap: spacing.sm },
   hidden: { display: 'none' },
 });

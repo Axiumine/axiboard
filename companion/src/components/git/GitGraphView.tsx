@@ -385,7 +385,7 @@ export function GitGraphView({
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
       ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
-      ...copyOptions(plainRow(row)),
+      ...copyOptions(plainRow(row), history.filter((one) => one.folder === row.folder).map(plainRow), info.currentBranch),
       ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
   };

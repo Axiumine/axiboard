@@ -36,11 +36,17 @@ describe('what a record copies', () => {
   it('copies its hash or its subject, and nothing of the working tree', () => {
     const { copyOptions } = jest.requireActual<typeof import('../copy-options')>('../copy-options');
     const clipboard = jest.requireMock<typeof import('expo-clipboard')>('expo-clipboard');
-    const options = copyOptions({ kind: 'commit', hash: 'abc123', subject: 'Release' });
+    const commit = { kind: 'commit' as const, hash: 'abc123', shortHash: 'abc123', subject: 'Release', parents: [], authorName: '', authorEmail: '', authorDate: '', commitDate: '' };
+    const options = copyOptions(commit, [commit]);
     expect(options.map((option) => option.label)).toEqual(['Copy commit hash', 'Copy subject']);
     options.forEach((option) => option.onPress());
     expect(clipboard.setStringAsync).toHaveBeenNthCalledWith(1, 'abc123');
     expect(clipboard.setStringAsync).toHaveBeenNthCalledWith(2, 'Release');
-    expect(copyOptions({ kind: 'uncommitted', hash: '#uncommitted', subject: '' })).toEqual([]);
+    const tip = { ...commit, refs: { heads: ['main'], remotes: [], tags: [] } };
+    const named = copyOptions(tip, [tip], 'main');
+    expect(named.map((option) => option.label)).toEqual(['Copy Branch Name', 'Copy commit hash', 'Copy subject']);
+    named[0]!.onPress();
+    expect(clipboard.setStringAsync).toHaveBeenLastCalledWith('main');
+    expect(copyOptions({ ...commit, kind: 'uncommitted' }, [])).toEqual([]);
   });
 });

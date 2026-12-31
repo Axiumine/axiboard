@@ -70,7 +70,8 @@ export function useEveryNeeds(inView = true): EveryNeeds {
   const needs = online ? told : (lastKnown.get(device) ?? told);
   return {
     needs,
-    known: known || (!online && lastKnown.has(device)),
+    // Away from the computer only what it told before is known: nothing read is not nothing waiting.
+    known: online ? known : lastKnown.has(device),
     projects,
     refresh: () => Promise.all([tree.refetch(), ...(reads ? [readSourcesAgain(EVERYWHERE, ['waiting']), ...wanted.map(({ projectId, names }) => readSourcesAgain(projectId, names))] : [])]),
   };

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-31
+
 ### Added
 
 - **Needs you**, on top of the sidebar: what waits for you in every project, with **Allow** and **Deny** for a command Claude Code asks to run, without opening its session. The same request can be answered from the Chat, above the message field.

@@ -556,7 +556,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     },
     {
       "step": "Escape 1 in the main window",
@@ -587,7 +587,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     },
     {
       "step": "Escape 2 in the main window",
@@ -643,7 +643,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     },
     {
       "step": "Escape 3 in the main window",
@@ -674,7 +674,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     },
     {
       "step": "Escape 4 in the main window",
@@ -705,7 +705,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     },
     {
       "step": "Escape 5 in the main window",
@@ -736,7 +736,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     },
     {
       "step": "a1 maximized again, a React dialog and a menu over it",

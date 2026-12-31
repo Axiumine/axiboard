@@ -45,6 +45,8 @@ export interface FilesUi {
   root: string;
   roots: Map<string, FilesState>;
   view?: string;
+  /** The folders' tabs show every row, not the first one only. */
+  rootsOpen?: boolean;
   lastSearch?: Partial<SearchState>;
 }
 

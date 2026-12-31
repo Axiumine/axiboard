@@ -11,7 +11,8 @@ import { FICONS, goToFileIcon } from '../files-common/icons';
 import { filesKeyHint } from '../files-common/keys';
 import type { FilesProject as Project, FilesRoot } from '../files-common/paths';
 import { filesHeadMarkup, FilesTabView, rootTabsMarkup } from './FilesParts';
-import type { FilesHeadProps, RootTab } from './FilesParts';
+import type { FilesHeadProps } from './FilesParts';
+import type { RootTab } from './FilesRoots';
 import { explorerNewEntry, explorerPaste } from './files-actions';
 import { ensureProjectEditor, openFileInProjectEditor, showProjectEditorTab } from './files-editors';
 import { env } from './files-env';
@@ -238,6 +239,10 @@ function mountTab(tab: FilesTab): void {
         if (path === currentFilesRoot(project)) return;
         filesUi(project).root = path;
         void renderFilesTab(project, body);
+      }}
+      rootsOpen={filesUi(project).rootsOpen}
+      onRootsOpen={(open) => {
+        filesUi(project).rootsOpen = open;
       }}
       view={view}
       root={root}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The folders' tabs of the Files tab show one row; **Show more** adds rows until all show, **Show less** hides them again.
+
 ### Fixed
 
 - A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.

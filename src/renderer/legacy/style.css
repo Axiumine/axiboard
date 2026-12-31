@@ -7948,14 +7948,23 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 
 /* One tab for the project folder and one per attached folder. */
 .ws-files-roots {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   gap: 4px;
   margin-bottom: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-height: 28px;
+  /* One row, with room for its focus outline. */
+  overflow: clip;
+  overflow-clip-margin: 2px;
   flex-shrink: 0;
 }
-.ws-files-roots::-webkit-scrollbar { display: none; }
+.ws-files-roots.is-open { max-height: none; }
+/* The toggle stays at the end of the first row. */
+.ws-files-roots.has-more { padding-right: 94px; }
+.ws-files-root.ws-files-roots-toggle { position: absolute; top: 0; right: 0; width: 90px; justify-content: center; }
+.ws-files-root:first-child { order: -2; }
 .ws-files-root {
   display: inline-flex;
   align-items: center;

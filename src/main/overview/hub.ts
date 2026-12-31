@@ -22,6 +22,7 @@
 // - the repositories a source reads are watched for 2 minutes after somebody asks for it. What changes in them then makes it
 //   old, and is told; one nobody asked for in that time is read again when it is. After a read comes a rest, five times
 //   as long as the read was, a minute at most: an agent at work changes a repository all the time.
+import { EVERYWHERE } from '../../../shared/src/overview/everywhere';
 import { HEAVY_AT_ONCE, READ_LIMIT_MS, type SourceAnswer } from '../../../shared/src/overview/sources';
 import type { ChosenRemote } from '../../../shared/src/remote/dto-overview';
 import { fieldsOf, messageOf } from '../../common/unknown-values';
@@ -178,6 +179,12 @@ function sourcesByEvent(readers: ReadonlyMap<string, SourceReader<unknown>>): Ma
   return byEvent;
 }
 
+/** The project a source is read for; all of them, for a source that is told of all at once. */
+function projectFor({ projectOf }: SourceHubDeps, projectId: string, { isOfAll }: SourceReader<unknown>): OverviewProject | null {
+  if (projectId !== EVERYWHERE) return projectOf(projectId);
+  return isOfAll ? { id: EVERYWHERE, name: '', root: '', folders: [] } : null;
+}
+
 class Hub implements SourceHub {
   readonly #deps: SourceHubDeps;
   readonly #readers: ReadonlyMap<string, SourceReader<unknown>>;
@@ -198,7 +205,7 @@ class Hub implements SourceHub {
     const reader = this.#readers.get(source);
     if (!reader) return NO_READER;
     try {
-      const project = this.#deps.projectOf(projectId);
+      const project = projectFor(this.#deps, projectId, reader);
       if (!project) {
         this.forget(projectId);
         return NO_PROJECT;
@@ -230,7 +237,7 @@ class Hub implements SourceHub {
     const holding = [...this.#held.values()].filter(({ entries }) => sources.some((source) => entries.has(source)));
     if (!holding.length) return;
     const ids = projectsTouched(args, { isProject: (id) => this.#held.has(id) || this.#deps.projectOf(id) !== null, ownerOf: this.#deps.sessions.ownerOf });
-    const touched = holding.filter(({ id }) => ids === null || ids.includes(id)).map((held) => ({ id: held.id, old: this.#touch(held, sources) }));
+    const touched = holding.filter(({ id }) => ids === null || id === EVERYWHERE || ids.includes(id)).map((held) => ({ id: held.id, old: this.#touch(held, sources) }));
     if (ids === null)
       this.#announcer.add(
         null,
@@ -317,6 +324,7 @@ class Hub implements SourceHub {
   /** A project was added, changed or deleted, or its folders were: what was read of the folders before is old. */
   #followProjects(): void {
     for (const held of [...this.#held.values()]) {
+      if (held.id === EVERYWHERE) continue;
       const project = this.#deps.projectOf(held.id);
       if (!project) {
         this.forget(held.id);
@@ -407,7 +415,7 @@ class Hub implements SourceHub {
 
   /** The reader starts, and its time with it; null when the project went while the read waited for its turn. */
   async #begin(held: Held, entry: Entry): Promise<Answered<unknown> | null> {
-    const project = held.isGone ? null : this.#deps.projectOf(held.id);
+    const project = held.isGone ? null : projectFor(this.#deps, held.id, entry.reader);
     if (!project) return null;
     entry.hasBegun = true;
     entry.wasForced = entry.isForced;

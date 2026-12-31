@@ -91,4 +91,4 @@ function withTime(view: WidgetView, { sources, now }: WidgetInput, names: readon
   return times.length ? { ...view, asOf: Math.min(...times, view.asOf ?? Infinity) } : view;
 }
 
-export { fromSources, softSource, withTime };
+export { fromSources, softSource, valueOf, withTime };

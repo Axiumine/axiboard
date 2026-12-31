@@ -86,6 +86,8 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
    * turn from the heavy reads that work here.
    */
   isElsewhere?: true;
+  /** It can be read for all the projects at once too, under the id of everywhere.ts. */
+  isOfAll?: true;
   /** What makes it old in the folders it has watched: a commit, a branch, what is staged or, with `files`, any changed file too. */
   watches?: 'commits' | 'files';
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;

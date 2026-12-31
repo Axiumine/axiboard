@@ -5,7 +5,9 @@
 // of a plan. Which of the two, and since when, is in their marks (visits.ts); one that did not say what it waits for is
 // told as it is. There is one rule of what waits (readWaits), for every source that says it of a session: no widget says of
 // one that it works while another says that it waits.
+import { EVERYWHERE } from '../../../../shared/src/overview/everywhere';
 import type { OpenSession, SessionsSource, WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources-sessions';
+import type { PermissionCall } from '../../../../shared/src/permission-call';
 import type { Confirmation } from '../../../../shared/src/remote/dto';
 import type { OpenQuestion } from '../../../common/ipc/notifications-api';
 import { ATTENTION_BODY } from '../../alert-words';
@@ -25,7 +27,7 @@ export interface PendingDiff {
 
 export interface OpenSessionsDeps {
   pendingDiffs: () => readonly PendingDiff[];
-  sessions: Pick<ProjectSessions, 'among' | 'openIn' | 'idNow' | 'titleOf'>;
+  sessions: Pick<ProjectSessions, 'among' | 'openIn' | 'idNow' | 'titleOf' | 'ownerOf'>;
 }
 
 export interface WaitingDeps extends OpenSessionsDeps {
@@ -46,6 +48,13 @@ function ofMark(sessionId: string, mark: SessionMark | undefined): Untitled {
   // The text of a question is not in the mark: where it can be shown, it is told already.
   const kind = mark.askedKind === 'permission' || mark.askedKind === 'plan' ? mark.askedKind : 'attention';
   return { kind, sessionId, askedAt: Date.parse(mark.askedAt) };
+}
+
+/** With what it asks the permission for, where that is certain. */
+async function withCall(ask: ReadTools['ask'], item: WaitingItem): Promise<WaitingItem> {
+  if (item.kind !== 'permission') return item;
+  const call = await ask<PermissionCall | null>('get-asked-permission', item.sessionId);
+  return call ? { ...item, call } : item;
 }
 
 /** What waits for the user in every project, each under the id its session has now. */
@@ -89,18 +98,28 @@ export async function openStates(ask: ReadTools['ask'], from: Parameters<typeof 
   return { states: new Map(states.map((state) => [state.sessionId, state])), asking: new Set([...told.map(({ sessionId }) => sessionId), ...silent]) };
 }
 
+/** An app outside Axiboard has no session, and its question says the project when it is about one. */
+const ofAnApp = (item: Untitled): string | null => (item.kind === 'confirmation' ? (item.confirmation.projectId ?? null) : null);
+
+const placeOf = (item: Untitled, { ownerOf }: Pick<ProjectSessions, 'ownerOf'>): string | null => ofAnApp(item) ?? ownerOf(item.sessionId) ?? null;
+
+function ofProject(projectId: string, items: readonly Untitled[], { among }: Pick<ProjectSessions, 'among'>): Untitled[] {
+  const own = among(projectId, new Set(items.map(({ sessionId }) => sessionId)));
+  return items.filter((item) => own.has(item.sessionId) || ofAnApp(item) === projectId);
+}
+
 export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
   return {
     kind: 'now',
     events: [...STATE_EVENTS, ...DIFF_EVENTS, MARKS_CHANGED, 'global-settings-changed', 'open-questions-changed'],
+    isOfAll: true,
     async read({ id: projectId }, { ask }) {
       const { told, silent } = await readWaits(ask, { pendingDiffs, sessions });
       const known = marks.of(new Set(silent));
       const everywhere = [...told, ...silent.map((sessionId) => ofMark(sessionId, known.get(sessionId)))];
-      const own = sessions.among(projectId, new Set(everywhere.map(({ sessionId }) => sessionId)));
-      // An app outside Axiboard has no session, and its question says the project when it is about one.
-      const isOwn = (item: Untitled): boolean => own.has(item.sessionId) || (item.kind === 'confirmation' && item.confirmation.projectId === projectId);
-      return { value: { items: everywhere.filter(isOwn).map((item) => ({ ...item, session: sessions.titleOf(item.sessionId) })) } };
+      const titled = (item: Untitled): WaitingItem => ({ ...item, session: sessions.titleOf(item.sessionId) });
+      const items = projectId === EVERYWHERE ? everywhere.map((item) => ({ ...titled(item), projectId: placeOf(item, sessions) })) : ofProject(projectId, everywhere, sessions).map(titled);
+      return { value: { items: await Promise.all(items.map((item) => withCall(ask, item))) } };
     },
   };
 }

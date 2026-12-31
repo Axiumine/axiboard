@@ -94,6 +94,10 @@ const CHANGES: Changes = {
     const { ok } = await shell.link.request('answer-confirmation', id, yes);
     if (!ok) throw new Error('This question is no longer open.');
   },
+  'answer-permission': async ({ sessionId, callId, yes }, { shell }) => {
+    const answer = await shell.link.request('answer-permission', sessionId, callId, yes);
+    if ('error' in answer) throw new Error(answer.error);
+  },
   queue: async ({ do: op, entryId }, { shell, projectId }) => {
     await act(shell.link, 'merge-queue-action', projectId, { op, entryId });
   },

@@ -4,6 +4,7 @@
 // aside, the merge queue, the factory, activity, dictation, voice, maintenance and the Overview (part of
 // contract.ts, which has the rules).
 
+import type { PermissionCall } from '../permission-call';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
@@ -77,6 +78,9 @@ type ComputerMethods = {
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'get-open-questions': { params: []; result: OpenQuestionDto[] };
   'dismiss-open-question': { params: [p1: string]; result: unknown };
+  // What a session of Claude Code asks a permission for, and the answer: the call the device shows, and whether it is allowed.
+  'get-asked-permission': { params: [p1: string]; result: PermissionCall | null };
+  'answer-permission': { params: [p1: string, p2: string, p3: boolean]; result: { ok: true } | { error: string } };
   'get-changed-sessions': { params: []; result: string[] };
   'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
   'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };

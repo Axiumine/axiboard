@@ -71,6 +71,8 @@
   "handle disallow-voice-thinker",
   "handle discard-project-git-files",
   "handle dismiss-open-question",
+  "handle get-asked-permission",
+  "handle answer-permission",
   "handle download-history",
   "handle download-local-model",
   "handle download-speech-engine",

@@ -1,5 +1,6 @@
 {
  "bringsText": [
+  "answer-permission",
   "continue-at-reset",
   "mcp-diff-accept-edited",
   "send-back-pull-request",
@@ -21,6 +22,7 @@
   "get-agent-experience",
   "get-agent-resume-note",
   "get-agent-reviews",
+  "get-asked-permission",
   "get-branch-report",
   "get-command-catalog",
   "get-continue-at",

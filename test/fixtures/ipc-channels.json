@@ -74,6 +74,8 @@
   "disallowVoiceThinker": "invoke disallow-voice-thinker",
   "discardProjectGitFiles": "invoke discard-project-git-files",
   "dismissOpenQuestion": "invoke dismiss-open-question",
+  "getAskedPermission": "invoke get-asked-permission",
+  "answerPermission": "invoke answer-permission",
   "downloadHistory": "invoke download-history",
   "downloadLocalModel": "invoke download-local-model",
   "downloadSpeechEngine": "invoke download-speech-engine",

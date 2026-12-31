@@ -6,9 +6,16 @@ import { fieldsOf, isList } from '../../common/unknown-values';
 
 type Strip = (value: unknown) => unknown;
 
+/** What one waits for, without its words: a question has no text, and a permission is answered where it is asked. */
+function withoutItsWords(item: unknown): unknown {
+  const fields = fieldsOf(item);
+  if (fields['kind'] === 'question') return { ...fields, text: null };
+  return fields['kind'] === 'permission' ? Object.fromEntries(Object.entries(fields).filter(([name]) => name !== 'call')) : item;
+}
+
 const withoutQuestions: Strip = (value) => {
   const { items } = fieldsOf(value);
-  return isList(items) ? { ...fieldsOf(value), items: items.map((item) => (fieldsOf(item)['kind'] === 'question' ? { ...fieldsOf(item), text: null } : item)) } : value;
+  return isList(items) ? { ...fieldsOf(value), items: items.map(withoutItsWords) } : value;
 };
 
 const withoutMessages: Strip = (value) => {

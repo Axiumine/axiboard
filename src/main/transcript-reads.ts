@@ -9,6 +9,7 @@
 // are one read.
 
 import { Worker } from 'node:worker_threads';
+import type { PendingCall } from '../../shared/src/permission-call';
 import type { ContextUsage } from '../../shared/src/remote/dto';
 import { messageOf } from '../common/unknown-values';
 import type { ActionText } from './activity/read-action';
@@ -65,6 +66,7 @@ class TranscriptReads {
     action: new Map<string, Promise<ActionText>>(),
     contextUsage: new Map<string, Promise<ContextUsage | null>>(),
     openQuestion: new Map<string, Promise<QuestionRead>>(),
+    pendingCalls: new Map<string, Promise<PendingCall[]>>(),
   };
 
   constructor({ timeoutMs = READ_TIMEOUT_MS, idleMs = IDLE_MS }: TranscriptReadsOptions = {}) {
@@ -115,6 +117,11 @@ class TranscriptReads {
   /** The question the agent waits on, asked since `since`; a file still at `stamp` is not read again. */
   openQuestion(row: TranscriptRow, since: number, stamp: string): Promise<QuestionRead> {
     return this.#read(this.#shared.openQuestion, 'openQuestion', row, { since, stamp });
+  }
+
+  /** The tool calls of the turn in progress that have no result yet. */
+  pendingCalls(row: TranscriptRow): Promise<PendingCall[]> {
+    return this.#read(this.#shared.pendingCalls, 'pendingCalls', row);
   }
 
   /**

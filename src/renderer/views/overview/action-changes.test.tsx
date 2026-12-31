@@ -22,6 +22,7 @@ const DONE: [string, Action, string, unknown, unknown[], readonly SourceName[]][
   ['ticks an item', { op: 'set-plan-item', id: 'i1', done: true }, 'applyPlanOps', OK, ['p1', [{ op: 'set_done', id: 'i1', done: true }]], ['plan']],
   ['adds a todo', { op: 'add-todo', text: 'Call the bank' }, 'applyPlanOps', OK, ['p1', [{ op: 'add_todo', text: 'Call the bank' }]], ['plan']],
   ['answers a question', { op: 'answer-confirmation', id: 'q1', yes: false }, 'answerConfirmation', OK, ['q1', false], SOURCES],
+  ['allows what a session asks', { op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: true }, 'answerPermission', OK, ['s1', 'c1', true], SOURCES],
   ['pauses the factory', { op: 'factory', do: 'pause' }, 'factoryAction', OK, ['p1', { op: 'pause', on: true }], SOURCES],
   ['resumes the factory', { op: 'factory', do: 'resume' }, 'factoryAction', OK, ['p1', { op: 'pause', on: false }], SOURCES],
   ['approves a spec', { op: 'factory', do: 'approve-spec', jobId: 'j1' }, 'factoryAction', OK, ['p1', { op: 'job', jobId: 'j1', action: { op: 'approve-spec' } }], SOURCES],
@@ -77,6 +78,7 @@ describe('a refusal', () => {
   test.each<[string, Action, string, unknown, string, readonly SourceName[]]>([
     // What the row was about is gone: the row is an old one, and is read again.
     ['of a question that has its answer', { op: 'answer-confirmation', id: 'q1', yes: true }, 'answerConfirmation', { ok: false }, 'This question is no longer open.', SOURCES],
+    ['of a permission that has its answer', { op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: true }, 'answerPermission', { error: 'It does not ask this any more.' }, 'It does not ask this any more.', SOURCES],
     ['of the queue', { op: 'queue', do: 'retry', entryId: 'e1' }, 'mergeQueueAction', { error: 'This commit has gone on.' }, 'This commit has gone on.', SOURCES],
     ['of a run that ended, to stop', { ...TASK, do: 'stop' }, 'stopTask', { ok: false, code: 'other-run' }, 'This run has already ended.', SOURCES],
     ['of a run that ended, to restart', { ...TASK, do: 'restart' }, 'restartTask', { code: 'other-run' }, 'This run has already ended.', SOURCES],

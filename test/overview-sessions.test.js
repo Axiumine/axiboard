@@ -82,16 +82,25 @@ test('which project a session is in: where it is filed, else by its folder, live
 const state = (sessionId, about = {}) => ({ sessionId, busy: false, attention: false, exited: false, starting: false, subagents: false, ...about });
 const question = (sessionId, about = {}) => ({ sessionId, callId: `c-${sessionId}`, text: 'Red or blue?', more: 0, at: 5, ...about });
 const confirmation = (sessionId, about = {}) => ({ id: `q-${sessionId}`, sessionId, askedAt: 1, title: 'Delete it?', ...about });
+/** The project of each session; p1 for the others. */
+const OWNERS = { other: 'p2', alone: null, 'client:2': undefined, 'client:3': undefined };
 /** What the app answers, with every session of the project named after its id. */
 function worldOf(answers = {}, { marks = {}, diffs = [], open = [], ids = {} } = {}) {
-  const all = { 'get-confirmations': [], 'get-open-questions': [], 'get-session-states': [], ...answers };
+  const all = { 'get-confirmations': [], 'get-open-questions': [], 'get-session-states': [], 'get-asked-permission': null, ...answers };
   const asked = [];
   const ask = async (channel, ...args) => {
     asked.push([channel, ...args]);
     if (channel === 'get-open-questions' && !args[0]) return all[channel].filter(({ isDismissed }) => !isDismissed);
     return typeof all[channel] === 'function' ? all[channel](...args) : all[channel];
   };
-  const sessions = { idNow: (id) => ids[id] ?? id, titleOf: (id) => (id.startsWith('new') ? '' : `T ${id}`), among: (_id, list) => new Set([...list].filter((id) => !/^(?:other|client:)/.test(id))), openIn: () => open, isArchived: (id) => id === 'archived' };
+  const sessions = {
+    idNow: (id) => ids[id] ?? id,
+    ownerOf: (id) => (id in OWNERS ? OWNERS[id] : 'p1'),
+    titleOf: (id) => (id.startsWith('new') ? '' : `T ${id}`),
+    among: (_id, list) => new Set([...list].filter((id) => !/^(?:other|client:)/.test(id))),
+    openIn: () => open,
+    isArchived: (id) => id === 'archived',
+  };
   return { ask, asked, sessions, pendingDiffs: () => diffs, marks: { of: (list) => new Map(Object.entries(marks).filter(([id]) => list.has(id))) }, answers: all };
 }
 
@@ -148,6 +157,31 @@ test('what waits: questions, changes to review, and the sessions whose terminal 
   assert.deepEqual([by.d1.file, by.d2.file, by.d3.file], ['a.ts', 'New file', null]);
   world.answers['get-open-questions'] = null;
   await assert.rejects(waitingReader(world).read({ id: 'p1' }, world), { message: 'The computer did not list the open questions.' });
+});
+
+test('what waits in every project, each with the one it is of, and what a permission is asked for', async () => {
+  const call = { callId: 'c1', tool: 'Bash', text: 'npm test' };
+  const world = worldOf(
+    {
+      'get-confirmations': [confirmation('client:2', { projectId: 'p2' }), confirmation('client:3')],
+      'get-open-questions': [question('other')],
+      'get-session-states': [state('perm', { attention: true }), state('vague', { attention: true }), state('alone', { attention: true })],
+      'get-asked-permission': (id) => (id === 'perm' ? call : null),
+    },
+    { marks: Object.fromEntries(['perm', 'vague'].map((id) => [id, { isAsking: true, askedAt: new Date(NOW).toISOString(), askedKind: 'permission' }])) },
+  );
+  const { value } = await waitingReader(world).read({ id: '*' }, world);
+  assert.deepEqual(
+    value.items.map((item) => [item.kind, item.sessionId, item.projectId, item.call]),
+    [
+      ['confirmation', 'client:2', 'p2', undefined],
+      ['confirmation', 'client:3', null, undefined],
+      ['question', 'other', 'p2', undefined],
+      ['permission', 'perm', 'p1', call],
+      ['permission', 'vague', 'p1', undefined],
+      ['attention', 'alone', null, undefined],
+    ],
+  );
 });
 
 test('the open sessions: what each is and does, since when it works, and whether it asks', async () => {

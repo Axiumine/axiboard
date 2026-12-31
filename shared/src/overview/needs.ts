@@ -100,4 +100,4 @@ function needsView(input: WidgetInput): WidgetView {
 const needs: WidgetDef = { ...CATALOG.needs, sources: NEEDS_SOURCES, shape: 'rows', view: needsView };
 
 export type { Need };
-export { NEEDS_SOURCES, needs, readNeeds };
+export { inOrder, NEEDS_SOURCES, needs, needsOf, readNeeds };

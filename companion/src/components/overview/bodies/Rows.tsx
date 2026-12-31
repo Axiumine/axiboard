@@ -142,7 +142,7 @@ function Main({ row, shape, lines, width, title, onAction }: MainProps) {
 type ButtonsProps = { row: Row; buttons: readonly RowButton[]; shape: Shape; held: boolean; onAction: RunAction };
 
 const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) =>
-  buttons.map(({ label, action, confirm }) => <ActionButton key={label} text={label} label={`${label}: ${row.text}`} action={action} confirm={confirm} boxed={shape !== 'short'} held={held && action.op === 'answer-confirmation'} onAction={onAction} />);
+  buttons.map(({ label, action, confirm }) => <ActionButton key={label} text={label} label={`${label}: ${row.text}`} action={action} confirm={confirm} boxed={shape !== 'short'} held={held && (action.op === 'answer-confirmation' || action.op === 'answer-permission')} onAction={onAction} />);
 
 function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps & { held: boolean }) {
   const scale = useCardScale();

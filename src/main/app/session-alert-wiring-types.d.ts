@@ -42,7 +42,7 @@ export interface AlertWiringDeps {
   createCenter: (deps: Omit<NotificationCenterDeps, 'store'>) => NotificationCenterLike;
   settings: () => AlertSettings;
   /** Reads what the agent said, for the alert of a turn's end, and the question it waits on. */
-  transcripts: Pick<TranscriptReads, 'recent' | 'openQuestion'>;
+  transcripts: Pick<TranscriptReads, 'recent' | 'openQuestion' | 'pendingCalls'>;
   /** Where a CLI keeps the transcripts of a session. */
   getHarness: (id: string | null | undefined) => Harness;
   ipcMain: IpcMainLike;
@@ -68,7 +68,7 @@ export interface AlertWiringDeps {
     /** Every one that has a terminal. */
     all: () => Iterable<[string, LiveSession & QuietSession], unknown, unknown>;
     /** What is known of it: while it runs, from its transcript, and from what the user set. */
-    live: (sessionId: string) => (Pick<QuietSession, '_titleAttention' | '_needsAttention'> & { _cliTitle?: string | null; projectPath?: string | null }) | null | undefined;
+    live: (sessionId: string) => (Pick<QuietSession, '_titleAttention' | '_needsAttention'> & { _cliTitle?: string | null; projectPath?: string | null; exited?: boolean; runtime?: string | null; pty: { write(data: string): void } }) | null | undefined;
     row: (sessionId: string) => (TranscriptRow & ListedSession) | null | undefined;
     meta: (sessionId: string) => { name?: string | null; projectId?: string | null; archived?: number | null } | null | undefined;
   };

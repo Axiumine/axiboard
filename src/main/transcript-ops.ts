@@ -9,6 +9,7 @@
 import { readActionText, type ActionText, type MessagesSource } from './activity/read-action';
 import { readContextUsage, type ContextHarness } from './context-usage-read';
 import { readOpenQuestion } from './open-question-read';
+import { readPendingCalls } from './pending-calls-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
 import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
@@ -135,7 +136,10 @@ const contextUsage: Op = (harness, { row }) => readContextUsage(harness, row);
 /** The question the agent still waits on (open-question-read.ts). */
 const openQuestion: Op = (harness, { row, since: opened, stamp }) => readOpenQuestion(harness, row, Number(opened), stamp ?? '');
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage, openQuestion };
+/** The tool calls with no result yet (pending-calls-read.ts). */
+const pendingCalls: Op = (harness, { row }) => readPendingCalls(harness, row);
+
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage, openQuestion, pendingCalls };
 
 /** Does one read, with the CLI of the session's row. */
 function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => SessionHarness): Promise<unknown> {

@@ -74,6 +74,8 @@
   "disallowVoiceThinker": "function",
   "discardProjectGitFiles": "function",
   "dismissOpenQuestion": "function",
+  "getAskedPermission": "function",
+  "answerPermission": "function",
   "downloadHistory": "function",
   "downloadLocalModel": "function",
   "downloadSpeechEngine": "function",

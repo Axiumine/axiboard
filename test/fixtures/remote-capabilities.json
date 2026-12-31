@@ -31,6 +31,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "answer-permission": {
+  "params": 3,
+  "kind": "channel"
+ },
  "append-plan-item": {
   "params": 3,
   "kind": "channel"
@@ -547,6 +551,10 @@
  "get-app-version": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-asked-permission": {
+  "params": 1,
+  "kind": "run"
  },
  "get-branch-report": {
   "params": 2,

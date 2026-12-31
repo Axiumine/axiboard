@@ -1270,6 +1270,12 @@
           "args": []
         },
         {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getProcessUsage",
           "args": []
         },
@@ -1377,7 +1383,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     }
   ]
 }

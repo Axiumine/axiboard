@@ -55,7 +55,7 @@ const MOST_WHY = 200;
 
 /** The reason the call gives (`description`, of a command), when it can be shown as it is. */
 function whyOf({ input }: PendingCall): { why?: string } {
-  const said = (inputObject(input) ?? {}).description;
+  const said = inputObject(input)?.description;
   const why = typeof said === 'string' ? oneLine(said) : '';
   return why && why.length <= MOST_WHY && !HIDDEN.test(why) ? { why } : {};
 }

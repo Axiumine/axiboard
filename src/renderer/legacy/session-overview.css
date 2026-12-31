@@ -279,8 +279,18 @@
 .ov-card:hover :is(.ov-btn, .grid-card-commands-btn, .grid-card-improve-btn, .grid-card-stop-btn),
 .ov-card-header:focus-within :is(.ov-btn, .grid-card-commands-btn, .grid-card-improve-btn, .grid-card-stop-btn) { opacity: 1; }
 /* The session's whole title. */
-.ov-card .ov-card-header .grid-card-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.ov-card .grid-card-footer [data-state='attention'] { color: var(--axc-plain-f0a050); font-weight: 600; }
+.ov-card .ov-card-header { flex-wrap: wrap; row-gap: 2px; }
+.ov-card .ov-card-header .grid-card-name { flex: 1 1 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+/* One line under the title in place of the folder and project chips. */
+.ov-card .ov-card-spacer, .ov-card .ov-chip-folder, .ov-card .ov-chip-project { display: none; }
+.ov-card-line { order: 1; flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 14px; font-size: 12px; color: var(--axc-plain-9a9ab1); }
+.ov-card[data-state='ready'] .ov-card-line::before { content: 'Unread · '; }
+.ov-card[data-state='attention'] .ov-card-line::before { content: 'Needs you · '; }
+.ov-card[data-state='attention'] .ov-card-line { color: var(--axc-plain-f0a050); }
+.grid-card.ov-card[data-state='attention'] { border-color: var(--axc-border-f0a050); }
+/* The line says the context, and that it needs you. */
+.ov-card .grid-card-footer .context-meter { display: none; }
+.ov-card .grid-card-footer [data-state='attention'] { visibility: hidden; }
 .ov-btn:hover,
 .ov-btn.active {
   color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));

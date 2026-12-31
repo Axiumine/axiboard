@@ -465,6 +465,17 @@ describe('startRunning', () => {
     expect(time.textContent).not.toContain('msgs');
     app.hideSidebarMessageCount = false;
   });
+
+  it('an Overview card says Needs you while its session waits, looked at or not', async () => {
+    const waiting = { state: 'ready' as const, value: { items: [{ sessionId: 'asks', session: '', kind: 'permission' }] }, readAt: 1 };
+    setApi({ ...api, readOverviewSource: () => Promise.resolve(waiting as never), onOverviewSourceChanged: () => () => {} });
+    const card = child('div', 'ov-card', child('div', 'grid-card-footer', document.createElement('span')));
+    doubles.gridCards.mockReturnValue(new Map([['asks', card]]));
+    app.activePtyIds = new Set(['asks']);
+    running.updateRunningIndicators();
+    const state = first(card, '.grid-card-footer').children[0] as HTMLElement;
+    await vi.waitFor(() => expect(state.textContent).toBe('Needs you'));
+  });
 });
 
 describe('a card of the Overview', () => {

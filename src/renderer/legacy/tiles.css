@@ -220,9 +220,10 @@
 #terminal-more-btn[hidden] { display: none; }
 
 /* With a split on screen each pane has the session's header: #terminal-header,
-   which shows the pane in focus, would span all of them. A session's own window
-   keeps it: it is the window's bar there (its pin). */
-body:not(.session-window) #terminal-area:has(#terminals > .tile-root .terminal-container.visible) > #terminal-header {
+   which shows the pane in focus, would span all of them. The Chat keeps it, as
+   it shows that session alone, and so does a session's own window: it is the
+   window's bar there (its pin). */
+body:not(.session-window) #terminal-area:not(.sessions-chat):has(#terminals > .tile-root .terminal-container.visible) > #terminal-header {
   display: none !important;
 }
 

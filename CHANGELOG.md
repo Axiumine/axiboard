@@ -31,15 +31,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TinyASR** is one more engine for dictation, in Settings › Voice: a download of 39 MB that uses little memory and answers at once, in English, Spanish, Italian and Portuguese. It gets more English words wrong in an Italian sentence than the other engines.
 - A microphone on every text field of Axiboard: a click opens it, with a small bar that stays until you stop it, wherever you go meanwhile. The words go in the field that is selected at the stop, or in the clipboard when none is. **Settings › Voice › Dictation** turns it off.
 - **Write while I speak**, in that bar and in Settings › Voice, writes each sentence as soon as it is said.
+- **Set up Axiboard**, at the first start: which coding agents are on the computer, the download of dictation with a field to try it in, the notifications, the pairing of a phone and a first project. Each step can be left out. An install from before sees the voice alone, once. Settings › Application opens all of it again.
 
 ### Changed
 
 - Projects and sessions are one list in the sidebar, seen **By project** or as **All sessions**; **Projects without sessions** shows or hides the projects that have none. On the computer, on the phone and in Axiboard Remote.
 - The sidebar's icons are in one row, with their numbers inside: the lists (Projects, Agents, Files), then the pages. **Terminals** opens the Session Overview and leaves the list where it is; Plans are in Files.
-- A session has three rows over it: the project, the tabs and the session, with one title. In the Chat, Commands and Improve prompt are beside the message field.
-- The Session Overview has its filters, the order and a **View** menu on the page; its cards say in words how the session is, and mark the ones that need you.
+- A session has three rows over it: the project, the tabs and the session. Its title comes first, with its CLI and its context after it, and **Add to split** is an icon. In the Chat, the message field is one box with its buttons in it: attach, Commands, Improve prompt, the microphone and Send.
+- The Session Overview has its filters, the order and a **View** menu on the page, in one row; under its title each card says where the session is and whether it needs you, with an orange border when it does.
 - The commands of the Git History are on the row of the views, with Push beside Pull, on the computer and in Axiboard Remote; on a phone Pull and Push are in sight and the rest is in “…”.
-- The pages of Settings are listed in groups on the left; on a phone they are a list in groups.
+- The pages of Settings are listed in groups on the left, with the page's title beside the search and switches in the accent colour; on a phone they are a list in groups.
 - The widgets of a project's Overview are as tall as what they say. The suggested ones no longer have **Waiting for you**, which repeated Needs you: it is still in the catalogue.
 - The bar of Axiboard Mobile has Needs you, Projects, Terminals, Agents, Files and Settings; the Task Manager and Stats open from the computer's name.
 - Fewer text sizes, none under 12 px, larger touch targets and more readable greys.
@@ -52,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone and in Axiboard Remote, what is done only at the computer is listed, with the reason.
 - Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.
 - The microphone of a Chat and of a terminal no longer closes by itself when you are silent: it listens until you stop it, for ten minutes at most, and writes all of it then.
+
+### Fixed
+
+- A session that waits for a permission shows its request in the Chat and on its card of the Session Overview also after you looked at it.
 
 ### Removed
 

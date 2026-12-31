@@ -103,8 +103,8 @@ export function ChatComposer({
       {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
       <div className="chat-composer-row">
         {files.on ? <AttachButton disabled={!running} onFiles={files.addFiles} /> : null}
-        <ComposerField sessionId={sessionId} cli={cli} running={running} text={text} onSubmit={submit} onPaste={files.onPaste} />
         <ComposerTools disabled={!running} />
+        <ComposerField sessionId={sessionId} cli={cli} running={running} text={text} onSubmit={submit} onPaste={files.onPaste} />
         {running ? <DictateButton sessionId={sessionId} /> : null}
         <SendButton stop={stop} disabled={!canSend} onStop={interrupt} onSend={submit} />
       </div>

@@ -220,12 +220,12 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-ask-text { margin: 0; max-height: 30vh; overflow: auto; padding: 8px 10px; border-radius: 6px; background: var(--axc-plain-111118); color: var(--axc-plain-e0e0e0); font: 12px/1.5 var(--mono-font, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-ask-error { font-size: 13px; color: var(--axc-plain-f0a050); }
 .chat-ask-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
-.chat-composer-row { display: flex; align-items: flex-end; gap: 8px; max-width: 800px; margin: 0 auto; padding: 8px 18px 12px; }
+.chat-composer-row { display: flex; align-items: flex-end; gap: 4px; box-sizing: border-box; width: calc(100% - 36px); max-width: 764px; margin: 8px auto 12px; padding: 4px; border-radius: 10px; border: 1px solid var(--axc-border-ffffff24); background: var(--axc-plain-111118); }
+.chat-composer-row:focus-within { border-color: var(--axc-border-8088ff); }
 .chat-field {
   flex: 1; min-width: 0; resize: none; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; font: inherit; line-height: 1.45;
-  background: var(--axc-plain-111118); color: var(--axc-plain-e0e0e0); border: 1px solid var(--axc-border-ffffff24); outline: none; overflow-y: hidden;
+  background: transparent; color: var(--axc-plain-e0e0e0); border: 0; outline: none; overflow-y: hidden;
 }
-.chat-field:focus { border-color: var(--axc-border-8088ff); }
 .chat-field:disabled { opacity: 0.55; }
 
 /* Scrolling areas: the scrollbars of the terminal and the sidebar. */
@@ -239,6 +239,11 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-attach { flex: none; width: 36px; height: 36px; border-radius: 10px; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; background: var(--axc-plain-22222e); color: var(--axc-plain-e0e0e0); border: 1px solid var(--axc-border-ffffff24); }
 .chat-attach:disabled { opacity: 0.4; cursor: default; }
 .chat-commands, .chat-improve { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+/* Inside the box of the composer the buttons have no box of their own. */
+.chat-composer-row > .chat-attach { border-color: transparent; background-color: transparent; }
+.chat-composer-row > .chat-attach:hover:not(:disabled) { background-color: var(--axc-plain-ffffff14); }
+.chat-composer-row > .dictate-btn[aria-pressed="true"] { background-color: var(--accent); }
+.chat-send:not(.chat-stop)::before { content: '↑ '; content: '↑ ' / ''; }
 /* Beside the composer while the Chat is shown, so not in the session's bar too. */
 #terminal-area.sessions-chat #command-catalog-btn,
 #terminal-area.sessions-chat #prompt-improver-btn { display: none !important; }

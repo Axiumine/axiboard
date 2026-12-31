@@ -17,6 +17,8 @@ import { setTabFigure } from '../../views/sidebar/tab-figures';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
 import { POLL_FAST_MS, POLL_IDLE_MS, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
+import { waitOf, watchWaits } from '../../views/needs/session-waits';
+import { showPtyTitle } from '../../views/session-header/pty-title';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { setActiveSession } from './core';
 import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory } from '../../terminal/terminal-manager';
@@ -159,6 +161,8 @@ function dotState(sessionId: string): string {
 /** The names of the five states, as the lists of sessions say them. */
 const STATE_NAMES = new Map<string, string>(SessionViewModel.STATUS_BUCKETS);
 
+let waitsFollowed: (() => void) | null = null;
+
 /** A card of the Overview names the state its session is in; a grid card says whether it runs. */
 function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement): void {
   const running = app.activePtyIds.has(sessionId);
@@ -166,13 +170,16 @@ function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement
     status.textContent = running ? 'Running' : 'Stopped';
     return;
   }
+  // From the first card on: what the sessions wait for is read, and the cards told of each change.
+  waitsFollowed ??= watchWaits(updateRunningIndicators);
   const state = SessionViewModel.liveStateOf(sessionId, {
-    needsInput: (id) => attentionSessions.has(id),
+    needsInput: (id) => attentionSessions.has(id) || !!waitOf(id),
     isBusy: (id) => !!sessionBusyState.get(id),
     isResponseReady: (id) => responseReadySessions.has(id),
     isRunning: (id) => app.activePtyIds.has(id),
   });
   status.dataset.state = state;
+  card.dataset.state = state;
   status.textContent = present(STATE_NAMES.get(state), 'the name of the state');
 }
 
@@ -223,8 +230,7 @@ export function updatePtyTitle(): void {
   if (!app.activeSessionId || !maybe(el('terminalHeaderPtyTitle'))) return;
   const entry = openSessions.get(app.activeSessionId) as { ptyTitle?: string } | undefined;
   const title = entry?.ptyTitle || '';
-  el('terminalHeaderPtyTitle').textContent = title;
-  el('terminalHeaderPtyTitle').style.display = title ? '' : 'none';
+  showPtyTitle(el('terminalHeaderPtyTitle'), title, el('terminalHeaderName').textContent);
 }
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */

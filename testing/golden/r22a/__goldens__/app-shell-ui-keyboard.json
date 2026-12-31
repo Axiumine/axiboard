@@ -51,6 +51,7 @@
         "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
         "    <span id=\"terminal-header-name\">Codex session</span>",
+        "    <span class=\"session-facts\">Codex</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
         "    <span class=\"is-session-id\" id=\"terminal-header-id\">b1</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
@@ -222,6 +223,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "terminal": [
@@ -326,7 +333,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "again: back",
@@ -511,7 +518,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Shift+]: the next session",
@@ -529,7 +536,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Shift+[: the previous one",
@@ -547,7 +554,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Down in the search box moves its cursor, not the session",
@@ -565,7 +572,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "a key a terminal already handled is left alone",
@@ -628,7 +635,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     }
   ]
 }

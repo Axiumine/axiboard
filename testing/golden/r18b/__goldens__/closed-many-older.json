@@ -157,7 +157,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -739,7 +744,12 @@
       "html": [
         "= the html of the step before"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "refreshSessionsBar",
         "leaveTaskLogView",

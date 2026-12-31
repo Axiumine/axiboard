@@ -81,6 +81,10 @@
       ],
       "calls": [
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "getSessionPreviews",
           "args": [
             [
@@ -293,7 +297,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",

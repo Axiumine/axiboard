@@ -30,7 +30,7 @@ export interface ModelLicense {
   page: string;
 }
 
-/** Where an engine is the one to use when the user chose none; null for one that is only ever chosen. */
+/** On which computers an engine makes the fewest mistakes without being slow; null for the others. */
 type BestOn = 'gpu' | 'cpu' | null;
 
 export interface SpeechEngine {
@@ -39,6 +39,8 @@ export interface SpeechEngine {
   file: ModelFile;
   license: ModelLicense;
   bestOn: BestOn;
+  /** The one for who chose none: the first dictation downloads it. */
+  isSuggested?: true;
   /** What the model is told of a language ('it'; null when it is not known); undefined to say nothing. */
   languageCode: (language: string | null) => string | undefined;
   /** The only languages it writes, for one that does not write all those of the settings. */
@@ -148,6 +150,7 @@ export const ENGINES: readonly SpeechEngine[] = [
     },
     // The smallest by far, and quick on any processor; it gets more of the English words in an Italian sentence wrong.
     bestOn: null,
+    isSuggested: true,
     languageCode: (language) => language ?? undefined,
     languages: ['en', 'es', 'it', 'pt'],
     note: 'English, Spanish, Italian and Portuguese only. Small and quick, and it takes little memory. It writes one language at a time: English words in a sentence of another language often come out wrong.',
@@ -165,13 +168,22 @@ export const storedName = (file: ModelFile): string => `${file.commit.slice(0, 8
 /** What there is to know of an engine, wherever its model is. */
 export type KnownEngine = Omit<SpeechEngine, 'file'>;
 
-/**
- * The engine to use, and the only place that decides it: the one the user chose, else the one that is best on this
- * computer, else the first there is.
- */
-export function engineFor({ chosen, gpu }: { chosen: string | null; gpu: boolean }, engines: readonly KnownEngine[] = ENGINES): KnownEngine {
+/** What decides the engine with no look at the computer. `language`: the one that is dictated, as far as it is known ('it', or ''). */
+export interface EngineChoice {
+  chosen: string | null;
+  language: string;
+}
+
+/** The engine for who chose none, when it writes their language. */
+export const suggestedEngine = (language: string, engines: readonly KnownEngine[] = ENGINES): KnownEngine | undefined => engines.find(({ isSuggested, languages }) => isSuggested && (language === '' || languages?.includes(language) !== false));
+
+/** The one the user chose, else the suggested one; undefined when the graphics card decides. */
+export const settledEngine = ({ chosen, language }: EngineChoice, engines: readonly KnownEngine[] = ENGINES): KnownEngine | undefined => engines.find(({ id }) => id === chosen) ?? suggestedEngine(language, engines);
+
+/** The engine that is best on this computer, else the first there is. */
+export function bestEngine(gpu: boolean, engines: readonly KnownEngine[] = ENGINES): KnownEngine {
   const best: BestOn = gpu ? 'gpu' : 'cpu';
-  const found = engines.find((engine) => engine.id === chosen) ?? engines.find((engine) => engine.bestOn === best) ?? engines.at(0);
+  const found = engines.find((engine) => engine.bestOn === best) ?? engines.at(0);
   if (!found) throw new Error('There is no dictation engine in the catalog');
   return found;
 }

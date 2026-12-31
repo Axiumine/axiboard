@@ -45,8 +45,8 @@ const STOPPED: Readonly<Record<string, string>> = {
 };
 
 /** What a phone is told of an engine: each thing by name, so that nothing new goes to it unseen. */
-function forPhone({ id, name, state, bytes, totalBytes, license, isBest, isUsed, sharedBy, note }: ShownSpeechEngine): Omit<SpeechEngineDto, 'error'> {
-  return { id, name, state, bytes, totalBytes, license, isBest, isUsed, ...(sharedBy && { sharedBy }), ...(note && { note }) };
+function forPhone({ id, name, state, bytes, totalBytes, license, isBest, isSuggested, isUsed, sharedBy, note }: ShownSpeechEngine): Omit<SpeechEngineDto, 'error'> {
+  return { id, name, state, bytes, totalBytes, license, isBest, isSuggested, isUsed, ...(sharedBy && { sharedBy }), ...(note && { note }) };
 }
 
 /** The list for a phone. It is read again and again: what is wrong is in the log once. */

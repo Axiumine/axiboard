@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ENGINES, VOICE_DETECTOR, addressOf, engineFor, ownFilesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, VOICE_DETECTOR, addressOf, bestEngine, ownFilesOf, settledEngine, storedName, suggestedEngine } = require(srcPaths.file('src/main/speech/catalog'));
 
 const engine = (id, bestOn) => ({ id, bestOn });
 
@@ -35,25 +35,29 @@ test('a file is kept under a name of its own version: another commit never passe
   assert.notEqual(storedName({ ...file, commit: 'f'.repeat(40) }), storedName(file));
 });
 
-test('without a choice, the engine is the one that is best with a graphics card, or without', () => {
-  assert.equal(engineFor({ chosen: null, gpu: true }).id, 'qwen3-asr-1.7b');
-  assert.equal(engineFor({ chosen: null, gpu: false }).id, 'parakeet-ultra');
+test('the best engine is another with a graphics card and without', () => {
+  assert.equal(bestEngine(true).id, 'qwen3-asr-1.7b');
+  assert.equal(bestEngine(false).id, 'parakeet-ultra');
 });
 
-test('the engine the user chose is used wherever it runs', () => {
-  assert.equal(engineFor({ chosen: 'nemotron-3.5-asr', gpu: true }).id, 'nemotron-3.5-asr');
-  assert.equal(engineFor({ chosen: 'qwen3-asr-1.7b', gpu: false }).id, 'qwen3-asr-1.7b');
+test('the engine the user chose is used, whatever the language', () => {
+  assert.equal(settledEngine({ chosen: 'nemotron-3.5-asr', language: 'it' }).id, 'nemotron-3.5-asr');
+  assert.equal(settledEngine({ chosen: 'qwen3-asr-1.7b', language: 'de' }).id, 'qwen3-asr-1.7b');
 });
 
-test('a chosen engine that is no longer in the catalog gives way to the usual one', () => {
-  assert.equal(engineFor({ chosen: 'gone', gpu: false }).id, 'parakeet-ultra');
+test('without a choice, or with one that is no longer in the catalog, it is TinyASR for who speaks one of its languages', () => {
+  for (const chosen of [null, '', 'gone']) for (const language of ['en', 'es', 'it', 'pt', '']) assert.equal(settledEngine({ chosen, language }).id, 'tinyasr-en-es-it-pt', `${chosen} ${language}`);
+  for (const language of ['de', 'fr', 'ja']) assert.equal(settledEngine({ chosen: null, language }), undefined, 'the graphics card decides');
+  assert.equal(ENGINES.filter(({ isSuggested }) => isSuggested).length, 1);
 });
 
 test('an entry can leave the catalog, or join it, with nothing else to change', () => {
   const left = [engine('a', 'cpu'), engine('b', null)];
-  assert.equal(engineFor({ chosen: null, gpu: true }, left).id, 'a');
-  assert.equal(engineFor({ chosen: null, gpu: true }, [...left, engine('c', 'gpu')]).id, 'c');
-  assert.throws(() => engineFor({ chosen: null, gpu: true }, []), /no dictation engine/);
+  assert.equal(bestEngine(true, left).id, 'a');
+  assert.equal(bestEngine(true, [...left, engine('c', 'gpu')]).id, 'c');
+  assert.throws(() => bestEngine(true, []), /no dictation engine/);
+  assert.equal(suggestedEngine('it', left), undefined);
+  assert.equal(suggestedEngine('de', [...left, { ...engine('d', null), isSuggested: true }]).id, 'd', 'one that writes every language');
 });
 
 test('each engine is told the language the way it wants it', () => {
@@ -64,7 +68,7 @@ test('each engine is told the language the way it wants it', () => {
   assert.equal(said('nemotron-3.5-asr', 'it'), 'auto');
 });
 
-test('TinyASR brings two files beside its model, and is only ever chosen', () => {
+test('TinyASR brings two files beside its model, and is the best of no computer', () => {
   const tiny = ENGINES.find((entry) => entry.id === 'tinyasr-en-es-it-pt');
   assert.deepEqual(
     ownFilesOf(tiny).map(({ name }) => name),

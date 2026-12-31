@@ -8,22 +8,17 @@ import { registerKeys } from '../../app/keymap/keymap';
 import { DIALOGS } from '../../app/shortcuts/bindings';
 import { openSessions } from '../../app/shell/state';
 import { ObservableValue } from '../../state/observable';
-import { NO_ENGINE, openDictation } from './dictation';
+import { openDictation } from './dictation';
 import type { OpenDictation } from './dictation';
+import { tellNews } from './dictation-news';
+import { bringFirstEngine } from './first-engine';
 import { isField, takesWords, writeInField } from './write-in-field';
 
 /** A session (the main process puts the words in its Chat, or at its prompt), or a field of this page. */
 export type DictationTarget = { sessionId: string } | { field: Element };
 
-/** What to tell the user: why, and the words that are theirs to copy, '' when there are none. */
-export interface DictationNews {
-  why: string;
-  words: string;
-}
-
 /** The dictation of this page, while it is open. */
 export const dictating = new ObservableValue<DictationTarget | null>(null);
-export const dictationNews = new ObservableValue<DictationNews | null>(null);
 
 let open: OpenDictation | null = null;
 
@@ -47,29 +42,29 @@ export function targetAt(focused: Element | null): DictationTarget | null {
   return place?.kind === 'session' ? { sessionId: place.session.sessionId } : null;
 }
 
-/** The words stay on the page, after those that are there already. */
-function keep(words: string, why: string): void {
-  const before = dictationNews.get()?.words ?? '';
-  dictationNews.set({ why, words: `${before} ${words}`.trim() });
-}
-
 export function stopDictating(): void {
   open?.finish();
 }
 
 function start(target: DictationTarget): void {
   stopDictating();
+  const over = (): void => {
+    if (open !== mine) return;
+    open = null;
+    dictating.set(null);
+  };
   const mine = openDictation('sessionId' in target ? { sessionId: target.sessionId } : {}, {
     onText: (text) => {
-      if ('field' in target && !writeInField(target.field, text)) keep(text, 'The field is no longer there.');
+      if ('field' in target && !writeInField(target.field, text)) tellNews('The field is no longer there.', text);
     },
-    onKept: keep,
-    onEnd: (problem) => {
-      // What else goes wrong is said by the sign of the microphone.
-      if (problem === NO_ENGINE) keep('', problem);
-      if (open !== mine) return;
-      open = null;
-      dictating.set(null);
+    onKept: (text, why) => {
+      tellNews(why, text);
+    },
+    // What goes wrong is said by the sign of the microphone.
+    onEnd: over,
+    onNoEngine: () => {
+      over();
+      void bringFirstEngine();
     },
   });
   open = mine;
@@ -87,7 +82,7 @@ export function toggleDictation(sessionId: string): void {
 function startAt(focused: Element | null): boolean {
   const target = targetAt(focused);
   if (target) start(target);
-  else keep('', 'Click where the words go first. A password field takes none.');
+  else tellNews('Click where the words go first. A password field takes none.');
   return target !== null;
 }
 

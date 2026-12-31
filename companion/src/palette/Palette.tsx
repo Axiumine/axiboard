@@ -101,11 +101,11 @@ export function CommandPalette() {
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },
   place: { flex: 1, alignItems: 'center', paddingTop: 56, paddingHorizontal: spacing.md },
-  box: { width: '100%', maxWidth: 560, maxHeight: '80%', backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  box: { width: '100%', maxWidth: 560, maxHeight: '80%', backgroundColor: colors.surface, borderRadius: 10, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   input: { color: colors.text, fontSize: 15, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10 },
   lit: { backgroundColor: 'rgba(128,136,255,0.18)' },
-  label: { flex: 1, color: colors.text, fontSize: 14 },
-  group: { color: colors.textFaint, fontSize: 11.5 },
+  label: { flex: 1, color: colors.text, fontSize: 15 },
+  group: { color: colors.textFaint, fontSize: 12 },
   empty: { color: colors.textFaint, padding: spacing.lg },
 });

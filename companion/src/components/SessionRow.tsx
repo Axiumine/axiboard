@@ -19,7 +19,7 @@ import { request, useConnection } from '@/store/connection';
 import { ReorderHandle } from './reorder/Reorder';
 import { LeaveOutButton } from './SearchStopBar';
 import { ON_COMPUTER } from '@/shell/words';
-import { chrome, colors, spacing } from '@/theme';
+import { chrome, rowColors as colors, spacing } from '@/theme';
 
 export const STATE_COLORS: Record<RowState, string> = {
   attention: colors.attention,

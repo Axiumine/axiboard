@@ -223,6 +223,6 @@ const styles = StyleSheet.create({
   earlier: { paddingLeft: spacing.lg },
   emptyBox: { alignItems: 'center', padding: spacing.xl, gap: spacing.md },
   empty: { color: colors.textFaint, textAlign: 'center' },
-  emptyAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
-  emptyActionText: { color: colors.accent, fontSize: 14 },
+  emptyAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  emptyActionText: { color: colors.accent, fontSize: 15 },
 });

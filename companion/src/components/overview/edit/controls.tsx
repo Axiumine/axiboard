@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   tool: { minHeight: TOUCH, minWidth: TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.06)', flexShrink: 1 },
   square: { paddingHorizontal: 0, flexShrink: 0 },
   main: { backgroundColor: chrome.button.background, flexShrink: 0, ...chrome.button.frame },
-  toolText: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  toolText: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   pressed: { opacity: 0.6 },
   off: { opacity: 0.4 },
   choice: { minHeight: TOUCH, minWidth: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
@@ -102,5 +102,5 @@ const styles = StyleSheet.create({
   start: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   startText: { color: colors.textDim, fontSize: 13 },
   startChoices: { gap: spacing.sm },
-  empty: { color: colors.textDim, fontSize: 14, textAlign: 'center', paddingVertical: spacing.xl },
+  empty: { color: colors.textDim, fontSize: 15, textAlign: 'center', paddingVertical: spacing.xl },
 });

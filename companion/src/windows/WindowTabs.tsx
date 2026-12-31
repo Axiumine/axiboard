@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, alignSelf: 'stretch' },
   row: { alignItems: 'center' },
   tab: { height: 52, paddingHorizontal: 12, justifyContent: 'center' },
-  label: { color: chrome.header.tab.inactive, fontSize: 14, fontWeight: '600' },
+  label: { color: chrome.header.tab.inactive, fontSize: 15, fontWeight: '600' },
   labelActive: { color: chrome.header.tab.active },
   underline: { position: 'absolute', left: 8, right: 8, bottom: 0, height: 2, borderRadius: 1, backgroundColor: colors.accent },
 });

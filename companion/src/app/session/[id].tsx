@@ -168,6 +168,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   screen: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1 },
-  ended: { color: colors.textDim, fontSize: 14, textAlign: 'center', padding: spacing.xl },
+  ended: { color: colors.textDim, fontSize: 15, textAlign: 'center', padding: spacing.xl },
   chatColumn: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
 });

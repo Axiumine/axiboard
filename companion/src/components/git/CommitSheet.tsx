@@ -147,11 +147,11 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
-  dialog: { backgroundColor: colors.raised, borderRadius: 14, padding: spacing.lg, gap: spacing.md },
+  dialog: { backgroundColor: colors.raised, borderRadius: 10, padding: spacing.lg, gap: spacing.md },
   backdropTight: { padding: spacing.sm },
   dialogTight: { padding: spacing.sm, gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   summary: { color: colors.textDim, fontSize: 13 },
   input: {
     color: colors.text,
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     maxHeight: 260,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     backgroundColor: colors.surface,

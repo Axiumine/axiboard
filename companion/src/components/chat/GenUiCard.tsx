@@ -53,12 +53,12 @@ export function GenUiCard({ ui }: { ui: GenUiRef }) {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface },
-  label: { color: colors.textFaint, fontSize: 11.5 },
+  label: { color: colors.textFaint, fontSize: 12 },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   note: { color: colors.textDim, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
   buttons: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
-  button: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: 6 },
+  button: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: 6 },
   buttonText: { color: colors.text, fontSize: 13 },
-  source: { color: colors.textDim, fontSize: 11.5, fontFamily: 'monospace', paddingTop: spacing.sm },
+  source: { color: colors.textDim, fontSize: 12, fontFamily: 'monospace', paddingTop: spacing.sm },
 });

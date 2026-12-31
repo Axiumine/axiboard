@@ -28,7 +28,7 @@ function Action({ label, onPress, disabled, danger }: { label: string; onPress: 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   count: { flex: 1, color: colors.textDim, fontSize: 13 },
-  action: { paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  action: { paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
   off: { opacity: 0.4 },
   text: { color: colors.accent, fontSize: 13 },
   danger: { color: colors.danger },

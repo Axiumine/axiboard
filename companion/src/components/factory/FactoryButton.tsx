@@ -28,8 +28,8 @@ export function FactoryButton({
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: ON_COMPUTER ? 40 : 44, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 8, backgroundColor: colors.raised },
-  text: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  button: { minHeight: ON_COMPUTER ? 40 : 44, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 6, backgroundColor: colors.raised },
+  text: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   off: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
 });

@@ -79,9 +79,9 @@ function FormOfStart({ state }: { state: NewAgent }) {
 const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, marginTop: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: colors.accent },
-  chipText: { color: colors.textDim, fontSize: 14 },
+  chipText: { color: colors.textDim, fontSize: 15 },
   chipTextOn: { color: colors.text },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { color: colors.text, fontSize: 15 },

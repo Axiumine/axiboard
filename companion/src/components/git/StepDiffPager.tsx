@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, minWidth: 0, gap: 1 },
   file: { color: colors.text, fontSize: 13, fontFamily: mono },
   stepName: { color: colors.textDim, fontSize: 12 },
-  stepButton: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  stepButton: { width: 36, height: 36, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   disabled: { opacity: 0.3 },
   pressed: { opacity: 0.6 },
   pages: { flex: 1 },

@@ -87,7 +87,7 @@ export function ResultImage({ images, index, width }: { images: ChatImage[]; ind
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: { borderRadius: 12, overflow: 'hidden', backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
+  tile: { borderRadius: 10, overflow: 'hidden', backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
   fill: { width: '100%', height: '100%' },
   more: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(17,17,24,0.6)', alignItems: 'center', justifyContent: 'center' },
   moreText: { color: '#fff', fontSize: 20, fontWeight: '700' },

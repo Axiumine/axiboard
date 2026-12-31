@@ -104,7 +104,7 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
 }
 
 const styles = StyleSheet.create({
-  answer: { color: colors.text, fontSize: 14 },
+  answer: { color: colors.text, fontSize: 15 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   waiting: { margin: spacing.md },
 });

@@ -93,6 +93,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   name: { flexShrink: 1, color: colors.textDim, fontSize: 13 },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 4, right: 2, minWidth: 16, paddingHorizontal: 3, borderRadius: 8, overflow: 'hidden', textAlign: 'center', fontSize: 12, fontWeight: '700', color: chrome.button.text, backgroundColor: colors.accent },
+  badge: { position: 'absolute', top: 4, right: 2, minWidth: 16, paddingHorizontal: 3, borderRadius: 6, overflow: 'hidden', textAlign: 'center', fontSize: 12, fontWeight: '700', color: chrome.button.text, backgroundColor: colors.accent },
   pressed: { opacity: 0.5 },
 });

@@ -105,5 +105,5 @@ export default function SidebarScreen() {
 const styles = StyleSheet.create({
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.sm },
   label: { color: colors.text, fontSize: 15, flexShrink: 1 },
-  sub: { color: colors.textFaint, fontSize: 12.5, flexShrink: 1 },
+  sub: { color: colors.textFaint, fontSize: 13, flexShrink: 1 },
 });

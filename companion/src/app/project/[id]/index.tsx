@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   title: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
-  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
+  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   foldersPressed: { opacity: 0.6 },
   foldersCount: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   pane: { flex: 1 },

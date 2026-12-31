@@ -102,7 +102,7 @@ export function PlanCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(128,136,255,0.35)',
     backgroundColor: 'rgba(128,136,255,0.07)',
@@ -110,11 +110,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { color: colors.accent, fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  status: { marginStart: 'auto', borderRadius: 8, paddingHorizontal: spacing.sm, paddingVertical: 3, flexShrink: 1 },
+  label: { color: colors.accent, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  status: { marginStart: 'auto', borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 3, flexShrink: 1 },
   statusText: { fontSize: 12, fontWeight: '600' },
-  title: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  file: { color: colors.textFaint, fontFamily: mono, fontSize: 11.5 },
+  title: { color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  file: { color: colors.textFaint, fontFamily: mono, fontSize: 12 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 2 },
   button: {
@@ -130,6 +130,6 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: chrome.button.background, borderColor: chrome.button.frame.borderColor ?? chrome.button.background },
   pressed: { opacity: 0.7 },
-  buttonText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  buttonText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   primaryText: { color: chrome.button.text },
 });

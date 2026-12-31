@@ -92,5 +92,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: chrome.tabBar.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: chrome.tabBar.border },
   item: { flex: 1, alignItems: 'center', minHeight: 48, paddingTop: 8, paddingBottom: 6, gap: 2, minWidth: 0 },
   label: { fontSize: 12 },
-  badge: { position: 'absolute', top: 2, left: '55%', minWidth: 18, paddingHorizontal: 4, borderRadius: 9, overflow: 'hidden', textAlign: 'center', fontSize: 12, fontWeight: '700', color: colors.background, backgroundColor: colors.attention },
+  badge: { position: 'absolute', top: 2, left: '55%', minWidth: 18, paddingHorizontal: 4, borderRadius: 6, overflow: 'hidden', textAlign: 'center', fontSize: 12, fontWeight: '700', color: colors.background, backgroundColor: colors.attention },
 });

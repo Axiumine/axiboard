@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   search: {
     color: colors.text,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: 9,
     fontSize: 15,
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   toolDanger: { borderColor: colors.danger },
   toolText: { color: colors.textDim, fontSize: 13 },
   toolTextOn: { color: colors.text },
-  badge: { color: chrome.button.text, backgroundColor: colors.accent, fontSize: 11, fontWeight: '700', minWidth: 18, textAlign: 'center', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 4 },
+  badge: { color: chrome.button.text, backgroundColor: colors.accent, fontSize: 12, fontWeight: '700', minWidth: 18, textAlign: 'center', borderRadius: 6, overflow: 'hidden', paddingHorizontal: 4 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   fillRow: { flex: 1 },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

@@ -128,10 +128,10 @@ export function SessionBody({
 
 const styles = StyleSheet.create({
   diffBanner: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: 'rgba(224,160,80,0.14)', paddingHorizontal: spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(224,160,80,0.28)' },
-  diffBannerText: { flex: 1, color: colors.attention, fontSize: 14, fontWeight: '600' },
+  diffBannerText: { flex: 1, color: colors.attention, fontSize: 15, fontWeight: '600' },
   body: { flex: 1 },
   // The terminal out of sight, behind the chat: drawn nowhere, taking no touches.
   behind: { ...StyleSheet.absoluteFill, opacity: 0 },
-  ended: { color: colors.textDim, fontSize: 14, textAlign: 'center', padding: spacing.xl },
+  ended: { color: colors.textDim, fontSize: 15, textAlign: 'center', padding: spacing.xl },
   chatColumn: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
 });

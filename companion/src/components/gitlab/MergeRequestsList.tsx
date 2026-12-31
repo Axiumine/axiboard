@@ -85,6 +85,6 @@ export function MergeRequestsList({ gitlabRef, active }: { gitlabRef: GitlabRef;
 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.xs },
-  branches: { color: '#9aa0e0', fontSize: 11.5, marginTop: 3 },
+  branches: { color: '#9aa0e0', fontSize: 12, marginTop: 3 },
   empty: { color: colors.textFaint, fontSize: 13, textAlign: 'center', padding: spacing.xl },
 });

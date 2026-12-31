@@ -186,7 +186,7 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
 const styles = StyleSheet.create({
   bar: { gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 6 },
   row: { flexDirection: 'row', gap: 4 },
-  key: { minWidth: 0, borderRadius: 8, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
+  key: { minWidth: 0, borderRadius: 6, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   barKey: { flex: 1 },
   pressed: { backgroundColor: colors.border },
   lit: { backgroundColor: colors.accent },

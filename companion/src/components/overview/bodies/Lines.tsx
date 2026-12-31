@@ -35,6 +35,6 @@ export function Lines({ lines, title, height, width }: LinesProps) {
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.textDim, fontSize: 14, lineHeight: LINE },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: LINE },
   strong: { color: colors.text, fontWeight: '600' },
 });

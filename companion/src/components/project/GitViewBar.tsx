@@ -60,7 +60,7 @@ export function NoForge({ hosts, why, reading, onRead }: { hosts: readonly strin
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, flexDirection: 'row' },
   box: { flexShrink: 1, height: 36, backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
-  option: { alignItems: 'center', justifyContent: 'center', borderRadius: 7, paddingHorizontal: spacing.md },
+  option: { alignItems: 'center', justifyContent: 'center', borderRadius: 6, paddingHorizontal: spacing.md },
   optionOn: { backgroundColor: 'rgba(122,132,255,0.16)' },
   text: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   textOn: { color: '#e4e4fa' },

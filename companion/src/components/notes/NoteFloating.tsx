@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   titleBar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm, backgroundColor: colors.raised },
   // The part of the bar that moves the panel: the buttons beside it are not under its finger.
   title: { flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md },
-  titleText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  titleText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   corner: { position: 'absolute', right: 0, bottom: 0, width: CORNER, height: CORNER, alignItems: 'flex-end', justifyContent: 'flex-end', padding: 6 },
   cornerMark: { width: 12, height: 12, borderRightWidth: 2, borderBottomWidth: 2, borderColor: colors.textDim },
 });

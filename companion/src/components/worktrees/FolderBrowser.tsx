@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   hiddenLabel: { color: colors.textDim, fontSize: 13 },
   flex: { flex: 1 },
-  pick: { minHeight: 44, justifyContent: 'center', backgroundColor: chrome.button.background, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...chrome.button.frame },
-  pickText: { color: chrome.button.text, fontSize: 14, fontWeight: '600' },
+  pick: { minHeight: 44, justifyContent: 'center', backgroundColor: chrome.button.background, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...chrome.button.frame },
+  pickText: { color: chrome.button.text, fontSize: 15, fontWeight: '600' },
 });

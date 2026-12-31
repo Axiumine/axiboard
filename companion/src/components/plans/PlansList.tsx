@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   more: { paddingHorizontal: spacing.lg },
   row: { flex: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 52, justifyContent: 'center' },
   pressed: { backgroundColor: colors.raised },
-  title: { color: colors.text, fontSize: 14.5 },
+  title: { color: colors.text, fontSize: 15 },
   meta: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
 });

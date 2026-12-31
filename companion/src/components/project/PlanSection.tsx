@@ -265,10 +265,10 @@ const styles = StyleSheet.create({
   count: { color: colors.textFaint, fontSize: 12 },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: 6 },
   indent: { paddingLeft: spacing.xl },
-  itemText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  itemText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 20 },
   doneText: { color: colors.textFaint, textDecorationLine: 'line-through' },
   show: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, marginTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  showText: { color: colors.textDim, fontSize: 14 },
+  showText: { color: colors.textDim, fontSize: 15 },
   pressed: { backgroundColor: colors.raised },
   empty: { color: colors.textFaint, fontSize: 13, paddingVertical: spacing.sm },
 });

@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.14)',
   },
   pressed: { borderColor: colors.accent },
-  text: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  text: { color: colors.text, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Over the finger, which starts on the button and takes it along.
   bubble: {
     position: 'absolute',
@@ -128,5 +128,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   bubbleOff: { backgroundColor: colors.raised },
-  number: { color: '#fff', fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  number: { color: '#fff', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

@@ -136,18 +136,18 @@ function Marked({ text, query, style }: { text: string; query: string; style: ob
 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface },
-  field: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  field: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
   input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, paddingVertical: 6 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 48 },
   status: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  statusText: { flexShrink: 1, color: colors.textDim, fontSize: 12.5 },
+  statusText: { flexShrink: 1, color: colors.textDim, fontSize: 13 },
   group: { gap: spacing.sm, marginTop: spacing.sm },
   heading: { color: colors.textDim, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   result: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, gap: 3 },
   pressed: { opacity: 0.7 },
-  where: { color: colors.textDim, fontSize: 11.5 },
+  where: { color: colors.textDim, fontSize: 12 },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  description: { color: colors.textDim, fontSize: 12.5, lineHeight: 17 },
+  description: { color: colors.textDim, fontSize: 13, lineHeight: 17 },
   match: { color: '#ffffff', backgroundColor: 'rgba(128,136,255,0.35)' },
 });

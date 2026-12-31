@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
   all: { flexGrow: 1 },
   place: { height: BUTTON_AREA, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   area: { height: BUTTON_AREA, justifyContent: 'center' },
-  box: { justifyContent: 'center', paddingHorizontal: BOX_PADDING, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
+  box: { justifyContent: 'center', paddingHorizontal: BOX_PADDING, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
   faded: { opacity: 0.6 },
-  text: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  text: { color: colors.text, fontSize: 15, fontWeight: '600' },
   said: { flex: 1, color: colors.textDim, fontSize: 13 },
 });

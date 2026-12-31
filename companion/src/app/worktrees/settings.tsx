@@ -117,5 +117,5 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
 }
 
 const styles = StyleSheet.create({
-  headerButton: { color: colors.accent, fontSize: 16, fontWeight: '600', paddingHorizontal: spacing.sm },
+  headerButton: { color: colors.accent, fontSize: 17, fontWeight: '600', paddingHorizontal: spacing.sm },
 });

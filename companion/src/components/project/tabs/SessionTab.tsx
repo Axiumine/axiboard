@@ -170,5 +170,5 @@ const styles = StyleSheet.create({
   titles: { flex: 1, minWidth: 0 },
   title: { color: colors.text, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   subtitle: { color: colors.textFaint, fontSize: 12, lineHeight: 16 },
-  away: { color: colors.textFaint, fontSize: 14, textAlign: 'center', padding: spacing.xl },
+  away: { color: colors.textFaint, fontSize: 15, textAlign: 'center', padding: spacing.xl },
 });

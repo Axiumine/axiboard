@@ -65,9 +65,9 @@ export function TidyResult({ result, busy, onApply }: { result: Result<'tidy'>; 
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  item: { gap: spacing.xs, padding: spacing.md, borderRadius: 8, backgroundColor: colors.surface },
+  text: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  item: { gap: spacing.xs, padding: spacing.md, borderRadius: 6, backgroundColor: colors.surface },
   quote: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
-  removed: { color: colors.danger, fontSize: 14, textDecorationLine: 'line-through' },
-  added: { color: colors.running, fontSize: 14 },
+  removed: { color: colors.danger, fontSize: 15, textDecorationLine: 'line-through' },
+  added: { color: colors.running, fontSize: 15 },
 });

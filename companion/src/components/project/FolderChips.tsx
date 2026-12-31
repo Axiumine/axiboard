@@ -40,10 +40,10 @@ export function FolderChips({ chips, onAttach }: { chips: readonly FolderChip[];
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: '100%' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: '100%' },
   add: { borderStyle: 'dashed', borderColor: 'rgba(128,136,255,0.5)', backgroundColor: 'transparent' },
-  addLabel: { color: colors.accent, fontSize: 13.5, fontWeight: '600' },
+  addLabel: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   pressed: { backgroundColor: colors.surface },
-  label: { color: colors.textDim, fontSize: 13.5, flexShrink: 1 },
+  label: { color: colors.textDim, fontSize: 13, flexShrink: 1 },
   branch: { color: colors.text, fontWeight: '700' },
 });

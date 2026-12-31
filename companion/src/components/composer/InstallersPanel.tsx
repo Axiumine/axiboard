@@ -187,6 +187,6 @@ const styles = StyleSheet.create({
   entry: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   name: { color: colors.text, fontSize: 15, fontWeight: '600' },
   details: { gap: spacing.sm, paddingTop: spacing.xs },
-  run: { color: colors.textDim, fontSize: 12.5, lineHeight: 18 },
+  run: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

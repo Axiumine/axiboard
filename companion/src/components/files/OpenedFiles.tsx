@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.raised },
   rowText: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: 14.5 },
+  name: { color: colors.text, fontSize: 15 },
   gone: { color: colors.textFaint, textDecorationLine: 'line-through' },
   away: { color: colors.textFaint },
   meta: { color: colors.textFaint, fontSize: 12 },

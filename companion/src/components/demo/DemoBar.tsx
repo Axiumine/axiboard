@@ -27,7 +27,7 @@ export function DemoBar() {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, backgroundColor: colors.raised, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   tag: { borderRadius: 4, borderWidth: 1, borderColor: colors.attention, paddingHorizontal: 6 },
-  tagText: { color: colors.attention, fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  tagText: { color: colors.attention, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
   text: { flex: 1, color: colors.textDim, fontSize: 12 },
   leave: { minHeight: 32, justifyContent: 'center' },
   leaveText: { color: colors.accent, fontSize: 13, fontWeight: '600' },

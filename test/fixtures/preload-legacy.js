@@ -819,6 +819,8 @@ contextBridge.exposeInMainWorld('api', {
   getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
   checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
   showLog: () => ipcRenderer.invoke('show-log'),
+  getFirstSteps: () => ipcRenderer.invoke('get-first-steps'),
+  endFirstSteps: () => ipcRenderer.invoke('end-first-steps'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

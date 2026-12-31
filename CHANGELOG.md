@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TinyASR** is one more engine for dictation, in Settings › Voice: a download of 39 MB that uses little memory and answers at once, in English, Spanish, Italian and Portuguese. It gets more English words wrong in an Italian sentence than the other engines.
 - A microphone on every text field of Axiboard: a click opens it, with a small bar that stays until you stop it, wherever you go meanwhile. The words go in the field that is selected at the stop, or in the clipboard when none is. **Settings › Voice › Dictation** turns it off.
 - **Write while I speak**, in that bar and in Settings › Voice, writes each sentence as soon as it is said.
+- **Set up Axiboard**, at the first start: which coding agents are on the computer, the download of dictation with a field to try it in, the notifications, the pairing of a phone and a first project. Each step can be left out. An install from before sees the voice alone, once. Settings › Application opens all of it again.
 
 ### Changed
 

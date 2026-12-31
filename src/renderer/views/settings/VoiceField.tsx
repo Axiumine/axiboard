@@ -5,7 +5,7 @@ import * as React from 'react';
 import { VOICE_FIELDS } from '../../../../shared/src/settings-voice';
 import { present } from '../../../common/present';
 import type { FieldState } from './field-state';
-import { FieldNote } from './FieldNote';
+import { SettingRow, Switch } from './SettingRow';
 
 export const fieldOf = (key: string) =>
   present(
@@ -23,20 +23,9 @@ interface VoiceFieldProps {
 }
 
 /** A setting of the catalog; `note` is what there is to know on this computer, and `problem` what keeps it from working. */
-export function VoiceField({ name, fields, note, problem, wide = false, children }: Readonly<VoiceFieldProps>): React.ReactElement {
+export function VoiceField({ name, ...row }: Readonly<VoiceFieldProps>): React.ReactElement {
   const { label, help } = fieldOf(name);
-  return (
-    <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
-      <div className="settings-field-info">
-        <span className="settings-label">{label}</span>
-        <FieldNote fields={fields} slot={name} />
-        <div className="settings-description">{help}</div>
-        {note ? <div className="settings-description">{note}</div> : null}
-        {problem ? <div className="settings-notice">{problem}</div> : null}
-      </div>
-      <div className="settings-field-control">{children}</div>
-    </div>
-  );
+  return <SettingRow name={name} label={label} help={help} {...row} />;
 }
 
 interface VoiceSwitchProps {
@@ -51,19 +40,14 @@ interface VoiceSwitchProps {
 export function VoiceSwitch({ name, fields, isOn, isDisabled = false, problem = null, save }: Readonly<VoiceSwitchProps>): React.ReactElement {
   return (
     <VoiceField name={name} fields={fields} problem={problem}>
-      <label className="settings-toggle">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={fieldOf(name).label}
-          checked={isOn}
-          disabled={isDisabled}
-          onChange={(event) => {
-            save(name, event.target.checked);
-          }}
-        />
-        <span className="settings-toggle-slider"></span>
-      </label>
+      <Switch
+        label={fieldOf(name).label}
+        isOn={isOn}
+        isDisabled={isDisabled}
+        change={(value) => {
+          save(name, value);
+        }}
+      />
     </VoiceField>
   );
 }

@@ -2658,7 +2658,7 @@ button.cm-status-item:disabled { cursor: default; }
 .heatmap-cell {
   width: 13px;
   height: 13px;
-  border-radius: 6px;
+  border-radius: 2px;
   position: relative;
   cursor: default;
 }
@@ -2691,7 +2691,7 @@ button.cm-status-item:disabled { cursor: default; }
 .heatmap-legend-cell {
   width: 13px;
   height: 13px;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 /* Daily bar chart */
@@ -7875,7 +7875,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   position: relative;
   width: 24px;
   height: 14px;
-  border-radius: 6px;
+  border-radius: 99px;
   background: var(--axc-plain-ffffff1a);
   transition: background 0.15s, box-shadow 0.15s;
 }

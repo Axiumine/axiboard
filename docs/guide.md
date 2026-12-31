@@ -1398,7 +1398,7 @@ Settings › Voice marks the best one for this computer, and shows each one's li
 
 #### TinyASR
 
-[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) is small: 39 MB on the disk and about 210 MB of memory while it is in use, on the processor alone. A sentence of some seconds takes it about a seventh of a second on a Mac with an M1 Pro. In our trials, on 160 Italian sentences that computer voices said:
+[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) is small: 39 MB on the disk and up to 200 MB of memory while it is in use, on the processor alone. A sentence of some seconds takes it about a seventh of a second on a Mac with an M1 Pro. In our trials, on 160 Italian sentences that computer voices said:
 
 | | TinyASR | Parakeet Ultra | Qwen3-ASR 1.7B |
 |---|---|---|---|
@@ -1709,7 +1709,7 @@ npm run build:win       # NSIS installer (x64 + arm64)
 npm run build:linux     # AppImage + deb + pacman (x64 + arm64)
 ```
 
-**Rust, for the builds.** Those for macOS and Linux compile git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
+**Rust, for the builds.** Those for macOS and Linux compile git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stop when they cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
 
 ```bash
 rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl

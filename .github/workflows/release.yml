@@ -395,8 +395,8 @@ jobs:
       - run: /usr/local/sbin/winvm-start
 
   # The program that runs TinyASR's speech models (scripts/after-pack-tinyasr.js), compiled once: it is WebAssembly, the
-  # same file for the three systems, and our Windows machine has no Rust. Nor has this runner, so it gets one for the job,
-  # in the job's own folder.
+  # same file for the three systems, and our Windows machine has no Rust. The Rust it needs comes with the job and goes
+  # with it, in the job's own folder: nothing is installed on the runner.
   tinyasr:
     name: TinyASR
     needs: [tag, mutation]

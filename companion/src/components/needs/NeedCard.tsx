@@ -50,16 +50,19 @@ export type NeedCardProps = {
   locked?: string | undefined;
   onOpen?: (() => void) | undefined;
   compact?: boolean;
-  /** A computer's, over its session: `detail` under the command, small answers at the right and a way to the terminal. */
+  /** Why the command is run, quieter than `detail`. */
+  why?: string | undefined;
+  /** A computer's, over its session: `why` beside small answers at the right. */
   inSession?: boolean;
+  /** Over a session's chat: the way to its terminal, beside the answers or, on a phone, beside the title. */
   onTerminal?: (() => void) | undefined;
 };
 
 /** The reason on the left; at the right the terminal, then the answers. */
-function Answers({ title, detail, buttons, onTerminal }: Pick<NeedCardProps, 'title' | 'detail' | 'buttons' | 'onTerminal'>) {
+function Answers({ title, why, buttons, onTerminal }: Pick<NeedCardProps, 'title' | 'why' | 'buttons' | 'onTerminal'>) {
   return (
     <View style={styles.answers}>
-      <Text style={styles.reason}>{detail ?? ''}</Text>
+      <Text style={styles.reason}>{why ?? ''}</Text>
       {onTerminal ? (
         <Pressable onPress={onTerminal} style={[styles.button, styles.tight, styles.link]} accessibilityRole="button">
           <Text style={styles.label}>{TERMINAL}</Text>
@@ -70,7 +73,7 @@ function Answers({ title, detail, buttons, onTerminal }: Pick<NeedCardProps, 'ti
   );
 }
 
-export function NeedCard({ title, under, code, detail, buttons, locked, onOpen, compact, inSession, onTerminal }: NeedCardProps) {
+export function NeedCard({ title, under, code, detail, why, buttons, locked, onOpen, compact, inSession, onTerminal }: NeedCardProps) {
   // In a sidebar, what only the terminal can answer is one button beside its name.
   const terminal = compact ? buttons.find((button) => button.label === TERMINAL) : undefined;
   return (
@@ -88,20 +91,26 @@ export function NeedCard({ title, under, code, detail, buttons, locked, onOpen, 
             <Ionicons name="terminal-outline" size={16} color={colors.text} />
           </Pressable>
         ) : null}
+        {onTerminal && !inSession ? (
+          <Pressable onPress={onTerminal} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} accessibilityRole="button">
+            <Text style={styles.headLink}>{TERMINAL}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {code ? (
         <Text style={[styles.code, compact && styles.smallCode]} selectable>
           {code}
         </Text>
       ) : null}
-      {detail && !inSession ? <Text style={[styles.detail, compact && styles.smallUnder]}>{detail}</Text> : null}
+      {detail ? <Text style={[styles.detail, compact && styles.smallUnder]}>{detail}</Text> : null}
+      {why && !inSession ? <Text style={styles.under}>{why}</Text> : null}
       {locked && !(compact && !code) ? (
         <View style={styles.locked}>
           <Ionicons name="lock-closed-outline" size={compact ? 13 : 16} color={colors.textDim} />
           <Text style={[styles.detail, compact && styles.smallUnder]}>{locked}</Text>
         </View>
       ) : null}
-      {locked || terminal || !buttons.length ? null : inSession ? <Answers title={title} detail={detail} buttons={buttons} onTerminal={onTerminal} /> : <CardButtons buttons={buttons} what={title} compact={compact} />}
+      {locked || terminal || !buttons.length ? null : inSession ? <Answers title={title} why={why} buttons={buttons} onTerminal={onTerminal} /> : <CardButtons buttons={buttons} what={title} compact={compact} />}
     </View>
   );
 }
@@ -131,6 +140,7 @@ const styles = StyleSheet.create({
   answers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   reason: { flexGrow: 1, flexShrink: 1, minWidth: 160, color: colors.textDim, fontSize: 13 },
   link: { borderColor: 'transparent', backgroundColor: 'transparent' },
+  headLink: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   primary: { borderColor: chrome.button.background, backgroundColor: chrome.button.background },
   off: { opacity: 0.45 },
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },

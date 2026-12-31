@@ -8,6 +8,8 @@ import { claudeAccounts, loadClaudeAccounts } from '../../state/claude-accounts'
 import type { ClaudeAccount } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { ClaudeFolderField, addClaudeFolder } from '../claude-account/ClaudeDirPicker';
+import { maybe } from '../../../common/maybe';
+import { textIn } from '../../../common/unknown-values';
 
 type Run = (action: () => Promise<unknown>) => void;
 
@@ -26,7 +28,7 @@ function AccountRow({ account, run }: Readonly<{ account: ClaudeAccount; run: Ru
           title="Stop using this folder; its files stay"
           onClick={() =>
             run(async () => {
-              const result = await window.api.forgetClaudeFolder(account.id);
+              const result = maybe(await window.api.forgetClaudeFolder(account.id));
               if (!result?.ok) throw new Error(result?.error || 'The folder could not be forgotten.');
               await loadClaudeAccounts();
             })
@@ -68,7 +70,7 @@ function ClaudeFolders(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
   const run = (action: () => Promise<unknown>): void => {
     setError(null);
-    action().catch((err: Error) => setError(err.message));
+    action().catch((err: unknown) => setError(textIn(err)));
   };
   return (
     <div className="settings-section" id="sv-claude-folders">

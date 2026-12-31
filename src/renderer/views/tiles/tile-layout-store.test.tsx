@@ -3,7 +3,8 @@
 // The store of the Session tab's layouts (tileLayouts.v1): who belongs to which layout, re-keys, forgetting, the saved shape,
 // and what the store does with storage that is unreadable, invalid or off.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TILE_LAYOUTS_KEY, createTileStore, tileIds } from './tile-layout-model';
+import { tileIds } from './tile-layout-model';
+import { TILE_LAYOUTS_KEY, createTileStore } from './tile-layout-store';
 import type { TileNode, TileSplitKind, TileStorage } from './tile-layout-model';
 
 const leaf = (id: string): TileNode => ({ session: id });

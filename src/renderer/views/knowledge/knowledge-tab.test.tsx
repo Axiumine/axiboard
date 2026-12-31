@@ -137,15 +137,16 @@ describe('the tab in the project page', () => {
     const seen: KnowledgeViewProps[] = [];
     function Probe(props: KnowledgeViewProps) {
       seen.push(props);
-      const d = ts.knViewData<{ n?: number }>(props.state, 'probe', props.folder);
+      const d = ts.knViewData(props.state, 'probe', props.folder);
+      const n = Number(d.n ?? 0);
       return (
         <div className="probe">
-          <span className="n">{d.n ?? 0}</span>
+          <span className="n">{n}</span>
           <input className="typed" />
           <button
             type="button"
             onClick={() => {
-              d.n = (d.n ?? 0) + 1;
+              d.n = Number(d.n ?? 0) + 1;
               props.redraw();
             }}
           >

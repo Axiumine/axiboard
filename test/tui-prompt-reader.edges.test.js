@@ -41,6 +41,10 @@ test("Codex: a composer far above the end is an old one, and no width given is t
   assert.deepEqual(T.readTuiPrompt([bold('› fix it'), plain(''), plain('  gpt-5')], 'codex'), { text: 'fix it', confident: true, reason: null });
 });
 
+test('Codex: with no empty row before the footer, the composer goes down to the last row', () => {
+  assert.equal(T.readTuiPrompt([bold('› fix it'), plain('  and that')], 'codex', { cols: 100 }).text, 'fix it\nand that');
+});
+
 test("OpenCode: no closing row, or no box above it, is no prompt; no width given is the status row's", () => {
   assert.deepEqual(T.readTuiPrompt([plain('nothing here')], 'opencode', { cols: 100 }), NOT_FOUND);
   assert.deepEqual(T.readTuiPrompt([plain('  no bar'), plain(`  ╹${'▀'.repeat(20)}`)], 'opencode', { cols: 100 }), NOT_FOUND);

@@ -4,6 +4,7 @@
 // prdWhen, prdDuration, prdLabelStyle, prdChecksSummaryText, prdLogHtml, the day
 // heading of the commits) as typed functions with the same outputs.
 import { present } from '../../../common/present';
+import { textIfAny, textOr } from '../../../common/unknown-values';
 import { pageHas } from './page-has';
 
 /** "3m 12s", "45s", "1h 2m": how long a check ran (prdDuration). */
@@ -67,21 +68,21 @@ export type CommitsEntry = {
 
 /** utils.js escapeHtml: what a text node's innerHTML gives (quotes are left alone). */
 export function escapeHtml(value: unknown): string {
-  return String(value ?? '')
+  return textIfAny(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/ /g, '&nbsp;');
+    .replace(/\u00a0/g, '&nbsp;');
 }
 
 /** project-pull-requests-view.js prAttr: escapeHtml with the quotes escaped too. */
 export function attr(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return textIfAny(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** "1 minute ago", "5 days from now". */
+function counted(count: number, unit: string, suffix: string): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'} ${suffix}`;
 }
 
 /** git-graph-render.js gitGraphFormatRelative. */
@@ -93,13 +94,12 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
   const days = Math.round(abs / 86400000);
   const suffix = diffMs >= 0 ? 'ago' : 'from now';
   if (abs < 45000) return 'just now';
-  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ${suffix}`;
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ${suffix}`;
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ${suffix}`;
+  if (mins < 60) return counted(mins, 'minute', suffix);
+  if (hours < 24) return counted(hours, 'hour', suffix);
+  if (days < 30) return counted(days, 'day', suffix);
   const months = Math.round(days / 30.4);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ${suffix}`;
-  const years = Math.round(days / 365);
-  return `${years} year${years === 1 ? '' : 's'} ${suffix}`;
+  if (months < 12) return counted(months, 'month', suffix);
+  return counted(Math.round(days / 365), 'year', suffix);
 }
 
 /**
@@ -193,7 +193,7 @@ export function day(iso: string | null | undefined): string {
  */
 export function logHtml(text: string | null | undefined): string {
   const marks: Record<string, string> = { error: 'pr-log-error', warning: 'pr-log-warning', notice: 'pr-log-command', command: 'pr-log-command', debug: '' };
-  return String(text || '')
+  return textOr(text)
     .split('\n')
     .filter((line) => !line.startsWith('##[endgroup]'))
     .map((line) => {

@@ -44,7 +44,56 @@ interface RowProps {
   handlers: BrowserTreeHandlers;
 }
 
-function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
+type RowRef = (row: HTMLButtonElement | null) => void;
+
+/** What an open folder holds, or that it is being read. */
+function folderContents({ entry, depth, model, handlers }: Readonly<RowProps>): ReactElement {
+  const children = model.directoryCache.get(entry.relativePath);
+  if (children) return <Entries entries={children} depth={depth + 1} model={model} handlers={handlers} />;
+  return (
+    <div className="project-file-tree-loading" style={{ paddingLeft: `${12 + (depth + 1) * 14}px` }}>
+      Loading…
+    </div>
+  );
+}
+
+/** A folder's row and, when it is open, what it holds under it. */
+function directoryRow(props: Readonly<RowProps>, ref: RowRef, paddingLeft: string): ReactElement {
+  const { entry, model, handlers } = props;
+  const expanded = model.expandedPaths.has(entry.relativePath);
+  return (
+    <>
+      <button ref={ref} className="project-file-tree-row directory" style={{ paddingLeft }} data-path={entry.relativePath} aria-expanded={expanded ? 'true' : 'false'} onClick={() => handlers.onToggleFolder(entry, expanded)}>
+        <span className="project-file-tree-chevron">{expanded ? '⌄' : '›'}</span>
+        <span className="project-file-tree-icon">{expanded ? '📂' : '📁'}</span>
+        <span className="project-file-tree-name">{entry.name}</span>
+      </button>
+      {expanded && folderContents(props)}
+    </>
+  );
+}
+
+/** What a file's row says under the pointer. */
+function fileTitle(entry: FileEntry): string {
+  if (entry.viewable) return entry.relativePath;
+  return entry.type === 'file' ? `${entry.relativePath}\nOpen in default application` : 'This item cannot be opened';
+}
+
+/** The row of a file, or of what is neither a file nor a folder (it takes no click). */
+function fileRow({ entry, model, handlers }: Readonly<RowProps>, ref: RowRef, paddingLeft: string): ReactElement {
+  const isFile = entry.type === 'file';
+  const className = ['project-file-tree-row', 'file', model.selectedPath === entry.relativePath ? 'selected' : '', isFile ? '' : 'preview-unavailable'].filter(Boolean).join(' ');
+  return (
+    <button ref={ref} className={className} style={{ paddingLeft }} data-path={entry.relativePath} title={fileTitle(entry)} onClick={isFile ? () => handlers.onOpenFile(entry) : undefined}>
+      <span className="project-file-tree-spacer" />
+      <span className="project-file-tree-icon">📄</span>
+      <span className="project-file-tree-name">{entry.name}</span>
+    </button>
+  );
+}
+
+function Row(props: Readonly<RowProps>): ReactElement {
+  const { entry, depth, handlers } = props;
   const ref = useCallback(
     (row: HTMLButtonElement | null) => {
       if (!row || bound.has(row)) return;
@@ -54,42 +103,10 @@ function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
     [handlers, entry],
   );
   const paddingLeft = `${8 + depth * 14}px`;
-
-  if (entry.type === 'directory') {
-    const expanded = model.expandedPaths.has(entry.relativePath);
-    const children = expanded ? model.directoryCache.get(entry.relativePath) : undefined;
-    return (
-      <>
-        <button ref={ref} className="project-file-tree-row directory" style={{ paddingLeft }} data-path={entry.relativePath} aria-expanded={expanded ? 'true' : 'false'} onClick={() => handlers.onToggleFolder(entry, expanded)}>
-          <span className="project-file-tree-chevron">{expanded ? '⌄' : '›'}</span>
-          <span className="project-file-tree-icon">{expanded ? '📂' : '📁'}</span>
-          <span className="project-file-tree-name">{entry.name}</span>
-        </button>
-        {expanded &&
-          (children ? (
-            <Entries entries={children} depth={depth + 1} model={model} handlers={handlers} />
-          ) : (
-            <div className="project-file-tree-loading" style={{ paddingLeft: `${12 + (depth + 1) * 14}px` }}>
-              Loading…
-            </div>
-          ))}
-      </>
-    );
-  }
-
-  const isFile = entry.type === 'file';
-  const title = entry.viewable ? entry.relativePath : isFile ? `${entry.relativePath}\nOpen in default application` : 'This item cannot be opened';
-  const className = ['project-file-tree-row', 'file', model.selectedPath === entry.relativePath ? 'selected' : '', isFile ? '' : 'preview-unavailable'].filter(Boolean).join(' ');
-  return (
-    <button ref={ref} className={className} style={{ paddingLeft }} data-path={entry.relativePath} title={title} onClick={isFile ? () => handlers.onOpenFile(entry) : undefined}>
-      <span className="project-file-tree-spacer" />
-      <span className="project-file-tree-icon">📄</span>
-      <span className="project-file-tree-name">{entry.name}</span>
-    </button>
-  );
+  return entry.type === 'directory' ? directoryRow(props, ref, paddingLeft) : fileRow(props, ref, paddingLeft);
 }
 
-function Entries({ entries, depth, model, handlers }: { entries: FileEntry[]; depth: number; model: BrowserTreeModel; handlers: BrowserTreeHandlers }): ReactElement {
+function Entries({ entries, depth, model, handlers }: Readonly<{ entries: FileEntry[]; depth: number; model: BrowserTreeModel; handlers: BrowserTreeHandlers }>): ReactElement {
   return (
     <>
       {entries.map((entry) => (
@@ -99,7 +116,7 @@ function Entries({ entries, depth, model, handlers }: { entries: FileEntry[]; de
   );
 }
 
-export function FilePanelBrowserTree({ model, handlers }: { model: BrowserTreeModel; handlers: BrowserTreeHandlers }): ReactElement {
+export function FilePanelBrowserTree({ model, handlers }: Readonly<{ model: BrowserTreeModel; handlers: BrowserTreeHandlers }>): ReactElement {
   return (
     <Fragment>
       {model.messages.map((message) => (

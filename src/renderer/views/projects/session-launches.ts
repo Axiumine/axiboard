@@ -26,7 +26,7 @@ export interface LaunchesEnv {
 }
 
 /** Who launched whom among `sessions` (any iterable): { parentOf(id) -> session | null, childrenOf(id) -> session[] }. */
-export function buildLaunchIndex(sessions: Iterable<PSession, unknown, unknown>): LaunchIndex {
+export function buildLaunchIndex(sessions: Iterable<PSession | null | undefined, unknown, unknown>): LaunchIndex {
   const byId = new Map<string, PSession>();
   for (const session of sessions) if (session?.sessionId) byId.set(session.sessionId, session);
   const parentOf = (id: string): PSession | null => {
@@ -108,7 +108,7 @@ export interface SessionLaunches {
   launchChip: typeof launchChip;
   launchChipHtml: typeof launchChipHtml;
   openSquadMessages(session: PSession): Promise<void>;
-  launchMenuItems(session: PSession, index: LaunchIndex, openSession: (session: PSession) => unknown): LaunchMenuItem[];
+  launchMenuItems: (session: PSession, index: LaunchIndex, openSession: (session: PSession) => unknown) => LaunchMenuItem[];
   launchGroupOf: typeof launchGroupOf;
 }
 
@@ -119,7 +119,7 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
   function currentLaunchIndex(): LaunchIndex {
     if (!launchIndexNow) {
       launchIndexNow = buildLaunchIndex(env.sessionMap.values());
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         launchIndexNow = null;
       });
     }

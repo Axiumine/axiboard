@@ -17,7 +17,7 @@
 //   renderKnowledgeX(project, view, folder, body)  ->  <X project folder body hostRef .../>
 //
 // - Its per-folder data is the same mutable object as before:
-//     const d = knViewData<MyData>(state, 'search', folder)   // state.ts
+//     const d = knViewData(state, 'search', folder)   // state.ts, where KnViewTypes types it by the id
 //   with the same `init` pattern as knSearchState/knImpactState (state.ts has those
 //   three; the others come with their view). It lives in the tab's per-project state,
 //   so it survives a redraw of the page, and knOnChanged drops it for 'adr', 'traces'
@@ -52,9 +52,9 @@ export interface KnowledgeViewProps {
   /** The element the view is drawn in (legacy `view`, #kn-view). */
   hostRef: RefObject<HTMLDivElement | null>;
   /** Draw this view again from its data (legacy: renderKnowledgeX(project, view, folder, body)). */
-  redraw(): void;
+  redraw: () => void;
   /** Draw the whole tab again (legacy: renderKnowledgeTab(project, body)). */
-  redrawTab(): void;
+  redrawTab: () => void;
 }
 
 export type KnowledgeViewComponent = ComponentType<KnowledgeViewProps>;

@@ -40,7 +40,7 @@ interface MergeViewProps {
   ref?: Ref<EditorHandle>;
 }
 
-function MergeView(props: MergeViewProps) {
+function MergeView(props: Readonly<MergeViewProps>) {
   const { className, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const made = useRef<EditorView | CmMergeView | null>(null);

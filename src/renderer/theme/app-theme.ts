@@ -136,7 +136,8 @@ function themeCss(state: ThemeState, current: AppTheme, palette: EditorPalette, 
   const own = Object.entries(vars)
     .map(([k, v]) => `  ${k}: ${v};`)
     .join('\n');
-  return [`:root[data-app-theme] {\n${sheets ? `${sheets}\n` : ''}${own}\n}`, ...code].join('\n');
+  const first = sheets ? `${sheets}\n` : '';
+  return [`:root[data-app-theme] {\n${first}${own}\n}`, ...code].join('\n');
 }
 
 // ── Colours set by scripts ─────────────────────────────────────────
@@ -151,7 +152,10 @@ function paintElement({ originals, recolor }: ThemeState, element: Element): voi
     // What is there is the app's, unless it is what was written here.
     const original = before && before.written === now ? before.original : now;
     const next = name === 'style' ? recolor.text(original) : recolor.color(original, name);
-    if (!kept) originals.set(element, (kept = {}));
+    if (!kept) {
+      kept = {};
+      originals.set(element, kept);
+    }
     kept[name] = { original, written: next };
     if (next !== now) element.setAttribute(name, next);
   }
@@ -167,12 +171,12 @@ function paintTree(state: ThemeState, node: Node): void {
 
 // A sandboxed preview (the PowerPoint one) cannot read the app's choice: it
 // is sent the theme's values of the sheets' variables ('' for the app's
-// own), which its page sets over palette.css. `name` is its page's sheet.
-function paintFrame({ theme, Themes, manifest }: ThemeState, frame: HTMLIFrameElement, _name: string): void {
+// own), which its page sets over palette.css.
+function paintFrame({ theme, Themes, manifest }: ThemeState, frame: HTMLIFrameElement): void {
   const vars = theme ? Themes.themeVariables(theme, manifest) : '';
   // The sandbox has an opaque origin, so postMessage needs '*'; it carries colours alone.
   // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration -- the sandboxed frame's opaque origin needs '*', and the message carries theme colours alone
-  frame.contentWindow?.postMessage({ type: 'axiboard-theme', vars }, '*');
+  frame.contentWindow?.postMessage({ type: 'axiboard-theme', vars }, '*'); // eslint-disable-line sonarjs/post-message -- the sandboxed frame has an opaque origin, which only '*' reaches, and it is sent colours alone
 }
 
 // ── Showing a theme ────────────────────────────────────────────────
@@ -220,8 +224,8 @@ function show(state: ThemeState, id: unknown): void {
   if (state.theme) drawTheme(state, state.theme);
   else dropTheme(state);
   win.AccentColor?.refresh();
-  for (const [frame, name] of frames) {
-    if (frame.isConnected) paintFrame(state, frame, name);
+  for (const frame of frames.keys()) {
+    if (frame.isConnected) paintFrame(state, frame);
     else frames.delete(frame);
   }
   try {
@@ -261,7 +265,7 @@ function themeApi(state: ThemeState): AppThemeApi {
       // Closed previews are forgotten here too: a theme may never change.
       for (const old of frames.keys()) if (!old.isConnected) frames.delete(old);
       frames.set(frame, name);
-      paintFrame(state, frame, name);
+      paintFrame(state, frame);
     },
   };
 }

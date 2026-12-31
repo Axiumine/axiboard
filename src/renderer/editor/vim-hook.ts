@@ -18,6 +18,7 @@ import { loadAddon, loadedAddon } from './addons';
 import { runEditorKeys } from './find';
 import type * as VimAddonModule from './addons/vim';
 import { effectsOf } from './effects';
+import { fieldOf, textOr } from '../../common/unknown-values';
 
 /** What the Vim add-on exports (editor/addons/vim.ts). */
 type VimAddon = typeof VimAddonModule;
@@ -39,7 +40,7 @@ const vimMode = StateField.define<string | null>({
 });
 
 /** The app's keys, before Vim sees them. */
-const appKeysFirst = ViewPlugin.fromClass(class {}, {
+const appKeysFirst = ViewPlugin.define(() => ({}), {
   eventHandlers: {
     keydown(event, view) {
       if (!runEditorKeys(view, event)) return false;
@@ -49,11 +50,16 @@ const appKeysFirst = ViewPlugin.fromClass(class {}, {
   },
 });
 
+/** The name of a visual mode, by the kind of selection it makes. */
+function visualName(subMode: string | undefined): string {
+  if (subMode === 'linewise') return 'VISUAL LINE';
+  return subMode === 'blockwise' ? 'VISUAL BLOCK' : 'VISUAL';
+}
+
 function modeName(e: VimModeChange | null | undefined): string {
   if (!e) return 'NORMAL';
-  const mode = String(e.mode || 'normal');
-  if (mode === 'visual') return e.subMode === 'linewise' ? 'VISUAL LINE' : e.subMode === 'blockwise' ? 'VISUAL BLOCK' : 'VISUAL';
-  return mode.toUpperCase();
+  const mode = textOr(e.mode, 'normal');
+  return mode === 'visual' ? visualName(e.subMode) : mode.toUpperCase();
 }
 
 /** Follows Vim's mode for the status bar. */
@@ -64,14 +70,14 @@ const modeTracker = ViewPlugin.fromClass(
     declare onMode: (e: VimModeChange) => void;
     constructor(view: EditorView) {
       this.view = view;
-      const addon = loadedAddon<VimAddon>('vim');
+      const addon = loadedAddon('vim');
       this.cm = addon && addon.getCM(view);
       this.onMode = (e) => this.show(modeName(e));
       if (this.cm) this.cm.on('vim-mode-change', this.onMode);
       this.show('NORMAL');
     }
     show(mode: string) {
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         if (this.view.state.field(vimMode, false) !== mode) this.view.dispatch({ effects: setVimMode.of(mode) });
       });
     }
@@ -79,10 +85,12 @@ const modeTracker = ViewPlugin.fromClass(
       if (this.cm) this.cm.off('vim-mode-change', this.onMode);
       // The field outlives the plugin (Vim off): show nothing.
       const view = this.view;
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         try {
           if (view.state.field(vimMode, false)) view.dispatch({ effects: setVimMode.of(null) });
-        } catch {}
+        } catch {
+          // The editor was destroyed with the plugin: there is no status bar left to tell.
+        }
       });
     }
   },
@@ -95,9 +103,9 @@ const modeTracker = ViewPlugin.fromClass(
  */
 function vimExtension(on: boolean, whenLoaded: () => void): Extension[] {
   if (!on) return [];
-  const addon = loadedAddon<VimAddon>('vim');
+  const addon = loadedAddon('vim');
   if (!addon) {
-    loadAddon<VimAddon>('vim').then(whenLoaded, (err: Error) => console.error('[vim]', err.message));
+    loadAddon<VimAddon>('vim').then(whenLoaded, (err: unknown) => console.error('[vim]', fieldOf(err, 'message')));
     return [];
   }
   return [appKeysFirst, addon.vim({ status: false }), modeTracker];

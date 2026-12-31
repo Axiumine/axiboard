@@ -118,10 +118,11 @@ const run = (i: number, extra: Record<string, unknown> = {}) => {
 const runsAnswer =
   (total: number) =>
   (_project: string, _repo: string, opts: { page?: number; query?: string; workflowId?: number | null } = {}) => {
-    const query = String(opts.query || '');
+    const query = opts.query || '';
     const page = opts.page || 1;
     const failed = /is:failure/.test(query);
-    const count = failed ? 7 : opts.workflowId ? 30 : total;
+    let count = opts.workflowId ? 30 : total;
+    if (failed) count = 7;
     const all = Array.from({ length: count }, (_, i) => run(failed ? 1 + 12 * i : i));
     const runs = all.slice((page - 1) * 25, page * 25);
     return Promise.resolve({ ok: true, total: count, runs, remotes: REMOTES, rate: { remaining: 3990, limit: 5000, resetAt: '2026-01-10T13:00:00Z' } });

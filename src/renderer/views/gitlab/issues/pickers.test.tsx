@@ -72,15 +72,15 @@ describe('pickItems', () => {
   test('a filter of labels also offers the scopes, and an error is passed on', async () => {
     world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true, items: [typed] });
     pickItems({ ctl, side: 'labels', anchor: document.createElement('i'), current: [], done: vi.fn(), scopes: true });
-    expect((await opened().read('')).items?.map((item) => item.id)).toEqual(['type::*', 'type::feature']);
+    expect((await opened().read(''))?.items?.map((item) => item.id)).toEqual(['type::*', 'type::feature']);
     expect(world.api.getGitlabIssueCandidates).toHaveBeenLastCalledWith('p1', PATH, { remote: 'origin', kind: 'labels', query: null });
     world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true });
-    expect((await opened().read('')).items).toEqual([]);
+    expect((await opened().read(''))?.items).toEqual([]);
     world.api.getGitlabIssueCandidates.mockResolvedValue({ error: 'No' });
     expect(await opened().read('')).toEqual({ error: 'No', items: [] });
     pickItems({ ctl, side: 'assignees', anchor: document.createElement('i'), current: [], done: vi.fn(), scopes: true });
     world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true, items: [typed] });
-    expect((await opened().read('')).items).toEqual([typed]);
+    expect((await opened().read(''))?.items).toEqual([typed]);
   });
 
   test('a click on the button while the popover is open closes it and opens no other', () => {

@@ -26,18 +26,22 @@ const STOP_ROW_ICON = '<svg width="10" height="10" viewBox="0 0 12 12" fill="cur
 const PLAY_ROW_ICON = '<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8a1 1 0 0 1 1.52-.85l8 5.2a1 1 0 0 1 0 1.7l-8 5.2A1 1 0 0 1 4 13.2V2.8Z"/></svg>';
 const RESTART_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></svg>';
 
-function StopAll({ project, runningCount }: { project: TaskProject; runningCount: number }): ReactElement {
+async function stopAll(event: MouseEvent<HTMLButtonElement>, project: TaskProject): Promise<void> {
+  event.stopPropagation();
+  event.currentTarget.disabled = true;
+  for (const p of project.projectPaths || [project.projectPath]) {
+    await window.api.stopAllTasks(p);
+  }
+}
+
+function StopAll({ project, runningCount }: Readonly<{ project: TaskProject; runningCount: number }>): ReactElement {
   return (
     <button
       className="task-popover-stop-all"
       title={`Stop all ${runningCount} running task${runningCount === 1 ? '' : 's'}`}
       dangerouslySetInnerHTML={{ __html: STOP_ICON }}
-      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        event.currentTarget.disabled = true;
-        for (const p of project.projectPaths || [project.projectPath]) {
-          await window.api.stopAllTasks(p);
-        }
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        void stopAll(event, project);
       }}
     />
   );
@@ -49,17 +53,21 @@ interface RowActionProps {
   readonly actions: PopoverActions;
 }
 
+async function viewLog(event: MouseEvent<HTMLButtonElement>, { task, taskPath, actions }: RowActionProps): Promise<void> {
+  event.stopPropagation();
+  actions.closeTaskPopover();
+  await actions.showTaskLog(taskPath, task.label);
+}
+
 /** A failed task's way to its log. */
-function ViewLog({ task, taskPath, actions }: RowActionProps): ReactElement {
+function ViewLog(row: RowActionProps): ReactElement {
   return (
     <button
       type="button"
       className="task-row-log"
-      aria-label={`View log for ${task.label}`}
-      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        actions.closeTaskPopover();
-        await actions.showTaskLog(taskPath, task.label);
+      aria-label={`View log for ${row.task.label}`}
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        void viewLog(event, row);
       }}
     >
       View log
@@ -67,43 +75,51 @@ function ViewLog({ task, taskPath, actions }: RowActionProps): ReactElement {
   );
 }
 
+async function restart(event: MouseEvent<HTMLButtonElement>, { task, taskPath, actions }: RowActionProps): Promise<void> {
+  event.stopPropagation();
+  event.currentTarget.disabled = true;
+  await actions.restartProjectTask(taskPath, task.label, { showLog: false });
+}
+
 /** A running server gets restart beside stop, the same pair as the log header. */
-function Restart({ task, taskPath, actions }: RowActionProps): ReactElement {
+function Restart(row: RowActionProps): ReactElement {
   return (
     <button
       className="task-row-action restart"
-      title={`Restart ${task.label}`}
+      title={`Restart ${row.task.label}`}
       dangerouslySetInnerHTML={{ __html: RESTART_ICON }}
-      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        event.currentTarget.disabled = true;
-        await actions.restartProjectTask(taskPath, task.label, { showLog: false });
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        void restart(event, row);
       }}
     />
   );
 }
 
+/** Start, restart and stop all keep the menu open: the row's state column is the feedback. The log is a click on the name away. */
+async function runOrStop(event: MouseEvent<HTMLButtonElement>, { task, taskPath, actions }: RowActionProps): Promise<void> {
+  event.stopPropagation();
+  if (task.run?.running) {
+    await window.api.stopTask(taskPath, task.label);
+  } else if (task.run) {
+    await actions.restartProjectTask(taskPath, task.label, { showLog: false });
+  } else {
+    await actions.runProjectTask(taskPath, task.label, { showLog: false });
+  }
+}
+
 /** The row's run, retry or stop button. */
-function RunOrStop({ task, taskPath, actions }: RowActionProps): ReactElement {
+function RunOrStop(row: RowActionProps): ReactElement {
+  const { task } = row;
   const running = !!task.run?.running;
-  const failed = task.run?.state === 'failed';
+  const verb = task.run?.state === 'failed' ? 'Retry' : 'Run';
   return (
     <button
       className={`task-row-action${running ? ' stop' : ''}`}
-      title={running ? `Stop ${task.label}` : `${failed ? 'Retry' : 'Run'} ${task.label}`}
+      title={running ? `Stop ${task.label}` : `${verb} ${task.label}`}
       disabled={task.supported === false}
       dangerouslySetInnerHTML={{ __html: running ? STOP_ROW_ICON : PLAY_ROW_ICON }}
-      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-        event.stopPropagation();
-        // Start, restart and stop all keep the menu open: the row's state
-        // column is the feedback. The log is a click on the name away.
-        if (task.run?.running) {
-          await window.api.stopTask(taskPath, task.label);
-        } else if (task.run) {
-          await actions.restartProjectTask(taskPath, task.label, { showLog: false });
-        } else {
-          await actions.runProjectTask(taskPath, task.label, { showLog: false });
-        }
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        void runOrStop(event, row);
       }}
     />
   );
@@ -112,10 +128,22 @@ function RunOrStop({ task, taskPath, actions }: RowActionProps): ReactElement {
 /** Under the task's name: why it failed, or what it is. */
 function rowDetail(task: ProjectTask, failed: boolean): string | undefined {
   const run = task.run;
-  return failed ? run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.') : task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type);
+  if (failed) return run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.');
+  return task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type);
 }
 
-function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskProject; actions: PopoverActions }): ReactElement {
+/** A click on a row: the log of a task that ran, a start for one that did not. */
+async function openRow({ task, taskPath, actions }: RowActionProps): Promise<void> {
+  if (task.supported === false) return;
+  if (task.run) {
+    actions.closeTaskPopover();
+    await actions.showTaskLog(taskPath, task.label);
+  } else {
+    await actions.runProjectTask(taskPath, task.label, { showLog: false });
+  }
+}
+
+function TaskRow({ task, project, actions }: Readonly<{ task: ProjectTask; project: TaskProject; actions: PopoverActions }>): ReactElement {
   // A project's menu combines several folders; each task remembers its own.
   const taskPath = task.projectPath || project.projectPath;
   const unsupported = task.supported === false;
@@ -128,14 +156,8 @@ function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskP
       role="button"
       tabIndex={unsupported ? -1 : 0}
       data-task-label={task.label}
-      onClick={async () => {
-        if (unsupported) return;
-        if (task.run) {
-          actions.closeTaskPopover();
-          await actions.showTaskLog(taskPath, task.label);
-        } else {
-          await actions.runProjectTask(taskPath, task.label, { showLog: false });
-        }
+      onClick={() => {
+        void openRow(action);
       }}
     >
       <span className="task-row-copy">
@@ -151,7 +173,7 @@ function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskP
 }
 
 /** The popover's children for a project. */
-export function TaskPopoverBody({ project, actions }: { project: TaskProject; actions: PopoverActions }): ReactElement {
+export function TaskPopoverBody({ project, actions }: Readonly<{ project: TaskProject; actions: PopoverActions }>): ReactElement {
   const runningCount = runningTaskCount(project);
   const tasks = project.tasks || [];
   const header = (

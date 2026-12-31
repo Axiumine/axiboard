@@ -34,6 +34,7 @@ import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
 import { listenOnBothWindows } from '../../sidebar/owner-document';
 import { present } from '../../../../common/present';
+import { maybe } from '../../../../common/maybe';
 import { fieldsIn } from '../../../../common/unknown-values';
 import { GG_UNCOMMITTED_HASH, gitGraphCompareMatrix, gitGraphCompareOrder, gitGraphCompareStepArgs, gitGraphCompareSteps } from './compare-model';
 import type { CompareFile, CompareHistoryRow, CompareStep, MatrixRow } from './compare-model';
@@ -131,7 +132,7 @@ export function gitGraphCompareLabel(rows: readonly CompareHistoryRow[] | null |
   // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
   const row = (rows || []).find((r) => r.hash === hash);
   if (row && row.kind === 'stash' && row.stashIndex != null) return row.stashRef ?? `stash@{${row.stashIndex}}`;
-  return (row && row.shortHash) || String(plain).slice(0, 8);
+  return (row && row.shortHash) || plain.slice(0, 8);
 }
 
 /** A commit's title, so the commits compared are told apart by more than a hash. */
@@ -189,7 +190,7 @@ export function gitGraphCompareStepTitle(spec: CompareSpec, step: CompareStep): 
 
 /** The title of the comparison: each commit's name and title, oldest first. */
 export function gitGraphCompareTitleCommits(spec: CompareSpec): { name: string; subject: string }[] {
-  return (spec.hashes || []).map((hash, i) => ({
+  return (maybe(spec.hashes) || []).map((hash, i) => ({
     name: gitGraphCompareName(spec, hash),
     subject: (spec.subjects || [])[i] || '',
   }));
@@ -241,7 +242,7 @@ export function gitGraphCompareTableModel(spec: CompareSpec, { steps, matrix }: 
 
 /** The first file the table shows, in its order. */
 export function gitGraphCompareFirstPath(matrix: readonly MatrixRow[], display: CompareDisplay): string | null {
-  const first = gitGraphCompareDisplayRows(matrix, display.fileView || 'tree', display.collapsed).find((item) => item.kind === 'file') as FileItem | undefined;
+  const first = gitGraphCompareDisplayRows(matrix, display.fileView || 'tree', display.collapsed).find((item) => item.kind === 'file');
   return first ? first.row.path : (matrix[0] && matrix[0].path) || null;
 }
 
@@ -352,7 +353,7 @@ function paintCompare(drawn: DrawnCompare): void {
   if (!view.selectedPath || !matrix.some((row) => row.path === view.selectedPath)) view.selectedPath = gitGraphCompareFirstPath(matrix, view);
   paintCompareTable(drawn);
   const selectedRow = tableHost.querySelector('.gg-cmp-row-selected');
-  if (selectedRow && selectedRow.scrollIntoView) selectedRow.scrollIntoView({ block: 'nearest' });
+  if (selectedRow && 'scrollIntoView' in selectedRow) selectedRow.scrollIntoView({ block: 'nearest' });
   gitGraphRenderCompareDiffs(
     host,
     spec,
@@ -364,9 +365,9 @@ function paintCompare(drawn: DrawnCompare): void {
 /** The files of every step, then the comparison drawn with them (or with git's error). */
 function loadCompare(drawn: DrawnCompare, key: string): void {
   const { spec, steps, view } = drawn;
-  Promise.all(steps.map((step) => gitGraphCompareCall('getGitGraphCompareDetail', spec.projectId, spec.repoPath, ...gitGraphCompareStepArgs(step)))).then((results) => {
-    const failed = results.find((result) => !result || !result.ok);
-    if (failed) view.error = (failed && failed.error) || 'Could not compare these commits.';
+  void Promise.all(steps.map((step) => gitGraphCompareCall('getGitGraphCompareDetail', spec.projectId, spec.repoPath, ...gitGraphCompareStepArgs(step)))).then((results) => {
+    const failed = results.find((result) => !maybe(result)?.ok);
+    if (failed) view.error = failed.error || 'Could not compare these commits.';
     else view.stepFiles = results.map((result) => result.files || []);
     // A failure is not kept: opening the comparison again tries again.
     if (failed) gitGraphCompareCache.delete(key);
@@ -395,10 +396,10 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
     if (!cell) return;
     const content = present(bodies[i], "body of the step's diff");
     const [fromRev, toRev] = gitGraphCompareStepArgs(step);
-    gitGraphCompareFileDiff(spec, { fromRev, toRev, path: row.path, oldPath: cell.oldPath }).then((result) => {
+    void gitGraphCompareFileDiff(spec, { fromRev, toRev, path: row.path, oldPath: cell.oldPath }).then((result) => {
       if (!content.isConnected) return;
-      if (!result || !result.ok) {
-        gitGraphDraw(content, createElement('div', { className: 'gg-cmp-diff-none' }, (result && result.error) || 'Could not load the diff.'), { keep: true });
+      if (!maybe(result)?.ok) {
+        gitGraphDraw(content, createElement('div', { className: 'gg-cmp-diff-none' }, maybe(result)?.error || 'Could not load the diff.'), { keep: true });
         return;
       }
       // The viewer is CodeMirror's: it fills the (now empty) body itself.
@@ -421,7 +422,7 @@ export function gitGraphCompareFileDiff(spec: CompareSpec, { fromRev, toRev, pat
   const diff = gitGraphCompareCall('getGitGraphFileDiffBetween', spec.projectId, spec.repoPath, fromRev, toRev, path);
   if (!oldPath || oldPath === path) return diff;
   const before = gitGraphCompareCall('getGitGraphFileAtRevision', spec.projectId, spec.repoPath, fromRev, oldPath);
-  return Promise.all([diff, before]).then(([result, old]) => (result && result.ok && old && old.ok ? { ...result, oldContent: old.content || '' } : result));
+  return Promise.all([diff, before]).then(([result, old]) => (maybe(result)?.ok && maybe(old)?.ok ? { ...result, oldContent: old.content || '' } : result));
 }
 
 // --- The popup ---

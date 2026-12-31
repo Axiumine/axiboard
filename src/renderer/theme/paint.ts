@@ -13,11 +13,15 @@
 // The default theme changes nothing.
 import type { CSSProperties } from 'react';
 import type { AppTheme, Recolor } from '../../../shared/src/app-themes';
-import type { AppThemeApi, AppThemesApi } from './types';
+import type { AccentColorApi, AppFontApi, AppThemeApi, AppThemesApi } from './types';
 import { present } from '../../common/present';
 
 /** What the blocking head script (theme-boot.js) put on window under `name` (AppTheme, AppThemes, AccentColor, AppFont), read now. */
-export function headScriptValue<T>(name: string): T | undefined;
+export function headScriptValue(name: 'AppTheme'): AppThemeApi | undefined;
+export function headScriptValue(name: 'AppThemes'): AppThemesApi | undefined;
+export function headScriptValue(name: 'AccentColor'): AccentColorApi | undefined;
+export function headScriptValue(name: 'AppFont'): AppFontApi | undefined;
+export function headScriptValue(name: string): unknown;
 export function headScriptValue(name: string): unknown {
   return Reflect.get(window, name) as unknown;
 }
@@ -64,6 +68,25 @@ function scratchElement(): HTMLElement {
   return scratch;
 }
 
+/** The declarations of `entries` as the theme paints them, each property by its name; null when it changes nothing. */
+function repaint(recolor: Recolor, entries: readonly [string, string][]): Styles | null {
+  const el = scratchElement();
+  const declaration = el.style;
+  // A property by its camel case name, as React's style objects name it.
+  const read = (name: string): unknown => (name.startsWith('--') ? declaration.getPropertyValue(name) : Reflect.get(declaration, name));
+  for (const [name, value] of entries) {
+    if (name.startsWith('--')) declaration.setProperty(name, value);
+    else Reflect.set(declaration, name, value);
+  }
+  const text = el.getAttribute('style') ?? '';
+  const next = recolor.text(text);
+  if (next === text) return null;
+  el.setAttribute('style', next);
+  const painted: Styles = {};
+  for (const [name] of entries) painted[name] = read(name);
+  return painted;
+}
+
 function createPainter(recolor: Recolor): Painter {
   const styles = new Map<string, Styles | null>(); // the declarations' text → the painted values (null: unchanged)
   const markups = new Map<string, string>();
@@ -76,22 +99,7 @@ function createPainter(recolor: Recolor): Painter {
     const key = JSON.stringify(entries);
     let painted = styles.get(key);
     if (painted === undefined) {
-      const el = scratchElement();
-      const declaration = el.style;
-      // A property by its camel case name, as React's style objects name it.
-      const read = (name: string): unknown => (name.startsWith('--') ? declaration.getPropertyValue(name) : Reflect.get(declaration, name));
-      for (const [name, value] of entries) {
-        if (name.startsWith('--')) declaration.setProperty(name, value);
-        else Reflect.set(declaration, name, value);
-      }
-      const text = el.getAttribute('style') ?? '';
-      const next = recolor.text(text);
-      painted = null;
-      if (next !== text) {
-        el.setAttribute('style', next);
-        painted = {};
-        for (const [name] of entries) painted[name] = read(name);
-      }
+      painted = repaint(recolor, entries);
       if (styles.size > 2000) styles.clear();
       styles.set(key, painted);
     }
@@ -117,15 +125,18 @@ function createPainter(recolor: Recolor): Painter {
 
 /** The painter of `theme` (null: the app's own look, which changes nothing). */
 export function painterFor(theme: AppTheme | null): Painter {
-  const themes = headScriptValue<AppThemesApi>('AppThemes');
+  const themes = headScriptValue('AppThemes');
   if (!theme || !themes) return IDENTITY;
   const recolor = themes.createRecolor(theme);
   let painter = painters.get(recolor);
-  if (!painter) painters.set(recolor, (painter = createPainter(recolor)));
+  if (!painter) {
+    painter = createPainter(recolor);
+    painters.set(recolor, painter);
+  }
   return painter;
 }
 
 /** The painter of the theme this window shows now, for code that writes colours outside a render. */
 export function currentPainter(): Painter {
-  return painterFor(headScriptValue<AppThemeApi>('AppTheme')?.current() ?? null);
+  return painterFor(headScriptValue('AppTheme')?.current() ?? null);
 }

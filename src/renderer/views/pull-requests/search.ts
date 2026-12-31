@@ -18,6 +18,7 @@
 // --- The search ---
 
 import { present } from '../../../common/present';
+import { textIfAny, textOr } from '../../../common/unknown-values';
 
 export type TextTerm = { kind: 'text'; text: string; lower: string; number: number | null };
 export type GlobTerm = { kind: 'glob'; text: string; re: RegExp; path: boolean; anchored: boolean };
@@ -45,7 +46,7 @@ export type PrRow = {
 /** A glob as a RegExp over a name or a path: * and ? stay in one folder, ** crosses them. */
 export function prGlobRegExp(pattern: unknown): RegExp {
   let out = '';
-  const text = String(pattern || '');
+  const text = textOr(pattern);
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     if (c === '*') {
@@ -61,12 +62,24 @@ export function prGlobRegExp(pattern: unknown): RegExp {
     } else if (c === '?') out += '[^/]';
     else out += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
+  // eslint-disable-next-line security/detect-non-literal-regexp -- every character of the pattern is escaped above, * and ? give fixed pieces
   return new RegExp(`^${out}$`, 'i');
+}
+
+/** The term a word of the search is: a pattern for the files, or a text (a quoted one is always a text). */
+function searchTerm(value: string, quoted: boolean): SearchTerm {
+  if (!quoted && /[*?]/.test(value)) {
+    const anchored = value.startsWith('/');
+    const pattern = anchored ? value.slice(1) : value;
+    return { kind: 'glob', text: value, re: prGlobRegExp(pattern), path: pattern.includes('/'), anchored };
+  }
+  const number = /^#(\d+)$/.exec(value);
+  return { kind: 'text', text: value, lower: value.toLowerCase(), number: number ? Number(number[1]) : null };
 }
 
 /** The search box's text as terms. */
 export function prParseSearch(text: unknown): Search {
-  const raw = String(text || '').trim();
+  const raw = textOr(text).trim();
   const terms: SearchTerm[] = [];
   const seen = new Set<string>();
   const re = /"([^"]*)"?|(\S+)/g;
@@ -77,21 +90,14 @@ export function prParseSearch(text: unknown): Search {
     const key = `${quoted ? 'q' : 'w'}:${value.toLowerCase()}`;
     if (!value || seen.has(key)) continue;
     seen.add(key);
-    if (!quoted && /[*?]/.test(value)) {
-      const anchored = value.startsWith('/');
-      const pattern = anchored ? value.slice(1) : value;
-      terms.push({ kind: 'glob', text: value, re: prGlobRegExp(pattern), path: pattern.includes('/'), anchored });
-    } else {
-      const number = /^#(\d+)$/.exec(value);
-      terms.push({ kind: 'text', text: value, lower: value.toLowerCase(), number: number ? Number(number[1]) : null });
-    }
+    terms.push(searchTerm(value, quoted));
   }
   return { raw, terms };
 }
 
 /** True when a file's path answers a pattern term. */
 export function prGlobMatches(term: GlobTerm, filePath: unknown): boolean {
-  const p = String(filePath || '');
+  const p = textOr(filePath);
   if (!term.path) return term.re.test(p.slice(p.lastIndexOf('/') + 1));
   if (term.re.test(p)) return true;
   if (term.anchored) return false;
@@ -99,6 +105,55 @@ export function prGlobMatches(term: GlobTerm, filePath: unknown): boolean {
     if (term.re.test(p.slice(i + 1))) return true;
   }
   return false;
+}
+
+/** A pull request's words as a search reads them: in lower case, but the paths. */
+type Searched = { number: number | undefined; title: string; body: string; comments: string[]; files: string[] };
+/** What the words of a search have found so far. */
+type Found = { where: SearchWhere; comments: Set<number>; files: Set<string> };
+
+function searched(pr: PrRow, texts: PrTexts | null | undefined): Searched {
+  const title = textOr(pr.title).toLowerCase();
+  const body = texts ? textOr(texts.body).toLowerCase() : '';
+  const comments = texts ? (texts.comments || []).map((c) => String(c).toLowerCase()) : [];
+  const files = texts ? texts.files || [] : [];
+  return { number: pr.number, title, body, comments, files };
+}
+
+/** The paths a pattern answers, noted in `found`; true when there is one. */
+function findPattern(term: GlobTerm, pull: Searched, found: Found): boolean {
+  let hit = false;
+  for (const f of pull.files)
+    if (prGlobMatches(term, f)) {
+      found.files.add(f);
+      hit = true;
+    }
+  return hit;
+}
+
+/** Where a word is (the number, the title, the description, the comments, the paths), noted in `found`; true when it is anywhere. */
+function findWord(term: TextTerm, pull: Searched, found: Found): boolean {
+  let hit = term.number !== null && term.number === pull.number;
+  if (pull.title.includes(term.lower)) {
+    found.where.title = true;
+    hit = true;
+  }
+  if (pull.body.includes(term.lower)) {
+    found.where.body = true;
+    hit = true;
+  }
+  pull.comments.forEach((c, i) => {
+    if (c.includes(term.lower)) {
+      found.comments.add(i);
+      hit = true;
+    }
+  });
+  for (const f of pull.files)
+    if (f.toLowerCase().includes(term.lower)) {
+      found.files.add(f);
+      hit = true;
+    }
+  return hit;
 }
 
 /**
@@ -110,47 +165,15 @@ export function prGlobMatches(term: GlobTerm, filePath: unknown): boolean {
 export function prSearchMatch(pr: PrRow, texts: PrTexts | null | undefined, search: MaybeSearch): SearchMatch {
   const where: SearchWhere = { title: false, body: false, comments: 0, files: [] };
   if (!search || !search.terms.length) return { match: true, where };
-  const title = String(pr.title || '').toLowerCase();
-  const body = texts ? String(texts.body || '').toLowerCase() : '';
-  const comments = texts ? (texts.comments || []).map((c) => String(c).toLowerCase()) : [];
-  const files = texts ? texts.files || [] : [];
-  const hitComments = new Set<number>();
-  const hitFiles = new Set<string>();
+  const pull = searched(pr, texts);
+  const found: Found = { where, comments: new Set(), files: new Set() };
   let missing = false;
   for (const term of search.terms) {
-    let found = false;
-    if (term.kind === 'glob') {
-      for (const f of files)
-        if (prGlobMatches(term, f)) {
-          hitFiles.add(f);
-          found = true;
-        }
-    } else {
-      if (term.number !== null && term.number === pr.number) found = true;
-      if (title.includes(term.lower)) {
-        where.title = true;
-        found = true;
-      }
-      if (body.includes(term.lower)) {
-        where.body = true;
-        found = true;
-      }
-      comments.forEach((c, i) => {
-        if (c.includes(term.lower)) {
-          hitComments.add(i);
-          found = true;
-        }
-      });
-      for (const f of files)
-        if (f.toLowerCase().includes(term.lower)) {
-          hitFiles.add(f);
-          found = true;
-        }
-    }
-    if (!found) missing = true;
+    const hit = term.kind === 'glob' ? findPattern(term, pull, found) : findWord(term, pull, found);
+    if (!hit) missing = true;
   }
-  where.comments = hitComments.size;
-  where.files = [...hitFiles];
+  where.comments = found.comments.size;
+  where.files = [...found.files];
   if (!missing) return { match: true, where };
   return { match: texts ? false : null, where };
 }
@@ -159,7 +182,7 @@ export function prSearchMatch(pr: PrRow, texts: PrTexts | null | undefined, sear
 export function prTextsStale(texts: PrTexts | null | undefined, pr: PrRow): boolean {
   if (!texts) return true;
   if (!pr.updatedAt || !texts.updatedAt) return false;
-  return String(texts.updatedAt) < String(pr.updatedAt);
+  return textOr(texts.updatedAt) < textOr(pr.updatedAt);
 }
 
 /** "description, 2 comments and 3 files": where the words were found beyond the title. */
@@ -174,11 +197,7 @@ export function prSearchWhereText(where: Partial<SearchWhere> | null | undefined
 }
 
 export function prSearchEscape(text: unknown): string {
-  return String(text ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return textIfAny(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /** Where the search's words are in `text`, as [start, end] ranges, merged and in order. */
@@ -188,7 +207,7 @@ export function prSearchRanges(text: unknown, search: MaybeSearch): Array<[numbe
     .map((t) => t.lower)
     .filter(Boolean);
   if (!words.length) return [];
-  const lower = String(text || '').toLowerCase();
+  const lower = textOr(text).toLowerCase();
   const ranges: Array<[number, number]> = [];
   for (const word of words) {
     for (let i = lower.indexOf(word); i !== -1; i = lower.indexOf(word, i + word.length)) ranges.push([i, i + word.length]);
@@ -205,7 +224,7 @@ export function prSearchRanges(text: unknown, search: MaybeSearch): Array<[numbe
 
 /** `text` split into plain and marked pieces, in order; `whole` marks all of it (a file a pattern found). */
 export function prMarkPieces(text: unknown, search: MaybeSearch, { whole = false }: { whole?: boolean } = {}): Array<{ text: string; hit: boolean }> {
-  const value = String(text ?? '');
+  const value = textIfAny(text);
   if (whole && value) return [{ text: value, hit: true }];
   const ranges = prSearchRanges(value, search);
   if (!ranges.length) return value ? [{ text: value, hit: false }] : [];
@@ -222,7 +241,7 @@ export function prMarkPieces(text: unknown, search: MaybeSearch, { whole = false
 
 /** `text` as HTML with the search's words marked; `whole` marks all of it (a file a pattern found). */
 export function prMarkHtml(text: unknown, search: MaybeSearch, { whole = false }: { whole?: boolean } = {}): string {
-  const value = String(text ?? '');
+  const value = textIfAny(text);
   if (whole && value) return `<mark class="pr-hit">${prSearchEscape(value)}</mark>`;
   const ranges = prSearchRanges(value, search);
   if (!ranges.length) return prSearchEscape(value);
@@ -238,142 +257,23 @@ export function prMarkHtml(text: unknown, search: MaybeSearch, { whole = false }
 /** True when a file's path is one the search found: a pattern answers it, or a word is in it. */
 export function prFileHit(filePath: unknown, search: MaybeSearch): boolean {
   if (!search || !search.terms.length) return false;
-  const lower = String(filePath || '').toLowerCase();
+  const lower = textOr(filePath).toLowerCase();
   return search.terms.some((t) => (t.kind === 'glob' ? prGlobMatches(t, filePath) : lower.includes(t.lower)));
-}
-
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: '\u00a0',
-  copy: '\u00a9',
-  reg: '\u00ae',
-  trade: '\u2122',
-  hellip: '\u2026',
-  mdash: '\u2014',
-  ndash: '\u2013',
-  lsquo: '\u2018',
-  rsquo: '\u2019',
-  ldquo: '\u201c',
-  rdquo: '\u201d',
-  bull: '\u2022',
-  middot: '\u00b7',
-  laquo: '\u00ab',
-  raquo: '\u00bb',
-  times: '\u00d7',
-  larr: '\u2190',
-  rarr: '\u2192',
-};
-
-/** What stands for an entity this does not know: one character no search word can match. */
-const OPAQUE = '\ue000';
-
-/** A run of HTML text as units: a character, or an entity (read as its character, or as OPAQUE when it is not known). */
-function textUnits(raw: string): Array<{ raw: string; text: string }> {
-  const units: Array<{ raw: string; text: string }> = [];
-  const unit = /&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);|[\s\S]/g;
-  for (let m = unit.exec(raw); m; m = unit.exec(raw)) {
-    const name = m[1];
-    let text = m[0];
-    if (name) {
-      if (name[0] === '#') {
-        const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-        text = code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : OPAQUE;
-      } else text = NAMED_ENTITIES[name] ?? NAMED_ENTITIES[name.toLowerCase()] ?? OPAQUE;
-    }
-    units.push({ raw: m[0], text });
-  }
-  return units;
-}
-
-/**
- * A piece of the HTML between two tags, each found piece of its text in a mark:
- * the words are found in the text the entities stand for, and marked in the HTML
- * they are in.
- */
-function markPieces(raw: string, search: Search): string {
-  const units = textUnits(raw);
-  const ranges = prSearchRanges(units.map((u) => u.text).join(''), search);
-  if (!ranges.length) return raw;
-  const starts: number[] = [];
-  let width = 0;
-  for (const u of units) {
-    starts.push(width);
-    width += u.text.length;
-  }
-  const unitAt = (offset: number): number => {
-    let i = starts.length - 1;
-    while (i > 0 && present(starts[i], 'unit start') > offset) i--;
-    return i;
-  };
-  let out = '';
-  let from = 0;
-  for (const [start, end] of ranges) {
-    const first = Math.max(unitAt(start), from);
-    const last = unitAt(end - 1);
-    out +=
-      units
-        .slice(from, first)
-        .map((u) => u.raw)
-        .join('') +
-      `<mark class="pr-hit">${units
-        .slice(first, last + 1)
-        .map((u) => u.raw)
-        .join('')}</mark>`;
-    from = last + 1;
-  }
-  return (
-    out +
-    units
-      .slice(from)
-      .map((u) => u.raw)
-      .join('')
-  );
-}
-
-/**
- * The same marking as prMarkIn, on the HTML before it is put in the page:
- * GitHub's HTML of a message (made safe, as the browser serialises it), each
- * found piece of its text in <mark class="pr-hit">. Fields, scripts, styles,
- * and marks already there are left alone. Returns the HTML as it is when the
- * search has no words.
- */
-export function prMarkInHtml(html: string, search: MaybeSearch): string {
-  if (!html || !search || !search.terms.some((t) => t.kind === 'text' && t.lower)) return html;
-  // The marks open now, and whether each is one of ours (its text is not marked again).
-  const marks: boolean[] = [];
-  const skipping = (): boolean => marks.some(Boolean);
-  let out = '';
-  let at = 0;
-  const tag = /<(\/?)([a-z][a-z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>|<!--[\s\S]*?-->/gi;
-  const markText = (raw: string): string => (!raw || skipping() ? raw : markPieces(raw, search));
-  for (let m = tag.exec(html); m; m = tag.exec(html)) {
-    out += markText(html.slice(at, m.index)) + m[0];
-    at = m.index + m[0].length;
-    if (!m[2]) continue;
-    const name = m[2].toLowerCase();
-    if (name === 'mark') {
-      if (m[1]) marks.pop();
-      else marks.push(/\bclass\s*=\s*"[^"]*\bpr-hit\b/i.test(m[3] || ''));
-    }
-    if (!m[1] && (name === 'textarea' || name === 'script' || name === 'style')) {
-      // Their content is not markup: copied as it is up to the closing tag.
-      const close = new RegExp(`</${name}\\s*>`, 'i').exec(html.slice(at));
-      const end = close ? at + close.index : html.length;
-      out += html.slice(at, end);
-      at = end;
-      tag.lastIndex = end;
-    }
-  }
-  return out + markText(html.slice(at));
 }
 
 // --- People ---
 
 export type PersonChoice = { login: string; count: number; avatar: string | null; you: boolean };
+
+/** One more pull request of its author. */
+function countAuthor(byLogin: Map<string, PersonChoice>, pr: PrRow): void {
+  const login = pr.author || 'ghost';
+  const entry = byLogin.get(login) || { login, count: 0, avatar: null, you: false };
+  entry.count++;
+  if (pr.viewerDidAuthor) entry.you = true;
+  if (!entry.avatar && pr.authorAvatar) entry.avatar = pr.authorAvatar;
+  byLogin.set(login, entry);
+}
 
 /**
  * The People filter's choices: every author among `items`, with how many of
@@ -382,14 +282,7 @@ export type PersonChoice = { login: string; count: number; avatar: string | null
  */
 export function prPeopleChoices(items: PrRow[] | null | undefined, chosen: string[] | null | undefined = []): PersonChoice[] {
   const byLogin = new Map<string, PersonChoice>();
-  for (const pr of items || []) {
-    const login = pr.author || 'ghost';
-    const entry = byLogin.get(login) || { login, count: 0, avatar: null, you: false };
-    entry.count++;
-    if (pr.viewerDidAuthor) entry.you = true;
-    if (!entry.avatar && pr.authorAvatar) entry.avatar = pr.authorAvatar;
-    byLogin.set(login, entry);
-  }
+  for (const pr of items || []) countAuthor(byLogin, pr);
   for (const login of chosen || []) if (!byLogin.has(login)) byLogin.set(login, { login, count: 0, avatar: null, you: false });
   return [...byLogin.values()].sort((a, b) => Number(b.you) - Number(a.you) || b.count - a.count || a.login.localeCompare(b.login));
 }
@@ -434,6 +327,16 @@ export function prRepoRef(repo: PromptRepo | null | undefined): string {
   return host === 'github.com' ? name : `${host}/${name}`;
 }
 
+/** A prompt's first line: the pull requests by number, or (`titles`) each on a line with its title. */
+function promptHead(kind: string, list: Array<PrRow & { number: number }>, subject: string): string {
+  if (kind !== 'titles') {
+    const numbers = list.map((pr) => `#${pr.number}`);
+    return `Get the information about ${subject} on GitHub: ${numbers.join(', ')}.`;
+  }
+  const lines = list.map((pr) => `- #${pr.number} ${textOr(pr.title).trim()}`.trimEnd());
+  return `Get the information about ${subject} on GitHub:\n${lines.join('\n')}`;
+}
+
 /**
  * A prompt, in English, for an agent to read the pull requests shown, through
  * the GitHub CLI: their numbers (`numbers`) or their numbers and titles
@@ -445,7 +348,7 @@ export function prPromptText(kind: string, prs: Array<PrRow | null | undefined> 
   const ref = prRepoRef(repo);
   const these = list.length === 1 ? 'this pull request' : `these ${list.length} pull requests`;
   const where = ref ? ` in ${ref}` : '';
-  const head = kind === 'titles' ? `Get the information about ${these}${where} on GitHub:\n${list.map((pr) => `- #${pr.number} ${String(pr.title || '').trim()}`.trimEnd()).join('\n')}` : `Get the information about ${these}${where} on GitHub: ${list.map((pr) => `#${pr.number}`).join(', ')}.`;
+  const head = promptHead(kind, list, `${these}${where}`);
   const repoArg = ref ? ` --repo ${ref}` : '';
   const each = list.length === 1 ? 'Read with the GitHub CLI' : 'For each one, read with the GitHub CLI';
   return `${head}

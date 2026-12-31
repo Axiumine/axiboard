@@ -149,7 +149,10 @@ export function wantClosedPreview(session: OverviewSession): void {
   const id = session.sessionId;
   if (ovClosed.asking.has(id) || !own.closedPreviewWanted(ovClosed.previews, session, Date.now())) return;
   ovClosed.queue.set(id, session.modified);
-  if (!ovClosed.timer) ovClosed.timer = setTimeout(own.flushClosedPreviews, OVC_PREVIEW_DELAY_MS);
+  if (!ovClosed.timer) {
+    const flush = own.flushClosedPreviews;
+    ovClosed.timer = setTimeout(() => void flush(), OVC_PREVIEW_DELAY_MS);
+  }
 }
 
 /** Ask getSessionPreviews for the queued sessions, OVC_PREVIEW_BATCH at a time, and fill their cards as each batch comes back. */
@@ -228,7 +231,7 @@ export function drawOverviewClosedCard(card: DrawnModelCard, prefs: ClosedPrefs)
   view.preview = own.closedPreviewText(ovClosed.previews, session) || '';
   view.count = Number(session.messageCount) > 0 ? own.overviewMessagesLabel(Number(session.messageCount)) : '';
   view.time = formatDate(new Date(card.sortTime || Date.parse(String(session.modified))));
-  view.earlierHidden = !(Number(card.earlier) > 0);
+  view.earlierHidden = (Number(card.earlier) || 0) <= 0;
   view.earlier = own.overviewEarlierLabel(card.earlier);
   view.resumeDisabled = ovClosed.resuming.has(card.id);
   paintClosedCard(el, view);

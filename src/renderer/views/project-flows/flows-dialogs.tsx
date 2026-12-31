@@ -13,7 +13,7 @@ import { useGlobalEvent } from '../sidebar/owner-document';
 import { appendToPageBody } from '../../ui/overlay-target';
 
 /** The overlay, dialog frame and Cancel/confirm buttons all four share. */
-function FlowShell(props: { titleId: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void; children: ReactNode }): ReactElement {
+function FlowShell(props: Readonly<{ titleId: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void; children: ReactNode }>): ReactElement {
   const { titleId, confirmLabel, onCancel, onConfirm, children } = props;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const latest = useRef(onCancel);
@@ -52,7 +52,7 @@ function FlowShell(props: { titleId: string; confirmLabel: string; onCancel: () 
 }
 
 /** dialogListHtml's markup: a short list, capped at `max` lines. */
-function DialogList({ lines, max = 8 }: { lines: readonly (string | undefined)[]; max?: number }): ReactElement {
+function DialogList({ lines, max = 8 }: Readonly<{ lines: readonly (string | undefined)[]; max?: number }>): ReactElement {
   const shown = lines.slice(0, max);
   const more = lines.length - shown.length;
   return (
@@ -129,7 +129,7 @@ export function openDetachFolderDialog(props: DetachFolderDialogProps): Promise<
 
 // --- Delete a track ---
 
-function DeleteTrackDialog(props: { trackName: string; projectName: string; onFinish: (value: { archiveSessions: boolean } | null) => void }): ReactElement {
+function DeleteTrackDialog(props: Readonly<{ trackName: string; projectName: string; onFinish: (value: { archiveSessions: boolean } | null) => void }>): ReactElement {
   const { trackName, projectName, onFinish } = props;
   const [archive, setArchive] = useState(false);
   return (
@@ -191,7 +191,7 @@ export interface MarkDoneDialogProps {
   /** The worktrees' lines in the list: folder, branch, uncommitted changes. */
   worktreeLines: readonly string[];
   /** The short, readable form of a path. */
-  shortPath(path: string): string;
+  shortPath: (path: string) => string;
 }
 
 interface WorktreeChoiceProps {
@@ -200,6 +200,13 @@ interface WorktreeChoiceProps {
   shortPath: MarkDoneDialogProps['shortPath'];
   deleting: boolean;
   onChoose: (deleting: boolean) => void;
+}
+
+/** What deleting loses: the worktrees with uncommitted changes, `dirty` of the `n`. */
+function dirtyWarning(dirty: number, n: number): string {
+  const has = dirty === 1 ? 'has' : 'have';
+  const who = dirty === n && n === 1 ? 'It has' : `${dirty} of them ${has}`;
+  return `${who} uncommitted changes. Deleting loses them.`;
 }
 
 /** The project's worktrees: kept on disk, or deleted with it. */
@@ -235,7 +242,11 @@ function WorktreeChoice({ worktrees, worktreeLines, shortPath, deleting, onChoos
           </span>
         </label>
       </div>
-      {dirty.length ? <div className="done-choice-warn" hidden={!deleting}>{`${dirty.length === n && n === 1 ? 'It has' : `${dirty.length} of them ${dirty.length === 1 ? 'has' : 'have'}`} uncommitted changes. Deleting loses them.`}</div> : null}
+      {dirty.length ? (
+        <div className="done-choice-warn" hidden={!deleting}>
+          {dirtyWarning(dirty.length, n)}
+        </div>
+      ) : null}
     </>
   );
 }

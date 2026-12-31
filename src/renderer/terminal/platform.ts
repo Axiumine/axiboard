@@ -4,12 +4,14 @@
 // other modules read too): whether the app runs on macOS, from window.api, read
 // once when first asked (isMac()).
 
+import { maybe } from '../../common/maybe';
+
 let mac: boolean | null = null;
 
 /** Whether window.api says the app runs on macOS, now. */
 export function platformIsMac(): boolean {
   // A page without the preload (a test's) has no window.api: not macOS.
-  return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin';
+  return typeof window !== 'undefined' && maybe(window.api)?.platform === 'darwin';
 }
 
 /** isMac: the platform as the page took it the first time (macOS key bindings). */

@@ -18,7 +18,7 @@ export interface RootTab {
   active: boolean;
 }
 
-export function RootTabs({ roots, onPick }: { roots: RootTab[]; onPick?: (path: string) => void }) {
+export function RootTabs({ roots, onPick }: Readonly<{ roots: RootTab[]; onPick?: (path: string) => void }>) {
   return (
     <>
       {roots.map((root) => (
@@ -59,7 +59,7 @@ export interface FilesHeadProps {
   onAct?: (act: string, event: MouseEvent<HTMLElement>) => void;
 }
 
-export function FilesHead({ viewButtons, title, root, actions, search, moreIcon, find, onView, onAct }: FilesHeadProps) {
+export function FilesHead({ viewButtons, title, root, actions, search, moreIcon, find, onView, onAct }: Readonly<FilesHeadProps>) {
   const more = (
     <button type="button" className="ws-ghost ws-files-action ws-files-more" data-act="more" title="More Actions…" aria-label="More Actions" onClick={(event) => onAct?.('more', event)}>
       <Html html={moreIcon} />
@@ -93,7 +93,7 @@ export function FilesHead({ viewButtons, title, root, actions, search, moreIcon,
   );
 }
 
-function ActionButton({ action, children, onAct }: { action: HeadAction; children: ReactNode; onAct?: FilesHeadProps['onAct'] }) {
+function ActionButton({ action, children, onAct }: Readonly<{ action: HeadAction; children: ReactNode; onAct?: FilesHeadProps['onAct'] }>) {
   return (
     <>
       <button type="button" className={`ws-ghost ws-files-action${action.fold ? ' is-foldable' : ''}`} data-act={action.act} title={action.label} aria-label={action.label} onClick={(event) => onAct?.(action.act, event)}>
@@ -121,7 +121,7 @@ const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and t
  * Search are bare containers other roots mount into; the two editor panes are hosts the
  * viewers and the diff are put in.
  */
-export function FilesTabView({ roots, onRoot, view, root, isProject, head }: FilesTabViewProps) {
+export function FilesTabView({ roots, onRoot, view, root, isProject, head }: Readonly<FilesTabViewProps>) {
   return (
     <>
       <div className="ws-files-roots" role="tablist" aria-label="Folders">
@@ -181,7 +181,7 @@ export interface FileRowView {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-export function FileRows({ rows }: { rows: FileRowView[] }) {
+export function FileRows({ rows }: Readonly<{ rows: FileRowView[] }>) {
   return (
     <>
       {rows.map((row) => (
@@ -223,7 +223,7 @@ export function FileRows({ rows }: { rows: FileRowView[] }) {
 }
 
 /** A line of text where the tree or the Timeline has nothing to list. */
-export function Note({ className, children }: { className: string; children: ReactNode }) {
+export function Note({ className, children }: Readonly<{ className: string; children: ReactNode }>) {
   return <div className={className}>{children}</div>;
 }
 
@@ -249,7 +249,7 @@ export interface TimelineViewProps {
   rows: TimelineRowView[];
 }
 
-export function TimelineHead({ rel, name, refreshIcon, closeIcon, onRefresh, onClose }: Pick<TimelineViewProps, 'rel' | 'name' | 'refreshIcon' | 'closeIcon' | 'onRefresh' | 'onClose'>) {
+export function TimelineHead({ rel, name, refreshIcon, closeIcon, onRefresh, onClose }: Readonly<Pick<TimelineViewProps, 'rel' | 'name' | 'refreshIcon' | 'closeIcon' | 'onRefresh' | 'onClose'>>) {
   return (
     <>
       <span className="ws-card-title">Timeline</span>
@@ -268,7 +268,7 @@ export function TimelineHead({ rel, name, refreshIcon, closeIcon, onRefresh, onC
 }
 
 /** The Timeline's header and the commits that changed the file. */
-export function TimelineView({ note, rows, ...head }: TimelineViewProps) {
+export function TimelineView({ note, rows, ...head }: Readonly<TimelineViewProps>) {
   return (
     <>
       <div className="ws-timeline-head">
@@ -313,7 +313,7 @@ export interface DiffHeadProps {
   onClose?: () => void;
 }
 
-export function DiffHead({ icon, title, detail, closeIcon, onClose }: DiffHeadProps) {
+export function DiffHead({ icon, title, detail, closeIcon, onClose }: Readonly<DiffHeadProps>) {
   return (
     <>
       <span className="ws-diff-icon">
@@ -342,7 +342,7 @@ export function DiffShell({ same, ...head }: DiffHeadProps & { same: boolean }) 
 }
 
 /** What the editor area says when it has nothing to show. */
-export function EditorMessage({ text }: { text: string }) {
+export function EditorMessage({ text }: Readonly<{ text: string }>) {
   return <>{text}</>;
 }
 

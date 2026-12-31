@@ -20,11 +20,13 @@ import { envDiagnostics } from './env';
 import { editorContext } from './prefs';
 
 /** What jsonDiagnostics needs of jsonc-parser (the jsonc-parser package). */
-type JsonReader = Pick<typeof JsoncParserModule, 'parse' | 'printParseErrorCode'>;
+type JsonReader = Pick<typeof JsoncParserModule, 'parse'> & Partial<Pick<typeof JsoncParserModule, 'printParseErrorCode'>>;
 
 const syntaxLintCompartment = new Compartment();
 
-const JSONC_FILE = /(^|[\\/])(tsconfig[^\\/]*\.json|jsconfig[^\\/]*\.json|\.vscode[\\/][^\\/]+\.json|\.?devcontainer\.json|[^\\/]+\.jsonc|\.eslintrc\.json|\.babelrc)$/i;
+/** The names, at the end of a path, of the JSON files that VS Code reads with comments. */
+const JSONC_NAMES = [/(^|[\\/])(tsconfig|jsconfig)[^\\/]*\.json$/i, /(^|[\\/])\.vscode[\\/][^\\/]+\.json$/i, /(^|[\\/])(\.?devcontainer\.json|\.eslintrc\.json|\.babelrc)$/i, /(^|[\\/])[^\\/]+\.jsonc$/i];
+const JSONC_FILE = { test: (file: string): boolean => JSONC_NAMES.some((name) => name.test(file)) };
 
 /** "CommaExpected" as "Comma expected". */
 function errorText(code: unknown): string {
@@ -106,7 +108,8 @@ const MAX_CHECKED = 1024 * 1024;
  */
 function syntaxCheck(filename: string, text: unknown): { errors: number; warnings: number; first: string } | null {
   if (languageEntry(filename)?.name !== 'Env') return null;
-  const source = String(text ?? '');
+  const sent: unknown = text ?? '';
+  const source = String(sent);
   if (source.length > MAX_CHECKED) return null;
   const found = envDiagnostics(source);
   const errors = found.filter((d) => d.severity === 'error');

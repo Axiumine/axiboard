@@ -25,16 +25,19 @@ export async function addClaudeFolder(folder: string): Promise<string> {
 }
 
 /** The folder's field, with Browse beside it. */
-export function ClaudeFolderField({ value, onChange }: { value: string; onChange: (folder: string) => void }): ReactElement {
+export function ClaudeFolderField({ value, onChange }: Readonly<{ value: string; onChange: (folder: string) => void }>): ReactElement {
+  const browse = async (): Promise<void> => {
+    const folder = await window.api.chooseClaudeFolder();
+    if (folder) onChange(folder);
+  };
   return (
     <div className="folder-input-row claude-folder-row">
       <input type="text" className="claude-folder-input" aria-label="Claude folder" placeholder="~/.claude-work" autoComplete="off" spellCheck={false} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
       <button
         type="button"
         className="add-project-browse-btn"
-        onClick={async () => {
-          const folder = await window.api.chooseClaudeFolder();
-          if (folder) onChange(folder);
+        onClick={() => {
+          void browse();
         }}
       >
         Browse…
@@ -56,7 +59,7 @@ interface PickerProps {
 }
 
 /** The accounts to choose from, Automatic first and a new folder last. */
-export function ClaudeDirPicker({ title, current, automatic, onSave, onClose }: PickerProps): ReactElement {
+export function ClaudeDirPicker({ title, current, automatic, onSave, onClose }: Readonly<PickerProps>): ReactElement {
   const accounts = useValue(claudeAccounts);
   const [chosen, setChosen] = useState(current);
   const [folder, setFolder] = useState('');
@@ -96,7 +99,7 @@ export function ClaudeDirPicker({ title, current, automatic, onSave, onClose }: 
 }
 
 /** A new folder for the session about to start. */
-function NewAccountDialog({ onStart, onClose }: { onStart: (id: string) => void; onClose: () => void }): ReactElement {
+function NewAccountDialog({ onStart, onClose }: Readonly<{ onStart: (id: string) => void; onClose: () => void }>): ReactElement {
   const [folder, setFolder] = useState('');
   return (
     <FormDialog

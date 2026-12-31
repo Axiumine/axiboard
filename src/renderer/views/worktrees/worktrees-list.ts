@@ -7,24 +7,26 @@
 // WorktreesList.tsx's. The page's state (activePtyIds, sessionMap, activeSessionId:
 // app/shell/state.ts) and calls (sessionTitle, sessionActivity, cliIcon, the
 // icons: page-deps.ts) are read when a function runs, never when the module loads.
+import { maybe } from '../../../common/maybe';
+import { textOr } from '../../../common/unknown-values';
 import { app, sessionMap } from '../../app/shell/state';
 import { formatDate } from '../../ui/utils';
 import { pageDeps } from './page-deps';
 import { gitRepoColors } from './repo-tabs';
 import type { RepoSelection, RepoTabRepo } from './repo-tabs';
 import { WT_ACTIVITY_LABELS, WT_ACTIVITY_ORDER, WT_FILTERS, WT_KIND_HELP, WT_KIND_LABELS } from './worktrees-data';
+import { wtFilterMatches, wtMatches } from './worktrees-filter';
 import type { LiveByPath, LiveSession, Worktree, WorktreeRepo, WorktreesProject, WorktreesState } from './worktrees-data';
 
 export * from './worktrees-data';
+export * from './worktrees-filter';
 
 // --- Paths (projects-view.js pathBasename and isPathInside) ---
 
 export function pathBasename(p: string): string;
 export function pathBasename(p: string | null | undefined): string | null | undefined;
 export function pathBasename(p: string | null | undefined): string | null | undefined {
-  const parts = String(p || '')
-    .split(/[\\/]/)
-    .filter(Boolean);
+  const parts = textOr(p).split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -53,7 +55,8 @@ type PageApiBits = { platform?: string; getWorktreeChanges?: unknown } | undefin
 const windowApi = (): PageApiBits => (typeof window !== 'undefined' ? window.api : undefined);
 
 export function wtFileManager(platform: string | undefined = windowApi()?.platform): string {
-  return platform === 'darwin' ? 'Finder' : platform === 'win32' ? 'Explorer' : 'File Manager';
+  if (platform === 'darwin') return 'Finder';
+  return platform === 'win32' ? 'Explorer' : 'File Manager';
 }
 
 export function wtOpenLabel(platform?: string): string {
@@ -67,7 +70,7 @@ export function wtOpenIcon(size = 13): string {
 
 /** A path with the home folder as "~". */
 export function wtShortPath(p: string | null | undefined, homeDir = ''): string {
-  const text = String(p || '');
+  const text = textOr(p);
   if (homeDir && (text === homeDir || isPathInside(text, homeDir))) return '~' + text.slice(homeDir.length);
   return text;
 }
@@ -77,7 +80,7 @@ export function wtShortPath(p: string | null | undefined, homeDir = ''): string 
  * repository (app.worktrees/feat, app/.claude/worktrees/fix), else with ~.
  */
 export function wtRowPath(wt: Worktree, repo: WorktreeRepo | null | undefined, homeDir = ''): string {
-  const base = String(repo?.mainPath || '').replace(/\.git$/i, '');
+  const base = textOr(repo?.mainPath).replace(/\.git$/i, '');
   const parent = base.split(/[\\/]/).slice(0, -1).join('/');
   if (parent && isPathInside(wt.path, parent) && wt.path !== parent) return wt.path.slice(parent.length + 1);
   return wtShortPath(wt.path, homeDir);
@@ -160,42 +163,6 @@ export function wtSortWorktrees(worktrees: readonly Worktree[], order: string | 
   return [...main, ...rest];
 }
 
-/** Whether the filter combo's choice keeps `wt`. `running` maps a worktree's path to its running sessions. */
-export function wtFilterMatches(wt: Worktree, filter: string | undefined, running: LiveByPath | null = null): boolean {
-  switch (filter) {
-    case 'changes':
-      return !!wt.dirty;
-    case 'unpushed':
-      return (wt.ahead || 0) > 0;
-    case 'running':
-      return (running?.get(wt.path) || []).length > 0;
-    case 'attached':
-      return !!wt.attached;
-    case 'unattached':
-      return !wt.attached;
-    case 'locked':
-      return !!wt.locked;
-    case 'missing':
-      return !wt.exists;
-    case 'claude':
-    case 'codex':
-    case 'axiboard':
-      return wt.kind === filter;
-    default:
-      return true;
-  }
-}
-
-export function wtMatches(wt: Worktree, query: string | null | undefined): boolean {
-  if (!query) return true;
-  const q = query.toLowerCase();
-  return [wt.branch, wt.path, wt.head, WT_KIND_LABELS[String(wt.kind)], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing'].some((value) =>
-    String(value || '')
-      .toLowerCase()
-      .includes(q),
-  );
-}
-
 export interface VisibleRepository {
   repo: WorktreeRepo;
   worktrees: Worktree[];
@@ -215,9 +182,7 @@ export type WtShown = Partial<{
  */
 export function wtVisibleRepositories(repositories: readonly WorktreeRepo[] | null | undefined, query: string | null | undefined, order: string | undefined, shown: WtShown = {}): VisibleRepository[] {
   const { filter = 'all', running = null } = shown;
-  const q = String(query || '')
-    .trim()
-    .toLowerCase();
+  const q = textOr(query).trim().toLowerCase();
   const filtering = !!filter && filter !== 'all';
   return (repositories || [])
     .map((repo) => {
@@ -236,8 +201,23 @@ export interface SessionSource {
 
 const pageSessions = (): SessionSource => ({
   activePtyIds: app.activePtyIds,
-  sessionMap: sessionMap() as SessionSource['sessionMap'],
+  sessionMap: sessionMap(),
 });
+
+/**
+ * Every path a worktree goes by (git's and, when the project stored it another way, a symlink, that one too), each
+ * with git's path, the deepest first.
+ */
+function worktreePaths(repositories: readonly WorktreeRepo[] | null | undefined): [string, string][] {
+  const paths: [string, string][] = [];
+  for (const repo of repositories || []) {
+    for (const wt of repo.worktrees || []) {
+      paths.push([wt.path, wt.path]);
+      if (wt.attachedPath) paths.push([wt.attachedPath, wt.path]);
+    }
+  }
+  return paths.sort((a, b) => b[0].length - a[0].length);
+}
 
 /**
  * Running sessions by worktree path. A session counts for the deepest
@@ -247,24 +227,16 @@ const pageSessions = (): SessionSource => ({
 export function wtSessionsByWorktree(repositories: readonly WorktreeRepo[] | null | undefined, source: SessionSource = pageSessions()): LiveByPath {
   const byPath: LiveByPath = new Map();
   if (source.activePtyIds === undefined || source.sessionMap === undefined) return byPath;
-  // Each worktree under git's path and, when the project stored it another
-  // way (a symlink), under that path too; counts go to git's path.
-  const paths: [string, string][] = [];
-  for (const repo of repositories || []) {
-    for (const wt of repo.worktrees || []) {
-      paths.push([wt.path, wt.path]);
-      if (wt.attachedPath) paths.push([wt.attachedPath, wt.path]);
-    }
-  }
-  paths.sort((a, b) => b[0].length - a[0].length);
+  const paths = worktreePaths(repositories);
   for (const id of source.activePtyIds) {
     const session = source.sessionMap.get(id);
     if (!session?.projectPath) continue;
     const home = paths.find(([p]) => isPathInside(session.projectPath, p));
     if (!home) continue;
-    const list = byPath.get(home[1]) ?? [];
-    if (!byPath.has(home[1])) byPath.set(home[1], list);
-    list.push(session);
+    // Counted under git's path, whichever of the two the session runs in.
+    const list = byPath.get(home[1]);
+    if (list) list.push(session);
+    else byPath.set(home[1], [session]);
   }
   return byPath;
 }
@@ -279,16 +251,40 @@ export interface WtBadge {
   lockIcon?: boolean;
 }
 
-export function wtBadges(wt: Worktree): WtBadge[] {
-  const badges: WtBadge[] = [];
+/** Where the worktree came from, when that is worth a badge. */
+function kindBadges(wt: Worktree): WtBadge[] {
   const kind = WT_KIND_LABELS[String(wt.kind)];
-  if (kind) badges.push({ className: `wt-badge wt-badge--${wt.kind}`, title: String(WT_KIND_HELP[String(wt.kind)] ?? ''), text: kind });
+  return kind ? [{ className: `wt-badge wt-badge--${wt.kind}`, title: WT_KIND_HELP[String(wt.kind)] ?? '', text: kind }] : [];
+}
+
+/** What ties it to the project. */
+function projectBadges(wt: Worktree): WtBadge[] {
+  const badges: WtBadge[] = [];
   if (wt.attached && wt.kind !== 'axiboard') badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'Attached to this project', text: 'In project' });
   if (wt.projectFolder && !wt.attached) badges.push({ className: 'wt-badge wt-badge--axiboard', title: `The project folder, a ${wt.hg ? 'Mercurial' : 'Git'} repository of its own`, text: 'Project folder' });
+  return badges;
+}
+
+/** What is unusual about its checkout or its folder. */
+function stateBadges(wt: Worktree): WtBadge[] {
+  const badges: WtBadge[] = [];
   if (wt.detached) badges.push({ className: 'wt-badge', title: wt.hg ? 'No bookmark active' : 'No branch checked out', text: 'Detached' });
   if (wt.locked) badges.push({ className: 'wt-badge wt-badge--locked', title: wt.lockReason ? `Locked: ${wt.lockReason}` : 'Locked', text: 'Locked', lockIcon: true });
   if (!wt.exists) badges.push({ className: 'wt-badge wt-badge--missing', title: wt.prunableReason || 'The folder is gone', text: 'Missing' });
   return badges;
+}
+
+export function wtBadges(wt: Worktree): WtBadge[] {
+  return [...kindBadges(wt), ...projectBadges(wt), ...stateBadges(wt)];
+}
+
+/** Every time a worktree has, a line each. */
+function timeLines(wt: Worktree, modified: number | null): string {
+  const lines: string[] = [];
+  if (modified) lines.push(`Last modified ${new Date(modified).toLocaleString()}`);
+  if (wt.lastCommit?.time) lines.push(`Last commit ${new Date(wt.lastCommit.time).toLocaleString()}: ${wt.lastCommit.subject}`);
+  if (wt.created) lines.push(`Created ${new Date(wt.created).toLocaleString()}`);
+  return lines.join('\n');
 }
 
 /**
@@ -301,12 +297,9 @@ export function wtTime(wt: Worktree, order: string | undefined): { title: string
   const modified = wt.modified || wt.lastCommit?.time || null;
   const shown = byCreated ? wt.created : modified;
   if (!shown) return null;
-  const lines: string[] = [];
-  if (modified) lines.push(`Last modified ${new Date(modified).toLocaleString()}`);
-  if (wt.lastCommit?.time) lines.push(`Last commit ${new Date(wt.lastCommit.time).toLocaleString()}: ${wt.lastCommit.subject}`);
-  if (wt.created) lines.push(`Created ${new Date(wt.created).toLocaleString()}`);
+  const title = timeLines(wt, modified);
   const text = formatDate(new Date(shown));
-  return { title: lines.join('\n'), text: byCreated ? `created ${text}` : text };
+  return { title, text: byCreated ? `created ${text}` : text };
 }
 
 /** The title of the "N running" button: the sessions' names under a line saying what it opens. */
@@ -349,7 +342,7 @@ export function wtRunningSessionItems(live: readonly LiveSession[] | null | unde
     .sort((a, b) => rank(a) - rank(b) || String(b.modified || '').localeCompare(String(a.modified || '')))
     .map((session) => ({
       label: wtSessionTitle(session),
-      icon: String(pageDeps.cliIcon(session, 14) ?? ''),
+      icon: maybe(pageDeps.cliIcon(session, 14)) ?? '',
       hint: wtSessionHint(session),
       session,
     }));
@@ -366,11 +359,17 @@ export interface WtStatus {
   present: boolean;
 }
 
+/** Whether a checkout holds changes; unknown stays unknown. */
+function changeState(dirty: boolean | null | undefined): WtStatus['state'] {
+  if (dirty === true) return 'changed';
+  return dirty === false ? 'clean' : null;
+}
+
 export function wtStatus(wt: Worktree, order: string | undefined = 'default'): WtStatus {
   const present = !!wt.exists && !wt.bare;
   return {
     present,
-    state: present ? (wt.dirty === true ? 'changed' : wt.dirty === false ? 'clean' : null) : null,
+    state: present ? changeState(wt.dirty) : null,
     ahead: present && wt.ahead ? { text: `↑${wt.ahead}`, title: `${wtPlural(wt.ahead, 'commit')} ahead of its upstream` } : null,
     behind: present && wt.behind ? { text: `↓${wt.behind}`, title: `${wtPlural(wt.behind, 'commit')} behind its upstream` } : null,
     time: present ? wtTime(wt, order) : null,
@@ -384,15 +383,17 @@ export function wtChangesButton(wt: Worktree): { className: string; title: strin
   else if (wt.dirty === false) notes.push('Nothing to commit');
   if (wt.ahead) notes.push(`${wtPlural(wt.ahead, 'commit')} not pushed`);
   const pending = wt.dirty === true || (wt.ahead || 0) > 0;
+  const known = notes.length ? `\n${notes.join(' · ')}` : '';
   return {
     className: `ws-btn ws-btn--sm ws-btn--icon wt-changes-btn${pending ? ' has-pending' : ''}`,
-    title: `Uncommitted files and unpushed commits${notes.length ? `\n${notes.join(' · ')}` : ''}`,
+    title: `Uncommitted files and unpushed commits${known}`,
   };
 }
 
 /** A row's tooltip: its path, and why it is locked. */
 export function wtRowTitle(wt: Worktree): string {
-  return `${wt.path}${wt.locked && wt.lockReason ? `\nLocked: ${wt.lockReason}` : ''}`;
+  const locked = wt.locked && wt.lockReason ? `\nLocked: ${wt.lockReason}` : '';
+  return `${wt.path}${locked}`;
 }
 
 export function wtSummaryText(repositories: readonly WorktreeRepo[] | null | undefined): string {
@@ -435,6 +436,17 @@ export interface WtListGroup {
 
 export type WtListModel = { kind: 'no-repositories' } | { kind: 'no-match'; query: string | undefined } | { kind: 'filter-empty'; title: string; query: string | undefined } | { kind: 'groups'; order: string; groups: WtListGroup[] };
 
+/** The model of an empty list: nothing matches the query, or the filter chosen keeps nothing. */
+function emptyModel({ filter, query }: WorktreesState): WtListModel {
+  const chosen = WT_FILTERS.find(([key]) => key === filter && key !== 'all');
+  return chosen ? { kind: 'filter-empty', title: chosen[2], query } : { kind: 'no-match', query };
+}
+
+/** The color of each header: none with one repository shown. */
+function headerColors(shown: readonly WorktreeRepo[], env: WtEnv, project: WorktreesProject | null | undefined, state: WorktreesState): Record<string, string> {
+  return shown.length > 1 ? (env.colors ?? wtGroupColors(project, state)) : {};
+}
+
 /** What wtListHtml(project, state) paints, as data. */
 export function wtListModel(project: WorktreesProject | null | undefined, state: WorktreesState, env: WtEnv = {}): WtListModel {
   const repositories = state.repositories || [];
@@ -444,14 +456,10 @@ export function wtListModel(project: WorktreesProject | null | undefined, state:
   const live = env.live ?? wtSessionsByWorktree(repositories);
   // Only the repositories the tabs show; with several, each header takes its color.
   const shown = wtShownGroups(state);
-  const colors = shown.length > 1 ? (env.colors ?? wtGroupColors(project, state)) : {};
+  const colors = headerColors(shown, env, project, state);
   const order = settings.sortOrder || 'default';
   const groups = wtVisibleRepositories(shown, state.query, order, { filter: state.filter, running: live });
-  if (!groups.length) {
-    const filter = WT_FILTERS.find(([key]) => key === state.filter && key !== 'all');
-    if (!filter) return { kind: 'no-match', query: state.query };
-    return { kind: 'filter-empty', title: filter[2], query: state.query };
-  }
+  if (!groups.length) return emptyModel(state);
   let index = 0;
   return {
     kind: 'groups',

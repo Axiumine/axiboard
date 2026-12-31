@@ -33,9 +33,11 @@ export const PICONS = {
 };
 
 /** A state's icon, coloured by its bucket, with its words for a screen reader (actStateIcon). */
-export function StateIcon({ state, size = 14 }: { state: RunStateInfo | null; size?: number }): React.ReactElement {
+export function StateIcon({ state, size = 14 }: Readonly<{ state: RunStateInfo | null; size?: number }>): React.ReactElement {
   const s = state || { bucket: 'queued' as const, label: '', a11y: '' };
-  const make: IconFn = ACT_ICONS[s.bucket as keyof typeof ACT_ICONS] || ACT_ICONS.queued;
+  // A bucket a newer GitHub names has no icon of its own.
+  const icons: Partial<Record<string, IconFn>> = ACT_ICONS;
+  const make: IconFn = icons[s.bucket] || ACT_ICONS.queued;
   return (
     <span className={`act-state act-state--${s.bucket}`} title={s.label} role="img" aria-label={s.a11y || s.label}>
       {make(size)}

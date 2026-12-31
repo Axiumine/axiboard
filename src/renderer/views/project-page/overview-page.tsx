@@ -22,6 +22,7 @@ import { OverviewGrid } from '../overview/OverviewGrid';
 import { followVisit } from './project-visit';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
 import { projectWindow } from './project-window';
+import type { ProjectWindowInfo } from './project-window';
 import { renderVcsBody, shownTab } from './vcs-body';
 import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
@@ -44,7 +45,7 @@ interface PageProps {
   draw: number;
 }
 
-function ProjectPage({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, windowHeader, bodyKey, draw }: PageProps): ReactElement {
+function ProjectPage({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, windowHeader, bodyKey, draw }: Readonly<PageProps>): ReactElement {
   return (
     <>
       {windowHeader ? <ProjectWindowHeader model={windowHeader} draw={draw} /> : <ProjectHeader project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} draw={draw} />}
@@ -58,55 +59,95 @@ let draws = 0;
 /** The tabs whose body is drawn in place by this package (their trees reconcile). */
 const IN_PLACE_TABS = new Set(['overview', 'settings']);
 
+/** The window a project window is, or nothing in the main window. */
+type Win = ProjectWindowInfo | null;
+
+/** The tab to draw. The Session tab is the terminal under this header; outside the working layout there is nothing to put under it. */
+function drawnTab(project: ShellProject): string {
+  if (call.projectTab(project) === 'session' && !ui().working) call.setProjectTab(project, 'overview');
+  return shownTab(project);
+}
+
+/** What the header says of the project's sessions and tasks, as they are now. */
+function headerModel(project: ShellProject, tabName: string): Pick<PageProps, 'tabSession' | 'showSessionTab' | 'running' | 'state'> {
+  const tabSession = call.projectTabSession(project);
+  const showSessionTab = tabName === 'session' || !!tabSession || !!maybe.projectHasOpenSessions?.(project);
+  const running = call.runningTasksFor(project);
+  const state = call.groupState(call.projectSessionsAll(project));
+  return { tabSession, showSessionTab, running, state };
+}
+
+/** The body's key: the same while the tab is drawn in it again, new at each draw for the others. */
+function bodyKeyOf(projectId: string, tabName: string, win: Win): string {
+  const inPlace = win?.tab !== 'note' && (IN_PLACE_TABS.has(tabName) || pageState.planTabs().has(tabName));
+  return inPlace ? `tab:${projectId}:${tabName}` : `draw:${draws}`;
+}
+
+type TabBody = (project: ShellProject, body: HTMLElement, tabName: string, win: Win) => void;
+
+const renderVcsTab: TabBody = (project, body, tabName, win) => renderVcsBody(project, body, { tab: tabName, win });
+
+/** What fills the body of each tab; the Plan and Todos tabs are the plan's, and any other tab shows the Overview. */
+const TAB_BODIES = new Map<string, TabBody>([
+  // The Session tab's content is the terminal area, laid out under the header by CSS.
+  ['session', (_project, body) => body.replaceChildren()],
+  ['settings', (project, body) => call.renderSettings(project, body)],
+  ['files', (project, body) => call.renderFilesTab(project, body)],
+  ['git', renderVcsTab],
+  ['hg', renderVcsTab],
+  ['factory', (project, body) => call.renderFactoryTab(project, body)],
+  ['activity', (project, body) => call.renderActivityTab(project, body, () => own.showProjectTab(project, 'overview'))],
+  ['knowledge', (project, body) => call.renderKnowledgeTab(project, body)],
+  ['env', (project, body) => call.renderEnvTab(project, body)],
+  ['queue', (project, body) => call.renderMergeQueueTab(project, body)],
+]);
+
+/** Fill `#ws-body` with the tab on screen, or with the note in a note's window. */
+function fillBody(project: ShellProject, body: HTMLElement, tabName: string, win: Win): void {
+  if (win?.tab === 'note') {
+    call.renderNoteWindow(project, body);
+    return;
+  }
+  const fill = TAB_BODIES.get(tabName);
+  if (fill) fill(project, body, tabName, win);
+  else if (pageState.planTabs().has(tabName)) call.renderPlanTab(project, body, tabName);
+  else own.renderOverviewBody(project, body);
+}
+
+/** Read the plan's files and the folders' git state again, and patch what shows them if the project is still on screen. */
+function refreshPage(project: ShellProject): void {
+  void call.loadProjectFiles(project).then(() => {
+    if (call.selectedProject()?.id === project.id) own.renderPlanMeta(project);
+  });
+  void loadProjectGit(project).then((changed) => {
+    if (changed && call.selectedProject()?.id === project.id) own.applyGitStatus(project);
+  });
+}
+
 export function renderOverview(): void {
   const project = call.selectedProject();
   const viewer = projectViewerEl();
   if (!project || !viewer) return;
   call.hideSessionHoverPreview();
-  // The Session tab is the terminal under this header; outside the working
-  // layout there is nothing to put under it.
-  if (call.projectTab(project) === 'session' && !ui().working) call.setProjectTab(project, 'overview');
-  const tabName = shownTab(project);
-  const tabSession = call.projectTabSession(project);
-  const showSessionTab = tabName === 'session' || !!tabSession || !!maybe.projectHasOpenSessions?.(project);
-  const running = call.runningTasksFor(project);
-  const state = call.groupState(call.projectSessionsAll(project));
+  const tabName = drawnTab(project);
+  const header = headerModel(project, tabName);
 
   const win = projectWindow();
   const windowHeader = win ? windowHeaderModel(project, tabName) : null;
   // The tab bar keeps where it was scrolled to when the page is drawn again.
   const tabsScroll = viewer.querySelector('.ws-tabs')?.scrollLeft || 0;
   draws += 1;
-  const inPlace = !(win && win.tab === 'note') && (IN_PLACE_TABS.has(tabName) || pageState.planTabs().has(tabName));
-  const bodyKey = inPlace ? `tab:${project.id}:${tabName}` : `draw:${draws}`;
-  mountIsland(viewer, <ProjectPage project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
+  const bodyKey = bodyKeyOf(project.id, tabName, win);
+  mountIsland(viewer, <ProjectPage project={project} tabName={tabName} {...header} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
   leaveOverviewBody();
   followVisit();
   if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));
 
-  const body = present(viewer.querySelector<HTMLElement>('#ws-body'), 'page body');
-  // The Session tab's content is the terminal area, laid out under the header by CSS.
-  if (win && win.tab === 'note') call.renderNoteWindow(project, body);
-  else if (tabName === 'session') body.replaceChildren();
-  else if (tabName === 'settings') call.renderSettings(project, body);
-  else if (tabName === 'files') call.renderFilesTab(project, body);
-  else if (pageState.planTabs().has(tabName)) call.renderPlanTab(project, body, tabName);
-  else if (tabName === 'git' || tabName === 'hg') renderVcsBody(project, body, { tab: tabName, win });
-  else if (tabName === 'factory') call.renderFactoryTab(project, body);
-  else if (tabName === 'activity') call.renderActivityTab(project, body, () => own.showProjectTab(project, 'overview'));
-  else if (tabName === 'knowledge') call.renderKnowledgeTab(project, body);
-  else if (tabName === 'env') call.renderEnvTab(project, body);
-  else if (tabName === 'queue') call.renderMergeQueueTab(project, body);
-  else own.renderOverviewBody(project, body);
+  fillBody(project, present(viewer.querySelector<HTMLElement>('#ws-body'), 'page body'), tabName, win);
 
   if (win) call.setupWindowPin(viewer.querySelector<HTMLElement>('#tool-window-pin'));
-  call.loadProjectFiles(project).then(() => {
-    if (call.selectedProject()?.id === project.id) own.renderPlanMeta(project);
-  });
-  loadProjectGit(project).then((changed) => {
-    if (changed && call.selectedProject()?.id === project.id) own.applyGitStatus(project);
-  });
+  refreshPage(project);
 }
 
 /** The notes after the Plan and Todos tabs: phases done of all, and the open todos. */

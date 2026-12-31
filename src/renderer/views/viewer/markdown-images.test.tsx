@@ -58,6 +58,10 @@ describe('resolveHtmlMedia', () => {
     expect(resolveHtmlMedia('<img alt="no source">', README)).toBe('<img alt="no source">');
   });
 
+  test('leaves a media tag that never ends as written', () => {
+    expect(resolveHtmlMedia('<img src="a.png"> <img src="b.png"', README)).toBe('<img src="file:///repo/a.png"> <img src="b.png"');
+  });
+
   test('changes nothing without a file or without media', () => {
     expect(resolveHtmlMedia('<img src="a.png">', '')).toBe('<img src="a.png">');
     expect(resolveHtmlMedia('<p>text</p>', README)).toBe('<p>text</p>');

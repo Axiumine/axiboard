@@ -18,6 +18,7 @@ import { call, maybe } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
 import type { ShellFolder, ShellProject } from './shell-state';
+import type { ProjectsUi } from '../projects/types';
 import { present } from '../../../common/present';
 
 export const GIT_STATUS_TTL_MS = 30000;
@@ -35,7 +36,7 @@ export function folderSettingsText(project: ShellProject, folder: ShellFolder): 
 }
 
 /** The header chip's label: the folder's name, then its branch in bold. */
-export function FolderChipLabel({ project, folder }: { project: ShellProject; folder: ShellFolder }): ReactElement {
+export function FolderChipLabel({ project, folder }: Readonly<{ project: ShellProject; folder: ShellFolder }>): ReactElement {
   const branch = folderBranch(project, folder);
   return (
     <>
@@ -51,7 +52,7 @@ export function FolderChipLabel({ project, folder }: { project: ShellProject; fo
 }
 
 /** A folder of the project's header: its name and branch, the repository's page, and the button that detaches it. */
-export function FolderChip({ project, folder, label }: { project: ShellProject; folder: ShellFolder; label?: ReactNode }): ReactElement {
+export function FolderChip({ project, folder, label }: Readonly<{ project: ShellProject; folder: ShellFolder; label?: ReactNode }>): ReactElement {
   const isWorktree = folder.mode === 'worktree';
   const icon = isWorktree ? PICONS.branch(12) : PICONS.folder(12);
   return (
@@ -95,11 +96,25 @@ export function paintFolderChipLabels(project: ShellProject, root: ParentNode): 
   }
 }
 
+type GitRead = NonNullable<ReturnType<ProjectsUi['git']['get']>>;
+
+/** Whether what was read of the project's folders is recent enough and covers each of them. */
+function isFresh(project: ShellProject, cached: GitRead): boolean {
+  const covers = (project.folders || []).every((f) => f.path in (cached.byPath || {}));
+  return covers && Date.now() - cached.at < GIT_STATUS_TTL_MS;
+}
+
+/** Keep what git answered of the project's folders; true when it differs from what was kept. */
+function keepGit(projectId: string, cached: GitRead | undefined, byPath: GitRead['byPath']): boolean {
+  const changed = JSON.stringify(cached?.byPath || null) !== JSON.stringify(byPath);
+  ui().git.set(projectId, { at: Date.now(), ...(byPath && { byPath }) });
+  return changed;
+}
+
 /** Fetch git state for the project's folders unless the cache is fresh and covers every folder. Resolves true when something changed. */
 export async function loadProjectGit(project: ShellProject, { force = false }: { force?: boolean } = {}): Promise<boolean> {
   const cached = ui().git.get(project.id);
-  const covers = !!cached && (project.folders || []).every((f) => f.path in (cached.byPath || {}));
-  if (!force && covers && Date.now() - cached.at < GIT_STATUS_TTL_MS) return false;
+  if (!force && cached && isFresh(project, cached)) return false;
   let result: Awaited<ReturnType<typeof window.api.getProjectGitStatus>> = null;
   try {
     result = await window.api.getProjectGitStatus(project.id, { force });
@@ -107,9 +122,7 @@ export async function loadProjectGit(project: ShellProject, { force = false }: {
     /* the git state is a hint */
   }
   if (!result || !result.ok) return false;
-  const changed = JSON.stringify(cached?.byPath || null) !== JSON.stringify(result.byPath);
-  ui().git.set(project.id, { at: Date.now(), ...(result.byPath && { byPath: result.byPath }) });
-  return changed;
+  return keepGit(project.id, cached, result.byPath);
 }
 
 /** Patch the folder chips and rows in place, so a refresh never disturbs a field being edited. */

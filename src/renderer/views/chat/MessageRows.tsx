@@ -12,7 +12,7 @@ import { ImageTiles } from './ImageTiles';
 type Of<K extends ChatItem['kind']> = Extract<ChatItem, { kind: K }>;
 
 /** What the user wrote: a bubble on the right, its images above the text. */
-export function UserBubble({ item }: { item: Of<'user'> }) {
+export function UserBubble({ item }: Readonly<{ item: Of<'user'> }>) {
   return (
     <div className="chat-row chat-user" data-prompt={item.id}>
       <div className="chat-bubble">
@@ -25,7 +25,7 @@ export function UserBubble({ item }: { item: Of<'user'> }) {
 }
 
 /** What the assistant wrote: no bubble, the whole width, as markdown. */
-export function AssistantMessage({ item, sessionId }: { item: Of<'assistant'>; sessionId: string | null }) {
+export function AssistantMessage({ item, sessionId }: Readonly<{ item: Of<'assistant'>; sessionId: string | null }>) {
   return (
     <div className="chat-row chat-assistant">
       {item.images ? <ImageTiles images={item.images} /> : null}
@@ -36,7 +36,7 @@ export function AssistantMessage({ item, sessionId }: { item: Of<'assistant'>; s
 }
 
 /** A slash command as a centered chip, its output under it. */
-export function CommandChip({ item }: { item: Of<'command'> }) {
+export function CommandChip({ item }: Readonly<{ item: Of<'command'> }>) {
   return (
     <div className="chat-row chat-command" data-prompt={item.id}>
       <span className="chat-chip">{item.text}</span>
@@ -58,7 +58,7 @@ export function summaryBody(text: string): string {
 }
 
 /** The summary a compaction left: a small card, folded to its first lines; More shows all of it. */
-export function CompactSummary({ item, sessionId }: { item: Of<'compact'>; sessionId: string | null }) {
+export function CompactSummary({ item, sessionId }: Readonly<{ item: Of<'compact'>; sessionId: string | null }>) {
   const [open, setOpen] = useState(false);
   const body = summaryBody(item.text);
   return (
@@ -76,7 +76,7 @@ export function CompactSummary({ item, sessionId }: { item: Of<'compact'>; sessi
 }
 
 /** A notice (a background task's news, a side question) as one line; with a detail, it opens to it. */
-export function NoticeLine({ item, sessionId }: { item: Of<'notice'>; sessionId: string | null }) {
+export function NoticeLine({ item, sessionId }: Readonly<{ item: Of<'notice'>; sessionId: string | null }>) {
   const [open, toggle] = useFold(item.id);
   if (!item.detail)
     return (
@@ -100,7 +100,7 @@ export function NoticeLine({ item, sessionId }: { item: Of<'notice'>; sessionId:
 }
 
 /** "Today, 09:12" between messages. */
-export function TimeSeparator({ label }: { label: string }) {
+export function TimeSeparator({ label }: Readonly<{ label: string }>) {
   return (
     <div className="chat-time" role="separator">
       {label}

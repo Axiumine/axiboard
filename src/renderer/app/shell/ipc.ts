@@ -12,6 +12,8 @@
 // modules' functions are imported (R23c). rekeyProjectSessionState,
 // removeSessionFromTrees and updateProjectStatusDots are the project helpers'
 // (projectHelpers()).
+import { maybe } from '../../../common/maybe';
+import { optionalApi } from '../../state/optional-api';
 import type { PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
@@ -67,7 +69,7 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
 
   // Show in header if active
-  if (sessionId === app.activeSessionId && el('terminalHeaderPtyTitle')) {
+  if (sessionId === app.activeSessionId && maybe(el('terminalHeaderPtyTitle'))) {
     el('terminalHeaderPtyTitle').textContent = message;
     el('terminalHeaderPtyTitle').style.display = '';
   }
@@ -101,8 +103,9 @@ function rekeyLiveFigures(oldId: string, newId: string): void {
 function followLiveFigures(): void {
   window.api.onSessionContext(setSessionContext);
   window.api.onSessionQuiet(setSessionQuiet);
-  window.api
-    .getSessionStates?.()
+  // A test's preload may lack it.
+  optionalApi()
+    ?.getSessionStates?.()
     .then((states) => {
       for (const state of states || []) {
         if (state.subagents) setSubagentActivity(state.sessionId, true);
@@ -167,7 +170,7 @@ function onSessionDetected(tempId: string, realId: string): void {
   rekeyOpenSession(tempId, realId, entry);
 
   // Refresh sidebar to show the new session, then select it
-  loadProjects().then(() => {
+  void loadProjects().then(() => {
     selectRow(realId);
   });
   void pollActiveSessions();
@@ -179,7 +182,7 @@ function onSessionForked(oldId: string, newId: string): void {
   if (!entry) return;
   rekeyOpenSession(oldId, newId, entry);
 
-  loadProjects().then(() => {
+  void loadProjects().then(() => {
     const summary = selectRow(newId)?.querySelector('.session-summary');
     if (summary) el('terminalHeaderName').textContent = summary.textContent;
   });
@@ -188,7 +191,7 @@ function onSessionForked(oldId: string, newId: string): void {
 
 /** How many sessions the grid shows, in its header. */
 function showGridCount(): void {
-  el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
+  el('gridViewerCount').textContent = `${gridCards().size} session${gridCards().size !== 1 ? 's' : ''}`;
 }
 
 /**
@@ -204,7 +207,9 @@ function keepDeadSession(sessionId: string, entry: OpenEntry | undefined, exitCo
     try {
       const reason = signal ? `signal ${signal}` : `code ${exitCode}`;
       entry.terminal.write(`\r\n\x1b[33m── session exited (${reason}) ──\x1b[0m\r\n`);
-    } catch {}
+    } catch {
+      // A terminal already disposed of has nowhere to write it: the clean-up below goes on.
+    }
   }
   // A pending session that died never wrote a .jsonl, so loadProjects keeps
   // re-injecting it. Mark it dead so it stops sorting as a running session.

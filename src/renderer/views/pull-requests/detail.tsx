@@ -29,16 +29,17 @@
 // repaint waits until the focus leaves (prFlushPending), and the drafts of
 // every editor live in the repository's state, so a repaint puts them back.
 import { useLayoutEffect, useSyncExternalStore } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
+import { textOr } from '../../../common/unknown-values';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { Checks, Commits } from './commits-checks';
-import type { Commit, Icons } from './commits-checks-helpers';
+import type { Commit } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
 import { prdRerun, prdLoadCommitFiles, prdLoadLog, prdToggleViewed } from './detail-flows';
-import { icons } from './detail-actions';
+import { bridge, icons } from './detail-actions';
 import { detailLive } from './detail-live';
 import { inLayoutEffect, prdAfterPaint, prdLoad, prdRefresh, prdRepaint, storeOf } from './detail-data';
 import { prdState, prdStopPoll, setIn, type DetailCtx, type DetailPr, type TabState } from './detail-model';
@@ -47,7 +48,7 @@ import { GithubConflicts } from './github-conflicts';
 import { prEscape, prLinkClick, prSafeHtml } from './markdown';
 import { PullOverlap } from './overlap';
 import { PaintStamp } from './paint-stamp';
-import { prMarkInHtml } from './search';
+import { prMarkInHtml } from './search-mark-html';
 import { prApi } from './pr-api';
 import { prAttr, prFileView, prFilesKey, prReadTextDiff, prRelative, prRemoteOpts, prRepoState, prSearchOf, type Project } from './tab-model';
 import { prRepaint } from './tab-paint';
@@ -82,11 +83,7 @@ export function prdAvatarHtml(login: string | null | undefined, url: string | nu
     const sized = `${safe}${safe.includes('?') ? '&' : '?'}s=${size * 2}`;
     return `<img class="pr-avatar" src="${prAttr(sized)}" width="${size}" height="${size}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   }
-  return `<span class="pr-avatar pr-avatar--none" style="width:${size}px;height:${size}px" aria-hidden="true">${prEscape(
-    String(login || '?')
-      .slice(0, 1)
-      .toUpperCase(),
-  )}</span>`;
+  return `<span class="pr-avatar pr-avatar--none" style="width:${size}px;height:${size}px" aria-hidden="true">${prEscape(textOr(login, '?').slice(0, 1).toUpperCase())}</span>`;
 }
 
 // --- The tree ---
@@ -98,7 +95,7 @@ export type PrDetailProps = { project: Project; state: TabState; repoPath: strin
  * counter in the pull request's detail state, or the row's) draws it again over
  * the same nodes; what keeps a state of its own starts over (<Fresh>).
  */
-export function PrDetail({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps): ReactElement {
+export function PrDetail({ project, state, repoPath, pr, stamp = 0 }: Readonly<PrDetailProps>): ReactElement {
   const data = repoData(project, state, repoPath);
   const d = prdState(data, pr);
   const store = storeOf(d);
@@ -121,7 +118,7 @@ export function PrDetail({ project, state, repoPath, pr, stamp = 0 }: PrDetailPr
   return <PrDetailBody stamp={`${stamp}.${paint}`} project={project} state={state} repoPath={repoPath} pr={store.pr ?? pr} />;
 }
 
-function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps): ReactElement {
+function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: Readonly<PrDetailProps>): ReactElement {
   const data = repoData(project, state, repoPath);
   const d = prdState(data, pr);
   const ctx: DetailCtx = { project, state, repoPath, pr, data, d };
@@ -141,24 +138,26 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   const repaint = (): void => prdRepaint(ctx);
   const live = detailLive(ctx);
 
-  let content: ReactNode;
-  if (d.tab === 'files') content = <FilesTab ctx={ctx} repaint={repaint} />;
-  else if (d.tab === 'commits') content = <CommitsTab ctx={ctx} />;
-  else if (d.tab === 'checks') content = <ChecksTab ctx={ctx} />;
-  else content = <ConversationTab ctx={ctx} />;
-
   return (
     <PaintStamp stamp={stamp}>
       <PrDepsProvider deps={shownDeps}>
         <PrdLiveProvider live={live}>
           <PrdTabs pr={pr} d={d} />
           <div className="pr-tab-body" role="tabpanel" onClick={d.tab === 'conversation' ? prLinkClick : undefined}>
-            {content}
+            {tabContent(ctx, repaint)}
           </div>
         </PrdLiveProvider>
       </PrDepsProvider>
     </PaintStamp>
   );
+}
+
+/** What the open tab shows. */
+function tabContent(ctx: DetailCtx, repaint: () => void): ReactElement {
+  if (ctx.d.tab === 'files') return <FilesTab ctx={ctx} repaint={repaint} />;
+  if (ctx.d.tab === 'commits') return <CommitsTab ctx={ctx} />;
+  if (ctx.d.tab === 'checks') return <ChecksTab ctx={ctx} />;
+  return <ConversationTab ctx={ctx} />;
 }
 
 /** The Conversation tab, with what is read apart from it: the overlapping pull requests, and the conflicts. */
@@ -169,7 +168,7 @@ function ConversationTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
 }
 
 /** The Files changed tab: the pull request's files, read once per head commit, with their Viewed boxes. */
-function FilesTab({ ctx, repaint }: { ctx: DetailCtx; repaint: () => void }): ReactElement {
+function FilesTab({ ctx, repaint }: Readonly<{ ctx: DetailCtx; repaint: () => void }>): ReactElement {
   const { project, state, repoPath, pr, data, d } = ctx;
   const key = prFilesKey(pr);
   const entry = data.files.get(key);
@@ -227,14 +226,14 @@ function commitFilesView(ctx: DetailCtx, commit: Commit): ReactElement {
   );
 }
 
-function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
+function CommitsTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
   const { d } = ctx;
   return (
     <Commits
       entry={d.commits}
       openCommits={d.openCommits}
       now={new Date()}
-      icons={icons() as Icons}
+      icons={icons()}
       live={{
         retry: () => {
           void prdLoad(ctx, 'commits');
@@ -248,10 +247,10 @@ function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
           prdRefresh(ctx);
         },
         copySha: (commit) => {
-          window.api?.writeClipboard?.(commit.oid);
+          void bridge()?.writeClipboard?.(commit.oid);
         },
         web: (commit) => {
-          window.api?.openExternal?.(commit.url);
+          void bridge()?.openExternal?.(commit.url);
         },
         files: (commit) => commitFilesView(ctx, commit),
       }}
@@ -259,7 +258,7 @@ function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
   );
 }
 
-function ChecksTab({ ctx }: { ctx: DetailCtx }): ReactElement {
+function ChecksTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
   const { project, repoPath, d } = ctx;
   return (
     <Checks
@@ -267,13 +266,13 @@ function ChecksTab({ ctx }: { ctx: DetailCtx }): ReactElement {
       openLogs={d.openLogs}
       logs={d.logs}
       canOpenActions={pageHas.openActionsRun}
-      icons={icons() as Icons}
+      icons={icons()}
       live={{
         retry: () => {
           void prdLoad(ctx, 'checks');
         },
         details: (url) => {
-          window.api?.openExternal?.(url);
+          void bridge()?.openExternal?.(url);
         },
         // A GitHub Actions job opens in the Actions view, on its run's page (project-actions-view.js).
         actions: (runId, jobId) => {

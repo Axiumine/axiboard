@@ -45,7 +45,7 @@ interface LinkedBadgeProps {
 }
 
 /** The badge of an item, or nothing when no known session worked on it. */
-export function LinkedBadge({ data, kind, text }: LinkedBadgeProps): ReactElement | null {
+export function LinkedBadge({ data, kind, text }: Readonly<LinkedBadgeProps>): ReactElement | null {
   const linked = own.linkedSessions(data, kind, text);
   if (!linked.length) return null;
   return (

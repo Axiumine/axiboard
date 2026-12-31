@@ -26,7 +26,7 @@ let seq = 0;
 /** Under the button, 8px from the window's edges at least. */
 function place(menu: HTMLElement, button: HTMLElement): void {
   const rect = button.getBoundingClientRect();
-  const view = menu.ownerDocument?.defaultView || window;
+  const view = menu.ownerDocument.defaultView || window;
   menu.style.position = 'fixed';
   menu.style.top = `${rect.bottom + 4}px`;
   menu.style.left = `${Math.max(8, Math.min(rect.left, view.innerWidth - menu.offsetWidth - 8))}px`;
@@ -49,7 +49,7 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
       if (e.key === 'Escape') {
         e.stopPropagation();
         closeCheckMenu();
-        button.focus?.();
+        button.focus();
       }
     };
     doc.addEventListener('pointerdown', onDown, true);
@@ -60,7 +60,7 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
     };
   }, [button, target.document]);
   return createPortal(
-    <div className={`ctx-menu pr-filter-menu${className ? ` ${className}` : ''}`} role="menu" data-react-owned="" ref={menu}>
+    <div className={'ctx-menu pr-filter-menu' + (className ? ` ${className}` : '')} role="menu" data-react-owned="" ref={menu}>
       {content}
     </div>,
     target.body,

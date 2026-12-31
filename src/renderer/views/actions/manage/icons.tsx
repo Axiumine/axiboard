@@ -150,7 +150,7 @@ export interface StateInfo {
 }
 
 /** actStateIcon: a state's icon, coloured by its bucket, with its words for a screen reader. */
-export function StateIcon({ state, size = 14 }: { state: StateInfo; size?: number }): React.ReactElement {
+export function StateIcon({ state, size = 14 }: Readonly<{ state: StateInfo; size?: number }>): React.ReactElement {
   const icons: Partial<Record<string, (size: number) => React.ReactElement>> = BUCKET_ICONS;
   const icon = icons[state.bucket] || BUCKET_ICONS.queued;
   return (

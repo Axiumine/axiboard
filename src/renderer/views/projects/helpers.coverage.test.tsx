@@ -19,7 +19,7 @@ vi.mock('./session-row', () => ({
   bumpSessionRowStatus: mocks.bumpSessionRowStatus,
   createSessionRowViews: () => mocks.views,
   isReactOwned: mocks.isReactOwned,
-  paneStarColors: mocks.stars,
+  keepStarColor: (pin: object, color: string) => mocks.stars.set(pin, color),
 }));
 vi.mock('./list-model', () => ({ batchListUpdates: mocks.batchListUpdates }));
 vi.mock('./archive-session', () => ({ toggleSessionArchive: vi.fn() }));

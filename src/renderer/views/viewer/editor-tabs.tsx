@@ -32,67 +32,13 @@ import { bindScrollingTabs } from '../../ui/scrolling-tabs';
 import { fileIconHtml } from '../../ui/file-icons';
 import { viewerPageHooks } from './page-hooks';
 import { EditorTabsMenu } from './editor-tabs-menu';
-import { announceEditorTabs, editorFileName, editorPinnedFirst, editorTabsAfterPin, storedEditorTabs } from './editor-tab-model';
-import type { EditorLabelFile, EditorTab, EditorTabData, EditorTabPanel, EditorTabsOptions, StoredEditorTab } from './editor-tab-model';
+import { announceEditorTabs, editorFileName, editorPinnedFirst, editorTabLabels, editorTabsAfterPin, storedEditorTabs } from './editor-tab-model';
+import type { EditorTab, EditorTabData, EditorTabPanel, EditorTabsOptions, StoredEditorTab } from './editor-tab-model';
 import { present } from '../../../common/present';
 import { fieldsIn } from '../../../common/unknown-values';
 
-export { announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from './editor-tab-model';
+export { announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from './editor-tab-model';
 export type { EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions } from './editor-tab-model';
-
-/**
- * What each open file's tab says, in the order given ({ filePath, project }).
- * A name only one file has is enough. Files of one name get the folders before
- * it, back to where their paths differ. When they belong to different
- * projects, the project's name comes first, and folders only tell apart the
- * files one project has more than once.
- */
-export function editorTabLabels(files: EditorLabelFile[]): string[] {
-  const parts = files.map((f) => String(f.filePath).split(/[\\/]/).filter(Boolean));
-  const partsOf = (i: number): string[] => present(parts[i], 'parts of a path');
-  const fileOf = (i: number): EditorLabelFile => present(files[i], 'file');
-  const projectOf = (i: number): string => fileOf(i).project || '';
-  const nameOf = (i: number): string => partsOf(i).at(-1) || String(fileOf(i).filePath);
-  // The shortest end of path i that no other path of `among` ends with.
-  const ending = (i: number, among: number[]): string => {
-    const own = partsOf(i);
-    for (let n = 1; n < own.length; n++) {
-      const tail = own.slice(-n).join('/');
-      if (among.every((j) => j === i || partsOf(j).slice(-n).join('/') !== tail)) return tail;
-    }
-    return own.join('/') || nameOf(i);
-  };
-  const withProject = (i: number, rest: string): string => (projectOf(i) ? `${projectOf(i)} · ${rest}` : rest);
-
-  const byName = new Map<string, number[]>();
-  files.forEach((_file, i) => {
-    byName.set(nameOf(i), [...(byName.get(nameOf(i)) ?? []), i]);
-  });
-  const labels: string[] = [];
-  for (const group of byName.values()) {
-    if (new Set(group.map(projectOf)).size < 2) {
-      for (const i of group) labels[i] = ending(i, group);
-      continue;
-    }
-    for (const i of group) {
-      labels[i] = projectOf(i)
-        ? withProject(
-            i,
-            ending(
-              i,
-              group.filter((j) => projectOf(j) === projectOf(i)),
-            ),
-          )
-        : ending(i, group);
-    }
-    // Two projects of one name: the folders tell their files apart.
-    const said = group.map((i) => labels[i]);
-    group.forEach((i, at) => {
-      if (said.indexOf(said[at]) !== said.lastIndexOf(said[at])) labels[i] = withProject(i, ending(i, group));
-    });
-  }
-  return labels;
-}
 
 /**
  * Close `filePath` wherever it has a tab: in every editor of this window, after
@@ -115,6 +61,12 @@ export async function closeFileInEditors(filePath: string, storageKeys: Iterable
   }
   announceEditorTabs();
   return true;
+}
+
+/** What closing every tab says of the unsaved changes. */
+function unsavedDetail(unsaved: number): string {
+  if (!unsaved) return 'No tab has unsaved changes.';
+  return `${unsaved} ${unsaved === 1 ? 'tab has' : 'tabs have'} unsaved changes. You are asked about each: Save, Don't Save or Cancel.`;
 }
 
 export const editorTabsInstances = new Set<EditorTabs>();
@@ -296,15 +248,23 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
   /** Whether the tab may go: after Save / Don't Save / Cancel when it has unsaved changes. */
   async _mayClose(tab: EditorTab<P>): Promise<boolean> {
     // Unsaved text of a tab not read yet: read first, so the question can be answered.
-    if (tab.kept && !tab.loaded) {
-      await this.select(tab);
-      if (!tab.loaded) return false;
-    }
+    if (tab.kept && !tab.loaded && !(await this._read(tab))) return false;
     if (tab.panel && tab.panel.isDirty()) {
       this.activate(tab);
       if (!(await tab.panel.confirmLeave())) return false;
     }
     return true;
+  }
+
+  /** Shows a tab, which reads its file; false when it could not be read. */
+  async _read(tab: EditorTab<P>): Promise<boolean> {
+    await this.select(tab);
+    return tab.loaded;
+  }
+
+  /** `keep` while it is open, else the tab used last. */
+  _keptOrLast(keep: EditorTab<P> | null): EditorTab<P> | null {
+    return keep && this.tabs.includes(keep) ? keep : this.lastUsed();
   }
 
   /**
@@ -325,7 +285,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
         break;
       }
     }
-    if (!this.active && this.tabs.length) await this.select(present(keep && this.tabs.includes(keep) ? keep : this.lastUsed(), 'tab to show'));
+    if (!this.active && this.tabs.length) await this.select(present(this._keptOrLast(keep), 'tab to show'));
     return done;
   }
 
@@ -338,7 +298,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     if (!confirm) throw new ReferenceError('gitChangesConfirm is not defined'); // only index.html has the git tab
     const confirmed = await confirm({
       title: count === 1 ? 'Close the open tab?' : `Close all ${count} tabs?`,
-      detail: unsaved ? `${unsaved} ${unsaved === 1 ? 'tab has' : 'tabs have'} unsaved changes. You are asked about each: Save, Don't Save or Cancel.` : 'No tab has unsaved changes.',
+      detail: unsavedDetail(unsaved),
       confirm: 'Close All',
     });
     return confirmed ? this.closeSeveral([...this.tabs]) : false;
@@ -360,10 +320,15 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     this._persist();
     this.render();
     this.opts.onRemove?.(tab);
+    this._showInstead({ at, wanted: wasActive && select });
+  }
+
+  /** After a tab went from place `at`: nothing left to show, or (`wanted`) the tab now in its place. */
+  _showInstead({ at, wanted }: Readonly<{ at: number; wanted: boolean }>): void {
     if (!this.tabs.length) {
       this.opts.onActivate?.(null);
       this.opts.onEmpty?.();
-    } else if (wasActive && select) {
+    } else if (wanted) {
       void this.select(present(this.tabs[Math.min(at, this.tabs.length - 1)], 'tab beside the closed one'));
     }
   }
@@ -409,29 +374,8 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     this.tabs = [];
     this.active = null;
     this._used = 0;
-    for (const file of (Array.isArray(files) ? files : []) as (StoredEditorTab | null | undefined)[]) {
-      const tab = own.find((t) => t.path === file?.path);
-      if (!tab || !file) {
-        this._addRemembered(file);
-        continue;
-      }
-      if (this.tabs.includes(tab)) continue;
-      Object.assign(tab.data, file.data);
-      tab.pinned = file.pinned === true;
-      tab.used = Number(file.used) || 0;
-      this._used = Math.max(this._used, tab.used);
-      this.tabs.push(tab);
-    }
-    for (const tab of own) {
-      if (this.tabs.includes(tab)) continue;
-      if (this.isDirty(tab)) {
-        tab.used = 0;
-        this.tabs.push(tab);
-      } else {
-        tab.panel?.dispose();
-        this._dropSlot(tab);
-      }
-    }
+    for (const file of (Array.isArray(files) ? files : []) as (StoredEditorTab | null | undefined)[]) this._mirrorFile(file, own);
+    this._keepUnsaved(own);
     this.tabs = editorPinnedFirst(this.tabs);
     for (const tab of this.tabs) this._hideSlot(tab, true);
     this._emptyHidden = false;
@@ -461,22 +405,5 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     if (!this.storageKey) return;
     for (const file of storedEditorTabs(this.storageKey)) this._addRemembered(file);
     this.tabs = editorPinnedFirst(this.tabs);
-  }
-
-  /** A tab for a remembered file, read when it is first shown. */
-  _addRemembered(file: StoredEditorTab | null | undefined): void {
-    if (typeof file?.path !== 'string' || !file.path || this.find(file.path)) return;
-    const used = Number(file.used) || 0;
-    this._used = Math.max(this._used, used);
-    this.tabs.push({
-      path: file.path,
-      data: { ...file.data },
-      used,
-      pinned: file.pinned === true,
-      loaded: false,
-      kept: !!window.api.getDraft?.(file.path),
-      panel: null,
-      element: null,
-    });
   }
 }

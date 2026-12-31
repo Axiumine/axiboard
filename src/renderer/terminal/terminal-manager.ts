@@ -19,7 +19,7 @@ import { SearchAddon } from '@xterm/addon-search';
 import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { createLinkHandler, createTooltip } from '../../../shared/src/terminal-links';
-import type { FileTarget, LinkHandlerOptions } from '../../../shared/src/terminal-links';
+import type { FileTarget, LinkEvent, LinkHandlerOptions } from '../../../shared/src/terminal-links';
 import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './terminal-themes';
 import { isMac } from './platform';
 import { attachTerminalMenu } from './terminal-clipboard';
@@ -28,7 +28,8 @@ import { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
-import { armFlush, writeWithinBudget } from './write-buffer';
+import { armFlush, terminalWriteBuffers, writeWithinBudget } from './write-buffer';
+import type { TerminalWriteBuffer } from './write-buffer';
 import { queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
 import { clearNotifications } from '../app/shell/activity';
@@ -40,6 +41,8 @@ import { openFileInPanel } from '../views/files/file-panel';
 import { noteScreen } from '../app/nav/note-screen';
 import { projectHelpers } from '../views/projects/helpers-island';
 import { present } from '../../common/present';
+import { maybe } from '../../common/maybe';
+import type { Optional } from '../../common/maybe';
 import { sessions, type TerminalEntry, type TerminalSession } from './terminal-entries';
 import { decodeOsc52Payload } from './terminal-input';
 import { guardNewlineKeys, typingKey } from './terminal-typing-keys';
@@ -131,15 +134,9 @@ export { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 export const ESC_SYNC_START = '\x1b[?2026h';
 export const ESC_SYNC_END = '\x1b[?2026l';
 export const SYNC_BUFFER_TIMEOUT = 500; // max ms to hold data waiting for sync end
-/** A session's output waiting to be written (the shell's ipc.ts fills it). */
-export interface TerminalWriteBuffer {
-  chunks: string[];
-  syncDepth: number;
-  rafId: number;
-  timerId: ReturnType<typeof setTimeout> | number;
-  size?: number;
-}
-export const terminalWriteBuffers = new Map<string, TerminalWriteBuffer>(); // sessionId → { chunks, syncDepth, rafId, timerId }
+// The buffers themselves: write-buffer.ts.
+export { terminalWriteBuffers };
+export type { TerminalWriteBuffer };
 
 export { TERMINAL_HISTORY_KEY, PERSISTED_TERMINALS_KEY, terminalBufferText, restoredTerminalHistoryAnsi, forgetTerminalHistory, persistedTerminalRecord, parsePersistedTerminalSessions, persistedTerminalSessions, persistTerminalSession, forgetPersistedTerminalSession, rekeyTerminalHistory } from './terminal-history';
 
@@ -189,7 +186,7 @@ function terminalLinkActions(linkTooltip: ReturnType<typeof createTooltip<HTMLEl
     },
     resolve: (references: string[]) => window.api.resolveTerminalFiles(references, linkActions.getContext()),
     chooseFile: chooseTerminalFile,
-    showTooltip: linkTooltip.show,
+    showTooltip: (event: LinkEvent, text: string) => linkTooltip.show(event, text),
     hideTooltip: linkTooltip.hide,
     openFile: (sessionId: string, filePath: string, choice: FileTarget) => openFileInPanel(sessionId, filePath, choice),
     openExternal: (uri: string) => window.api.openExternal(uri),
@@ -214,10 +211,20 @@ function terminalLinks(container: HTMLElement, getEntry: () => TerminalEntry) {
     }
     return linkHandler.activate(event, uri).catch((err: unknown) => console.warn('[terminal] Could not open link:', err));
   };
-  return { linkTooltip, linkActions, linkHandler, activateLink };
+  // What xterm is given takes nothing back: the work these start goes on by itself.
+  const calls = {
+    activate: (event: MouseEvent, uri: string): void => {
+      void activateLink(event, uri);
+    },
+    hover: (event: MouseEvent, uri: string): void => {
+      void linkHandler.hover(event, uri);
+    },
+    leave: linkHandler.leave,
+  };
+  return { linkTooltip, linkActions, linkHandler, calls };
 }
 
-function newTerminal({ linkHandler, activateLink }: ReturnType<typeof terminalLinks>): Terminal {
+function newTerminal({ calls }: ReturnType<typeof terminalLinks>): Terminal {
   return new Terminal({
     fontSize: terminalFontSize(),
     rows: terminalInitialRows(),
@@ -235,12 +242,7 @@ function newTerminal({ linkHandler, activateLink }: ReturnType<typeof terminalLi
     // impossible on macOS and Cmd+C silently leaves the previous clipboard contents
     // in place. Windows/Linux get the same escape hatch via Shift, which needs no flag.
     macOptionClickForcesSelection: true,
-    linkHandler: {
-      activate: activateLink,
-      hover: linkHandler.hover,
-      leave: linkHandler.leave,
-      allowNonHttpProtocols: true,
-    },
+    linkHandler: { ...calls, allowNonHttpProtocols: true },
   });
 }
 
@@ -259,16 +261,16 @@ function copyOnOsc52(terminal: Terminal): void {
     // null = read-back query or empty payload: consumed, and deliberately not
     // answered. See decodeOsc52Payload.
     if (text === null) return true;
-    (window.api.writeClipboard(text) as Promise<unknown>).catch(() => {});
+    window.api.writeClipboard(text).catch(() => {});
     return true;
   });
 }
 
 /** The add-ons, and the terminal opened in its element. */
-function openTerminal(terminal: Terminal, container: HTMLElement, activateLink: ReturnType<typeof terminalLinks>['activateLink'], linkHandler: ReturnType<typeof terminalLinks>['linkHandler']): { fitAddon: FitAddon; searchAddon: SearchAddon } {
+function openTerminal(terminal: Terminal, container: HTMLElement, calls: ReturnType<typeof terminalLinks>['calls']): { fitAddon: FitAddon; searchAddon: SearchAddon } {
   const fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
-  terminal.loadAddon(new WebLinksAddon(activateLink, { hover: linkHandler.hover, leave: linkHandler.leave }));
+  terminal.loadAddon(new WebLinksAddon(calls.activate, { hover: calls.hover, leave: calls.leave }));
   const searchAddon = new SearchAddon();
   terminal.loadAddon(searchAddon);
   terminal.loadAddon(new UnicodeGraphemesAddon());
@@ -291,6 +293,9 @@ function mountSearchBar(container: HTMLElement, terminal: Terminal, searchAddon:
   return mountTerminalFind(container, terminal, searchAddon, searchDecorations);
 }
 
+/** Whether a text holds a control character (C0 or DEL), which a folder's name from a terminal must not bring. */
+const hasControlChar = (text: string): boolean => Array.from(text).some((c) => c < ' ' || c === '\x7f');
+
 // OSC 7 is emitted by shells with directory reporting enabled. Otherwise
 // the session's launch folder remains the best known working directory.
 function trackWorkingDirectory(terminal: Terminal, entry: TerminalEntry): IDisposable {
@@ -299,8 +304,10 @@ function trackWorkingDirectory(terminal: Terminal, entry: TerminalEntry): IDispo
       const url = new URL(value);
       if (url.protocol !== 'file:') return false;
       const cwd = decodeURIComponent(url.pathname);
-      if (cwd.startsWith('/') && !/[\x00-\x1f\x7f]/.test(cwd)) entry.cwd = cwd.replace(/^\/([a-z]:[/\\])/i, '$1');
-    } catch {}
+      if (cwd.startsWith('/') && !hasControlChar(cwd)) entry.cwd = cwd.replace(/^\/([a-z]:[/\\])/i, '$1');
+    } catch {
+      // Not a URL, or a path with a bad escape: the folder known before stays.
+    }
     return true;
   });
 }
@@ -317,7 +324,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   const { linkHandler } = links;
   const terminal = newTerminal(links);
   copyOnOsc52(terminal);
-  const { fitAddon, searchAddon } = openTerminal(terminal, container, links.activateLink, linkHandler);
+  const { fitAddon, searchAddon } = openTerminal(terminal, container, links.calls);
 
   // GPU-accelerated rendering via WebGL — drops renderer+compositor CPU ~50-70%.
   // terminal-gpu.js gives it only to terminals on screen (after terminal.open(),
@@ -358,23 +365,32 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
 // Did the user end this session, or did it die on its own? (common/session-exit.ts: main tells them apart the same way.)
 export { wasIntentionalExit } from '../../common/session-exit';
 
+/** The row of a session: the one of its terminal, when it has one, else the list's. */
+const rowOf = (sessionId: string, entry: TerminalEntry | undefined): TerminalSession | undefined => entry?.session || sessionMap().get(sessionId);
+
 // Clean up a closed session entry (dispose terminal, remove DOM, remove from maps).
 export function destroySession(sessionId: string, { forgetPersisted = true, preserveHistory = false }: { forgetPersisted?: boolean; preserveHistory?: boolean } = {}): void {
   const entry = sessions().get(sessionId);
-  const session = (entry?.session || sessionMap().get(sessionId)) as TerminalSession | undefined;
+  const session = rowOf(sessionId, entry);
   if (preserveHistory) {
     if (entry) saveTerminalHistory(entry);
   } else {
     forgetTerminalHistory(sessionId);
   }
   if (forgetPersisted && session?.type === 'terminal') forgetPersistedTerminalSession(sessionId);
-  if (!entry) return;
+  if (entry) removeTerminal(sessionId, entry);
+}
+
+/** Takes a session's terminal away: its PTY, its WebGL context, its element, its grid card and what the page keeps of it. */
+function removeTerminal(sessionId: string, entry: TerminalEntry): void {
   window.api.closeTerminal(sessionId);
   pageGpu()?.unregister(sessionId, entry.terminal);
   entry.terminal.dispose();
   entry.element.remove();
   openSessions.delete(sessionId);
-  projectHelpers().forgetProjectSessionState?.(sessionId);
+  // A page may have helpers without it (a test's).
+  const helpers: Optional<Pick<ReturnType<typeof projectHelpers>, 'forgetProjectSessionState'>> = projectHelpers();
+  helpers.forgetProjectSessionState?.(sessionId);
   const card = terminalHost.grid.gridCards().get(sessionId);
   if (card) {
     card.remove();
@@ -386,12 +402,45 @@ export function destroySession(sessionId: string, { forgetPersisted = true, pres
 function saveTerminalsOnUnload(): void {
   for (const entry of sessions().values()) {
     saveTerminalHistory(entry);
-    if (entry.session?.type === 'terminal' && !entry.closed) persistTerminalSession(entry.session);
+    if (maybe(entry.session)?.type === 'terminal' && !entry.closed) persistTerminalSession(entry.session);
   }
 }
 
 /** showSession's signature as its wrappers see it (they may pass more arguments along). */
 export type ShowSessionFn = (sessionId: string, ...rest: unknown[]) => unknown;
+
+/** A session shown in the grid: its card focused, made first when it has none. */
+function showInGrid(sessionId: string, entry: TerminalEntry | undefined): void {
+  // Ensure grid layout is set up (e.g. on first session after startup restore)
+  if (!el('terminalsEl').classList.contains('grid-layout')) {
+    terminalHost.grid.showGridView();
+  }
+  if (!entry) return;
+  if (terminalHost.grid.gridCards().has(sessionId)) {
+    // Already in grid — just focus it
+    terminalHost.grid.focusGridCard(sessionId);
+    return;
+  }
+  // New entry not yet in grid — wrap and focus
+  terminalHost.grid.wrapInGridCard(sessionId);
+  fitAndScroll(entry);
+  requestAnimationFrame(() => terminalHost.grid.focusGridCard(sessionId));
+  const cards = terminalHost.grid.gridCards().size;
+  el('gridViewerCount').textContent = `${cards} session${cards !== 1 ? 's' : ''}`;
+}
+
+/** A session shown alone in the single terminal view, under its header. */
+function showAlone(sessionId: string, entry: TerminalEntry | undefined, session: Parameters<typeof terminalHost.openSession.showTerminalHeader>[0] | undefined): void {
+  document.querySelectorAll('.terminal-container').forEach((el) => el.classList.remove('visible'));
+  el('placeholder').style.display = 'none';
+  terminalHost.plans.hidePlanViewer();
+  if (session) void terminalHost.openSession.showTerminalHeader(session);
+  if (!entry) return;
+  entry.element.classList.add('visible');
+  entry.terminal.focus();
+  fitAndScroll(entry);
+  terminalHost.tiles.syncTileLayout(sessionId);
+}
 
 // Make a session visible in the current view mode (grid or single).
 // Handles sidebar highlight, notifications, header, fit, and focus.
@@ -407,34 +456,8 @@ function showSessionNow(sessionId: string): void {
   terminalHost.core.setActiveSession(sessionId);
   clearNotifications(sessionId);
 
-  if (app.gridViewActive) {
-    // Ensure grid layout is set up (e.g. on first session after startup restore)
-    if (!el('terminalsEl').classList.contains('grid-layout')) {
-      terminalHost.grid.showGridView();
-    }
-    if (entry && terminalHost.grid.gridCards().has(sessionId)) {
-      // Already in grid — just focus it
-      terminalHost.grid.focusGridCard(sessionId);
-    } else if (entry) {
-      // New entry not yet in grid — wrap and focus
-      terminalHost.grid.wrapInGridCard(sessionId);
-      fitAndScroll(entry);
-      requestAnimationFrame(() => terminalHost.grid.focusGridCard(sessionId));
-      el('gridViewerCount').textContent = terminalHost.grid.gridCards().size + ' session' + (terminalHost.grid.gridCards().size !== 1 ? 's' : '');
-    }
-  } else {
-    // Single terminal view
-    document.querySelectorAll('.terminal-container').forEach((el) => el.classList.remove('visible'));
-    el('placeholder').style.display = 'none';
-    terminalHost.plans.hidePlanViewer();
-    if (session) void terminalHost.openSession.showTerminalHeader(session);
-    if (entry) {
-      entry.element.classList.add('visible');
-      entry.terminal.focus();
-      fitAndScroll(entry);
-      terminalHost.tiles.syncTileLayout(sessionId);
-    }
-  }
+  if (app.gridViewActive) showInGrid(sessionId, entry);
+  else showAlone(sessionId, entry, session);
   // The Projects and Sessions tabs keep a project's session under its project's header and tabs (projects-view.js).
   terminalHost.routing.onSessionShown(sessionId);
   noteScreen(); // the mouse's back button (nav-back.ts)
@@ -445,7 +468,7 @@ function showSessionNow(sessionId: string): void {
 // project window relays it to the main window): every caller goes through
 // them, as every caller of the old page global did when those modules replaced
 // it at DOMContentLoaded (app/shell/replaceable.ts).
-const showSessionChain = replaceable<ShowSessionFn>(showSessionNow as ShowSessionFn);
+const showSessionChain = replaceable<ShowSessionFn>(showSessionNow);
 
 /** Make a session visible, through the wrappers around it (wrapShowSession). */
 export function showSession(sessionId: string, ...rest: unknown[]): void {

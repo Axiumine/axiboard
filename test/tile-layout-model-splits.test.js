@@ -147,7 +147,7 @@ test('a session belongs to one layout per scope and follows a re-key', () => {
 
 test('a watched store says when the sessions of its layouts change, or their order', () => {
   // Not a name of the classic script: it comes from the module.
-  const { watchTileStore } = require('../src/renderer/views/tiles/tile-layout-model.ts');
+  const { watchTileStore } = require('../src/renderer/views/tiles/tile-layout-store.ts');
   const said = [];
   const store = watchTileStore(createTileStore(memoryStorage()), () => said.push(plain(store.all().map((l) => tileIds(l.tree)))));
   const tells = (change) => {

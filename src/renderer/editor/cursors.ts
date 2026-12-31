@@ -6,6 +6,7 @@ import { EditorState, EditorSelection, StateField, StateEffect, countColumn, fin
 import { selectLine, simplifySelection, addCursorAbove, addCursorBelow } from '@codemirror/commands';
 import { selectNextOccurrence, selectSelectionMatches } from '@codemirror/search';
 import { effectsOf } from './effects';
+import { maybe } from '../../common/maybe';
 
 // ── Multiple cursors, as in VS Code ─────────────────────────────────
 // Alt+click adds a cursor, Shift+Alt+drag selects a column, Cmd/Ctrl+D adds
@@ -123,7 +124,8 @@ function widestColumn(state: EditorState, fromLine: number, toLine: number): num
 
 /** A page of lines in an editor on screen; 20 for a state without a view. */
 function pageLines(target: EditorView): number {
-  const height = target.scrollDOM && target.scrollDOM.clientHeight;
+  // A command may be run on a state with no view around it: no scroller then.
+  const height = maybe(target.scrollDOM)?.clientHeight;
   return height && target.defaultLineHeight ? Math.max(1, Math.floor(height / target.defaultLineHeight) - 1) : 20;
 }
 

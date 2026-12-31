@@ -51,6 +51,18 @@ export function gitGraphComputeChildren(rawCommits: GgRow[] | null | undefined):
   return map;
 }
 
+/** The repository a History is read for: the selected one, else the first that could be read, else the first. */
+export function gitGraphRepoToRead(repositories: readonly GgRepo[], selected: string | null): GgRepo | undefined {
+  return repositories.find((r) => r.path === selected) || repositories.find((r) => !r.error) || repositories[0];
+}
+
+/** One more page for a commit asked for that is not loaded yet, five at most; false when there is none to ask. */
+export function gitGraphTakesAnotherPage(state: GgState): boolean {
+  if (!state.hasMore || state.loadingMore) return false;
+  state.focusTries = (state.focusTries || 0) + 1;
+  return state.focusTries <= 5;
+}
+
 // --- What is asked ---
 
 function gitGraphLoadLimit(state: GgState, reset: boolean, quiet: boolean): number {

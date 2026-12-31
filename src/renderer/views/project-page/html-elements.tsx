@@ -6,7 +6,7 @@
 // the scripts that look the elements up (updateProjectHeaderStatus, bindRepoWebLinks) find what
 // they always found. Like ui/Icon's svgElements, for markup that carries `style`, `hidden`...
 import { createElement } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { INLINE_COLORED } from '../../theme/paint';
 import { Painted } from '../../theme/react';
 
@@ -39,10 +39,15 @@ export function styleObject(css: string): Record<string, string> {
 // By its nodeType: a template's nodes belong to a document of its own, whose Element is not the window's.
 const isElement = (node: ChildNode): node is Element => node.nodeType === 1;
 
+/** A node of the markup: its text, its element, or nothing (a comment). */
 function toReact(node: ChildNode, key: number, extra: Record<string, unknown> = {}): ReactNode {
-  if (node.nodeType === 3) return node.nodeValue;
-  if (!isElement(node)) return null;
-  const el = node;
+  let drawn: ReactNode = null;
+  if (node.nodeType === 3) drawn = node.nodeValue;
+  else if (isElement(node)) drawn = toElement(node, key, extra);
+  return drawn;
+}
+
+function toElement(el: Element, key: number, extra: Record<string, unknown>): ReactElement {
   const props: Record<string, unknown> = { key, ...extra };
   for (const { name, value } of Array.from(el.attributes)) {
     if (name === 'style') props.style = styleObject(value);
@@ -65,6 +70,7 @@ function toReact(node: ChildNode, key: number, extra: Record<string, unknown> = 
 export function htmlElements(html: string, rootProps: Record<string, unknown> = {}): ReactNode[] {
   if (!html) return [];
   const template = document.createElement('template');
+  // eslint-disable-next-line no-unsanitized/property -- the app's own markup (project mark, state dot, status chip, buttons, CLI icons), its text escaped where it is made; a template's content is inert
   template.innerHTML = html;
   return Array.from(template.content.childNodes).map((node, key) => toReact(node, key, rootProps));
 }

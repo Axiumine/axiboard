@@ -41,34 +41,41 @@ export function CodeColours({ children }: Readonly<{ children: ReactNode }>) {
 export function chatHtml(text: string, colours = false, waits?: Waits): string {
   const html = renderJsonlText(text, true);
   const marked = html
+    // eslint-disable-next-line security/detect-unsafe-regex -- linear: the blanks can only be followed by "<code>", and the code holds no "<"
     .replace(/(<pre>\s*)?<code>([^<]*)<\/code>/g, (whole, pre: string | undefined, inner: string) => {
       if (pre) return whole;
       const path = unescapeHtml(inner).trim();
       return looksLikePath(path) ? `<code class="chat-path" data-path="${inner.trim()}">${inner}</code>` : whole;
     })
+    // eslint-disable-next-line security/detect-non-literal-regexp -- made of a constant of this program
     .replace(new RegExp(`(?<![">/\\w:])${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g'), (whole) => `<a href="${whole}">${whole}</a>`);
   return withCodeBlocks(marked, colours, waits);
+}
+
+/** A link of a message: a generative UI opens in its dialog, a web or mail address outside, a path in the editor. */
+function openLink(href: string, at: MouseEvent<HTMLElement>, sessionId: string | null): void {
+  if (href.startsWith(UI_SCHEME)) {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- a constant of this program
+    const id = new RegExp(GENUI_ID_PATTERN).exec(href)?.[1];
+    if (id) openGenUiDialog({ id, sessionId });
+  } else if (/^(?:https?:|mailto:)/i.test(href)) {
+    void window.api.openExternal(href);
+  } else if (sessionId) {
+    const path = localLinkPath(href);
+    if (path) void openFileRef(sessionId, path, { x: at.clientX, y: at.clientY });
+  }
 }
 
 /** What a click on the rendered markdown does; `sessionId` is the session whose folder resolves a path. */
 export function onMarkdownClick(event: MouseEvent<HTMLElement>, sessionId: string | null): void {
   const target = elementOf(event.target);
-  const link = target?.closest?.('a');
+  const link = target?.closest('a');
   if (link) {
     event.preventDefault();
-    const href = link.getAttribute('href') || '';
-    if (href.startsWith(UI_SCHEME)) {
-      const id = new RegExp(GENUI_ID_PATTERN).exec(href)?.[1];
-      if (id) openGenUiDialog({ id, sessionId });
-    } else if (/^(?:https?:|mailto:)/i.test(href)) {
-      void window.api.openExternal(href);
-    } else if (sessionId) {
-      const path = localLinkPath(href);
-      if (path) void openFileRef(sessionId, path, { x: event.clientX, y: event.clientY });
-    }
+    openLink(link.getAttribute('href') || '', event, sessionId);
     return;
   }
-  const named = target?.closest?.('.chat-path');
+  const named = target?.closest('.chat-path');
   const path = named?.getAttribute('data-path');
   if (path && sessionId) void openFileRef(sessionId, path, { x: event.clientX, y: event.clientY });
 }

@@ -18,6 +18,7 @@ import { gitGraphDraw, gitGraphHostStyle, gitGraphUndraw, useGgDraw } from './ro
 import { closestFrom, gitGraphDefaultFileView, gitGraphIsUncommittedOpen } from './view-values';
 import { gitGraphLinkifySubject } from './page-utils';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import type { GgApiResult, GgBody, GgCommitDetail, GgDetailsData, GgFileChange, GgOpenFile, GgProject, GgRepo, GgRow, GgState } from './types';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphDetailsView, gitGraphRepoName, gitGraphRowRepo } from './state';
 import { pageDeps } from './page-deps';
@@ -35,7 +36,10 @@ export { gitGraphMaybeAutoCenterDetails, gitGraphDefaultFileView, gitGraphIsUnco
 // --- Shapes of the record the panel shows ---
 
 /** escapeHtml(x) of the legacy: nothing for null and undefined, else the text of x. */
-const text = (value: unknown): string => (value == null ? '' : String(value));
+const text = (value: unknown): string => {
+  const sent: unknown = value ?? '';
+  return String(sent);
+};
 
 const detailsOf = (state: GgState): GgDetailsData | null => state.detailsData;
 
@@ -66,7 +70,7 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
   state.detailsLoading = true;
   pageDeps.gitGraphHydrateCodeReviewForDetails(state);
   gitGraphPaintDetailsOnly(project, state, body);
-  gitGraphApi('getGitGraphCommitDetail', project.id, repoPath(), gitGraphPlainHash(row.hash)).then((result: GgApiResult | null | undefined) => {
+  void gitGraphApi('getGitGraphCommitDetail', project.id, repoPath(), gitGraphPlainHash(row.hash)).then((result: GgApiResult | null | undefined) => {
     if (request !== state.detailsRequest) return;
     state.detailsLoading = false;
     if (result && result.ok) {
@@ -95,7 +99,7 @@ export function gitGraphOpenComparison(project: GgProject, state: GgState, body:
   const from = gitGraphPlainHash(fromHash);
   const to = gitGraphPlainHash(toHash);
   const toArg = to === '#uncommitted' ? null : to;
-  gitGraphApi('getGitGraphCompareDetail', project.id, repo.path, from === '#uncommitted' ? to : from, from === '#uncommitted' ? null : toArg).then((result: GgApiResult | null | undefined) => {
+  void gitGraphApi('getGitGraphCompareDetail', project.id, repo.path, from === '#uncommitted' ? to : from, from === '#uncommitted' ? null : toArg).then((result: GgApiResult | null | undefined) => {
     if (request !== state.detailsRequest) return;
     state.detailsLoading = false;
     if (result && result.ok) state.detailsData = { mode: 'compare', fromHash, toHash, ...own, files: result.files || [] };
@@ -119,7 +123,7 @@ export function gitGraphPaintDetailsOnly(project: GgProject, state: GgState, bod
   pageDeps.gitGraphPaint(project, state, body, { preserveScroll: true });
 }
 
-export function GgInlineDetails({ state }: { state: GgState }): ReactElement {
+export function GgInlineDetails({ state }: Readonly<{ state: GgState }>): ReactElement {
   return (
     <div className="gg-details gg-details-inline" id="gg-details-inline">
       <GgDetailsBody state={state} />
@@ -145,7 +149,7 @@ export function gitGraphRenderDetailsPanel(project: GgProject, state: GgState, b
 
 // --- The panel ---
 
-function GgFileViewToggle({ fileViewType }: { fileViewType: string }): ReactElement {
+function GgFileViewToggle({ fileViewType }: Readonly<{ fileViewType: string }>): ReactElement {
   const ctx = useGgDraw();
   // Only for the record that is open: the next one opens in the default view again.
   const choose = (view: string) => {
@@ -176,7 +180,7 @@ export function gitGraphToggleUncommittedMaximized(project: GgProject, state: Gg
 
 /** The Uncommitted Changes in a window of their own: the panel moves there, so it closes here. */
 export function gitGraphOpenUncommittedWindow(project: GgProject, state: GgState, body: GgBody, repoPath: string): void {
-  if (typeof window.api?.openGitChangesWindow !== 'function') return;
+  if (typeof maybe(window.api)?.openGitChangesWindow !== 'function') return;
   void Promise.resolve(window.api.openGitChangesWindow(project.id, repoPath)).then((opened) => {
     if (opened && gitGraphIsUncommittedOpen(state)) gitGraphCloseDetails(project, state, body);
   });
@@ -188,7 +192,7 @@ export function gitGraphOpenUncommittedWindow(project: GgProject, state: GgState
  * line, Commit, Refresh), with Expand over the History, a window of its own,
  * and × in its head.
  */
-function GgUncommittedPanel({ state, data }: { state: GgState; data: GgDetailsData }): ReactElement | null {
+function GgUncommittedPanel({ state, data }: Readonly<{ state: GgState; data: GgDetailsData }>): ReactElement | null {
   const ctx = useGgDraw();
   if (!ctx) return null;
   const repo = gitGraphRowRepo(state, String(data.hash));
@@ -209,7 +213,7 @@ function GgUncommittedPanel({ state, data }: { state: GgState; data: GgDetailsDa
   );
 }
 
-export function GgDetailsBody({ state }: { state: GgState }): ReactElement | null {
+export function GgDetailsBody({ state }: Readonly<{ state: GgState }>): ReactElement | null {
   const ctx = useGgDraw();
   const data = detailsOf(state);
   if (!data) return null;
@@ -259,7 +263,7 @@ export function GgDetailsBody({ state }: { state: GgState }): ReactElement | nul
 
 /** The file under the commit's text: its name, then Expand (over the window),
  * a window of its own and ×; its diff (or its content) fills the rest. */
-export function GgOpenFilePane({ file }: { file: GgOpenFile }): ReactElement {
+export function GgOpenFilePane({ file }: Readonly<{ file: GgOpenFile }>): ReactElement {
   const ctx = useGgDraw();
   return (
     <GgOpenFileView
@@ -291,12 +295,13 @@ function useLinkMenu(): (e: ReactMouseEvent<HTMLElement>) => void {
 }
 
 /** The commit subject with the repository's Issue Regex matches as links (gitGraphLinkifySubject, as elements). */
-export function GgLinkifiedSubject({ subject, issueLinking }: { subject: string; issueLinking?: GgIssueLinking | null | undefined }): ReactElement {
+export function GgLinkifiedSubject({ subject, issueLinking }: Readonly<{ subject: string; issueLinking?: GgIssueLinking | null | undefined }>): ReactElement {
   const linkMenu = useLinkMenu();
   const value = subject || '';
   if (!issueLinking || !issueLinking.regex || !issueLinking.url) return <>{value}</>;
   let re: RegExp;
   try {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- the repository's Issue Regex setting: the user's own, or one of a file of the repository that the user trusted; a bad one is caught
     re = new RegExp(issueLinking.regex, 'g');
   } catch {
     return <>{value}</>;
@@ -317,7 +322,20 @@ function gitGraphOpenParent(project: GgProject, state: GgState, body: GgBody, ha
   }
 }
 
-export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommitDetail | undefined | null; kind?: string | undefined; state?: GgState | null | undefined }): ReactElement {
+/** What the record's header takes from the config of its repository: avatars, signatures, Markdown, issues. */
+function recordSettings(state: GgState | null | undefined) {
+  // The repository the record is of: its config says about signatures, issues, avatars.
+  const view = state ? gitGraphDetailsView(state) : null;
+  const config = view && view.repoConfig;
+  return {
+    avatarsOn: state && view && gitGraphAvatarsEnabled(state, view),
+    showSignature: config && config.showSignatureStatus,
+    markdownOn: !state || maybe(state.markdownRendering) !== false,
+    issueLinking: config && config.issueLinking,
+  };
+}
+
+export function GgSingleCommitHeader({ commit, kind, state }: Readonly<{ commit: GgCommitDetail | undefined | null; kind?: string | undefined; state?: GgState | null | undefined }>): ReactElement {
   const ctx = useGgDraw();
   const linkMenu = useLinkMenu();
   if (kind === 'uncommitted' || !commit) return <div className="gg-details-header">Working tree changes</div>;
@@ -336,13 +354,8 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
   const authorDate = gitGraphFormatFullDate(commit.authorDate);
   const commitDate = gitGraphFormatFullDate(commit.commitDate);
   const bothDates = commit.authorDate !== commit.commitDate;
-  // The repository the record is of: its config says about signatures, issues, avatars.
-  const view = state ? gitGraphDetailsView(state) : null;
-  const avatarsOn = state && view && gitGraphAvatarsEnabled(state, view);
-  const showSignature = view && view.repoConfig && view.repoConfig.showSignatureStatus;
+  const { avatarsOn, showSignature, markdownOn, issueLinking } = recordSettings(state);
   const signatureHtml = showSignature ? gitGraphSignatureBadgeHtml(commit.signature) : '';
-  const markdownOn = !state || state.markdownRendering !== false;
-  const issueLinking = view && view.repoConfig && view.repoConfig.issueLinking;
   return (
     <GgCommitFields
       hash={text(commit.hash)}
@@ -370,7 +383,7 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
 // Reuses #98's tree builder (buildGitChangeTree/gitTreeRows from
 // project-git-view.js) for the commit-details file tree rather than a
 // second tree implementation.
-export function GgFileList({ files, opts }: { files: GgFileChange[]; opts: GgFileListOpts }): ReactElement {
+export function GgFileList({ files, opts }: Readonly<{ files: GgFileChange[]; opts: GgFileListOpts }>): ReactElement {
   if (!files.length) return <div className="gg-empty-row">No files changed.</div>;
   if (opts.fileViewType === 'list') {
     const keys = uniqueKeys(files.map((f) => f.path));
@@ -388,7 +401,7 @@ export function GgFileList({ files, opts }: { files: GgFileChange[]; opts: GgFil
   return <div className="gg-file-tree">{rows.map((row, i) => (row.kind === 'folder' ? <GgFolderRow key={keys[i]} row={row} /> : <GgFileRow key={keys[i]} file={row.change} opts={{ ...opts, name: row.name, depth: row.depth }} />))}</div>;
 }
 
-export function GgFolderRow({ row }: { row: GgTreeRow }): ReactElement {
+export function GgFolderRow({ row }: Readonly<{ row: GgTreeRow }>): ReactElement {
   const ctx = useGgDraw();
   const fold = () => {
     if (!ctx) return;
@@ -401,7 +414,7 @@ export function GgFolderRow({ row }: { row: GgTreeRow }): ReactElement {
 }
 
 /** Every file shows its A/M/D/R/U letter, as in the Changes view. */
-export function GgFileRow({ file, opts = {} }: { file: GgFileChange; opts?: GgFileListOpts }): ReactElement {
+export function GgFileRow({ file, opts = {} }: Readonly<{ file: GgFileChange; opts?: GgFileListOpts }>): ReactElement {
   const ctx = useGgDraw();
   return (
     <GgFileRowView

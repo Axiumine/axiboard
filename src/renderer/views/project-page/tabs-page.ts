@@ -18,7 +18,7 @@ import { projectHelpers } from '../projects/helpers-island';
 import { projectFlows } from '../project-flows/island';
 import { shortProjectPath } from '../../ui/utils';
 import { snoozeWakeDescription } from '../../../../shared/src/snooze';
-import { lazy } from './lazy';
+import { lazy, method } from './lazy';
 import { stoppedPanel } from '../stopped-session/stopped-seam';
 import type { LaunchTarget, PProject, PSession, PTrack } from '../projects/types';
 import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-session';
@@ -54,8 +54,8 @@ export const lexical = {
 
 /** common/project-icon.ts's API (a UMD module main uses too: its module.exports is the default export). */
 interface ProjectIconApi {
-  pickProjectIconFile(): Promise<File | null | undefined>;
-  makeProjectIcon(file: File): Promise<string>;
+  pickProjectIconFile: () => Promise<File | null | undefined>;
+  makeProjectIcon: (file: File) => Promise<string>;
 }
 function projectIcon(): ProjectIconApi;
 function projectIcon(): unknown {
@@ -67,22 +67,22 @@ function projectIcon(): unknown {
 export const more = {
   refreshProjectCounts: lazy<(projectId: string) => void>(() => refreshProjectCounts),
   loadProjects: lazy<() => unknown>(() => loadProjects),
-  launchTargetFor: lazy<(project: PProject, track?: PTrack | null) => LaunchTarget>(() => projectHelpers().launchTargetFor),
+  launchTargetFor: method<(project: PProject, track?: PTrack | null) => LaunchTarget>((...args) => projectHelpers().launchTargetFor(...args)),
   resolveDefaultSessionOptions: lazy<(target: LaunchTarget) => Promise<LaunchOptions>>(() => resolveDefaultSessionOptions),
   // The owner's chain, which the project and session windows wrap (wrapLaunchNewSession).
   launchNewSession: lazy<(target: LaunchTarget, options: LaunchOptions) => unknown>(() => launchNewSessionChain),
   // The owner's chain, which the project window wraps to relay to the main window (wrapSelectSession).
   selectSession: lazy<(session: PSession) => unknown>(() => stoppedPanel.selectSession),
-  cliIcon: lazy<(session: PSession, size?: number) => string>(() => projectHelpers().cliIcon),
+  cliIcon: method<(session: PSession, size?: number) => string>((...args) => projectHelpers().cliIcon(...args)),
   sessionMoveItems: lazy<(session: PSession) => MenuItem[]>(() => sessionMoveItems),
-  toggleProjectDone: lazy<(project: PProject) => unknown>(() => projectFlows().toggleProjectDone),
-  wakeProject: lazy<(project: PProject) => unknown>(() => projectFlows().wakeProject),
-  removeProjectFlow: lazy<(project: PProject) => unknown>(() => projectFlows().removeProjectFlow),
-  toggleTrackDone: lazy<(project: PProject, track: PTrack, patch: (fields: Record<string, unknown>) => Promise<boolean>) => unknown>(() => projectFlows().toggleTrackDone),
-  deleteTrackFlow: lazy<(project: PProject, track: PTrack) => unknown>(() => projectFlows().deleteTrackFlow),
-  isProjectSnoozed: lazy<(project: PProject) => boolean>(() => projectFlows().isProjectSnoozed),
+  toggleProjectDone: method<(project: PProject) => unknown>((...args) => projectFlows().toggleProjectDone(...args)),
+  wakeProject: method<(project: PProject) => unknown>((...args) => projectFlows().wakeProject(...args)),
+  removeProjectFlow: method<(project: PProject) => unknown>((...args) => projectFlows().removeProjectFlow(...args)),
+  toggleTrackDone: method<(project: PProject, track: PTrack, patch: (fields: Record<string, unknown>) => Promise<boolean>) => unknown>((...args) => projectFlows().toggleTrackDone(...args)),
+  deleteTrackFlow: method<(project: PProject, track: PTrack) => unknown>((...args) => projectFlows().deleteTrackFlow(...args)),
+  isProjectSnoozed: method<(project: PProject) => boolean>((...args) => projectFlows().isProjectSnoozed(...args)),
   snoozeWakeDescription: lazy<typeof snoozeWakeDescription>(() => snoozeWakeDescription),
-  fileManagerName: lazy<() => string>(() => projectHelpers().fileManagerName),
+  fileManagerName: method<() => string>((...args) => projectHelpers().fileManagerName(...args)),
   treeCopiesOf: lazy<(projectId: string) => Array<Record<string, unknown>>>(() => treeCopiesOf),
   // project-icon.js (src/common): a classic script, not a module of the renderer.
   pickProjectIconFile: lazy<() => Promise<File | null | undefined>>(() => projectIcon().pickProjectIconFile),

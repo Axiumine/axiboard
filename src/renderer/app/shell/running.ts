@@ -26,6 +26,7 @@ import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
 import { runningPage } from './seams';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 
 // --- Stop session helper ---
 /**
@@ -98,7 +99,7 @@ export async function confirmAndStopSession(sessionId: string): Promise<void> {
 export function scheduleActiveSessionsPoll(): void {
   const delay = app.activePtyIds.size > 0 ? POLL_FAST_MS : POLL_IDLE_MS;
   // The polling chain (scheduler.ts): one timer, re-armed.
-  rearm('active-sessions', delay, pollActiveSessions);
+  rearm('active-sessions', delay, () => void pollActiveSessions());
 }
 
 /** What runs after each poll, with the ids it found (attach-running.ts, from the start of the main window). */
@@ -127,44 +128,55 @@ export async function pollActiveSessions(): Promise<void> {
     updateTerminalHeader();
     runningPage.stoppedSessions.syncStoppedSession();
     for (const listener of afterPollListeners) listener(ids);
-  } catch {}
+  } catch {
+    // Main did not answer, or a listener threw: the next poll, armed below, tries again.
+  }
   scheduleActiveSessionsPoll();
+}
+
+/** A session row's marks, as its PTY is running or not. */
+function markSessionRow(item: HTMLElement): void {
+  const id = String(item.dataset.sessionId);
+  const running = app.activePtyIds.has(id);
+  item.classList.toggle('has-running-pty', running);
+  if (!running) {
+    // Unread and needs-you stay until the user looks; only busy needs a PTY.
+    item.classList.remove('cli-busy');
+    item.classList.toggle('needs-attention', attentionSessions.has(id));
+    item.classList.toggle('response-ready', responseReadySessions.has(id));
+    sessionBusyState.delete(id);
+  }
+  item.querySelector('.session-status-dot')?.classList.toggle('running', running);
+}
+
+/** What the dot of a session's grid card says. */
+function dotState(sessionId: string): string {
+  if (sessionBusyState.get(sessionId)) return 'busy';
+  return app.activePtyIds.has(sessionId) ? 'running' : 'stopped';
+}
+
+/** A grid card's dot, status text and Stop button. */
+function markGridCard(sessionId: string, card: HTMLElement): void {
+  const running = app.activePtyIds.has(sessionId);
+  const dot = card.querySelector('.grid-card-dot');
+  if (dot) dot.className = 'grid-card-dot ' + dotState(sessionId);
+  const footer = card.querySelector('.grid-card-footer');
+  if (footer) present(footer.children[0], 'the status of the card').textContent = running ? 'Running' : 'Stopped';
+  const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
+  if (stopBtn) stopBtn.style.display = running ? '' : 'none';
 }
 
 export function updateRunningIndicators(): void {
   setTabFigure('sessions', app.activePtyIds.size);
-  queryAllInPage<HTMLElement>('.session-item').forEach((item) => {
-    const id = String(item.dataset.sessionId);
-    const running = app.activePtyIds.has(id);
-    item.classList.toggle('has-running-pty', running);
-    if (!running) {
-      // Unread and needs-you stay until the user looks; only busy needs a PTY.
-      item.classList.remove('cli-busy');
-      item.classList.toggle('needs-attention', attentionSessions.has(id));
-      item.classList.toggle('response-ready', responseReadySessions.has(id));
-      sessionBusyState.delete(id);
-    }
-    const dot = item.querySelector('.session-status-dot');
-    if (dot) dot.classList.toggle('running', running);
-  });
+  queryAllInPage<HTMLElement>('.session-item').forEach(markSessionRow);
   // Update slug group running dots
   queryAllInPage('.slug-group').forEach((group) => {
     const hasRunning = group.querySelector('.session-item.has-running-pty') !== null;
-    const dot = group.querySelector('.slug-group-dot');
-    if (dot) dot.classList.toggle('running', hasRunning);
+    group.querySelector('.slug-group-dot')?.classList.toggle('running', hasRunning);
   });
   projectHelpers().updateProjectStatusDots();
   // Update grid card dots and status text
-  for (const [sid, card] of runningPage.grid.gridCards()) {
-    const running = app.activePtyIds.has(sid);
-    const busy = sessionBusyState.get(sid) || false;
-    const dot = card.querySelector('.grid-card-dot');
-    if (dot) dot.className = 'grid-card-dot ' + (busy ? 'busy' : running ? 'running' : 'stopped');
-    const footer = card.querySelector('.grid-card-footer');
-    if (footer) present(footer.children[0], 'the status of the card').textContent = running ? 'Running' : 'Stopped';
-    const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
-    if (stopBtn) stopBtn.style.display = running ? '' : 'none';
-  }
+  for (const [sid, card] of runningPage.grid.gridCards()) markGridCard(sid, card);
   runningPage.sidebar.updateSearchActions();
 }
 
@@ -177,7 +189,8 @@ export function updateTerminalHeader(): void {
   const running = app.activePtyIds.has(app.activeSessionId);
   const ideLost = running && ideLostSessions.has(app.activeSessionId);
   el('terminalHeaderStatus').className = running ? 'running' : 'stopped';
-  el('terminalHeaderStatus').textContent = running ? (ideLost ? 'Running · IDE off' : 'Running') : 'Stopped';
+  const runningText = ideLost ? 'Running · IDE off' : 'Running';
+  el('terminalHeaderStatus').textContent = running ? runningText : 'Stopped';
   el('terminalHeaderStatus').title = ideLost ? "This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard's diff view back." : '';
   el('terminalStopBtn').style.display = running ? '' : 'none';
   commandsMain()?.updateCommandCatalogButton();
@@ -186,7 +199,7 @@ export function updateTerminalHeader(): void {
 }
 
 export function updatePtyTitle(): void {
-  if (!app.activeSessionId || !el('terminalHeaderPtyTitle')) return;
+  if (!app.activeSessionId || !maybe(el('terminalHeaderPtyTitle'))) return;
   const entry = openSessions.get(app.activeSessionId) as { ptyTitle?: string } | undefined;
   const title = entry?.ptyTitle || '';
   el('terminalHeaderPtyTitle').textContent = title;
@@ -221,7 +234,7 @@ export function startRunning(): void {
       if (!item) continue;
       const timeEl = item.querySelector('.session-time');
       if (!timeEl) continue;
-      const msgSuffix = !app.hideSidebarMessageCount && session.messageCount ? ' · ' + session.messageCount + ' msgs' : '';
+      const msgSuffix = !app.hideSidebarMessageCount && session.messageCount ? ` · ${session.messageCount} msgs` : '';
       timeEl.textContent = formatDate(new Date(session.modified)) + msgSuffix;
     }
   });

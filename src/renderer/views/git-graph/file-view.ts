@@ -9,10 +9,11 @@
 // needed; this file only places them, keeps them across a repaint of the panel
 // and mounts them in the file window.
 import { createElement } from 'react';
-import type { GgBody, GgDetailsData, GgFileChange, GgFileHost, GgFileResult, GgKeptFileView, GgOpenFile, GgProject, GgRepo, GgState } from './types';
+import type { GgBody, GgDetailsData, GgFileChange, GgFileHost, GgFileResult, GgKeptFileView, GgOpenFile, GgProject, GgRepo, GgRow, GgState } from './types';
 import { editor, editorGlobal } from '../../editor/factories';
 import { pageDeps } from './page-deps';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { gitGraphApi, gitGraphDetailsView } from './state';
 import { gitGraphDetailsKey } from './inline-scrolls';
 import { gitGraphPlainHash } from './render';
@@ -20,31 +21,46 @@ import { gitGraphDraw, gitGraphDrawInBody, gitGraphUndraw, gitGraphUndrawInBody 
 import { dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer } from './file-viewers';
 import { GgDetailsDiffNone, GgDiffHostView, GgFileWindow, GgLoading, gitGraphOpenFileFor } from './details-parts';
 
-type Viewer = unknown;
-
 const detailsOf = (state: GgState): GgDetailsData | null => state.detailsData;
+
+/** The revisions a file is read at; a null side is the working file, or nothing. */
+interface GgFileRevs {
+  fromRev: string | null | undefined;
+  toRev: string | null | undefined;
+}
+
+/** A side of a comparison as git is asked for it: the working tree (Uncommitted Changes) is null. */
+const sideRev = (hash: string | undefined): string | null | undefined => (hash === '#uncommitted' ? null : hash);
+
+/** The old side of the record's own change: Uncommitted Changes start from HEAD, as their list of files does. */
+function recordFromRev(state: GgState, data: GgDetailsData): string | null | undefined {
+  if (data.mode === 'compare') return sideRev(gitGraphPlainHash(data.fromHash));
+  if (data.kind === 'uncommitted') return gitGraphDetailsView(state).headHash || 'HEAD';
+  return `${gitGraphPlainHash(data.hash)}^`;
+}
+
+/** The new side of the record's own change. */
+function recordToRev(data: GgDetailsData): string | null | undefined {
+  if (data.mode === 'compare') return sideRev(gitGraphPlainHash(data.toHash));
+  if (data.kind === 'uncommitted') return null;
+  return gitGraphPlainHash(data.hash);
+}
 
 /**
  * The revisions the file is read at: `kind` 'diff' is the record's own
  * change, 'working' the record's side against the working file, 'revision'
- * the file as it is at the record's commit (`toRev` only). Uncommitted
- * Changes start from HEAD, as their list of files does. Null when there is
- * nothing to show ('revision' of the working tree).
+ * the file as it is at the record's commit (`toRev` only). Null when there is
+ * nothing to show ('revision' of the working tree). Git is asked with plain
+ * hashes and the HEAD of the record's own repository.
  */
-export function gitGraphFileRevs(state: GgState, kind: string): { fromRev: string | null | undefined; toRev: string | null | undefined } | null {
+export function gitGraphFileRevs(state: GgState, kind: string): GgFileRevs | null {
   const data: GgDetailsData = detailsOf(state) || {};
-  // git is asked with plain hashes and the HEAD of the record's own repository.
-  const plain = (key: string | undefined): string | undefined => gitGraphPlainHash(key);
   if (kind === 'revision') {
-    const rev = data.mode === 'single' ? plain(data.hash) : plain(data.toHash);
+    const rev = gitGraphPlainHash(data.mode === 'single' ? data.hash : data.toHash);
     return rev && rev !== '#uncommitted' ? { fromRev: null, toRev: rev } : null;
   }
-  const fromRev = data.mode === 'compare' ? (plain(data.fromHash) === '#uncommitted' ? null : plain(data.fromHash)) : data.kind === 'uncommitted' ? gitGraphDetailsView(state).headHash || 'HEAD' : `${plain(data.hash)}^`;
-  let toRev: string | null | undefined = null;
-  if (kind !== 'working') {
-    toRev = data.mode === 'compare' ? (plain(data.toHash) === '#uncommitted' ? null : plain(data.toHash)) : data.kind === 'uncommitted' ? null : plain(data.hash);
-  }
-  return { fromRev, toRev };
+  const fromRev = recordFromRev(state, data);
+  return { fromRev, toRev: kind === 'working' ? null : recordToRev(data) };
 }
 
 /** A file of the open record to open: whose it is, its path and as what (gitGraphFileRevs). */
@@ -54,15 +70,11 @@ export interface GgFileTarget {
   kind?: string;
 }
 
-/** Opens `filePath` of the open record under the commit's text, as `kind`. */
-export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgBody, { repo, filePath, kind = 'diff' }: GgFileTarget): GgOpenFile | null {
-  const data = detailsOf(state);
-  if (!repo || !filePath || !data || state.detailsLoading) return null;
-  const revs = gitGraphFileRevs(state, kind);
-  if (!revs) return null;
+/** The file of the record to open: what the record's list of files says of it, and the revisions it is read at. */
+function openFileOf(state: GgState, data: GgDetailsData, { repo, filePath, kind }: { repo: GgRepo; filePath: string; kind: string }, revs: GgFileRevs): GgOpenFile {
   const listed: Partial<GgFileChange> = (data.files || []).find((f) => f.path === filePath) || {};
   const detailsKey = gitGraphDetailsKey(state);
-  const file: GgOpenFile = {
+  return {
     key: `${detailsKey}\n${kind}\n${filePath}`,
     detailsKey,
     kind,
@@ -76,13 +88,27 @@ export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgB
     result: null,
     error: null,
   };
+}
+
+/** What the fetch of a file answered, onto it: its content, or why there is none. */
+function takeFileResult(file: GgOpenFile, result: GgFileResult | null | undefined): void {
+  file.loading = false;
+  if (result && result.ok) file.result = result;
+  else file.error = (result && result.error) || 'Could not load the file.';
+}
+
+/** Opens `filePath` of the open record under the commit's text, as `kind`. */
+export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgBody, { repo, filePath, kind = 'diff' }: GgFileTarget): GgOpenFile | null {
+  const data = detailsOf(state);
+  if (!repo || !filePath || !data || state.detailsLoading) return null;
+  const revs = gitGraphFileRevs(state, kind);
+  if (!revs) return null;
+  const file = openFileOf(state, data, { repo, filePath, kind }, revs);
   state.openFile = file;
   gitGraphNoteFileViewed(project, state, body, filePath);
   pageDeps.gitGraphRenderDetailsPanel(project, state, body);
-  gitGraphFetchFileView(project.id, file).then((result) => {
-    file.loading = false;
-    if (result && result.ok) file.result = result;
-    else file.error = (result && result.error) || 'Could not load the file.';
+  void gitGraphFetchFileView(project.id, file).then((result) => {
+    takeFileResult(file, result);
     if ((state.openFile as unknown) !== file || !body.isConnected) return;
     const host = body.querySelector<HTMLElement>('#gg-inline-diff-body');
     if (host) gitGraphMountFileView(host, file);
@@ -97,15 +123,18 @@ export function gitGraphFetchFileView(projectId: string, file: GgOpenFile): Prom
   return pageDeps.gitGraphCompareFileDiff({ projectId, repoPath: file.repoPath }, { fromRev: file.fromRev, toRev: file.toRev, path: file.path, oldPath: file.oldPath });
 }
 
+/** A file at one revision, read-only; with no read-only viewer, as a diff with no change. */
+function revisionViewer(host: HTMLElement, path: string, content: string): unknown {
+  if (editorGlobal('createReadOnlyViewer')) return editor.createReadOnlyViewer(host, content, path);
+  if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, content, content, { filename: path, readOnly: true });
+  return null;
+}
+
 /** The viewer for `file` in `host`: its diff, or its content read-only. */
-export function gitGraphCreateFileViewer(host: HTMLElement, file: GgOpenFile): Viewer {
+export function gitGraphCreateFileViewer(host: HTMLElement, file: GgOpenFile): unknown {
   const result: GgFileResult = file.result || {};
   // A window without the editor bundle has no viewer.
-  if (file.kind === 'revision') {
-    if (editorGlobal('createReadOnlyViewer')) return editor.createReadOnlyViewer(host, result.content || '', file.path);
-    if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.content || '', result.content || '', { filename: file.path, readOnly: true });
-    return null;
-  }
+  if (file.kind === 'revision') return revisionViewer(host, file.path, result.content || '');
   if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.oldContent || '', result.newContent || '', { filename: file.path, readOnly: true });
   return null;
 }
@@ -193,6 +222,21 @@ export function gitGraphExpandOpenFile(state: GgState): boolean {
   return true;
 }
 
+/** The commit's short hash, as its row or its record has it, or the start of its hash. */
+const shortHashOf = (row: GgRow | undefined, data: GgDetailsData, hash: string | undefined): string => row?.shortHash || data.commit?.shortHash || (hash || '').slice(0, 8);
+
+const subjectOf = (row: GgRow | undefined, data: GgDetailsData): string => data.commit?.subject || row?.subject || '';
+
+/** The commit's short hash and title, for the header of a file's window. */
+function fileWindowHeader(state: GgState): { label: string; subject: string } {
+  const data: GgDetailsData = detailsOf(state) || {};
+  const key = data.mode === 'single' ? data.hash : data.toHash;
+  const row = (maybe(state.rows) || []).find((r) => r.hash === key);
+  const revision = gitGraphPlainHash(key);
+  if (revision === '#uncommitted') return { label: 'Uncommitted', subject: 'Uncommitted Changes' };
+  return { label: shortHashOf(row, data, revision), subject: subjectOf(row, data) };
+}
+
 /** What a window of its own needs to show `file` (main.js openGitFileWindow): the
  * revisions it is read at, and the commit's short hash and title for its header. */
 export function gitGraphFileWindowSpec(
@@ -209,13 +253,6 @@ export function gitGraphFileWindowSpec(
   label: string;
   subject: string;
 } {
-  const data: GgDetailsData = detailsOf(state) || {};
-  const key = data.mode === 'single' ? data.hash : data.toHash;
-  const row = (state.rows || []).find((r) => r.hash === key);
-  const hash = gitGraphPlainHash(key);
-  const uncommitted = hash === '#uncommitted';
-  const label = uncommitted ? 'Uncommitted' : (row && row.shortHash) || (data.commit && data.commit.shortHash) || String(hash || '').slice(0, 8);
-  const subject = uncommitted ? 'Uncommitted Changes' : (data.commit && data.commit.subject) || (row && row.subject) || '';
   return {
     repo: file.repoPath,
     path: file.path,
@@ -224,8 +261,7 @@ export function gitGraphFileWindowSpec(
     kind: file.kind,
     fromRev: file.fromRev,
     toRev: file.toRev,
-    label,
-    subject,
+    ...fileWindowHeader(state),
   };
 }
 
@@ -279,10 +315,8 @@ export function gitGraphRenderFileWindow(
   const slot = present(host.querySelector<HTMLElement>('#gg-file-window-body'), 'body of the file window');
   gitGraphMountFileView(slot, file);
   return gitGraphFetchFileView(projectId, file).then((result) => {
-    file.loading = false;
-    if (result && result.ok) file.result = result;
-    else file.error = (result && result.error) || 'Could not load the file.';
-    if (slot.isConnected !== false) gitGraphMountFileView(slot, file);
+    takeFileResult(file, result);
+    if (maybe(slot.isConnected) !== false) gitGraphMountFileView(slot, file);
     return file;
   });
 }

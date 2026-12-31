@@ -7,7 +7,7 @@
 // at each draw (draw.tsx), the elements stay.
 import { useRef } from 'react';
 import { useDrawField, useDrawState } from './draw';
-import type { ReactElement, Ref } from 'react';
+import type { ReactElement, Ref, RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { pathBasename } from '../projects/helpers';
@@ -28,7 +28,7 @@ import { ProjectDataGroup } from '../project-data/ProjectDataGroup';
 import { present } from '../../../common/present';
 
 /** The "Saved" mark that flashes beside a field when a save went through (flashSaved turns it on). */
-function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): ReactElement {
+function SavedMark({ id, ref }: Readonly<{ id: string; ref: Ref<HTMLSpanElement> }>): ReactElement {
   return (
     <span className="ws-saved" id={id} ref={ref}>
       <Icon svg={PICONS.check(11)} />
@@ -37,30 +37,30 @@ function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): Reac
   );
 }
 
-function NameRow({ project }: { project: ShellProject }): ReactElement {
+/** Save the name typed in `field`, with a short "Saved"; an empty one, or one main refuses, gives the name back. */
+async function saveName(project: ShellProject, field: HTMLInputElement, saved: RefObject<HTMLSpanElement | null>): Promise<void> {
+  const name = field.value.trim();
+  if (!name) {
+    field.value = project.name;
+    return;
+  }
+  if (name === project.name) return;
+  const result = await window.api.updateProject(project.id, { name });
+  if (result?.error) {
+    alertOnTarget(result.error);
+    field.value = project.name;
+    return;
+  }
+  project.name = name;
+  own.flashSaved(saved.current);
+  more.loadProjects();
+}
+
+function NameRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   const input = useRef<HTMLInputElement | null>(null);
   const saved = useRef<HTMLSpanElement | null>(null);
   const [nameAtDraw] = useDrawState(project.name);
   useDrawField(input, 'value', nameAtDraw);
-  // Saved on Enter or when the field loses focus, with a short "Saved".
-  const saveName = async (): Promise<void> => {
-    const field = present(input.current, 'name field');
-    const name = field.value.trim();
-    if (!name) {
-      field.value = project.name;
-      return;
-    }
-    if (name === project.name) return;
-    const result = await window.api.updateProject(project.id, { name });
-    if (result?.error) {
-      alertOnTarget(result.error);
-      field.value = project.name;
-      return;
-    }
-    project.name = name;
-    own.flashSaved(saved.current);
-    more.loadProjects();
-  };
   return (
     <div className="ws-row">
       <div className="ws-row-k">
@@ -80,7 +80,10 @@ function NameRow({ project }: { project: ShellProject }): ReactElement {
               e.currentTarget.blur();
             }
           }}
-          onBlur={saveName}
+          // Saved on Enter or when the field loses focus.
+          onBlur={(e) => {
+            void saveName(project, e.currentTarget, saved);
+          }}
         />
         <SavedMark id="ws-set-name-saved" ref={saved} />
       </div>
@@ -88,7 +91,7 @@ function NameRow({ project }: { project: ShellProject }): ReactElement {
   );
 }
 
-function FolderRow({ project, folder }: { project: ShellProject; folder: ShellFolder }): ReactElement {
+function FolderRow({ project, folder }: Readonly<{ project: ShellProject; folder: ShellFolder }>): ReactElement {
   const isWorktree = folder.mode === 'worktree';
   return (
     <div className="ws-item ws-frow" data-path={folder.path} data-detail="settings">
@@ -124,7 +127,7 @@ function FolderRow({ project, folder }: { project: ShellProject; folder: ShellFo
 
 /** The worktree branch: the name saves on Enter or blur, the switch saves at once. */
 /** The Claude account of the project's sessions: a folder (CLAUDE_CONFIG_DIR), chosen in the picker. */
-function ClaudeAccountRow({ project }: { project: ShellProject }): ReactElement {
+function ClaudeAccountRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   const accounts = useValue(claudeAccounts);
   const chosen = project.claudeConfigDir || null;
   return (
@@ -179,7 +182,7 @@ function useBranchSettings(project: ShellProject) {
   return { shared, branchAtDraw, input, box, saved, sharedNow, setSharedNow, saveBranch };
 }
 
-function BranchRow({ project }: { project: ShellProject }): ReactElement {
+function BranchRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   const { shared, branchAtDraw, input, box, saved, sharedNow, setSharedNow, saveBranch } = useBranchSettings(project);
   return (
     <div className="ws-row" id="ws-set-branch-row">
@@ -204,7 +207,9 @@ function BranchRow({ project }: { project: ShellProject }): ReactElement {
               e.currentTarget.blur();
             }
           }}
-          onBlur={saveBranch}
+          onBlur={() => {
+            void saveBranch();
+          }}
         />
         <SavedMark id="ws-set-branch-saved" ref={saved} />
         <label className="ws-check ws-check--switch">
@@ -235,12 +240,27 @@ function IconRow({ project }: Readonly<{ project: ShellProject }>): ReactElement
       </div>
       <div className="ws-row-v">
         {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
-        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon" onClick={() => own.chooseProjectIcon(project)}>
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm"
+          id="ws-set-icon"
+          onClick={() => {
+            void own.chooseProjectIcon(project);
+          }}
+        >
           <Icon svg={PICONS.plus(11)} />
           <span>{project.iconUrl ? 'Change image…' : 'Choose image…'}</span>
         </button>
         {project.iconUrl ? (
-          <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon-remove" title="Show the initials again" onClick={() => own.saveProjectIcon(project, null)}>
+          <button
+            type="button"
+            className="ws-ghost ws-ghost--sm"
+            id="ws-set-icon-remove"
+            title="Show the initials again"
+            onClick={() => {
+              void own.saveProjectIcon(project, null);
+            }}
+          >
             <Icon svg={PICONS.x(11)} />
             <span>Remove</span>
           </button>
@@ -248,6 +268,16 @@ function IconRow({ project }: Readonly<{ project: ShellProject }>): ReactElement
       </div>
     </div>
   );
+}
+
+/** Save where the project's sessions start. */
+async function saveStartFolder(project: ShellProject, defaultCwd: string | null): Promise<void> {
+  const result = await window.api.updateProject(project.id, { defaultCwd });
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
+  more.loadProjects();
 }
 
 function StartFolderRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
@@ -263,13 +293,8 @@ function StartFolderRow({ project }: Readonly<{ project: ShellProject }>): React
           current={project.defaultCwd}
           firstOptionLabel={`Project folder (${pathBasename(project.root)})`}
           extraOptions={[]}
-          onChange={async (defaultCwd) => {
-            const result = await window.api.updateProject(project.id, { defaultCwd });
-            if (result?.error) {
-              alertOnTarget(result.error);
-              return;
-            }
-            more.loadProjects();
+          onChange={(defaultCwd) => {
+            void saveStartFolder(project, defaultCwd);
           }}
         />
       </div>
@@ -384,7 +409,7 @@ function SettingsFoot({ project }: Readonly<{ project: ShellProject }>): ReactEl
   );
 }
 
-export function ProjectSettings({ project }: { project: ShellProject }): ReactElement {
+export function ProjectSettings({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   return (
     <div className="ws-settings ws-rows ws-project-settings">
       <div className="ws-sec">Project</div>

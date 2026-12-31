@@ -15,6 +15,7 @@ import type { WindowApi } from '../../../common/ipc/types';
 import { mountLspSection } from './LspServers';
 import type { LspSectionState } from './LspServers';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { textIn } from '../../../common/unknown-values';
 
 /** One language server as lsp/project-servers.js reports it for a project. */
 export type ServerRow = LanguageServerRow;
@@ -49,7 +50,7 @@ function lspServerRowHtml(row: ServerRow, esc: Esc): string {
 }
 
 /** The section's body as HTML text: the servers found in the project, then the others folded away (LspSection draws the same markup; the tests read this one). */
-function lspServersHtml(rows: ServerRow[], esc: Esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')) {
+function lspServersHtml(rows: ServerRow[], esc: Esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')) {
   const found = rows.filter((r) => r.found || r.enabled);
   const others = rows.filter((r) => !(r.found || r.enabled));
   const head = found.length ? found.map((r) => lspServerRowHtml(r, esc)).join('') : '<div class="ws-item ws-item--empty">No language found in the project\'s folders yet.</div>';
@@ -68,7 +69,7 @@ function wireDetect(detectBtn: HTMLButtonElement, project: { id: string }, draw:
     drawRows(
       await api()
         .lspDetect(project.id)
-        .catch((err: Error) => ({ error: err.message })),
+        .catch((err: unknown) => ({ error: textIn(err) })),
     );
     detectBtn.disabled = false;
   };
@@ -78,15 +79,18 @@ function wireDetect(detectBtn: HTMLButtonElement, project: { id: string }, draw:
 async function renderProjectLanguageServers(project: { id: string }, el: HTMLElement | null, detectBtn?: HTMLButtonElement | null): Promise<void> {
   const list = el && api().lspProjectServers;
   if (!el || !list) return;
+  const switchOn = async () => {
+    await api().setLanguageServers(true);
+    await renderProjectLanguageServers(project, el, detectBtn);
+  };
   const draw = (state: LspSectionState, off = false) => {
     mountLspSection(
       el,
       {
         state,
         off,
-        onSwitchOn: async () => {
-          await api().setLanguageServers(true);
-          await renderProjectLanguageServers(project, el, detectBtn);
+        onSwitchOn: () => {
+          void switchOn();
         },
         onToggle: async (serverId, on) => {
           const result = await api().setProjectLspServer(project.id, serverId, on);
@@ -112,7 +116,7 @@ async function renderProjectLanguageServers(project: { id: string }, el: HTMLEle
   const switched = api().getLanguageServers;
   const on = switched ? await switched().catch(() => true) : true;
   // Switched off for the whole app: say so above the list, which still shows the choices.
-  drawRows(await list(project.id).catch((err: Error) => ({ error: err.message })), !on);
+  drawRows(await list(project.id).catch((err: unknown) => ({ error: textIn(err) })), !on);
   if (detectBtn) wireDetect(detectBtn, project, draw, drawRows);
 }
 

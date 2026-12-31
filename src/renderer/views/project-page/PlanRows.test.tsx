@@ -374,7 +374,7 @@ describe('the rows built as elements of their own', () => {
     expect(row.className).toBe('ws-phase next expanded');
     fireEvent.click(pick(row, '.ws-phase-head'));
     expect(row.className).toBe('ws-phase next');
-    expect(() => buildPhaseRow(project, { ...state, data: null }, NOW, 0)).toThrow('before the answer of main');
+    expect(() => buildPhaseRow(project, { ...state, data: null }, NOW)).toThrow('before the answer of main');
   });
 
   test('a todo row is the container of its content', async () => {

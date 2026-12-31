@@ -69,7 +69,10 @@
 // (overview-functions.ts and overview-variables.ts hold their page names).
 // They read the rest of the page through `outer` (overview-state.ts), filled by
 // overview-outer.ts: that module alone imports areas that import the page.
+import { createElement } from 'react';
+import { mountIsland } from '../../app/mount';
 import { app, el, projectWindow, sessionWindow } from '../../app/shell/state';
+import { Icon } from '../../ui/Icon';
 import { onOverviewPageReady } from './overview-open';
 import * as State from './overview-state';
 import { own, vars, outer, bindOverviewCalls } from './overview-state';
@@ -156,7 +159,7 @@ export function overviewHeaderButton(className: string, title: string, icon: str
   button.className = className;
   button.title = title;
   button.setAttribute('aria-label', title);
-  button.innerHTML = icon;
+  mountIsland(button, createElement(Icon, { svg: icon }), { sync: true });
   button.addEventListener('click', (e) => {
     e.stopPropagation();
     onClick(button);

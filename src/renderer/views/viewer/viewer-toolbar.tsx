@@ -24,6 +24,7 @@ import type { CSSProperties } from 'react';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
 import { markdownText } from './markdown-text';
 import { editorGlobal } from '../../editor/factories';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 
 export type { ViewerToolbarButton, ViewerToolbarButtonState, ViewerToolbarFlags } from './ViewerToolbar';
@@ -58,10 +59,11 @@ export function flashButtonText(btn: HTMLElement, text: string, duration = 1200)
       btn.style.borderColor = '';
     }, duration);
   } else {
-    const original = btn.innerHTML;
+    // The button's own nodes are put back, not a copy made from their markup.
+    const original = [...btn.childNodes];
     btn.textContent = text;
     setTimeout(() => {
-      btn.innerHTML = original;
+      btn.replaceChildren(...original);
     }, duration);
   }
 }
@@ -75,14 +77,20 @@ export interface MarkdownPreviewToggle {
   storageKey?: string;
 }
 
+/** The text in `editorView`, '' without one. */
+function textInEditor(editorView: EditorView | null | undefined): string {
+  if (!editorView) return '';
+  const getText = editorGlobal('cmGetText');
+  return getText ? getText(editorView) : editorView.state.doc.toString();
+}
+
 /**
  * Toggle markdown preview for a viewer.
  */
 export function toggleMarkdownPreview({ editorEl, previewEl, toggleBtn, editorView, isPreview, storageKey }: MarkdownPreviewToggle): boolean {
   if (!isPreview) {
-    const getText = editorGlobal('cmGetText');
-    const content = editorView ? (getText ? getText(editorView) : editorView.state.doc.toString()) : '';
-    previewEl.innerHTML = sanitizeMarkdownHtml(markdownText(content));
+    // eslint-disable-next-line no-unsanitized/property -- sanitizeMarkdownHtml: the Markdown's HTML through DOMPurify (ui/markdown-html.ts)
+    previewEl.innerHTML = sanitizeMarkdownHtml(markdownText(textInEditor(editorView)));
     editorEl.style.display = 'none';
     previewEl.style.display = 'block';
     toggleBtn.classList.add('active');
@@ -120,11 +128,12 @@ export interface ViewerToolbarApi {
   findBtn: HTMLButtonElement | null;
   gotoLineBtn: HTMLButtonElement | null;
   dirtyEl: HTMLElement;
-  setTitle(text: string): void;
-  setDirty(dirty: boolean): void;
-  setPath(text: string): void;
-  setPreviewMode(active: boolean): void;
-  setWrapMode(active: boolean): void;
+  // The values come from hosts and from main: shown as String() writes them, and as true or false.
+  setTitle(text: unknown): void;
+  setDirty(dirty: unknown): void;
+  setPath(text: unknown): void;
+  setPreviewMode(active: unknown): void;
+  setWrapMode(active: unknown): void;
   flashSave(): void;
   flashCopyPath(): void;
   flashCopyContent(): void;
@@ -154,7 +163,7 @@ function toolbarIcons(opts: ViewerToolbarFlags): ViewerToolbarProps['icons'] {
 
 /** The file manager's name on this platform. */
 function fileManagerName(opts: ViewerToolbarFlags): string {
-  const platform = opts.reveal ? window.api?.platform : undefined;
+  const platform = opts.reveal ? maybe(window.api)?.platform : undefined;
   if (platform === 'darwin') return 'Finder';
   return platform === 'win32' ? 'Explorer' : 'File Manager';
 }
@@ -203,7 +212,8 @@ function toolbarSetters({ refs, update, state }: ToolbarMount): ToolbarSetters {
     setPreviewMode(active) {
       if (!previewBtn) return;
       // The toggle's own title again, over one the viewer set (as the title was set on the element before).
-      const { title: _title, ...rest } = state().buttons.previewBtn || {};
+      const rest = { ...state().buttons.previewBtn };
+      delete rest.title;
       update({ preview: !!active, buttons: { ...state().buttons, previewBtn: rest } });
     },
 

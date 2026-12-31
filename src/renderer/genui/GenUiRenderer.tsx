@@ -10,6 +10,7 @@ import { Renderer } from '@openuidev/react-lang';
 import type { OpenUIError } from '@openuidev/react-lang';
 import { ThemeProvider } from '@openuidev/react-ui';
 import { openuiLibrary } from '@openuidev/react-ui/genui-lib';
+import { maybe } from '../../common/maybe';
 import { useAppTheme } from '../theme/react';
 import { handleGenUiAction } from './actions';
 import type { GenUiActionEvent } from './actions';
@@ -27,7 +28,8 @@ function isLightTheme(type: string | undefined): boolean {
   return type === 'light' || type === 'hcLight';
 }
 
-const openExternal = (url: string) => window.api?.openExternal(url);
+// A page may draw a UI with no preload, whatever the type says.
+const openExternal = (url: string) => maybe(window.api)?.openExternal(url);
 
 /** What OpenUI reports that stops, or spoils, the UI: its warnings (a UI that still renders) are left out. */
 const failures = (errors: OpenUIError[]): OpenUIError[] => errors.filter((error) => error.severity !== 'warning');
@@ -35,7 +37,7 @@ const failures = (errors: OpenUIError[]): OpenUIError[] => errors.filter((error)
 /** OpenUI's messages list every component of the library: the first part says what is wrong. */
 const clip = (text: string, max = 240): string => (text.length > max ? `${text.slice(0, max).trimEnd()}…` : text);
 
-function ErrorList({ errors }: { errors: OpenUIError[] }): ReactElement {
+function ErrorList({ errors }: Readonly<{ errors: OpenUIError[] }>): ReactElement {
   return (
     <ul className="genui-error-list">
       {errors.map((error, index) => (
@@ -48,7 +50,7 @@ function ErrorList({ errors }: { errors: OpenUIError[] }): ReactElement {
   );
 }
 
-export default function GenUiRenderer({ source, onSend, className, onOpenUrl = openExternal }: GenUiRendererProps): ReactElement {
+export default function GenUiRenderer({ source, onSend, className, onOpenUrl = openExternal }: Readonly<GenUiRendererProps>): ReactElement {
   const appTheme = useAppTheme();
   const mode = isLightTheme(appTheme?.type) ? 'light' : 'dark';
   const [errors, setErrors] = useState<OpenUIError[]>([]);

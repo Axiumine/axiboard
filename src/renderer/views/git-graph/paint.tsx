@@ -11,32 +11,36 @@
 // before. The root keeps its elements between draws and its components listen
 // through their own handlers; after a draw the paint does only what is not a
 // listener (gitGraphPaint).
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { useCallback, useState } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { GgCtx, GgProject, GgRepo, GgSlice, GgState } from './types';
 import { gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphForgetRepository, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphSelection, gitGraphShownRepos } from './state';
 import { pageDeps } from './page-deps';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import { GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel } from './details';
 import { GitGraphControlBar, GitGraphProgressBar, GitGraphProjectFolderButton, gitGraphControlBarDrawn } from './control-bar';
-import { GitGraphHeader, GitGraphTBody, gitGraphClearFindMarks, gitGraphDraggedColumns, gitGraphHoldGraphWidth, gitGraphRowsDrawn, gitGraphScrollAutoLoad } from './table';
+import { gitGraphClearFindMarks, gitGraphDraggedColumns, gitGraphRowsDrawn } from './table';
+import { GitGraphTableWrap } from './table-wrap';
 import { gitGraphDraw, gitGraphHoldHost, gitGraphHostStyle, gitGraphHostStyleOf, gitGraphUndraw, useGgDraw, useGitGraphTopic } from './root';
 import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { GitGraphLoading, GitGraphNotRepo, GitGraphTabShell } from './tab-states';
 import { gitGraphInlineScrolls, gitGraphResetInlineScrolls, gitGraphRestoreInlineScrolls } from './inline-scrolls';
 import type { GgInlineScrolls } from './inline-scrolls';
 
 export { gitGraphDetailsKey, gitGraphInlineScrolls, gitGraphRestoreInlineScrolls } from './inline-scrolls';
+export { GitGraphTableWrap };
+export { gitGraphRepoColumnWidth } from './table-wrap';
 
 type GgBody = HTMLElement;
 
 // --- Painting ---
 
 /** What the tab shows when no folder is attached to the project; the project folder can be put under Git from here. */
-export function GitGraphNoFolders({ state }: { state?: GgState }) {
+export function GitGraphNoFolders({ state }: Readonly<{ state?: GgState }>) {
   const offer = !!state && !!state.projectFolder && !state.projectFolder.git;
   return (
     <div className="gg-empty-state">
@@ -55,10 +59,14 @@ export function GitGraphNoFolders({ state }: { state?: GgState }) {
 export { GitGraphReadingRepository } from './reading';
 export { GitGraphLoading, GitGraphNotRepo, GitGraphTabShell };
 
-export function GitGraphErrorState({ multi, error }: { multi: boolean; error: string }) {
+export function GitGraphErrorState({ multi, error }: Readonly<{ multi: boolean; error: string }>) {
   const ctx = useGgDraw();
   const title = multi ? 'Git Graph could not load these repositories' : 'Git Graph could not load this repository';
-  const retry = ctx ? () => pageDeps.gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: true }) : undefined;
+  const retry = ctx
+    ? () => {
+        void pageDeps.gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: true });
+      }
+    : undefined;
   return (
     <div className="gg-error-state">
       <div className="gg-empty-title">{title}</div>
@@ -70,76 +78,8 @@ export function GitGraphErrorState({ multi, error }: { multi: boolean; error: st
   );
 }
 
-/** The table's width and height variables: what was measured at this draw, else what the columns were dragged to. */
-function gitGraphTableWrapVars(state: GgState, multi: boolean, draw: number, sizes: { measured: { width: number; draw: number } | null; detailsMax: { px: number; draw: number } | null }): Record<string, string> {
-  const { measured, detailsMax } = sizes;
-  const vars: Record<string, string> = {};
-  if (multi) vars['--gg-repo-col'] = `${gitGraphRepoColumnWidth(state)}px`;
-  const dragged = gitGraphDraggedColumns(state);
-  if (measured && measured.draw === draw) vars['--gg-graph-width'] = `${state.columnWidths.graph || measured.width}px`;
-  else if (dragged && dragged.has('graph') && state.columnWidths.graph) vars['--gg-graph-width'] = `${state.columnWidths.graph}px`;
-  if (detailsMax && detailsMax.draw === draw) vars['--gg-details-max'] = `${detailsMax.px}px`;
-  return vars;
-}
-
-/**
- * The table's wrapper: the header, the rows and Load More. Its classes and
- * width variables are its state: gg-no-select follows the Selection mode,
- * --gg-repo-col and --gg-graph-width the columns' widths (and the graph's,
- * measured once the rows are on screen), --gg-details-max three quarters of
- * the table's height. Scrolling near its end loads more commits.
- */
-export function GitGraphTableWrap({ project, state, multi }: { project: GgProject; state: GgState; multi: boolean }) {
-  const ctx = useGgDraw();
-  const draw = ctx ? ctx.draw : 0;
-  useGitGraphTopic(state, 'checks');
-  useGitGraphTopic(state, 'columns');
-  const drawRef = useRef(draw);
-  drawRef.current = draw;
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const [measured, setMeasured] = useState<{ width: number; draw: number } | null>(null);
-  const [detailsMax, setDetailsMax] = useState<{ px: number; draw: number } | null>(null);
-  const hold = useCallback((el: HTMLDivElement | null) => {
-    wrapRef.current = el;
-    if (el) gitGraphHoldGraphWidth(el, (width) => setMeasured(width == null ? null : { width, draw: drawRef.current }));
-  }, []);
-  // The inline panel's ceiling, fitted at each draw and as the window is resized .
-  useLayoutEffect(() => {
-    if (state.detailsResizeObserver) {
-      state.detailsResizeObserver.disconnect();
-      state.detailsResizeObserver = null;
-    }
-    // The table's element is held (hold) before the layout effects run.
-    const wrap = present(wrapRef.current, 'table of the History');
-    const fit = () => {
-      if (wrap.clientHeight) setDetailsMax({ px: Math.round(wrap.clientHeight * 0.75), draw: drawRef.current });
-    };
-    fit();
-    if (typeof ResizeObserver === 'function') {
-      state.detailsResizeObserver = new ResizeObserver(fit);
-      state.detailsResizeObserver.observe(wrap);
-    }
-  }, [state, draw]);
-  const className = `gg-table-wrap${state.selecting ? '' : ' gg-no-select'}${multi ? ' gg-multi-repo' : ''}`;
-  const vars = gitGraphTableWrapVars(state, multi, draw, { measured, detailsMax });
-  const style = Object.keys(vars).length ? (vars as CSSProperties) : undefined;
-  const onScroll = ctx && state.loadMoreAutomatically !== false ? (e: { currentTarget: HTMLDivElement }) => gitGraphScrollAutoLoad(ctx.project, ctx.state, ctx.body, e.currentTarget) : undefined;
-  const loadMore = ctx ? () => pageDeps.gitGraphLoadGraph(ctx.project, ctx.state, ctx.body, { reset: false }) : undefined;
-  return (
-    <div className={className} style={style} ref={hold} onScroll={onScroll}>
-      <GitGraphHeader state={state} />
-      <GitGraphTBody project={project} state={state} />
-      {state.hasMore ? (
-        <button type="button" className="gg-load-more" id="gg-load-more" onClick={loadMore}>
-          Load More Commits
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 /** A host of the tab other parts show, hide and place (gitGraphHostStyle): hidden as drawn. */
-function GitGraphHost({ id, className }: { id: string; className: string }) {
+function GitGraphHost({ id, className }: Readonly<{ id: string; className: string }>) {
   const ctx = useGgDraw();
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   useGitGraphTopic(el || hostless, 'host');
@@ -152,7 +92,7 @@ function GitGraphHost({ id, className }: { id: string; className: string }) {
     [ctx?.body],
   );
   const style = (ctx && gitGraphHostStyleOf(el, ctx.draw)) || { display: 'none' };
-  return <div className={className} id={id} style={style as CSSProperties} ref={hold}></div>;
+  return <div className={className} id={id} style={style} ref={hold}></div>;
 }
 
 const hostless = {};
@@ -317,24 +257,11 @@ function gitGraphPlaceDetails({ project, state, body }: GgCtx, maximized: boolea
 }
 
 /**
- * The Repository column's width: the one the user dragged it to, else enough
- * for the longest name shown (names of one project often share a prefix, so
- * cutting them early would make them look alike), within reason.
- */
-export function gitGraphRepoColumnWidth(state: GgState): number {
-  const dragged = state.columnWidths && Number(state.columnWidths.repo);
-  if (dragged) return dragged;
-  const names = gitGraphShownRepos(state).map((repo) => gitGraphRepoName(state, repo.path));
-  const longest = names.reduce((max, name) => Math.max(max, String(name).length), 0);
-  return Math.max(90, Math.min(220, Math.round(longest * 6.6) + 22));
-}
-
-/**
  * The History's repository tabs (at the top of the Git tab, WorkspaceRepoTabs): a
  * name shows that repository alone, the checkbox on hover adds or takes away
  * one (the handlers of repo-tabs.ts's gitRepoSelectOnly and gitRepoToggle).
  */
-export function GitGraphHistoryTabs({ project, state }: { project: GgProject; state: GgState }) {
+export function GitGraphHistoryTabs({ project, state }: Readonly<{ project: GgProject; state: GgState }>) {
   const ctx = useGgDraw();
   const repos = state.repositories || [];
   const colors = pageDeps.gitRepoColors(project, repos);
@@ -375,7 +302,7 @@ export function gitGraphClearForSelection(state: GgState): void {
 export function gitGraphChangeSelection(project: GgProject, state: GgState, body: GgBody, mutate: () => boolean): boolean {
   const wasMulti = gitGraphIsMulti(state);
   const before = state.selectedRepo;
-  const oldSlice = state.slices && state.slices.get(String(before));
+  const oldSlice = maybe(state.slices)?.get(String(before));
   if (oldSlice) gitGraphCopySettings(state, oldSlice);
   if (!mutate()) return false;
   const isMulti = gitGraphIsMulti(state);
@@ -457,10 +384,16 @@ export function GitGraphUnread({ state }: Readonly<{ state: GgState }>) {
 }
 
 /** A repository that could not be read, over the table that shows the others: one line each, with Retry. */
-export function GitGraphSliceErrors({ state }: { state: GgState }) {
+export function GitGraphSliceErrors({ state }: Readonly<{ state: GgState }>) {
   const ctx = useGgDraw();
-  const failed = [...(state.slices ? state.slices.values() : [])].filter((slice: GgSlice) => slice.error);
+  const failed = [...(maybe(state.slices)?.values() ?? [])].filter((slice: GgSlice) => slice.error);
   if (!failed.length) return null;
+  const reload = (path: string) =>
+    ctx
+      ? () => {
+          void pageDeps.gitGraphReloadSlice(ctx, path, {});
+        }
+      : undefined;
   return (
     <div className="gg-slice-errors">
       {failed.map((slice: GgSlice) => {
@@ -471,7 +404,7 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
               <strong>{name}</strong>
               {` could not be read: ${slice.error}`}
             </span>
-            <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path} onClick={ctx ? () => pageDeps.gitGraphReloadSlice(ctx, slice.path, {}) : undefined}>
+            <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path} onClick={reload(slice.path)}>
               Retry
             </button>
           </div>

@@ -13,12 +13,21 @@
 import type { StreamParser, StringStream } from '@codemirror/language';
 import type { Diagnostic } from '@codemirror/lint';
 
+/** `.env` alone, or followed by dots and words. */
+const ENV_NAME = /^\.env$|^\.env\.[\w.-]*[\w-]$/i;
+/** The endings that make such a name a file of that language (.env.sh is a script). */
+const OTHER_LANGUAGES: ReadonlySet<string> = new Set(['sh', 'bash', 'zsh', 'js', 'mjs', 'cjs', 'ts', 'mts', 'cts', 'json', 'jsonc', 'yaml', 'yml', 'toml', 'md', 'py', 'rb', 'php', 'xml', 'html', 'htm']);
+
+function isEnvName(name: string): boolean {
+  return ENV_NAME.test(name) && !name.includes('..') && !OTHER_LANGUAGES.has(name.slice(name.lastIndexOf('.') + 1).toLowerCase());
+}
+
 /**
  * The files read as dotenv: .env, .env.local, .env.production.local … A name
  * ending in a language's extension (.env.sh, .env.json) is that language's.
  * A file called <name>.env is found by its extension (languages.mjs).
  */
-const ENV_FILE = /^\.env(\.(?!(?:sh|bash|zsh|js|mjs|cjs|ts|mts|cts|json|jsonc|ya?ml|toml|md|py|rb|php|xml|html?)$)[\w-]+)*$/i;
+const ENV_FILE = { test: isEnvName };
 
 const KEY = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const QUOTE_NAMES: Record<string, string> = { '"': 'double quote', "'": 'single quote', '`': 'backtick' };
@@ -63,48 +72,60 @@ const envMode: StreamParser<EnvState> = {
       state.closed = false;
     }
     if (stream.eatSpace()) return null;
-
-    if (!state.value) return nameToken(stream, state);
-
-    // After the closing quote only a comment may follow.
-    if (state.closed) {
-      const comment = stream.peek() === '#';
-      stream.skipToEnd();
-      return comment ? 'comment' : 'invalid';
-    }
-    const ch = stream.peek();
-    if (ch === '#' && isBlank(stream.string.charAt(stream.pos - 1))) {
-      stream.skipToEnd();
-      return 'comment';
-    }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      stream.next();
-      state.quote = ch;
-      return quotedToken(stream, state);
-    }
-    if (stream.match(/^\$\{[^}]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
-    // A plain value runs to the end of the line, or to a " #" that starts a comment.
-    while (!stream.eol()) {
-      const c = stream.peek();
-      if (c === '$') break;
-      if (isBlank(c) && stream.match(/^[ \t]+#/, false)) break;
-      stream.next();
-    }
-    if (stream.pos === stream.start) stream.next();
-    return 'string';
+    return state.value ? valueToken(stream, state) : nameToken(stream, state);
   },
 };
+
+/** After a line's `=`: a comment, a quoted value, a ${…} or plain text. */
+function valueToken(stream: StringStream, state: EnvState): string {
+  // After the closing quote only a comment may follow.
+  if (state.closed) {
+    const comment = stream.peek() === '#';
+    stream.skipToEnd();
+    return comment ? 'comment' : 'invalid';
+  }
+  const ch = stream.peek();
+  if (ch === '#' && isBlank(stream.string.charAt(stream.pos - 1))) {
+    stream.skipToEnd();
+    return 'comment';
+  }
+  if (ch === '"' || ch === "'" || ch === '`') {
+    stream.next();
+    state.quote = ch;
+    return quotedToken(stream, state);
+  }
+  if (stream.match(/^\$\{[^}]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
+  return plainToken(stream);
+}
+
+/** A plain value runs to the end of the line, or to a " #" that starts a comment. */
+function plainToken(stream: StringStream): string {
+  while (!stream.eol()) {
+    const c = stream.peek();
+    if (c === '$') break;
+    if (isBlank(c) && stream.match(/^[ \t]+#/, false)) break;
+    stream.next();
+  }
+  if (stream.pos === stream.start) stream.next();
+  return 'string';
+}
+
+/** A ${…}, a $NAME or an escape of a double quoted value, where one begins here. */
+function doubleQuotedPart(stream: StringStream): string | null {
+  if (stream.match(/^\$\{[^}"]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
+  return stream.match(/^\\./) ? 'string-2' : null;
+}
 
 /** The inside of a quoted value, up to the closing quote (which may be on a later line). */
 function quotedToken(stream: StringStream, state: EnvState): string {
   const quote = state.quote;
   if (quote === '"') {
-    if (stream.match(/^\$\{[^}"]*}?/) || stream.match(/^\$[A-Za-z_]\w*/)) return 'variable-2';
-    if (stream.match(/^\\./)) return 'string-2';
+    const part = doubleQuotedPart(stream);
+    if (part) return part;
   }
   while (!stream.eol()) {
     const c = stream.peek();
-    if (c === quote) {
+    if (c !== undefined && c === quote) {
       stream.next();
       state.quote = null;
       state.closed = true;

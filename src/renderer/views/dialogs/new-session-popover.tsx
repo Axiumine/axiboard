@@ -35,11 +35,11 @@ interface PopoverOption {
   key: string;
   html: string;
   className: string;
-  onClick(): void;
+  onClick: () => void;
 }
 
 /** The popover's rows (the HTML of each, its icon then its label, as the legacy rows had). */
-function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; popoverRef(el: HTMLDivElement | null): void }) {
+function NewSessionPopover({ options, popoverRef }: Readonly<{ options: PopoverOption[]; popoverRef: (el: HTMLDivElement | null) => void }>) {
   return (
     <div ref={popoverRef} className="new-session-popover" data-react-owned="">
       {options.map((o) => (
@@ -102,9 +102,9 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
       key: `${h.id}-launch`,
       html: `${icon} ${escapeHtml(h.label)}`,
       className: 'popover-option-' + h.id,
-      onClick: async () => {
+      onClick: () => {
         close();
-        await start();
+        void start();
       },
     },
     ...(h.id === 'claude' && severalAccounts() ? accountOptions(h.label, icon, start, close) : []),
@@ -143,13 +143,13 @@ function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () 
 function position(el: HTMLDivElement, anchorEl: HTMLElement): void {
   const rect = anchorEl.getBoundingClientRect();
   const popoverHeight = el.offsetHeight;
-  const view = el.ownerDocument?.defaultView || window;
+  const view = el.ownerDocument.defaultView || window;
   if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
-    el.style.top = rect.top - popoverHeight - 4 + 'px';
+    el.style.top = `${rect.top - popoverHeight - 4}px`;
   } else {
-    el.style.top = rect.bottom + 4 + 'px';
+    el.style.top = `${rect.bottom + 4}px`;
   }
-  el.style.left = Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8)) + 'px';
+  el.style.left = `${Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8))}px`;
 }
 
 /** Close on click outside (in either window). */

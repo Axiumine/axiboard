@@ -13,6 +13,7 @@ import { pageDeps } from './page-deps';
 import { gitGraphFindMatches } from './helpers';
 import { gitGraphRepoName } from './state';
 import { present } from '../../../common/present';
+import type { Optional } from '../../../common/maybe';
 import { gitGraphOpenDetails } from './details';
 import { gitGraphHostStyle, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import { gitGraphFindMarks } from './table';
@@ -53,14 +54,14 @@ function findWidgetHandlers(ctx: ReturnType<typeof useGgDraw>) {
   return { onInput, onKeyDown, onCase, onOpenDetails, step, close };
 }
 
-export function GgFindWidget({ state }: { state: GgState }): ReactElement | null {
+export function GgFindWidget({ state }: Readonly<{ state: GgState }>): ReactElement | null {
   const ctx = useGgDraw();
   const draw = ctx ? ctx.draw : 0;
   // The count follows each search step (gitGraphApplyFindHighlight) without a draw of the tab.
   useGitGraphTopic(state, 'find');
   // The controls' attributes are what the tab's draw found; typing and ticking change their live state only.
   const drawn = useMemo(
-    () => ({ query: state.findQuery, caseSensitive: state.findCaseSensitive, openDetails: state.findAlsoOpenDetails }),
+    (): Optional<{ query: string; caseSensitive: boolean; openDetails: boolean }> => ({ query: state.findQuery, caseSensitive: state.findCaseSensitive, openDetails: state.findAlsoOpenDetails }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state, draw],
   );
@@ -69,7 +70,7 @@ export function GgFindWidget({ state }: { state: GgState }): ReactElement | null
   const { onInput, onKeyDown, onCase, onOpenDetails, step, close } = findWidgetHandlers(ctx);
   return (
     <div className="gg-find-widget">
-      <input type="text" id="gg-find-input" placeholder="Find in loaded commits…" defaultValue={drawn.query == null ? '' : String(drawn.query)} onInput={onInput} onKeyDown={onKeyDown} />
+      <input type="text" id="gg-find-input" placeholder="Find in loaded commits…" defaultValue={drawn.query ?? ''} onInput={onInput} onKeyDown={onKeyDown} />
       <span className="gg-find-count">{findMatches.length ? `${findIndex + 1}/${findMatches.length}` : '0/0'}</span>
       <button type="button" id="gg-find-prev" onClick={step(-1)}>
         ‹

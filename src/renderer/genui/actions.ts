@@ -5,6 +5,7 @@
 // already knows: a message for the agent that wrote the UI, or a link opened in the
 // system browser. No dependency on OpenUI here, so a view can use it without loading
 // the renderer's chunk.
+import { maybe } from '../../common/maybe';
 import { isList } from '../../common/unknown-values';
 
 /** The fields of OpenUI's ActionEvent that are read. */
@@ -17,21 +18,26 @@ export interface GenUiActionEvent {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** One value as text on a single line (a line break would send the message early), '' for no value. */
+/** `value` as text on a single line: each run of blanks that breaks the line becomes " / " (a line break would send the message early). */
+const oneLine = (value: unknown): string =>
+  String(value)
+    .replace(/\s+/g, (blanks) => (/[\r\n]/.test(blanks) ? ' / ' : blanks))
+    .trim();
+
+/** One value as text on a single line, '' for no value. */
 function valueText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (isList(value)) return value.map(valueText).filter(Boolean).join(', ');
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
   if (typeof value === 'object') {
     try {
-      return JSON.stringify(value) ?? '';
+      // An object whose toJSON gives nothing has no JSON.
+      return maybe(JSON.stringify(value)) ?? '';
     } catch {
       return '';
     }
   }
-  return String(value)
-    .replace(/\s*[\r\n]+\s*/g, ' / ')
-    .trim();
+  return oneLine(value);
 }
 
 /** A form field is stored as `{ value, componentType }`; a `$variable` holds its value as it is. */
@@ -65,7 +71,7 @@ function formLines(formState: unknown): string[] {
  * not a `continue_conversation`, and for one with nothing to say.
  */
 export function actionToMessage(event: GenUiActionEvent): string | null {
-  if (!event || event.type !== 'continue_conversation') return null;
+  if (maybe(event)?.type !== 'continue_conversation') return null;
   const lines: string[] = [];
   const message = (event.humanFriendlyMessage ?? '').trim();
   if (message) lines.push(message);
@@ -77,7 +83,7 @@ export function actionToMessage(event: GenUiActionEvent): string | null {
 
 /** The address of an `open_url` action, only when it is http or https. */
 export function actionUrl(event: GenUiActionEvent): string | null {
-  if (!event || event.type !== 'open_url' || !isRecord(event.params)) return null;
+  if (maybe(event)?.type !== 'open_url' || !isRecord(event.params)) return null;
   const url = event.params.url;
   if (typeof url !== 'string') return null;
   try {
@@ -109,7 +115,7 @@ export function handleGenUiAction(event: GenUiActionEvent, handlers: GenUiAction
       else console.warn('[genui] open_url ignored: not an http(s) address');
       return;
     }
-    console.warn(`[genui] action "${String(event.type)}" ignored`);
+    console.warn(`[genui] action "${event.type}" ignored`);
   } catch (err) {
     console.warn('[genui] action failed', err);
   }

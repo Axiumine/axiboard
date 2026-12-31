@@ -13,7 +13,9 @@ function readHistory(kind: string): string[] {
     let list: unknown = [];
     try {
       list = JSON.parse(localStorage.getItem(`editorFindHistory:${kind}`) || '[]');
-    } catch {}
+    } catch {
+      // No storage, or what it holds is no list of JSON: the history starts empty.
+    }
     historyCache[kind] = isList(list) ? list.filter((v: unknown): v is string => typeof v === 'string') : [];
   }
   return historyCache[kind];
@@ -27,7 +29,9 @@ function pushHistory(kind: string, value: string) {
   historyCache[kind] = list.slice(-HISTORY_LIMIT);
   try {
     localStorage.setItem(`editorFindHistory:${kind}`, JSON.stringify(historyCache[kind]));
-  } catch {}
+  } catch {
+    // No storage, or a full one: the history is kept for this page only.
+  }
 }
 
 export { HISTORY_LIMIT, readHistory, pushHistory };

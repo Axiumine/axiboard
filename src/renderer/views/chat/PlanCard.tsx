@@ -40,13 +40,39 @@ type PlanCardProps = Readonly<{
   sessionId: string | null;
 }>;
 
-export function PlanCard({ tool, plan, waiting, next = false, sessionId }: PlanCardProps) {
-  const [reading, toggleReading] = useFold(plan.text ? tool.id : undefined);
+/** Open plan (the file, in the editor), Read here and Copy, as the plan has a file and a text. */
+function planActions({ plan, sessionId, answers, reading, onReading }: { plan: PlanRef; sessionId: string | null; answers: TypeAnswer | null; reading: boolean; onReading: () => void }) {
   const { file } = plan;
+  return (
+    <div className="chat-plan-actions">
+      {file && sessionId ? (
+        <button
+          type="button"
+          className={answers ? 'chat-btn' : 'chat-btn chat-btn-primary'}
+          onClick={(event) => {
+            void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY });
+          }}
+        >
+          Open plan
+        </button>
+      ) : null}
+      {plan.text ? (
+        <button type="button" className="chat-btn" aria-expanded={reading} onClick={onReading}>
+          {reading ? 'Hide' : 'Read here'}
+        </button>
+      ) : null}
+      {plan.text ? <CopyButton text={plan.text} /> : null}
+    </div>
+  );
+}
+
+export function PlanCard({ tool, plan, waiting, next = false, sessionId }: PlanCardProps) {
+  const foldId = plan.text ? tool.id : undefined;
+  const [reading, toggleReading] = useFold(foldId);
   const status = statusOf(tool, waiting);
   const answers = useAnswer(next, status);
   return (
-    <div className="chat-plan" {...foldAttributes(plan.text ? tool.id : undefined, reading)}>
+    <div className="chat-plan" {...foldAttributes(foldId, reading)}>
       <div className="chat-plan-head">
         <span className="chat-plan-label">Plan</span>
         {status ? <span className={'chat-plan-status chat-plan-' + status.tone}>{status.label}</span> : null}
@@ -62,25 +88,7 @@ export function PlanCard({ tool, plan, waiting, next = false, sessionId }: PlanC
           <ChatMarkdown text={plan.text} sessionId={sessionId} />
         </div>
       ) : null}
-      <div className="chat-plan-actions">
-        {file && sessionId ? (
-          <button
-            type="button"
-            className={answers ? 'chat-btn' : 'chat-btn chat-btn-primary'}
-            onClick={(event) => {
-              void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY });
-            }}
-          >
-            Open plan
-          </button>
-        ) : null}
-        {plan.text ? (
-          <button type="button" className="chat-btn" aria-expanded={reading} onClick={toggleReading}>
-            {reading ? 'Hide' : 'Read here'}
-          </button>
-        ) : null}
-        {plan.text ? <CopyButton text={plan.text} /> : null}
-      </div>
+      {planActions({ plan, sessionId, answers, reading, onReading: toggleReading })}
       {answers ? <PlanAnswer type={answers} /> : null}
     </div>
   );

@@ -4,6 +4,7 @@
 // Sessions and Projects tabs. Pure functions over the session lists, so the
 // rules hold the same in both tabs and can be tested without a window.
 import type { SidebarFolder, SidebarSession } from './types';
+import { textOr } from '../../../common/unknown-values';
 
 /**
  * Whether the title a session row shows contains the query. It catches the
@@ -11,9 +12,7 @@ import type { SidebarFolder, SidebarSession } from './types';
  * transcript yet, which are often the ones still running.
  */
 export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
-  const q = String(query || '')
-    .trim()
-    .toLowerCase();
+  const q = textOr(query).trim().toLowerCase();
   if (!q || !session) return false;
   return [session.name, session.aiTitle, session.summary].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
 }
@@ -76,17 +75,11 @@ export function projectSearchResults<P extends SearchProject, S extends { sessio
     isRunning: (id: string) => boolean;
   },
 ): { project: P; sessions: S[] }[] {
-  const q = String(query || '')
-    .trim()
-    .toLowerCase();
+  const q = textOr(query).trim().toLowerCase();
   const results: { project: P; sessions: S[] }[] = [];
   for (const project of projects) {
     if (excludedProjects.has(project.id)) continue;
-    const nameMatched =
-      !!q &&
-      String(project.name || '')
-        .toLowerCase()
-        .includes(q);
+    const nameMatched = !!q && textOr(project.name).toLowerCase().includes(q);
     const all = sessionsOf(project);
     if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
     const sessions = all.filter((s) => !excludedSessions.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));

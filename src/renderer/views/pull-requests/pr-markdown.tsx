@@ -7,6 +7,7 @@
 // dangerouslySetInnerHTML each (a message's body, the editor's preview).
 import type { ReactElement } from 'react';
 import { escapeHtml } from './commits-checks-helpers';
+import { textOr } from '../../../common/unknown-values';
 import { pageDomPurify } from '../../app/page-vendors';
 
 /**
@@ -15,6 +16,7 @@ import { pageDomPurify } from '../../app/page-vendors';
  * with http(s) and mailto as the only schemes. A value with no scheme passes;
  * javascript:, data:, file: and every other scheme do not.
  */
+// eslint-disable-next-line no-useless-escape -- DOMPurify's own pattern, letter for letter: the golden recorded from the legacy view compares its source
 export const PR_SAFE_URI = /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
 
 /** The options DOMPurify gets: exported so the tests can see what is let through. */
@@ -49,7 +51,7 @@ function afterSanitizeAttributes(node: Element): void {
 
 /** The page's DOMPurify, or null when it is not there. */
 export function pagePurify(): PurifyLike | null {
-  return pageDomPurify() as PurifyLike | null;
+  return pageDomPurify();
 }
 
 function preparedPurify(purify: PurifyLike | null): PurifyLike | null {
@@ -67,21 +69,19 @@ function preparedPurify(purify: PurifyLike | null): PurifyLike | null {
  */
 export function safeHtml(html: unknown, fallbackText: unknown = '', purify: PurifyLike | null = pagePurify()): string {
   const ready = preparedPurify(purify);
-  if (!ready) return `<p class="pr-md-plain">${escapeHtml(String(fallbackText || ''))}</p>`;
-  return ready.sanitize(String(html || ''), PR_PURIFY_OPTIONS);
+  if (!ready) return `<p class="pr-md-plain">${escapeHtml(textOr(fallbackText))}</p>`;
+  return ready.sanitize(textOr(html), PR_PURIFY_OPTIONS);
 }
 
 /** The text of a quote reply: every line of the message behind "> ", then an empty line. */
 export function quoteText(body: unknown): string {
-  const lines = String(body || '')
-    .replace(/\r\n/g, '\n')
-    .trimEnd()
-    .split('\n');
-  return `${lines.map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`;
+  const lines = textOr(body).replace(/\r\n/g, '\n').trimEnd().split('\n');
+  const quoted = lines.map((line) => (line ? `> ${line}` : '>'));
+  return `${quoted.join('\n')}\n\n`;
 }
 
 /** A message's text made safe, in the element GitHub's HTML goes in. */
-export function SafeHtml({ html, fallbackText, purify, className }: { html: unknown; fallbackText?: unknown; purify?: PurifyLike | null; className?: string }): ReactElement {
+export function SafeHtml({ html, fallbackText, purify, className }: Readonly<{ html: unknown; fallbackText?: unknown; purify?: PurifyLike | null; className?: string }>): ReactElement {
   return <div className={className} dangerouslySetInnerHTML={{ __html: safeHtml(html, fallbackText, purify) }} />;
 }
 

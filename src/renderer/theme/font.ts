@@ -13,6 +13,7 @@
 // the app carries are declared in app-font.css; Visual Studio Code's are the
 // ones of the system, which it draws with by default.
 import type { AppFontApi, FontSetting, ThemeWindow } from './types';
+import { maybe } from '../../common/maybe';
 import { present } from '../../common/present';
 
 const DEFAULT = 'default';
@@ -106,7 +107,8 @@ export function installFont(win: ThemeWindow): AppFontApi {
     for (const setting of SETTINGS) if (e.key === storageKey(setting)) paint(setting, e.newValue);
   });
   // A font file arrives after the text that asks for it: its widths are new then.
-  document.fonts?.addEventListener?.('loadingdone', () => announce(win));
+  // A document may have no FontFaceSet (jsdom's has none), whatever the type says.
+  maybe(document.fonts)?.addEventListener('loadingdone', () => announce(win));
 
   const api: AppFontApi = {
     DEFAULT,

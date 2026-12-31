@@ -45,10 +45,10 @@ const stop =
 const at = (e: ReactMouseEvent): { x: number; y: number } => ({ x: e.clientX, y: e.clientY });
 
 /** The second line: the numbers, each widening to its word under the pointer, then the tail. */
-function Subline({ data }: { data: RowData }): ReactElement {
+function Subline({ data }: Readonly<{ data: RowData }>): ReactElement {
   const parts: ReactNode[] = data.stats.map((stat) => (
     <span className="proj-stat" data-stat={stat.key} key={stat.key}>
-      <span className="proj-stat-label">{`${stat.label} `}</span>
+      <span className="proj-stat-label">{`${stat.label}\u00a0`}</span>
       {stat.value}
     </span>
   ));
@@ -121,29 +121,40 @@ function ProjectStar({ data }: Readonly<{ data: RowData }>): ReactElement {
   );
 }
 
+/** The classes of a project's row. */
+function rowClasses(data: RowData, selected: boolean, marks: string): string {
+  return 'proj-row' + (selected ? ' selected' : '') + (data.done ? ' done' : '') + (data.snoozed ? ' snoozed' : '') + (data.expanded ? ' expanded' : '') + (marks ? ' ' + marks : '');
+}
+
+/** What a click and a right click on a row do, once it has its project. */
+function rowHandlers(bound: RowData['bound']) {
+  if (!bound) return {};
+  return {
+    onClick: () => withReveal('selectProject', standIn('selectProject', listActions.drawers.selectProject))(bound.id),
+    onContextMenu: (e: ReactMouseEvent<HTMLElement>) => {
+      e.preventDefault();
+      E.showContextMenu(standIn('projectMenuItems', listActions.menus.projectMenuItems)(bound), at(e));
+    },
+  };
+}
+
+/** While searching, the X that leaves the project out of this search. */
+function excludeButton({ searching, bound }: RowData): ReactElement | null {
+  if (!searching) return null;
+  return (
+    <button type="button" className="proj-exclude-btn" title="Leave out of this search" aria-label="Leave out of this search" onClick={bound ? stop(() => E.leaveOutOfSearch({ projectId: bound.id })) : undefined}>
+      {htmlNodes(PICONS.x(11))}
+    </button>
+  );
+}
+
 /** A project row: chevron, square, name and star, second line, the + and the status at the right. */
-export function ProjectRowView({ data, selected }: { data: RowData; selected: boolean }): ReactElement {
+export function ProjectRowView({ data, selected }: Readonly<{ data: RowData; selected: boolean }>): ReactElement {
   const order = useOrderRow(data.ordered ? 'starred' : null, data.id, listActions.order.setStarredOrder);
   const bound = data.bound;
   const toggleLabel = data.expanded ? 'Hide sessions' : 'Show sessions';
-  const className = 'proj-row' + (selected ? ' selected' : '') + (data.done ? ' done' : '') + (data.snoozed ? ' snoozed' : '') + (data.expanded ? ' expanded' : '') + (order.marks ? ' ' + order.marks : '');
   return (
-    <div
-      className={className}
-      id={'proj-' + data.id}
-      data-project-id={data.id}
-      title={data.title}
-      onClick={bound ? () => withReveal('selectProject', standIn('selectProject', listActions.drawers.selectProject))(bound.id) : undefined}
-      onContextMenu={
-        bound
-          ? (e) => {
-              e.preventDefault();
-              E.showContextMenu(standIn('projectMenuItems', listActions.menus.projectMenuItems)(bound), at(e));
-            }
-          : undefined
-      }
-      {...order.props}
-    >
+    <div className={rowClasses(data, selected, order.marks)} id={'proj-' + data.id} data-project-id={data.id} title={data.title} {...rowHandlers(bound)} {...order.props}>
       <button type="button" className="proj-expand" aria-expanded={data.expanded} aria-controls={'proj-drawer-' + data.id} aria-label={toggleLabel} title={toggleLabel} onClick={bound ? stop(() => standIn('toggleProjectDrawer', listActions.drawers.toggleProjectDrawer)(bound.id)) : undefined}>
         {htmlNodes(PICONS.chevronRight(11))}
       </button>
@@ -156,11 +167,7 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
         <Subline data={data} />
       </span>
       <ProjectSide data={data} />
-      {data.searching ? (
-        <button type="button" className="proj-exclude-btn" title="Leave out of this search" aria-label="Leave out of this search" onClick={bound ? stop(() => E.leaveOutOfSearch({ projectId: bound.id })) : undefined}>
-          {htmlNodes(PICONS.x(11))}
-        </button>
-      ) : null}
+      {excludeButton(data)}
     </div>
   );
 }
@@ -169,7 +176,7 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
  * A session listed under its project in the search results: the pane's row, with an X that leaves
  * it out of this search in place of archive.
  */
-export function SearchSessionRow({ project, session }: { project: PProject; session: PSession }): ReactElement {
+export function SearchSessionRow({ project, session }: Readonly<{ project: PProject; session: PSession }>): ReactElement {
   const { SessionRow } = E;
   const tree = E.findTreeProject(project.id);
   const found = tree ? E.projectSessionsAll(tree).find((s) => s.sessionId === session.sessionId) : undefined;
@@ -193,7 +200,7 @@ export function SearchSessionRow({ project, session }: { project: PProject; sess
 }
 
 /** A session row of a drawer: in the Pinned group, dragged among the group's rows. */
-function PaneRow({ project, session, showTrack, className, orderGroup }: { project: PProject | typeof NO_PROJECT; session: PSession; showTrack: boolean; className: string; orderGroup: string | null }): ReactElement {
+function PaneRow({ project, session, showTrack, className, orderGroup }: Readonly<{ project: PProject | typeof NO_PROJECT; session: PSession; showTrack: boolean; className: string; orderGroup: string | null }>): ReactElement {
   const { SessionRow } = E;
   const order = useOrderRow(orderGroup, session.sessionId, listActions.order.setPinnedOrder);
   return <SessionRow project={project} session={session} showTrack={showTrack} className={className} extraClass={order.marks || undefined} rowProps={order.props} />;
@@ -318,7 +325,7 @@ function paneGroup(project: PProject, mode: ReturnType<typeof paneGroupMode>, gr
 /**
  * A project's sessions as one list, grouped by time, track or state (the drawer under its row).
  */
-export function SessionPaneList({ project }: { project: PProject }): ReactElement {
+export function SessionPaneList({ project }: Readonly<{ project: PProject }>): ReactElement {
   const painter = usePainter();
   const mode = paneGroupMode(project);
   const groups = groupSessions(project, mode);
@@ -364,7 +371,7 @@ function folderHead(folder: ReturnType<typeof sessionsWithoutProject>[number]['f
 }
 
 /** The "No project" drawer: the sessions no project claims, by folder. */
-export function OtherSessionsList(_props: { rev: number }): ReactElement {
+export function OtherSessionsList(): ReactElement {
   const searching = E.searchMatchIds !== null;
   const { SessionRow } = E;
   return (
@@ -400,7 +407,7 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
   );
 }
 
-function Section({ entry }: { entry: Extract<ListEntry, { kind: 'section' }> }): ReactElement {
+function Section({ entry }: Readonly<{ entry: Extract<ListEntry, { kind: 'section' }> }>): ReactElement {
   if (!entry.toggle)
     return (
       <div className={entry.className} id={entry.id}>
@@ -425,8 +432,24 @@ function Section({ entry }: { entry: Extract<ListEntry, { kind: 'section' }> }):
   );
 }
 
+/** A drawer of the list, as its last refresh made its content: a project's, or the "No project" one. */
+function drawerElement(entry: Extract<ListEntry, { kind: 'drawer' | 'other-drawer' }>, drawers: ListModel['drawers']): ReactElement {
+  if (entry.kind === 'other-drawer') {
+    return (
+      <div key="proj-drawer-other" className="proj-drawer proj-drawer--other" id="proj-drawer-other">
+        {drawers.get('other') ?? null}
+      </div>
+    );
+  }
+  return (
+    <div key={'proj-drawer-' + entry.id} className="proj-drawer" id={'proj-drawer-' + entry.id} data-project-id={entry.id}>
+      {drawers.get(entry.id) ?? null}
+    </div>
+  );
+}
+
 /** The whole list, as renderProjectList and the refreshes left it. */
-export function ProjectList({ model }: { model: ListModel }): ReactElement {
+export function ProjectList({ model }: Readonly<{ model: ListModel }>): ReactElement {
   const selectedId = E.projectsUi.selectedProjectId;
   return (
     <>
@@ -454,17 +477,8 @@ export function ProjectList({ model }: { model: ListModel }): ReactElement {
             return <ProjectRowView key={'proj-' + entry.id} data={data} selected={entry.id === selectedId} />;
           }
           case 'drawer':
-            return (
-              <div key={'proj-drawer-' + entry.id} className="proj-drawer" id={'proj-drawer-' + entry.id} data-project-id={entry.id}>
-                {model.drawers.get(entry.id) ?? null}
-              </div>
-            );
           case 'other-drawer':
-            return (
-              <div key="proj-drawer-other" className="proj-drawer proj-drawer--other" id="proj-drawer-other">
-                {model.drawers.get('other') ?? null}
-              </div>
-            );
+            return drawerElement(entry, model.drawers);
           case 'search':
             return model.searchRows.get(entry.key) ?? null;
           default:

@@ -27,7 +27,7 @@ export interface GroupActionsProps {
 }
 
 /** The children of `.ov-group-actions`: New session and More. */
-export function GroupActions({ newIcon, moreIcon, onNew, onMore }: GroupActionsProps) {
+export function GroupActions({ newIcon, moreIcon, onNew, onMore }: Readonly<GroupActionsProps>) {
   return (
     <>
       {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (PICONS.plus) */}

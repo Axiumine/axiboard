@@ -25,10 +25,10 @@ export type SidePickerOptions = {
   current: Map<string, PickItem>;
   /** The pull request's author, who GitHub takes no review from. */
   author?: string;
-  /** The candidates, for what is typed in the filter. */
-  read(query: string): Promise<{ ok?: boolean; error?: string; items?: PickItem[] }>;
+  /** The candidates, for what is typed in the filter; a call that gave no answer resolves with nothing. */
+  read: (query: string) => Promise<{ ok?: boolean; error?: string; items?: PickItem[] } | null | undefined>;
   /** The popover was closed: what is chosen now. */
-  onClose(chosen: Set<string>): unknown;
+  onClose: (chosen: Set<string>) => unknown;
 };
 
 /** The popover open now, if one is. */

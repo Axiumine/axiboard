@@ -35,15 +35,23 @@ export function turnToPage(project: Project, repoPath: string, page: Page): void
   data.page = page;
 }
 
+/** The repository the tab turns to: the one named, which is then the selected one, or the one it was on. */
+function turnToRepo(projectId: string, repoPath: string | null): string | null {
+  const state = actTabState(projectId);
+  if (repoPath) state.selectedRepo = repoPath;
+  return repoPath || state.selectedRepo;
+}
+
+/** The page of a run, or of one of its jobs. */
+function runPage(runId: number | string, jobId: number | string | null, attempt: number | null): Page {
+  return jobId ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt } : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' };
+}
+
 /** Open a run (or one of its jobs) in the Actions view: from a pull request's checks, a deployment's log. */
 export function openActionsRun(project: Project | null, { repoPath = null, runId, jobId = null, attempt = null }: { repoPath?: string | null; runId?: number | string; jobId?: number | string | null; attempt?: number | null } = {}): void {
   if (!project || !runId) return;
-  const state = actTabState(project.id);
-  if (repoPath) state.selectedRepo = repoPath;
-  const repo = repoPath || state.selectedRepo;
-  if (repo) {
-    turnToPage(project, repo, jobId ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt } : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' });
-  }
+  const repo = turnToRepo(project.id, repoPath);
+  if (repo) turnToPage(project, repo, runPage(runId, jobId, attempt));
   pageDeps.setProjectGitView(project, 'actions');
   const workspace = document.querySelector<HTMLElement>('.git-workspace-body');
   if (workspace) pageDeps.renderProjectGitWorkspace(project, workspace);

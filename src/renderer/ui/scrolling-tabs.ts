@@ -9,6 +9,7 @@
 import { PICONS } from './icons';
 import { chevronRight } from './menu-model';
 import { present } from '../../common/present';
+import type { Optional } from '../../common/maybe';
 
 export { chevronRight } from './menu-model';
 
@@ -47,7 +48,9 @@ export function wheelSideways(tabs: HTMLElement, e: WheelEvent): void {
 
 /** An arrow's click: 60% of the bar's width that way, smooth unless the user asked for less motion. */
 export function scrollByArrow(tabs: HTMLElement, step: number): void {
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // A window with no matchMedia (a test's) asks for no less motion.
+  const page: Optional<Pick<Window, 'matchMedia'>> = window;
+  const still = page.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   tabs.scrollBy({ left: step * tabs.clientWidth * 0.6, behavior: still ? 'auto' : 'smooth' });
 }
 
@@ -94,6 +97,7 @@ export function addScrollArrows(tabs: HTMLElement): void {
     arrow.tabIndex = -1;
     arrow.title = `Scroll the tabs ${side}`;
     arrow.setAttribute('aria-label', arrow.title);
+    // eslint-disable-next-line no-unsanitized/property -- the icon is a chevron of the app's own SVG table (PICONS)
     arrow.innerHTML = icon(12);
     arrow.onclick = () => scrollByArrow(tabs, step);
     box.append(arrow);

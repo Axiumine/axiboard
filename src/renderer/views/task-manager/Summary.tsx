@@ -86,12 +86,14 @@ function legendRow(slice: AnySlice, { ring, snap, opts, painter, state, share, s
 }
 
 /** A ring and its legend; pointing at a slice or a row lights both and shows it in the middle. */
-function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnySlice[]; snap: Snapshot; opts: RingOptions }) {
+function Ring({ ring, slices, snap, opts }: Readonly<{ ring: 'mem' | 'disk'; slices: AnySlice[]; snap: Snapshot; opts: RingOptions }>) {
   const painter = usePainter();
   const UsageChart = legacy().UsageChart;
   const active = snap.activeSlice?.startsWith(`${ring}:`) ? snap.activeSlice.slice(ring.length + 1) : null;
   const byKey = new Map(slices.map((slice) => [slice.key, slice]));
-  const state = (key: string) => (active === key ? ' is-active' : active ? ' is-dim' : '');
+  // With a slice or a row pointed at, the others are dimmed.
+  const others = active ? ' is-dim' : '';
+  const state = (key: string) => (active === key ? ' is-active' : others);
   const ownerAttr = (slice: AnySlice) => (slice.owner ? { 'data-owner': ownerKey(slice.owner) } : {});
   const share = (bytes: number) => UsageChart.formatPercent(bytes, opts.total);
   const shown = (slice: AnySlice) => slice.display ?? slice.bytes;
@@ -125,7 +127,7 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
   );
 }
 
-function MeasureLine({ snap }: { snap: Snapshot }) {
+function MeasureLine({ snap }: Readonly<{ snap: Snapshot }>) {
   const projectDisk = snap.projectDisk;
   if (!projectDisk) return null;
   if (projectDisk.measuring) {
@@ -151,12 +153,14 @@ type CardProps = Readonly<{
 
 /** What the line under the first disk adds when little is free on it. */
 function lowSpaceNote(level: NonNullable<Snapshot['disk']>['level']): React.ReactElement | null {
-  return level === 'high' ? (
-    <>
-      {' · '}
-      <span className="pm-low pm-low-high">Almost full</span>
-    </>
-  ) : level === 'mid' ? (
+  if (level === 'high')
+    return (
+      <>
+        {' · '}
+        <span className="pm-low pm-low-high">Almost full</span>
+      </>
+    );
+  return level === 'mid' ? (
     <>
       {' · '}
       <span className="pm-low">Low on space</span>
@@ -191,11 +195,12 @@ export function DiskCard({ snap, data, action }: CardProps) {
   const others = disks.slice(1);
   const fmt = (bytes: number) => formatDisk(data, bytes);
   const used = Math.max(0, (main.totalBytes || 0) - (main.freeBytes || 0));
+  const count = disks.length > 1 ? ` · ${disks.length} disks` : '';
   const label = `${main.name}: ${fmt(used)} used of ${fmt(main.totalBytes)}, ${fmt(main.freeBytes)} free`;
   return (
     <div className="pm-card pm-card-disks">
       {action}
-      <div className="pm-card-label">{`Disk${disks.length > 1 ? ` · ${disks.length} disks` : ''}`}</div>
+      <div className="pm-card-label">{`Disk${count}`}</div>
       <div className="pm-card-value">
         {fmt(used)} <span className="pm-card-unit">{`/ ${fmt(main.totalBytes)}`}</span>
       </div>
@@ -224,16 +229,40 @@ export function DiskCard({ snap, data, action }: CardProps) {
   );
 }
 
-export function MemoryCard({ snap, data, action }: CardProps): React.ReactElement {
-  const UsageChart = legacy().UsageChart;
-  const formatBytes = UsageChart.formatBytes;
-  const totals = UsageChart.memoryTotals(data);
+type MemoryTotals = ReturnType<typeof UsageChartModule.memoryTotals>;
+
+/** Under the memory's ring: what the app uses, then its sessions and tasks, the processes, what is free. */
+function memoryHint(totals: MemoryTotals): string {
+  const formatBytes = legacy().UsageChart.formatBytes;
   const running = [`${totals.sessions} session${totals.sessions === 1 ? '' : 's'}`];
   if (totals.tasks) running.push(`${totals.tasks} task${totals.tasks === 1 ? '' : 's'}`);
   const hint = [`app ${formatBytes(totals.appBytes)}`, `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`, `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`];
   if (totals.free !== null) hint.push(`${formatBytes(totals.free)} free`);
-  const label = totals.used === null ? `Axiboard and its sessions use ${formatBytes(totals.ours)} of ${formatBytes(totals.installed)} installed` : `Axiboard and its sessions use ${formatBytes(totals.ours)}; ${formatBytes(totals.used)} of ${formatBytes(totals.installed)} is in use on this computer`;
-  const center = totals.used === null ? { big: UsageChart.formatPercent(totals.ours, totals.installed) || '—', small: 'Axiboard' } : { big: UsageChart.formatPercent(totals.used, totals.installed) || '—', small: 'in use' };
+  return hint.join(' · ');
+}
+
+/** The memory's ring: its name and what is in its middle, the computer's use when that is known, else Axiboard's. */
+function memoryRing(totals: MemoryTotals): { label: string; center: RingOptions['center'] } {
+  const UsageChart = legacy().UsageChart;
+  const formatBytes = UsageChart.formatBytes;
+  if (totals.used === null) {
+    return {
+      label: `Axiboard and its sessions use ${formatBytes(totals.ours)} of ${formatBytes(totals.installed)} installed`,
+      center: { big: UsageChart.formatPercent(totals.ours, totals.installed) || '—', small: 'Axiboard' },
+    };
+  }
+  return {
+    label: `Axiboard and its sessions use ${formatBytes(totals.ours)}; ${formatBytes(totals.used)} of ${formatBytes(totals.installed)} is in use on this computer`,
+    center: { big: UsageChart.formatPercent(totals.used, totals.installed) || '—', small: 'in use' },
+  };
+}
+
+export function MemoryCard({ snap, data, action }: CardProps): React.ReactElement {
+  const UsageChart = legacy().UsageChart;
+  const formatBytes = UsageChart.formatBytes;
+  const totals = UsageChart.memoryTotals(data);
+  const hint = memoryHint(totals);
+  const { label, center } = memoryRing(totals);
   return (
     <div className="pm-card pm-card-mem">
       {action}
@@ -250,7 +279,7 @@ export function MemoryCard({ snap, data, action }: CardProps): React.ReactElemen
       </div>
       <div className="pm-card-key">{`Axiboard and its sessions${totals.used === null ? '' : ' / in use'} / installed`}</div>
       <Ring ring="mem" slices={snap.mem?.slices || []} snap={snap} opts={{ label, total: totals.installed, format: formatBytes, center }} />
-      <div className="pm-card-hint">{hint.join(' · ')}</div>
+      <div className="pm-card-hint">{hint}</div>
     </div>
   );
 }

@@ -290,6 +290,9 @@ test('a double click on a row of another repository acts on that repository, who
   expect(gitGraphHandleDoubleClick({ project, state, body }, lone, ctx)).toBeNull();
   const noRefs = stateOf({ ...api, rows: [], slices: new Map([['/work/api', {}]]) });
   expect(gitGraphHandleDoubleClick({ project, state: noRefs, body }, lone, ctx)).toBeNull();
+  const nameless = anchor({ 'data-gg-kind': 'branch', 'data-gg-hash': `r1:${hash40('a')}` });
+  expect(gitGraphHandleDoubleClick({ project, state, body }, nameless, ctx)).toBeNull();
+  expect(runImmediate).toHaveBeenCalledTimes(1);
   const commit = anchor({ 'data-gg-kind': 'commit', 'data-gg-hash': `r1:${hash40('a')}` });
   expect(gitGraphHandleDoubleClick({ project, state, body }, commit, ctx)).toBe('checkoutCommit');
   expect(gitGraphHandleDoubleClick({ project, state, body }, document.createElement('div'), ctx)).toBeNull();

@@ -19,7 +19,7 @@ type Snap = { open: false } | { open: true; documents: Doc[]; version: string; p
 export class LicensesStore {
   snap: Snap = { open: false };
   private opened = false;
-  private opener: HTMLElement | null | undefined = null;
+  private opener: Partial<Pick<HTMLElement, 'focus'>> | null | undefined = null;
   private readonly listeners = new Set<() => void>();
   subscribe = (l: () => void) => {
     this.listeners.add(l);
@@ -45,8 +45,8 @@ export class LicensesStore {
     if (this.opened) return;
     this.opened = true;
     this.opener = htmlElement(activeElementInPage());
-    let documents: Doc[] = [];
-    let version = '';
+    let documents: Doc[];
+    let version: string;
     try {
       [documents, version] = await Promise.all([api().licenseDocuments.list(), api().getAppVersion()]);
     } catch {
@@ -80,11 +80,12 @@ export class LicensesStore {
     this.stopKeys?.();
     this.stopKeys = null;
     this.opened = false;
-    if (this.opener && this.opener.focus) this.opener.focus();
+    // What had the focus may be nothing that can take it back.
+    if (this.opener?.focus) this.opener.focus();
   };
 }
 
-export function LicensesDialog({ store }: { store: LicensesStore }): React.ReactElement | null {
+export function LicensesDialog({ store }: Readonly<{ store: LicensesStore }>): React.ReactElement | null {
   const snap = React.useSyncExternalStore(store.subscribe, store.get);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const textRef = React.useRef<HTMLPreElement>(null);

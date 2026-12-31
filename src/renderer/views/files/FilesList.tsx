@@ -16,6 +16,7 @@ import type { DragEvent, MouseEvent, ReactElement } from 'react';
 import { pinnedDropIndex } from './files-list';
 import type { FileEntry } from './files-list';
 import { nodeOf } from '../../ui/event-target';
+import { maybe } from '../../../common/maybe';
 
 /** What a row knows of the pinned ones of its group: the drag type that tells them apart, and their paths. */
 export interface Pins {
@@ -130,9 +131,15 @@ function subscribeMarks(listener: () => void): () => void {
   };
 }
 
+/** 'a' while a drop would land after `id`, 'b' while before it. */
+function dropMark(id: string): string {
+  if (marks.drop?.id !== id) return '';
+  return marks.drop.after ? 'a' : 'b';
+}
+
 /** 'd' while dragged, 'a' / 'b' while a drop would land after / before it. */
 function useMarks(id: string): string {
-  return useSyncExternalStore(subscribeMarks, () => (marks.dragging === id ? 'd' : '') + (marks.drop?.id === id ? (marks.drop.after ? 'a' : 'b') : ''));
+  return useSyncExternalStore(subscribeMarks, () => (marks.dragging === id ? 'd' : '') + dropMark(id));
 }
 
 const classes = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(' ');
@@ -160,7 +167,8 @@ interface DragProps {
  * dragged (`handleProps`) and for the ones it can be dropped on (`itemProps`).
  */
 function pinnedDrag(markId: string, id: string, { type, ids, move }: PinnedDrag): DragProps {
-  const accepts = (e: DragEvent<HTMLElement>): boolean => Array.from(e.dataTransfer?.types || []).includes(type);
+  // A drag event made by hand may carry no data.
+  const accepts = (e: DragEvent<HTMLElement>): boolean => Array.from(maybe(e.dataTransfer)?.types || []).includes(type);
   const lowerHalf = (e: DragEvent<HTMLElement>): boolean => {
     const rect = e.currentTarget.getBoundingClientRect();
     return e.clientY > rect.top + rect.height / 2;
@@ -213,14 +221,14 @@ interface RowButtonProps {
   onPress: () => unknown;
 }
 
-function RowButton({ className, title, html, pressed, onPress }: RowButtonProps): ReactElement {
+function RowButton({ className, title, html, pressed, onPress }: Readonly<RowButtonProps>): ReactElement {
   return (
     <button
       type="button"
       className={`session-move-btn ${className}`}
       title={title}
       aria-label={title}
-      aria-pressed={pressed === undefined ? undefined : pressed ? 'true' : 'false'}
+      aria-pressed={pressed}
       onClick={(e) => {
         e.stopPropagation();
         onPress();
@@ -241,7 +249,7 @@ interface RowProps {
   actions: FilesListActions;
 }
 
-function FileIcon({ file, agent, helpers }: { file: FileEntry; agent: boolean; helpers: FilesListHelpers }): ReactElement {
+function FileIcon({ file, agent, helpers }: Readonly<{ file: FileEntry; agent: boolean; helpers: FilesListHelpers }>): ReactElement {
   // Agent files keep their icons: a clock for schedule-*.md, a brain for the rest.
   if (agent) {
     const isSchedule = !!file.filename?.startsWith('schedule-');
@@ -282,38 +290,42 @@ function RowText({ file, meta }: Readonly<{ file: FileEntry; meta: string }>): R
   );
 }
 
+/** A row's buttons: its pin, and what takes it off the list. */
+function rowButtons({ file, kind }: RowModel, helpers: FilesListHelpers, actions: FilesListActions): ReactElement {
+  const { opened, pinned, listed = false } = kind;
+  return (
+    <div className="session-actions">
+      <RowButton className={`files-pin-btn${pinned ? ' on' : ''}`} title={pinned ? 'Unpin' : 'Pin to the top'} html={helpers.starIconSvg(pinned, 14)} pressed={pinned} onPress={() => actions.toggleFilePinned(file.filePath, !pinned)} />
+      {listed ? <RowButton className="files-remove-btn" title="Close" html={helpers.closeIcon(14)} onPress={() => actions.closeListed(file.filePath)} /> : opened && <RowButton className="files-remove-btn" title="Remove from list" html={helpers.closeIcon(14)} onPress={() => actions.removeFromList(file.filePath)} />}
+    </div>
+  );
+}
+
 /** A row of the tab, as the agent files' rows have always looked. */
-function Row({ row, groupKey, index, selected, active, helpers, actions }: RowProps): ReactElement {
+function Row({ row, groupKey, index, selected, active, helpers, actions }: Readonly<RowProps>): ReactElement {
   const { file, kind } = row;
-  const { agent, opened, pinned, listed = false, pins = null } = kind;
-  const missing = file.exists === false;
+  const { agent, pinned, pins = null } = kind;
   const drag = pinned && pins ? pinnedDrag(`${groupKey}\t${index}`, file.filePath, actions.fileDrag(pins)) : null;
   const dragState = useMarks(`${groupKey}\t${index}`);
-  const className = classes('session-item', 'memory-item', pinned && 'is-pinned', missing && 'is-missing', selected && 'is-selected', active && 'active', ...markClasses(dragState));
+  const className = classes('session-item', 'memory-item', pinned && 'is-pinned', file.exists === false && 'is-missing', selected && 'is-selected', active && 'active', ...markClasses(dragState));
   const meta = row.meta ?? metaText(file, helpers);
+  // A pinned row is dragged, and is dropped on.
+  const dragged = drag ? { ...drag.handleProps, ...drag.itemProps } : {};
   return (
     <div
       className={className}
       data-filepath={file.filePath}
-      draggable={drag ? true : undefined}
+      {...dragged}
       onClick={(e) => actions.clickRow(row, groupKey, e)}
       onContextMenu={(e) => {
         e.preventDefault();
         actions.contextRow(row, e);
       }}
-      onDragStart={drag?.handleProps.onDragStart}
-      onDragEnd={drag?.handleProps.onDragEnd}
-      onDragOver={drag?.itemProps.onDragOver}
-      onDragLeave={drag?.itemProps.onDragLeave}
-      onDrop={drag?.itemProps.onDrop}
     >
       <div className="session-row">
         <FileIcon file={file} agent={agent} helpers={helpers} />
         <RowText file={file} meta={meta} />
-        <div className="session-actions">
-          <RowButton className={`files-pin-btn${pinned ? ' on' : ''}`} title={pinned ? 'Unpin' : 'Pin to the top'} html={helpers.starIconSvg(pinned, 14)} pressed={pinned} onPress={() => actions.toggleFilePinned(file.filePath, !pinned)} />
-          {listed ? <RowButton className="files-remove-btn" title="Close" html={helpers.closeIcon(14)} onPress={() => actions.closeListed(file.filePath)} /> : opened && <RowButton className="files-remove-btn" title="Remove from list" html={helpers.closeIcon(14)} onPress={() => actions.removeFromList(file.filePath)} />}
-        </div>
+        {rowButtons(row, helpers, actions)}
       </div>
     </div>
   );
@@ -330,8 +342,35 @@ interface GroupProps {
   actions: FilesListActions;
 }
 
+/** A group's header: a click folds it; a project's has its pin, its menu and, when pinned, is dragged. */
+function groupHeader({ group, drag, helpers, actions }: Readonly<Pick<GroupProps, 'group' | 'helpers' | 'actions'> & { drag: DragProps | null }>): ReactElement {
+  const { project } = group;
+  return (
+    <div
+      className="project-header"
+      {...drag?.handleProps}
+      onContextMenu={
+        project
+          ? (e) => {
+              e.preventDefault();
+              actions.contextProject(project, { x: e.clientX, y: e.clientY });
+            }
+          : undefined
+      }
+      onClick={() => actions.toggleGroup(group.key)}
+    >
+      <span className="arrow">{'▼'}</span>
+      <span className="project-name">{group.label}</span>
+      {project && (
+        <RowButton className={`files-pin-btn files-project-pin${project.pinned ? ' on' : ''}`} title={project.pinned ? 'Unpin project' : 'Pin project to the top'} html={helpers.starIconSvg(project.pinned, 13)} pressed={project.pinned} onPress={() => actions.toggleProjectPinned(project.key, !project.pinned)} />
+      )}
+      <span className="memory-file-count">{String(group.rows.length)}</span>
+    </div>
+  );
+}
+
 /** A section of the tab. A project's group can be pinned. */
-function Group({ group, collapsed, selection, active, helpers, actions }: GroupProps): ReactElement {
+function Group({ group, collapsed, selection, active, helpers, actions }: Readonly<GroupProps>): ReactElement {
   const { project } = group;
   const markId = `group\t${group.key}`;
   const drag = project?.pinned ? pinnedDrag(markId, project.key, actions.projectDrag()) : null;
@@ -339,26 +378,7 @@ function Group({ group, collapsed, selection, active, helpers, actions }: GroupP
   const className = classes('project-group', group.className, project?.pinned && 'files-pinned-project', collapsed && 'collapsed', ...markClasses(drag ? dragState : ''));
   return (
     <div className={className} {...drag?.itemProps}>
-      <div
-        className="project-header"
-        {...drag?.handleProps}
-        onContextMenu={
-          project
-            ? (e) => {
-                e.preventDefault();
-                actions.contextProject(project, { x: e.clientX, y: e.clientY });
-              }
-            : undefined
-        }
-        onClick={() => actions.toggleGroup(group.key)}
-      >
-        <span className="arrow">{'▼'}</span>
-        <span className="project-name">{group.label}</span>
-        {project && (
-          <RowButton className={`files-pin-btn files-project-pin${project.pinned ? ' on' : ''}`} title={project.pinned ? 'Unpin project' : 'Pin project to the top'} html={helpers.starIconSvg(project.pinned, 13)} pressed={project.pinned} onPress={() => actions.toggleProjectPinned(project.key, !project.pinned)} />
-        )}
-        <span className="memory-file-count">{String(group.rows.length)}</span>
-      </div>
+      {groupHeader({ group, drag, helpers, actions })}
       <div className="project-sessions">
         {group.rows.map((row, index) => (
           <Row key={`${index}\t${row.file.filePath}`} row={row} groupKey={group.key} index={index} selected={selection.has(row.file.filePath)} active={active === row.file.filePath} helpers={helpers} actions={actions} />
@@ -369,7 +389,7 @@ function Group({ group, collapsed, selection, active, helpers, actions }: GroupP
 }
 
 /** The bar over the list that opens the selected rows. */
-function SelectionBar({ count, actions }: { count: number; actions: FilesListActions }): ReactElement {
+function SelectionBar({ count, actions }: Readonly<{ count: number; actions: FilesListActions }>): ReactElement {
   return (
     <div className="files-selection-bar">
       <span>{`${count} selected`}</span>
@@ -383,7 +403,7 @@ function SelectionBar({ count, actions }: { count: number; actions: FilesListAct
   );
 }
 
-export function FilesList({ view, selection, active, collapsed, helpers, actions }: FilesListProps): ReactElement {
+export function FilesList({ view, selection, active, collapsed, helpers, actions }: Readonly<FilesListProps>): ReactElement {
   if (view.empty !== null) return <div className="plans-empty">{view.empty}</div>;
   return (
     <>

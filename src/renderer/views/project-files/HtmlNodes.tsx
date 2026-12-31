@@ -6,7 +6,7 @@
 // (cached by its text) and each node becomes a createElement: nothing is parsed into the
 // live document.
 import { createElement, Fragment } from 'react';
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { read, VOID } from './markup-tree';
 import type { ElementNode, Tree } from './markup-tree';
 
@@ -46,15 +46,15 @@ function propsOf(node: ElementNode, key: number): Record<string, unknown> {
   return props;
 }
 
-function build(nodes: Tree[]): ReactNode[] {
+function build(nodes: Tree[]): ReactElement[] {
   return nodes.map((node, key) => {
-    if ('text' in node) return node.text;
+    if ('text' in node) return createElement(Fragment, { key }, node.text);
     const props = propsOf(node, key);
     return VOID.has(node.tag.toLowerCase()) ? createElement(node.tag, props) : createElement(node.tag, props, ...build(node.children));
   });
 }
 
-const cache = new Map<string, ReactNode[]>();
+const cache = new Map<string, ReactElement[]>();
 const CACHE_LIMIT = 2000;
 
 /** `html` as the nodes it makes: markup of an icon, put in the place as its own elements. */

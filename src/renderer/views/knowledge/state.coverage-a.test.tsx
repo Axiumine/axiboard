@@ -117,7 +117,7 @@ describe('the folders', () => {
 
   test("each view's data of a folder is made once, with its start values", () => {
     const s = knState(p());
-    const data = knViewData<{ n?: number }>(s, 'x', '/f');
+    const data = knViewData(s, 'x', '/f');
     data.n = 1;
     expect(knViewData(s, 'x', '/f')).toBe(data);
     expect(knViewData(s, 'x', '/g')).not.toBe(data);

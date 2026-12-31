@@ -9,7 +9,9 @@
 // other classic scripts, read when used. The functions call each other through the returned
 // object, so a test can stand in for one of them as it stubbed the global. Navigation is in
 // helpers-navigation.ts, the status dots in helpers-status.ts.
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
+import { textOr } from '../../../common/unknown-values';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName, escapeAttr, escapeHtml, harnessIcon, harnessLabel } from '../../ui/utils';
 import type { HelpersEnv } from './env';
@@ -20,8 +22,10 @@ import { mountIsland } from '../../app/mount';
 import { toggleSessionArchive } from './archive-session';
 import { createSessionLaunches } from './session-launches';
 import { batchListUpdates } from './list-model';
+import { sessionsIn, sessionsUnder } from './project-sessions';
 import { dedupTree, injectPendingIntoTree, treeTaskPaths } from './project-trees';
-import { createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
+import { scheduleButton } from './schedule-button';
+import { createSessionRowViews, isReactOwned, keepStarColor } from './session-row';
 import { currentPainter } from '../../theme/paint';
 import type { SessionRowViewsOf } from './session-row';
 import type { SessionLaunches } from './session-launches';
@@ -50,9 +54,7 @@ export interface SessionRowOptions {
 }
 
 export function pathBasename(p: string): string {
-  const parts = String(p || '')
-    .split(/[\\/]/)
-    .filter(Boolean);
+  const parts = textOr(p).split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -109,16 +111,14 @@ function treeHelpers(env: HelpersEnv, h: () => Pick<Peers, 'findTreeProject'>) {
      */
     archivedSessionsOf(project: PProject, trackKey: string | null = null): PSession[] {
       const full = (env.cachedProjectTreeAll?.projects || []).find((p) => p.id === project.id) || project;
-      let list: PSession[];
-      if (trackKey === null) list = [...(full.sessions || []), ...(full.tracks || []).flatMap((t) => t.sessions || [])];
-      else if (trackKey === 'general') list = full.sessions || [];
-      else list = (full.tracks || []).find((t) => t.id === trackKey)?.sessions || [];
-      return list.filter((s) => s.archived).sort((a, b) => env.sessionEventTime(b) - env.sessionEventTime(a));
+      return sessionsUnder(full, trackKey)
+        .filter((s) => s.archived)
+        .sort((a, b) => env.sessionEventTime(b) - env.sessionEventTime(a));
     },
 
     projectSessionsAll(project: { sessions?: PSession[]; tracks?: PTrack[] }): PSession[] {
       const all = [...(project.sessions || [])];
-      for (const track of project.tracks || []) all.push(...(track.sessions || []));
+      for (const track of project.tracks || []) all.push(...sessionsIn(track));
       return all;
     },
   };
@@ -218,7 +218,7 @@ function taskHelpers(env: HelpersEnv, h: () => Pick<Peers, 'pathBasename' | 'tas
      * attached folder plus the project root. Each task remembers the folder it
      * came from so start/stop/log target the right one.
      */
-    taskPseudoProject(project: PProject): TaskPseudoProject {
+    taskPseudoProject: (project: PProject): TaskPseudoProject => {
       const paths = [project.root, ...(project.folders || []).map((f) => f.path)];
       const unique = [...new Set(paths)];
       const contributing = unique.filter((p) => (env.tasksByPath.get(p)?.tasks || []).length);
@@ -250,10 +250,7 @@ function launchHelpers(env: HelpersEnv, h: () => Pick<Peers, 'launchTargetFor'>)
   return {
     /** The header's Schedules button: a count of the project's scheduled tasks, tinted while any is on. */
     scheduleButtonHtml(project: PProject, id: string, small = false): string {
-      const schedules = typeof env.schedulesForProject === 'function' ? env.schedulesForProject(project) : [];
-      const on = schedules.filter((s) => s.enabled).length;
-      const cls = schedules.length ? (on ? ' has-schedules' : ' has-schedules all-off') : '';
-      return `<button type="button" class="ws-btn${small ? ' ws-btn--sm' : ''} ws-schedule-btn${cls}" id="${id}" title="${schedules.length ? `${schedules.length} scheduled task${schedules.length === 1 ? '' : 's'}` : 'New scheduled task'}">${present(env.PICONS.clock, 'clock icon')(small ? 11 : 12)}<span>Schedules</span><span class="ws-badge" ${schedules.length ? '' : 'style="display:none"'}>${schedules.length || ''}</span></button>`;
+      return scheduleButton(env, project, id, small);
     },
 
     /** A track's +: straight to its CLI when it has one, else the shared Project View menu. */
@@ -283,7 +280,7 @@ function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'p
     projectInitials(name: unknown): string {
       // Only words that start with a letter or digit count, so "Organization & SSO"
       // is OS and not O&. Hyphens and underscores separate words too.
-      const words = String(name || '')
+      const words = textOr(name)
         .trim()
         .split(/[\s_-]+/)
         .filter((w) => /^[\p{L}\p{N}]/u.test(w));
@@ -314,15 +311,20 @@ function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'p
   };
 }
 
+/** The system's file manager, as the menus name it. */
+function fileManagerName(): string {
+  // A page may have no preload: the type says it always does.
+  const api = typeof window !== 'undefined' && maybe(window.api);
+  const platform = api ? api.platform : '';
+  if (platform === 'darwin') return 'Finder';
+  return platform === 'win32' ? 'Explorer' : 'File Manager';
+}
+
 function labelHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'trackColors'>) {
   return {
     // --- Icons ---
 
-    /** The system's file manager, as the menus name it. */
-    fileManagerName(): string {
-      const platform = typeof window !== 'undefined' && window.api ? window.api.platform : '';
-      return platform === 'darwin' ? 'Finder' : platform === 'win32' ? 'Explorer' : 'File Manager';
-    },
+    fileManagerName,
 
     cliIcon(session: PSession, size = 14): string {
       if (session.type === 'terminal') return ICONS.terminal(size);
@@ -421,8 +423,9 @@ function paintHelpers(env: HelpersEnv, h: () => Pick<Peers, 'groupState' | 'proj
       pin.setAttribute('aria-pressed', String(pinned));
       const color = pinned ? env.sessionStarColor(session) : '';
       // In the theme's terms; the row draws it again at a theme change (SessionRowParts).
-      paneStarColors.set(pin, color);
-      pin.style.color = color ? String(currentPainter().style({ color }).color) : '';
+      keepStarColor(pin, color);
+      pin.style.color = color ? currentPainter().style({ color }).color : '';
+      // eslint-disable-next-line no-unsanitized/property -- starIconSvg (ui/star-icon.ts) is a fixed SVG: no text from outside is in it
       pin.innerHTML = env.starIconSvg(pinned, 13);
     },
 
@@ -437,6 +440,7 @@ function paintHelpers(env: HelpersEnv, h: () => Pick<Peers, 'groupState' | 'proj
         /* drawn by React */
       } else if (!state) dot?.remove();
       else if (dot) h().applyProjectDotState(dot, state);
+      // eslint-disable-next-line no-unsanitized/method -- stateDot (helpers-status.ts) writes its own class names and labels around a state groupState computed: no text from outside is in it
       else titleLine.insertAdjacentHTML('beforeend', h().stateDot(state, 'proj-dot--lg'));
       const tabDot = present(projectViewer, 'project viewer').querySelector<HTMLElement>('.ws-tab[data-tab="session"] .proj-dot');
       if (tabDot) h().applyProjectDotState(tabDot, h().sessionTabState(project));

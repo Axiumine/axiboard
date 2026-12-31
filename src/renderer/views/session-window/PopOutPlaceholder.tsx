@@ -6,11 +6,11 @@
 import type { MouseEvent } from 'react';
 
 export interface PopOutPlaceholderProps {
-  onBringBack(): void;
-  onShowWindow(): void;
+  onBringBack: () => void;
+  onShowWindow: () => void;
 }
 
-function PopOutButton({ className, label, onClick }: { className: string; label: string; onClick(): void }) {
+function PopOutButton({ className, label, onClick }: Readonly<{ className: string; label: string; onClick: () => void }>) {
   const click = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     onClick();
@@ -22,7 +22,7 @@ function PopOutButton({ className, label, onClick }: { className: string; label:
   );
 }
 
-export function PopOutPlaceholder({ onBringBack, onShowWindow }: PopOutPlaceholderProps) {
+export function PopOutPlaceholder({ onBringBack, onShowWindow }: Readonly<PopOutPlaceholderProps>) {
   return (
     <>
       <span className="session-popout-text">In its own window</span>

@@ -23,7 +23,8 @@ export interface PlanProject {
 
 /** The handle the context menu gives back. */
 export interface MenuHandle {
-  remove(): void;
+  /** showContextMenu's own function, which takes no `this`. */
+  remove: () => void;
 }
 
 export const page = {

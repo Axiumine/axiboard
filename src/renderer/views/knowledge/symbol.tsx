@@ -7,6 +7,7 @@ import { Fragment, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Ambiguity, Outline, Snippet } from '../../../../shared/src/knowledge-model';
+import { textOr } from '../../../common/unknown-values';
 import { SvgIcon } from '../worktrees/SvgIcon';
 import { KnIcon } from './components';
 import { KnSymbolRow, knErrorText, useAlive, useRepaint } from './explore-common';
@@ -17,10 +18,8 @@ import { knNumber, knOpenInFiles, knRedraw, knRelPath } from './state';
 import type { KnProject } from './state';
 
 /** A source as numbered lines, one marked (legacy knSourceHtml). */
-export function KnSource({ source, start, mark }: { source: unknown; start?: number | null; mark?: number | null }) {
-  const lines = String(source || '')
-    .replace(/\n$/, '')
-    .split('\n');
+export function KnSource({ source, start, mark }: Readonly<{ source: unknown; start?: number | null; mark?: number | null }>) {
+  const lines = textOr(source).replace(/\n$/, '').split('\n');
   const first = Number(start) || 1;
   return (
     <pre className="kn-source">
@@ -35,7 +34,7 @@ export function KnSource({ source, start, mark }: { source: unknown; start?: num
 }
 
 /** The callers or callees of a symbol as links to them (legacy knNamesHtml). */
-export function KnNames({ names, kind, onName }: { names: string[]; kind: string; onName: (name: string) => void }) {
+export function KnNames({ names, kind, onName }: Readonly<{ names: string[]; kind: string; onName: (name: string) => void }>) {
   if (!names.length) return <span className="ws-help">None</span>;
   // CBM gives these as names already (a module is its file name, dots and all).
   return (
@@ -52,9 +51,16 @@ export function KnNames({ names, kind, onName }: { names: string[]; kind: string
   );
 }
 
+/** The lines of a symbol, after its file: its first, and its last when that is another one. */
+function linesOf(x: Snippet): string {
+  if (!x.start) return '';
+  const end = x.end && x.end !== x.start ? `-${x.end}` : '';
+  return `:${x.start}${end}`;
+}
+
 /** Where a symbol is in the folder: its file and its lines. */
 function symbolWhere(folder: string, x: Snippet): string {
-  return x.file ? `${knRelPath(folder, x.file) || x.file}${x.start ? `:${x.start}${x.end && x.end !== x.start ? `-${x.end}` : ''}` : ''}` : '';
+  return x.file ? `${knRelPath(folder, x.file) || x.file}${linesOf(x)}` : '';
 }
 
 /** The symbols of the file the symbol is in, to open one of them. */
@@ -162,7 +168,7 @@ function SymbolChoice({ ambiguity, close, onOpen }: Readonly<{ ambiguity: Ambigu
 }
 
 /** The panel's content: loading, a failure, a choice between symbols, or the symbol. */
-export function KnSymbolPanel({ project, folder, d }: { project: KnProject; folder: string; d: SearchView }) {
+export function KnSymbolPanel({ project, folder, d }: Readonly<{ project: KnProject; folder: string; d: SearchView }>) {
   const sym = d.symbol;
   const repaint = useRepaint();
   const alive = useAlive();
@@ -174,6 +180,7 @@ export function KnSymbolPanel({ project, folder, d }: { project: KnProject; fold
       if (alive.current && d.symbol === sym) repaint();
     });
     // The panel draws once from the data, and again when the read is done.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the read starts at the panel's first draw only, as the legacy renderer did: a later draw of the same panel starts none
   }, []);
   if (!sym) return null;
   const close = closeButton(project, d);

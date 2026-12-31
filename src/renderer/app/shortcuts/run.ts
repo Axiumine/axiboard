@@ -80,7 +80,7 @@ export const goToProjectTab = (tab: string): (() => boolean) =>
 const editOverview = forProject(async (project) => {
   if (projectWindow()) {
     if (await window.api.askTabWindow('overview', { op: 'edit-overview' }, [])) return;
-    queryInPage<HTMLElement>('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
+    queryInPage('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
   } else goToProjectTab('overview')();
   askEdit(project.id);
 });
@@ -89,7 +89,7 @@ const inMainWindow =
   (run: Run): Run =>
   () =>
     !projectWindow() && !sessionWindow() && run();
-const press = (selector: string): Run => inMainWindow(() => click(queryInPage<HTMLElement>(selector)));
+const press = (selector: string): Run => inMainWindow(() => click(queryInPage(selector)));
 
 const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains('collapsed');
 
@@ -98,7 +98,7 @@ export const sidebarIsAway = (): boolean => (byIdInPage('sidebar')?.ownerDocumen
 
 function search(): boolean {
   if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
-  const field = [queryInPage<HTMLElement>('.ax-search'), queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
+  const field = [queryInPage('.ax-search'), queryInPage('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
   if (!field) return false;
   if (field.ownerDocument !== document) void window.api.focusSidebarWindow();
   field.focus();

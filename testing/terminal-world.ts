@@ -31,8 +31,9 @@ export interface KeyEventLike {
 }
 
 export interface FakeLinkHandler {
-  activate(event: unknown, uri: string): Promise<unknown>;
-  hover(event: unknown, uri: string): unknown;
+  /** Takes nothing back, as xterm's: what it starts goes on by itself. */
+  activate(event: unknown, uri: string): void;
+  hover(event: unknown, uri: string): void;
   leave(): void;
 }
 export interface FakeLink {

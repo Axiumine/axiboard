@@ -3,7 +3,8 @@
 // The Pull Requests view's search (search.ts): the cases of marking text and HTML its golden and mark tests do not reach.
 import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test } from 'vitest';
-import { prMarkInHtml, prMarkPieces, prParseSearch, prRepoRef } from './search';
+import { prMarkPieces, prParseSearch, prRepoRef } from './search';
+import { prMarkInHtml } from './search-mark-html';
 
 const mark = (html: string, query = 'a'): string => prMarkInHtml(html, prParseSearch(query));
 

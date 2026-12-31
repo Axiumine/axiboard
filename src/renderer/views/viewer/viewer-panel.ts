@@ -59,6 +59,7 @@ import { VIEWER_FONT_STEP_EVENT, VIEWER_FONT_STEP_KEY, readViewerFontStep } from
 import { alertOnTarget } from '../../ui/overlay-target';
 import { elementOf } from '../../ui/event-target';
 import { parseMarkdownLink } from '../../../../shared/src/markdown-links';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { messageIn, messageOf } from '../../../common/unknown-values';
 import { api, page, readForPanel } from './viewer-bridge';
@@ -78,7 +79,7 @@ export type { ViewerHistory };
 export type ViewerSyntax = { errors: number; warnings: number; first: string } | null;
 
 /** What a save answers: `code` CHANGED when the file on disk is not the version the panel read, `version` that of the file now. */
-export type ViewerSaveResult = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined | void;
+export type ViewerSaveResult = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined;
 
 export interface ViewerPanelOptions {
   onSave?: (filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }) => Promise<ViewerSaveResult> | ViewerSaveResult;
@@ -91,12 +92,15 @@ export interface ViewerPanelOptions {
   storageKey?: string;
   /** A Markdown file opens formatted while `storageKey` holds no choice yet (then the last choice wins). */
   previewByDefault?: boolean;
-  openFile?: (filePath: string, at: { line?: number | undefined; column?: number | undefined }) => Promise<false | ViewerPanel | null | void> | false | ViewerPanel | null | void;
-  openLinked?: (filePath: string, at: { line?: number | undefined; column?: number | undefined; anchor?: string }) => Promise<false | ViewerPanel | void> | false | ViewerPanel | void;
+  openFile?: (filePath: string, at: { line?: number | undefined; column?: number | undefined }) => Promise<void> | Promise<false | ViewerPanel | null | undefined> | false | ViewerPanel | null | undefined;
+  openLinked?: (filePath: string, at: { line?: number | undefined; column?: number | undefined; anchor?: string }) => Promise<void> | Promise<false | ViewerPanel | undefined> | false | ViewerPanel | undefined;
   history?: ViewerHistory;
   onDirtyChange?: (dirty: boolean) => void;
   onSyntaxChange?: (syntax: ViewerSyntax) => void;
 }
+
+/** What a host answers when asked to open a file: false (or nothing) when it did not, else the panel it used. */
+type HostAnswer = Awaited<ReturnType<NonNullable<ViewerPanelOptions['openFile']>>>;
 
 /** What the editor calls to open another file here and to step back and forth. */
 export interface ViewerEditorHooks {
@@ -128,16 +132,17 @@ abstract class ViewerNavigation extends ViewerEditing {
     }
     if (this.opts.openFile) {
       const opened = await this.opts.openFile(filePath, { line, column });
-      if (opened !== false) {
-        // Shown here, or in the panel (a tab) the host answers with.
-        const panel = opened?.filePath !== undefined ? opened : this;
-        if (panel.filePath !== filePath) return null;
-        // The keys (Go Back, F12 again) go on in the file just opened.
-        panel.editorView?.focus();
-        return panel.editorView;
-      }
+      // Shown here, or in the panel (a tab) the host answers with.
+      if (opened !== false) return this._focusOpened(opened?.filePath !== undefined ? opened : this, filePath);
     }
     return this.openHere(filePath, { line, column });
+  }
+
+  /** The editor of the panel that opened `filePath`, focused: the keys (Go Back, F12 again) go on there; null when it shows another. */
+  _focusOpened(panel: ViewerNavigation, filePath: string): ViewerEditorView | null {
+    if (panel.filePath !== filePath) return null;
+    panel.editorView?.focus();
+    return panel.editorView;
   }
 
   /** Open `filePath` in this viewer, at { line, column }, after Save / Don't Save for unsaved changes. */
@@ -145,7 +150,7 @@ abstract class ViewerNavigation extends ViewerEditing {
     if (!(await this.confirmLeave())) return null;
     let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
     try {
-      result = await readForPanel(filePath);
+      result = maybe(await readForPanel(filePath));
     } catch (err) {
       result = { ok: false, error: messageOf(err) };
     }
@@ -198,23 +203,24 @@ abstract class ViewerNavigation extends ViewerEditing {
       await api().revealFile(target.filePath);
       return;
     }
-    const { filePath, line, column } = target;
+    await this._openLinked(target, link.anchor, from);
+  }
+
+  /** A file a link names that the viewer shows: gone to here when it is the shown one, else opened. */
+  async _openLinked({ filePath, line, column }: { filePath: string; line?: number; column?: number }, anchor: string, from: string): Promise<void> {
     if (filePath === from) {
       if (line) this.goToLocation(line, column);
-      else this.showAnchor(link.anchor);
+      else this.showAnchor(anchor);
       return;
     }
     // The host's way for links, else as Go to Definition opens a file: in a
     // tab of the host's (the panel it answers with), else here.
-    let opened: false | void | ViewerNavigation | null = false;
-    if (this.opts.openLinked) opened = await this.opts.openLinked(filePath, { line, column, anchor: link.anchor });
+    let opened: HostAnswer = false;
+    if (this.opts.openLinked) opened = await this.opts.openLinked(filePath, { line, column, anchor });
     else if (this.opts.openFile) opened = await this.opts.openFile(filePath, { line, column });
-    if (opened === false) {
-      await this.openHere(filePath, { line, column });
-      opened = this;
-    }
-    const panel = opened?.filePath !== undefined ? opened : this;
-    if (panel.filePath === filePath) panel.showAnchor(link.anchor);
+    if (opened === false) await this.openHere(filePath, { line, column });
+    const panel = opened !== false && opened?.filePath !== undefined ? opened : this;
+    if (panel.filePath === filePath) panel.showAnchor(anchor);
   }
 }
 
@@ -297,7 +303,7 @@ export class ViewerPanel extends ViewerNavigation {
         if (version !== this._openVersion || !frame.contentWindow) return;
         // The sandbox has an opaque origin, so postMessage needs '*': to this exact frame, deck bytes only.
         // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration -- an opaque origin has no other target
-        frame.contentWindow.postMessage({ type: 'axiboard-pptx', buffer: present(bytes, 'bytes of the deck').buffer }, '*', [present(bytes, 'bytes of the deck').buffer]);
+        frame.contentWindow.postMessage({ type: 'axiboard-pptx', buffer: present(bytes, 'bytes of the deck').buffer }, '*', [present(bytes, 'bytes of the deck').buffer]); // eslint-disable-line sonarjs/post-message -- the sandboxed frame has an opaque origin, which no other target reaches
         // The page around the slides in the app theme, now and when it changes.
         page().AppTheme?.frame(frame, 'pptx-preview.css');
       },
@@ -356,7 +362,9 @@ export class ViewerPanel extends ViewerNavigation {
     this.destroy(options);
     viewerPanels.delete(this);
     if (lastViewerPanel === this) setLastViewerPanel(null);
-    window.removeEventListener?.(VIEWER_FONT_STEP_EVENT, this._onFontStep);
-    window.removeEventListener?.('storage', this._onStorage);
+    // A window that is going may have no events any more.
+    if (typeof window.removeEventListener !== 'function') return;
+    window.removeEventListener(VIEWER_FONT_STEP_EVENT, this._onFontStep);
+    window.removeEventListener('storage', this._onStorage);
   }
 }

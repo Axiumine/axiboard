@@ -7,7 +7,8 @@
 // own. Same behaviour as prompt-improver-view.js in index.html: its golden
 // (testing/golden/r2/__goldens__/prompt-improver-main.json) pins it.
 import * as React from 'react';
-import { reasonOf } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
+import { reasonOf, textOr } from '../../../common/unknown-values';
 import { PromptImproverController, improverModel } from './controller';
 import { ImproverDialog } from './PromptImprover';
 import { mainCommandPalette } from '../commands/CommandPalette';
@@ -58,7 +59,7 @@ export const paletteCalls: Required<Pick<MainGlobals, 'commandCatalogTarget' | '
 const g = (): MainGlobals => ({
   isMac: platformIsMac(),
   activeSessionId: app.activeSessionId,
-  openSessions: openSessions as Map<string, Entry>,
+  openSessions,
   sessionMap: sessionMap(),
   activePtyIds: app.activePtyIds,
   // Looked up when called: a project window or a session window replaces it at DOMContentLoaded.
@@ -96,7 +97,7 @@ export function readSessionPrompt(entry: Entry | null, cli: string): Read {
 export function sessionLabel(session: Session | null): { title: string; folder: string } {
   const raw = (session && (session.name || session.aiTitle || session.summary)) || 'New session';
   const title = g().cleanDisplayName(raw) || raw;
-  const folder = String((session && session.projectPath) || '')
+  const folder = textOr(session && session.projectPath)
     .split(/[\\/]+/)
     .filter(Boolean)
     .slice(-2)
@@ -111,6 +112,56 @@ function whyNotDictated(entry: Entry, cli: string, state: string | null | undefi
   return entry.session?.type !== 'terminal' && atPrompt(entry, cli) === 'unread' ? 'The terminal could not be read, so nothing was put there.' : null;
 }
 
+type Applied = { ok: boolean; error?: string };
+
+/** What the box was read to hold, which the improved prompt goes over. */
+type WasRead = Pick<ApplyRequest, 'cli'> & { text: string; confident: boolean };
+
+/** Why the box may not be cleared and typed over now; null when it may. */
+function whyNotReplaced(state: string, entry: Entry | null, was: WasRead): string | null {
+  if (state === 'attention') return 'The CLI is waiting for your answer.';
+  if (state === 'busy') return 'The CLI is working: wait for the turn to end, or insert it.';
+  if (!was.confident) return "The terminal's prompt could not be read for sure: insert or copy it.";
+  const now = readSessionPrompt(entry, was.cli);
+  if (!now.confident || now.text !== was.text) return "The terminal's prompt changed since it was read: insert or copy it.";
+  return null;
+}
+
+/** `look`: ok only when the prompt is there and empty, else what is there. */
+function lookAt(entry: Entry | undefined, cli: string): Applied {
+  const there = entry?.closed ? 'unread' : atPrompt(entry, cli);
+  return there === 'empty' ? { ok: true } : { ok: false, error: there };
+}
+
+/** Types a dictated sentence where the cursor is, never where it would answer something; the page stays as it is. */
+function dictateInto(entry: Entry, { sessionId, cli }: ApplyRequest, keys: string, globals: MainGlobals): Applied {
+  const why = whyNotDictated(entry, cli, globals.commandCatalogState(sessionId));
+  if (why) return { ok: false, error: why };
+  // The next sentence goes after it.
+  api().sendInput(sessionId, `${keys} `);
+  return { ok: true };
+}
+
+/** Shows the session that was typed into and gives its terminal the keyboard: done. */
+function shownIn(globals: MainGlobals, sessionId: string): Applied {
+  if (globals.activeSessionId !== undefined && globals.activeSessionId !== sessionId && typeof globals.showSession === 'function') globals.showSession(sessionId);
+  globals.focusCommandTerminal(sessionId);
+  return { ok: true };
+}
+
+/** Clears the box and types the keys, only while the session is idle and its box still holds what was read. */
+function replaceIn(entry: Entry, { sessionId, cli, readText, readConfident }: ApplyRequest, keys: string, globals: MainGlobals): Applied {
+  const why = whyNotReplaced(globals.commandCatalogState(sessionId), entry, { cli, text: readText, confident: readConfident });
+  if (why) return { ok: false, error: why };
+  if (readText) {
+    api().sendInput(sessionId, globals.TuiPromptReader.clearKeys(readText));
+    setTimeout(() => api().sendInput(sessionId, keys), PROMPT_IMPROVER_TYPE_AFTER_MS);
+  } else {
+    api().sendInput(sessionId, keys);
+  }
+  return shownIn(globals, sessionId);
+}
+
 /**
  * Puts `text` into the session's terminal: `insert` types it where the cursor
  * is, `replace` clears the box first, only while the session is idle and its
@@ -118,44 +169,20 @@ function whyNotDictated(entry: Entry, cli: string, state: string | null | undefi
  * too, but never where it would answer something, and leaves the page as it is.
  * `look` types nothing: it is ok only when the prompt is there and empty, and else `error` is what is there.
  */
-export function applyToSession({ sessionId, cli, how, readText, readConfident, text }: ApplyRequest): { ok: boolean; error?: string } {
+export function applyToSession(request: ApplyRequest): Applied {
+  const { sessionId, cli, how, text } = request;
   const globals = g();
   const entry = globals.openSessions.get(sessionId);
-  if (how === 'look') {
-    const there = entry?.closed ? 'unread' : atPrompt(entry, cli);
-    return there === 'empty' ? { ok: true } : { ok: false, error: there };
-  }
+  if (how === 'look') return lookAt(entry, cli);
   if (!entry || entry.closed || (globals.activePtyIds !== undefined && !globals.activePtyIds.has(sessionId))) {
     return { ok: false, error: "The session's terminal is not open in the main window." };
   }
-  const keys = globals.TuiPromptReader.typeKeys(String(text || '').trim());
+  const keys = globals.TuiPromptReader.typeKeys(textOr(text).trim());
   if (!keys) return { ok: false, error: 'There is nothing to put in the session.' };
-  if (how === 'dictate') {
-    const why = whyNotDictated(entry, cli, globals.commandCatalogState(sessionId));
-    if (why) return { ok: false, error: why };
-    // The next sentence goes after it.
-    api().sendInput(sessionId, `${keys} `);
-    return { ok: true };
-  }
-  if (how === 'replace') {
-    const state = globals.commandCatalogState(sessionId);
-    if (state === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };
-    if (state === 'busy') return { ok: false, error: 'The CLI is working: wait for the turn to end, or insert it.' };
-    if (!readConfident) return { ok: false, error: "The terminal's prompt could not be read for sure: insert or copy it." };
-    const now = readSessionPrompt(entry, cli);
-    if (!now.confident || now.text !== readText) return { ok: false, error: "The terminal's prompt changed since it was read: insert or copy it." };
-    if (readText) {
-      api().sendInput(sessionId, globals.TuiPromptReader.clearKeys(readText));
-      setTimeout(() => api().sendInput(sessionId, keys), PROMPT_IMPROVER_TYPE_AFTER_MS);
-    } else {
-      api().sendInput(sessionId, keys);
-    }
-  } else {
-    api().sendInput(sessionId, keys);
-  }
-  if (globals.activeSessionId !== undefined && globals.activeSessionId !== sessionId && typeof globals.showSession === 'function') globals.showSession(sessionId);
-  globals.focusCommandTerminal(sessionId);
-  return { ok: true };
+  if (how === 'dictate') return dictateInto(entry, request, keys, globals);
+  if (how === 'replace') return replaceIn(entry, request, keys, globals);
+  api().sendInput(sessionId, keys);
+  return shownIn(globals, sessionId);
 }
 
 /** A request that says nothing (a window that sent none): no session's, so it is answered as one that is not open. */
@@ -164,15 +191,7 @@ const NO_REQUEST: ApplyRequest = { sessionId: '', cli: '', how: '', readText: ''
 /** The main window's half of the controller. */
 function mainHost(controller: () => PromptImproverController): ImproverHost {
   return {
-    replaceBlocker: (d: Dialog) => {
-      const state = g().commandCatalogState(controller().sessionId(d));
-      if (state === 'attention') return 'The CLI is waiting for your answer.';
-      if (state === 'busy') return 'The CLI is working: wait for the turn to end, or insert it.';
-      if (!d.read.confident) return "The terminal's prompt could not be read for sure: insert or copy it.";
-      const now = readSessionPrompt(d.entry as Entry | null, d.cli);
-      if (!now.confident || now.text !== d.read.text) return "The terminal's prompt changed since it was read: insert or copy it.";
-      return null;
-    },
+    replaceBlocker: (d: Dialog) => whyNotReplaced(g().commandCatalogState(controller().sessionId(d)), d.entry, { cli: d.cli, text: d.read.text, confident: d.read.confident }),
     apply: (request) => applyToSession(request),
     closed: (d, focus) => {
       if (focus) g().focusCommandTerminal(d.sessionId);
@@ -181,7 +200,7 @@ function mainHost(controller: () => PromptImproverController): ImproverHost {
 }
 
 /** The overlay and its dialog, while one is open: a new one each time, as the legacy view made. */
-function Overlay({ controller }: { controller: PromptImproverController }) {
+function Overlay({ controller }: Readonly<{ controller: PromptImproverController }>) {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   if (!snap.dialog) return null;
   // The dialog opens in this page's body and brings the main window forward when the user is in the sidebar's (ui/overlay-target.ts).
@@ -192,7 +211,7 @@ function Overlay({ controller }: { controller: PromptImproverController }) {
   );
 }
 
-function OverlayBody({ controller }: { controller: PromptImproverController }) {
+function OverlayBody({ controller }: Readonly<{ controller: PromptImproverController }>) {
   const [el, setEl] = React.useState<HTMLDivElement | null>(null);
   return (
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
@@ -251,17 +270,20 @@ function openImprover(made: PromptImproverController): void {
   made.show(made.newDialog({ sessionId: target.sessionId, cli, title, folder, read, original: read.text }, { entry: target.entry }));
 }
 
+/** A subscription's way out, where the preload gave one. */
+const isOff = (off: unknown): off is () => void => typeof off === 'function';
+
 /** Follows the settings, and applies what a window of its own asks; what unsubscribes. */
 function followMain(made: PromptImproverController, update: () => void): unknown[] {
   const offs: unknown[] = [];
   offs.push(
-    api()?.onPromptImproverSettingsChanged?.((settings) => {
+    maybe(api())?.onPromptImproverSettingsChanged?.((settings) => {
       made.settings = settings;
       update();
     }),
   );
   offs.push(
-    api()?.onPromptImproverApplyRequest?.((request) => {
+    maybe(api())?.onPromptImproverApplyRequest?.((request) => {
       let result: { ok: boolean; error?: string };
       try {
         result = applyToSession(request || NO_REQUEST);
@@ -284,7 +306,7 @@ function registerImproveKey(made: PromptImproverController, open: () => void): (
     else open();
   };
   // Set up with the island at install, before the sidebar bridge: this window only, as before.
-  return registerKeys({ id: 'prompt-improver', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event as KeyboardEvent & { _promptImproverHandled?: boolean }) });
+  return registerKeys({ id: 'prompt-improver', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event) });
 }
 
 /** The button after Commands in the terminal header, hidden until the settings are read. */
@@ -297,6 +319,7 @@ function improveButton(open: () => void): HTMLButtonElement {
   });
   button.setAttribute('aria-label', 'Improve prompt');
   button.setAttribute('aria-haspopup', 'dialog');
+  // eslint-disable-next-line no-unsanitized/property -- the app's own icon (ui/icons), a fixed SVG with no text from outside
   button.innerHTML = g().ICONS.sparkle(16);
   button.style.display = 'none';
   button.addEventListener('click', () => open());
@@ -316,8 +339,8 @@ function placeInHeader(controls: HTMLElement, button: HTMLButtonElement): void {
  * the overview call (improverMain()).
  */
 export function setupPromptImproverMain(): { controller: PromptImproverController; dispose(): void } {
-  let made: PromptImproverController;
-  made = new PromptImproverController(mainHost(() => made));
+  // The host asks for the controller only once it is made.
+  const made: PromptImproverController = new PromptImproverController(mainHost(() => made));
   let button: HTMLButtonElement | null = null;
 
   const update = () => updateButtons(made, button);
@@ -348,9 +371,7 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
   return {
     controller: made,
     dispose: () => {
-      offs.forEach((off) => {
-        if (typeof off === 'function') off();
-      });
+      offs.filter(isOff).forEach((off) => off());
       stopKey();
       made.close({ focus: false });
       if (mainImprover === fns) mainImprover = null;

@@ -78,13 +78,22 @@ export function showLoadError(error: string): void {
   setBodyMessage('Error loading messages: ' + error);
 }
 
+/** Whether the key is the platform's find shortcut. */
+function isFindShortcut(event: KeyboardEvent): boolean {
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
+  return mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+}
+
+/** Whether the key is for an editor beside the messages (the session's side panel), which keeps its own find. */
+function forEditorBeside(event: KeyboardEvent): boolean {
+  const target = elementOf(event.target);
+  return !!(target && typeof target.closest === 'function' && target.closest('.cm-editor, .viewer-toolbar, .viewer-panel-editor, .terminal-search-bar') && !el('jsonlViewer').contains(target));
+}
+
 /** Find in the messages: the platform's shortcut, while the viewer shows (and not inside an editor beside it). */
 export function onJsonlFindKey(event: KeyboardEvent): void {
-  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
-  if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f' || !el('jsonlViewer').getClientRects().length) return;
-  // An editor beside the messages (the session's side panel) keeps its own find.
-  const target = elementOf(event.target);
-  if (target && typeof target.closest === 'function' && target.closest('.cm-editor, .viewer-toolbar, .viewer-panel-editor, .terminal-search-bar') && !el('jsonlViewer').contains(target)) return;
+  if (!isFindShortcut(event) || !el('jsonlViewer').getClientRects().length) return;
+  if (forEditorBeside(event)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   // A factory the page replaced (a test) is the one used.

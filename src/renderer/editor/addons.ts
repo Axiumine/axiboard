@@ -9,7 +9,16 @@
 // checks it when the renderer is built). What the add-on's module exports is
 // the add-on: loadAddon keeps the module import() resolved to, by name.
 
+import type { Extension } from '@codemirror/state';
+import type * as VimAddon from './addons/vim';
 import { present } from '../../common/present';
+
+/** What an add-on of languages exports: the editor's support for a language, by its name. */
+interface LanguageAddon {
+  support: (name: string) => Extension | null;
+}
+/** The add-ons of languages: the legacy modes, and lang-<grammar> for each grammar of its own. */
+type LanguageAddonName = 'languages' | `lang-${string}`;
 
 /** The add-ons, by name: editor/addons/<name>.ts. */
 const ADDONS: Record<string, () => Promise<unknown>> = {
@@ -70,7 +79,9 @@ function loadAddon(name: string): Promise<unknown> {
 }
 
 /** The add-on if it is already loaded, else null (no loading). */
-function loadedAddon<T = unknown>(name: string): T | null;
+function loadedAddon(name: 'vim'): typeof VimAddon | null;
+function loadedAddon(name: LanguageAddonName): LanguageAddon | null;
+function loadedAddon(name: string): unknown;
 function loadedAddon(name: string): unknown {
   return loaded.get(name) ?? null;
 }
@@ -81,3 +92,4 @@ function registerLoadedAddon(name: string, exports: unknown): void {
 }
 
 export { loadAddon, loadedAddon, addonNames, registerLoadedAddon, reasonText };
+export type { LanguageAddonName };

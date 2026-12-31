@@ -198,7 +198,7 @@ export interface WindowApi
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;
   onSessionOwnerChanged(callback: (sessionId: string, ownerKind: string, mine: boolean) => void): Unsubscribe;
   sessionWindowRun(name?: unknown, args?: unknown): Promise<unknown>;
-  onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => void): Unsubscribe;
+  onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => unknown): Unsubscribe;
   moveSessionToWindow(sessionId?: unknown, windowId?: unknown, relayId?: unknown): Promise<unknown>;
   onMoveSessionToWindow(callback: (sessionId: string, relayId?: string) => void): Unsubscribe;
   setSessionWindowViewing(sessionId?: unknown): void;
@@ -358,10 +358,10 @@ export interface WindowApi
   sendTaskInput(projectPath?: unknown, label?: unknown, data?: unknown): void;
   resizeTask(projectPath?: unknown, label?: unknown, cols?: unknown, rows?: unknown): void;
   onTerminalData(callback: (sessionId: string, data: string) => void): Unsubscribe;
-  onSessionDetected(callback: (tempId: string, realId: string) => void): Unsubscribe;
-  onProcessExited(callback: (sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean) => void): Unsubscribe;
-  onTerminalNotification(callback: (sessionId: string, message: string, kind: unknown) => void): Unsubscribe;
-  onCliBusyState(callback: (sessionId: string, busy: boolean) => void): Unsubscribe;
+  onSessionDetected: (callback: (tempId: string, realId: string) => void) => Unsubscribe;
+  onProcessExited: (callback: (sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean) => void) => Unsubscribe;
+  onTerminalNotification: (callback: (sessionId: string, message: string, kind: unknown) => void) => Unsubscribe;
+  onCliBusyState: (callback: (sessionId: string, busy: boolean) => void) => Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
   onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
   onSessionQuiet(callback: (sessionId: string, quiet: SessionQuiet | null) => void): Unsubscribe;
@@ -450,7 +450,7 @@ export interface WindowApi
   onSidebarWindowCloseRequested(callback: () => void): Unsubscribe;
   onKnowledgeChanged(callback: (payload?: { reason?: string }) => void): Unsubscribe;
   onHarnessesChanged(callback: () => void): Unsubscribe;
-  onProjectsChanged(callback: (reason: unknown) => void): Unsubscribe;
+  onProjectsChanged: (callback: (reason: unknown) => void) => Unsubscribe;
   /** The path of a file dropped or picked in the page (webUtils.getPathForFile). */
   getPathForFile(file: unknown): string;
   /** Saves a file that has no path of its own (a pasted image) for a session; answers where it is. */

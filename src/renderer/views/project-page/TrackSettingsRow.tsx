@@ -65,7 +65,7 @@ function useCliChoice(track: ShellTrack, anchor: RefObject<HTMLSpanElement | nul
       .catch(() => {
         /* the CLI list is a hint */
       });
-  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps -- asked once per draw of the row: what the answer is put into is that draw's own
   return { harnesses, cli, setCli };
 }
 
@@ -112,7 +112,7 @@ function TrackButtons({ project, track }: Readonly<{ project: ShellProject; trac
 }
 
 /** What a track row holds. */
-export function TrackSettingsRowParts({ project, track }: { project: ShellProject; track: ShellTrack }): ReactElement {
+export function TrackSettingsRowParts({ project, track }: Readonly<{ project: ShellProject; track: ShellTrack }>): ReactElement {
   const painter = usePainter();
   const colors = call.trackColors(project, track);
   const nameInput = useRef<HTMLInputElement | null>(null);
@@ -160,7 +160,7 @@ export function TrackSettingsRowParts({ project, track }: { project: ShellProjec
   );
 }
 
-export function TrackSettingsRow(props: { project: ShellProject; track: ShellTrack }): ReactElement {
+export function TrackSettingsRow(props: Readonly<{ project: ShellProject; track: ShellTrack }>): ReactElement {
   return (
     <div className={rowClass(props.track)}>
       <TrackSettingsRowParts {...props} />

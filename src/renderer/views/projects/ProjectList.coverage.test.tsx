@@ -240,7 +240,7 @@ describe('OtherSessionsList', () => {
       { folder: { projectPath: '/demo/shut' }, sessions: [session('z')] },
     ]);
     model.otherFolderOpen.mockImplementation((folder: { projectPath: string }) => folder.projectPath === '/demo/loose');
-    const { container } = render(<OtherSessionsList rev={1} />);
+    const { container } = render(<OtherSessionsList />);
     const rows = [...container.querySelectorAll<HTMLElement>('[data-sid]')];
     expect(rows.map((row) => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived', 'pane-session']);
     act(() => {
@@ -257,7 +257,7 @@ describe('OtherSessionsList', () => {
       { folder: bags.later, sessions: [session('z')] },
     ]);
     model.otherFolderOpen.mockReturnValue(true);
-    const { container } = render(<OtherSessionsList rev={1} />);
+    const { container } = render(<OtherSessionsList />);
     const heads = [...container.querySelectorAll<HTMLElement>('.pane-sec--folder')];
     expect(heads.map((head) => [head.querySelector('.pane-sec-title')?.textContent, head.title, head.querySelector('.pane-sec-plus') !== null])).toEqual([
       ['demo/loose', '/demo/loose', true],

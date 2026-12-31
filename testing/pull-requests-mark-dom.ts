@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // prMarkIn: the search's words marked in a page's DOM, the way the Pull
 // Requests view marked GitHub's HTML after painting it. The view now marks the
-// HTML string before it is set (search.ts, prMarkInHtml); this DOM version is
+// HTML string before it is set (search-mark-html.ts, prMarkInHtml); this DOM version is
 // the reference the tests compare it with (search.golden, search-mark-html).
 import { prSearchRanges } from '../src/renderer/views/pull-requests/search';
 import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';

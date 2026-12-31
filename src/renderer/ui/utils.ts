@@ -4,6 +4,7 @@
 // ICONS (icons.js) and SessionConfig (session-config.js) are the modules
 // themselves: ./icons and shared's session-config.
 import * as SessionConfig from '../../../shared/src/session-config';
+import { textIfAny } from '../../common/unknown-values';
 import { ICONS } from './icons';
 
 /** One choice of a session dialog's select. */
@@ -112,13 +113,20 @@ export function encodeProjectPath(projectPath: string): string {
   return sanitized.slice(0, 200) + '-' + Math.abs(h).toString(36);
 }
 
-export function cleanDisplayName<T extends string | null | undefined>(name: T): T | string {
+/** `text` with a blank for each XML or HTML tag in it (<command>, </message>, <system-reminder>). */
+function withoutTags(text: string): string {
+  // A tag ends with `>`: nothing is looked for after the last one, where each `<a ` would be read to the very end.
+  const end = text.lastIndexOf('>') + 1;
+  return text.slice(0, end).replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\/?>|\s[^>]*>)/g, ' ') + text.slice(end);
+}
+
+export function cleanDisplayName<T extends string | null | undefined>(name: T): T | string;
+export function cleanDisplayName(name: string | null | undefined): string | null | undefined {
   if (!name) return name;
-  let out: string = name;
+  let out = name;
   const prefix = 'Implement the following plan:';
   if (out.startsWith(prefix)) out = out.slice(prefix.length).trim();
-  // Strip XML/HTML-like tags (e.g. <command>, </message>, <system-reminder>)
-  out = out.replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, ' ');
+  out = withoutTags(out);
   // Collapse multiple spaces and trim
   out = out.replace(/\s+/g, ' ').trim();
   return out;
@@ -146,12 +154,7 @@ export function escapeHtml(str: string | number | null | undefined): string {
 
 // escapeHtml() leaves quotes alone; use this for values inside quoted attributes.
 export function escapeAttr(str: unknown): string {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return textIfAny(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 export function shellEscape(path: string): string {

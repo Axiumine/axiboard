@@ -65,6 +65,7 @@ export function buildSidebarPage(target: Document, source: Document = document, 
   // With a doctype, as index.html: about:blank alone renders in quirks mode, and only document.write sets one.
   target.open();
   // noinspection JSDeprecatedSymbols
+  // eslint-disable-next-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- only document.write gives about:blank its doctype: without it the window renders in quirks mode
   target.write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"></head><body></body></html>');
   target.close();
   const base = target.createElement('base');

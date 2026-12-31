@@ -13,7 +13,7 @@ import type { ReactElement, ReactNode } from 'react';
 const PaintStampContext = createContext<string | number>(0);
 
 /** What is under it was painted as `stamp`: a new stamp is a new paint. */
-export function PaintStamp({ stamp, children }: { stamp: string | number; children: ReactNode }): ReactElement {
+export function PaintStamp({ stamp, children }: Readonly<{ stamp: string | number; children: ReactNode }>): ReactElement {
   return <PaintStampContext.Provider value={stamp}>{children}</PaintStampContext.Provider>;
 }
 
@@ -21,6 +21,6 @@ export function PaintStamp({ stamp, children }: { stamp: string | number; childr
 export const usePaintStamp = (): string | number => useContext(PaintStampContext);
 
 /** Its children start over at every repaint of the region around it (an editor, a busy button, a field). */
-export function Fresh({ children }: { children: ReactNode }): ReactElement {
+export function Fresh({ children }: Readonly<{ children: ReactNode }>): ReactElement {
   return <Fragment key={usePaintStamp()}>{children}</Fragment>;
 }

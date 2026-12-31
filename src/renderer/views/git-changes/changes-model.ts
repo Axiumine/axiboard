@@ -81,10 +81,8 @@ export function newTabState(): GitTabState {
 }
 
 export function pathBasename(p: string | null | undefined): string {
-  const parts = String(p || '')
-    .split(/[\\/]/)
-    .filter(Boolean);
-  return parts[parts.length - 1] || String(p || '');
+  const parts = (p || '').split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] || p || '';
 }
 
 /** What a repository's tab says: its label ("project" for the project folder), else its folder's name. */
@@ -106,6 +104,18 @@ export function gitChangeCode(change: GitChange): string {
   return codes[change.status] || 'M';
 }
 
+/** Whether the index holds a change of the file. */
+function isStaged(change: GitChange): boolean {
+  return !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?';
+}
+
+/** Whether the working tree holds one; a change without the two letters (an old main process) is listed here unless it is staged. */
+function isUnstaged(change: GitChange): boolean {
+  if (change.status === 'untracked') return true;
+  if (change.worktreeStatus) return change.worktreeStatus !== ' ';
+  return !change.indexStatus;
+}
+
 /** { merge, staged, unstaged }: a file staged and changed again is in both of the last two. */
 export function gitSideLists(changes: GitChange[]): Record<Side, GitChange[]> {
   const lists: Record<Side, GitChange[]> = { merge: [], staged: [], unstaged: [] };
@@ -114,10 +124,8 @@ export function gitSideLists(changes: GitChange[]): Record<Side, GitChange[]> {
       lists.merge.push(change);
       continue;
     }
-    if (change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?') lists.staged.push(change);
-    if (change.status === 'untracked' || (change.worktreeStatus && change.worktreeStatus !== ' ')) lists.unstaged.push(change);
-    // A change without the two letters (an old main process) is listed once.
-    if (!change.indexStatus && !change.worktreeStatus && change.status !== 'untracked') lists.unstaged.push(change);
+    if (isStaged(change)) lists.staged.push(change);
+    if (isUnstaged(change)) lists.unstaged.push(change);
   }
   return lists;
 }
@@ -199,7 +207,7 @@ export function gitDiffSideLabel(side: Side, change: GitChange): string {
 export type TreeNode<C = GitChange> = { kind: 'folder'; name: string; children: TreeNode<C>[] } | { kind: 'file'; name: string; change: C };
 export type TreeRow<C = GitChange> = { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean } | { kind: 'file'; depth: number; name: string; key: string; change: C };
 
-const naturalCompare = (a: string, b: string): number => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+const naturalCompare = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
 // Folders before files; a folder whose only child is a folder is merged into
 // one row ("src/app"), like VS Code's compact folders.
@@ -238,9 +246,7 @@ interface BuildFile<C> {
 export function buildGitChangeTree<C extends { path: string } = GitChange>(changes: C[]): TreeNode<C>[] {
   const root = new Map<string, BuildNode<C> | BuildFile<C>>();
   for (const change of changes) {
-    const parts = String(change.path || '')
-      .split('/')
-      .filter(Boolean);
+    const parts = (change.path || '').split('/').filter(Boolean);
     let level = root;
     for (const part of parts.slice(0, -1)) {
       let node = level.get(part);

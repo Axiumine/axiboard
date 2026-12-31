@@ -31,6 +31,7 @@
 // tile view, session-split.ts, the overview (overview.ts), the overview's model,
 // the app's state and the terminal manager. The module's own functions call each
 // other through `own`, so one a test replaced is the one called.
+import { maybe } from '../../../common/maybe';
 import type { TileRect } from '../tiles/tile-layout-model';
 import { dockBesideCards, parseTileDock, rekeyTileTree, removeTile, setTileRatio, splitTile, TILE_CARDS, tileIds, tileNeighbor } from '../tiles/tile-layout-model';
 import type { TilePaneElement } from '../tiles/tile-view';
@@ -226,8 +227,13 @@ export function drawOverviewDock(): void {
   for (const id of ids) own.fillOverviewDockPane(id);
   // Those moves are the page's own.
   ovDock.observer?.takeRecords();
-  if (ids.length && !ovDock.timer) ovDock.timer = setInterval(own.paintOverviewDockPanes, TILE_DOTS_MS);
-  if (!ids.length && ovDock.timer) {
+  keepDockPainting(ids.length > 0);
+}
+
+/** The docked panes are painted every few seconds while there is one. */
+function keepDockPainting(docked: boolean): void {
+  if (docked && !ovDock.timer) ovDock.timer = setInterval(own.paintOverviewDockPanes, TILE_DOTS_MS);
+  if (!docked && ovDock.timer) {
     clearInterval(ovDock.timer);
     ovDock.timer = 0;
   }
@@ -433,17 +439,19 @@ export const overviewDockNames: Record<string, unknown> = {
 
 /** What session-overview-dock.js did when it loaded: its window.api listeners. */
 export function installOverviewDock(): void {
-  if (typeof window === 'undefined' || !window.api || windowWithoutOverview()) return;
+  if (typeof window === 'undefined' || !maybe(window.api) || windowWithoutOverview()) return;
+  // A window's preload may lack one of them.
+  const api: Partial<Pick<Window['api'], 'onSessionDetected' | 'onSessionForked' | 'onCliBusyState'>> = window.api;
   // Registered before the shell's own listeners (app/shell/ipc.ts, started at boot): the dock is re-keyed at once,
   // and nothing is drawn until the shell has re-keyed the session too.
-  window.api.onSessionDetected?.((tempId, realId) => {
-    if (!overviewUnavailable()) own.rekeyOverviewDock(tempId as string, realId);
+  api.onSessionDetected?.((tempId, realId) => {
+    if (!overviewUnavailable()) own.rekeyOverviewDock(tempId, realId);
   });
-  window.api.onSessionForked?.((oldId, newId) => {
-    if (!overviewUnavailable()) own.rekeyOverviewDock(oldId as string, newId);
+  api.onSessionForked?.((oldId, newId) => {
+    if (!overviewUnavailable()) own.rekeyOverviewDock(oldId, newId);
   });
-  window.api.onCliBusyState?.((sessionId) => {
+  api.onCliBusyState?.((sessionId) => {
     if (overviewUnavailable()) return;
-    if (ovDock.panes.has(sessionId as string)) setTimeout(own.paintOverviewDockPanes, 0);
+    if (ovDock.panes.has(sessionId)) setTimeout(own.paintOverviewDockPanes, 0);
   });
 }

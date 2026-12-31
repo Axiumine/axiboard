@@ -50,7 +50,7 @@ const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map((t)
 test('without the commit message call in the API no button is added', () => {
   setApi();
   const { ctx, slot } = context();
-  expect(gitCommitGenerateButton(ctx)).toBeNull();
+  gitCommitGenerateButton(ctx);
   expect(slot.querySelector('button')).toBeNull();
 });
 

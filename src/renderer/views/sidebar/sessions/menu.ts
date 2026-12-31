@@ -16,7 +16,7 @@ export interface MoreMenuTarget {
   /** The ⋯ button: the menu opens beside it, and Move to project anchors there. */
   anchor: Element;
   /** Turn the row's summary into the rename input. */
-  rename(): void;
+  rename: () => void;
 }
 
 /** "Changes it made", for a session that changed something in Axiboard. */

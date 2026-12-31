@@ -40,7 +40,10 @@ export function nextFormUid(): number {
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const isSelect = (el: Control): el is HTMLSelectElement => el.localName === 'select';
-const text = (value: unknown): string => String(value ?? '');
+const text = (value: unknown): string => {
+  const sent: unknown = value ?? '';
+  return String(sent);
+};
 
 export interface SessionConfigFormProps {
   model: FormModel;
@@ -61,8 +64,8 @@ function limitEffort(model: FormModel, field: Field, { select, before }: EffortR
   const supported = effortsOf(info);
   const limit: EffortLimit = { supported, note: before?.note ?? '', noteHidden: true };
   const current = model.values[field.key];
-  if (!supported || !current || supported.has(String(current))) return limit;
-  const label = select.selectedOptions[0]?.textContent || String(current);
+  if (!supported || !current || supported.has(text(current))) return limit;
+  const label = select.selectedOptions[0]?.textContent || text(current);
   model.saved[field.key] = '';
   model.values[field.key] = '';
   select.value = '';
@@ -126,6 +129,7 @@ function useCodexEfforts(model: FormModel, host: Element | undefined, selects: S
         restrict(catalog.current);
       })
       .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog is asked once, when the form is first on the page: the fields and the host are those it was mounted with
   }, []);
 
   return { catalog, catalogField, effortFields, catalogOptions, limits, restrict };
@@ -311,7 +315,7 @@ function fieldRow(rows: Rows, field: Field): ReactElement {
   );
 }
 
-export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps): ReactElement {
+export function SessionConfigForm({ model, uid, host }: Readonly<SessionConfigFormProps>): ReactElement {
   useSyncExternalStore(model.subscribe, model.getVersion);
   const accounts = useValue(claudeAccounts);
   const [revealed, setRevealed] = useState(false);

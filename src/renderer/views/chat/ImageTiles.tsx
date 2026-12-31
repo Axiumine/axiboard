@@ -12,7 +12,7 @@ export type OpenImages = (images: ChatImage[], index: number) => void;
 /** How a tile opens the viewer: ChatView provides it. */
 export const ImageViewerContext = createContext<OpenImages | null>(null);
 
-function Tile({ images, index, more }: { images: ChatImage[]; index: number; more?: number | undefined }) {
+function Tile({ images, index, more }: Readonly<{ images: ChatImage[]; index: number; more?: number | undefined }>) {
   const open = useContext(ImageViewerContext);
   return (
     <button type="button" className="chat-tile" onClick={() => open?.(images, index)} aria-label={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}>
@@ -23,7 +23,7 @@ function Tile({ images, index, more }: { images: ChatImage[]; index: number; mor
 }
 
 /** A message's images, above its text: one picture, or a 2x2 grid with "+N" on the fourth tile. */
-export function ImageTiles({ images }: { images: ChatImage[] }) {
+export function ImageTiles({ images }: Readonly<{ images: ChatImage[] }>) {
   if (!images.length) return null;
   const shown = images.slice(0, 4);
   const extra = images.length - 4;
@@ -37,7 +37,7 @@ export function ImageTiles({ images }: { images: ChatImage[] }) {
 }
 
 /** An image in a tool's result (a screenshot). */
-export function ResultImage({ images, index }: { images: ChatImage[]; index: number }) {
+export function ResultImage({ images, index }: Readonly<{ images: ChatImage[]; index: number }>) {
   const open = useContext(ImageViewerContext);
   return (
     <button type="button" className="chat-shot" onClick={() => open?.(images, index)} aria-label="Screenshot, opens full screen">
@@ -47,7 +47,7 @@ export function ResultImage({ images, index }: { images: ChatImage[]; index: num
 }
 
 /** The pictures full size over the conversation; arrows go through them, Escape or a click closes. */
-export function ImageViewer({ images, index, onIndex, onClose }: { images: ChatImage[]; index: number; onIndex: (index: number) => void; onClose: () => void }): ReactNode {
+export function ImageViewer({ images, index, onIndex, onClose }: Readonly<{ images: ChatImage[]; index: number; onIndex: (index: number) => void; onClose: () => void }>): ReactNode {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     root.current?.focus();

@@ -7,12 +7,13 @@ import type { ChangeEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { pageDeps } from './page-deps';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { KnBusy, KnIcon, KnOption, KnProjectTag, KnWorktreeTag } from './components';
 import type { KnowledgeViewProps } from './registry';
 import { knAttachedFolders, knCall, knConfirmDelete, knEditIgnore, knFolderLabel, knFolders, knFolderStatus, knIndex, knIndexAll, knPickBinary, knRedraw, knToastError } from './state';
 import type { KnBinary, KnFolderStatus, KnProject, KnSettings, KnStatus, KnTabState } from './state';
 
-function KnSwitch({ id, on, onChange }: { id: string; on: boolean | undefined; onChange: (checked: boolean) => void }) {
+function KnSwitch({ id, on, onChange }: Readonly<{ id: string; on: boolean | undefined; onChange: (checked: boolean) => void }>) {
   return (
     <label className="ws-check ws-check--switch">
       <input type="checkbox" className="ws-switch-input" id={id} defaultChecked={!!on} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} />
@@ -29,30 +30,34 @@ const AGENT_NAMES: [string, string][] = [
 
 /** What a row of the Agents card says: how that agent gets the graph. */
 function agentText({ id, name, how, enabled, isNever }: Readonly<{ id: string; name: string; how: string | undefined; enabled: boolean | undefined; isNever: boolean }>): string {
+  if (how === 'global') return `${name} has codebase-memory-mcp in its own config: every session sees the graph.`;
+  if (isNever) return `${name} has no codebase-memory-mcp of its own: on Windows, Axiboard does not add the server to its sessions.`;
+  return how === 'session' ? `${name} has no codebase-memory-mcp of its own: ${addedText({ id, enabled })}` : 'Needs codebase-memory-mcp.';
+}
+
+/** How Axiboard adds the server to the sessions of an agent that has none of its own. */
+function addedText({ id, enabled }: Readonly<{ id: string; enabled: boolean | undefined }>): string {
   // OpenCode's goes into its shared service, for the folder, and needs its route (opencode-graph.js). A session
   // with a server of its own never gets it: on Windows, or started with --server or --standalone (opencode-tools.js plan).
   const given = id === 'opencode' ? "Axiboard adds the server to OpenCode's shared service, for the folder of each of this project's sessions that runs in it (not one started with --server or --standalone)." : "Axiboard gives this project's sessions the server on their command line.";
-  return how === 'global'
-    ? `${name} has codebase-memory-mcp in its own config: every session sees the graph.`
-    : isNever
-      ? `${name} has no codebase-memory-mcp of its own: on Windows, Axiboard does not add the server to its sessions.`
-      : how === 'session'
-        ? `${name} has no codebase-memory-mcp of its own: ${enabled ? given : "with the code graph on, Axiboard gives this project's sessions the server."}${id === 'opencode' ? ' Needs OpenCode 2.4.1 or newer.' : ''}`
-        : 'Needs codebase-memory-mcp.';
+  const gets = enabled ? given : "with the code graph on, Axiboard gives this project's sessions the server.";
+  const needs = id === 'opencode' ? ' Needs OpenCode 2.4.1 or newer.' : '';
+  return `${gets}${needs}`;
 }
 
 /**
  * The Agents card's rows: how Claude Code, Codex and OpenCode get the graph,
  * 'global' (their own config), 'session' (Axiboard adds it) or none (no CBM).
  */
-export function KnAgentRows({ agents, enabled, platform = window.api?.platform }: { agents?: Record<string, string | undefined> | undefined; enabled?: boolean | undefined; platform?: string }) {
+export function KnAgentRows({ agents, enabled, platform = maybe(window.api)?.platform }: Readonly<{ agents?: Record<string, string | undefined> | undefined; enabled?: boolean | undefined; platform?: string }>) {
   return (
     <>
       {AGENT_NAMES.map(([id, name]) => {
         const how = agents?.[id];
         const isNever = id === 'opencode' && how === 'session' && platform === 'win32';
         const text = agentText({ id, name, how, enabled, isNever });
-        const label = how === 'global' ? 'Its own' : how === 'session' && !isNever ? 'Per session' : '—';
+        const added = how === 'session' && !isNever ? 'Per session' : '—';
+        const label = how === 'global' ? 'Its own' : added;
         return (
           <div className="ws-row" key={id}>
             <div className="ws-row-k">
@@ -71,7 +76,7 @@ export function KnAgentRows({ agents, enabled, platform = window.api?.platform }
 
 const SOURCE_TEXT: Record<string, string> = { override: 'from AXIBOARD_CBM', settings: 'chosen in Axiboard', agents: 'the one your agents use', installed: 'installed on this computer' };
 
-function KnSetFolder({ f, st, onShare, onIndex, onIgnore, onDelete }: { f: ReturnType<typeof knFolders>[number]; st: KnFolderStatus; onShare(checked: boolean): void; onIndex(): void; onIgnore(): void; onDelete(): void }) {
+function KnSetFolder({ f, st, onShare, onIndex, onIgnore, onDelete }: Readonly<{ f: ReturnType<typeof knFolders>[number]; st: KnFolderStatus; onShare: (checked: boolean) => void; onIndex: () => void; onIgnore: () => void; onDelete: () => void }>) {
   const status = st;
   const busy = !!status.job && KnowledgeModel.jobActive(status.job);
   return (
@@ -369,6 +374,12 @@ function UpdateRow({ bin }: Readonly<{ bin: KnBinary }>) {
   );
 }
 
+/** What is said of the app's own session with the program. */
+function sessionText(client: KnStatus['client']): string {
+  if (client?.running) return 'Running';
+  return client?.error || 'Starts when the tab asks something';
+}
+
 /** The codebase-memory-mcp program: which one, a newer one, and the app's own session with it. */
 function ProgramSettings({ project, state: s, status }: Readonly<{ project: KnProject; state: KnTabState; status: KnStatus }>) {
   const bin = status.binary || {};
@@ -386,7 +397,7 @@ function ProgramSettings({ project, state: s, status }: Readonly<{ project: KnPr
         <div className="ws-row">
           <div className="ws-row-k">
             <b>Session</b>
-            <span>{status.client?.running ? 'Running' : status.client?.error ? status.client.error : 'Starts when the tab asks something'}</span>
+            <span>{sessionText(status.client)}</span>
           </div>
           <div className="ws-row-v">
             <button
@@ -407,7 +418,7 @@ function ProgramSettings({ project, state: s, status }: Readonly<{ project: KnPr
   );
 }
 
-export function KnowledgeSettings({ project, state: s, body, hostRef }: KnowledgeViewProps) {
+export function KnowledgeSettings({ project, state: s, body, hostRef }: Readonly<KnowledgeViewProps>) {
   const status: KnStatus = s.status || {};
   const settings: KnSettings = status.settings || {};
 

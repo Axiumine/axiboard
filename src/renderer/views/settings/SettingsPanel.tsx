@@ -36,7 +36,7 @@ type PanelApi = {
   getShellProfiles(): Promise<ShellProfile[]>;
   onGlobalSettingsChanged?: (cb: (event: SettingsChange) => void) => () => void;
   onKnowledgeChanged?: (cb: (event?: { reason?: string }) => void) => () => void;
-  licenseDocuments?: { onShow(listener: () => void): unknown };
+  licenseDocuments?: { onShow(listener: () => unknown): unknown };
 };
 const api = (): PanelApi | undefined => window.api;
 const bridge = (): PanelApi => present(api(), 'window.api');
@@ -109,7 +109,7 @@ export class SettingsController {
     this.changes.stop();
     this.knowledgeChanges.stop();
     const isProject = scope === 'project';
-    const settingsKey = isProject ? 'project:' + projectPath : 'global';
+    const settingsKey = isProject ? `project:${String(projectPath)}` : 'global';
     const current = await settingsAt(settingsKey);
     const globalSettings = isProject ? await settingsAt('global') : {};
     const appDefaults =
@@ -133,7 +133,7 @@ export class SettingsController {
     }
     if (superseded()) return;
 
-    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue<FormData['accent']>('AccentColor') || null };
+    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue('AccentColor') || null };
     this.draw(token, { data, settingsKey, projectPath, shortName, superseded });
   };
 

@@ -14,6 +14,7 @@ import { asSession, ui } from './shell-state';
 import type { ShellProject } from './shell-state';
 import { byIdInPage } from '../sidebar/owner-document';
 import { sessionMap } from '../../app/shell/state';
+import type { AppSession } from '../../app/shell/state';
 
 /**
  * Show a track's full session list: the project's drawer in the sidebar,
@@ -40,6 +41,25 @@ function uncover(list: { sessions: PSession[]; splits?: SplitGroup[] }, sessionI
   if (page) foldSplit(page.id, false);
 }
 
+/** Open a project's drawer, and in it what hides the session's row. */
+function openInProject(project: ShellProject, sessionId: string): void {
+  ui().expandedProjects[project.id] = true;
+  const mode = call.paneGroupMode(project);
+  const limit = mode === 'track' ? state.visibleSessionCount() : PANE_GROUP_LIMIT;
+  const group = call.groupSessions(project, mode).find((g) => g.sessions.some((s) => s.sessionId === sessionId));
+  if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
+}
+
+/** Open the "No project" drawer, and in it the session's folder. */
+function openOutsideProjects(session: AppSession, sessionId: string): void {
+  ui().otherOpen = true;
+  const ownPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
+  const projectPath = isSetAside({ sessionId }) ? LATER_FOLDER.projectPath : ownPath;
+  if (projectPath) ui().otherFolders[projectPath] = true;
+  const folder = call.sessionsWithoutProject().find((g) => g.folder.projectPath === projectPath);
+  if (folder?.sessions.some((s) => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);
+}
+
 /**
  * Open the drawer that holds a session and bring its row into sight: when the
  * app starts again on the session that was open, the sidebar shows it at a
@@ -52,21 +72,8 @@ export function revealSessionInProjects(sessionId: string): boolean {
   const projectsContent = state.projectsContent();
   if (!session || !projectsContent) return false;
   const found = call.projectForSession(asSession(session));
-  if (found) {
-    const project = found.project;
-    ui().expandedProjects[project.id] = true;
-    const mode = call.paneGroupMode(project);
-    const limit = mode === 'track' ? state.visibleSessionCount() : PANE_GROUP_LIMIT;
-    const group = call.groupSessions(project, mode).find((g) => g.sessions.some((s) => s.sessionId === sessionId));
-    if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
-  } else {
-    ui().otherOpen = true;
-    const ownPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
-    const projectPath = isSetAside({ sessionId }) ? LATER_FOLDER.projectPath : ownPath;
-    if (projectPath) ui().otherFolders[projectPath] = true;
-    const folder = call.sessionsWithoutProject().find((g) => g.folder.projectPath === projectPath);
-    if (folder?.sessions.some((s) => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);
-  }
+  if (found) openInProject(found.project, sessionId);
+  else openOutsideProjects(session, sessionId);
   call.saveProjectsUi();
   call.renderProjectList();
   if (found) call.refreshProjectDrawer(found.project.id);

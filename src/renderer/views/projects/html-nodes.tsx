@@ -23,7 +23,7 @@ export function styleObject(text: string): CSSProperties {
     if (!name) continue;
     out[name.startsWith('--') ? name : name.toLowerCase().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = declaration.slice(at + 1).trim();
   }
-  return out as CSSProperties;
+  return out;
 }
 
 function propName(name: string, svg: boolean): string {
@@ -50,14 +50,17 @@ const isText = (node: ChildNode): node is Text => node.nodeType === 3;
 const isElement = (node: ChildNode): node is Element => node.nodeType === 1;
 const isTemplate = (el: Element): el is HTMLTemplateElement => el.localName === 'template';
 
-function toReact(node: ChildNode, key: number): ReactNode {
-  if (isText(node)) return node.data;
+/** The element of an element node, keyed by its place; nothing for any other node (a comment). */
+function elementNode(node: ChildNode, key: number): ReactElement | null {
   if (!isElement(node)) return null;
   const el = node;
   // Colours scripts set (a project's square, a track's tag): in the theme's terms (theme/paint.ts).
   if (el.matches(INLINE_COLORED)) return createElement(Painted, { key: String(key), tag: el.localName, props: propsOf(el), children: childrenOf(el) });
   return createElement(el.localName, { key: String(key), ...propsOf(el) }, ...childrenOf(el));
 }
+
+// A text node is its own text.
+const toReact = (node: ChildNode, key: number): ReactNode => (isText(node) ? node.data : elementNode(node, key));
 
 function childrenOf(el: Element): ReactNode[] {
   const source = isTemplate(el) ? el.content : el;
@@ -70,6 +73,7 @@ function parse(html: string): ChildNode[] {
   let nodes = parsed.get(html);
   if (!nodes) {
     const template = document.createElement('template');
+    // eslint-disable-next-line no-unsanitized/property -- an inert <template>: nothing in it runs or loads, and it is drawn again as React elements, which set no on* attribute
     template.innerHTML = html;
     nodes = Array.from(template.content.childNodes);
     if (parsed.size > 500) parsed.clear();

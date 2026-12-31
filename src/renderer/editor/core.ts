@@ -25,6 +25,7 @@ import { highlightSelectionMatches } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap, autocompletion, completeAnyWord, completeFromList, acceptCompletion } from '@codemirror/autocomplete';
 import type { Completion, CompletionContext, CompletionResult, CompletionSource } from '@codemirror/autocomplete';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
+import { maybe } from '../../common/maybe';
 import { getLanguageExt, markdownSupport, languageName, languageNameField, languageCompartment, CODE_LANGUAGES } from './languages';
 import { loadAddon, loadedAddon } from './addons';
 import { multipleCursors } from './cursors';
@@ -68,7 +69,7 @@ const lazyLanguage = ViewPlugin.fromClass(
       const colour = () => {
         if (view.state.field(languageNameField, false) === name) view.dispatch({ effects: languageCompartment.reconfigure(entry.support()) });
       };
-      if (loadedAddon(addon)) Promise.resolve().then(colour);
+      if (loadedAddon(addon)) void Promise.resolve().then(colour);
       else loadAddon(addon).then(colour, () => {});
     }
   },
@@ -106,7 +107,7 @@ async function mergedCompletions(context: CompletionContext): Promise<Completion
           .catch(() => null),
       ),
     )
-  ).filter((result): result is CompletionResult => !!(result && result.options && result.options.length));
+  ).filter((result): result is CompletionResult => !!(result && maybe(result.options)?.length));
   const [first] = results;
   if (!first) return null;
   const { from } = first;
@@ -195,6 +196,31 @@ function editableExtensions(language: string, onChange: ChangeHandler | null): E
   ];
 }
 
+/** What the editor is and has around it, as its extensions ask (prefs.ts, editorContext). */
+function contextOf({ filename = '', readOnly = false, merge = false, statusBar: withStatusBar = true, compact = !withStatusBar, file = null, hooks = null }: EditorExtensionOptions): EditorContext {
+  return { compact, readOnly, merge, file, hooks, filename };
+}
+
+/** The marks of the changed lines, where they are asked for: an editor to write in that is not a diff's. */
+function changeMarkExtensions({ readOnly, merge }: EditorContext, options: EditorExtensionOptions): Extension {
+  return options.changeMarks && !readOnly && !merge ? changeMarks() : [];
+}
+
+/** What every editor shows on and around its text: folding, the marks of lines, brackets and selections, the cursors, the guides. */
+function viewExtensions({ merge }: EditorContext): Extension[] {
+  return [highlightActiveLineGutter(), highlightSpecialChars(), foldGutter(), bracketMatching(), highlightActiveLine(), highlightSelectionMatches(), multipleCursors(), indentGuides, merge ? [] : scrollPastEnd()];
+}
+
+/** The language of the editor's text and its name, and what is read from the text it opens with: indentation and line breaks. */
+function textExtensions({ filename = '', language = 'auto', doc = '' }: EditorExtensionOptions): { name: string; extensions: Extension[] } {
+  const markdownOnly = language === 'markdown';
+  const name = markdownOnly ? 'Markdown' : languageName(filename);
+  return {
+    name,
+    extensions: [languageCompartment.of(markdownOnly ? markdownSupport() : getLanguageExt(filename)), languageNameField.init(() => name), lazyLanguage, indentCompartment.of(indentationConfig(detectIndentation(doc))), eolField.init(() => detectEol(doc))],
+  };
+}
+
 /**
  * Everything an editor has. `filename` picks the language (`language`
  * 'markdown' forces Markdown, as the Plans and Notes editors do); `doc` is
@@ -207,32 +233,21 @@ function editableExtensions(language: string, onChange: ChangeHandler | null): E
  * Definition; `hooks` ({ openLocation, back, forward, remember }) lets them
  * open another file where the editor is. Returns { extensions, wrapCompartment }.
  */
-function editorExtensions({ filename = '', language = 'auto', doc = '', readOnly = false, wrap = false, onChange = null, statusBar: withStatusBar = true, merge = false, compact = !withStatusBar, file = null, hooks = null, changeMarks: withChangeMarks = false }: EditorExtensionOptions = {}): EditorExtensions {
-  const markdownOnly = language === 'markdown';
-  const name = markdownOnly ? 'Markdown' : languageName(filename);
+function editorExtensions(options: EditorExtensionOptions = {}): EditorExtensions {
+  const context = contextOf(options);
+  const { compact, readOnly } = context;
+  const { wrap = false, onChange = null, statusBar: withStatusBar = true } = options;
   const wrapCompartment = new Compartment();
-  const context: EditorContext = { compact, readOnly, merge, file, hooks, filename };
+  const text = textExtensions(options);
   const extensions = [
     // Vim, when it is on, before anything else: it takes the keys first.
     firstPrefExtensions(context),
     vimMode,
     lineNumbers(),
     // Right after the line numbers: the new, edited and removed lines.
-    withChangeMarks && !readOnly && !merge ? changeMarks() : [],
-    highlightActiveLineGutter(),
-    highlightSpecialChars(),
-    foldGutter(),
-    bracketMatching(),
-    highlightActiveLine(),
-    highlightSelectionMatches(),
-    multipleCursors(),
-    indentGuides,
-    merge ? [] : scrollPastEnd(),
-    languageCompartment.of(markdownOnly ? markdownSupport() : getLanguageExt(filename)),
-    languageNameField.init(() => name),
-    lazyLanguage,
-    indentCompartment.of(indentationConfig(detectIndentation(doc))),
-    eolField.init(() => detectEol(doc)),
+    changeMarkExtensions(context, options),
+    ...viewExtensions(context),
+    ...text.extensions,
     prefExtensions(context),
     navigationSupport(),
     // JSON and YAML syntax errors, while no language server gives the file's own.
@@ -247,8 +262,14 @@ function editorExtensions({ filename = '', language = 'auto', doc = '', readOnly
     themeExtensions(),
     wrapCompartment.of(wrap ? EditorView.lineWrapping : []),
   ] as Extension[];
-  extensions.push(...(readOnly ? readOnlyExtensions() : editableExtensions(name, onChange)));
+  extensions.push(...(readOnly ? readOnlyExtensions() : editableExtensions(text.name, onChange)));
   return { extensions, wrapCompartment };
+}
+
+/** A text as the editor takes it: what main or a draft sent, nothing for null and undefined. */
+function written(value: unknown): string {
+  const sent: unknown = value ?? '';
+  return String(sent);
 }
 
 const COLLAPSE_UNCHANGED = { margin: 3, minSize: 4 };
@@ -267,9 +288,9 @@ function createCodeEditor(parent: EditorParent, options: CodeEditorOptions & { m
 function createCodeEditor(parent: EditorParent, options?: CodeEditorOptions & { merge?: (MergeOptions & { layout?: 'unified' }) | null }): CodeEditorView;
 function createCodeEditor(parent: EditorParent, options?: CodeEditorOptions): CodeEditorView | MergeView;
 function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...options }: CodeEditorOptions = {}): CodeEditorView | MergeView {
-  const text = String(doc ?? '');
+  const text = written(doc);
   if (merge && merge.layout === 'split') {
-    const original = String(merge.original ?? '');
+    const original = written(merge.original);
     const a = editorExtensions({ ...options, doc: original, readOnly: true, statusBar: false, merge: true });
     const b = editorExtensions({ ...options, doc: text, merge: true });
     return new MergeView({
@@ -285,7 +306,7 @@ function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...opt
   if (merge) {
     extensions.push(
       unifiedMergeView({
-        original: String(merge.original ?? ''),
+        original: written(merge.original),
         gutter: true,
         highlightChanges: true,
         syntaxHighlightDeletions: true,
@@ -305,7 +326,7 @@ function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...opt
  * editor's. Returns whether anything changed.
  */
 function setEditorText(view: EditorView, text: string | null | undefined): boolean {
-  const source = String(text ?? '');
+  const source = written(text);
   const eol = detectEol(source);
   const next = normalizeEol(source, '\n');
   const current = view.state.doc.toString();

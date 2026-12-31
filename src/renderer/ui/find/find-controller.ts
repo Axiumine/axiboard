@@ -26,8 +26,8 @@ export interface FindState {
 }
 
 export interface FindController {
-  getState(): FindState;
-  subscribe(listener: () => void): () => void;
+  getState: () => FindState;
+  subscribe: (listener: () => void) => () => void;
   /** Show the bar: with the selection as what to find when `seed`, the focus in its field. */
   open(opts?: { seed?: boolean }): void;
   /** Hide the bar and take the marks away; the focus goes back to what was searched when `focus`. */

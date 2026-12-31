@@ -7,6 +7,8 @@
 // its paragraph is a video player, as on GitHub. No DOM, so node --test loads it
 // as well.
 
+import { tagEnd } from '../../../common/tag-end';
+
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /** The folder of `filePath` as a file URL ending in a slash (C:\docs → file:///C:/docs/). */
@@ -28,7 +30,6 @@ export function resolveImageHref(href: string, filePath: string): string {
   }
 }
 
-const MEDIA_TAG = /<(?:img|video|source)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
 const SRC_ATTR = /(\s)(src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 
 function resolveSrcOfTag(tag: string, filePath: string): string {
@@ -46,7 +47,19 @@ function resolveSrcOfTag(tag: string, filePath: string): string {
 export function resolveHtmlMedia(html: string, filePath: string): string {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed alternation with no repetition: it cannot backtrack
   if (!filePath || !/<(?:img|video|source)\b/i.test(html)) return html;
-  return html.replace(MEDIA_TAG, (tag) => resolveSrcOfTag(tag, filePath));
+  // Each tag from its name to its ">" (tag-end.ts): a tag that never ends is left as it is.
+  const start = /<(?:img|video|source)\b/gi;
+  const dead = new Set<number>();
+  let out = '';
+  let copied = 0;
+  for (let open = start.exec(html); open; open = start.exec(html)) {
+    const close = tagEnd(html, start.lastIndex, dead);
+    if (close < 0) continue;
+    start.lastIndex = close + 1;
+    out += html.slice(copied, open.index) + resolveSrcOfTag(html.slice(open.index, close + 1), filePath);
+    copied = close + 1;
+  }
+  return out + html.slice(copied);
 }
 
 /** A file uploaded to GitHub: a video is written in a README as this address on a line of its own. */

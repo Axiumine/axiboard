@@ -67,7 +67,7 @@ interface EntryMenu {
   /** The tab the Undo bar shows on. */
   tab: string;
   /** Opens the field that edits the text. */
-  onEdit(): void;
+  onEdit: () => void;
   /** Rows above Edit (a phase's Add an item). */
   first?: MenuItem[];
   editLabel?: string;

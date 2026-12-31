@@ -91,35 +91,40 @@ function ArchivedPhases({ project, state, data, redraw }: Readonly<TabProps & { 
 /** The plan as the summary the tab draws from, empty before the first answer. */
 const planOf = (data: PlanData | null | undefined): PlanSummary => data?.plan || { phases: [], done: 0, total: 0, next: null };
 
-/** The active phases, or what says there are none; the field of a new phase at the foot. */
-function PhasesBody({ project, state, redraw }: Readonly<TabProps>): ReactElement {
+/** What the tab says of a plan with no phase. */
+const noPlanText = (data: PlanData | null): string =>
+  planReadOnly(data)
+    ? // Still in its files (see the banner): nothing can be added here yet.
+      'No plan yet.'
+    : 'No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.';
+
+/** Whether the field of a new phase is open. */
+const isAddingPhase = (state: PlanTabState): boolean => !planReadOnly(state.data) && state.adding === 'phase';
+
+/** The active phases; in their place the error, or that there is no plan (nothing while its first phase is being typed). */
+function phaseList({ project, state, redraw }: Readonly<TabProps>): ReactElement | null {
+  if (state.error) return <div className="ws-card-text muted">{state.error}</div>;
   const data = state.data;
-  const readOnly = planReadOnly(data);
   const plan = planOf(data);
-  const addingPhase = !readOnly && state.adding === 'phase';
+  const addingPhase = isAddingPhase(state);
+  if (!data || !plan.total) return addingPhase ? null : <div className="ws-card-text muted">{noPlanText(data)}</div>;
   const phases = active(plan.phases);
   return (
+    <>
+      {!phases.length && !addingPhase ? <div className="ws-card-text muted">No active phase: what is done is in the archive.</div> : null}
+      {phases.map((phase) => (
+        <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data} phase={phase} redraw={redraw} />
+      ))}
+    </>
+  );
+}
+
+/** The active phases, or what says there are none; the field of a new phase at the foot. */
+function PhasesBody({ project, state, redraw }: Readonly<TabProps>): ReactElement {
+  return (
     <div className="ws-phases" id="ws-phases">
-      {state.error ? (
-        <div className="ws-card-text muted">{state.error}</div>
-      ) : !data || !plan.total ? (
-        addingPhase ? null : (
-          <div className="ws-card-text muted">
-            {readOnly
-              ? // Still in its files (see the banner): nothing can be added here yet.
-                'No plan yet.'
-              : 'No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.'}
-          </div>
-        )
-      ) : (
-        <>
-          {!phases.length && !addingPhase ? <div className="ws-card-text muted">No active phase: what is done is in the archive.</div> : null}
-          {phases.map((phase) => (
-            <PhaseRow key={phase.id ?? phase.line} project={project} state={state} data={data} phase={phase} redraw={redraw} />
-          ))}
-        </>
-      )}
-      {addingPhase ? (
+      {phaseList({ project, state, redraw })}
+      {isAddingPhase(state) ? (
         <TodoInput
           placeholder="A new phase"
           onCancel={() => {
@@ -161,13 +166,16 @@ function AddPhaseButton({ state, redraw }: Readonly<Pick<TabProps, 'state' | 're
   );
 }
 
+/** The plan on screen when it has archived phases, else null. */
+const planWithArchive = (state: PlanTabState): PlanData | null => (!state.error && state.data?.archive?.phases ? state.data : null);
+
 /** The Plan tab: the phases of the plan. */
 export function PhasesView({ project, state, redraw }: Readonly<TabProps>): ReactElement {
   const data = state.data;
   const readOnly = planReadOnly(data);
   const plan = planOf(data);
   const pct = plan.total ? Math.round((plan.done / plan.total) * 100) : 0;
-  const archived = !state.error && !!data?.archive?.phases;
+  const withArchive = planWithArchive(state);
   return (
     <div className="ws-plan">
       <PlanBanners project={project} state={state} tab="plan" redraw={redraw} />
@@ -176,7 +184,7 @@ export function PhasesView({ project, state, redraw }: Readonly<TabProps>): Reac
           <span className="ws-card-title">Plan</span>
           <span className="ws-card-meta">{plan.total ? `${plan.done} of ${plan.total} phases` : ''}</span>
           <span className="ws-flex"></span>
-          {archived ? <ShowArchived project={project} state={state} redraw={redraw} /> : null}
+          {withArchive ? <ShowArchived project={project} state={state} redraw={redraw} /> : null}
           {!readOnly && !state.error ? <AddPhaseButton state={state} redraw={redraw} /> : null}
           <PlanMenuButton project={project} state={state} redraw={redraw} id="plan-more" />
         </div>
@@ -186,7 +194,7 @@ export function PhasesView({ project, state, redraw }: Readonly<TabProps>): Reac
           </div>
         ) : null}
         <PhasesBody project={project} state={state} redraw={redraw} />
-        {archived && showsArchived() ? <ArchivedPhases project={project} state={state} data={data} redraw={redraw} /> : null}
+        {withArchive && showsArchived() ? <ArchivedPhases project={project} state={state} data={withArchive} redraw={redraw} /> : null}
       </div>
     </div>
   );
@@ -197,6 +205,13 @@ function todoCounts(data: PlanData | null | undefined): { todos: PlanItem[]; ope
   const todos = data?.todos || [];
   const archived = data?.archive?.todos ?? 0;
   return { todos, open: todos.filter((t) => !t.done), archived, doneCount: active(todos).filter((t) => t.done).length + archived };
+}
+
+/** The note of the Todos card: how many are open, and how many are done. */
+function todoNote(open: number, done: number): string {
+  const openPart = open ? `${open} open` : '';
+  const donePart = done ? ` · ${done} done` : '';
+  return `${openPart}${donePart}`;
 }
 
 /** The todos asked for, or what says there are none; the field of a new one first. */
@@ -246,7 +261,7 @@ export function TodosView({ project, state, redraw }: Readonly<TabProps>): React
       <div className="ws-card ws-plan-card">
         <div className="ws-card-h">
           <span className="ws-card-title">Todos</span>
-          <span className="ws-card-meta">{`${open.length ? `${open.length} open` : ''}${doneCount ? ` · ${doneCount} done` : ''}`}</span>
+          <span className="ws-card-meta">{todoNote(open.length, doneCount)}</span>
           <span className="ws-flex"></span>
           {doneCount ? (
             <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id="plan-todo-done" onClick={showDone}>

@@ -13,6 +13,7 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { indentUnit, getIndentUnit } from '@codemirror/language';
 import { effectsOf } from './effects';
 import { present } from '../../common/present';
+import { textOr } from '../../common/unknown-values';
 
 /** How an editor indents: with spaces or a tab, and `size` columns to a step. */
 interface IndentationSetting {
@@ -28,14 +29,8 @@ interface DetectedIndentation extends IndentationSetting {
 const DEFAULT_INDENT: IndentationSetting = { insertSpaces: true, size: 2 };
 const SCAN_LINES = 10000;
 
-/**
- * How `text` is indented, as VS Code guesses it: tabs when more lines start
- * with a tab than with spaces; otherwise the step between the indentation of
- * consecutive lines that comes most often (2, 4, 8 …). `detected` is false
- * when no line is indented (the default then).
- */
-function detectIndentation(text?: string | null): DetectedIndentation {
-  const lines = String(text || '').split(/\r\n|\r|\n/, SCAN_LINES);
+/** How the lines with text are indented: how many start with a tab, how many with spaces, and the steps between them. */
+function countIndents(lines: string[]): { tabs: number; spaces: number; steps: Map<number, number> } {
   let tabs = 0;
   let spaces = 0;
   const steps = new Map<number, number>();
@@ -51,23 +46,38 @@ function detectIndentation(text?: string | null): DetectedIndentation {
       previous = lead.length;
     }
   }
-  if (!tabs && !spaces) return { ...DEFAULT_INDENT, detected: false };
-  if (tabs > spaces) return { insertSpaces: false, size: 4, detected: true };
+  return { tabs, spaces, steps };
+}
+
+/** The step that comes most often; of two that come as often, the smaller (2, then 4, then 8). */
+function commonStep(steps: Map<number, number>): number {
   let size = DEFAULT_INDENT.size;
   let best = 0;
-  // Ties go to the smaller step: 2 then 4 then 8.
   for (const [step, count] of [...steps].sort((a, b) => a[0] - b[0])) {
     if (count > best) {
       best = count;
       size = step;
     }
   }
-  return { insertSpaces: true, size, detected: true };
+  return size;
+}
+
+/**
+ * How `text` is indented, as VS Code guesses it: tabs when more lines start
+ * with a tab than with spaces; otherwise the step between the indentation of
+ * consecutive lines that comes most often (2, 4, 8 …). `detected` is false
+ * when no line is indented (the default then).
+ */
+function detectIndentation(text?: string | null): DetectedIndentation {
+  const { tabs, spaces, steps } = countIndents(textOr(text).split(/\r\n|\r|\n/, SCAN_LINES));
+  if (!tabs && !spaces) return { ...DEFAULT_INDENT, detected: false };
+  if (tabs > spaces) return { insertSpaces: false, size: 4, detected: true };
+  return { insertSpaces: true, size: commonStep(steps), detected: true };
 }
 
 /** The line break of `text`: CRLF when most of its breaks are, LF otherwise (and for a single line). */
 function detectEol(text?: string | null): string {
-  const source = String(text || '');
+  const source = textOr(text);
   const crlf = (source.match(/\r\n/g) || []).length;
   if (!crlf) return '\n';
   const lf = source.split('\n').length - 1 - crlf;
@@ -94,7 +104,8 @@ function textOf(state: EditorState): string {
 
 /** `text` with every line break as `eol`: what the editor gives back for it. */
 function normalizeEol(text: string | null | undefined, eol: string): string {
-  return String(text ?? '').replace(/\r\n|\r|\n/g, eol);
+  const sent: unknown = text ?? '';
+  return String(sent).replace(/\r\n|\r|\n/g, eol);
 }
 
 // ── Indentation in use ──────────────────────────────────────────────

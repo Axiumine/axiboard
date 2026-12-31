@@ -17,6 +17,7 @@
 // comes, in whichever place shows the files by then.
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { flushSync } from 'react-dom';
 import { pageDeps } from './page-deps';
@@ -41,7 +42,7 @@ export type FilesLive = {
   /** A Viewed box was ticked or cleared. Without it a file has no Viewed box of its own to act on. */
   onViewed?: ((file: PrFile, on: boolean) => void) | undefined;
   /** Read a file's diff (a file GitHub gave no patch for). */
-  loadDiff?(file: PrFile): Promise<TextDiff & Answer> | (TextDiff & Answer);
+  loadDiff?: (file: PrFile) => Promise<TextDiff & Answer> | (TextDiff & Answer);
 };
 
 export type FilesProps = {
@@ -63,15 +64,14 @@ const icon = (name: string, size: number): ReactElement | null => <Icon svg={pic
 
 // --- A file's diff ---
 
-/** A file's diff: GitHub's patch, or the one read for it (file.textDiff), or why there is none. */
-export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: (() => void) | undefined }): ReactElement {
-  const patch = file.patch || file.textDiff?.patch;
-  if (patch) {
-    // The code in the editors' colours, by the file's language.
-    // (Plain text when the page has no gitDiffLines, as the legacy view did.)
-    if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: gitDiffLines(patch, { filename: file.path }) }} />;
-    return <pre className="git-diff">{patch}</pre>;
-  }
+/** A patch as it is drawn: in the editors' colours by the file's language, or as text on a page without gitDiffLines. */
+function patchView(patch: string, filename: string): ReactElement {
+  if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: gitDiffLines(patch, { filename }) }} />;
+  return <pre className="git-diff">{patch}</pre>;
+}
+
+/** What stands for the diff being read, or that could not be; null when neither is so. */
+function diffReading(file: PrFile, onRetry: (() => void) | undefined): ReactElement | null {
   const read = file.textDiff;
   if (read?.loading && prNeedsTextDiff(file))
     return (
@@ -89,19 +89,33 @@ export function PrPatch({ file, onRetry }: { file: PrFile; onRetry?: (() => void
       </div>
     );
   }
-  let text = 'A binary file, or a diff GitHub does not show.';
-  if (file.tooLarge) text = "This pull request's diffs are too large to show them all here.";
-  else if (file.status === 'renamed' && !file.insertions && !file.deletions) text = 'Renamed, nothing else changed.';
-  else if (read?.binary) text = 'A binary file.';
-  else if (read?.tooLarge) text = 'This file is too large to show its diff here.';
-  else if (read?.ok) text = 'Its text did not change.';
-  return <div className="pr-file-note">{text}</div>;
+  return null;
+}
+
+const renamedOnly = (file: PrFile): boolean => file.status === 'renamed' && !file.insertions && !file.deletions;
+
+/** Why there is no diff to show. */
+function noDiffText(file: PrFile): string {
+  const read = file.textDiff;
+  if (file.tooLarge) return "This pull request's diffs are too large to show them all here.";
+  if (renamedOnly(file)) return 'Renamed, nothing else changed.';
+  if (read?.binary) return 'A binary file.';
+  if (read?.tooLarge) return 'This file is too large to show its diff here.';
+  if (read?.ok) return 'Its text did not change.';
+  return 'A binary file, or a diff GitHub does not show.';
+}
+
+/** A file's diff: GitHub's patch, or the one read for it (file.textDiff), or why there is none. */
+export function PrPatch({ file, onRetry }: Readonly<{ file: PrFile; onRetry?: (() => void) | undefined }>): ReactElement {
+  const patch = file.patch || file.textDiff?.patch;
+  if (patch) return patchView(patch, file.path);
+  return diffReading(file, onRetry) ?? <div className="pr-file-note">{noDiffText(file)}</div>;
 }
 
 // --- The tools over the files ---
 
 /** Expand all and Collapse all, then Tree and List; icons, named in their tooltips. */
-export function FilesTools({ view, onExpandAll, onCollapseAll, onView }: { view: string; onExpandAll?: (() => void) | undefined; onCollapseAll?: (() => void) | undefined; onView?: ((view: string) => void) | undefined }): ReactElement {
+export function FilesTools({ view, onExpandAll, onCollapseAll, onView }: Readonly<{ view: string; onExpandAll?: (() => void) | undefined; onCollapseAll?: (() => void) | undefined; onView?: ((view: string) => void) | undefined }>): ReactElement {
   const tool = (act: string, label: string, name: string, onClick?: () => void): ReactElement => (
     <button type="button" className="git-view-btn" data-act={act} title={label} aria-label={label} onClick={onClick}>
       {icon(name, 13)}
@@ -148,7 +162,8 @@ function askDiff(file: PrFile, live: FilesLive | undefined, onRead: () => void):
   if (!file.textDiff) {
     file.textDiff = { loading: true };
     file.textDiffRead = Promise.resolve(loadDiff(file)).then((result) => {
-      file.textDiff = result?.ok ? result : { error: result?.error || 'The diff could not be read.' };
+      const got = maybe(result);
+      file.textDiff = got?.ok ? got : { error: got?.error || 'The diff could not be read.' };
     });
   }
   // Painted when it comes, before the answer is let go (the legacy view painted the diff from the same callback).
@@ -208,42 +223,76 @@ type FileButtonProps = Readonly<{
   onClick: (() => void) | undefined;
 }>;
 
+/** The classes of a file's line. */
+function fileClass({ tree, open, seen, hit }: { tree: boolean; open: boolean; seen: string | null | undefined; hit: boolean }): string {
+  return `pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`;
+}
+
+/** The folder a file is in; '' at the root. */
+function folderOf(path: string): string {
+  const slash = path.lastIndexOf('/');
+  return slash > 0 ? path.slice(0, slash) : '';
+}
+
+/** The icon of a file's name, on a page that has file icons. */
+function fileIconOf(name: string): string {
+  return pageHas.fileIcons ? (maybe(pageDeps.fileIconHtml(name)) ?? '') : '';
+}
+
+/** The letter of what happened to a file, in its colour. */
+function statusCode(status: string | undefined): ReactElement {
+  return <span className={`git-file-code ${status ?? ''}`}>{PR_STATUS_LETTERS[status || ''] || 'M'}</span>;
+}
+
+/** After a file's name: its folder (in the list, `where`) and the path it was renamed from. */
+function pathOfFile(file: PrFile, where: ReactElement | string): ReactElement {
+  return (
+    <span className="pr-file-dir">
+      {where}
+      {file.oldPath ? (
+        <>
+          {' '}
+          <span className="pr-file-from">{`from ${file.oldPath}`}</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/** The lines a file gained and lost. */
+function fileStats(file: PrFile): ReactElement {
+  return (
+    <span className="pr-stats mono">
+      <span className="pr-add">{`+${file.insertions || 0}`}</span> <span className="pr-del">{`−${file.deletions || 0}`}</span>
+    </span>
+  );
+}
+
 /** A file's line: its status, name, folder (in the list) and changed lines. A click opens its diff. */
 function FileButton({ index, file, depth, tree, open, seen, search, onClick }: FileButtonProps): ReactElement {
   const name = pageDeps.pathBasename(file.path) || file.path;
-  const slash = file.path.lastIndexOf('/');
-  const dir = slash > 0 ? file.path.slice(0, slash) : '';
-  const fileIcon = pageHas.fileIcons ? (pageDeps.fileIconHtml(name) ?? '') : '';
+  const dir = folderOf(file.path);
+  const fileIcon = fileIconOf(name);
   const title = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
-  const searching = !!(search && search.terms && search.terms.length);
+  const searching = !!search?.terms.length;
   const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
   // In the tree the folders say where a file is; the list says it after the name.
   const where = tree ? '' : mark(dir);
   const hit = searching && prFileHit(file.path, search);
   const byPattern = hit && search.terms.some((t) => t.kind === 'glob' && prGlobMatches(t, file.path));
   return (
-    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth }} title={title} onClick={onClick}>
+    <button type="button" className={fileClass({ tree, open, seen, hit })} data-file={index} aria-expanded={open} style={{ '--depth': depth }} title={title} onClick={onClick}>
       <span className="pr-chevron">{icon('chevronRight', 10)}</span>
-      <span className={`git-file-code ${file.status ?? ''}`}>{PR_STATUS_LETTERS[file.status || ''] || 'M'}</span>
+      {statusCode(file.status)}
       <Icon svg={fileIcon} />
       <span className="pr-file-name mono">{byPattern ? <Marked text={name} search={search} whole /> : mark(name)}</span>
-      <span className="pr-file-dir">
-        {where}
-        {file.oldPath ? (
-          <>
-            {' '}
-            <span className="pr-file-from">{`from ${file.oldPath}`}</span>
-          </>
-        ) : null}
-      </span>
-      <span className="pr-stats mono">
-        <span className="pr-add">{`+${file.insertions || 0}`}</span> <span className="pr-del">{`−${file.deletions || 0}`}</span>
-      </span>
+      {pathOfFile(file, where)}
+      {fileStats(file)}
     </button>
   );
 }
 
-function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: RowProps): ReactElement {
+function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: Readonly<RowProps>): ReactElement {
   const { open, painted, toggle, retry } = useFileDiff(file, openPaths, live);
   // A pull request's files (not a commit's) can be marked as viewed, as on GitHub.
   const seen = viewed ? viewed[file.path] : null;
@@ -367,11 +416,44 @@ function FilesHead({ files, truncated, view, open, closedFolders, viewed, live }
   );
 }
 
+/** How the files are shown: what the view keeps about them. */
+type FilesShown = Readonly<{
+  view: string;
+  open: Set<string>;
+  closedFolders: Set<string>;
+  viewed: Record<string, string> | null;
+  search: Search | null;
+  live: FilesLive | undefined;
+  stamp: number | string;
+}>;
+
+/** The line over the files, then their rows. */
+function filesView(entry: FilesEntry, { view, open, closedFolders, viewed, search, live, stamp }: FilesShown): ReactElement {
+  const files = entry.files || [];
+  if (!files.length) return <div className="pr-files-empty">No files changed.</div>;
+  const tree = view === 'tree';
+  // The search's words marked in the names, a file a pattern found marked whole.
+  const searching = !!search?.terms.length;
+  const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
+  const rows = prFileRows(files, view, closedFolders).map((row) => {
+    if (row.kind === 'folder') return <FolderRow key={`folder:${row.key}`} row={row} name={mark(row.name)} closedFolders={closedFolders} live={live} />;
+    const index = row.file.index;
+    // A file starts over at a paint (its diff opens as the view keeps it).
+    return <FileRow key={`file:${index}:${stamp}`} index={index} file={present(files[index], 'file of the row')} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
+  });
+  return (
+    <>
+      <FilesHead files={files} truncated={entry.truncated} view={view} open={open} closedFolders={closedFolders} viewed={viewed} live={live} />
+      <div className={`pr-files${tree ? ' is-tree' : ''}`}>{rows}</div>
+    </>
+  );
+}
+
 /**
  * A pull request's changed files, as a tree or a list. Every diff starts
  * closed: a file opens its own, Expand all opens them all.
  */
-export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders = NO_PATHS, viewed = null, search = null, live }: FilesProps): ReactElement {
+export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders = NO_PATHS, viewed = null, search = null, live }: Readonly<FilesProps>): ReactElement {
   const stamp = usePaintStamp();
   if (!entry || entry.loading)
     return (
@@ -389,22 +471,5 @@ export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders =
       </div>
     );
   }
-  const files = entry.files || [];
-  if (!files.length) return <div className="pr-files-empty">No files changed.</div>;
-  const tree = view === 'tree';
-  // The search's words marked in the names, a file a pattern found marked whole.
-  const searching = !!(search && search.terms && search.terms.length);
-  const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
-  const rows = prFileRows(files, view, closedFolders).map((row) => {
-    if (row.kind === 'folder') return <FolderRow key={`folder:${row.key}`} row={row} name={mark(row.name)} closedFolders={closedFolders} live={live} />;
-    const index = row.file.index;
-    // A file starts over at a paint (its diff opens as the view keeps it).
-    return <FileRow key={`file:${index}:${stamp}`} index={index} file={present(files[index], 'file of the row')} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
-  });
-  return (
-    <>
-      <FilesHead files={files} truncated={entry.truncated} view={view} open={open} closedFolders={closedFolders} viewed={viewed} live={live} />
-      <div className={`pr-files${tree ? ' is-tree' : ''}`}>{rows}</div>
-    </>
-  );
+  return filesView(entry, { view, open, closedFolders, viewed, search, live, stamp });
 }

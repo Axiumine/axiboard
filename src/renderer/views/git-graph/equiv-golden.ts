@@ -26,27 +26,44 @@ const GOLDEN_DIR = path.join(import.meta.dirname, '../../../../testing/golden/r1
 const isMap = (value: object): value is Map<unknown, unknown> => value instanceof Map;
 const isSet = (value: object): value is Set<unknown> => value instanceof Set;
 
-export function encodeForGolden(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
+/** What is not an object: as JSON holds it, or named where JSON cannot. */
+function encodedScalar(value: unknown): unknown {
   if (value === undefined) return { $undefined: true };
   if (typeof value === 'function') return '[fn]';
   if (typeof value === 'number' && !Number.isFinite(value)) return { $number: String(value) };
   if (typeof value === 'bigint') return { $bigint: String(value) };
   if (typeof value === 'symbol') return { $symbol: String(value) };
-  if (!value || typeof value !== 'object') return value;
+  return value;
+}
+
+/** A DOM node, a Date or an Error, by what it holds; undefined for any other object. */
+function encodedInstance(value: object): object | undefined {
   if (typeof Node !== 'undefined' && value instanceof Node) {
     return { $node: value instanceof Element ? value.outerHTML : `${value.nodeName}:${value.textContent ?? ''}` };
   }
   if (value instanceof Date) return { $date: Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString() };
   if (value instanceof Error) return { $error: value.name, message: value.message };
+  return undefined;
+}
+
+/** A Map, a Set, a list or an object, with each thing it holds encoded. */
+function encodedContents(value: object, seen: WeakSet<object>): unknown {
+  if (isMap(value)) return { $map: [...value].map(([k, v]) => [encodeForGolden(k, seen), encodeForGolden(v, seen)]) };
+  if (isSet(value)) return { $set: [...value].map((v) => encodeForGolden(v, seen)) };
+  if (isList(value)) return Array.from(value, (v) => encodeForGolden(v, seen));
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fieldsIn(value))) if (v !== undefined) out[k] = encodeForGolden(v, seen);
+  return out;
+}
+
+export function encodeForGolden(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
+  if (!value || typeof value !== 'object') return encodedScalar(value);
+  const instance = encodedInstance(value);
+  if (instance) return instance;
   if (seen.has(value)) return '[cycle]';
   seen.add(value);
   try {
-    if (isMap(value)) return { $map: [...value].map(([k, v]) => [encodeForGolden(k, seen), encodeForGolden(v, seen)]) };
-    if (isSet(value)) return { $set: [...value].map((v) => encodeForGolden(v, seen)) };
-    if (isList(value)) return Array.from(value, (v) => encodeForGolden(v, seen));
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(fieldsIn(value))) if (v !== undefined) out[k] = encodeForGolden(v, seen);
-    return out;
+    return encodedContents(value, seen);
   } finally {
     seen.delete(value);
   }
@@ -87,8 +104,18 @@ function readGoldens(name: string, file: string): Record<string, unknown[]> {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown[]>;
 }
 
+/** The outputs captured so far, by test name; a test with none yet has no list. */
+type Captured = Partial<Record<string, unknown[]>>;
+
+/** Keeps what comparison `index` of the test `key` captured. */
+function keepCapture(captured: Captured, { key, index }: { key: string; index: number }, value: unknown): void {
+  const list = captured[key] ?? [];
+  captured[key] = list;
+  list[index] = value;
+}
+
 /** What was captured, written when there is no golden yet or UPDATE_GOLDENS says to. */
-function writeGoldens(file: string, captured: Record<string, unknown[]>): void {
+function writeGoldens(file: string, captured: Captured): void {
   if (!Object.keys(captured).length) return;
   if (fs.existsSync(file) && process.env.UPDATE_GOLDENS !== '1') return;
   fs.mkdirSync(GOLDEN_DIR, { recursive: true });
@@ -100,7 +127,7 @@ export function equivGolden(name: string, files: string[]): EquivGolden {
   const legacyDir = process.env.GIT_GRAPH_LEGACY_DIR || path.join(import.meta.dirname, '../../legacy');
   const capturing = files.every((file) => fs.existsSync(path.join(legacyDir, file)));
   const file = path.join(GOLDEN_DIR, `${name}.json`);
-  const captured: Record<string, unknown[]> = {};
+  const captured: Captured = {};
   let stored: Record<string, unknown[]> | null = null;
   const slot = slotCounter();
   const goldenAt = (key: string, index: number): unknown => {
@@ -113,7 +140,7 @@ export function equivGolden(name: string, files: string[]): EquivGolden {
     const { key, index } = slot();
     if (!capturing) return goldenAt(key, index);
     const encoded = encodeForGolden(legacyValue());
-    (captured[key] ||= [])[index] = encoded;
+    keepCapture(captured, { key, index }, encoded);
     return encoded;
   };
 
@@ -129,7 +156,7 @@ export function equivGolden(name: string, files: string[]): EquivGolden {
       let want: unknown;
       if (capturing) {
         want = encodeForGolden(await legacy());
-        (captured[key] ||= [])[index] = want;
+        keepCapture(captured, { key, index }, want);
       } else {
         want = goldenAt(key, index);
       }

@@ -6,7 +6,9 @@
 import { Fragment, useLayoutEffect } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import type { Architecture, Schema } from '../../../../shared/src/knowledge-model';
+import type { Architecture, IndexSummary, Schema } from '../../../../shared/src/knowledge-model';
+import { maybe } from '../../../common/maybe';
+import { textOr } from '../../../common/unknown-values';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { AskAgentButton, knAskAgent } from './agents';
 import { KnBars, KnBusy, KnIcon, KnProjectTag, KnTable, KnWorktreeTag } from './components';
@@ -42,9 +44,11 @@ export async function knLoadOverview(project: KnProject, folder: string, data: K
   data.generation = generation;
   const [arch, schema] = await Promise.all([knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['overview'] }), knCall('knowledgeQuery', project.id, folder, 'get_graph_schema', { limit: 100 })]);
   data.loading = false;
-  data.error = arch?.error || schema?.error || null;
-  data.arch = arch?.error ? null : KnowledgeModel.architectureModel(arch);
-  data.schema = schema?.error ? null : KnowledgeModel.schemaModel(schema);
+  const noArch = maybe(arch)?.error;
+  const noSchema = maybe(schema)?.error;
+  data.error = noArch || noSchema || null;
+  data.arch = noArch ? null : KnowledgeModel.architectureModel(arch);
+  data.schema = noSchema ? null : KnowledgeModel.schemaModel(schema);
 }
 
 interface FolderCardHeadProps {
@@ -83,27 +87,66 @@ function FolderCardHead({ f, status, busy, indexed, onIndex }: Readonly<FolderCa
   );
 }
 
-/** A folder's card: its graph's size, when it was read, what was left out. */
-export function KnFolderCard({ project, s, f, body }: { project: KnProject; s: KnTabState; f: KnFolderRow; body: HTMLElement }) {
-  const status: KnFolderStatus = knFolderStatus(s, f.path) || { path: f.path };
-  const job = status.job;
-  const busy = !!job && KnowledgeModel.jobActive(job);
-  const sum = status.indexed && status.index ? KnowledgeModel.indexSummary(status.index) : null;
-  const gaps = sum ? sum.gaps : null;
-  const gapText = gaps && (gaps.files || gaps.partial || gaps.unusable) ? `${gaps.files ? `${knNumber(gaps.files)} files left out` : ''}${gaps.partial ? `${gaps.files ? ' · ' : ''}${knNumber(gaps.partial)} read in part` : ''}${gaps.unusable ? ` · ${knNumber(gaps.unusable)} unreadable` : ''}` : '';
-  const cross = sum?.crossRepo;
-  const crossText = cross && cross.status === 'ran' ? `Linked with ${cross.targets.length ? cross.targets.join(', ') : 'nothing'} · ${knNumber(cross.edges)} cross-repo calls` : '';
+/** The summary of a folder's graph, when it has one. */
+function summaryOf(status: KnFolderStatus): IndexSummary | null {
+  return status.indexed && status.index ? KnowledgeModel.indexSummary(status.index) : null;
+}
+
+/** What was left out of a graph or read in part, in one line: empty when nothing was. */
+function gapLine(gaps: IndexSummary['gaps'] | undefined): string {
+  if (!gaps) return '';
+  const files = gaps.files ? `${knNumber(gaps.files)} files left out` : '';
+  const between = gaps.files ? ' · ' : '';
+  const partial = gaps.partial ? `${between}${knNumber(gaps.partial)} read in part` : '';
+  const unusable = gaps.unusable ? ` · ${knNumber(gaps.unusable)} unreadable` : '';
+  return `${files}${partial}${unusable}`;
+}
+
+/** What the last link across repositories found, when one ran. */
+function crossLine(cross: IndexSummary['crossRepo'] | undefined): string {
+  if (!cross || cross.status !== 'ran') return '';
+  const targets = cross.targets.length ? cross.targets.join(', ') : 'nothing';
+  return `Linked with ${targets} · ${knNumber(cross.edges)} cross-repo calls`;
+}
+
+/** What is said of the other graphs of folders inside this one: empty when there are none. */
+function innerLine(inner: KnFolderStatus['inner']): string {
+  const count = inner?.length;
+  if (!count) return '';
+  return `${knNumber(count)} other graph${count === 1 ? '' : 's'} of folders inside it repeat${count === 1 ? 's' : ''} part of this one`;
+}
+
+/** The size of a graph, and when it was read. */
+function graphSize(sum: IndexSummary): string {
+  const when = sum.indexedAt ? ` · indexed ${KnowledgeModel.ago(sum.indexedAt)}` : '';
+  return `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${when}`;
+}
+
+/** The card's line: the job under way, the size of the graph, why its reading failed, or that it has none. */
+function folderLine(job: KnFolderStatus['job'], sum: IndexSummary | null): ReactNode {
   let line: ReactNode;
-  if (busy)
+  if (job && KnowledgeModel.jobActive(job))
     line = (
       <>
         <KnBusy />
         {KnowledgeModel.jobText(job)}
       </>
     );
-  else if (sum) line = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${sum.indexedAt ? ` · indexed ${KnowledgeModel.ago(sum.indexedAt)}` : ''}`;
+  else if (sum) line = graphSize(sum);
   else if (job?.state === 'failed') line = <span className="kn-error-text">{KnowledgeModel.jobText(job)}</span>;
   else line = 'Not indexed';
+  return line;
+}
+
+/** A folder's card: its graph's size, when it was read, what was left out. */
+export function KnFolderCard({ project, s, f, body }: Readonly<{ project: KnProject; s: KnTabState; f: KnFolderRow; body: HTMLElement }>) {
+  const status: KnFolderStatus = knFolderStatus(s, f.path) || { path: f.path };
+  const job = status.job;
+  const busy = !!job && KnowledgeModel.jobActive(job);
+  const sum = summaryOf(status);
+  const gapText = gapLine(sum?.gaps);
+  const crossText = crossLine(sum?.crossRepo);
+  const innerText = innerLine(status.inner);
   const current = f.path === knFolder(project, s);
   const onIndex = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -118,20 +161,24 @@ export function KnFolderCard({ project, s, f, body }: { project: KnProject; s: K
   return (
     <div className={`ws-card kn-folder-card${current ? ' kn-folder-card--current' : ''}`} data-kn-folder={f.path} onClick={onCard}>
       <FolderCardHead f={f} status={status} busy={busy} indexed={!!sum} onIndex={onIndex} />
-      <div className="ws-card-text kn-folder-line">{line}</div>
+      <div className="ws-card-text kn-folder-line">{folderLine(job, sum)}</div>
       {crossText ? <div className="ws-card-text muted">{crossText}</div> : null}
       {gapText ? (
         <div className="ws-card-text muted" title="See the Coverage view">
           {gapText}
         </div>
       ) : null}
-      {status.inner?.length ? <div className="ws-card-text muted" title="See the Coverage view">{`${knNumber(status.inner.length)} other graph${status.inner.length === 1 ? '' : 's'} of folders inside it repeat${status.inner.length === 1 ? 's' : ''} part of this one`}</div> : null}
+      {innerText ? (
+        <div className="ws-card-text muted" title="See the Coverage view">
+          {innerText}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /** The cards of the architecture, one per section (legacy knArchitectureHtml). */
-function KnArchitecture({ project, folder, arch }: { project: KnProject; folder: string; arch: Architecture }) {
+function KnArchitecture({ project, folder, arch }: Readonly<{ project: KnProject; folder: string; arch: Architecture }>) {
   const rowClick = (rows: Record<string, unknown>[]) => (_row: Record<string, unknown>, i: number) => {
     const row = rows[i] as { qn?: string; file?: string } | undefined;
     if (row?.qn) knShowSymbol(project, folder, row.qn);
@@ -162,7 +209,7 @@ function KnArchitecture({ project, folder, arch }: { project: KnProject; folder:
   );
 }
 
-function KnSchema({ schema }: { schema: Schema }) {
+function KnSchema({ schema }: Readonly<{ schema: Schema }>) {
   return (
     <div className="ws-card kn-arch-card kn-arch-card--wide">
       <div className="ws-card-h">
@@ -189,7 +236,7 @@ function KnSchema({ schema }: { schema: Schema }) {
   );
 }
 
-function KnCycles({ project, folder, cycles }: { project: KnProject; folder: string; cycles: NonNullable<KnOverviewData['cycles']> }) {
+function KnCycles({ project, folder, cycles }: Readonly<{ project: KnProject; folder: string; cycles: NonNullable<KnOverviewData['cycles']> }>) {
   return (
     <div className="ws-card kn-arch-card kn-arch-card--wide">
       <div className="ws-card-h">
@@ -225,8 +272,9 @@ async function findCycles(project: KnProject, folder: string, data: KnOverviewDa
   redraw();
   const r = await knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['cycles'] });
   data.cyclesLoading = false;
-  data.cycles = r?.error ? { cycles: [], cyclesTotal: null } : KnowledgeModel.architectureModel(r);
-  if (r?.error) data.error = r.error;
+  const failed = maybe(r)?.error;
+  data.cycles = failed ? { cycles: [], cyclesTotal: null } : KnowledgeModel.architectureModel(r);
+  if (failed) data.error = failed;
   if (hostRef.current?.isConnected) redraw();
 }
 
@@ -246,10 +294,10 @@ function ArchitectureTitle({ folder, looking, onAsk, onCycles }: Readonly<{ fold
 }
 
 /** The Overview: shown for the 'overview' view (not a registered view; the tab draws it). */
-export function KnowledgeOverview({ project, folder, state: s, body, hostRef, redraw }: KnowledgeViewProps) {
+export function KnowledgeOverview({ project, folder, state: s, body, hostRef, redraw }: Readonly<KnowledgeViewProps>) {
   const fstatus = knFolderStatus(s, folder);
   const generation = fstatus?.index?.indexed_at || '';
-  const data = knViewData<KnOverviewData>(s, 'overview', folder);
+  const data = knViewData(s, 'overview', folder);
   const folders = knFolders(project);
 
   // After each draw, as the legacy renderer did: load what is missing or what the graph's new reading made stale.
@@ -262,7 +310,7 @@ export function KnowledgeOverview({ project, folder, state: s, body, hostRef, re
   });
 
   let archNode: ReactNode;
-  if (data.error) archNode = <div className="kn-notice-error">{String(data.error)}</div>;
+  if (data.error) archNode = <div className="kn-notice-error">{textOr(data.error)}</div>;
   else if (!data.arch) archNode = <div className="kn-loading">Reading the architecture…</div>;
   else
     archNode = (

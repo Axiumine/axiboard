@@ -107,6 +107,7 @@ export function gitGraphShowIssueLinkingDialog(ctx: DialogContext & { sampleSubj
       const useGlobally = control(dialog, '#gg-issuelinking-global').checked;
       if (regex) {
         try {
+          // eslint-disable-next-line security/detect-non-literal-regexp -- compiled only to say whether the Issue Regex the user typed is one
           new RegExp(regex);
         } catch {
           showError('Issue Regex is not a valid regular expression.');

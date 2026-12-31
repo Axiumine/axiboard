@@ -12,7 +12,7 @@ import { pageDeps } from './page-deps';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnBusy, KnIcon, KnNotice, KnOption } from './components';
 import { knCall, knDownload, knFolderStatus, knFolders, knIndex, knIndexAll, knPickBinary, knRedraw, knState } from './state';
-import type { KnBinary, KnProject, KnTabState } from './state';
+import type { KnBinary, KnProject, KnStatus, KnTabState } from './state';
 
 const RELEASES = 'https://github.com/DeusData/codebase-memory-mcp/releases';
 
@@ -71,7 +71,7 @@ function KnSetupActions({ project, bin, step }: Readonly<{ project: KnProject; b
   );
 }
 
-function KnSetup({ project, bin, trouble }: { project: KnProject; bin: KnBinary; trouble: { title: string; text: string } }) {
+function KnSetup({ project, bin, trouble }: Readonly<{ project: KnProject; bin: KnBinary; trouble: { title: string; text: string } }>) {
   const found = bin.found;
   const dl = bin.download;
   const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[String(dl.step)] || 'Working…' : null;
@@ -93,7 +93,7 @@ function KnSetup({ project, bin, trouble }: { project: KnProject; bin: KnBinary;
 }
 
 /** The folder has no graph: the mode to read it in, and the button that indexes it. */
-function KnIndexNotice({ project, s, folder, body }: { project: KnProject; s: KnTabState; folder: string; body: HTMLElement }) {
+function KnIndexNotice({ project, s, folder, body }: Readonly<{ project: KnProject; s: KnTabState; folder: string; body: HTMLElement }>) {
   const mode = useRef<HTMLSelectElement | null>(null);
   const status = s.status;
   const fstatus = knFolderStatus(s, folder);
@@ -199,14 +199,24 @@ function readingNotice(job: Parameters<typeof KnowledgeModel.jobText>[0], folder
 /** The page for what is in the way, or null (legacy knGateHtml; its click handlers are knWireGate's). */
 export function knGate(project: KnProject, s: KnTabState, folder: string | null, body: HTMLElement): ReactElement | null {
   if (s.error) return <KnNotice title="Node Knowledge could not start" text={s.error} actions={restartButton(project, 'Try again')} />;
-  const status = s.status;
-  if (!status) return <div className="kn-loading">Looking for codebase-memory-mcp…</div>;
+  if (!s.status) return <div className="kn-loading">Looking for codebase-memory-mcp…</div>;
+  const blocked = programPage(project, s.status);
+  if (blocked) return blocked;
+  if (!knFolders(project).length) return noFoldersNotice(project);
+  return s.view === 'settings' || s.view === 'lens' ? null : folderPage(project, s, folder, body);
+}
+
+/** The page for a program that cannot be used: not found or too old, or one that keeps stopping. */
+function programPage(project: KnProject, status: KnStatus): ReactElement | null {
   const bin = status.binary || {};
   const trouble = programTrouble(bin);
   if (trouble) return <KnSetup project={project} bin={bin} trouble={trouble} />;
   if (status.client?.halted) return <KnNotice title="codebase-memory-mcp keeps stopping" text={status.client.error || ''} actions={restartButton(project, 'Start it again')} />;
-  if (!knFolders(project).length) return noFoldersNotice(project);
-  if (s.view === 'settings' || s.view === 'lens') return null;
+  return null;
+}
+
+/** The page for a folder whose graph is not there yet: being read for the first time, or not made. */
+function folderPage(project: KnProject, s: KnTabState, folder: string | null, body: HTMLElement): ReactElement | null {
   const fstatus = knFolderStatus(s, folder);
   // Only a first index hides the view; a refresh of a graph there is shown in the bar.
   if (fstatus?.job && KnowledgeModel.jobActive(fstatus.job) && !fstatus.indexed) return readingNotice(fstatus.job, folder);

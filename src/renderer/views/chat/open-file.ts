@@ -12,8 +12,15 @@ import { fileContextOf } from './session-source';
 
 type Position = { x: number; y: number };
 
+/** ":line:column" after a path, as far as the target has them. */
+function locationOf({ line, column }: FileTarget): string {
+  if (!line) return '';
+  const at = column ? `:${column}` : '';
+  return `:${line}${at}`;
+}
+
 function formatTarget(target: FileTarget): string {
-  return (target.filePath ?? '') + (target.line ? `:${target.line}${target.column ? `:${target.column}` : ''}` : '');
+  return (target.filePath ?? '') + locationOf(target);
 }
 
 function open(sessionId: string, target: FileTarget): void {

@@ -19,7 +19,7 @@ interface BannerProps {
   state: PlanTabState;
   /** The tab the banners are on: 'plan' or 'todos'. */
   tab: string;
-  redraw(): void;
+  redraw: () => void;
 }
 
 /** A session's title, or "A session" when the page does not know it. */
@@ -29,7 +29,7 @@ function writerName(sessionId: string | null): string {
 }
 
 /** Close button of a banner. */
-function Dismiss({ id, onClick }: { id: string; onClick(): void }): ReactElement {
+function Dismiss({ id, onClick }: Readonly<{ id: string; onClick: () => void }>): ReactElement {
   return (
     <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id={id} title="Dismiss" onClick={onClick}>
       ×
@@ -109,16 +109,29 @@ function UndoBanner({ project, state, text, onDismiss }: Readonly<UndoBannerProp
   );
 }
 
-export function PlanBanners({ project, state, tab, redraw }: BannerProps): ReactElement | null {
+/** The short notice (an export). */
+function NoticeBanner({ text, onDismiss }: Readonly<{ text: string; onDismiss: () => void }>): ReactElement {
+  return (
+    <div className="ws-plan-banner" id="plan-notice">
+      <span className="ws-plan-banner-text">{text}</span>
+      <Dismiss id="plan-notice-close" onClick={onDismiss} />
+    </div>
+  );
+}
+
+/** The deletion that can be undone on the tab the banners are on, if any. */
+const undoOn = (state: PlanTabState, tab: string): NonNullable<PlanTabState['undo']> | null => (state.undo && state.undo.tab === tab ? state.undo : null);
+
+export function PlanBanners({ project, state, tab, redraw }: Readonly<BannerProps>): ReactElement | null {
   const data = state.data;
-  const undo = state.undo && state.undo.tab === tab ? state.undo : null;
+  const undo = undoOn(state, tab);
   const writers = state.writers || [];
   const failed = data?.store === 'files';
-  if (!failed && !writers.length && !undo && !state.notice) return null;
+  if (![failed, writers.length, undo, state.notice].some(Boolean)) return null;
 
   return (
     <div className="ws-plan-banners">
-      {failed ? <MigrationBanner project={project} state={state} error={data?.migrationError} /> : null}
+      {failed ? <MigrationBanner project={project} state={state} error={data.migrationError} /> : null}
       {writers.length ? (
         <WritersBanner
           writers={writers}
@@ -140,16 +153,13 @@ export function PlanBanners({ project, state, tab, redraw }: BannerProps): React
         />
       ) : null}
       {state.notice ? (
-        <div className="ws-plan-banner" id="plan-notice">
-          <span className="ws-plan-banner-text">{state.notice}</span>
-          <Dismiss
-            id="plan-notice-close"
-            onClick={() => {
-              state.notice = null;
-              redraw();
-            }}
-          />
-        </div>
+        <NoticeBanner
+          text={state.notice}
+          onDismiss={() => {
+            state.notice = null;
+            redraw();
+          }}
+        />
       ) : null}
     </div>
   );

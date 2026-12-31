@@ -8,6 +8,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { present } from '../../../common/present';
+import { maybe } from '../../../common/maybe';
 import { KnIcon } from './components';
 import { KnOpt, KnSymbolRow, knErrorText, knField, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
 import { knExpandNode, knOpenSymbolPanel, knOpenTrace, knRunTrace, knTraceState } from './explore-state';
@@ -23,7 +24,7 @@ const KN_NODE_H = 26;
 const riskStyle = (risk: unknown): CSSProperties => ({ '--kn-risk': KnowledgeModel.riskColor(risk) });
 
 /** The bar under the graph: the node picked, to read or to trace from (legacy paintBar). */
-function NodeBar({ project, folder, d, byId, api }: { project: KnProject; folder: string; d: TraceView; byId: Map<string, TraceNode>; api: { paint: (() => void) | null } }) {
+function NodeBar({ project, folder, d, byId, api }: Readonly<{ project: KnProject; folder: string; d: TraceView; byId: Map<string, TraceNode>; api: { paint: (() => void) | null } }>) {
   const painter = usePainter();
   const repaint = useRepaint();
   useLayoutEffect(() => {
@@ -115,8 +116,14 @@ async function pickNode(e: MouseEvent<HTMLButtonElement>, n: TraceNode, { projec
   bar.paint?.();
 }
 
+/** What a node says under the pointer: its qualified name, and its risk when CBM gave one. */
+function nodeTitle(n: TraceNode): string {
+  const risk = n.risk ? ` · ${n.risk}` : '';
+  return `${n.qn}${risk}`;
+}
+
 /** The graph: the layout of the tree as nodes over an SVG of its links (legacy knTraceGraphHtml, knWireGraph). */
-export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnProject; folder: string; d: TraceView; hostRef: KnowledgeViewProps['hostRef']; full: () => void }) {
+export function TraceGraph({ project, folder, d, hostRef, full }: Readonly<{ project: KnProject; folder: string; d: TraceView; hostRef: KnowledgeViewProps['hostRef']; full: () => void }>) {
   const painter = usePainter();
   const layout = KnowledgeModel.traceLayout(d.tree, { colWidth: 220, rowHeight: 36 });
   const pad = 16;
@@ -138,7 +145,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
               className={`kn-node${n.side === 'root' ? ' kn-node--root' : ''}${d.selected === n.id ? ' selected' : ''}`}
               data-kn-node={n.id}
               style={painter.style({ left: `${n.x + ox}px`, top: `${n.y + pad}px`, width: `${KN_NODE_W}px`, height: `${KN_NODE_H}px`, ...riskStyle(n.risk) })}
-              title={`${n.qn}${n.risk ? ` · ${n.risk}` : ''}`}
+              title={nodeTitle(n)}
               onClick={(e) => {
                 void pickNode(e, n, { project, folder, d, hostRef, full, bar: bar.current });
               }}
@@ -161,7 +168,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
 }
 
 /** The two sides as lists (legacy knTraceListHtml). */
-function TraceList({ project, folder, d, list: l }: { project: KnProject; folder: string; d: TraceView; list: KnowledgeModel.TraceSides }) {
+function TraceList({ project, folder, d, list: l }: Readonly<{ project: KnProject; folder: string; d: TraceView; list: KnowledgeModel.TraceSides }>) {
   const painter = usePainter();
   const side = (title: string, items: KnowledgeModel.KnowledgeSymbol[], total: number) => (
     <div className="ws-card kn-trace-side">
@@ -201,8 +208,8 @@ const DIRECTIONS: [string, string][] = [
 
 /** What is followed from the function, as the form and the options hold it, into the data. */
 function readTraceOptions(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): void {
-  d.mode = knField<HTMLSelectElement>(hostRef, 'mode')?.value ?? d.mode;
-  d.direction = knField<HTMLSelectElement>(hostRef, 'direction')?.value ?? d.direction;
+  d.mode = knField(hostRef, 'mode')?.value ?? d.mode;
+  d.direction = knField(hostRef, 'direction')?.value ?? d.direction;
   const depth = knField(hostRef, 'depth');
   if (depth) d.depth = Number(depth.value) || 3;
   d.tests = !!knField(hostRef, 'tests')?.checked;
@@ -346,16 +353,17 @@ function TraceForm({ init, onSubmit }: Readonly<TraceFormProps>) {
 /** Record the call paths of a file of runtime traces, and say how many. */
 async function importTraces(project: KnProject, folder: string, d: TraceView, full: () => void): Promise<void> {
   const r = await knCall('knowledgeImportTracesFile', project.id, folder, null);
-  if (r?.canceled) return;
+  if (maybe(r)?.canceled) return;
   if (knToastError(r)) return;
-  d.notice = `Recorded ${knNumber(r.sent)} call path${r.sent === 1 ? '' : 's'} as "${r.label}"${r.skipped ? ` (${knNumber(r.skipped)} left out: not two names, or not a path)` : ''}. Names codebase-memory-mcp could not find in the graph are dropped.`;
+  const skipped = r.skipped ? ` (${knNumber(r.skipped)} left out: not two names, or not a path)` : '';
+  d.notice = `Recorded ${knNumber(r.sent)} call path${r.sent === 1 ? '' : 's'} as "${r.label}"${skipped}. Names codebase-memory-mcp could not find in the graph are dropped.`;
   full();
 }
 
 const TracePageView = memo(function TracePageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: () => void }) {
   const d = knTraceState(s, folder);
   // What the form was written from: the markup of one draw does not follow the data after it.
-  const [init] = useState(() => ({ name: d.name, mode: d.mode, direction: d.direction, depth: Number(d.depth) || 3, tests: d.tests }));
+  const [init] = useState(() => ({ name: d.name, mode: d.mode, direction: d.direction, depth: d.depth || 3, tests: d.tests }));
 
   const run = async (): Promise<void> => {
     readTraceForm(hostRef, d);
@@ -401,7 +409,7 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
   );
 });
 
-export function KnowledgeTrace(props: KnowledgeViewProps) {
+export function KnowledgeTrace(props: Readonly<KnowledgeViewProps>) {
   const [gen, full] = useFullRedraw();
   return <TracePageView key={gen} {...props} full={full} />;
 }

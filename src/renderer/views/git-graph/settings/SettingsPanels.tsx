@@ -4,11 +4,12 @@
 // header and tabs, the Repository Settings sections and the Global Preferences
 // panel, as React components drawn by settings.ts (SettingsDrawer.tsx), which
 // then wires the controls. The class names and ids are the legacy ones.
-import { useLayoutEffect, useRef } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import { useRef } from 'react';
 import { useGgDraw } from '../root';
 import { present } from '../../../../common/present';
 import { AdvancedError } from './DrawerNotes';
+import { CheckboxRow, Field, NumberControl, Section, SelectControl, TextControl, TextareaControl, checkboxRows, useCheckbox } from './controls';
+import type { SelectOption } from './controls';
 import type * as Settings from './settings';
 import type { GlobalActions, RepositoryActions } from './settings';
 import type { GlobalPrefsView, RepositoryConfigView } from '../types';
@@ -16,140 +17,10 @@ import type { GlobalPrefsView, RepositoryConfigView } from '../types';
 /** What the drawer's handlers call of settings.ts, which draws it and so gives them. Without them nothing is wired. */
 export type SettingsCalls = Pick<typeof Settings, 'gitGraphGlobalActions' | 'gitGraphRepositoryActions' | 'gitGraphSelectedRepo' | 'gitGraphSettingsClose' | 'gitGraphSettingsTab'>;
 
-export interface SelectOption {
-  value: string;
-  label: string;
-}
+export { CheckboxRow, Field, NumberControl, SelectControl, TextControl, TextareaControl };
+export type { SelectOption };
 
-type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-
-/**
- * A control's element. Drawn again (the drawer keeps its elements), it is put
- * back to what the draw says, as a new element would have been; and the user's
- * commit (the `change` event, not each keystroke) goes to `onChange`, the
- * handler of the last draw.
- */
-function useControl<T extends Control>(sync: (el: T) => void, onChange?: (el: T) => void): RefObject<T | null> {
-  const ref = useRef<T>(null);
-  const latest = useRef(onChange);
-  useLayoutEffect(() => {
-    latest.current = onChange;
-    sync(present(ref.current, 'control'));
-  });
-  useLayoutEffect(() => {
-    // The control is drawn by the component that holds this ref: it is there once the layout effects run.
-    const el = present(ref.current, 'control');
-    const listener = () => {
-      if (latest.current) latest.current(el);
-    };
-    el.addEventListener('change', listener);
-    return () => {
-      el.removeEventListener('change', listener);
-    };
-  }, []);
-  return ref;
-}
-
-const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
-const putValue = (value: string) => (el: HTMLInputElement | HTMLTextAreaElement) => {
-  if (el.value !== value) el.value = value;
-};
-
-/** A control's label, help text and the control itself. */
-export function Field({ id, label, hint, children }: { id: string; label: string; hint?: string | undefined; children: ReactNode }) {
-  return (
-    <div className="gg-settings-field">
-      <label className="gg-settings-field-label" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      {hint ? <div className="gg-field-hint">{hint}</div> : null}
-    </div>
-  );
-}
-
-export function SelectControl({ id, options, selected, onChange }: { id: string; options: readonly SelectOption[]; selected: string; onChange?: ((value: string) => void) | undefined }) {
-  // A value no option has shows the first option, as a new select does.
-  const shown = options.some((o) => o.value === selected) || !options.length ? selected : present(options[0], 'first option').value;
-  const ref = useControl<HTMLSelectElement>(
-    (el) => {
-      if (el.value !== shown) el.value = shown;
-    },
-    onChange && ((el) => onChange(el.value)),
-  );
-  return (
-    <select ref={ref} id={id} className="gg-field-input" defaultValue={selected}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-export function TextControl({ id, value, placeholder, onChange }: { id: string; value?: string | number | null | undefined; placeholder?: string | undefined; onChange?: ((value: string) => void) | undefined }) {
-  const text = value == null ? '' : String(value);
-  const ref = useControl<HTMLInputElement>(putValue(text), onChange && ((el) => onChange(el.value)));
-  return <input ref={ref} type="text" id={id} className="gg-field-input" defaultValue={text} placeholder={placeholder || ''} autoComplete="off" spellCheck={false} />;
-}
-
-export function NumberControl({ id, value, min, onChange }: { id: string; value?: unknown; min?: number | undefined; onChange?: ((value: string) => void) | undefined }) {
-  const shown = isFiniteNumber(value) ? value : '';
-  const ref = useControl<HTMLInputElement>(putValue(String(shown)), onChange && ((el) => onChange(el.value)));
-  return <input ref={ref} type="number" id={id} className="gg-field-input gg-field-input-number" defaultValue={shown} min={min || 0} />;
-}
-
-/** The checkbox of a row: put back to `checked` at each draw, and `onChange` when the user toggles it. */
-function useCheckbox(checked: boolean, onChange?: (checked: boolean) => void): RefObject<HTMLInputElement | null> {
-  return useControl<HTMLInputElement>(
-    (el) => {
-      if (el.checked !== checked) el.checked = checked;
-    },
-    onChange && ((el) => onChange(el.checked)),
-  );
-}
-
-export function CheckboxRow({ id, label, checked, onChange }: { id: string; label: string; checked?: boolean | undefined; onChange?: ((checked: boolean) => void) | undefined }) {
-  const ref = useCheckbox(!!checked, onChange);
-  return (
-    <label className="gg-checkbox gg-settings-checkbox-row">
-      <input ref={ref} type="checkbox" id={id} defaultChecked={!!checked} /> {label}
-    </label>
-  );
-}
-
-/**
- * The legacy template put the text between the tags as it was, so the HTML parser
- * dropped a first line break; React adds one back for a text that starts with
- * one: the text given is the one the parser would have kept.
- */
-export function TextareaControl({ id, value, placeholder, onChange, textareaRef }: { id: string; value?: string | null | undefined; placeholder?: string | undefined; onChange?: ((value: string) => void) | undefined; textareaRef?: RefObject<HTMLTextAreaElement | null> }) {
-  const text = String(value == null ? '' : value);
-  const shown = text.startsWith('\n') ? text.slice(1) : text;
-  const own = useControl<HTMLTextAreaElement>(putValue(shown), onChange && ((el) => onChange(el.value)));
-  return (
-    <textarea
-      ref={(el) => {
-        own.current = el;
-        if (textareaRef) textareaRef.current = el;
-      }}
-      id={id}
-      className="gg-field-input"
-      placeholder={placeholder || ''}
-      defaultValue={shown}
-    />
-  );
-}
-
-const Section = ({ title, children }: { title: string; children?: ReactNode }) => (
-  <section className="gg-settings-section">
-    <div className="gg-settings-title">{title}</div>
-    {children}
-  </section>
-);
-
-export function SettingsHeader({ title, tab, calls }: { title: string; tab: string; calls?: SettingsCalls }) {
+export function SettingsHeader({ title, tab, calls }: Readonly<{ title: string; tab: string; calls?: SettingsCalls }>) {
   const ctx = useGgDraw();
   const open = (name: string) => {
     if (ctx) calls?.gitGraphSettingsTab(ctx.project, ctx.state, ctx.body, name);
@@ -238,7 +109,7 @@ export interface RepositorySettingsProps {
 }
 
 /** The Repository Settings' remote row: its checkbox is put back to the config's at each draw. */
-function RemoteRow({ remote, visible, icon, act }: { remote: { name: string; url?: string }; visible: boolean; icon: (name: string, size: number) => string; act: RepositoryActions | null }) {
+function RemoteRow({ remote, visible, icon, act }: Readonly<{ remote: { name: string; url?: string }; visible: boolean; icon: (name: string, size: number) => string; act: RepositoryActions | null }>) {
   const ref = useCheckbox(visible, act ? (checked) => act.remoteVisible(remote.name, checked) : undefined);
   return (
     <div className="gg-remote-row" data-remote={remote.name}>
@@ -256,11 +127,6 @@ function RemoteRow({ remote, visible, icon, act }: { remote: { name: string; url
       </span>
     </div>
   );
-}
-
-/** A checkbox row of a panel: its handler is there only when the panel's actions are. */
-function checkboxRows(act: object | null) {
-  return (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
 }
 
 /** The rows of the Repository Settings' checkboxes: `row` with its own handler, `plain` for a toggle that is only persisted. */
@@ -300,6 +166,12 @@ function DisplaySection({ config, act }: ConfigSectionProps) {
   );
 }
 
+/** What a repository's Fetch avatars shows: '' inherits the global preference. */
+function avatarChoice(fetch: RepositoryConfigView['fetchAvatars']): string {
+  if (fetch === true) return 'on';
+  return fetch === false ? 'off' : '';
+}
+
 function FetchSection({ config, act }: ConfigSectionProps) {
   const { plain } = repositoryRows(act);
   return (
@@ -307,7 +179,7 @@ function FetchSection({ config, act }: ConfigSectionProps) {
       {plain('gg-setting-fetch-prune', 'Prune when fetching from Remote(s)', !!config.fetchAndPrune, 'fetchAndPrune')}
       {plain('gg-setting-fetch-prune-tags', 'Also prune tags', !!config.fetchAndPruneTags, 'fetchAndPruneTags')}
       <Field id="gg-setting-fetch-avatars" label="Fetch avatars for this repository">
-        <SelectControl id="gg-setting-fetch-avatars" options={GG_FETCH_AVATARS_OPTIONS} selected={config.fetchAvatars === true ? 'on' : config.fetchAvatars === false ? 'off' : ''} onChange={act ? (value) => act.fetchAvatars(value) : undefined} />
+        <SelectControl id="gg-setting-fetch-avatars" options={GG_FETCH_AVATARS_OPTIONS} selected={avatarChoice(config.fetchAvatars)} onChange={act ? (value) => act.fetchAvatars(value) : undefined} />
       </Field>
       <button type="button" className="ws-btn gg-settings-btn" id="gg-clear-avatar-cache-btn" onClick={act ? () => act.clearAvatars() : undefined}>
         Clear Avatar Cache
@@ -348,13 +220,41 @@ function ConfiguredSections({ config, act }: Readonly<ConfigSectionProps>) {
   );
 }
 
-export function RepositorySettings({ config, remotes, placeholder, icon, calls }: RepositorySettingsProps & { calls?: SettingsCalls }) {
+/** The remotes of the repository, each with whether it shows, and Add Remote. */
+function RemotesSection({ config, remotes, icon, act }: Readonly<{ config: RepositoryConfigView; act: RepositoryActions | null } & Pick<RepositorySettingsProps, 'remotes' | 'icon'>>) {
   const perRemoteVisibility = config.perRemoteVisibility || {};
-  // What the handlers act on: the tab's project and state as of this draw (nothing in a static rendering).
+  return (
+    <Section title="Remotes">
+      <div className="gg-remotes-list">{remotes.length ? remotes.map((r) => <RemoteRow key={r.name} remote={r} visible={perRemoteVisibility[r.name] !== false} icon={icon} act={act} />) : <div className="gg-empty-row">No remotes configured.</div>}</div>
+      <button type="button" className="ws-btn gg-settings-btn" id="gg-remote-add" onClick={act ? () => act.addRemote() : undefined}>
+        Add Remote…
+      </button>
+    </Section>
+  );
+}
+
+function OnOpenSection({ config, act }: ConfigSectionProps) {
+  const { plain } = repositoryRows(act);
+  return (
+    <Section title="On Repository Open">
+      {plain('gg-setting-onload-scroll', 'Scroll to HEAD', !!config.onLoadScrollToHead, 'onLoadScrollToHead')}
+      {plain('gg-setting-onload-checked-out', 'Show only the checked-out branch', !!config.onLoadShowCheckedOutBranch, 'onLoadShowCheckedOutBranch')}
+      <Field id="gg-setting-onload-specific" label="Show specific branches (comma-separated)">
+        <TextControl id="gg-setting-onload-specific" value={(config.onLoadShowSpecificBranches || []).join(', ')} onChange={act ? (value) => act.onLoadSpecific(value) : undefined} />
+      </Field>
+    </Section>
+  );
+}
+
+/** What the handlers of the Repository Settings act on: the tab's project and state as of this draw (nothing in a static rendering). */
+function useRepositoryActions(calls: SettingsCalls | undefined): RepositoryActions | null {
   const ctx = useGgDraw();
   const repo = ctx ? calls?.gitGraphSelectedRepo(ctx.state) : undefined;
-  const act: RepositoryActions | null = ctx && calls && repo ? calls.gitGraphRepositoryActions(ctx.project, ctx.state, ctx.body, repo) : null;
-  const { plain } = repositoryRows(act);
+  return ctx && calls && repo ? calls.gitGraphRepositoryActions(ctx.project, ctx.state, ctx.body, repo) : null;
+}
+
+export function RepositorySettings({ config, remotes, placeholder, icon, calls }: Readonly<RepositorySettingsProps & { calls?: SettingsCalls }>) {
+  const act = useRepositoryActions(calls);
   return (
     <>
       <Section title="Repository Name">
@@ -362,12 +262,7 @@ export function RepositorySettings({ config, remotes, placeholder, icon, calls }
           <TextControl id="gg-setting-display-name" value={config.customDisplayName || ''} placeholder={placeholder} onChange={act ? (value) => act.displayName(value) : undefined} />
         </Field>
       </Section>
-      <Section title="Remotes">
-        <div className="gg-remotes-list">{remotes.length ? remotes.map((r) => <RemoteRow key={r.name} remote={r} visible={perRemoteVisibility[r.name] !== false} icon={icon} act={act} />) : <div className="gg-empty-row">No remotes configured.</div>}</div>
-        <button type="button" className="ws-btn gg-settings-btn" id="gg-remote-add" onClick={act ? () => act.addRemote() : undefined}>
-          Add Remote…
-        </button>
-      </Section>
+      <RemotesSection config={config} remotes={remotes} icon={icon} act={act} />
       <Section title="User Details">
         <button type="button" className="ws-btn gg-settings-btn" id="gg-user-details-btn" onClick={act ? () => act.userDetails() : undefined}>
           {'Configure Git User Name & Email…'}
@@ -375,13 +270,7 @@ export function RepositorySettings({ config, remotes, placeholder, icon, calls }
       </Section>
       <ConfiguredSections config={config} act={act} />
       <DisplaySection config={config} act={act} />
-      <Section title="On Repository Open">
-        {plain('gg-setting-onload-scroll', 'Scroll to HEAD', !!config.onLoadScrollToHead, 'onLoadScrollToHead')}
-        {plain('gg-setting-onload-checked-out', 'Show only the checked-out branch', !!config.onLoadShowCheckedOutBranch, 'onLoadShowCheckedOutBranch')}
-        <Field id="gg-setting-onload-specific" label="Show specific branches (comma-separated)">
-          <TextControl id="gg-setting-onload-specific" value={(config.onLoadShowSpecificBranches || []).join(', ')} onChange={act ? (value) => act.onLoadSpecific(value) : undefined} />
-        </Field>
-      </Section>
+      <OnOpenSection config={config} act={act} />
       <FetchSection config={config} act={act} />
       <section className="gg-settings-section">
         <button type="button" className="ws-btn gg-settings-btn" id="gg-export-config-btn" onClick={act ? () => act.exportConfig() : undefined}>
@@ -393,10 +282,24 @@ export function RepositorySettings({ config, remotes, placeholder, icon, calls }
 }
 
 /** A choice of the Global Preferences, persisted under `key` (nothing in a static rendering). */
-const patchChoice = (act: GlobalActions | null, key: string) => (act ? (value: string) => act.patch({ [key]: value }) : undefined);
+const patchChoice = (act: GlobalActions | null, key: string) =>
+  act
+    ? (value: string) => {
+        void act.patch({ [key]: value });
+      }
+    : undefined;
+
+/** The checkbox rows of the Global Preferences: `row` with its own handler, `flag` for a preference saved as it is ticked. */
+function preferenceRows(act: GlobalActions | null) {
+  const row = checkboxRows(act);
+  const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, (on) => void (act && act.patch({ [key]: on })));
+  return { row, flag };
+}
+
+type PreferenceSectionProps = Readonly<{ prefs: GlobalPrefsView; act: GlobalActions | null }>;
 
 /** The dates, the graph and the columns of the Global Preferences. */
-function GraphSections({ prefs, act }: Readonly<{ prefs: GlobalPrefsView; act: GlobalActions | null }>) {
+function GraphSections({ prefs, act }: PreferenceSectionProps) {
   const colours = (prefs.graphColours || []).join('\n');
   const columns = prefs.columnVisibility;
   const row = checkboxRows(act);
@@ -446,12 +349,42 @@ function AdvancedSection({ advancedJson, host, act }: Readonly<{ advancedJson: s
   );
 }
 
+function CommitDetailsSection({ prefs, act }: PreferenceSectionProps) {
+  const { row, flag } = preferenceRows(act);
+  return (
+    <Section title="Commit Details View">
+      <Field id="gg-pref-details-location" label="Location">
+        <SelectControl id="gg-pref-details-location" options={GG_DETAILS_LOCATION_OPTIONS} selected={(prefs.commitDetailsView && prefs.commitDetailsView.location) || 'inline'} onChange={act ? (value) => act.commitDetails('location', value) : undefined} />
+      </Field>
+      {row('gg-pref-auto-center', 'Auto-center when opened', !prefs.commitDetailsView || prefs.commitDetailsView.autoCenter !== false, (on) => act && act.commitDetails('autoCenter', on))}
+      <Field id="gg-pref-file-view" label="File list layout">
+        <SelectControl id="gg-pref-file-view" options={GG_FILE_VIEW_OPTIONS} selected={prefs.fileViewType || 'tree'} onChange={patchChoice(act, 'fileViewType')} />
+      </Field>
+      {flag('gg-pref-compact-folders', 'Compact single-child folders', prefs.compactFolders !== false, 'compactFolders')}
+    </Section>
+  );
+}
+
+function LoadingSection({ prefs, act }: PreferenceSectionProps) {
+  const { flag } = preferenceRows(act);
+  return (
+    <Section title="Loading">
+      <Field id="gg-pref-initial-load" label="Initial commits loaded">
+        <NumberControl id="gg-pref-initial-load" value={prefs.initialLoad || 300} min={1} onChange={act ? (value) => act.count('initialLoad', value, 300) : undefined} />
+      </Field>
+      <Field id="gg-pref-load-more" label={'"Load More" batch size'}>
+        <NumberControl id="gg-pref-load-more" value={prefs.loadMore || 100} min={1} onChange={act ? (value) => act.count('loadMore', value, 100) : undefined} />
+      </Field>
+      {flag('gg-pref-load-more-auto', 'Load more automatically on scroll', prefs.loadMoreAutomatically !== false, 'loadMoreAutomatically')}
+    </Section>
+  );
+}
+
 /** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
-export function GlobalPreferences({ prefs, advancedJson, host, calls }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element | undefined; calls?: SettingsCalls }) {
+export function GlobalPreferences({ prefs, advancedJson, host, calls }: Readonly<{ prefs: GlobalPrefsView; advancedJson: string; host?: Element | undefined; calls?: SettingsCalls }>) {
   const ctx = useGgDraw();
   const act: GlobalActions | null = ctx && calls ? calls.gitGraphGlobalActions(ctx.project, ctx.state, ctx.body) : null;
-  const row = checkboxRows(act);
-  const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, (on) => act && act.patch({ [key]: on }));
+  const { flag } = preferenceRows(act);
   return (
     <>
       <GraphSections prefs={prefs} act={act} />
@@ -462,25 +395,8 @@ export function GlobalPreferences({ prefs, advancedJson, host, calls }: { prefs:
         {flag('gg-pref-combine-labels', 'Combine local and remote branch labels', prefs.combineLocalAndRemoteBranchLabels !== false, 'combineLocalAndRemoteBranchLabels')}
       </Section>
       <Section title="Content">{flag('gg-pref-markdown', 'Render Markdown in commit messages', prefs.markdownRendering !== false, 'markdownRendering')}</Section>
-      <Section title="Commit Details View">
-        <Field id="gg-pref-details-location" label="Location">
-          <SelectControl id="gg-pref-details-location" options={GG_DETAILS_LOCATION_OPTIONS} selected={(prefs.commitDetailsView && prefs.commitDetailsView.location) || 'inline'} onChange={act ? (value) => act.commitDetails('location', value) : undefined} />
-        </Field>
-        {row('gg-pref-auto-center', 'Auto-center when opened', !prefs.commitDetailsView || prefs.commitDetailsView.autoCenter !== false, (on) => act && act.commitDetails('autoCenter', on))}
-        <Field id="gg-pref-file-view" label="File list layout">
-          <SelectControl id="gg-pref-file-view" options={GG_FILE_VIEW_OPTIONS} selected={prefs.fileViewType || 'tree'} onChange={patchChoice(act, 'fileViewType')} />
-        </Field>
-        {flag('gg-pref-compact-folders', 'Compact single-child folders', prefs.compactFolders !== false, 'compactFolders')}
-      </Section>
-      <Section title="Loading">
-        <Field id="gg-pref-initial-load" label="Initial commits loaded">
-          <NumberControl id="gg-pref-initial-load" value={prefs.initialLoad || 300} min={1} onChange={act ? (value) => act.count('initialLoad', value, 300) : undefined} />
-        </Field>
-        <Field id="gg-pref-load-more" label={'"Load More" batch size'}>
-          <NumberControl id="gg-pref-load-more" value={prefs.loadMore || 100} min={1} onChange={act ? (value) => act.count('loadMore', value, 100) : undefined} />
-        </Field>
-        {flag('gg-pref-load-more-auto', 'Load more automatically on scroll', prefs.loadMoreAutomatically !== false, 'loadMoreAutomatically')}
-      </Section>
+      <CommitDetailsSection prefs={prefs} act={act} />
+      <LoadingSection prefs={prefs} act={act} />
       <Section title="Avatars">
         {flag('gg-pref-fetch-avatars', 'Fetch avatars by default', !!prefs.fetchAvatars, 'fetchAvatars')}
         <button type="button" className="ws-btn gg-settings-btn" id="gg-clear-avatar-cache-btn-global" onClick={act ? () => act.clearAvatars() : undefined}>

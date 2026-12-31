@@ -136,7 +136,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
-
 describe('createTaskLogView', () => {
   it('makes one terminal per task, with its add-ons, and gives it back the second time', () => {
     const entry = createTaskLogView('/p', 'dev');
@@ -452,17 +451,19 @@ describe('installTaskRunner', () => {
     Object.assign(app, { cachedProjects: [known], cachedAllProjects: [{ projectPath: '/z' }] });
     showTaskPopover(known, document.body);
     api.listProjectTasks.mockResolvedValue({ tasks: [{ label: 'new' }], error: 'warn', hasTaskFile: true });
-    await handler('onProjectTasksChanged')('/p');
+    handler('onProjectTasksChanged')('/p');
+    await waitFor(() => expect(refreshSidebar).toHaveBeenCalledTimes(1));
     expect(known).toMatchObject({ tasks: [{ label: 'new' }], taskError: 'warn', hasTaskFile: true });
     expect(tasksByPath.get('/p')).toEqual({ tasks: [{ label: 'new' }], error: 'warn', hasTaskFile: true });
     expect(document.querySelector('.task-popover')).toBeNull();
-    expect(refreshSidebar).toHaveBeenCalledTimes(1);
     api.listProjectTasks.mockResolvedValue({});
-    await handler('onProjectTasksChanged')('/p');
+    handler('onProjectTasksChanged')('/p');
+    await waitFor(() => expect(refreshSidebar).toHaveBeenCalledTimes(2));
     expect(known).toMatchObject({ tasks: [], taskError: null, hasTaskFile: false });
     api.listProjectTasks.mockRejectedValue(new Error('down'));
-    await handler('onProjectTasksChanged')('/p');
-    expect(refreshSidebar).toHaveBeenCalledTimes(2);
+    handler('onProjectTasksChanged')('/p');
+    await new Promise((resolve) => setTimeout(resolve, 0)); // the rejection settles: no refresh may follow it
+    expect([api.listProjectTasks.mock.calls.length, vi.mocked(refreshSidebar).mock.calls.length]).toEqual([3, 2]);
   });
 
   it('the header buttons stop and restart the task on screen, and do nothing without one', async () => {

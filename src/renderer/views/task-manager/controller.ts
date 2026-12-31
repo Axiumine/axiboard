@@ -110,6 +110,15 @@ function showStatus(statusEl: HTMLElement, error: string | null, data: ProcessUs
   statusEl.className = 'pm-status';
 }
 
+/** Drops what was asked of, and opened for, the owners and processes a new measurement no longer holds. */
+function forgetGone(owners: Owner[], stops: Set<string>, expanded: Set<string>, kills: Set<string>): void {
+  const live = new Set(owners.map(ownerKey));
+  for (const key of [...stops]) if (!live.has(key)) stops.delete(key);
+  for (const key of [...expanded]) if (!live.has(key)) expanded.delete(key);
+  const livePids = new Set(owners.flatMap((owner) => owner.processes.map((proc) => `${ownerKey(owner)}#${proc.pid}`)));
+  for (const key of [...kills]) if (!livePids.has(key)) kills.delete(key);
+}
+
 /** In the main window: hide the other viewers and show this one. */
 function showViewer(viewer: HTMLElement | null): void {
   for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'settings-viewer']) {
@@ -207,14 +216,8 @@ export class TaskManagerController {
   render(): void {
     let mem: Snapshot['mem'] = null;
     let disk: Snapshot['disk'] = null;
-    if (this.data && !(this.error && !this.data)) {
-      const owners = this.data.owners;
-      const live = new Set(owners.map(ownerKey));
-      for (const key of [...this.stopAsked]) if (!live.has(key)) this.stopAsked.delete(key);
-      for (const key of [...this.expanded]) if (!live.has(key)) this.expanded.delete(key);
-      const livePids = new Set(owners.flatMap((owner) => owner.processes.map((proc) => `${ownerKey(owner)}#${proc.pid}`)));
-      for (const key of [...this.killAsked]) if (!livePids.has(key)) this.killAsked.delete(key);
-
+    if (this.data) {
+      forgetGone(this.data.owners, this.stopAsked, this.expanded, this.killAsked);
       const UsageChart = legacy().UsageChart;
       const memory = UsageChart.memorySlices(this.data, { labelFor: (owner: Owner) => ownerTitle(this.host, owner), previous: this.ringColors });
       this.ringColors = memory.colors;

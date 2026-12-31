@@ -43,7 +43,8 @@ function subnavMeta(fstatus: KnFolderStatus | null): ReactNode {
     );
   else if (fstatus?.indexed && fstatus.index) {
     const sum = KnowledgeModel.indexSummary(fstatus.index);
-    meta = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${sum.indexedAt ? ` · ${KnowledgeModel.ago(sum.indexedAt)}` : ''}`;
+    const when = sum.indexedAt ? ` · ${KnowledgeModel.ago(sum.indexedAt)}` : '';
+    meta = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${when}`;
   }
   return meta;
 }
@@ -55,23 +56,31 @@ interface FolderChoiceProps {
   onFolder: (e: ChangeEvent<HTMLSelectElement>) => void;
 }
 
+/** What the picker says after a folder's name: its graph is being made, or it has none. */
+function folderMark(st: KnFolderStatus | null): string {
+  if (st?.job && KnowledgeModel.jobActive(st.job)) return ' (indexing)';
+  return st?.indexed ? '' : ' (not indexed)';
+}
+
 /** The folder picker of the bar: a list when there are several folders, else the name of the only one. */
 function FolderChoice({ s, folders, folder, onFolder }: Readonly<FolderChoiceProps>) {
-  return folders.length > 1 ? (
-    <select className="ws-select kn-folder-select" aria-label="Folder" value={present(folder, 'folder shown')} onChange={onFolder}>
-      {folders.map((f) => {
-        const st = knFolderStatus(s, f.path);
-        const mark = st?.job && KnowledgeModel.jobActive(st.job) ? ' (indexing)' : st?.indexed ? '' : ' (not indexed)';
-        const kind = f.mode === 'worktree' ? ' · worktree' : '';
-        return <KnOption key={f.path} value={f.path} label={`${knFolderLabel(f)}${kind}${mark}`} selected={f.path === folder} />;
-      })}
-    </select>
-  ) : folders.length ? (
+  if (folders.length > 1)
+    return (
+      <select className="ws-select kn-folder-select" aria-label="Folder" value={present(folder, 'folder shown')} onChange={onFolder}>
+        {folders.map((f) => {
+          const mark = folderMark(knFolderStatus(s, f.path));
+          const kind = f.mode === 'worktree' ? ' · worktree' : '';
+          return <KnOption key={f.path} value={f.path} label={`${knFolderLabel(f)}${kind}${mark}`} selected={f.path === folder} />;
+        })}
+      </select>
+    );
+  if (!folders.length) return null;
+  return (
     <span className="kn-folder-one" title={present(folder, 'folder shown')}>
       <KnIcon name="folder" size={12} />
       {knFolderLabel(folders.find((f) => f.path === folder))}
     </span>
-  ) : null;
+  );
 }
 
 /** Read the folder shown again (only what changed). */
@@ -92,7 +101,7 @@ function RefreshButton({ project, s, body }: Readonly<{ project: KnProject; s: K
   );
 }
 
-export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElement }) {
+export function KnSubnav({ project, body }: Readonly<{ project: KnProject; body: HTMLElement }>) {
   const s = knState(project);
   const view = s.view;
   const views = KnowledgeModel.VIEWS.filter((v) => knViewOffered(v.id));
@@ -137,7 +146,7 @@ export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElem
 // --- The view ---
 
 /** #kn-view: the gate page, or the Overview, the Settings, or the view of the registry (legacy knRenderView). */
-const KnView = memo(function KnView({ project, body }: { project: KnProject; body: HTMLElement }) {
+const KnView = memo(function KnView({ project, body }: Readonly<{ project: KnProject; body: HTMLElement }>) {
   const s = knState(project);
   const folder = knFolder(project, s);
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -176,7 +185,7 @@ interface TabProps {
   bar: number;
 }
 
-function KnowledgeTab({ project, body, gen }: TabProps) {
+function KnowledgeTab({ project, body, gen }: Readonly<TabProps>) {
   return (
     <>
       <KnSubnav project={project} body={body} />

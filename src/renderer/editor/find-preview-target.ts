@@ -21,7 +21,7 @@ function clearPreviewHighlights() {
  * text nodes under `root`, marked with the CSS Custom Highlight API. Text in
  * scripts, styles and buttons is left out.
  */
-function domTarget(root: HTMLElement): FindTarget & { clear(): void } {
+function domTarget(root: HTMLElement): FindTarget & { clear: () => void } {
   let matches: PreviewMatch[] = [];
   let active = -1;
   return {

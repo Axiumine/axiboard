@@ -89,4 +89,10 @@ function textOr(value: unknown, empty = ''): string {
   return String(sent);
 }
 
-export { present, textOr, isRecord, isObject, isList, isWhole, holdsTexts, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };
+/** `value` as text, nothing for null and undefined alone: `String(value ?? '')`, where 0 and false are said. */
+function textIfAny(value: unknown): string {
+  const sent: unknown = value ?? '';
+  return String(sent);
+}
+
+export { present, textOr, textIfAny, isRecord, isObject, isList, isWhole, holdsTexts, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };

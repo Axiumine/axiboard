@@ -38,12 +38,12 @@ export interface SplitterProps {
   min: number;
   edge?: 'start' | 'end';
   /** The panel's size when the drag starts. */
-  startSize(): number;
-  onResize(size: number): void;
-  onResizeEnd?(size: number): void;
+  startSize: () => number;
+  onResize: (size: number) => void;
+  onResizeEnd?: (size: number) => void;
 }
 
-export function Splitter({ className, min, edge = 'end', startSize, onResize, onResizeEnd }: SplitterProps): ReactElement {
+export function Splitter({ className, min, edge = 'end', startSize, onResize, onResizeEnd }: Readonly<SplitterProps>): ReactElement {
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ start: DragStart; size: number } | null>(null);
   const latest = useRef({ min, edge, onResize, onResizeEnd });

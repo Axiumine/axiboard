@@ -9,6 +9,7 @@ import type { GgApiResult, GgBody, GgCtx, GgProject, GgRepo, GgSlice, GgState } 
 import { gitGraphRepoKey } from './render';
 import { pageDeps } from './page-deps';
 import { present } from '../../../common/unknown-values';
+import { maybe } from '../../../common/maybe';
 import { saidOr } from './view-values';
 import {
   gitGraphAdoptPrimary,
@@ -26,7 +27,6 @@ import {
   gitGraphState,
   gitGraphSyncSlices,
   gitGraphTabState,
-  gitGraphPrimaryRepo,
   gitGraphTakeSelection,
   gitGraphWhileShown,
 } from './state';
@@ -36,9 +36,9 @@ import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
 import { gitGraphEnsureWatcherBound } from './watcher';
-import { gitGraphFetchSlice, gitGraphLoadRepositories } from './data-slices';
-export { gitGraphFetchSlice, gitGraphLoadRepositories };
-import { GG_LOAD_MORE, gitGraphApplySliceResult, gitGraphBeginLoad, gitGraphForgetHistory, gitGraphLoadQuery, gitGraphRepoList, gitGraphSliceQuery, gitGraphTakeGraph, gitGraphTakeUiPrefs, gitGraphPerRepoLimit, gitGraphSameStringSet } from './data-answers';
+import { gitGraphFetchSlice, gitGraphLoadRepositories, gitGraphReadSliceConfig } from './data-slices';
+export { gitGraphFetchSlice, gitGraphLoadRepositories, gitGraphReadSliceConfig };
+import { GG_LOAD_MORE, gitGraphApplySliceResult, gitGraphBeginLoad, gitGraphForgetHistory, gitGraphLoadQuery, gitGraphRepoList, gitGraphSliceQuery, gitGraphTakeGraph, gitGraphTakeUiPrefs, gitGraphPerRepoLimit, gitGraphRepoToRead, gitGraphSameStringSet, gitGraphTakesAnotherPage } from './data-answers';
 import type { GgLoadOpts, GgSliceAnswer } from './data-answers';
 
 export { gitGraphApplySliceResult, gitGraphRepoList, gitGraphSliceQuery, gitGraphPerRepoLimit, gitGraphSameStringSet };
@@ -48,12 +48,12 @@ export { gitGraphMergedRows, gitGraphMultiRows, gitGraphRecomputeLayout } from '
 // --- Data loading ---
 
 export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBody, opts: GgLoadOpts = {}): Promise<void> {
-  const repo = (state.repositories || []).find((r) => r.path === state.selectedRepo) || (state.repositories || []).find((r) => !r.error) || (state.repositories || [])[0];
+  const repo = gitGraphRepoToRead(state.repositories || [], state.selectedRepo);
   if (!repo) return Promise.resolve();
   state.selectedRepo = repo.path;
   state.stale = false;
   if (gitGraphIsMulti(state)) return gitGraphLoadMultiGraph(project, state, body, opts);
-  if (state.slices && state.slices.size) state.slices.clear();
+  if (maybe(state.slices)?.size) state.slices.clear();
   return gitGraphLoadOne({ project, state, body }, repo, opts);
 }
 
@@ -83,8 +83,8 @@ function gitGraphLoadOne(ctx: GgCtx, repo: GgRepo, opts: GgLoadOpts): Promise<vo
       if (request !== state.request) return;
       state.loading = false;
       state.loadingMore = false;
-      if (!result || !result.ok) {
-        gitGraphShowLoadError(ctx, (result && result.error) || 'Could not load the commit graph.');
+      if (!maybe(result)?.ok) {
+        gitGraphShowLoadError(ctx, maybe(result)?.error || 'Could not load the commit graph.');
         return;
       }
       gitGraphShowGraph(ctx, result, { reset, quiet });
@@ -118,15 +118,15 @@ function gitGraphShowGraph({ project, state, body }: GgCtx, result: GgApiResult,
 }
 
 function gitGraphReadRepoExtras({ project, state, body }: GgCtx, repo: GgRepo): void {
-  gitGraphApi('getGitGraphRemotes', project.id, repo.path).then(
+  void gitGraphApi('getGitGraphRemotes', project.id, repo.path).then(
     gitGraphWhileShown(state, repo.path, (r) => {
-      state.remotes = (r && r.ok && r.remotes) || [];
+      state.remotes = (maybe(r)?.ok && r.remotes) || [];
       if (body.isConnected && gitGraphStillActive(project)) gitGraphPaint(project, state, body);
     }),
   );
-  gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then(
+  void gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).then(
     gitGraphWhileShown(state, repo.path, (r) => {
-      if (!(r && r.ok)) return;
+      if (!maybe(r)?.ok) return;
       pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
       void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
     }),
@@ -135,8 +135,8 @@ function gitGraphReadRepoExtras({ project, state, body }: GgCtx, repo: GgRepo): 
 }
 
 function gitGraphReadGlobalPrefs(state: GgState): void {
-  gitGraphApi('getGitGraphGlobalPreferences').then((r) => {
-    if (r && r.ok) pageDeps.gitGraphApplyGlobalPrefsToState(state, r.preferences);
+  void gitGraphApi('getGitGraphGlobalPreferences').then((r) => {
+    if (maybe(r)?.ok) pageDeps.gitGraphApplyGlobalPrefsToState(state, r.preferences);
   });
 }
 
@@ -148,12 +148,9 @@ function gitGraphReadGlobalPrefs(state: GgState): void {
 export function gitGraphFocusPending(project: GgProject, state: GgState, body: GgBody): void {
   const hash = state.pendingFocusHash;
   if (!hash) return;
-  // Asked for by its plain hash and the repository's path: with several
-  // repositories shown the row is "<tag>:<hash>".
-  const tag = state.pendingFocusRepo && gitGraphIsMulti(state) ? gitGraphRepoTag(state, state.pendingFocusRepo) : null;
-  const key = tag ? gitGraphRepoKey(tag, hash) : hash;
-  const row = (state.rows || []).find((r) => r.hash === key);
-  if (!row && state.hasMore && !state.loadingMore && (state.focusTries = (state.focusTries || 0) + 1) <= 5) {
+  const key = askedRowKey(state, hash);
+  const row = (maybe(state.rows) || []).find((r) => r.hash === key);
+  if (!row && gitGraphTakesAnotherPage(state)) {
     void gitGraphLoadGraph(project, state, body, { reset: false });
     return;
   }
@@ -165,6 +162,12 @@ export function gitGraphFocusPending(project: GgProject, state: GgState, body: G
   }
   state.selectedHash = row.hash;
   gitGraphOpenDetails(project, state, body, row);
+}
+
+/** The key of the row asked for by its plain hash and the repository's path: with several repositories shown it is "<tag>:<hash>". */
+function askedRowKey(state: GgState, hash: string): string {
+  const tag = state.pendingFocusRepo && gitGraphIsMulti(state) ? gitGraphRepoTag(state, state.pendingFocusRepo) : null;
+  return tag ? gitGraphRepoKey(tag, hash) : hash;
 }
 
 /**
@@ -180,40 +183,13 @@ export function gitGraphOpenPendingUncommitted(project: GgProject, state: GgStat
   if (!tag && state.selectedRepo !== repoPath) return;
   const key = tag ? gitGraphRepoKey(tag, '#uncommitted') : '#uncommitted';
   if (gitGraphIsUncommittedOpen(state) && present(state.detailsData, 'open record').hash === key) return;
-  const row = (state.rows || []).find((r) => r.hash === key);
+  const row = (maybe(state.rows) || []).find((r) => r.hash === key);
   if (!row) return;
   state.selectedHash = row.hash;
   gitGraphOpenDetails(project, state, body, row);
 }
 
 // --- Loading several repositories at once ---
-
-/**
- * The repository's own config, read once when it joins the History (a
- * repository's saved branches, what it shows). The primary's is the state's:
- * it is read only when the state has none yet.
- */
-export function gitGraphReadSliceConfig(project: GgProject, state: GgState, body: GgBody, slice: GgSlice): Promise<void> {
-  const primary = slice.path === state.selectedRepo;
-  return gitGraphApi('getGitGraphRepoConfig', project.id, slice.path).then(
-    (r: GgApiResult | undefined) => {
-      slice.configLoaded = true;
-      if (!r?.ok) return;
-      if (primary) {
-        pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
-        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
-        const repo = gitGraphPrimaryRepo(state);
-        if (repo) void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
-      } else {
-        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
-        pageDeps.gitGraphApplyOnLoadSelection(slice, r.config, null);
-      }
-    },
-    () => {
-      slice.configLoaded = true;
-    },
-  );
-}
 
 /** What every load of a History of several ends with: the merge, the layout, the paint. */
 export function gitGraphFinishMulti(project: GgProject, state: GgState, body: GgBody, opts: { preserveScroll?: boolean } = {}): void {
@@ -238,7 +214,7 @@ export function gitGraphLoadMultiGraph(project: GgProject, state: GgState, body:
   const reset = opts.reset !== false;
   // A quiet reload (a working tree changed under an open History) keeps the
   // rows on screen until the new ones arrive and reloads as many as were loaded.
-  const quiet = reset && !!opts.keepScroll && (state.rows || []).length > 0;
+  const quiet = reset && !!opts.keepScroll && (maybe(state.rows) || []).length > 0;
   if (!repos.some((r) => r.path === state.selectedRepo)) {
     // The primary is not one that can be shown (not a Git repository): the first one takes over.
     state.selectedRepo = present(repos[0], 'repository shown').path;
@@ -293,10 +269,10 @@ function gitGraphReadSlices(ctx: GgCtx, slices: GgSlice[], { request, quiet }: {
 }
 
 function gitGraphReadSliceExtras({ project, state, body }: GgCtx, slices: GgSlice[]): void {
-  Promise.all(
+  void Promise.all(
     slices.map((slice) =>
       gitGraphApi('getGitGraphRemotes', project.id, slice.path).then((r) => {
-        slice.remotes = (r && r.ok && r.remotes) || [];
+        slice.remotes = (maybe(r)?.ok && r.remotes) || [];
       }),
     ),
   ).then(() => {
@@ -331,7 +307,7 @@ export function gitGraphLoadMoreMulti({ project, state, body }: GgCtx, slices: G
  * many commits as were loaded and leaves the table where it was.
  */
 export function gitGraphReloadSlice({ project, state, body }: GgCtx, path: string, opts: GgLoadOpts = {}): Promise<void> {
-  const slice = state.slices && state.slices.get(path);
+  const slice = maybe(state.slices)?.get(path);
   if (!slice || !gitGraphIsMulti(state)) return gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: !!opts.keepScroll });
   state.stale = false;
   if (path === state.selectedRepo) gitGraphCopySettings(state, slice);
@@ -390,25 +366,30 @@ export function gitGraphInitProjectFolder(project: GgProject, state: GgState, bo
   };
   return gitGraphApi('initProjectFolderGit', project.id).then(
     (result) => {
-      if (!result || !result.ok) {
-        failed((result && result.error) || '');
+      if (!maybe(result)?.ok) {
+        failed(maybe(result)?.error || '');
         return;
       }
-      state.projectFolderBusy = false;
-      const root = typeof result.path === 'string' ? result.path : (state.projectFolder && state.projectFolder.path) || '';
-      state.projectFolder = { path: root, git: true };
-      if (root) {
-        state.selectedRepo = root;
-        state.selectedRepos = [root];
-      }
-      gitGraphClearForSelection(state);
-      if (state.slices) state.slices.clear();
-      gitGraphForgetHistory(state);
-      gitGraphSaveUiPrefs(project.id, state);
-      if (body.isConnected && gitGraphStillActive(project)) renderProjectGitGraphTab(project, body);
+      gitGraphShowProjectRepo({ project, state, body }, result);
     },
     (err: unknown) => failed(saidOr(err, '')),
   );
+}
+
+/** The project folder, a repository now: shown alone, and everything read again. */
+function gitGraphShowProjectRepo({ project, state, body }: GgCtx, result: GgApiResult): void {
+  state.projectFolderBusy = false;
+  const root = typeof result.path === 'string' ? result.path : (state.projectFolder && state.projectFolder.path) || '';
+  state.projectFolder = { path: root, git: true };
+  if (root) {
+    state.selectedRepo = root;
+    state.selectedRepos = [root];
+  }
+  gitGraphClearForSelection(state);
+  maybe(state.slices)?.clear();
+  gitGraphForgetHistory(state);
+  gitGraphSaveUiPrefs(project.id, state);
+  if (body.isConnected && gitGraphStillActive(project)) renderProjectGitGraphTab(project, body);
 }
 
 // --- Entry point ---
@@ -443,7 +424,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
   // under Git, a first folder attached): it is read as on the first load.
   const firstLoad = !state.repositories || !cachedPaths.length;
   if (firstLoad) gitGraphDraw(body, createElement(GitGraphReadingRepository), { keep: true, ctx });
-  gitGraphLoadRepositories(project, state).then(() => {
+  void gitGraphLoadRepositories(project, state).then(() => {
     const repositories = present(state.repositories, 'list of repositories');
     if (!body.isConnected || !gitGraphStillActive(project)) return;
     if (!repositories.length) {
@@ -491,8 +472,8 @@ function gitGraphShowNewList({ project, state, body }: GgCtx, repositories: GgRe
  * instead of only after a second, corrective reload.
  */
 function gitGraphFirstLoad({ project, state, body }: GgCtx, repositories: GgRepo[]): void {
-  const repo = repositories.find((r) => r.path === state.selectedRepo) || repositories.find((r) => !r.error) || repositories[0];
-  pageDeps.gitGraphLoadInitialPreferences(project, state, repo).then(() => {
+  const repo = gitGraphRepoToRead(repositories, state.selectedRepo);
+  void pageDeps.gitGraphLoadInitialPreferences(project, state, repo).then(() => {
     if (!body.isConnected || !gitGraphStillActive(project)) return;
     state.repositories = pageDeps.gitGraphSortRepositories(state.repositories, state.repositoryDropdownOrder);
     void gitGraphLoadGraph(project, state, body, { reset: true });

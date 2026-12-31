@@ -25,13 +25,13 @@ function ownerIcon(owner: Owner): string {
 
 export function formatCpu(cpu: number | null | undefined): string {
   if (cpu === null || cpu === undefined) return '—';
-  return (cpu >= 10 ? Math.round(cpu) : cpu.toFixed(1)) + '%';
+  return `${cpu >= 10 ? Math.round(cpu) : cpu.toFixed(1)}%`;
 }
 
 function formatShare(data: ProcessUsage, bytes: number): string {
   if (!data.totalMemBytes) return '';
   const share = (bytes / data.totalMemBytes) * 100;
-  const percent = (share >= 10 ? Math.round(share) : share.toFixed(1)) + '%';
+  const percent = `${share >= 10 ? Math.round(share) : share.toFixed(1)}%`;
   return `${percent} of RAM`;
 }
 
@@ -52,7 +52,7 @@ function level(bytes: number): 'low' | 'mid' | 'high' {
 }
 
 /** The processes of an owner's tree, at most 60 rows. */
-function Processes({ owner, ownerId, snap }: { owner: Owner; ownerId: string; snap: Snapshot }) {
+function Processes({ owner, ownerId, snap }: Readonly<{ owner: Owner; ownerId: string; snap: Snapshot }>) {
   const formatBytes = legacy().UsageChart.formatBytes;
   const shown = owner.processes.slice(0, MAX_PROCESS_ROWS);
   const hidden = owner.processes.slice(MAX_PROCESS_ROWS);
@@ -133,15 +133,19 @@ function ownerSub(owner: Owner): string {
 
 function stopButton({ owner, ownerId, pending, stopping }: Readonly<{ owner: Owner; ownerId: string; pending: boolean; stopping: boolean | undefined }>): React.ReactElement {
   const what = owner.kind === 'task' ? 'task' : 'session';
-  return pending ? (
-    <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">
-      Stopping…
-    </button>
-  ) : stopping ? (
-    <button className="pm-btn pm-btn-danger" data-action="force" data-key={ownerId} title="Still running: SIGKILL every process in it">
-      Force kill
-    </button>
-  ) : (
+  if (pending)
+    return (
+      <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">
+        Stopping…
+      </button>
+    );
+  if (stopping)
+    return (
+      <button className="pm-btn pm-btn-danger" data-action="force" data-key={ownerId} title="Still running: SIGKILL every process in it">
+        Force kill
+      </button>
+    );
+  return (
     <button className="pm-btn pm-btn-stop" data-action="stop" data-key={ownerId} title={`Stop this ${what}`}>
       Stop
     </button>
@@ -164,7 +168,7 @@ function ramCell(rssBytes: number, maxBytes: number, share: string): React.React
   );
 }
 
-export function OwnerRow({ owner, maxBytes, snap, data, host }: { owner: Owner; maxBytes: number; snap: Snapshot; data: ProcessUsage; host: TaskManagerHost }): React.ReactElement {
+export function OwnerRow({ owner, maxBytes, snap, data, host }: Readonly<{ owner: Owner; maxBytes: number; snap: Snapshot; data: ProcessUsage; host: TaskManagerHost }>): React.ReactElement {
   const key = ownerKey(owner);
   const open = snap.expanded.has(key);
   const pending = snap.stopInFlight.has(key);

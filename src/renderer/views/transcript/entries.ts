@@ -81,15 +81,35 @@ export function getEntryText(entry: JsonlEntry | null | undefined): string | nul
 }
 
 function localCommandOf(combined: string): LocalCommand | null {
-  const inputMatch = combined.match(/<bash-input>([\s\S]*?)<\/bash-input>/);
+  const inputMatch = /<bash-input>([\s\S]*?)<\/bash-input>/.exec(combined);
   if (!inputMatch) return null;
   const cmd = present(inputMatch[1], 'command').trim();
-  const stdoutMatch = combined.match(/<bash-stdout>([\s\S]*?)<\/bash-stdout>/);
-  const stderrMatch = combined.match(/<bash-stderr>([\s\S]*?)<\/bash-stderr>/);
+  const stdoutMatch = /<bash-stdout>([\s\S]*?)<\/bash-stdout>/.exec(combined);
+  const stderrMatch = /<bash-stderr>([\s\S]*?)<\/bash-stderr>/.exec(combined);
   const stdout = stdoutMatch ? present(stdoutMatch[1], 'stdout').trim() : '';
   const stderr = stderrMatch ? present(stderrMatch[1], 'stderr').trim() : '';
   const output = [stdout, stderr].filter(Boolean).join('\n');
   return { cmd, output };
+}
+
+/** Whether an entry's text starts a local command: a local-command-caveat or a bash-input. */
+const startsLocalCommand = (text: string): boolean => /<local-command-caveat>/.test(text) || /<bash-input>/.test(text);
+
+/** The text of the consecutive entries of the local command that starts at `start`, and where they end. */
+function gatherLocalCommand(entries: JsonlEntry[], start: number): { combined: string; end: number } {
+  let combined = '';
+  let end = start;
+  while (end < entries.length) {
+    const t = getEntryText(entries[end]);
+    if (!t) break;
+    // Stop if we hit a non-local-command entry (no XML tags we recognize)
+    if (end > start && !/<bash-input>|<bash-stdout>|<bash-stderr>|<local-command-caveat>/.test(t)) break;
+    combined += t + '\n';
+    end++;
+    // Stop after we've seen stdout or stderr (end of command)
+    if (/<\/bash-stdout>|<\/bash-stderr>/.test(t)) break;
+  }
+  return { combined, end };
 }
 
 /** Merge consecutive local command entries (separate JSONL entries for caveat, bash-input, stdout/stderr). */
@@ -97,37 +117,18 @@ export function mergeLocalCommandEntries(entries: JsonlEntry[]): JsonlEntry[] {
   const result: JsonlEntry[] = [];
   let i = 0;
   while (i < entries.length) {
-    const entry = entries[i];
-    const text = getEntryText(entry);
-
-    // Look for a local-command-caveat or bash-input entry
-    if (text && (/<local-command-caveat>/.test(text) || /<bash-input>/.test(text))) {
-      // Gather consecutive entries that are part of this local command
-      let combined = '';
-      const start = i;
-      while (i < entries.length) {
-        const t = getEntryText(entries[i]);
-        if (!t) break;
-        // Stop if we hit a non-local-command entry (no XML tags we recognize)
-        if (i > start && !/<bash-input>|<bash-stdout>|<bash-stderr>|<local-command-caveat>/.test(t)) break;
-        combined += t + '\n';
-        i++;
-        // Stop after we've seen stdout or stderr (end of command)
-        if (/<\/bash-stdout>|<\/bash-stderr>/.test(t)) break;
-      }
-
-      const local = localCommandOf(combined);
-      if (local) {
-        // Create a synthetic entry
-        result.push({ _localCmd: local, type: 'local-command' });
-      } else {
-        // Couldn't parse, keep original entries
-        result.push(...entries.slice(start, i));
-      }
-    } else {
+    const text = getEntryText(entries[i]);
+    if (!text || !startsLocalCommand(text)) {
       result.push(...entries.slice(i, i + 1));
       i++;
+      continue;
     }
+    const { combined, end } = gatherLocalCommand(entries, i);
+    const local = localCommandOf(combined);
+    // A synthetic entry for the command; what could not be parsed stays as it was.
+    if (local) result.push({ _localCmd: local, type: 'local-command' });
+    else result.push(...entries.slice(i, end));
+    i = end;
   }
   return result;
 }
@@ -167,34 +168,36 @@ export function mergeLocalCommandBlocks(blocks: JsonlBlock[]): JsonlBlock[] {
 
 // ---- Tool results ----
 
-export function extractImages(data: unknown): { src: string }[] {
+/** The images written as JSON in a result that is text: {"type":"image","source":...}. */
+function imagesInText(data: string): { src: string }[] {
   const images: { src: string }[] = [];
-  if (!data) return images;
-
-  // String result — may contain JSON with image data
-  if (typeof data === 'string') {
-    // Look for {"type":"image","source":... } JSON in the string
-    const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*}/g);
-    for (const m of imgMatches) {
-      const base64 = m[1];
-      // Detect media type from the JSON or default to jpeg
-      const mediaMatch = m[0].match(/"media_type"\s*:\s*"([^"]+)"/);
-      const mediaType = mediaMatch ? mediaMatch[1] : 'image/jpeg';
-      images.push({ src: `data:${mediaType};base64,${base64}` });
-    }
-    return images;
+  const imgMatches = data.matchAll(/\{"type"\s*:\s*"image"\s*,\s*"source"\s*:\s*\{[^}]*"data"\s*:\s*"([^"]+)"[^}]*}/g);
+  for (const m of imgMatches) {
+    const base64 = m[1];
+    // Detect media type from the JSON or default to jpeg
+    const mediaMatch = /"media_type"\s*:\s*"([^"]+)"/.exec(m[0]);
+    const mediaType = mediaMatch ? mediaMatch[1] : 'image/jpeg';
+    images.push({ src: `data:${mediaType};base64,${base64}` });
   }
+  return images;
+}
 
-  // Array of content blocks
-  if (Array.isArray(data)) {
-    for (const block of data as JsonlBlock[]) {
-      if (block.type === 'image' && block.source?.data) {
-        const mediaType = block.source.media_type || 'image/jpeg';
-        images.push({ src: `data:${mediaType};base64,${block.source.data}` });
-      }
+/** The images among the content blocks of a result. */
+function imagesInBlocks(blocks: JsonlBlock[]): { src: string }[] {
+  const images: { src: string }[] = [];
+  for (const block of blocks) {
+    if (block.type === 'image' && block.source?.data) {
+      const mediaType = block.source.media_type || 'image/jpeg';
+      images.push({ src: `data:${mediaType};base64,${block.source.data}` });
     }
   }
   return images;
+}
+
+export function extractImages(data: unknown): { src: string }[] {
+  if (!data) return [];
+  if (typeof data === 'string') return imagesInText(data);
+  return Array.isArray(data) ? imagesInBlocks(data as JsonlBlock[]) : [];
 }
 
 export function extractResultText(data: unknown): string | null {
@@ -226,7 +229,7 @@ function systemView(entry: JsonlEntry, timeStr: string): EntryView | null {
   if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: Number(entry.durationMs), time: timeStr } };
   if (entry.subtype === 'local_command') {
     const content = textOf(entry.content || '');
-    const cmdMatch = content.match(/<command-name>(.*?)<\/command-name>/);
+    const cmdMatch = /<command-name>(.*?)<\/command-name>/.exec(content);
     const cmd = cmdMatch ? present(cmdMatch[1], 'command name') : content || 'unknown';
     return { kind: 'meta', meta: { kind: 'command', cmd, time: timeStr } };
   }
@@ -261,7 +264,8 @@ function textItem(block: JsonlBlock, text: string): ItemView {
   // Render merged local command as a tool block
   if (block._localCmd) return { kind: 'tool', block: renderLocalCommand(block._localCmd) };
   // Render [Image: source: /path] as an inline image if the entire block is just that
-  const imgMatch = text.match(/^\[Image:\s*source:\s*([^\]]+)]$/);
+  // The blanks around the path are trimmed below: a `\s*` before it would be tried against the path's own in turn.
+  const imgMatch = /^\[Image:\s*source:([^\]]+)]$/.exec(text);
   if (imgMatch) return { kind: 'image', src: 'file://' + present(imgMatch[1], 'image path').trim() };
   return { kind: 'text', html: renderJsonlText(text) };
 }
@@ -322,12 +326,8 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
   return messageView(entry, toolResultMap, wanted);
 }
 
-/** Everything the viewer shows for `rawEntries`, in order; the call with the id `wanted`, if there is one, is marked. */
-export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): EntryView[] {
-  // Merge consecutive local command entries (caveat + bash-input + stdout/stderr)
-  const entries = mergeLocalCommandEntries(rawEntries);
-
-  // Build tool_use_id → result content map so results render under their tool call
+/** tool_use_id -> the result's content, so that a result is drawn under its tool call. */
+function resultsOf(entries: JsonlEntry[]): ToolResultMap {
   const toolResultMap: ToolResultMap = new Map();
   for (const entry of entries) {
     const blocks = entry.message?.content || entry.content;
@@ -338,7 +338,15 @@ export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): Entr
       }
     }
   }
+  return toolResultMap;
+}
 
+/** Everything the viewer shows for `rawEntries`, in order; the call with the id `wanted`, if there is one, is marked. */
+export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): EntryView[] {
+  // Merge consecutive local command entries (caveat + bash-input + stdout/stderr)
+  const entries = mergeLocalCommandEntries(rawEntries);
+
+  const toolResultMap = resultsOf(entries);
   const views: EntryView[] = [];
   for (const entry of entries) {
     const view = describeEntry(entry, toolResultMap, wanted);

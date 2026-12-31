@@ -18,7 +18,7 @@ import { createElement } from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { JsonReaderTree } from './JsonReaderTree';
 import { present } from '../../../common/present';
-import { fieldsIn } from '../../../common/unknown-values';
+import { fieldsIn, textIfAny } from '../../../common/unknown-values';
 
 /** The jsonc-parser package (the pages' jsonc-parser-bundle.js until R24, window.JsoncParser until R23g). */
 function jsonc(): typeof jsoncModule {
@@ -128,7 +128,7 @@ export function lineColumn(text: string, offset: number): { line: number; column
  * comments: true reads JSONC (comments and trailing commas allowed).
  */
 export function parseJsonForReader(text: unknown, { comments = false }: JsonParseOptions = {}): JsonParseResult {
-  const source = String(text ?? '');
+  const source = textIfAny(text);
   // A byte order mark is not JSON, but editors write one; read past it and
   // keep reported positions in terms of the file as the editor shows it.
   const skip = source.charCodeAt(0) === 0xfeff ? 1 : 0;

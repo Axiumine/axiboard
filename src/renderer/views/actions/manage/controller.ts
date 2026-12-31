@@ -90,10 +90,20 @@ export class ManageController {
 
   /** actLoadManagePage. */
   load(page: ManagePage, opts: { quiet?: boolean } = {}): void {
-    if (page === 'caches') void this.loadCaches(opts);
-    else if (page === 'runners') void this.loadRunners(opts);
-    else if (page === 'pending') void this.loadPending(opts);
-    else if (page === 'deployments') void this.loadDeployments(opts);
+    switch (page) {
+      case 'caches':
+        void this.loadCaches(opts);
+        break;
+      case 'runners':
+        void this.loadRunners(opts);
+        break;
+      case 'pending':
+        void this.loadPending(opts);
+        break;
+      case 'deployments':
+        void this.loadDeployments(opts);
+        break;
+    }
   }
 
   /** actLoadInto: ask, keep the answer unless a newer ask began, tell the tab. */

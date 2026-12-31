@@ -102,7 +102,7 @@ describe('the mode the status bar shows', () => {
     const view = open(hook.vimExtension(true, () => {}));
     await settle();
     expect(view.state.field(hook.vimMode)).toBe('NORMAL');
-    const cm = addons.loadedAddon<typeof import('./addons/vim')>('vim')?.getCM(view);
+    const cm = addons.loadedAddon('vim')?.getCM(view);
     if (!cm) throw new Error('Vim has an adapter for the editor');
     const dispatch = vi.spyOn(view, 'dispatch');
     cm.signal('vim-mode-change', { mode: 'normal' });
@@ -122,7 +122,7 @@ describe('the mode the status bar shows', () => {
     await settle();
     view.dispatch({ effects: [] });
     expect(view.state.field(hook.vimMode)).toBe('NORMAL');
-    const cm = addons.loadedAddon<typeof import('./addons/vim')>('vim')?.getCM(view);
+    const cm = addons.loadedAddon('vim')?.getCM(view);
     const off = vi.spyOn(must(cm), 'off');
     view.destroy();
     expect(off).toHaveBeenCalledWith('vim-mode-change', expect.any(Function));

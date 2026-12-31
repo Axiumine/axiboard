@@ -59,7 +59,7 @@ export function bootAppShell(): void {
   booted = true;
   // app.js's lets got their first values as the script ran: read each once, in its order.
   step('state', () => {
-    for (const name of keysOf(app)) void app[name];
+    for (const name of keysOf(app)) Reflect.get(app, name);
   });
   step('core', core.startCore);
   step('activity', activity.startActivity);

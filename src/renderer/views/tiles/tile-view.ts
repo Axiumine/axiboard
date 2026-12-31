@@ -40,8 +40,10 @@
 // other through `own`, at call time, as the classic script's callers found them
 // through the page: tests replace tileViewOnScreen, tileViewBlocked, releaseTilePane,
 // refreshTileView, tileStore, and session-window.js and the dock call the published ones.
+import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
-import { createTileStore, graftTile, watchTileStore } from './tile-layout-model';
+import { graftTile } from './tile-layout-model';
+import { createTileStore, watchTileStore } from './tile-layout-store';
 import type { TileStore } from './tile-layout-model';
 import { rekeyLaunchSpec } from '../split/launch-specs';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
@@ -152,13 +154,13 @@ export function tileStore(): TileStore {
 
 export function tileViewBlocked(): boolean {
   // A project window never shows the Session tab's layout (a real window-mode check).
-  return !!projectWindow() || app.gridViewActive || !!isSessionOverviewOpen();
+  return !!projectWindow() || app.gridViewActive || isSessionOverviewOpen();
 }
 
 /** The layout is what the terminal area shows. */
 export function tileViewOnScreen(): boolean {
   const root = tileState.mount?.root;
-  return !!root?.isConnected && !own.tileViewBlocked() && el('terminalArea').style.display !== 'none' && !!root?.querySelector('.terminal-container.visible');
+  return !!root?.isConnected && !own.tileViewBlocked() && el('terminalArea').style.display !== 'none' && !!root.querySelector('.terminal-container.visible');
 }
 
 export function tileSessionOf(id: string): SplitSourceSession | null {
@@ -177,6 +179,7 @@ export function tileButton(className: string, title: string, icon: string, onCli
   button.className = `tile-btn ${className}`;
   button.title = title;
   button.setAttribute('aria-label', title);
+  // eslint-disable-next-line no-unsanitized/property -- an icon is the app's own SVG, written in the code: the app draws its buttons in TilePane.tsx, and only tests call this
   button.innerHTML = icon;
   button.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -237,15 +240,17 @@ export function tilePaneFor(id: string): TilePaneElement {
  */
 export function tilePaneButtons(id: string, session: SplitSourceSession | null | undefined, status: { running: boolean }): { commands: boolean; improve: boolean; window: boolean; windowOpen: boolean; split: boolean; stop: boolean } {
   const live = tileOpen().has(id);
-  const archived = !!session?.archived;
+  // The session, when its terminal is open here.
+  const inTerminal = live ? session : null;
+  const kept = !!session && !session.archived;
   // In a session window the pane has no Open in new window (a real window-mode check).
   const inWindow = !!sessionWindow();
   return {
-    commands: live && !!session && sessionHasCommandCatalog(session),
-    improve: live && !!session && sessionCanImprove(session),
-    window: !!session && !archived && !inWindow,
+    commands: !!inTerminal && sessionHasCommandCatalog(inTerminal),
+    improve: !!inTerminal && sessionCanImprove(inTerminal),
+    window: kept && !inWindow,
     windowOpen: live && !!tileOpen().get(id)?.shadow,
-    split: !!session && !archived,
+    split: kept,
     stop: status.running,
   };
 }
@@ -254,6 +259,12 @@ export function tilePaneButtons(id: string, session: SplitSourceSession | null |
 export function popOutTilePane(id: string): void {
   if (tileOpen().get(id)?.shadow) void neighbours.windows.showSessionWindow(id);
   else neighbours.windows.popOutSession(id);
+}
+
+/** A pane's dot: busy while mid-turn, else running or stopped. */
+function dotOf(status: ReturnType<typeof tilePaneStatus>): 'busy' | 'running' | 'stopped' {
+  if (status.busy) return 'busy';
+  return status.running ? 'running' : 'stopped';
 }
 
 /** A pane's dot (busy, running, stopped), its state, id, IDE Emulation, the buttons it has, and its Maximize's state (`zoomed`). */
@@ -265,7 +276,7 @@ export function paintTilePaneState(pane: TilePaneElement, id: string, zoomed: bo
   const filesOpen = currentPanel.sessionId === id && !!getFilePanelState().get(id)?.explorerVisible;
   renderTilePane(pane, {
     painted: {
-      dot: status.busy ? 'busy' : status.running ? 'running' : 'stopped',
+      dot: dotOf(status),
       running: status.running,
       label: status.label,
       statusTitle: status.ideLost ? "This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard's diff view back." : '',
@@ -312,11 +323,11 @@ const focusable = (element: Element): element is HTMLElement => 'focus' in eleme
 
 /** A pane was shown in front, which focuses its terminal: the keys go back where they were, outside the layout. */
 export function keepTileKeysAway(away: Element | null): void {
-  if (away && away.isConnected !== false && activeElementInPage() !== away && focusable(away)) away.focus({ preventScroll: true });
+  if (away && maybe(away.isConnected) !== false && activeElementInPage() !== away && focusable(away)) away.focus({ preventScroll: true });
 }
 
 export function newTileLayoutId(): string {
-  return 'layout-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36));
+  return 'layout-' + (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString(36));
 }
 
 export function isTileFocusKey(e: KeyboardEvent): boolean {
@@ -335,6 +346,7 @@ export function installTileHeaderButtons(): void {
     el.type = 'button';
     el.title = title;
     el.setAttribute('aria-label', title);
+    // eslint-disable-next-line no-unsanitized/property -- the icons given below are the app's own SVG (TILE_ICONS, ICONS)
     el.innerHTML = icon;
     el.hidden = true;
     el.addEventListener('click', onClick);
@@ -466,7 +478,7 @@ export const tileViewPageVariables = {
 
 /** What tile-view.js did when it loaded: its window.api and key listeners. */
 export function installTileView(): void {
-  if (typeof window === 'undefined' || !window.api || inProjectWindow()) return;
+  if (typeof window === 'undefined' || !maybe(window.api) || inProjectWindow()) return;
   // Registered before the shell's own listeners (ipc.ts): what was on screen is read now,
   // and the layout changes once the shell has dealt with the event.
   const later = (fn: () => void): void => {

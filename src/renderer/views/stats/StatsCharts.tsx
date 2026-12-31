@@ -7,6 +7,14 @@ import * as React from 'react';
 import type { Stats } from './types';
 import { present } from '../../../common/present';
 
+/** A day of the object shape: a number, or an object that counts its messages under one of three names. */
+type DayData = number | { messageCount?: number; messages?: number; count?: number } | null | undefined;
+
+function countOf(data: DayData): number {
+  if (typeof data === 'number') return data;
+  return data?.messageCount || data?.messages || data?.count || 0;
+}
+
 /** Messages per day, from either shape of dailyActivity. */
 export function dailyCounts(stats: Stats): Record<string, number> {
   const rawDaily = stats.dailyActivity || {};
@@ -15,7 +23,7 @@ export function dailyCounts(stats: Stats): Record<string, number> {
     for (const entry of rawDaily) dailyMap[entry.date] = entry.messageCount || 0;
   } else {
     for (const [date, data] of Object.entries(rawDaily)) {
-      dailyMap[date] = typeof data === 'number' ? data : data?.messageCount || data?.messages || data?.count || 0;
+      dailyMap[date] = countOf(data);
     }
   }
   return dailyMap;
@@ -44,7 +52,7 @@ function monthLabelsOf(weekStarts: Date[]): React.ReactElement[] {
     const m = start.getMonth();
     if (m !== lastMonth) {
       monthLabels.push(
-        <span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: w * COL_WIDTH + 'px' }}>
+        <span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: `${w * COL_WIDTH}px` }}>
           {MONTHS[m]}
         </span>,
       );
@@ -94,7 +102,7 @@ function heatCells(counts: Record<string, number>, startDate: Date, endDate: Dat
 }
 
 /** 52 weeks of days ending today, coloured by quartile. */
-export function Heatmap({ counts }: { counts: Record<string, number> }): React.ReactElement {
+export function Heatmap({ counts }: Readonly<{ counts: Record<string, number> }>): React.ReactElement {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const dayOfWeek = today.getDay();
@@ -171,7 +179,7 @@ function dailySeries(stats: Stats) {
 }
 
 /** Tokens and messages of the last 30 days, one column a day. */
-export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
+export function DailyBarChart({ stats }: Readonly<{ stats: Stats }>): React.ReactElement {
   const { days, tokenValues, msgValues, toolValues, maxTokens, maxMsgs } = dailySeries(stats);
 
   return (
@@ -187,8 +195,8 @@ export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
           const dayLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           return (
             <div key={day} className="daily-chart-col" title={`${dayLabel}\n${shortCount(tokens)} tokens\n${msgs} messages\n${toolValues[i]} tool calls`}>
-              <div className="daily-chart-bar" style={{ height: Math.max(pct, tokens > 0 ? 3 : 0) + '%' }}></div>
-              <div className="daily-chart-bar-msgs" style={{ height: Math.max(msgPct, msgs > 0 ? 3 : 0) + '%' }}></div>
+              <div className="daily-chart-bar" style={{ height: `${Math.max(pct, tokens > 0 ? 3 : 0)}%` }}></div>
+              <div className="daily-chart-bar-msgs" style={{ height: `${Math.max(msgPct, msgs > 0 ? 3 : 0)}%` }}></div>
               <div className="daily-chart-label">{d.getDate().toString()}</div>
             </div>
           );
@@ -239,24 +247,23 @@ function tokenCount(tokens: number): string {
   return tokens.toLocaleString();
 }
 
+/** A card for each model's tokens, input and output together. */
+function modelCards(stats: Stats): { value: string; label: string }[] {
+  return Object.entries(stats.modelUsage || {}).map(([model, usage]) => {
+    const shortName = model.replace(/^claude-/, '').replace(/-\d{8}$/, '');
+    const tokens = (usage?.inputTokens || 0) + (usage?.outputTokens || 0);
+    return { value: tokenCount(tokens), label: shortName + ' tokens' };
+  });
+}
+
 /** Sessions, messages, streaks, then each model's tokens. */
-export function StatsSummary({ stats, dailyMap }: { stats: Stats; dailyMap: Record<string, number> }): React.ReactElement {
+export function StatsSummary({ stats, dailyMap }: Readonly<{ stats: Stats; dailyMap: Record<string, number> }>): React.ReactElement {
   const { current, longest } = calculateStreak(dailyMap);
   let totalMessages = 0;
   for (const count of Object.values(dailyMap)) totalMessages += count;
   if (stats.totalMessages && stats.totalMessages > totalMessages) totalMessages = stats.totalMessages;
   const totalSessions = stats.totalSessions || Object.keys(dailyMap).length;
-  const cards = [
-    { value: totalSessions.toLocaleString(), label: 'Total Sessions' },
-    { value: totalMessages.toLocaleString(), label: 'Total Messages' },
-    { value: current + 'd', label: 'Current Streak' },
-    { value: longest + 'd', label: 'Longest Streak' },
-  ];
-  for (const [model, usage] of Object.entries(stats.modelUsage || {})) {
-    const shortName = model.replace(/^claude-/, '').replace(/-\d{8}$/, '');
-    const tokens = (usage?.inputTokens || 0) + (usage?.outputTokens || 0);
-    cards.push({ value: tokenCount(tokens), label: shortName + ' tokens' });
-  }
+  const cards = [{ value: totalSessions.toLocaleString(), label: 'Total Sessions' }, { value: totalMessages.toLocaleString(), label: 'Total Messages' }, { value: `${current}d`, label: 'Current Streak' }, { value: `${longest}d`, label: 'Longest Streak' }, ...modelCards(stats)];
   return (
     <div className="stats-summary">
       {cards.map((card, i) => (
@@ -270,7 +277,7 @@ export function StatsSummary({ stats, dailyMap }: { stats: Stats; dailyMap: Reco
 }
 
 /** Where the numbers come from. */
-export function StatsNotice({ stats }: { stats: Stats }): React.ReactElement {
+export function StatsNotice({ stats }: Readonly<{ stats: Stats }>): React.ReactElement {
   const lastDate = stats.lastComputedDate || 'unknown';
   return (
     <div className="stats-notice">

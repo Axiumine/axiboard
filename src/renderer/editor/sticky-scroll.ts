@@ -219,14 +219,15 @@ class StickyScrollView {
       if (endBottom < headerBottom) slide = Math.max(-lineHeight, endBottom - headerBottom);
     }
     const gutters = view.scrollDOM.querySelector<HTMLElement>('.cm-gutters');
+    const gutterWidth = gutters ? gutters.offsetWidth : 0;
     return {
       lines,
       slide,
       lineHeight,
       top: scrollerRect.top - editorRect.top,
       width: scroller.clientWidth,
-      gutterWidth: gutters ? gutters.offsetWidth : 0,
-      textLeft: view.contentDOM.getBoundingClientRect().left - scrollerRect.left + scroller.scrollLeft + parseFloat(getComputedStyle(view.contentDOM).paddingLeft || '0') - (gutters ? gutters.offsetWidth : 0),
+      gutterWidth,
+      textLeft: view.contentDOM.getBoundingClientRect().left - scrollerRect.left + scroller.scrollLeft + parseFloat(getComputedStyle(view.contentDOM).paddingLeft || '0') - gutterWidth,
       scrollLeft: scroller.scrollLeft,
       font: getComputedStyle(view.contentDOM).font,
     };
@@ -293,7 +294,7 @@ class StickyScrollView {
 function highlightedLine(state: EditorState, line: Line): HTMLSpanElement[] {
   const text = line.text.slice(0, 400);
   const end = line.from + text.length;
-  const classes: string[] = new Array(text.length).fill('');
+  const classes = new Array<string>(text.length).fill('');
   syntaxTree(state).iterate({
     from: line.from,
     to: end,

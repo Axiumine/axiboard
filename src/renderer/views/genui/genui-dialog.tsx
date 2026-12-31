@@ -89,7 +89,7 @@ export class GenUiStore {
   };
 
   private async load(id: string, opts: OpenGenUiOptions, seq: number): Promise<void> {
-    let record: GenUiRecord | null = null;
+    let record: GenUiRecord | null;
     try {
       record = await api().getGenUi(id);
     } catch {
@@ -123,7 +123,7 @@ export class GenUiStore {
     } catch {
       return;
     }
-    if (!this.snap.open) return;
+    if (!this.isShown()) return;
     this.set({ ...this.snap, copied: true });
     if (this.copyTimer !== null) window.clearTimeout(this.copyTimer);
     this.copyTimer = window.setTimeout(() => {
@@ -132,6 +132,11 @@ export class GenUiStore {
       this.set({ ...narrowed(this.snap, isOpenSnap, 'an open dialog'), copied: false });
     }, 1500);
   };
+
+  /** Whether the dialog is open now: asked through a call, as it may close while the clipboard is written. */
+  private isShown(): boolean {
+    return this.snap.open;
+  }
 
   close = (): void => {
     this.seq++;
@@ -154,7 +159,7 @@ export const genUiStore = new GenUiStore();
 // What open.ts's openGenUiDialog calls, once this module is loaded (the page's islands load it).
 setGenUiOpener((opts) => genUiStore.open(opts));
 
-export function GenUiDialog({ store = genUiStore }: { store?: GenUiStore }): React.ReactElement | null {
+export function GenUiDialog({ store = genUiStore }: Readonly<{ store?: GenUiStore }>): React.ReactElement | null {
   const snap = React.useSyncExternalStore(store.subscribe, store.get);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const isOpen = snap.open;

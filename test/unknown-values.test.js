@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { textOr, isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf } = require(srcPaths.file('src/common/unknown-values'));
+const { textOr, textIfAny, isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf } = require(srcPaths.file('src/common/unknown-values'));
 
 test('an object with fields is a record, a list, null and a text are not', () => {
   assert.equal(isRecord({ a: 1 }), true);
@@ -84,4 +84,11 @@ test('what was sent where a text is asked is read as String() reads it, or else 
   );
   assert.equal(textOr(undefined, 'artifact'), 'artifact');
   assert.equal(textOr('report', 'artifact'), 'report');
+});
+
+test('a value as text, nothing for null and undefined alone', () => {
+  assert.deepEqual(
+    [undefined, null, 0, false, '', 'a', {}].map((value) => textIfAny(value)),
+    ['', '', '0', 'false', '', 'a', '[object Object]'],
+  );
 });

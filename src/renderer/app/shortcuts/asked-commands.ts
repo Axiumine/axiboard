@@ -163,7 +163,7 @@ const showTab = (projectId: string, tab: ProjectTab): boolean => goToProjectTab(
 
 function goToProject(projectId: string, tab: ProjectTab | undefined): boolean {
   // With another tab of the sidebar the page would come on screen, and the window not know that the user is in it.
-  if (app.activeTab !== 'projects') queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]')?.click();
+  if (app.activeTab !== 'projects') queryInPage('.sidebar-tab[data-tab="projects"]')?.click();
   // The Sessions tab is not one a project opens on: the page first, then its button.
   withReveal('selectProject', selectProject)(projectId, tab && tab !== 'session' ? { tab } : {});
   return tab !== 'session' || showTab(projectId, tab);

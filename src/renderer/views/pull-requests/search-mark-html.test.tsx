@@ -3,7 +3,8 @@
 // prMarkInHtml marks the HTML before it is put in the page the way prMarkIn marks the page: the same DOM.
 import '../../../../testing/pull-requests-page-setup';
 import { expect, test } from 'vitest';
-import { prMarkInHtml, prParseSearch } from './search';
+import { prParseSearch } from './search';
+import { prMarkInHtml } from './search-mark-html';
 import { prMarkIn } from '../../../../testing/pull-requests-mark-dom';
 
 const MARKUP = [
@@ -31,3 +32,11 @@ for (const query of ['login', 'log login', '*.sql', '', '<b>', 'amp']) {
     });
   });
 }
+
+test('a "<" that opens no tag, and a tag or a comment that never ends, are text', () => {
+  const search = prParseSearch('login');
+  const marked = '<mark class="pr-hit">login</mark>';
+  expect(prMarkInHtml('a < login', search)).toBe(`a < ${marked}`);
+  expect(prMarkInHtml('<b login', search)).toBe(`<b ${marked}`);
+  expect(prMarkInHtml('<!-- login', search)).toBe(`<!-- ${marked}`);
+});

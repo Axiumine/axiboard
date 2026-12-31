@@ -21,6 +21,7 @@ import { stickyScroll } from './sticky-scroll';
 import { vimExtension, vimMode } from './vim-hook';
 import { present } from '../../common/present';
 import { isList } from '../../common/unknown-values';
+import { optionalApi } from '../state/optional-api';
 
 const PREF_EVENT = 'editor-pref';
 
@@ -85,7 +86,7 @@ interface PrefDefinition {
 }
 
 /** What an editor is ({ compact, readOnly, merge, file … }), for the preferences that depend on it. */
-const editorContext = Facet.define<EditorContext, EditorContext>({ combine: (values) => Object.assign({}, ...values) });
+const editorContext = Facet.define<EditorContext, EditorContext>({ combine: (values) => values.reduce<EditorContext>((all, one) => Object.assign(all, one), {}) });
 
 /** Tells the panels (the status bar) that a preference changed, also one without a compartment. */
 const prefChanged = StateEffect.define<string>();
@@ -99,8 +100,8 @@ const PREFS = new Map<string, Pref>();
  */
 function saveToGlobalSettings(name: string): (on: boolean) => void {
   return (on) => {
-    if (typeof window !== 'undefined' && window.api && window.api.patchSetting) {
-      window.api.patchSetting('global', { editorPrefs: { [name]: on } });
+    if (typeof window !== 'undefined' && optionalApi()?.patchSetting) {
+      void window.api.patchSetting('global', { editorPrefs: { [name]: on } });
     }
   };
 }
@@ -139,11 +140,13 @@ function readPref(name: string): boolean {
  */
 function setPref(name: string, on: boolean, { fromApp = false }: { fromApp?: boolean } = {}): void {
   const pref = prefNamed(name);
-  if (pref.onSet && !fromApp) pref.onSet(!!on);
+  if (pref.onSet && !fromApp) pref.onSet(on);
   try {
-    localStorage.setItem(pref.key, String(!!on));
-  } catch {}
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: { name, on: !!on } }));
+    localStorage.setItem(pref.key, String(on));
+  } catch {
+    // A window that cannot store keeps the choice until it closes: the editors are still told.
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: { name, on } }));
 }
 
 function togglePref(name: string): void {
@@ -247,7 +250,7 @@ definePref('languageServers', {
   fallback: true,
   label: 'Language Servers',
   onSet: (on) => {
-    if (typeof window !== 'undefined' && window.api && window.api.setLanguageServers) window.api.setLanguageServers(on);
+    if (typeof window !== 'undefined' && optionalApi()?.setLanguageServers) void window.api.setLanguageServers(on);
   },
 });
 

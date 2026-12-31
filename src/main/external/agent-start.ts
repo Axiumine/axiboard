@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session of an agent that starts only after the user's yes, asked by the voice or by an app outside Axiboard
 // (manage/asked-start.ts). What the user reads is what the launch will put together (agents/agent-launch.ts): the
-// agent's model and permissions for a start of the user's own, the folder's for one somebody else asks.
+// agent's model and permissions for a start of the user's own; for one somebody else asks, the folder's permissions, or
+// the agent's where they are stricter.
 
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import { agentPolicy, starterOf } from '../agents/launch-policy';

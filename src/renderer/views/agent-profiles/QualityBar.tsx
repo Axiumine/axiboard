@@ -4,34 +4,50 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentResumeNote, AgentReview } from '../../../common/ipc/agents-review-api';
+import { sessionsLater } from '../../state/session-later';
+import { useValue } from '../../state/useStore';
 import { openDuelCompare, openReview } from './quality-open';
 import { VERDICT_TEXT } from './ReviewVerdicts';
+import { reviewsAsked } from './reviews-asked';
 
-/** How often the branch is looked at again, to say when a verdict is outdated. */
+/** How often the branch is looked at again while a verdict is shown, to say when it is outdated. */
 const LOOK_MS = 20_000;
 
-function useLooked<T>(read: () => Promise<T>, empty: T, everyMs: number): [T, (value: T) => void] {
+/** What `read` answers, asked again whenever `again` changes. */
+function useLooked<T>(read: () => Promise<T>, empty: T, again: unknown): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(empty);
   useEffect(() => {
     let stale = false;
     const look = async (): Promise<void> => {
-      const found = await read().catch(() => empty);
+      let found = empty;
+      try {
+        found = await read();
+      } catch {
+        // A method that is not there throws at once, a failed call rejects: both show nothing.
+      }
       if (!stale) setValue(found);
     };
     void look();
-    const timer = window.setInterval(() => void look(), everyMs);
     return () => {
       stale = true;
-      window.clearInterval(timer);
     };
-    // Read once for each session: the component is keyed by it.
+    // The component is keyed by the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read and empty are made anew at each draw
-  }, [everyMs]);
+  }, [again]);
   return [value, setValue];
 }
 
 function Verdict({ sessionId }: Readonly<{ sessionId: string }>): ReactElement | null {
-  const [reviews] = useLooked<AgentReview[]>(() => window.api.getAgentReviews(sessionId), [], LOOK_MS);
+  const asked = useValue(reviewsAsked);
+  const [tick, setTick] = useState(0);
+  const [reviews] = useLooked<AgentReview[]>(() => window.api.getAgentReviews(sessionId), [], `${asked}/${tick}`);
+  const isJudged = reviews.length > 0;
+  // A session with no verdict costs one read, and no timer.
+  useEffect(() => {
+    if (!isJudged) return undefined;
+    const timer = window.setInterval(() => setTick((now) => now + 1), LOOK_MS);
+    return () => window.clearInterval(timer);
+  }, [isJudged]);
   const last = reviews[0];
   if (!last) return null;
   return (
@@ -44,7 +60,9 @@ function Verdict({ sessionId }: Readonly<{ sessionId: string }>): ReactElement |
 
 /** Also in a pane of a split view, where the header of the window is not on screen. */
 export function ResumeNote({ sessionId }: Readonly<{ sessionId: string }>): ReactElement | null {
-  const [note, setNote] = useLooked<AgentResumeNote | null>(() => window.api.getAgentResumeNote(sessionId), null, LOOK_MS);
+  // A session comes back from Later with a change of that list.
+  const later = useValue(sessionsLater);
+  const [note, setNote] = useLooked<AgentResumeNote | null>(() => window.api.getAgentResumeNote(sessionId), null, later);
   if (!note) return null;
   const dismiss = (): void => {
     setNote(null);

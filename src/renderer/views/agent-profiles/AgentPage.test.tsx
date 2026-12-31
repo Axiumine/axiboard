@@ -13,8 +13,9 @@ vi.mock('./learn-dialog', () => ({ openLearnDialog: vi.fn() }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})) }));
 
+import { wireAgents } from '../../app/wire/agents';
 import { agent, agentRow, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
-import { must } from '../../../../testing/must';
+import { callsOf, must } from '../../../../testing/must';
 import { app, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { closeContextMenu } from '../../ui/context-menu';
@@ -29,6 +30,10 @@ import { openLearnDialog } from './learn-dialog';
 import { openAgentPage, pickAgent } from './agents-page';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { drafts, setDraft } from './instructions-draft';
+import { partly } from '../../../../testing/stand-in';
+import type { ClaudeAccount } from '../../state/claude-accounts';
+
+wireAgents();
 
 let page: FakeApi;
 let alert: MockInstance;
@@ -132,7 +137,7 @@ test('an agent not yet in the list is Ready and its tabs have no figures', async
 });
 
 test('the chips say what it runs on and which account, and lead to Settings', async () => {
-  claudeAccounts.set([{ id: '/acc/work', label: 'work account' } as never]);
+  claudeAccounts.set([partly<ClaudeAccount>({ id: '/acc/work', label: 'work account' })]);
   await show(agent({ claudeConfigDir: '/acc/work', effort: 'high' }));
   expect(document.querySelector('.ws-chips')).toHaveTextContent('Claude Code · opus · high');
   await press(screen.getByRole('button', { name: 'work account' }));
@@ -292,7 +297,7 @@ test('a new agent opens on Settings; a refused or failed one is told and opens n
   await createAgent();
   await createAgent();
   expect(page.api.createAgentProfile).toHaveBeenLastCalledWith({});
-  expect(alert.mock.calls).toEqual([['Too many agents.'], ['gone']]);
+  expect(callsOf(alert)).toEqual([['Too many agents.'], ['gone']]);
   expect(openAgentPage).not.toHaveBeenCalled();
 });
 

@@ -123,6 +123,19 @@ test('stopping it asks no more, keeps what was answered and tells nothing', asyn
   assert.deepEqual(world.notified, []);
 });
 
+test('nothing is kept of a calibration whose project is deleted while it runs', async () => {
+  const world = await ready();
+  world.on.question = () => {
+    // What deleting the project does to its rows and folders.
+    world.database.prepare('DELETE FROM agent_trial_runs').run();
+    world.folders.delete('p1');
+    return claudeSaid('{"verdict":"pass"}');
+  };
+  await world.trials.calibrate(world.agent.id, 'p1', world.folder);
+  await world.settled();
+  assert.equal(world.trials.overview(world.agent.id).calibration, null);
+});
+
 test('a stop that comes before the first question asks none', async () => {
   const world = await ready();
   await world.trials.calibrate(world.agent.id, 'p1', world.folder);

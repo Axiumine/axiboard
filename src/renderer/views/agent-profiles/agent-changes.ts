@@ -2,28 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What changes an agent, from its page and its menus. A refusal of main is told in its words.
 import type { AgentDraft, AgentProfile, AgentStatus } from '../../../../shared/src/agent-profile';
-import { textIn } from '../../../common/unknown-values';
 import { showContextMenu, type MenuEntry } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { agentColor, agentIcon } from './agent-look';
 import { loadAgents } from './agents-store';
+import { changing } from './changing';
 import { openAgentPage } from './agents-page';
 import { openImportDialog } from './ImportDialog';
 import { dropDraft } from './instructions-draft';
 import { openLearnDialog } from './learn-dialog';
 
-/** The answer of a change, or null once the user was told why it was not made. */
-export async function changing<T extends object>(run: () => Promise<T | { error: string }>): Promise<T | null> {
-  try {
-    const answer = await run();
-    if (!('error' in answer)) return answer;
-    alertOnTarget(answer.error);
-  } catch (error) {
-    alertOnTarget(textIn(error));
-  }
-  return null;
-}
+export { changing };
 
 export const changeAgent = (id: string, change: AgentDraft): Promise<AgentProfile | null> => changing(() => window.api.updateAgentProfile(id, change));
 

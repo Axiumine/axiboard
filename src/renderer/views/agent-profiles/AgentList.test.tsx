@@ -10,6 +10,7 @@ vi.mock('../../app/shell/open-in-app', () => ({ openInApp: vi.fn() }));
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})) }));
 
+import { wireAgents } from '../../app/wire/agents';
 import { agent, agentRow, agentSession, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
 import { must } from '../../../../testing/must';
 import { busyChanges } from '../../app/shell/busy-changes';
@@ -22,6 +23,8 @@ import { agentColor, agentIcon } from './agent-look';
 import { openAgentPage } from './agents-page';
 import { loadAgents, useAgentProfile } from './agents-store';
 import { agentsData, agentsOrder, agentsQuery, hasAgent, loadAgentsOrder, selectedAgentId, setAgentQuery, setAgentsOrder } from './agents-view-state';
+
+wireAgents();
 
 let page: FakeApi;
 

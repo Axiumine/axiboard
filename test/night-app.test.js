@@ -113,6 +113,14 @@ test('an item starts in a worktree and a branch of its own, as its agent, with t
   assert.deepEqual(w.removed, []);
 });
 
+test('the worktree is told of as soon as it is there, before the session starts in it', async () => {
+  const w = world();
+  const told = [];
+  w.launched = () => (told.push('launch'), { sessionId: 's1' });
+  await startNightItem(w.deps, nightItem({ id: 'abcdef99' }), (place) => told.push(place));
+  assert.deepEqual(told, [{ path: '/work/wt', branch: 'night/fix-the-cart-abcdef' }, 'launch']);
+});
+
 test('the post-create command goes with the session where the project says so for agents', async () => {
   const w = world();
   w.postCreate = { postCreateCmd: 'npm ci', postCreateForAgents: true };

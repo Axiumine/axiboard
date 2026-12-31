@@ -8,15 +8,17 @@ import { changing } from './agent-changes';
 import { sessionNameOf } from './MemoryTab-parts';
 import { isNewSkill, skillText } from './SkillsTab-model';
 import { Warnings } from './SkillsTab-warnings';
+import { useOneAtATime } from './useOneAtATime';
 
 export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; reload: () => void }>): ReactElement | null {
   const { proposal } = skill;
+  const [isBusy, once] = useOneAtATime();
   if (!proposal) return null;
   const isNew = isNewSkill(skill);
   const before = isNew ? '' : skillText(skill);
   const after = skillText(proposal);
   const decide = (accept: boolean): void => {
-    void changing(() => window.api.decideAgentSkill(skill.id, accept, proposal)).then(reload);
+    void once(() => changing(() => window.api.decideAgentSkill(skill.id, accept, proposal)).then(reload));
   };
   return (
     <section className="ws-card" data-skill-proposal={skill.id}>
@@ -28,10 +30,10 @@ export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; r
       <Warnings warnings={skill.warnings} />
       <MergeView key={`${before}\u0000${after}`} className="agp-merge" original={before} modified={after} filename="SKILL.md" readOnly mergeControls={false} />
       <div className="ws-card-row agp-buttons">
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" onClick={() => decide(true)}>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" disabled={isBusy} onClick={() => decide(true)}>
           Accept
         </button>
-        <button type="button" className="ws-btn ws-btn--sm agp-discard" onClick={() => decide(false)}>
+        <button type="button" className="ws-btn ws-btn--sm agp-discard" disabled={isBusy} onClick={() => decide(false)}>
           Discard
         </button>
       </div>

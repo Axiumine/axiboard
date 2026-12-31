@@ -45,12 +45,22 @@ function folderOf({ db, states }: ChecksWiringDeps, sessionId: string): string |
   return live?.projectPath ?? db.getCachedSessionInfo(sessionId)?.projectPath ?? null;
 }
 
+/** A squad whose claims cannot be read claims nothing here: the other sessions are still compared. */
+function claimsOf({ log }: ChecksWiringDeps, squads: ReturnType<typeof createSquadStore>, squadId: string): ReturnType<ReturnType<typeof createSquadStore>['claims']> {
+  try {
+    return squads.claims(squadId);
+  } catch (err) {
+    log.error(`[checks] the claims of the squad ${squadId} could not be read`, err);
+    return [];
+  }
+}
+
 function running(deps: ChecksWiringDeps, squads: ReturnType<typeof createSquadStore>): RunningSession[] {
   const live = deps.states().filter((state) => !state.exited && state.type === 'cli');
   if (live.length < 2) return [];
   return live.map(({ sessionId, startedAt, projectPath }) => {
     const { squadId, squadName } = deps.db.getMeta(sessionId) ?? {};
-    const claims = squadId ? squads.claims(squadId).filter((claim) => claim.by === squadName) : [];
+    const claims = squadId ? claimsOf(deps, squads, squadId).filter((claim) => claim.by === squadName) : [];
     const since = new Date(startedAt ?? Date.now() - LATELY_MS).toISOString();
     // A relative path is from the folder the session runs in, which the index may not have yet.
     const writes = writesOf(deps.db.database, [sessionId], since, projectPath);

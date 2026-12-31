@@ -6,9 +6,9 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const paths = require('./paths');
-const { memoryDatabase } = require('./memory-sqlite');
-const { addSession, createManageApp, createWorld } = require('./manage-app');
+const paths = require('../../testing/paths');
+const { memoryDatabase } = require('../../testing/memory-sqlite');
+const { addSession, createManageApp, createWorld } = require('../../testing/manage-app');
 
 // A closed question runs no CLI here: what it was given is kept, and `cli.answer` is what comes back.
 const cli = { runs: [], answer: 'An answer.' };

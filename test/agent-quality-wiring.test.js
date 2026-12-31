@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { agent, qualityWorld, git, branchRepo, commit, ownGitConfig, head, write } = require('../testing/agent-quality-world');
+const { agent, qualityWorld, git, branchRepo, commit, ownGitConfig, head, write } = require('./helpers/agent-quality-world');
 const { fakeIpc } = require('../testing/fake-ipc');
 const paths = require('../testing/paths');
 
@@ -167,7 +167,8 @@ test('a window may check and pass over a rule only for a folder of the project',
   const request = { projectId: 'p1', folderPath: w.repo.root, commit: head(w.repo.root) };
   assert.equal((await w.invoke('check-agent-landing', request)).ok, false);
   assert.deepEqual(await w.invoke('check-agent-landing', { ...request, folderPath: os.tmpdir() }), { error: 'This folder is not of the project.' });
-  assert.deepEqual(await w.invoke('check-agent-landing', { ...request, projectId: 'zz' }), { error: 'This folder is not of the project.' });
+  // A project with no rule is never held, whatever cannot be read of it.
+  assert.deepEqual(await w.invoke('check-agent-landing', { ...request, projectId: 'zz' }), { ok: true });
   const preview = await w.invoke('preview-agent-review', { sessionId: 's1', profileId: 'a', folder: w.repo.root });
   assert.match(preview.landing.reason, /no pass from Agent a/);
   assert.match(await qualityHooks.landingRefusal({ projectId: 'p1', folder: w.repo.root, commit: request.commit }), /no pass/);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Ask an agent (src/main/agents/ask.ts) on a store in memory, with sessions that are made up.
-const paths = require('./paths');
+const paths = require('../../testing/paths');
 const { profilesWorld } = require('./agent-profiles-world');
 
 const { registerAsk } = require(paths.file('src/main/agents/ask.ts'));

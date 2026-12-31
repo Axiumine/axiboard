@@ -298,7 +298,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 18
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the main window)",
@@ -566,7 +566,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "Escape 1 in the main window",
@@ -597,7 +597,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "Escape 2 in the main window",
@@ -653,7 +653,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "Escape 3 in the main window",
@@ -684,7 +684,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "Escape 4 in the main window",
@@ -715,7 +715,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "Escape 5 in the main window",
@@ -746,7 +746,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "a1 maximized again, a React dialog and a menu over it",
@@ -823,7 +823,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 9
     },
     {
       "step": "Escape 1 in the main window",
@@ -854,7 +854,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 9
     },
     {
       "step": "Escape 2 in the main window",
@@ -910,7 +910,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "Escape 3 in the main window",
@@ -939,7 +939,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "Escape 4 in the main window",
@@ -968,7 +968,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "Cmd+Shift+G closes the overview",
@@ -1123,7 +1123,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 15
+      "pendingTimers": 13
     },
     {
       "step": "single view, a menu",
@@ -1150,7 +1150,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "Escape 1 in the main window",
@@ -1179,7 +1179,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     },
     {
       "step": "Escape 2 in the main window",
@@ -1208,7 +1208,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 11
     }
   ]
 }

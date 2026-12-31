@@ -60,6 +60,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -133,6 +138,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -210,6 +220,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -283,6 +298,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -360,6 +380,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -433,6 +458,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -510,6 +540,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -583,6 +618,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -660,6 +700,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -733,6 +778,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -810,6 +860,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -882,6 +937,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -959,6 +1019,150 @@
           "method": "onCliBusyState",
           "args": [
             "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S1-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S1-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S2-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S2-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S3-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S3-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S4-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S4-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S5-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S5-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S6-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S6-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S7-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S7-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S8-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S8-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S9-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S9-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S10-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S10-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S11-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S11-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S12-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S12-0000-aaaa-bbbb"
           ]
         }
       ],
@@ -1130,6 +1334,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1203,6 +1412,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -1280,6 +1494,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1353,6 +1572,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -1430,6 +1654,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1503,6 +1732,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -1580,6 +1814,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1653,6 +1892,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -1730,6 +1974,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1803,6 +2052,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -1880,6 +2134,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -1952,6 +2211,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2171,6 +2435,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2244,6 +2513,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2321,6 +2595,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2394,6 +2673,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2471,6 +2755,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2544,6 +2833,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2621,6 +2915,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2694,6 +2993,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2771,6 +3075,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2844,6 +3153,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
@@ -2921,6 +3235,11 @@
         "              <path d=\"M5 18H3\"></path>",
         "            </svg>",
         "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
+        "            </svg>",
+        "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",
         "          <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
@@ -2993,6 +3312,11 @@
         "              <path d=\"M22 5h-4\"></path>",
         "              <path d=\"M4 17v2\"></path>",
         "              <path d=\"M5 18H3\"></path>",
+        "            </svg>",
+        "          </button>",
+        "          <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "            <svg fill=\"none\" height=\"12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"12\">",
+        "              <path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"></path>",
         "            </svg>",
         "          </button>",
         "          <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" title=\"Browse project files\" type=\"button\"></button>",

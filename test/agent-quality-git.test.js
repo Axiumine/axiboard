@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { git, makeRepo, branchRepo, commit, ownGitConfig, head, write, runGit } = require('../testing/agent-quality-world');
+const { git, makeRepo, branchRepo, commit, ownGitConfig, head, write, runGit } = require('./helpers/agent-quality-world');
 const paths = require('../testing/paths');
 
 const quality = require(paths.file('src/main/agents/quality/git.ts'));

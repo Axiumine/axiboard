@@ -203,3 +203,15 @@ test('deleting tells how many scheduled tasks were paused', () => {
   agents.changed(null);
   assert.deepEqual(events.at(-1), ['agent-profiles-changed', null]);
 });
+
+test('another CLI does not take the bypass given for the one before; what restricts stays', () => {
+  const { ask } = setup();
+  const made = (permissions) => ask('create-agent-profile', { name: 'Builder', cli: 'codex', permissions }).id;
+  const loose = made({ dangerouslySkipPermissions: true, codexSandbox: 'read-only' });
+  assert.deepEqual(ask('update-agent-profile', loose, { cli: 'codex' }).permissions, { dangerouslySkipPermissions: true, codexSandbox: 'read-only' });
+  assert.deepEqual(ask('update-agent-profile', loose, { cli: 'opencode' }).permissions, { codexSandbox: 'read-only' });
+  const strict = made({ dangerouslySkipPermissions: false });
+  assert.deepEqual(ask('update-agent-profile', strict, { cli: 'opencode' }).permissions, { dangerouslySkipPermissions: false });
+  const again = made({ dangerouslySkipPermissions: true });
+  assert.deepEqual(ask('update-agent-profile', again, { cli: 'opencode', permissions: { dangerouslySkipPermissions: true } }).permissions, { dangerouslySkipPermissions: true });
+});

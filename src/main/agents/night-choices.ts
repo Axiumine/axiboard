@@ -32,7 +32,7 @@ export function handOverChoices({ phases, todos }: { phases: PlanSnapshot['plan'
 export const MOST_PARALLEL = 6;
 export const MOST_ITEMS = 20;
 /** The latest a window can end after now. */
-const FARTHEST_MS = 8 * 24 * 60 * 60 * 1000;
+export const FARTHEST_MS = 8 * 24 * 60 * 60 * 1000;
 
 const whole = (value: unknown, least: number, most: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
 

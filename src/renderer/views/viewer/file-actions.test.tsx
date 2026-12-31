@@ -152,7 +152,7 @@ describe('fileEntryMenuItems', () => {
   test('lists the actions of a file, named for the platform', () => {
     const open = vi.fn();
     const items = fileEntryMenuItems('/repo', entry(), open);
-    expect(items.map((one) => one.head ?? one.label ?? '---')).toEqual(['a.ts', 'Open in editor / preview', 'Reveal in File Manager', '---', 'Copy path', 'Copy relative path', '---', 'Rename…', 'Move to Trash…']);
+    expect(items.map((one) => one.head ?? one.label ?? '---')).toEqual(['a.ts', 'Open in editor / preview', 'Reveal in File Manager', 'Who changed it', '---', 'Copy path', 'Copy relative path', '---', 'Rename…', 'Move to Trash…']);
     expect(item(items, 'Open in editor / preview').onClick).toBe(open);
     expect(item(items, 'Open in editor / preview').disabled).toBe(false);
     api.platform = 'darwin';

@@ -6,6 +6,7 @@
 // deleted here: that cannot be undone.
 
 import { narrowed } from '../../common/narrow';
+import { slugOf } from '../../../shared/src/agent-profile';
 import { fieldsOf } from '../../common/unknown-values';
 import type { LimitSettings } from '../launch-limits';
 import { normalizeScheduleTiming } from '../schedule-input';
@@ -99,8 +100,10 @@ class UpdateSchedules {
   private agentOf(slug: string | undefined): AgentChoice {
     if (slug === undefined) return { columns: {}, shown: {} };
     if (slug === '') return { columns: { agentProfileId: '' }, shown: { agentProfileId: '', agentName: null } };
-    const { id, cli } = (this.deps.agents ?? this.deps.refuse('There are no agents here.')).named(slug);
-    return { cli, columns: { agentProfileId: id }, shown: { agentProfileId: id, agentName: slug } };
+    const { id, cli, name } = (this.deps.agents ?? this.deps.refuse('There are no agents here.')).named(slug);
+    // The slug too where the name does not say it: two agents may be named alike.
+    const agentName = slugOf(name) === slug ? name : `${name} (${slug})`;
+    return { cli, columns: { agentProfileId: id }, shown: { agentProfileId: id, agentName } };
   }
 
   /** A prompt as it is saved: under Axiboard's line when an agent speaks or is spoken to, as start_session sends it. */

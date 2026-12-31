@@ -73,6 +73,10 @@ function askedOf(request: unknown): LandingAsked {
 }
 
 export async function checkLanding(deps: LandingDeps, folderOf: (projectId: string, folder: string) => string, request: unknown): Promise<AgentLandingCheck> {
+  const { projectId, commit } = fieldsOf(request);
+  // A project with no rule is never held, whatever else cannot be read.
+  if (typeof projectId === 'string' && !deps.store.rules(projectId).length) return { ok: true };
+  if (!commit) return { ok: false, reason: 'The commit of this merge is not known.', needsCommit: true };
   const asked = askedOf(request);
   const reason = await landingRefusal(deps, { ...asked, folder: folderOf(asked.projectId, asked.folder) });
   return reason ? { ok: false, reason } : { ok: true };

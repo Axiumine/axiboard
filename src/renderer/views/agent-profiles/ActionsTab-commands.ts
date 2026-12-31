@@ -4,10 +4,10 @@
 import { showKeys } from '../../../common/shortcuts/keys';
 import { platformIsMac } from '../../terminal/platform';
 import type { PaletteCommand } from '../palette/palette-commands';
-import { whyNotStartable } from './agent-actions';
 import { currentSelection, runAgentAction } from './ActionsTab-run';
 import { allAgentActions } from './actions-store';
 import { agentsData } from './agents-view-state';
+import { whyNotStartable } from './startable';
 
 /** Called as the palette opens: the selection is read now, before its field takes the focus. */
 export function agentActionCommands(): PaletteCommand[] {

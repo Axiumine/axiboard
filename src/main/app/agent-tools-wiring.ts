@@ -91,8 +91,8 @@ export function createSessionAgents(deps: SessionAgentsDeps): SessionAgents {
   const { agents, preflight } = deps;
   return {
     named(slug) {
-      const { id, cli } = agentNamed(agents.store.list(), slug);
-      return { id, cli };
+      const { id, cli, name } = agentNamed(agents.store.list(), slug);
+      return { id, cli, name };
     },
     refusal: (profileId, start) => preflight.refusal({ profileId, ...start, bySession: true }),
     checkGoOn(callerId, sessionId) {

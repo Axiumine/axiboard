@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
-const { createAgentWorld } = require('../testing/agent-tools-rig');
+const { createAgentWorld } = require('./helpers/agent-tools-rig');
 
 const src = (name) => require(paths.file(`src/main/${name}`));
 const { AgentUpdates } = src('agents/agent-update-tool.ts');

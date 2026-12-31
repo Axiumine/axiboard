@@ -12,7 +12,7 @@ import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, tilePaneModel, unmountTilePane } from './TilePane';
 import type { TilePaneConfig, TilePaneHandlers, TilePanePaint } from './TilePane';
 import { instance } from '../../../../testing/must';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more', 'ask'] as const;
 const icon = (name: (typeof NAMES)[number]): string => `<i data-icon="${name}"></i>`;
@@ -83,7 +83,7 @@ const agentApi = { getAgentResumeNote: vi.fn(() => Promise.resolve(null)), dismi
 beforeEach(() => {
   document.body.replaceChildren();
   openSessions.clear();
-  window.api = partly<typeof window.api>(agentApi as unknown as Partial<typeof window.api>);
+  window.api = partly<typeof window.api>(unchecked(agentApi));
 });
 afterEach(() => {
   openSessions.clear();

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agent a scheduled task runs as. Saving the agent of a task approves it with the permissions it has then
 // (agentApproval): a later change of the agent that widens them does not reach the task until it is saved again. A task
-// whose prompt a session wrote runs with the folder's permissions, whatever was approved (app/agents-wiring.ts).
+// whose prompt a session wrote runs with the folder's permissions, or stricter ones of the agent, whatever was approved (app/agents-wiring.ts).
 
 import { strictest, type AgentProfile, type AgentToolGroup } from '../../../shared/src/agent-profile';
 import { readApproval } from '../agents/launch-policy';

@@ -156,7 +156,7 @@ A schedule that comes due while the main window is closed or still loading start
 
 **Calendar…**, at the end of the menu of a project's **Schedules** button and of a folder's clock, opens a month calendar of the tasks that are on: each day shows what is planned (the arrows and **Today** move between months), and a click on a day lists its runs under the grid. A repeating task is on every day it will run from now on; one that runs every few minutes or every hour is one entry for the day, and a task with more than three runs in a day is one entry saying how many. A one-time task is on its date whether it is still to come, done or missed. A click on a run opens the task's dialog. Tasks that are off or paused are left out, and a line under the calendar says how many.
 
-A task can run **as an [agent](#agents)**: pick it in the task's dialog, or use **Schedule** on the agent's page. Saving the task approves the permissions the agent has then; a task whose prompt or agent a session chose runs with the folder's permissions.
+A task can run **as an [agent](#agents)**: pick it in the task's dialog, or use **Schedule** on the agent's page. Saving the task approves the permissions the agent has then; a task whose prompt or agent a session chose runs with the folder's permissions, or with the agent's where they are stricter.
 
 A task set to **Once** starts one session at the minute of its date and time (the date is in the computer's time, kept as an instant) and never again. It must be set for a time that has not begun. When it has run, the list says it is done and keeps it; change its date to a later one and it is armed again. **Run now** before its time does not use it up. If Axiboard was closed at that time, **Catch up on missed runs** (on by default for a new one-time task) starts it at the next launch; without it the task is shown as missed.
 
@@ -707,7 +707,7 @@ The **Agents** tab, between Sessions and Plans, lists yours. **New agent** makes
 
 - **Before anything starts**, Axiboard says what stops it (the agent not approved or archived, the CLI off or not found, an account that is gone, a usage limit reached) and what only warns. Next to the account it says whether it is paid by subscription, by use, or that this is not known. Of `local.sh` it reads only the names of the variables, never their values.
 - **A session keeps the agent it began with**, through resume, fork, **Continue in…** (unless you pick another) and Claude's `/clear`, which Axiboard sees after the first turn that follows. To change agent, start a new session.
-- **The agent's permissions and account** hold when you start the session, or a task you wrote. A session started by another session keeps the folder's permissions: it may be held tighter by the agent's, never looser. On a phone or in Axiboard Server, what the form showed is not widened by the agent's.
+- **The agent's permissions and account** hold when you start the session, or a task you wrote. A session started by another session, by an app outside Axiboard or by a task a session wrote keeps the folder's permissions: it may be held tighter by the agent's (an agent in Plan stays in Plan), never looser. On a phone or in Axiboard Server, what the form showed is not widened by the agent's.
 - **Sessions show their agent's mark**, and the lists group, filter and search by agent.
 - **See the exact text**, on Instructions, shows what a new session is told and how much each part weighs.
 - An archived, deleted or unapproved agent starts no new session. An old session of it resumes without it, and says so; one that was read-only stays read-only.
@@ -1169,7 +1169,7 @@ Each `start_session` asks you first, on the computer and on the paired phones, w
 
 Such a session:
 
-- is a Claude session, with the permissions of the folder's settings, and only where **Let sessions start other sessions** is on. An agent of yours can be asked for only when it runs on Claude Code;
+- is a Claude session, with the permissions of the folder's settings (or those of the agent asked for, where they are stricter), and only where **Let sessions start other sessions** is on. An agent of yours can be asked for only when it runs on Claude Code;
 - counts in the limits of [the settings](#settings) on running sessions and quota, and an app has three running at most;
 - has none of Axiboard's tools, and always has [the command guard](#the-command-guard-claude-only), also when it is resumed. A fork of it is a session of yours, as any other;
 - says **Started from** and the app's name on its row.

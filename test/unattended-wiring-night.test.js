@@ -6,7 +6,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { world, outside, folder, home, NOW, TICK_MS, FactoryStore } = require('../testing/unattended-wiring-world');
+const { world, outside, folder, home, NOW, TICK_MS, FactoryStore } = require('./helpers/unattended-wiring-world');
 const paths = require('../testing/paths');
 
 const { run } = require(paths.file('git-exec'));

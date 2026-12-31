@@ -4,6 +4,7 @@
 // sends, and the rows main would answer with.
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
+import { callable } from './must';
 import type { AgentProfile, AgentProfileRow, AgentSessionRow } from '../shared/src/agent-profile';
 
 export type Fake = Mock<(...args: unknown[]) => unknown>;
@@ -49,7 +50,7 @@ export function fakeApi(): FakeApi {
   const method = (name: string): Fake => {
     if (/^on[A-Z]/.test(name)) {
       return vi.fn((callback: unknown) => {
-        const listener = callback as (...args: unknown[]) => void;
+        const listener = callable(callback);
         listenersOf(name).add(listener);
         return () => listenersOf(name).delete(listener);
       });

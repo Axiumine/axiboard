@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
-const { createAgentApp } = require('../testing/agent-tools-rig');
+const { createAgentApp } = require('./helpers/agent-tools-rig');
 const { APP, addSession } = require('../testing/manage-app');
 
 const { qualityHooks } = require(paths.file('src/main/agents/quality/hooks.ts'));

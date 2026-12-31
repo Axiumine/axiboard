@@ -7,7 +7,7 @@
 import type Database from 'better-sqlite3';
 import { signalText } from '../../../shared/src/activity-text';
 import type { ActivitySignal, SignalKind } from '../../../shared/src/activity-types';
-import { AGENT_MEMORY_TEXT_MAX } from '../../../shared/src/agent-knowledge';
+import { AGENT_MEMORY_TEXT_MAX, AGENT_PROPOSALS_MAX } from '../../../shared/src/agent-knowledge';
 import { createSignals } from '../activity/signals';
 import { Refusal } from '../session-control-messages';
 import type { AgentMemoryBook } from './agent-memory';
@@ -20,6 +20,8 @@ const SUBJECT_MAX = 160;
 export interface LearningDeps {
   db: Database.Database;
   memories: Pick<AgentMemoryBook, 'list' | 'learnt'>;
+  /** The proposals of the agent that wait for the user. */
+  waiting(profileId: string): number;
   nowMs(): number;
 }
 
@@ -81,6 +83,7 @@ function noteOf({ kind, subject, detail }: Learning): string {
 export function proposeNote(deps: LearningDeps, profileId: string, asked: { projectId: unknown; kind: unknown; subject: unknown }): void {
   const found = learningsOf(deps, profileId).find((one) => one.projectId === asked.projectId && one.kind === asked.kind && one.subject === asked.subject);
   if (!found) throw new Refusal('This is not counted any more.');
+  if (deps.waiting(profileId) >= AGENT_PROPOSALS_MAX) throw new Refusal(`${AGENT_PROPOSALS_MAX} proposals of this agent wait for you already. Answer some of them first.`);
   const text = noteOf(found).slice(0, AGENT_MEMORY_TEXT_MAX);
   // Proposed by no session: it is what is counted in all of them.
   if (!deps.memories.learnt({ profileId, projectId: found.projectId, sessionId: null, evidence: [] }, { text, kind: 'lesson' })) throw new Refusal('The agent has this note already, in use or waiting.');

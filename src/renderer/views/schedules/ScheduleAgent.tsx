@@ -11,7 +11,7 @@ import { startableAgents } from '../agent-profiles/agent-start';
 import type { Schedule } from './schedules-model';
 
 const NOTES: Readonly<Record<string, string>> = {
-  session: 'A session wrote this prompt or chose the agent: it runs with the folder’s permissions.',
+  session: 'A session wrote this prompt or chose the agent: it runs with the folder’s permissions, or with the agent’s where they are stricter.',
   wider: 'The agent may do more today than when you saved this task. It keeps what you approved until you save it again.',
 };
 

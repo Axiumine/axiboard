@@ -130,7 +130,7 @@ function startersOf(deps: NightAppDeps, item: NightItem): { profile: AgentProfil
 }
 
 /** The worktree and the session of one item. */
-export async function startNightItem(deps: NightAppDeps, item: NightItem): Promise<Started | { error: string }> {
+export async function startNightItem(deps: NightAppDeps, item: NightItem, made: (place: { path: string; branch: string }) => void = () => {}): Promise<Started | { error: string }> {
   const starters = startersOf(deps, item);
   if ('error' in starters) return starters;
   const { profile, project } = starters;
@@ -142,6 +142,7 @@ export async function startNightItem(deps: NightAppDeps, item: NightItem): Promi
     if (err instanceof Refused) return { error: err.message };
     throw err;
   }
+  made({ path: place.path, branch });
   let launched: Awaited<ReturnType<typeof launchIn>>;
   try {
     launched = await launchIn(deps, { item, profile, project }, place);

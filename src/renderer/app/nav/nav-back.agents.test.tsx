@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { terminalEntry } from '../../../../testing/apptest-entry';
-import { must } from '../../../../testing/must';
+import { callsOf, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 import { app, openSessions } from '../shell/state';
 import { agentsData, selectedAgentId } from '../../views/agent-profiles/agents-view-state';
@@ -105,7 +105,7 @@ describe('the screens of the Agents tab', () => {
     history.record(now);
     openSessions.clear();
     expect(await handle.goBack()).toBe(true);
-    expect(mocks.openAgentPage.mock.calls).toEqual([[null]]);
+    expect(callsOf(mocks.openAgentPage)).toEqual([[null]]);
     expect(mocks.showSession).not.toHaveBeenCalled();
   });
 });

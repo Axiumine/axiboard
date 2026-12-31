@@ -110,6 +110,7 @@ export function results(overrides: Record<string, unknown> = {}) {
     'licenseDocuments.read': (id: string) => Promise.resolve(id === 'app' ? { text: 'MIT License\n\nCopyright <owner>' } : { error: 'Not found.' }),
     'licenseDocuments.open': ok({ error: 'No browser.' }),
     removeProject: ok(undefined),
+    getUnattendedSettings: ok({ reserveDay: 20, reserveNight: 5, nightFrom: '23:00', nightTo: '07:00', unread: 'hold', morningAt: '08:00' }),
     ...overrides,
   };
 }

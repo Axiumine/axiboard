@@ -8,13 +8,15 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { TrialExpectations } from './TrialExpectations';
 import { TrialPlace } from './TrialPlace';
-import { editedCase, isCaseUnsaved } from './trials-reads';
+import { caseOpening, editedCase, isCaseUnsaved } from './trials-reads';
 
 type Change = (change: Partial<TrialCaseDraft>) => void;
 
 async function save(agentId: string, draft: TrialCaseDraft, reload: () => void): Promise<boolean> {
+  const opening = caseOpening();
   if (!(await changing(() => window.api.saveAgentTrial(agentId, draft)))) return false;
-  editedCase.set(null);
+  // Cancelled while it was saved, and another case opened: that one stays.
+  if (caseOpening() === opening) editedCase.set(null);
   reload();
   return true;
 }

@@ -110,6 +110,13 @@ test('--cd and -C move the folder whose project is read', () => {
   assert.deepEqual(ask(files, { customArgs: '--cd' }), { text: undefined }, 'an option with nothing after it');
 });
 
+test('a short option may be joined to its value', () => {
+  const files = { '/work/other/.git': '', '/work/other/.codex/config.toml': says('other'), [`${CODEX}/config.toml`]: trusting('/work/other'), [`${CODEX}/fast.config.toml`]: says('fast') };
+  for (const customArgs of ['-C/work/other', '-C=../other']) assert.deepEqual(ask(files, { customArgs }), { text: 'other' }, customArgs);
+  for (const customArgs of ['-pfast', '-p=fast']) assert.deepEqual(ask(files, { customArgs }), { text: 'fast' }, customArgs);
+  assert.deepEqual(ask(files, { customArgs: '-p' }), { text: undefined });
+});
+
 test('a profile name that could leave CODEX_HOME is not read', () => {
   const files = { [`${HOME}/evil.config.toml`]: says('stolen'), [`${CODEX}/config.toml`]: says('mine') };
   assert.deepEqual(ask(files, { customArgs: '--profile ../evil' }), { text: 'mine' });

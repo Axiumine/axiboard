@@ -66,10 +66,10 @@ export function closeSubmenu(row: RowElement): void {
 }
 
 function onCtxPointerDown(e: Event): void {
-  if (!openCtxMenu) return;
-  // Submenus hang off document.body, not the root menu, so they count as inside too.
+  // Listened to only while a menu is open. Submenus hang off document.body, not the root menu, so they count as inside too.
+  const menu = present(openCtxMenu, 'open menu');
   const target = nodeOf(e.target);
-  const inside = openCtxMenu.contains(target) || openCtxMenu._subs.some((s) => s.contains(target));
+  const inside = menu.contains(target) || menu._subs.some((s) => s.contains(target));
   if (!inside) closeContextMenu();
 }
 
@@ -217,6 +217,8 @@ export function showContextMenu(items: readonly MenuEntry[], position?: MenuPosi
   openCtxMenu = menu;
   placeMenu(menu, position || { x: 20, y: 20 });
   setTimeout(() => {
+    // Closed before this turn: listeners added now would outlive it, and the one of the keys stops Escape.
+    if (openCtxMenu !== menu) return;
     // One set at a time (the page added the same functions once).
     stopCtxListeners?.();
     const stops = [listenOnBothWindows('document', 'pointerdown', onCtxPointerDown, { capture: true }), listenOnBothWindows('document', 'keydown', onCtxKey, { capture: true })];

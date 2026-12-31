@@ -5,9 +5,10 @@
 // asked can show the error where it was asked.
 import { mergeAllowed } from '../../agent-profiles/landing-guard';
 import { confirmDestructive } from '../../../ui/form-dialog';
+import { ask } from './api';
 import type { MrsController } from './controller';
 import { changeMr } from './mr-controller';
-import type { Answer, Approvals, Label, Milestone, MrDetail, MrHead, Person } from './model';
+import type { Answer, Approvals, Label, Milestone, MrDetail, MrHead, OverviewAnswer, Person } from './model';
 
 /** What an action of the open merge request's page works on. */
 export interface MrCtx {
@@ -89,8 +90,11 @@ export interface MergeOptions {
 /** The merge, for the commit the page was read at: GitLab refuses it when new commits came since. */
 export async function merge(ctx: MrCtx, options: MergeOptions): Promise<Answer> {
   // A review the project asks before landing.
-  if (!(await mergeAllowed(ctx.ctl.project.id, ctx.ctl.path, ctx.head.sha))) return { ok: false, error: 'Not merged: the review is missing.' };
-  return run(ctx, { kind: 'merge', ...options, ...(ctx.head.sha && { sha: ctx.head.sha }) });
+  const { project, path, remote } = ctx.ctl;
+  const readHead = async (): Promise<unknown> => (await ask<OverviewAnswer>('getGitlabMergeRequest', project.id, path, { remote, iid: ctx.iid, part: 'overview' })).head?.sha;
+  const landing = await mergeAllowed(project.id, path, ctx.head.sha, readHead);
+  if ('refused' in landing) return { ok: false, error: landing.refused };
+  return run(ctx, { kind: 'merge', ...options, ...(landing.commit && { sha: landing.commit }) });
 }
 
 export const setPeople = (ctx: MrCtx, kind: 'assignees' | 'reviewers', people: Person[]): Promise<Answer> => run(ctx, { kind, userIds: people.map((person) => person.id) });

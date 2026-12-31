@@ -27,6 +27,9 @@ function stored(): ReadonlyMap<string, Draft> {
 
 export const drafts = new ObservableValue<ReadonlyMap<string, Draft>>(new Map());
 
+/** The text of each agent that is on its way to being saved. */
+const saving = new Map<string, string>();
+
 export function loadDrafts(): void {
   drafts.set(stored());
 }
@@ -45,7 +48,8 @@ export function dropDraft(id: string): void {
 
 /** What was typed; the draft is dropped once it says what is saved again. */
 export function setDraft(id: string, text: string, saved: string): void {
-  if (text === saved) {
+  // While another text is being saved, what is saved now is about to change: what is typed stays a draft.
+  if (text === saved && (saving.get(id) ?? saved) === saved) {
     dropDraft(id);
     return;
   }
@@ -57,12 +61,18 @@ export function setDraft(id: string, text: string, saved: string): void {
 export async function saveDraft(id: string): Promise<boolean> {
   const draft = drafts.get().get(id);
   if (!draft) return true;
+  saving.set(id, draft.text);
   try {
     const answer = await window.api.updateAgentProfile(id, { instructions: draft.text });
     if ('error' in answer) throw new Error(answer.error);
   } catch (error) {
     alertOnTarget(`The instructions are not saved.\n${textIn(error)}`);
+    // Typed back to what is still saved, while it was being tried.
+    const left = drafts.get().get(id);
+    if (left?.text === left?.base) dropDraft(id);
     return false;
+  } finally {
+    saving.delete(id);
   }
   // Typed on while it was being saved: that stays a draft.
   const now = drafts.get().get(id);

@@ -7,7 +7,6 @@
 
 import { AGENT_CLIS, type AgentProfile } from '../../shared/src/agent-profile';
 import type { RemoteAgent, RemoteAgentCheck, RemoteAgentDefaults, RemoteAgentPage, RemoteAgentSessions } from '../../shared/src/remote/dto-agents';
-import { messageOf } from '../common/unknown-values';
 import { offeredAgents, startableAgent, startableAgents } from './external/offered-agents';
 import { allow, allowEvent } from './remote-api';
 import { fields, isBool, isInt, isString, oneOf, optional } from './remote-checks';
@@ -68,7 +67,9 @@ async function check(_client: unknown, { profileId, projectId, projectPath, cli,
     const problems = answer.problems.map(({ level, code, text }) => ({ level, code, text: UNNAMED[code] ?? text }));
     return { ok: answer.ok, cli: answer.cli, billing: answer.billing, problems, notes: answer.notes };
   } catch (err) {
-    return { error: messageOf(err) };
+    // The message may name a folder of the computer: it stays here.
+    console.error('[remote] the start of an agent could not be checked:', err);
+    return { error: 'The computer could not check this start.' };
   }
 }
 

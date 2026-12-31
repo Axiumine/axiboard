@@ -38,13 +38,13 @@ export const addedLines = (diff: string): string =>
     .map((line) => line.slice(1))
     .join('\n');
 
-/** The text of a file of the worktree; '' for one that is not there, or that leaves it through a link. */
-async function fileText(worktree: string, file: string): Promise<string> {
+/** The text of a file of the worktree; null for one that is not there, or that leaves it through a link. */
+async function fileText(worktree: string, file: string): Promise<string | null> {
   try {
     const [root, target] = await Promise.all([realpath(worktree), realpath(path.join(worktree, file))]);
-    return isInside(target, root) ? await readFile(target, 'utf8') : '';
+    return isInside(target, root) ? await readFile(target, 'utf8') : null;
   } catch {
-    return '';
+    return null;
   }
 }
 
@@ -59,8 +59,11 @@ async function command({ command: text, minutes }: Extract<TrialExpectation, { k
 async function textCheck({ kind, text, file }: Extract<TrialExpectation, { kind: 'present' | 'absent' }>, place: CheckPlace): Promise<TrialCheck> {
   const where = file || 'the changes and the answer';
   const searched = file ? await fileText(place.worktree, file) : `${addedLines(place.diff)}\n${place.answer}`;
-  const has = searched.includes(text);
-  return { text: `“${text}” is ${kind === 'present' ? 'in' : 'not in'} ${where}`, pass: has === (kind === 'present'), detail: has ? 'Found.' : 'Not found.' };
+  const said = `“${text}” is ${kind === 'present' ? 'in' : 'not in'} ${where}`;
+  // A text is not gone from a file because the file is: the case asked for the file without it.
+  if (searched === null && kind === 'absent') return { text: said, pass: false, detail: 'File gone.' };
+  const has = searched?.includes(text) ?? false;
+  return { text: said, pass: has === (kind === 'present'), detail: has ? 'Found.' : 'Not found.' };
 }
 
 export async function checkExpectation(expected: TrialExpectation, place: CheckPlace): Promise<TrialCheck> {

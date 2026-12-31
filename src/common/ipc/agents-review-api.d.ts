@@ -76,7 +76,8 @@ export interface AgentLandingRequest {
   commit: string;
 }
 
-export type AgentLandingCheck = { ok: true } | { ok: false; reason: string };
+/** `needsCommit`: a rule asks about a commit, and the request named none. */
+export type AgentLandingCheck = { ok: true } | { ok: false; reason: string; needsCommit?: true };
 
 export interface AgentDuelRequest {
   projectId: string;
@@ -128,7 +129,7 @@ export interface AgentReviewApi {
   getAgentLandingSettings(projectId: string): Promise<AgentLandingSettings>;
   setAgentLandingRules(projectId: string, rules: AgentLandingRule[]): Promise<Done>;
   setAgentProjectRole(projectId: string, role: string, profileId: string | null): Promise<Done>;
-  checkAgentLanding(request: AgentLandingRequest): Promise<AgentLandingCheck>;
+  checkAgentLanding(request: AgentLandingRequest): Promise<AgentLandingCheck | Failed>;
   allowAgentLanding(request: AgentLandingRequest): Promise<Done>;
   /** The folders of the project that are git repositories. */
   getAgentDuelRepositories(projectId: string): Promise<string[]>;

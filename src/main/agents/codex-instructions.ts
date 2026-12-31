@@ -43,13 +43,18 @@ function wordsOf(customArgs: string): string[] {
   return words;
 }
 
-/** The value the arguments give an option, the last one winning, as `--name value` or `--name=value`. */
+/** What a word gives an option joined to it: `--name=value`, or `-nvalue` and `-n=value` for a short one. */
+function joinedValue(word: string, name: string): string | null {
+  if (name.startsWith('--')) return word.startsWith(`${name}=`) ? word.slice(name.length + 1) : null;
+  return word.length > name.length && word.startsWith(name) ? word.slice(name.length).replace(/^=/, '') : null;
+}
+
+/** The value the arguments give an option, the last one winning, joined to its name or as the next word. */
 function optionIn(words: readonly string[], names: readonly string[]): string | null {
   let value: string | null = null;
   words.forEach((word, at) => {
     if (names.includes(word)) value = words[at + 1] ?? value;
-    const joined = names.find((name) => name.startsWith('--') && word.startsWith(`${name}=`));
-    if (joined) value = word.slice(joined.length + 1);
+    for (const name of names) value = joinedValue(word, name) ?? value;
   });
   return value;
 }

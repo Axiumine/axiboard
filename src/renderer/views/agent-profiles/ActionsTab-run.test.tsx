@@ -13,8 +13,9 @@ vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})) }));
 vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
 
+import { wireAgents } from '../../app/wire/agents';
 import { agentRow, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
-import { must } from '../../../../testing/must';
+import { byName, callsOf, must } from '../../../../testing/must';
 import type { AgentAction } from '../../../../shared/src/agent-knowledge';
 import { launchNewSession } from '../../app/shell/open-session';
 import { app, openSessions } from '../../app/shell/state';
@@ -25,6 +26,10 @@ import { installActionShortcuts } from './ActionsTab-shortcuts';
 import { allAgentActions, loadAllActions, syncAgentActions } from './actions-store';
 import { agentsData } from './agents-view-state';
 import { setAskDialogOpener } from './ask-dialog';
+import { partly } from '../../../../testing/stand-in';
+import type { OpenSessionEntry } from '../../app/shell/state';
+
+wireAgents();
 
 let page: FakeApi;
 let alert: MockInstance;
@@ -62,24 +67,27 @@ afterEach(() => {
 });
 
 const flush = (): Promise<void> => act(async () => {});
-const launched = (): [unknown, Record<string, unknown>] => must(vi.mocked(launchNewSession).mock.calls.at(-1)) as never;
+const launched = (): [unknown, Record<string, unknown>] => {
+  const [target, options] = must(vi.mocked(launchNewSession).mock.calls.at(-1));
+  return [target, byName(must(options))];
+};
 const menuItem = (label: string): HTMLElement => must([...document.querySelectorAll<HTMLElement>('.ctx-item')].find((row) => row.querySelector('.ctx-label')?.textContent === label));
 
 test('the selection is the one of the terminal in front, else the page’s', () => {
-  const native = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'from the page' } as Selection);
+  const native = vi.spyOn(window, 'getSelection').mockReturnValue(partly<Selection>({ toString: () => 'from the page' }));
   expect(currentSelection()).toBe('from the page');
   app.activeSessionId = 's1';
-  openSessions.set('s1', { terminal: { getSelection: () => 'from the terminal' } } as never);
+  openSessions.set('s1', partly<OpenSessionEntry>({ terminal: partly<OpenSessionEntry['terminal']>({ getSelection: () => 'from the terminal' }) }));
   expect(currentSelection()).toBe('from the terminal');
   native.mockReturnValue(null);
-  openSessions.set('s1', { terminal: { getSelection: () => '' } } as never);
+  openSessions.set('s1', partly<OpenSessionEntry>({ terminal: partly<OpenSessionEntry['terminal']>({ getSelection: () => '' }) }));
   expect(currentSelection()).toBe('');
 });
 
 test('an action of an agent that is gone does nothing, and one that cannot start says why', () => {
   runAgentAction(action({ profileId: 'nobody' }));
   runAgentAction(action({ profileId: 'a2' }));
-  expect(alert.mock.calls).toEqual([['This agent is archived.']]);
+  expect(callsOf(alert)).toEqual([['This agent is archived.']]);
   expect(launchNewSession).not.toHaveBeenCalled();
 });
 
@@ -152,7 +160,7 @@ test('from elsewhere with several projects one is picked from a menu, and a fail
 
 test('the palette lists the actions of agents that can start, with agent and keys', () => {
   allAgentActions.set([action({ shortcut: 'Cmd+Shift+KeyX' }), action({ id: 'c2', profileId: 'a2' }), action({ id: 'c3', profileId: 'gone' }), action({ id: 'c4', name: 'Plan', opens: 'ask' })]);
-  const native = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'picked before' } as Selection);
+  const native = vi.spyOn(window, 'getSelection').mockReturnValue(partly<Selection>({ toString: () => 'picked before' }));
   const commands = agentActionCommands();
   expect(commands.map(({ id, label, group, keys }) => ({ id, label, group, keys }))).toEqual([
     { id: 'agent-action:c1', label: 'Review · Reviewer', group: 'Agents', keys: '⇧⌘X' },

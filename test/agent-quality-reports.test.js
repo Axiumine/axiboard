@@ -4,7 +4,7 @@
 // and hooks.ts): what Axiboard saw is kept apart from what the session says, and only for the session asked about.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { qualityWorld } = require('../testing/agent-quality-world');
+const { qualityWorld } = require('./helpers/agent-quality-world');
 const paths = require('../testing/paths');
 
 const { withDoneWhen, seenOf } = require(paths.file('src/main/agents/quality/report.ts'));

@@ -53,7 +53,7 @@ export function withoutAgentArgument(tool: Tool): Tool {
   return agent ? { ...tool, inputSchema: { ...tool.inputSchema, properties } } : tool;
 }
 
-/** The list for who has no agent to call: nothing of the agents takes room in the context of its sessions. */
+/** The list for who has no agent to call: without what only calls one. update_agent stays, as a session may make the first one. */
 const withoutAgents = (tools: readonly Tool[]): Tool[] => tools.filter(({ name }) => !NEEDS_AGENT.has(name)).map((tool) => (TAKES_AGENT.has(tool.name) ? withoutAgentArgument(tool) : tool));
 
 const INSTRUCTION = '- list_agents shows the user\'s agents you may call: ask_agent asks one a question (it sees only what you pass), and start_session with "agent" gives one a task.';

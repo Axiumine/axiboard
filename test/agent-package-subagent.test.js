@@ -88,10 +88,21 @@ test('no more than 200 are listed', (t) => {
   assert.equal(listSubagents([root]).length, 200);
 });
 
-test('an error of the disk is not taken for a file that is not a subagent', (t) => {
-  const root = folder(t, { '.claude/agents/a.md': agent('name: a') });
-  t.mock.method(fs, 'readFileSync', () => {
-    throw new Error('EIO');
+test('a file that cannot be read is left off the list, and the others stay', (t) => {
+  const root = folder(t, { '.claude/agents/a.md': agent('name: a'), '.claude/agents/b.md': agent('name: b') });
+  const read = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => {
+    if (String(file).endsWith('a.md')) throw new Error('EACCES');
+    return read(file, ...rest);
   });
-  assert.throws(() => listSubagents([root]), /EIO/);
+  assert.deepEqual(
+    listSubagents([root]).map((one) => one.name),
+    ['b'],
+  );
+});
+
+test('a secret in the name of a subagent is masked', () => {
+  const plan = parseSubagent(agent(`name: ${TOKEN}\ndescription: Reviews.`), 'x.md', RUNNERS);
+  assert.ok(!plan.draft.name.includes(TOKEN));
+  assert.ok(plan.notes.some((note) => note.startsWith('Secrets masked in the name')));
 });

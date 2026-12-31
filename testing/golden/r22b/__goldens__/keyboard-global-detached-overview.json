@@ -400,7 +400,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 10
     },
     {
       "step": "overview: the navigation keys in the main window's body",
@@ -559,7 +559,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 14
+      "pendingTimers": 12
     },
     {
       "step": "overview: keys that are not shortcuts in the main window's body",
@@ -596,7 +596,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 14
+      "pendingTimers": 12
     },
     {
       "step": "overview: Cmd+Shift+G twice in the main window's body",
@@ -685,7 +685,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 22
+      "pendingTimers": 20
     },
     {
       "step": "overview: _handled keys in the main window's body",
@@ -714,7 +714,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 22
+      "pendingTimers": 20
     },
     {
       "step": "overview: the navigation keys in the sidebar window's body",
@@ -873,7 +873,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 24
+      "pendingTimers": 22
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's body",
@@ -910,7 +910,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 24
+      "pendingTimers": 22
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's body",
@@ -999,7 +999,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 29
     },
     {
       "step": "overview: _handled keys in the sidebar window's body",
@@ -1028,7 +1028,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 29
     },
     {
       "step": "overview: the navigation keys in the sidebar window's search box",
@@ -1302,7 +1302,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 37
+      "pendingTimers": 35
     },
     {
       "step": "overview: keys that are not shortcuts in the sidebar window's search box",
@@ -1594,7 +1594,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 11
+      "pendingTimers": 9
     },
     {
       "step": "overview: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1683,7 +1683,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "overview: _handled keys in the sidebar window's search box",
@@ -1712,7 +1712,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "overview: the navigation keys in a textarea in the sidebar window",
@@ -1986,7 +1986,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 25
+      "pendingTimers": 23
     },
     {
       "step": "overview: keys that are not shortcuts in a textarea in the sidebar window",
@@ -2228,7 +2228,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 11
+      "pendingTimers": 9
     },
     {
       "step": "overview: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -2317,7 +2317,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "overview: _handled keys in a textarea in the sidebar window",
@@ -2346,7 +2346,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 17
     }
   ]
 }

@@ -149,6 +149,7 @@ export function answers(override: Results = {}): Results {
     getPullRequestCommits: () => Promise.resolve(clone(COMMITS)),
     getPullRequestChecks: () => Promise.resolve(clone(CHECKS)),
     getPullRequestViewed: () => Promise.resolve({ ok: true, viewed: {} }),
+    checkAgentLanding: () => Promise.resolve({ ok: true }),
     renderPullRequestMarkdown: (_p: string, _r: string, opts: { text?: string }) => Promise.resolve({ ok: true, html: `<p>Rendered: <strong>${String(opts.text)}</strong></p>` }),
     editPullRequest: (_p: string, _r: string, opts: { kind?: string }) => Promise.resolve({ ok: true, message: `Done: ${opts.kind}.` }),
     runPullRequestAction: (_p: string, _r: string, opts: { action?: string }) => {

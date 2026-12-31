@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
-const { createAgentApp } = require('../testing/agent-tools-rig');
+const { createAgentApp } = require('./helpers/agent-tools-rig');
 const { APP } = require('../testing/manage-app');
 
 const src = (name) => require(paths.file(`src/main/${name}`));
@@ -81,7 +81,7 @@ test('create of update_schedules shows the agent and the prompt as they are save
   const done = await app.update(create({ agent: 'scout' }));
   assert.equal(done.cli, 'codex');
   const shown = values(app.world.questions[0]);
-  assert.equal(shown.Agent, '"scout"');
+  assert.equal(shown.Agent, '"Scout"');
   assert.equal(shown.CLI, 'codex');
   assert.ok(shown.Prompt.startsWith(HEADER));
   const [[spec]] = app.sent('create-schedule');
@@ -214,4 +214,12 @@ test('a task with an agent tells a limited session it may change it, and one wit
   assert.match(await app.no('update_schedules', { op: 'update', id: 'plain', atHour: 1 }), /keeps the limit only when it runs as an agent/);
   assert.match(await app.no('update_schedules', { op: 'update', id: 'nowhere', atHour: 1 }), /keeps the limit/);
   await app.use('update_schedules', { op: 'update', id: 'held', atHour: 1 });
+});
+
+test('the confirmation names the agent, with its slug where the name does not say it', async () => {
+  const app = setup();
+  app.agents.update(app.scout.id, { name: 'Scout' });
+  app.database.prepare("UPDATE agent_profiles SET slug = 'scout-2' WHERE id = ?").run(app.scout.id);
+  await app.update(create({ agent: 'scout-2' }));
+  assert.equal(values(app.world.questions[0]).Agent, '"Scout (scout-2)"');
 });

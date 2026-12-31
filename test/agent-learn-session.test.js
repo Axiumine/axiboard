@@ -201,3 +201,10 @@ test('a passage that is not a text quotes nothing, and an untitled session is st
   await world.ask(PHASE, { lessons: [] });
   assert.match(world.questions.at(-1).question.user, /### Session: \nAgent: The sandbox key/);
 });
+
+test('a proposal that is not valid takes no free place from the one after it', async () => {
+  const world = learnWorld();
+  for (let i = 0; i < AGENT_PROPOSALS_MAX - 1; i++) world.memories.offer('a', { text: `waiting ${i}` });
+  const { result } = await world.ask(SESSION, { proposals: [memory('quotes nothing', { quote: 'never said here' }), memory('the last one in'), memory('no room')] });
+  assert.deepEqual([result.items.map((item) => item.title), result.skipped], [['the last one in'], 2]);
+});

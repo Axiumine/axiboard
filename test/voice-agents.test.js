@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { addSession } = require('../testing/manage-app');
-const { offeredWorld } = require('../testing/offered-agents');
+const { offeredWorld } = require('./helpers/offered-agents');
 const { settled } = require('../testing/voice-app');
 const { GIRASOLE, talkingTo } = require('../testing/voice-immediate');
 

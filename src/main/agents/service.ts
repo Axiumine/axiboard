@@ -3,7 +3,7 @@
 // The agent profiles as the app changes them. Every change is told to the windows with 'agent-profiles-changed'.
 // What a window or a phone sends is checked here; a refusal is thrown, with the words the user reads.
 
-import { agentEffortFits, readAgentDraft, slugOf, type AgentDraft, type AgentProfile, type AgentProfileRow, type AgentRevision, type AgentStatus } from '../../../shared/src/agent-profile';
+import { permissionsOn, agentEffortFits, readAgentDraft, slugOf, type AgentDraft, type AgentProfile, type AgentProfileRow, type AgentRevision, type AgentStatus } from '../../../shared/src/agent-profile';
 import { AGENT_TEMPLATES, type AgentTemplate } from '../../../shared/src/agent-templates';
 import type { AgentDefaults, AgentDefaultScope } from '../../common/ipc/agents-api';
 import { fieldsOf } from '../../common/unknown-values';
@@ -72,12 +72,16 @@ export class AgentProfiles {
     return this.#tell(profile);
   }
 
-  /** The instructions make a new revision only when they change. A change of CLI leaves the old one's model and effort. */
+  /**
+   * The instructions make a new revision only when they change. A change of CLI leaves the old one's model and effort,
+   * and the bypass given for it: the change says it again, or the new CLI has none.
+   */
   update(id: string, change: unknown, by: 'user' | 'session' = 'user'): AgentProfile {
     const before = this.#existing(id);
     const draft = readAgentDraft(change);
-    const isOtherCli = draft.cli !== undefined && draft.cli !== before.cli;
-    const after: AgentProfile = { ...before, ...(isOtherCli && { model: '', effort: '' }), ...draft, updatedAt: this.#deps.now() };
+    const cli = draft.cli ?? before.cli;
+    const left = cli !== before.cli && { model: '', effort: '', permissions: permissionsOn(before, cli) };
+    const after: AgentProfile = { ...before, ...left, ...draft, updatedAt: this.#deps.now() };
     this.#check(after, draft);
     if (after.name !== before.name) after.slug = slugOf(after.name, this.#otherSlugs(id));
     if (after.instructions === before.instructions) this.store.save(after);

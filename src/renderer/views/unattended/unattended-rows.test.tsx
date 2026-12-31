@@ -14,8 +14,8 @@ import { UnattendedCards } from './OverviewCards';
 import { failedPullRequest, sendBack, SendBackButton } from './SendBack';
 import { UnattendedSettingsSection } from './UnattendedSettings';
 import { WeeklyLimit } from './WeeklyLimit';
-import { must } from '../../../../testing/must';
-import { partly } from '../../../../testing/stand-in';
+import { callsOf, must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 vi.mock('../../ui/overlay-target', async (actual) => ({ ...(await actual()), alertOnTarget: vi.fn() }));
 const opened = vi.hoisted(() => ({ handOver: vi.fn(), list: vi.fn() }));
@@ -60,7 +60,7 @@ beforeEach(() => {
   api.getUnattendedState.mockResolvedValue({ waits: [], night: [] });
   api.getAgentUsage.mockResolvedValue(usage);
   api.setAgentWeeklyLimit.mockResolvedValue({ ok: true });
-  window.api = partly<typeof window.api>(api as unknown as Partial<typeof window.api>);
+  window.api = partly<typeof window.api>(unchecked(api));
 });
 
 afterEach(cleanup);
@@ -114,7 +114,7 @@ describe('Send back', () => {
 
   test('only an open pull request with failed checks can be sent back', () => {
     type Pr = Parameters<typeof failedPullRequest>[0][number];
-    const pr = (checks: string, state?: string) => partly<Pr>({ checks, state } as unknown as Partial<Pr>);
+    const pr = (checks: string, state?: string) => partly<Pr>(unchecked({ checks, state }));
     expect(failedPullRequest([pr('SUCCESS'), pr('FAILURE', 'MERGED'), pr('ERROR', 'CLOSED')])).toBeUndefined();
     const open = pr('ERROR');
     expect(failedPullRequest([pr('PENDING'), open])).toBe(open);
@@ -191,7 +191,7 @@ describe('the settings of the work while away', () => {
   test('each value is saved as it is left, and what main keeps is shown', async () => {
     render(<UnattendedSettingsSection />);
     await settle();
-    const saved = () => api.saveUnattendedSettings.mock.calls.at(-1)?.[0] as object;
+    const saved = () => callsOf(api.saveUnattendedSettings).at(-1)?.[0];
     fireEvent.blur(field('By day, percent'), { target: { value: '70' } });
     expect(saved()).toEqual({ reserveDay: 70 });
     fireEvent.blur(field('At night, percent'), { target: { value: '0' } });

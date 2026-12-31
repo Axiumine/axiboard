@@ -8,7 +8,8 @@ import { PICONS } from '../../ui/icons';
 import { alertOnTarget } from '../../ui/overlay-target';
 import type { PProject } from '../projects/types';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
-import { registerAgentAction, startProjects, whyNotStartable } from './agent-actions';
+import { registerAgentAction, startProjects } from './agent-actions';
+import { whyNotStartable } from './startable';
 
 function scheduleIn(agent: AgentProfile, project: PProject): void {
   showScheduleDialog({ projectId: project.id, project, draft: { name: agent.name, prompt: '', every: 'day', agentProfileId: agent.id } });

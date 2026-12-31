@@ -4,8 +4,8 @@
 // sent, and only in a session that answers nothing with it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { link } = require('../testing/agent-profiles-world');
-const { askWorld } = require('../testing/agent-ask-world');
+const { link } = require('./helpers/agent-profiles-world');
+const { askWorld } = require('./helpers/agent-ask-world');
 
 function setup(from = 'claude') {
   const world = askWorld();

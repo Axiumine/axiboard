@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // start-menu.ts: the menu that starts a session on a phase, an item or a todo of the plan, under the project or one of its tracks.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { must } from '../../../../testing/must';
+import { callable, callArg, invoke, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
@@ -26,7 +26,7 @@ import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { showStartItemMenu, startItemRows } from './start-menu';
 import type { ShellProject, ShellTrack } from './shell-state';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const { own, more } = bags;
 const planItem = { file: 'plan', itemText: 'Build' };
@@ -179,9 +179,9 @@ describe('the agents of the Start menu', () => {
       .find((row) => row.label === 'Agent a2 (default agent)')
       ?.onClick?.();
     expect(agentic.startOrTell).toHaveBeenCalledWith(expect.objectContaining({ id: 'a2' }), target, { initialPrompt: 'prompt', planItem: { file: 'plan', itemText: 'Build' } });
-    const all: MenuItem[] = (shown().find((row) => row.label === 'Start with…')?.submenu ?? []) as MenuItem[];
+    const all: MenuItem[] = unchecked(shown().find((row) => row.label === 'Start with…')?.submenu ?? []);
     expect(all.map((row) => row.label)).toEqual(['Agent a2', 'Agent a1']);
-    (all[1] as { onClick: () => void }).onClick();
+    invoke(must(all[1]), 'onClick');
     expect(agentic.startOrTell).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a1' }), target, expect.anything());
   });
 
@@ -197,7 +197,7 @@ describe('the agents of the Start menu', () => {
       .find((row) => row.label === 'Try with two agents…')
       ?.onClick?.();
     expect(agentic.openDuelStart).toHaveBeenCalledWith('no-default', 'Build', 'prompt', expect.any(Function));
-    const [, , , done] = must(agentic.openDuelStart.mock.calls[0]) as [unknown, unknown, unknown, () => void];
+    const done = callable(callArg(agentic.openDuelStart, 0, 3));
     expect(done).not.toThrow();
   });
 });

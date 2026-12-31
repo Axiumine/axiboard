@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
-const { link } = require('../testing/agent-profiles-world');
-const { offeredWorld } = require('../testing/offered-agents');
+const { link } = require('./helpers/agent-profiles-world');
+const { offeredWorld } = require('./helpers/offered-agents');
 
 const { createRemoteApi } = require(srcPaths.file('src/main/remote-api.ts'));
 require(srcPaths.file('src/main/remote-agents.ts'));
@@ -109,13 +109,15 @@ test('the check is asked with what the device chose, and its words never name an
   ]);
 });
 
-test('a check that fails answers with why, not with a broken call', async () => {
+test('a check that fails answers with words of its own, not with a broken call or a folder of the computer', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
   const { writer } = world({
     check: async () => {
-      throw new Error('The folder could not be read.');
+      throw new Error("ENOENT: no such file or directory, open '/work/shop/local.sh'");
     },
   });
-  assert.deepEqual(await ask('check-agent-start', [{ profileId: writer.id, projectId: null, projectPath: '/p' }]), { error: 'The folder could not be read.' });
+  assert.deepEqual(await ask('check-agent-start', [{ profileId: writer.id, projectId: null, projectPath: '/p' }]), { error: 'The computer could not check this start.' });
+  assert.equal(logged.mock.callCount(), 1);
 });
 
 test('what a device asks is checked before anything is looked at', async () => {

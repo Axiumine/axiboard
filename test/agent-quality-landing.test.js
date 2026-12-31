@@ -4,7 +4,7 @@
 // for that commit with nothing uncommitted, the user's own "Merge anyway", and every rule when git cannot tell.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { agent, qualityWorld, runGit, git, branchRepo, commit, ownGitConfig, head } = require('../testing/agent-quality-world');
+const { agent, qualityWorld, runGit, git, branchRepo, commit, ownGitConfig, head } = require('./helpers/agent-quality-world');
 const paths = require('../testing/paths');
 
 const landing = require(paths.file('src/main/agents/quality/landing.ts'));
@@ -139,6 +139,22 @@ test('a window’s request must be a whole commit of a project', async () => {
     ),
     /not of the project/,
   );
+});
+
+test('a merge that names no commit is asked for one only where a rule needs it', async () => {
+  const gone = () => {
+    throw new Error('not of the project');
+  };
+  const ruled = world();
+  for (const commit of ['', undefined]) {
+    const check = await landing.checkLanding(ruled.deps, gone, { projectId: 'p1', folderPath: ruled.repo.root, commit });
+    assert.deepEqual(check, { ok: false, reason: 'The commit of this merge is not known.', needsCommit: true });
+  }
+  // With no rule nothing that cannot be read holds the merge.
+  const free = world({ rules: [] });
+  for (const commit of ['', 'abc', head(free.repo.root)]) {
+    assert.deepEqual(await landing.checkLanding(free.deps, gone, { projectId: 'p1', folderPath: free.repo.root, commit }), { ok: true });
+  }
 });
 
 test('the rules a window sends are checked, and their patterns trimmed', () => {

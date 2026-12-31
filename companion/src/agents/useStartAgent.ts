@@ -12,7 +12,7 @@ import { useAgentDefaults, useAgents } from './queries';
 
 /** `start` is what the sheet is open on (null when closed): another one starts again from the defaults. */
 export function useStartAgent(projectId: string, start: object | null) {
-  const { agents, supported, loading: agentsLoading, error } = useAgents();
+  const { agents, supported, read, loading: agentsLoading, error } = useAgents();
   const { defaults, loading, error: defaultsError } = useAgentDefaults(start ? projectId : undefined);
   const [picked, setPicked] = useState<{ for: object | null; id: string | null }>({ for: null, id: null });
   const chosen = start && picked.for === start ? picked.id : undefined;
@@ -20,8 +20,8 @@ export function useStartAgent(projectId: string, start: object | null) {
     const id = chosen === undefined ? defaultAgentOf(defaults, trackId ?? undefined) : chosen;
     return agents.find((agent) => agent.id === id) ?? null;
   };
-  /** A default that could not be looked up: only a pick of the user's starts without it. */
-  const failed = supported && start && chosen === undefined ? ((error ?? defaultsError)?.message ?? null) : null;
+  /** A default that could not be looked up (a list read before stands when reading it again fails): only a pick of the user's starts without it. */
+  const failed = supported && start && chosen === undefined ? (((read ? null : error) ?? defaultsError)?.message ?? null) : null;
   return {
     agents: supported ? agents : [],
     /** What the field shows as picked. */

@@ -8,7 +8,7 @@ import type { SessionBranchReport } from '../../../common/ipc/agents-checks-api'
 import { unmountIsland } from '../../app/mount';
 import { sessionMap } from '../../app/shell/state';
 import { sessionInFront } from '../../state/claude-accounts';
-import { must } from '../../../../testing/must';
+import { instance, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 const ask = vi.hoisted(() => ({ putInSession: vi.fn() }));
@@ -42,7 +42,11 @@ async function run(what: () => unknown): Promise<void> {
 const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
 const header = (): HTMLButtonElement | null => document.querySelector('.agp-check-btn');
 const dialog = (): HTMLElement | null => document.querySelector('.agp-check-dialog');
-const button = (text: string): HTMLButtonElement => must(all('button').find((one) => one.textContent === text)) as HTMLButtonElement;
+const button = (text: string): HTMLButtonElement =>
+  instance(
+    all('button').find((one) => one.textContent === text),
+    HTMLButtonElement,
+  );
 const press = (text: string) => run(() => button(text).click());
 const escape = () => run(() => fireEvent.keyDown(document, { key: 'Escape' }));
 function later<T>(): { promise: Promise<T>; give: (value: T) => void } {

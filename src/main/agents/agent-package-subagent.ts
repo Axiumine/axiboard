@@ -29,7 +29,7 @@ export function parseSubagent(text: string, fileName: string, runners: Runners):
   notes.push(...runs.notes);
   return {
     draft: {
-      name: setting('name', oneLine(typeof data.name === 'string' ? data.name : path.basename(fileName, '.md'))),
+      name: setting('name', cleaned('the name', oneLine(typeof data.name === 'string' ? data.name : path.basename(fileName, '.md')), notes)),
       role: setting('role', cleaned('the description', oneLine(describe(data, body)), notes).slice(0, AGENT_ROLE_MAX)),
       instructions: setting('instructions', cleaned('the instructions', body.trim(), notes)),
       ...{ cli: runs.cli, model: runs.model, effort: runs.effort },
@@ -63,9 +63,9 @@ function listed(file: string, source: string): AgentImportableSubagent | null {
     if (typeof data.name !== 'string' && typeof data.description !== 'string') return null;
     const name = oneLine(typeof data.name === 'string' ? data.name : path.basename(file, '.md'));
     return { path: file, name, description: oneLine(describe(data, body)), source };
-  } catch (err) {
-    if (err instanceof Refusal) return null;
-    throw err;
+  } catch {
+    // One that cannot be read, or is refused, does not take the others off the list.
+    return null;
   }
 }
 

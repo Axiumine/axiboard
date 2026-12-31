@@ -8,7 +8,7 @@ import type { SessionPullRequest } from '../../../../shared/src/session-next-ste
 import { fieldsOf } from '../../../common/unknown-values';
 import { useSessionPullRequests } from '../../state/session-pull-requests';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { changing } from '../agent-profiles/agent-changes';
+import { changing } from '../agent-profiles/changing';
 
 const FAILED = new Set<unknown>(['FAILURE', 'ERROR']);
 

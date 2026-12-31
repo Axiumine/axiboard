@@ -22,9 +22,15 @@ export function isCaseUnsaved(): boolean {
   return !!open && (!open.from || JSON.stringify(open.draft) !== JSON.stringify(open.from));
 }
 
+let openings = 0;
+
+/** Which opening of the form this is: what is asked for one case must not close the next. */
+export const caseOpening = (): number => openings;
+
 /** Puts a case in the form, once what another one holds is given up; false when the user keeps it. */
 export function openCase(agentId: string, draft: TrialCaseDraft, from?: TrialCaseDraft): boolean {
   if (isCaseUnsaved() && !confirmOnTarget('Discard the case you are writing?')) return false;
+  openings += 1;
   editedCase.set(from ? { agentId, draft, from } : { agentId, draft });
   return true;
 }

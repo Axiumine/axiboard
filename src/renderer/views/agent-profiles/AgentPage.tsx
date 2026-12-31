@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
-import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects, whyNotStartable } from './agent-actions';
+import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects } from './agent-actions';
 import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { isAgentBusy, useBusyChanges } from './busy-agents';
@@ -22,6 +22,7 @@ import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { LookPicker } from './LookPicker';
+import { whyNotStartable } from './startable';
 
 interface HeaderProps {
   agent: AgentProfile;

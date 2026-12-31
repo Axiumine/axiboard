@@ -56,7 +56,7 @@ export interface StartArgs extends PlaceArgs {
 /** What the starts, the messages and the search of sessions read of the agents (app/agent-tools-wiring.ts). */
 export interface SessionAgents {
   /** The agent with this slug that sessions may call, or the call ends. */
-  named(slug: string): { id: string; cli: Cli };
+  named(slug: string): { id: string; cli: Cli; name: string };
   /** Why its session must not start now, in words; null when it may. */
   refusal(agentId: string, start: { cli: Cli; projectId: string | null; projectPath: string }): Promise<string | null>;
   /** Ends the call when `sessionId` is of an agent that sessions may not call, and that is not the caller's own. */

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
-const { profilesWorld } = require('../testing/agent-profiles-world');
+const { profilesWorld } = require('./helpers/agent-profiles-world');
 
 const { createAgentTables, forgetAgentProject } = require(paths.file('src/main/agents/schema.ts'));
 const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));

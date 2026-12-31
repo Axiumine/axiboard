@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
-const { profilesWorld } = require('../testing/agent-profiles-world');
+const { profilesWorld } = require('./helpers/agent-profiles-world');
 
 const { registerAgents } = require(paths.file('src/main/agents/ipc.ts'));
 

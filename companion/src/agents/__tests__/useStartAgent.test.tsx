@@ -6,6 +6,7 @@ import { Alert, type AlertButton, type AlertOptions } from 'react-native';
 
 import { agent, asked, desktop, hook, newDesktop, settle, unmountAll } from '@/agents/testing/desktop';
 import { useMayStartAgent, useStartAgent } from '@/agents/useStartAgent';
+import { queryClient } from '@/remote/query';
 
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
 
@@ -55,6 +56,16 @@ describe('the agent of a start from the sheet', () => {
     expect(state.current).toMatchObject({ waiting: true, failed: 'Timed out' });
     await act(async () => state.current.choose(null));
     expect(state.current).toMatchObject({ waiting: false, failed: null });
+  });
+
+  it('keeps the agents it has read when reading them again fails', async () => {
+    const state = await hook(() => useStartAgent('p', desktop));
+    desktop.answers['get-agents'] = failing;
+    await act(() => queryClient.refetchQueries({ queryKey: ['agents'] }));
+    await settle();
+    expect(asked('get-agents')).toHaveLength(2);
+    expect(state.current).toMatchObject({ waiting: false, failed: null });
+    expect(state.current.agents).toHaveLength(2);
   });
 
   it('offers nothing and waits for nothing on a computer without agents', async () => {

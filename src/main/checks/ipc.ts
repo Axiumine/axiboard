@@ -63,9 +63,8 @@ async function lookAt(deps: ChecksDeps, sessionId: unknown, asked: unknown): Pro
   const asks = (wanted.length ? wanted : repositories).map(async (repository) => ({ repository, read: await deps.check(repository) }));
   const reads = await Promise.allSettled(asks);
   const found = reads.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : [])).sort((a, b) => weight(b.read) - weight(a.read));
-  const [best] = found;
-  // With none read, what went wrong with the first one is said.
-  if (!best) throw (reads[0] as PromiseRejectedResult).reason;
+  // With none read, all of them have failed by now: the race throws what went wrong with the first one.
+  const best = found[0] ?? (await Promise.race(asks));
   return { id, folder, repositories, ...best };
 }
 

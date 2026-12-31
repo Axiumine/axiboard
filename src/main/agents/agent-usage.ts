@@ -38,9 +38,10 @@ export function setWeeklyLimit(db: Database.Database, profileId: string, tokens:
   return true;
 }
 
+const NOTHING: Summed = { tokens: 0, costUsd: null, unpriced: 0, sessions: 0 };
+
 export function agentUsage(db: Database.Database, profileId: string, now: Date): AgentUsage {
-  // Sums with no groups: there is always one row.
-  const { tokens, costUsd, unpriced, sessions } = db.prepare<[string, string], Summed>(SUM).get(weekStart(now), profileId) as Summed;
+  const { tokens, costUsd, unpriced, sessions } = { ...NOTHING, ...db.prepare<[string, string], Summed>(SUM).get(weekStart(now), profileId) };
   return { tokens, costUsd, isPartial: unpriced > 0, sessions, weeklyTokens: weeklyLimit(db, profileId) };
 }
 

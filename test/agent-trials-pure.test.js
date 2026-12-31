@@ -187,3 +187,8 @@ test('an answer is read as its CLI gives it, and a stopped or slow one is said',
   assert.deepEqual(trialAnswer('codex', ended(), 'from the file'), { text: 'from the file' });
   assert.match(trialAnswer('codex', ended(), '').error, /no answer/);
 });
+
+test('a text is not said to be absent from a file that is gone', async () => {
+  const check = await checkExpectation({ kind: 'absent', text: 'secret', file: 'deleted.js' }, placed());
+  assert.deepEqual(check, { text: '“secret” is not in deleted.js', pass: false, detail: 'File gone.' });
+});

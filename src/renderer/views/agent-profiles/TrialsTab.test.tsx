@@ -15,6 +15,7 @@ import { app } from '../../app/shell/state';
 import { agentsData } from './agents-view-state';
 import { BLANK_CASE, editedCase, isCaseUnsaved, openCase } from './trials-reads';
 import { TrialsTab } from './TrialsTab';
+import { unchecked } from '../../../../testing/stand-in';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;
@@ -34,7 +35,7 @@ const later = (run: () => unknown): Promise<void> =>
 
 beforeEach(() => {
   page = fakeApi();
-  must(page.api.getAgentTrialFolders).mockImplementation((id) => Promise.resolve(folders[id as string] ?? { error: 'no' }));
+  must(page.api.getAgentTrialFolders).mockImplementation((id) => Promise.resolve(folders[String(id)] ?? { error: 'no' }));
   must(page.api.saveAgentTrial).mockResolvedValue({ ok: true });
   alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
   confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -146,6 +147,24 @@ describe('the cases', () => {
     expect(button('New case')).toBeTruthy();
   });
 
+  test('a case opened while another is being saved stays open when the answer comes', async () => {
+    let answer: (value: unknown) => void = () => {};
+    must(page.api.saveAgentTrial).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const container = await show();
+    await click(button('New case'));
+    await change(field('Name'), 'Cart');
+    await later(() => {
+      fireEvent.submit(must(container.querySelector('form')));
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await click(button('Cancel'));
+    await click(button('New case'));
+    await change(field('Name'), 'Basket');
+    await later(() => answer({ ok: true }));
+    expect(editedCase.get()?.draft.name).toBe('Basket');
+    expect(field('Name').value).toBe('Basket');
+  });
+
   test('a case main refuses stays as written and can be sent again', async () => {
     must(page.api.saveAgentTrial).mockResolvedValueOnce({ error: 'The name is empty.' });
     const container = await show({ cases: [trialCase()] });
@@ -212,6 +231,7 @@ describe('where a case runs', () => {
 
 describe('what must be true', () => {
   const list = (): unknown => editedCase.get()?.draft.expectations;
+  const checks = (): { kind: string }[] => unchecked(list());
 
   test('each kind has its own fields, lines are added up to five and removed down to one', async () => {
     await show();
@@ -234,11 +254,11 @@ describe('what must be true', () => {
     expect(screen.queryByRole('button', { name: 'Add another check' })).toBeNull();
     await click(must(screen.getAllByRole('button', { name: 'Remove' })[0]));
     expect(list()).toHaveLength(4);
-    expect((list() as { kind: string }[]).every((one) => one.kind === 'present')).toBe(true);
+    expect(checks().every((one) => one.kind === 'present')).toBe(true);
     await change(must(screen.getAllByLabelText('What is checked')[0]), 'command');
-    expect((list() as unknown[])[0]).toEqual({ kind: 'command', command: '', minutes: 5 });
+    expect(checks()[0]).toEqual({ kind: 'command', command: '', minutes: 5 });
     await change(must(screen.getAllByLabelText('What is checked')[1]), 'nonsense');
-    expect((list() as { kind: string }[])[1]?.kind).toBe('command');
+    expect(checks()[1]?.kind).toBe('command');
   });
 });
 
@@ -252,7 +272,7 @@ describe('the comparison of two versions', () => {
     await show({ cases: [trialCase()] });
     confirm.mockReturnValueOnce(false);
     await click(button('Run…'));
-    const said = callArg(confirm, 0, 0) as string;
+    const said = String(callArg(confirm, 0, 0));
     expect(said).toContain('4 coding sessions and 2 questions with no tool (to Claude Code and Codex) on Codex (default model)');
     expect(said).toContain('Axiboard will run, in a copy of the repository:\nnpm test');
     expect(must(page.api.startAgentTrials)).not.toHaveBeenCalled();
@@ -266,7 +286,7 @@ describe('the comparison of two versions', () => {
     await show({ cases: [trialCase()] });
     confirm.mockReturnValue(false);
     await click(button('Run…'));
-    const said = callArg(confirm, 0, 0) as string;
+    const said = String(callArg(confirm, 0, 0));
     expect(said).toContain('4 coding sessions on Codex (gpt)');
     expect(said).not.toContain('will run, in a copy');
     await click(button('Run…'));

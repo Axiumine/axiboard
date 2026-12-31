@@ -12,6 +12,7 @@ import { fieldsOfEntry, MemoryEditor, type MemoryFields } from './MemoryTab-edit
 import { MemoryMove } from './MemoryTab-move';
 import { About } from './MemoryTab-parts';
 import { StaleNotice } from './MemoryTab-stale';
+import { useOneAtATime } from './useOneAtATime';
 
 interface EntryProps {
   entry: AgentMemory;
@@ -24,8 +25,8 @@ async function change(entry: AgentMemory, fields: Partial<MemoryFields>, reload:
   return !!done;
 }
 
-function decide(entry: AgentMemory, accept: boolean, reload: () => void): void {
-  void changing(() => window.api.decideAgentMemory(entry.id, accept)).then(reload);
+function decide(entry: AgentMemory, accept: boolean, reload: () => void): Promise<void> {
+  return changing(() => window.api.decideAgentMemory(entry.id, accept)).then(reload);
 }
 
 /** What a proposal would do, against the entry it changes or removes. */
@@ -41,6 +42,7 @@ function ProposalText({ entry, replaced }: Readonly<{ entry: AgentMemory; replac
 
 export function ProposalEntry({ entry, replaced, reload }: Readonly<EntryProps & { replaced: AgentMemory | undefined }>): ReactElement {
   const [isEditing, setEditing] = useState(false);
+  const [isBusy, once] = useOneAtATime();
   if (isEditing) return <MemoryEditor start={fieldsOfEntry(entry)} onSave={(fields) => change(entry, fields, reload)} onClose={() => setEditing(false)} />;
   return (
     <div className="agp-item" data-memory-id={entry.id}>
@@ -50,7 +52,7 @@ export function ProposalEntry({ entry, replaced, reload }: Readonly<EntryProps &
         <ProposalText entry={entry} replaced={replaced} />
         <About entry={entry} />
       </div>
-      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" onClick={() => decide(entry, true, reload)}>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" disabled={isBusy} onClick={() => void once(() => decide(entry, true, reload))}>
         Accept
       </button>
       {entry.removes ? null : (
@@ -58,7 +60,7 @@ export function ProposalEntry({ entry, replaced, reload }: Readonly<EntryProps &
           Edit
         </button>
       )}
-      <button type="button" className="ws-btn ws-btn--sm agp-discard" onClick={() => decide(entry, false, reload)}>
+      <button type="button" className="ws-btn ws-btn--sm agp-discard" disabled={isBusy} onClick={() => void once(() => decide(entry, false, reload))}>
         Discard
       </button>
     </div>

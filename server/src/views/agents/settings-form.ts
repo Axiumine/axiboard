@@ -81,7 +81,7 @@ function permissionFields(agent: AgentProfile, cli: string): Field[] {
     // Bypassing was asked of the agent's own CLI: it never carries over to another one.
     const value = agent.cli === cli ? agent.permissions[field.key] : undefined;
     const choices = [{ id: FOLDER, title: 'Same as the folder' }, ...field.choices.map((choice) => ({ id: idOfValue(choice.value), title: choice.label }))];
-    return { kind: 'choice', id: `${cli}:${field.key}`, label: field.label, value: value === undefined ? FOLDER : idOfValue(value), choices, help: 'For the sessions you start. One that another session calls gets the folder’s.' };
+    return { kind: 'choice', id: `${cli}:${field.key}`, label: field.label, value: value === undefined ? FOLDER : idOfValue(value), choices, help: 'For the sessions you start. When a session calls it, only what is stricter than the folder’s rules applies.' };
   });
 }
 

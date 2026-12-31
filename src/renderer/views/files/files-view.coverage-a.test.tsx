@@ -208,7 +208,7 @@ describe('the menu of a row', () => {
     await view.loadFiles();
     open('/p/a.md');
     expect(lastMenu().position).toEqual({ x: 11, y: 22 });
-    expect(labels(lastMenu())).toEqual(['Open here', 'Open in new window', '-', 'Unpin', 'Move up', 'Move down', '-', 'Show in folder', 'Remove from list']);
+    expect(labels(lastMenu())).toEqual(['Open here', 'Open in new window', '-', 'Unpin', 'Move up', 'Move down', '-', 'Show in folder', 'Who changed it', 'Remove from list']);
     expect(item('Move up').disabled).toBe(true);
     expect(item('Move down').disabled).toBe(false);
     api.movePinnedFile.mockResolvedValue({ opened: [], pinned: [file('/p/b.md'), file('/p/a.md')], pinnedProjects: [] });

@@ -261,6 +261,15 @@ function readAgentDraft(value: unknown): AgentDraft {
   return draft;
 }
 
+/**
+ * The agent's permissions on `cli`. The bypass is one key for every CLI: asked of the agent's own, it does not go to
+ * another one unasked. A `false` restricts, and holds everywhere.
+ */
+function permissionsOn(profile: Pick<AgentProfile, 'cli' | 'permissions'>, cli: AgentCli): AgentPermissions {
+  const { dangerouslySkipPermissions, ...others } = profile.permissions;
+  return profile.cli !== cli && dangerouslySkipPermissions ? others : profile.permissions;
+}
+
 /** The profile's options for a session of `cli`, over the folder's. Its model and effort are of its own CLI alone. */
 function agentLaunchOptions(profile: Pick<AgentProfile, 'cli' | 'model' | 'effort' | 'permissions'>, cli: AgentCli): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -269,8 +278,9 @@ function agentLaunchOptions(profile: Pick<AgentProfile, 'cli' | 'model' | 'effor
     if (profile.model) out[keys.model] = profile.model;
     if (profile.effort) out[keys.effort] = profile.effort;
   }
+  const permissions = permissionsOn(profile, cli);
   for (const key of PERMISSION_KEYS[cli]) {
-    if (profile.permissions[key] !== undefined) out[key] = profile.permissions[key];
+    if (permissions[key] !== undefined) out[key] = permissions[key];
   }
   return out;
 }
@@ -325,4 +335,4 @@ function slugOf(name: string, taken: readonly string[] = []): string {
 
 export type { AgentCli, AgentToolGroup, AgentPermissions, AgentStatus, AgentHow, AgentOrigin, AgentIcon, AgentColor, AgentProfile, AgentDraft, AgentFigures, AgentProfileRow, AgentRevision, AgentChoices, AgentSessionLink, AgentSessionRow };
 
-export { AGENT_CLIS, AGENT_TOOL_GROUPS, AGENT_NAME_MAX, AGENT_ROLE_MAX, AGENT_INSTRUCTIONS_MAX, AGENT_ICONS, AGENT_COLORS, AGENT_COLOR_VARS, agentEffortFits, readAgentDraft, agentLaunchOptions, strictest, slugOf };
+export { AGENT_CLIS, AGENT_TOOL_GROUPS, AGENT_NAME_MAX, AGENT_ROLE_MAX, AGENT_INSTRUCTIONS_MAX, AGENT_ICONS, AGENT_COLORS, AGENT_COLOR_VARS, agentEffortFits, readAgentDraft, agentLaunchOptions, permissionsOn, strictest, slugOf };

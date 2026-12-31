@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { world, outside, folder, home, quotaReserve, waitTools } = require('../testing/unattended-wiring-world');
+const { world, outside, folder, home, quotaReserve, waitTools } = require('./helpers/unattended-wiring-world');
 
 const RESERVE = { reserveDay: 50, reserveNight: 50 };
 

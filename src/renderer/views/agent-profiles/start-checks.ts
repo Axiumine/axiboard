@@ -8,16 +8,16 @@ import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { openFormDialog, type FormDialogOptions } from '../../ui/form-dialog';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { escapeHtml } from '../../ui/utils';
-import { openSettingsPage } from '../palette/settings-commands';
 import { openAgentPage } from './agents-page';
+import { pageAround } from './page-around';
 
 interface Fix {
   label: string;
   open: () => unknown;
 }
 
-const clis = (): Fix => ({ label: 'Open CLIs & sessions', open: () => openSettingsPage('agents') });
-const installation = (): Fix => ({ label: 'Open Settings', open: () => openSettingsPage('application') });
+const clis = (): Fix => ({ label: 'Open CLIs & sessions', open: () => pageAround.settingsCommands.openSettingsPage('agents') });
+const installation = (): Fix => ({ label: 'Open Settings', open: () => pageAround.settingsCommands.openSettingsPage('application') });
 const agentPage = (id: string, tab: string): Fix => ({ label: 'Open the agent', open: () => openAgentPage(id, tab) });
 
 /** Where each problem is set right; one with no entry says it in its text. */

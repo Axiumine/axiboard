@@ -37,6 +37,7 @@ vi.mock('./format', () => ({ formatDocument: doubles.formatDocument, formatSelec
 import { editorContextMenu, menuItems } from './context-menu';
 import { PREFS, editorContext } from './prefs';
 import type { MenuEntry, MenuItem } from './menu';
+import { unchecked } from '../../../testing/stand-in';
 
 const views: EditorView[] = [];
 const clipboard = { readText: vi.fn(), writeText: vi.fn() };
@@ -335,7 +336,7 @@ describe('Ask an agent', () => {
   const ask = (items: readonly unknown[]) => items.find((item) => (Object(item) as { label?: string }).label === 'Ask an agent…');
 
   const pressAsk = (view: EditorView): void => {
-    const entry = ask(menuItems(view)) as { run: () => void };
+    const entry = unchecked<{ run: () => void }>(ask(menuItems(view)));
     entry.run();
   };
 

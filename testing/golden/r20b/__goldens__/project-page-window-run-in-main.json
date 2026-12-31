@@ -559,6 +559,8 @@
         "showSession",
         "launchNewSession",
         "openRawTerminalSession",
+        "openAgentPage",
+        "openTrialDraft",
         "openConversation",
         "openStartedSession",
         "restartSession",

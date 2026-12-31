@@ -11,10 +11,11 @@ import { app, openSessions } from '../../app/shell/state';
 import { showContextMenu } from '../../ui/context-menu';
 import { alertOnTarget } from '../../ui/overlay-target';
 import type { PProject } from '../projects/types';
-import { startAgentSession, startProjects, targetOf, whyNotStartable } from './agent-actions';
+import { startAgentSession, startProjects, targetOf } from './agent-actions';
 import { agentsData } from './agents-view-state';
 import { actionBranch, branchWords } from './action-branch';
 import { openAskDialog } from './ask-dialog';
+import { whyNotStartable } from './startable';
 
 /** The text selected now: the terminal in front's, else the page's (the Chat, an editor). */
 export function currentSelection(): string {

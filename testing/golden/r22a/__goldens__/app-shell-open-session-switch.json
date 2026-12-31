@@ -591,7 +591,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 15
     },
     {
       "step": "the first shown again (already open: no openTerminal)",
@@ -847,7 +847,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 17
     }
   ]
 }

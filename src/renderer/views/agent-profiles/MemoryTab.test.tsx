@@ -16,7 +16,7 @@ vi.mock('../../editor/MergeView', () => ({
 }));
 
 import { agent, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
-import { must } from '../../../../testing/must';
+import { callsOf, must } from '../../../../testing/must';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import { app, sessionMap } from '../../app/shell/state';
 import { openAgentSession } from './agent-sessions';
@@ -199,6 +199,22 @@ test('a proposal is used only on Accept, and Discard says no', async () => {
   ]);
 });
 
+test('Accept and Discard are off while the answer is on its way, so it is sent once', async () => {
+  await show([entry({ id: 'n1', state: 'proposed', text: 'a new one' })]);
+  let answer: (value: unknown) => void = () => {};
+  must(page.api.decideAgentMemory).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  await press(button('Accept', row('n1')));
+  expect(button('Accept', row('n1'))).toBeDisabled();
+  expect(button('Discard', row('n1'))).toBeDisabled();
+  await press(button('Accept', row('n1')));
+  expect(page.api.decideAgentMemory).toHaveBeenCalledOnce();
+  await act(() => {
+    answer({ error: 'no' });
+    return Promise.resolve();
+  });
+  expect(button('Discard', row('n1'))).toBeEnabled();
+});
+
 test('a proposal can be edited before it is accepted, keeping it on a refusal', async () => {
   await show([entry({ id: 'n1', state: 'proposed', text: 'a new one', evidence: ['source: README', 'src/a.ts'] })]);
   await press(button('Edit', row('n1')));
@@ -336,7 +352,7 @@ test('the toolbar asks for a session or a tidier memory of this agent', async ()
   await show([]);
   await press(button('From a session…'));
   await press(button('Tidy up'));
-  expect(learn.mock.calls).toEqual([[{ mode: 'session', profileId: 'a1' }], [{ mode: 'tidy', profileId: 'a1' }]]);
+  expect(callsOf(learn)).toEqual([[{ mode: 'session', profileId: 'a1' }], [{ mode: 'tidy', profileId: 'a1' }]]);
 });
 
 test('Verify passes over what is missing only on a yes', async () => {
@@ -363,7 +379,7 @@ test('Move to the repository writes the text shown, and only after it is shown',
         { file: '/work/p1/CLAUDE.md', label: 'CLAUDE.md' },
         { file: '/work/p1/AGENTS.md', label: 'AGENTS.md' },
       ],
-      file: (file as string | null) ?? '/work/p1/CLAUDE.md',
+      file: typeof file === 'string' ? file : '/work/p1/CLAUDE.md',
       before: 'old',
       after: 'old and new',
     }),

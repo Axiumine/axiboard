@@ -5,9 +5,9 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { fakeIpc } = require('./fake-ipc');
-const { memoryDatabase } = require('./memory-sqlite');
-const paths = require('./paths');
+const { fakeIpc } = require('../../testing/fake-ipc');
+const { memoryDatabase } = require('../../testing/memory-sqlite');
+const paths = require('../../testing/paths');
 
 /** What the stand-ins answer; each test sets what it needs. */
 const outside = {};

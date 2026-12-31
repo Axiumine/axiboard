@@ -103,7 +103,7 @@ class ScheduleClock {
     void asked
       .then((why) => {
         if (why) this.hold(id, { reason, timing: timingOf(found), why }, found);
-        else this.goAsked(id, reason);
+        else this.goAsked(id, reason, timingOf(found));
       })
       .catch((err: unknown) => {
         this.deps.log.error(`[schedule] launching ${id} failed`, err);
@@ -114,10 +114,10 @@ class ScheduleClock {
   }
 
   /** The ask takes a while: the task may have been paused, changed or deleted meanwhile. */
-  private goAsked(id: string, reason: string): void {
+  private goAsked(id: string, reason: string, timing: string): void {
     this.waiting.delete(id);
     const found = this.deps.pausedReason(id) ? null : this.resolve(id);
-    if (found) this.go(id, reason, found);
+    if (found && timingOf(found) === timing) this.go(id, reason, found);
   }
 
   private hold(id: string, held: Waiting, found: Found): void {

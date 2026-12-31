@@ -10,7 +10,9 @@ vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }))
 
 import { agentRow, fakeApi, type FakeApi } from '../../../../testing/agent-page-kit';
 import { callArg, must } from '../../../../testing/must';
+import { sessionsLater } from '../../state/session-later';
 import { QualityBar } from './QualityBar';
+import { reviewsAsked } from './reviews-asked';
 import { openDuelCompare, openDuelStart } from './quality-open';
 import { ResultsCard } from './ResultsCard';
 
@@ -86,6 +88,17 @@ describe('beside Ask an agent', () => {
     expect(view.container.textContent).toBe('');
   });
 
+  test('a method that throws at once shows nothing, and nothing is left unhandled', async () => {
+    const thrown = (): never => {
+      throw new TypeError('not a function');
+    };
+    must(page.api.getAgentReviews).mockImplementation(thrown);
+    must(page.api.getAgentResumeNote).mockImplementation(thrown);
+    must(page.api.getAgentDuel).mockResolvedValue(null);
+    const view = await show();
+    expect(view.container.textContent).toBe('');
+  });
+
   test('the last verdict is read again while the session is shown, and stops when it is not', async () => {
     vi.useFakeTimers();
     must(page.api.getAgentReviews).mockResolvedValue([{ verdict: 'pass', summary: 'ok', stale: false }]);
@@ -101,6 +114,27 @@ describe('beside Ask an agent', () => {
     view.unmount();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(must(page.api.getAgentReviews).mock.calls).toHaveLength(calls);
+  });
+
+  test('a session with no verdict and no note starts no timer, and reads its note again when one comes back', async () => {
+    vi.useFakeTimers();
+    must(page.api.getAgentResumeNote).mockResolvedValue(null);
+    must(page.api.getAgentDuel).mockResolvedValue(null);
+    await show();
+    expect(vi.getTimerCount()).toBe(0);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(must(page.api.getAgentReviews).mock.calls).toHaveLength(1);
+    expect(must(page.api.getAgentResumeNote).mock.calls).toHaveLength(1);
+    must(page.api.getAgentResumeNote).mockResolvedValue({ note: '', lastSentence: '', files: [], pullRequests: [] });
+    await later(() => sessionsLater.set({ isOn: true, bySession: {} }));
+    expect(screen.getByRole('note')).toBeTruthy();
+  });
+
+  test('a review answered in the window shows its verdict', async () => {
+    await show();
+    must(page.api.getAgentReviews).mockResolvedValue([{ verdict: 'pass', summary: 'ok', stale: false }]);
+    await later(() => reviewsAsked.set(reviewsAsked.get() + 1));
+    expect(button('Review: pass')).toBeTruthy();
   });
 
   test('the verdict opens the review dialog of the session', async () => {

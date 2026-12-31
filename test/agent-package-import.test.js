@@ -215,3 +215,8 @@ test('the preview shows the texts that will be written, with what to look at in 
   assert.deepEqual(preview.warnings, ['agent.json: It downloads or decodes something and runs it (curl | sh).', 'INSTRUCTIONS.md: It turns a protection off.', 'skills/ship/SKILL.md: It has invisible characters.']);
   assert.equal(previewOf(parsePackage(read(), runners()), 't').files.length, 2);
 });
+
+test('secrets in the name of the agent and of an action are masked', () => {
+  const plan = parsePackage(withManifest({ name: `Bot ${TOKEN}`, actions: [{ name: TOKEN, prompt: 'Go.' }] }), runners());
+  assert.ok(![plan.draft.name, plan.actions[0].name, ...plan.notes].join(' ').includes(TOKEN));
+});

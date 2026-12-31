@@ -5,16 +5,16 @@
 import { el } from '../../app/shell/state';
 import { noteScreen } from '../../app/nav/note-screen';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
-import { hideAllViewers } from '../plans/controller';
 import { queryInPage } from '../sidebar/page-lookups';
 import { withReveal } from '../sidebar/reveal';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { leaveDraft } from './instructions-draft';
+import { pageAround } from './page-around';
 import { leaveEditors } from './unsaved-editors';
 
 /** The agent's page alone in the main area. */
 export function showAgentPage(): void {
-  hideAllViewers();
+  pageAround.plans.hideAllViewers();
   el('placeholder').style.display = 'none';
   el('terminalArea').style.display = 'none';
   el('agentViewer').style.display = 'flex';

@@ -9,6 +9,7 @@ import { changing } from './agent-changes';
 import { useAgentData } from './agent-knowledge-data';
 import { ReadState } from './agent-knowledge-state';
 import { Warnings } from './SkillsTab-warnings';
+import { useOneAtATime } from './useOneAtATime';
 
 const NONE: AgentImportableSkill[] = [];
 
@@ -40,6 +41,7 @@ export function SkillImport({ agentId, onClose, onImported }: Readonly<Props>): 
   const read = useAgentData<AgentImportableSkill[]>(`importable:${projectId}`, () => window.api.getImportableSkills(projectId || null), NONE);
   const paths = picked.filter((path) => read.data.some((skill) => skill.path === path));
   const toggle = (path: string): void => setPicked((now) => (now.includes(path) ? now.filter((one) => one !== path) : [...now, path]));
+  const [isBusy, once] = useOneAtATime();
   const run = async (): Promise<void> => {
     if (!(await changing(() => window.api.importAgentSkills(agentId, paths)))) return;
     onImported();
@@ -69,7 +71,7 @@ export function SkillImport({ agentId, onClose, onImported }: Readonly<Props>): 
         <button type="button" className="ws-btn ws-btn--sm" onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-import" disabled={!paths.length} onClick={() => void run()}>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-import" disabled={isBusy || !paths.length} onClick={() => void once(run)}>
           Import {paths.length || ''}
         </button>
       </div>

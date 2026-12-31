@@ -188,7 +188,8 @@ export class AgentTrials {
     this.#begin(profileId, async (signal) => {
       store.saveRun('calibration', head);
       const end = await this.#ending(head, signal, () => runCalibration(this.#runDeps(), { head, reviewer, samples }, signal));
-      if (!this.#exists(profileId)) return;
+      // Nothing is kept either of a project that was deleted: its head went with it (agents/schema.ts).
+      if (!this.#exists(profileId) || !this.#deps.foldersOf(projectId).length) return;
       store.saveRun('calibration', end);
       const score = calibrationScore(store.rowsOf(end.id));
       if (end.state === 'done') this.#deps.notify(`${reviewer.name}: ${score.found} of ${score.planted} planted errors found`, `${score.alarms} false alarms on ${score.clean} clean diffs.`, `${profileId}/trials`);

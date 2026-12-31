@@ -55,9 +55,18 @@ test('what package.json changed is told: dependencies, scripts and version, also
   write(root, { 'package.json': pkg({ version: '2.0.0', devDependencies: { x: '1' } }), 'web/package.json': null, 'api/package.json': pkg({ scripts: {} }), 'bad/package.json': '{', 'new/package.json': pkg() });
   const { report } = readBranch(root);
   const filesOf = (start) => report.risks.find((one) => one.text.startsWith(start))?.files;
+  // A package the branch adds brings its scripts; its first version is no change of one.
   assert.deepEqual(filesOf('Dependencies'), ['package.json']);
   assert.deepEqual(filesOf('The version'), ['package.json', 'web/package.json']);
-  assert.deepEqual(filesOf('The scripts'), ['api/package.json', 'web/package.json']);
+  assert.deepEqual(filesOf('The scripts'), ['api/package.json', 'web/package.json', 'new/package.json']);
+});
+
+test('a package.json the branch adds with dependencies is told, committed or not', () => {
+  const root = repository({ 'a.txt': 'a' });
+  write(root, { 'kept/package.json': '{"dependencies":{"x":"1"}}', 'loose/package.json': '{"devDependencies":{"y":"1"}}' });
+  git(root, 'add', 'kept/package.json');
+  const { report } = readBranch(root);
+  assert.deepEqual(report.risks.find((one) => one.text.startsWith('Dependencies')).files.sort(), ['kept/package.json', 'loose/package.json']);
 });
 
 test('a renamed package.json is compared with what it was under its old name', () => {

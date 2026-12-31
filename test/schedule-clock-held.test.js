@@ -193,3 +193,16 @@ test('a task with a condition is checked only after it is no longer held, and an
   await h.tick();
   assert.deepEqual(h.seen.emitted, ['a']);
 });
+
+test('a task given another time while the answer is read does not start at the old one', async (t) => {
+  const h = setup(t);
+  let answer;
+  h.state.why = () => new Promise((resolve) => (answer = resolve));
+  h.clock.start();
+  h.state.due = ['once-a'];
+  await h.tick();
+  h.state.tasks['once-a'].runAt = 'tomorrow';
+  answer(null);
+  await h.settle();
+  assert.deepEqual(h.seen.emitted, []);
+});

@@ -36,7 +36,7 @@ function manifestOf(text: string): Record<string, unknown> {
 
 function actionOf(value: unknown, notes: string[]): ImportPlan['actions'][number] {
   const { name, prompt, opens } = fieldsOf(value);
-  const read = textOf(name, 'name of an action', { max: ACTION_NAME_MAX, clean: oneLine });
+  const read = textOf(name, 'name of an action', { max: ACTION_NAME_MAX, clean: (text) => cleaned('the name of an action', oneLine(text), notes) });
   // Masked before it is measured: a mask can be longer than what it hides, and the store would refuse it halfway.
   const clean = (text: string): string => cleaned(`the action "${read}"`, manyLines(text), notes);
   return {
@@ -78,16 +78,16 @@ function memoryOf(text: string | null, notes: string[]): ImportPlan['memory'] {
   return entries.slice(0, AGENT_PROPOSALS_MAX);
 }
 
-/** A role that is not a text is left as it is, for the check of the setting to refuse. */
-const cleanedRole = (role: unknown, notes: string[]): unknown => (typeof role === 'string' ? cleaned('agent.json', role, notes) : role);
+/** A setting of agent.json that is not a text is left as it is, for its check to refuse. */
+const cleanedText = (value: unknown, notes: string[]): unknown => (typeof value === 'string' ? cleaned('agent.json', value, notes) : value);
 
 function draftOf(manifest: Record<string, unknown>, instructions: string, runners: Runners, notes: string[]): ImportPlan['draft'] {
   const cli = AGENT_CLIS.find((one) => one === manifest.cli) ?? null;
   const runs = runsWith({ cli, model: setting('model', manifest.model ?? ''), effort: setting('effort', manifest.effort ?? '') }, runners);
   notes.push(...runs.notes);
   return {
-    name: setting('name', manifest.name),
-    role: setting('role', cleanedRole(manifest.role ?? '', notes)),
+    name: setting('name', cleanedText(manifest.name, notes)),
+    role: setting('role', cleanedText(manifest.role ?? '', notes)),
     instructions: setting('instructions', cleaned('INSTRUCTIONS.md', instructions.trimEnd(), notes)),
     ...{ cli: runs.cli, model: runs.model, effort: runs.effort },
     ...(manifest.icon !== undefined && { icon: setting('icon', manifest.icon) }),

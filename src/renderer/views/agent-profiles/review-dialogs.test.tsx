@@ -14,6 +14,7 @@ import { callArg, must } from '../../../../testing/must';
 import { mergeAllowed } from './landing-guard';
 import { LandingSettings } from './LandingSettings';
 import { openReview } from './quality-open';
+import { reviewsAsked } from './reviews-asked';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;
@@ -134,8 +135,10 @@ describe('asking a review', () => {
     const request = { sessionId: 's1', profileId: 'a1', cli: 'claude', folder: '/work/lib' };
     expect(must(page.api.previewAgentReview)).toHaveBeenLastCalledWith(request);
     must(page.api.getAgentReviews).mockResolvedValue([review()]);
+    const answered = reviewsAsked.get();
     await click(button('Ask for the review'));
     expect(must(page.api.askAgentReview)).toHaveBeenCalledWith(request);
+    expect(reviewsAsked.get()).toBe(answered + 1);
     expect(dialogText()).toContain('Code Reviewer');
     expect(dialogText()).toContain('Fine.');
   });
@@ -224,12 +227,16 @@ describe('asking a review', () => {
 });
 
 describe('the merge buttons', () => {
-  test('a commit that is not known, or that asks nothing, is merged without a question', async () => {
-    expect(await mergeAllowed('p1', '/work/p1', undefined)).toBe(true);
-    expect(await mergeAllowed('p1', '/work/p1', '')).toBe(true);
-    expect(must(page.api.checkAgentLanding)).not.toHaveBeenCalled();
+  const noHead = vi.fn(() => Promise.resolve<unknown>(''));
+  const allowed = (commit: unknown, readHead: () => Promise<unknown> = noHead) => mergeAllowed('p1', '/work/p1', commit, readHead);
+  const missing = { refused: 'Not merged: the review is missing.' };
+  const needsCommit = { ok: false as const, reason: 'Unknown.', needsCommit: true as const };
+
+  test('a commit that asks nothing is merged without a question, and with no rule the head is not read', async () => {
     must(page.api.checkAgentLanding).mockResolvedValue({ ok: true });
-    expect(await mergeAllowed('p1', '/work/p1', 'abc')).toBe(true);
+    expect(await allowed('abc')).toEqual({ commit: 'abc' });
+    expect(await allowed(undefined)).toEqual({ commit: '' });
+    expect(noHead).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
   });
 
@@ -237,9 +244,9 @@ describe('the merge buttons', () => {
     must(page.api.checkAgentLanding).mockResolvedValue({ ok: false, reason: 'No pass.' });
     must(page.api.allowAgentLanding).mockResolvedValue({ ok: true });
     confirm.mockReturnValueOnce(false);
-    expect(await mergeAllowed('p1', '/work/p1', 'abc')).toBe(false);
+    expect(await allowed('abc')).toEqual(missing);
     expect(must(page.api.allowAgentLanding)).not.toHaveBeenCalled();
-    expect(await mergeAllowed('p1', '/work/p1', 'abc')).toBe(true);
+    expect(await allowed('abc')).toEqual({ commit: 'abc' });
     expect(confirm).toHaveBeenLastCalledWith('No pass.\n\nMerge it anyway?');
     expect(callArg(must(page.api.allowAgentLanding), 0, 0)).toEqual({ projectId: 'p1', folderPath: '/work/p1', commit: 'abc' });
   });
@@ -247,8 +254,22 @@ describe('the merge buttons', () => {
   test('a yes that main refuses does not merge', async () => {
     must(page.api.checkAgentLanding).mockResolvedValue({ ok: false, reason: 'No pass.' });
     must(page.api.allowAgentLanding).mockResolvedValue({ error: 'Not here.' });
-    expect(await mergeAllowed('p1', '/work/p1', 'abc')).toBe(false);
+    expect(await allowed('abc')).toEqual(missing);
     expect(alert).toHaveBeenCalledWith('Not here.');
+  });
+
+  test('a check that main could not make is not a yes, and its words are told', async () => {
+    must(page.api.checkAgentLanding).mockResolvedValue({ error: 'git could not read it.' });
+    expect(await allowed('abc')).toEqual({ refused: 'git could not read it.' });
+    expect(await allowed('')).toEqual({ refused: 'git could not read it.' });
+  });
+
+  test('where a rule asks about a commit that is not known, the head is read first', async () => {
+    must(page.api.checkAgentLanding).mockResolvedValueOnce(needsCommit).mockResolvedValueOnce({ ok: true });
+    expect(await allowed('', () => Promise.resolve('def'))).toEqual({ commit: 'def' });
+    must(page.api.checkAgentLanding).mockResolvedValueOnce(needsCommit);
+    expect(await allowed('', () => Promise.resolve(undefined))).toEqual({ refused: 'Not merged: the last commit could not be read. Reload the page and try again.' });
+    expect(confirm).not.toHaveBeenCalled();
   });
 });
 

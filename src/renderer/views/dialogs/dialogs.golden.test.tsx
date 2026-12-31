@@ -95,11 +95,22 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
         return copy;
       };
       const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(asLegacy(el)));
-      // The New Session dialog reads the CLIs beside the folder's settings now; the popover's own read of them stays.
+      // Each dialog and popover reads more than the goldens hold: the agents and their defaults, and a dialog the CLIs
+      // beside the folder's settings. One such read for each opening is left out: a repeated one fails the golden.
+      let popovers = 0;
       const takeCalls = () => {
         const calls = env.fake.take();
         const opened = calls.findIndex((call) => call.method === 'getEffectiveSettings');
-        return calls.filter((call, i) => !(call.method === 'getHarnesses' && opened >= 0 && i > opened) && call.method !== 'getAgentProfiles' && call.method !== 'getAgentDefaults');
+        // A dialog reads the folder's settings once, however it was opened.
+        const dialogs = calls.filter((call) => call.method === 'getEffectiveSettings').length;
+        const left: Record<string, number> = { getHarnesses: dialogs, getAgentProfiles: dialogs + popovers, getAgentDefaults: dialogs + popovers };
+        popovers = 0;
+        return calls.filter(({ method }, i) => {
+          if (method === 'getHarnesses' && (opened < 0 || i < opened)) return true;
+          if (!left[method]) return true;
+          left[method] -= 1;
+          return false;
+        });
       };
 
       const run = (op: Op): unknown => {
@@ -111,6 +122,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
             openAddProject(op.onAdded, world.rec);
             return undefined;
           case 'popover':
+            popovers += 1;
             showNewSessionPopover(op.project, placeAnchor(win, op));
             return undefined;
           case 'launchTerminal':

@@ -80,7 +80,10 @@ export class AgentLinks {
 
   /** The session changed its id. What it proposed goes with it. A link that `to` has already is kept. */
   moveLink(from: string, to: string): boolean {
-    if (from === to || !this.linkOf(from)) return false;
+    if (from === to) return false;
+    // The sessions that came from it, an agent's or not, find it under its new id.
+    this.#db.prepare<[string, string]>('UPDATE agent_profile_sessions SET fromSessionId = ? WHERE fromSessionId = ?').run(to, from);
+    if (!this.linkOf(from)) return false;
     this.#db.prepare<[string, string]>('UPDATE OR IGNORE agent_profile_sessions SET sessionId = ? WHERE sessionId = ?').run(to, from);
     this.#db.prepare<[string]>('DELETE FROM agent_profile_sessions WHERE sessionId = ?').run(from);
     this.#db.prepare<[string, string]>('UPDATE agent_profile_memory SET sourceSessionId = ? WHERE sourceSessionId = ?').run(to, from);

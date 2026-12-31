@@ -112,10 +112,12 @@ function parsed(text: string | null): Record<string, unknown> {
 function packageFacts(git: ReadGit, root: string, commit: string, changes: readonly BranchChange[]): Omit<BranchFacts, 'modes'> {
   const facts: Omit<BranchFacts, 'modes'> = { dependencies: [], scripts: [], version: [] };
   for (const { status, path: file, from } of changes) {
-    if (path.posix.basename(file) !== 'package.json' || status === 'A') continue;
-    const before = parsed(attempt(git, ['show', `${commit}:${from ?? file}`], root));
+    if (path.posix.basename(file) !== 'package.json') continue;
+    const isNew = status === 'A';
+    const before = parsed(isNew ? null : attempt(git, ['show', `${commit}:${from ?? file}`], root));
     const after = parsed(status === 'D' ? null : textOf(path.join(root, file)));
-    for (const kind of ['dependencies', 'scripts', 'version'] as const) {
+    // The first version of a new package is no change of a version.
+    for (const kind of isNew ? (['dependencies', 'scripts'] as const) : (['dependencies', 'scripts', 'version'] as const)) {
       if (PACKAGE_FIELDS[kind].some((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))) facts[kind].push(file);
     }
   }

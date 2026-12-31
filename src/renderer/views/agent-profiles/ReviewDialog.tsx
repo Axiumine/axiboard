@@ -10,6 +10,7 @@ import { present } from '../../../common/present';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { QualityDialog } from './QualityDialog';
 import { ReviewVerdicts } from './ReviewVerdicts';
+import { reviewsAsked } from './reviews-asked';
 
 interface Props {
   sessionId: string;
@@ -51,7 +52,10 @@ function useReview(sessionId: string, agents: readonly AgentProfileRow[]) {
     const answer = await window.api.askAgentReview(request());
     setBusy(false);
     if ('error' in answer) setError(answer.error);
-    else await read();
+    else {
+      reviewsAsked.set(reviewsAsked.get() + 1);
+      await read();
+    }
   };
   const passOver = async (): Promise<void> => {
     const landing = preview?.landing;

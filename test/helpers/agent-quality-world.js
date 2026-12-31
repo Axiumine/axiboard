@@ -4,9 +4,9 @@
 // folders, the tables on a database in memory, and agents that are made up.
 const fs = require('node:fs');
 const path = require('node:path');
-const paths = require('./paths');
-const { memoryDatabase } = require('./memory-sqlite');
-const { git, makeRepo, commit, ownGitConfig } = require('./merge-queue-repo');
+const paths = require('../../testing/paths');
+const { memoryDatabase } = require('../../testing/memory-sqlite');
+const { git, makeRepo, commit, ownGitConfig } = require('../../testing/merge-queue-repo');
 
 const { createAgentTables } = require(paths.file('src/main/agents/schema.ts'));
 const { QualityStore } = require(paths.file('src/main/agents/quality/store.ts'));

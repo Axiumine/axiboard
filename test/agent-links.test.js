@@ -95,3 +95,14 @@ test('a deleted agent’s sessions keep their permissions and lose its model; wi
   assert.deepEqual(store.links.linkOf('s1').toolLimit, ['read']);
   assert.equal(store.links.linkOf('s2').choices, null);
 });
+
+test('a session that changes id stays the one others came from, with or without an agent of its own', () => {
+  const { store } = agentStore();
+  const links = store.links;
+  links.linkSession(link('asked', { how: 'asked', fromSessionId: 'temp' }));
+  assert.equal(links.moveLink('temp', 'real'), false, 'it has no link of its own to move');
+  assert.equal(links.linkOf('asked').fromSessionId, 'real');
+  links.linkSession(link('real'));
+  assert.equal(links.moveLink('real', 'later'), true);
+  assert.equal(links.linkOf('asked').fromSessionId, 'later');
+});

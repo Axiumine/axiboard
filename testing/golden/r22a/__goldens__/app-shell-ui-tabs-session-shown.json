@@ -338,7 +338,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 14
     },
     {
       "step": "back on Sessions: the session area comes back",
@@ -528,7 +528,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 17
     }
   ]
 }

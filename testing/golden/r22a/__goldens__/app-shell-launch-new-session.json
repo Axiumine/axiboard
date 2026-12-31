@@ -331,7 +331,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 12
     },
     {
       "step": "a second one from a project track, codex, started by a schedule, not focused",
@@ -575,7 +575,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 15
+      "pendingTimers": 13
     }
   ]
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agent profiles (src/main/agents/service.ts) on a database in memory, with a computer that is made up.
-const paths = require('./paths');
-const { memoryDatabase } = require('./memory-sqlite');
+const paths = require('../../testing/paths');
+const { memoryDatabase } = require('../../testing/memory-sqlite');
 
 const { AgentProfiles } = require(paths.file('src/main/agents/service.ts'));
 const { AgentStore } = require(paths.file('src/main/agents/store.ts'));

@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FileSession } from '../../../common/ipc/agents-checks-api';
 import { textIn } from '../../../common/unknown-values';
-import { whyNotStartable } from '../agent-profiles/agent-actions';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { canAsk, openAskDialog } from '../agent-profiles/ask-dialog';
+import { whyNotStartable } from '../agent-profiles/startable';
 import { useGlobalEvent } from '../sidebar/owner-document';
 
 interface Read {

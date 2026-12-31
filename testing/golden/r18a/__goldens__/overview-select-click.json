@@ -1769,6 +1769,9 @@
         "            <button aria-label=\"Improve prompt\" class=\"tile-btn tile-btn-improve\" title=\"Improve prompt\" type=\"button\">",
         "              <svg data-icon=\"d2fc067b\"></svg>",
         "            </button>",
+        "            <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "              <svg data-icon=\"b4b7d8f4\"></svg>",
+        "            </button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" hidden=\"\" title=\"Browse project files\" type=\"button\"></button>",
         "            <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
@@ -1800,7 +1803,20 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S4-0000-aaaa-bbbb"
+          ]
+        },
+        {
+          "method": "getAgentResumeNote",
+          "args": [
+            "S4-0000-aaaa-bbbb"
+          ]
+        }
+      ],
       "log": [
         "confirmAndStopSession S1",
         "popOutSession S1",
@@ -2079,6 +2095,9 @@
         "            </button>",
         "            <button aria-label=\"Improve prompt\" class=\"tile-btn tile-btn-improve\" title=\"Improve prompt\" type=\"button\">",
         "              <svg data-icon=\"d2fc067b\"></svg>",
+        "            </button>",
+        "            <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "              <svg data-icon=\"b4b7d8f4\"></svg>",
         "            </button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" hidden=\"\" title=\"Browse project files\" type=\"button\"></button>",
         "            <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
@@ -2393,6 +2412,9 @@
         "            <button aria-label=\"Improve prompt\" class=\"tile-btn tile-btn-improve\" title=\"Improve prompt\" type=\"button\">",
         "              <svg data-icon=\"d2fc067b\"></svg>",
         "            </button>",
+        "            <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "              <svg data-icon=\"b4b7d8f4\"></svg>",
+        "            </button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" hidden=\"\" title=\"Browse project files\" type=\"button\"></button>",
         "            <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",
         "              <svg data-icon=\"5fc60c16\"></svg>",
@@ -2700,6 +2722,9 @@
         "            </button>",
         "            <button aria-label=\"Improve prompt\" class=\"tile-btn tile-btn-improve\" title=\"Improve prompt\" type=\"button\">",
         "              <svg data-icon=\"d2fc067b\"></svg>",
+        "            </button>",
+        "            <button aria-label=\"Ask an agent\" class=\"tile-btn tile-btn-ask\" hidden=\"\" title=\"Ask an agent\" type=\"button\">",
+        "              <svg data-icon=\"b4b7d8f4\"></svg>",
         "            </button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" class=\"tile-btn tile-btn-files\" hidden=\"\" title=\"Browse project files\" type=\"button\"></button>",
         "            <button aria-label=\"Open in new window\" class=\"tile-btn tile-btn-window\" title=\"Open in new window\" type=\"button\">",

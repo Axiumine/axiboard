@@ -4,7 +4,7 @@
 // write the prompt, and what saving writes. A task never loses its agent unseen.
 import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { instance, must } from '../../../../testing/must';
+import { callsOf, instance, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refreshSchedules: vi.fn() }));
@@ -95,7 +95,7 @@ describe('the agent of a scheduled task', () => {
       return Promise.resolve();
     });
     await flush();
-    expect(api.createSchedule.mock.calls[0]?.[0]).toMatchObject({ agentProfileId: null });
+    expect(callsOf(api.createSchedule)[0]?.[0]).toMatchObject({ agentProfileId: null });
   });
 
   test("keeps the task's own agent when it cannot start any more, and saves it", async () => {

@@ -99,7 +99,7 @@ export class AgentKnowledgeHub implements AgentKnowledge {
   }
 
   get learning(): LearningDeps {
-    return { db: this.#deps.db, memories: this.memories, nowMs: () => Date.now() };
+    return { db: this.#deps.db, memories: this.memories, waiting: (profileId) => this.#waiting(profileId), nowMs: () => Date.now() };
   }
 
   get report(): ReportDeps {

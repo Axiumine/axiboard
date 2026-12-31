@@ -343,6 +343,29 @@ describe('Merge', () => {
     expect(mergeParams(t)).toEqual([t.project.id, REPO_A, { remote: 'origin', number: 7, action: 'merge', method: 'rebase', deleteBranch: true, headOid: HEAD_OID }]);
   });
 
+  test('where a rule asks and the list knows no head, it is read, asked about and sent with the merge', async () => {
+    const answers = [{ ok: false, reason: 'x', needsCommit: true }, { ok: true }];
+    const t = await open({
+      answers: {
+        getPullRequests: () => Promise.resolve(listAnswer([pr(8, { headOid: '' })])),
+        getPullRequestChecks: () => Promise.resolve({ ok: true, headOid: HEAD_OID }),
+        checkAgentLanding: () => Promise.resolve(answers.shift()),
+        runPullRequestAction: () => Promise.resolve({ ok: true }),
+      },
+    });
+    await click(one('.pr-item[data-pr="8"] [data-act="merge"]', t.body));
+    await click(one('.pr-dialog .gg-dialog-primary'));
+    expect(mergeParams(t)?.[2]).toMatchObject({ number: 8, action: 'merge', headOid: HEAD_OID });
+  });
+
+  test('a check that cannot be made keeps the dialog open with its words, and nothing is merged', async () => {
+    const t = await open({ answers: { ...OPEN2, checkAgentLanding: () => Promise.resolve({ error: 'git could not read it.' }) } });
+    await click(one('.pr-item[data-pr="7"] [data-act="merge"]', t.body));
+    await click(one('.pr-dialog .gg-dialog-primary'));
+    expect(one('.pr-dialog').textContent).toContain('git could not read it.');
+    expect(mergeParams(t)).toBeUndefined();
+  });
+
   test('a branch of a fork is never deleted, and a head that is not a full hash is not sent', async () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(8, { crossRepository: true, headOid: 'abc' })])), runPullRequestAction: () => Promise.resolve({ ok: true }) } });
     await click(one('.pr-item[data-pr="8"] [data-act="merge"]', t.body));

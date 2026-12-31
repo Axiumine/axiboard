@@ -59,18 +59,20 @@ function Continue({ isReady, onClick }: Readonly<{ isReady: boolean; onClick: ()
 
 /** The sessions of the agent that is picked, then the others the window knows. */
 function useSessionChoices(profileId: string): Option[] {
-  const [own, setOwn] = useState<Option[]>([]);
+  const [read, setRead] = useState<{ of: string; rows: Option[] }>({ of: '', rows: [] });
   useEffect(() => {
     let isCurrent = true;
     if (profileId) {
       void window.api.getAgentSessions(profileId, 0).then((page) => {
-        if (isCurrent && !('error' in page)) setOwn(page.rows.map((row) => ({ id: row.sessionId, name: row.title || 'New session' })));
+        if (isCurrent && !('error' in page)) setRead({ of: profileId, rows: page.rows.map((row) => ({ id: row.sessionId, name: row.title || 'New session' })) });
       });
     }
     return () => {
       isCurrent = false;
     };
   }, [profileId]);
+  // Those read for another agent are not this one's.
+  const own = read.of === profileId ? read.rows : [];
   const taken = new Set(own.map((one) => one.id));
   const others = [...sessionMap().values()].filter((session) => session.type !== 'terminal' && !taken.has(session.sessionId)).map((session) => ({ id: session.sessionId, name: session.name || session.summary || session.sessionId }));
   return [...own, ...others.slice(0, 100)];
@@ -88,7 +90,9 @@ function useSessionPick({ sessionId, profileId, what }: SetupProps<'session'>['r
   const [draft, setDraft] = useState<string>(what ?? 'session');
   const [picked, setPicked] = useState(sessionId ?? '');
   const choices = useSessionChoices(sessionId ? '' : agent);
-  return { agent, setAgent, draft, setDraft, choices, session: picked || (choices[0]?.id ?? ''), setPicked };
+  // A session picked from another agent's list, and not in this one, is let go; the one the request names stays.
+  const isKept = !!sessionId || choices.some((one) => one.id === picked);
+  return { agent, setAgent, draft, setDraft, choices, session: isKept ? picked : (choices[0]?.id ?? ''), setPicked };
 }
 
 export function SessionSetup({ request, agents, onAsk }: Readonly<SetupProps<'session'>>): ReactElement {

@@ -331,7 +331,7 @@ function nightShiftOf(host: SessionHost, wiring: UnattendedWiring, { nightApp, u
   return new NightShift({
     store: new NightStore(host.dbModule.database),
     held: (item) => nightHeld(nightApp, item),
-    start: (item) => startNightItem(nightApp, item),
+    start: (item, made) => startNightItem(nightApp, item, made),
     gone: (item) => entryGone(nightApp, item),
     async outcome(item) {
       const cli = nightApp.profile(item.profileId)?.cli ?? 'claude';

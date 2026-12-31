@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const paths = require('../testing/paths');
-const { profilesWorld, link } = require('../testing/agent-profiles-world');
+const { profilesWorld, link } = require('./helpers/agent-profiles-world');
 
 const { wireAgentAsk } = require(paths.file('src/main/app/agent-ask-wiring.ts'));
 

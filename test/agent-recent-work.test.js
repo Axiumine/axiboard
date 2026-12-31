@@ -29,7 +29,7 @@ function setup({ activity = true } = {}) {
   };
   const titles = {};
   const recent = { db, titleOf: (id) => titles[id] ?? '', foldersOf: () => ['/work/shop'] };
-  return { ...world, session, act, titles, recent, learning: { db, memories: world.memories, nowMs: () => NOW } };
+  return { ...world, session, act, titles, recent, learning: { db, memories: world.memories, nowMs: () => NOW, waiting: () => 0 } };
 }
 
 test('the recent work names each session with its day, title, changed files and pull requests', () => {

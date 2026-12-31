@@ -247,6 +247,29 @@ test('Import lists what was found with its warnings and copies only what is stil
   expect(screen.queryByRole('region', { name: 'Import skills' })).toBeNull();
 });
 
+test('a skill’s yes and no, and Import, are off while their call is on its way', async () => {
+  const proposal = { name: 'safe-migration', description: 'Before any migration', body: 'x', sourceSessionId: null, at: '2026-01-02T00:00:00.000Z', quote: '' };
+  await show([skill({ proposal })]);
+  must(page.api.decideAgentSkill).mockReturnValue(new Promise(() => {}));
+  const card = must(document.querySelector<HTMLElement>('[data-skill-proposal="k1"]'));
+  await press(button('Accept', card));
+  expect(button('Accept', card)).toBeDisabled();
+  expect(button('Discard', card)).toBeDisabled();
+  expect(page.api.decideAgentSkill).toHaveBeenCalledOnce();
+});
+
+test('Import is off while the copy is on its way', async () => {
+  must(page.api.getImportableSkills).mockResolvedValue([{ path: '/a', name: 'alpha', description: 'A', source: 'yours', warnings: [] }]);
+  must(page.api.importAgentSkills).mockReturnValue(new Promise(() => {}));
+  await show([]);
+  await press(button(/^Import…/));
+  const panel = screen.getByRole('region', { name: 'Import skills' });
+  await press(within(panel).getByRole('checkbox'));
+  await press(button('Import 1', panel));
+  expect(button('Import 1', panel)).toBeDisabled();
+  expect(page.api.importAgentSkills).toHaveBeenCalledOnce();
+});
+
 test('Import with nothing found says so, and Cancel closes it', async () => {
   must(page.api.getImportableSkills).mockResolvedValue([]);
   await show([]);

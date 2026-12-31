@@ -6,6 +6,7 @@
 // when it wakes, the rest is said to be missed. It is not the software factory: there are no stages, and what the
 // factory already takes is not handed over (night-choices.ts).
 
+import { FARTHEST_MS } from './night-choices';
 import type { NightItem, NightStore } from './night-store';
 
 export interface Started {
@@ -17,7 +18,8 @@ export interface NightDeps {
   store: NightStore;
   /** Why this item cannot start now (the reserve, the agent's limit), or null. */
   held: (item: NightItem) => Promise<string | null>;
-  start: (item: NightItem) => Promise<Started | { error: string }>;
+  /** `made` is told of the worktree as soon as it is there, before the session starts in it. */
+  start: (item: NightItem, made: (place: { path: string; branch: string }) => void) => Promise<Started | { error: string }>;
   /** Why what was handed over is not to be worked on any more (done, deleted, taken by the factory), or null. */
   gone: (item: NightItem) => string | null;
   /** What a session that is over left: the commits of its branch (null when not known) and whether a limit cut it. */
@@ -35,6 +37,7 @@ const SETTLE_MS = 2 * 60_000;
 const WAITS_FOR_YOU = 'Waits for you in its session.';
 const MISSED = 'Not started: the time ran out while the computer slept, the app was closed or the queue was full.';
 
+const STARTING = 'Starting…';
 const CUT_SHORT = 'Axiboard was closed while it started.';
 const LIMIT = 'The usage limit was reached: the work may be partial.';
 const NO_COMMIT = 'It stopped with no commit on its branch: open its session.';
@@ -50,7 +53,8 @@ async function over(item: NightItem, { outcome, now }: Pick<NightDeps, 'outcome'
 async function followed(item: NightItem, deps: Pick<NightDeps, 'sessionState' | 'outcome' | 'now'>): Promise<Partial<NightItem> | null> {
   const { sessionState, now } = deps;
   // Looks never overlap: running with no session is a start that never ended.
-  if (!item.sessionId) return { status: 'failed', detail: CUT_SHORT, endedAt: now() };
+  // What follows STARTING names the worktree that was made, when one was.
+  if (!item.sessionId) return { status: 'failed', detail: CUT_SHORT + item.detail.slice(STARTING.length), endedAt: now() };
   const state = sessionState(item.sessionId);
   if (state === 'ended' || (state === 'idle' && now() - (item.startedAt ?? 0) >= SETTLE_MS)) return over(item, deps);
   const detail = state === 'waiting' ? WAITS_FOR_YOU : '';
@@ -82,6 +86,8 @@ export class NightShift {
     if (item?.status !== 'queued') return 'It has started already, or it is gone.';
     const next = { ...item, ...change };
     if (next.until <= next.startAt) return 'The end must be after the start.';
+    const latest = this.#deps.now() + FARTHEST_MS;
+    if ([change.startAt, change.until].some((time) => time !== undefined && time > latest)) return 'Choose a time within 8 days.';
     this.#deps.store.change(id, { ...change, detail: '' });
     this.#deps.changed();
     return null;
@@ -161,15 +167,16 @@ export class NightShift {
       else if (why !== item.detail) this.#note(item.id, { detail: why });
     } catch (err) {
       log.error(`[night] ${queued.id} could not be started`, err);
-      this.#note(queued.id, { status: 'failed', detail: 'Axiboard could not start it (see the log).', endedAt: now() });
+      this.#note(queued.id, { status: 'failed', detail: 'Axiboard could not start it (see the log).', branch: null, endedAt: now() });
     }
   }
 
   async #start(item: NightItem): Promise<void> {
     const { start, now } = this.#deps;
-    this.#note(item.id, { status: 'running', detail: 'Starting…', startedAt: now() });
-    const made = await start(item);
-    if ('error' in made) this.#note(item.id, { status: 'failed', detail: made.error, endedAt: now() });
+    this.#note(item.id, { status: 'running', detail: STARTING, startedAt: now() });
+    const made = await start(item, ({ path, branch }) => this.#note(item.id, { branch, detail: `${STARTING} Its worktree is ${path}.` }));
+    // Of a start that failed, the error names what is left.
+    if ('error' in made) this.#note(item.id, { status: 'failed', detail: made.error, branch: null, endedAt: now() });
     else this.#note(item.id, { sessionId: made.sessionId, branch: made.branch, detail: '' });
   }
 

@@ -26,6 +26,9 @@ import { defaultSplitPlace, splitSourceSession, splitTargetFor } from '../split/
 import { agentsData } from './agents-view-state';
 import { openAsk } from './ask-open';
 import type { AskDialogRequest } from './ask-dialog';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { LaunchTarget } from '../split/launch-specs';
+import type { ClaudeAccount } from '../../state/claude-accounts';
 
 let page: FakeApi;
 const placed = vi.fn();
@@ -58,7 +61,7 @@ beforeEach(() => {
   vi.mocked(splitSourceSession).mockReset().mockReturnValue(null);
   vi.mocked(splitTargetFor)
     .mockReset()
-    .mockReturnValue({ projectPath: '/work/p1', projectId: 'p1' } as never);
+    .mockReturnValue(partly<LaunchTarget>({ projectPath: '/work/p1', projectId: 'p1' }));
   vi.mocked(defaultSplitPlace).mockReset().mockReturnValue(placed);
   placed.mockClear();
   vi.mocked(currentPlace).mockReset().mockReturnValue(null);
@@ -108,7 +111,7 @@ const button = (label: string): HTMLButtonElement =>
   );
 const question = (): HTMLTextAreaElement => must(document.querySelector<HTMLTextAreaElement>('#agp-ask-question'), 'question');
 const quoted = (): HTMLTextAreaElement => must(document.querySelector<HTMLTextAreaElement>('#agp-ask-quoted'), 'quoted');
-const sent = (): Record<string, unknown> => callArg(must(page.api.prepareAgentAsk), 0, 0) as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked(callArg(must(page.api.prepareAgentAsk), 0, 0));
 const toggle = (label: string): HTMLInputElement => must(document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`), label);
 
 describe('what leaves', () => {
@@ -322,7 +325,7 @@ describe('the question', () => {
 
 describe('the head', () => {
   test('says the CLI, the model, the account and the sessions of the agent on these files', async () => {
-    claudeAccounts.set([{ id: '/acc/work', label: 'Work' }] as never);
+    claudeAccounts.set([partly<ClaudeAccount>({ id: '/acc/work', label: 'Work' })]);
     agentsData.set({ status: 'ready', rows: [agentRow({ id: 'a1', claudeConfigDir: '/acc/work' })], error: '' });
     must(page.api.getAgentProfiles).mockResolvedValue([agentRow({ id: 'a1', claudeConfigDir: '/acc/work' })]);
     must(page.api.getAgentExperience).mockResolvedValue({ a1: 2 });
@@ -372,7 +375,7 @@ describe('where it asks from', () => {
 describe('asking', () => {
   test('it starts in a split beside the session, without its worktree choices, named by the question', async () => {
     vi.mocked(splitSourceSession).mockReturnValue({ sessionId: 's1' });
-    vi.mocked(splitTargetFor).mockReturnValue({ projectPath: '/work/p1' } as never);
+    vi.mocked(splitTargetFor).mockReturnValue(partly<LaunchTarget>({ projectPath: '/work/p1' }));
     await open({ question: 'Why?', fromSessionId: 's1' });
     expect(toggle('Start it read-only').checked).toBe(true);
     await click(button('Ask'));

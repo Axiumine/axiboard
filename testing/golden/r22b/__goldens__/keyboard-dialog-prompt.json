@@ -298,7 +298,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 18
     },
     {
       "step": "attached: the dialog is open",
@@ -326,7 +326,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 18
     },
     {
       "step": "attached: Escape in the main window",
@@ -357,7 +357,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 18
     },
     {
       "step": "attached: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]",
@@ -605,7 +605,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 31
+      "pendingTimers": 29
     },
     {
       "step": "attached: a key that is not a shortcut, and Enter with the field empty",
@@ -637,7 +637,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 31
+      "pendingTimers": 29
     },
     {
       "step": "attached: Escape in the main window closes what Enter left open",
@@ -668,7 +668,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 31
+      "pendingTimers": 29
     },
     {
       "step": "the sidebar is in its own window",
@@ -698,7 +698,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 31
     },
     {
       "step": "detached: the dialog is open",
@@ -726,7 +726,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 31
     },
     {
       "step": "detached: Escape in the main window",
@@ -757,7 +757,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 31
     },
     {
       "step": "detached: opened again",
@@ -785,7 +785,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 31
     },
     {
       "step": "detached: Escape in the sidebar window",
@@ -816,7 +816,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 33
+      "pendingTimers": 31
     },
     {
       "step": "detached: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]",
@@ -1070,7 +1070,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 44
+      "pendingTimers": 42
     },
     {
       "step": "detached: Cmd+Shift+G twice in the sidebar window, and Cmd+Shift+]",
@@ -1318,7 +1318,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 55
+      "pendingTimers": 53
     },
     {
       "step": "detached: a key that is not a shortcut, and Enter with the field empty",
@@ -1350,7 +1350,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 55
+      "pendingTimers": 53
     },
     {
       "step": "detached: Escape in the main window closes what Enter left open",
@@ -1381,7 +1381,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 55
+      "pendingTimers": 53
     },
     {
       "step": "detached: opened right after a key in the sidebar window",
@@ -1416,7 +1416,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 55
+      "pendingTimers": 53
     },
     {
       "step": "detached: Escape in the main window closes it",
@@ -1447,7 +1447,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 55
+      "pendingTimers": 53
     }
   ]
 }

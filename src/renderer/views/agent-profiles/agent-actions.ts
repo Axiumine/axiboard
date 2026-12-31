@@ -2,15 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What can be done with an agent from its page and its row. A session with it starts here; the buttons that need
 // something more (Ask, Schedule) register themselves, so that none is on screen before what it does exists.
-import type { AgentProfile, AgentProfileRow } from '../../../../shared/src/agent-profile';
-import { launchNewSession } from '../../app/shell/open-session';
+import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import { app } from '../../app/shell/state';
 import { ObservableValue } from '../../state/observable';
 import { showContextMenu } from '../../ui/context-menu';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import type { PProject } from '../projects/types';
+import { pageAround, type PageAround } from './page-around';
 import { claudeAccountIn, startWithChecks } from './start-checks';
+import { type Startable, whyNotStartable } from './startable';
 
 export interface AgentHeaderAction {
   id: string;
@@ -32,15 +32,7 @@ export function registerAgentAction(action: AgentHeaderAction): () => void {
   };
 }
 
-type Startable = Pick<AgentProfileRow, 'id' | 'cli' | 'status' | 'approved'>;
-
-/** Why a session cannot start with it, or '' when it can. */
-export function whyNotStartable(agent: Startable): string {
-  if (agent.status === 'archived') return 'This agent is archived.';
-  return agent.approved ? '' : 'Approve this agent before its first session.';
-}
-
-type LaunchTarget = Parameters<typeof launchNewSession>[0] & { projectPath: string; projectId?: string | null };
+type LaunchTarget = Parameters<PageAround['openSession']['launchNewSession']>[0] & { projectPath: string; projectId?: string | null };
 
 /** The starts being checked or made, one for each agent, folder and prompt. */
 export const startingSessions = new ObservableValue<ReadonlySet<string>>(new Set());
@@ -65,9 +57,9 @@ async function startOnce(key: string, start: () => Promise<unknown>): Promise<vo
 export async function startAgentSession(agent: Pick<AgentProfile, 'id' | 'cli'>, target: LaunchTarget, extra: Record<string, unknown> = {}): Promise<void> {
   const { projectPath, projectId = null } = target;
   await startOnce(`${agent.id}\n${projectPath}\n${JSON.stringify(extra)}`, async () => {
-    const options = await resolveDefaultSessionOptions({ projectPath });
+    const options = await pageAround.sessionLaunch.resolveDefaultSessionOptions({ projectPath });
     const request = { profileId: agent.id, projectId, projectPath, cli: agent.cli, ...claudeAccountIn(options) };
-    await startWithChecks(request, () => launchNewSession(target, { ...options, ...extra, runtime: agent.cli, agentProfileId: agent.id }));
+    await startWithChecks(request, () => pageAround.openSession.launchNewSession(target, { ...options, ...extra, runtime: agent.cli, agentProfileId: agent.id }));
   });
 }
 

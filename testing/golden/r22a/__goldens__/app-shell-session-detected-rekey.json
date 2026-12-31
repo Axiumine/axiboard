@@ -277,7 +277,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 12
     },
     {
       "step": "onSessionDetected: everything moves to the real id (active session, pending entry, terminal map, header), the sidebar reloads",
@@ -580,7 +580,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 14
     }
   ]
 }

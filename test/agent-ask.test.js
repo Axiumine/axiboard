@@ -4,7 +4,7 @@
 // anything leaves, and the agent reads a session only when the user says so.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { askWorld } = require('../testing/agent-ask-world');
+const { askWorld } = require('./helpers/agent-ask-world');
 
 const TOKEN = 'ghp_0123456789abcdefghij';
 

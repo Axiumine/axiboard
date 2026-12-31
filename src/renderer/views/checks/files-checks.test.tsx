@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { FileConflict, FileSession } from '../../../common/ipc/agents-checks-api';
 import { agentsData } from '../agent-profiles/agents-view-state';
-import { must } from '../../../../testing/must';
-import { partly } from '../../../../testing/stand-in';
+import { callsOf, must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const asked = vi.hoisted(() => ({ can: true, open: vi.fn() }));
 vi.mock('../agent-profiles/ask-dialog', () => ({ canAsk: () => asked.can, openAskDialog: asked.open }));
@@ -46,7 +46,7 @@ beforeEach(() => {
   listeners.clear();
   api.getFileConflicts.mockResolvedValue({});
   // Another api each time: the listeners are set once for each.
-  window.api = partly<Api>({ ...api } as unknown as Partial<Api>);
+  window.api = partly<Api>(unchecked({ ...api }));
 });
 
 afterEach(async () => {
@@ -202,7 +202,7 @@ describe('who changed a file', () => {
         return Promise.resolve();
       });
       expect(dialog()).toBeNull();
-      asks.push(asked.open.mock.calls.at(-1)?.[0]);
+      asks.push(callsOf(asked.open).at(-1)?.[0]);
     }
     const question = 'Why was cart.ts changed this way?';
     expect(asks).toEqual([

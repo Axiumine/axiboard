@@ -120,6 +120,18 @@ test('with no session anywhere there is nothing to continue with, and a refused 
   expect(button('Continue')).toBeDisabled();
 });
 
+test('with another agent picked the list of the one before is gone, and so is a session picked from it', async () => {
+  sessionMap().set('s9', { sessionId: 's9', name: 'Named one' });
+  must(page.api.getAgentSessions).mockResolvedValueOnce({ rows: [agentSession(), agentSession({ sessionId: 's2', title: 'Second' })], total: 2 });
+  must(page.api.getAgentSessions).mockReturnValue(new Promise(() => {}));
+  await open({ mode: 'session', profileId: 'a1' });
+  await change('Session', 's2');
+  await change('For the agent', 'a2');
+  expect(options('Session')).toEqual(['Named one']);
+  await press(button('Continue'));
+  expect(page.api.prepareAgentLearn).toHaveBeenLastCalledWith({ kind: 'session', sessionId: 's9', profileId: 'a2' });
+});
+
 test('a late list of an agent left behind is dropped', async () => {
   let first: (value: unknown) => void = () => {};
   must(page.api.getAgentSessions).mockReturnValueOnce(new Promise((resolve) => (first = resolve)));

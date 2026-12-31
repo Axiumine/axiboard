@@ -10,6 +10,7 @@ vi.mock('../../editor/MergeView', () => ({ MergeView: (props: { original: string
 vi.mock('../plans/controller', () => ({ hideAllViewers: vi.fn() }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: vi.fn((_: string, fn: unknown) => fn) }));
 
+import { wireAgents } from '../../app/wire/agents';
 import { agent, agentRow, fakeApi, type FakeApi } from '../../../../testing/agent-page-kit';
 import { must } from '../../../../testing/must';
 import { setNoteScreen } from '../../app/nav/note-screen';
@@ -21,6 +22,8 @@ import { exactTextOf } from './ContextPreview';
 import { DRAFTS_KEY, drafts, leaveDraft, loadDrafts, saveDraft, setDraft } from './instructions-draft';
 import { InstructionsTab } from './InstructionsTab';
 import { leaveEditors, useUnsaved } from './unsaved-editors';
+
+wireAgents();
 
 let page: FakeApi;
 let alert: MockInstance;
@@ -129,6 +132,28 @@ test('what is typed while a save is under way stays a draft, over what was saved
   answer({});
   expect(await saving).toBe(true);
   expect(drafts.get().get('a1')).toEqual({ text: 'first and more', base: 'first' });
+});
+
+test('the saved text written again while another is being saved is kept, over what gets saved', async () => {
+  let answer: (value: unknown) => void = () => {};
+  must(page.api.updateAgentProfile).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  setDraft('a1', 'first', 'old');
+  const saving = saveDraft('a1');
+  setDraft('a1', 'old', 'old');
+  answer({});
+  expect(await saving).toBe(true);
+  expect(drafts.get().get('a1')).toEqual({ text: 'old', base: 'first' });
+});
+
+test('the saved text written again while a save that is refused is tried leaves no draft', async () => {
+  let answer: (value: unknown) => void = () => {};
+  must(page.api.updateAgentProfile).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  setDraft('a1', 'first', 'old');
+  const saving = saveDraft('a1');
+  setDraft('a1', 'old', 'old');
+  answer({ error: 'no' });
+  expect(await saving).toBe(false);
+  expect(drafts.get().size).toBe(0);
 });
 
 test('a draft given up while it was being saved stays given up, and saving none is done at once', async () => {

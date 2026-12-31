@@ -302,7 +302,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 22
+      "pendingTimers": 20
     },
     {
       "step": "single view: the navigation keys in the main window's body",
@@ -799,7 +799,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 46
+      "pendingTimers": 44
     },
     {
       "step": "single view: keys that are not shortcuts in the main window's body",
@@ -836,7 +836,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 46
+      "pendingTimers": 44
     },
     {
       "step": "single view: Cmd+Shift+G twice in the main window's body",
@@ -925,7 +925,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 51
     },
     {
       "step": "single view: _handled keys in the main window's body",
@@ -954,7 +954,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 51
     },
     {
       "step": "single view: the navigation keys in the sidebar window's body",
@@ -1451,7 +1451,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 77
+      "pendingTimers": 75
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's body",
@@ -1488,7 +1488,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 77
+      "pendingTimers": 75
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's body",
@@ -1577,7 +1577,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 84
+      "pendingTimers": 82
     },
     {
       "step": "single view: _handled keys in the sidebar window's body",
@@ -1606,7 +1606,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 84
+      "pendingTimers": 82
     },
     {
       "step": "single view: the navigation keys in the sidebar window's search box",
@@ -1795,7 +1795,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 92
+      "pendingTimers": 90
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's search box",
@@ -1832,7 +1832,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 92
+      "pendingTimers": 90
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1921,7 +1921,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 99
+      "pendingTimers": 97
     },
     {
       "step": "single view: _handled keys in the sidebar window's search box",
@@ -1950,7 +1950,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 99
+      "pendingTimers": 97
     },
     {
       "step": "single view: the navigation keys in a textarea in the sidebar window",
@@ -2139,7 +2139,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 107
+      "pendingTimers": 105
     },
     {
       "step": "single view: keys that are not shortcuts in a textarea in the sidebar window",
@@ -2176,7 +2176,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 107
+      "pendingTimers": 105
     },
     {
       "step": "single view: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -2265,7 +2265,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 114
+      "pendingTimers": 112
     },
     {
       "step": "single view: _handled keys in a textarea in the sidebar window",
@@ -2294,7 +2294,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 114
+      "pendingTimers": 112
     }
   ]
 }

@@ -1396,7 +1396,7 @@
       },
       "title": "Fix the login bug",
       "bodyClass": "session-window",
-      "pendingTimers": 11
+      "pendingTimers": 9
     },
     {
       "step": "listeners of this window",
@@ -1419,7 +1419,7 @@
       "storage": "= the step before",
       "title": "Fix the login bug",
       "bodyClass": "session-window",
-      "pendingTimers": 11
+      "pendingTimers": 9
     }
   ]
 }

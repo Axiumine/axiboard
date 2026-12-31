@@ -3,10 +3,11 @@
 // Who an agent's session is started by, and the options it starts with. In this order, the strongest first: what the user
 // chose in the dialog, what the agent says, what the folder says.
 //
-// The agent's permissions hold only for a start of the user's, or of a task the user wrote. A conversation that goes on
-// keeps what it started with, and its permissions can only be stricter. Nothing here reads or writes anything.
+// The agent's permissions hold as they are only for a start of the user's, or of a task the user wrote; any other start
+// takes the ones stricter than the folder's. A conversation that goes on keeps what it started with, and its permissions
+// can only be stricter. Nothing here reads or writes anything.
 
-import { agentEffortFits, readAgentDraft, strictest, type AgentChoices, type AgentCli, type AgentPermissions, type AgentProfile, type AgentToolGroup } from '../../../shared/src/agent-profile';
+import { agentEffortFits, permissionsOn, readAgentDraft, strictest, type AgentChoices, type AgentCli, type AgentPermissions, type AgentProfile, type AgentToolGroup } from '../../../shared/src/agent-profile';
 import { fieldsOf } from '../../common/unknown-values';
 import { normalizeOverrides } from '../../../shared/src/session-config';
 import { MODEL_OPTIONS } from '../start-choice';
@@ -110,10 +111,12 @@ function modelAndEffort({ cli, profile, saved }: PolicyInput): Record<string, st
 }
 
 /** What the agent may put over the folder's permissions. */
-function agentPermissions({ profile, saved, starter }: PolicyInput): AgentPermissions {
-  const today = profile?.permissions ?? {};
-  if (saved) return profile ? strictest(saved.permissions, today) : saved.permissions;
-  if (!starter.trusted) return {};
+function agentPermissions({ cli, profile, saved, starter }: PolicyInput): AgentPermissions {
+  // A conversation that goes on has what it started with: the agent as it is today only restricts it.
+  if (saved) return profile ? strictest(saved.permissions, profile.permissions) : saved.permissions;
+  const today = profile ? permissionsOn(profile, cli) : {};
+  // For one who is not trusted, permissionPatch takes only what is stricter than the folder's.
+  if (!starter.trusted) return today;
   return starter.approved ? strictest(starter.approved, today) : today;
 }
 

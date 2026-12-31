@@ -6,11 +6,12 @@ import type { AgentProfileRow, AgentSessionRow } from '../../../../shared/src/ag
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { useValue } from '../../state/useStore';
-import { isStarting, newSessionWithAgent, startingSessions, whyNotStartable } from './agent-actions';
+import { isStarting, newSessionWithAgent, startingSessions } from './agent-actions';
 import { AgentMark, CliIcon } from './agent-look';
 import { openAgentSession, projectName, sessionAge, sessionTitleOf, useAgentSessions } from './agent-sessions';
 import { openAgentPage } from './agents-page';
 import { isAgentBusy, useBusyChanges } from './busy-agents';
+import { whyNotStartable } from './startable';
 
 /** How many of its last sessions the drawer shows. */
 const IN_DRAWER = 3;

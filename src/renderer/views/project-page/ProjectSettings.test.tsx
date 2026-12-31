@@ -41,7 +41,7 @@ import type { ClaudeAccount } from '../../state/claude-accounts';
 import { ProjectSettings } from './ProjectSettings';
 import type { ShellProject } from './shell-state';
 import { must, pick, pickOf } from '../../../../testing/dom-query';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 // The rows about agents are not there: the project has none (DefaultAgentSelect and LandingSettings have their tests).
 const noAgents = {
@@ -81,7 +81,7 @@ beforeEach(() => {
   h.alerts = [];
   h.more.isProjectSnoozed.mockReturnValue(false);
   api = { updateProject: vi.fn().mockResolvedValue({}), openPath: vi.fn() };
-  window.api = partly<typeof window.api>({ ...api, ...noAgents } as unknown as Partial<typeof window.api>);
+  window.api = partly<typeof window.api>(unchecked({ ...api, ...noAgents }));
   claudeAccounts.set([]);
 });
 afterEach(() => {

@@ -121,7 +121,12 @@ function saveAll(deps: LearnDeps, target: Target, values: unknown[]): LearnOutco
   // Deleted while the question was out: its proposals would belong to nobody.
   if (!deps.agents.profile(profile.id)) throw new Refusal('There is no such agent.');
   const room = Math.max(0, AGENT_PROPOSALS_MAX - deps.agents.waiting(profile.id));
-  const items = values.slice(0, room).flatMap((value) => save(deps, target, value) ?? []);
+  const items: AgentLearnProposal[] = [];
+  // What is not valid takes no place: the next one gets it.
+  for (const value of values) {
+    const made = items.length < room ? save(deps, target, value) : null;
+    if (made) items.push(made);
+  }
   if (items.length) deps.knowledge().changed(profile.id);
   return { result: { kind: 'proposals', profileId: profile.id, items, skipped: values.length - items.length } };
 }

@@ -96,3 +96,31 @@ test('a model or an effort that a stored link could not hold is not kept', () =>
   assert.equal(kept('claude', { model: 3 }).model, '');
   assert.equal(kept('opencode', { opencodeEffort: 'any-variant' }).effort, 'any-variant');
 });
+
+test('an agent stricter than the folder stays so for a session, an app and a task a session wrote', () => {
+  const plan = profile({ permissions: { permissionMode: 'plan' } });
+  const client = starterOf({ launch: { launchedBy: 'client:abc' } }, null);
+  const task = starterOf({ scheduleId: 'job' }, { by: 'session', permissions: {}, toolLimit: null });
+  for (const starter of [session, client, task]) {
+    const strict = run({ profile: plan, starter, options: { permissionMode: 'acceptEdits' } });
+    assert.deepEqual([strict.options.permissionMode, strict.choices.permissions.permissionMode], ['plan', 'plan']);
+    const wide = run({ profile: profile({ permissions: { permissionMode: 'bypassPermissions' } }), starter, options: { permissionMode: 'plan' } });
+    assert.deepEqual([wide.options.permissionMode, wide.choices.permissions], ['plan', {}]);
+  }
+});
+
+test('the bypass asked of the agent’s own CLI does not go to a start on another one', () => {
+  const agent = profile({ cli: 'claude', permissions: { dangerouslySkipPermissions: true } });
+  const task = starterOf({ scheduleId: 'job' }, { by: 'user', permissions: agent.permissions, toolLimit: null });
+  for (const given of [
+    { profile: agent, cli: 'codex' },
+    { profile: agent, cli: 'opencode', starter: task },
+  ]) {
+    const policy = run(given);
+    assert.deepEqual([policy.options.dangerouslySkipPermissions, policy.choices.permissions], [undefined, {}], given.cli);
+  }
+  assert.equal(run({ profile: agent }).options.dangerouslySkipPermissions, true);
+  const off = run({ profile: profile({ permissions: { dangerouslySkipPermissions: false } }), cli: 'codex', options: { dangerouslySkipPermissions: true } });
+  assert.equal(off.options.dangerouslySkipPermissions, false, 'what restricts holds on every CLI');
+  assert.equal(run({ profile: agent, cli: 'codex', options: { agentOverrides: { dangerouslySkipPermissions: true } } }).options.dangerouslySkipPermissions, true, 'the user may tick it');
+});

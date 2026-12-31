@@ -31,6 +31,9 @@ import { showAskMenu } from './ask-session-menu';
 import { AskHeader } from './AskHeader';
 import { AskReturn } from './AskReturn';
 import { openReview } from './quality-open';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { OpenSessionEntry } from '../../app/shell/state';
+import type { AgentProfile } from '../../../../shared/src/agent-profile';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;
@@ -136,14 +139,14 @@ describe('the menu of a session', () => {
   const anchor = (): Element => document.body.appendChild(document.createElement('button'));
 
   test('asks about the session with the text selected in its terminal', async () => {
-    openSessions.set('s1', { terminal: terminal('from the terminal', 1) } as never);
+    openSessions.set('s1', partly<OpenSessionEntry>({ terminal: unchecked(terminal('from the terminal', 1)) }));
     showAskMenu('s1', anchor());
     await click(item('Tester'));
     expect(opened).toHaveBeenLastCalledWith({ fromSessionId: 's1', selection: 'from the terminal', profileId: 'a2' });
   });
 
   test('takes the page’s selection where the terminal has none, and none when it is blank', async () => {
-    openSessions.set('s1', { terminal: terminal('', 1) } as never);
+    openSessions.set('s1', partly<OpenSessionEntry>({ terminal: unchecked(terminal('', 1)) }));
     const text = document.body.appendChild(document.createElement('p'));
     text.textContent = 'from the chat';
     document.getSelection()?.selectAllChildren(text);
@@ -183,7 +186,7 @@ describe('the menu of a session', () => {
 
   test('the request to consult is typed by main in a terminal, and the cursor goes there', async () => {
     const shown = terminal('', 1);
-    openSessions.set('s1', { terminal: shown } as never);
+    openSessions.set('s1', partly<OpenSessionEntry>({ terminal: unchecked(shown) }));
     must(page.api.insertAgentRequest).mockResolvedValue({ ok: true, text: 'Ask the agent Reviewer: ' });
     await consult('s1');
     expect(page.api.insertAgentRequest).toHaveBeenCalledWith('s1', 'a1', 'type');
@@ -194,7 +197,7 @@ describe('the menu of a session', () => {
 
   test('in a Chat it goes into the box, and the box takes the cursor when the terminal is not on screen', async () => {
     vi.mocked(holdsChat).mockReturnValue(true);
-    openSessions.set('s1', { terminal: terminal('', 0) } as never);
+    openSessions.set('s1', partly<OpenSessionEntry>({ terminal: unchecked(terminal('', 0)) }));
     must(page.api.insertAgentRequest).mockResolvedValue({ ok: true, text: 'Ask Reviewer: ' });
     await consult('s1');
     expect(page.api.insertAgentRequest).toHaveBeenCalledWith('s1', 'a1', 'draft');
@@ -380,7 +383,7 @@ describe('the header', () => {
     expect(canAsk()).toBe(true);
     expect(byId('terminal-header-ask').textContent).toContain('Ask an agent');
     const action = must(agentActions.get().find((one) => one.id === 'ask'));
-    action.run(agentRow({ id: 'a2' }) as never, document.body);
+    action.run(partly<AgentProfile>(agentRow({ id: 'a2' })), document.body);
     expect(openAsk).toHaveBeenCalledWith({ profileId: 'a2' });
     document.body.innerHTML = '';
     expect(() => installAsk()).not.toThrow();

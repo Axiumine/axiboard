@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { addSession, createWorld } = require('../testing/manage-app');
 const { createExternalApp } = require('../testing/external-app');
-const { offeredWorld } = require('../testing/offered-agents');
+const { offeredWorld } = require('./helpers/offered-agents');
 
 const { toolsFor } = require(srcPaths.file('src/main/external/tool-list'));
 
@@ -54,14 +54,19 @@ test('the question names the agent, and the agent’s bypass never reaches a ses
   assert.equal(launch.launchedBy, `client:${app.client.id}`);
 });
 
-// Whoever else asks for an agent gets the folder's permissions, not the agent's (agents/launch-policy.ts): what the
-// user reads must be what will run.
-test('a session an app asks for has the permissions of the folder, and the question says those', async () => {
-  const app = make({ reply: false, permissionMode: 'acceptEdits', agent: { permissions: { permissionMode: 'plan' } } });
-  await app.use('start_session', WORK);
-  assert.match(detailsOf(app.world.questions[0]).Permissions, /^Accept Edits/);
-  assert.equal(app.launches.length, 0);
-});
+// Whoever else asks for an agent gets the folder's permissions, or the agent's where they are stricter
+// (agents/launch-policy.ts): what the user reads must be what will run.
+for (const [mine, agent, told] of [
+  ['acceptEdits', 'plan', /^Plan Mode/],
+  ['acceptEdits', 'bypassPermissions', /^Accept Edits/],
+]) {
+  test(`a session an app asks for in ${mine}, of an agent in ${agent}, is asked about as it will run`, async () => {
+    const app = make({ reply: false, permissionMode: mine, agent: { permissions: { permissionMode: agent } } });
+    await app.use('start_session', WORK);
+    assert.match(detailsOf(app.world.questions[0]).Permissions, told);
+    assert.equal(app.launches.length, 0);
+  });
+}
 
 test('a model and an effort the app names go over the agent’s, and are what the user reads', async () => {
   const app = make({ reply: true });

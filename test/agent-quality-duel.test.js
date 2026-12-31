@@ -5,7 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { agent, qualityWorld, runGit, git, makeRepo, ownGitConfig, write } = require('../testing/agent-quality-world');
+const { agent, qualityWorld, runGit, git, makeRepo, ownGitConfig, write } = require('./helpers/agent-quality-world');
 const paths = require('../testing/paths');
 
 const duels = require(paths.file('src/main/agents/quality/duel.ts'));

@@ -15,6 +15,8 @@ import { must } from '../../../../testing/must';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { TOOL_GROUPS } from '../../../common/agent-tool-groups';
 import { SettingsTab } from './SettingsTab';
+import { partly } from '../../../../testing/stand-in';
+import type { ClaudeAccount } from '../../state/claude-accounts';
 
 let page: FakeApi;
 let alert: MockInstance;
@@ -113,7 +115,7 @@ test('a Claude agent picks an account, keeps one that is gone visible, and says 
 });
 
 test('an account that is known is listed once', async () => {
-  claudeAccounts.set([{ id: '/acc/work', label: 'work' } as never]);
+  claudeAccounts.set([partly<ClaudeAccount>({ id: '/acc/work', label: 'work' })]);
   must(page.api.getClaudeAccounts).mockResolvedValue({ accounts: [{ id: '/acc/work', label: 'work' }] });
   await show({ claudeConfigDir: '/acc/work' });
   expect(options('Account')).toEqual(['Automatic', 'work']);

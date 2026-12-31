@@ -27,6 +27,9 @@ import { defaultSplitPlace, splitSourceSession, splitTargetFor } from '../split/
 import { agentsData } from './agents-view-state';
 import { openAsk } from './ask-open';
 import type { AskDialogRequest } from './ask-dialog';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { LaunchTarget } from '../split/launch-specs';
+import type { PProject } from '../projects/types';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;
@@ -60,7 +63,7 @@ beforeEach(() => {
   vi.mocked(splitSourceSession).mockReset().mockReturnValue(null);
   vi.mocked(splitTargetFor)
     .mockReset()
-    .mockReturnValue({ projectPath: '/work/p1', projectId: 'p1' } as never);
+    .mockReturnValue(partly<LaunchTarget>({ projectPath: '/work/p1', projectId: 'p1' }));
   vi.mocked(defaultSplitPlace).mockReset().mockReturnValue(placed);
   placed.mockClear();
   vi.mocked(currentPlace).mockReset().mockReturnValue(null);
@@ -95,12 +98,12 @@ const button = (label: string): HTMLButtonElement =>
     label,
   );
 const question = (): HTMLTextAreaElement => must(document.querySelector<HTMLTextAreaElement>('#agp-ask-question'), 'question');
-const sent = (): Record<string, unknown> => callArg(must(page.api.prepareAgentAsk), 0, 0) as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked(callArg(must(page.api.prepareAgentAsk), 0, 0));
 
 describe('the place the user is in', () => {
   const inSession = (projectId: string): void => {
-    vi.mocked(currentPlace).mockReturnValue({ kind: 'session', session: { sessionId: 's9' } } as never);
-    vi.mocked(projectOf).mockReturnValue({ id: projectId } as never);
+    vi.mocked(currentPlace).mockReturnValue({ kind: 'session', session: partly({ sessionId: 's9' }) });
+    vi.mocked(projectOf).mockReturnValue(partly<PProject>({ id: projectId }));
   };
   const about = (): unknown => callArg(must(page.api.previewAgentAsk), 0, 0);
 
@@ -132,7 +135,7 @@ describe('the place the user is in', () => {
   });
 
   test('in a project the question is of that project, and a request that names one is left as it is', async () => {
-    vi.mocked(projectOf).mockReturnValue({ id: 'p2' } as never);
+    vi.mocked(projectOf).mockReturnValue(partly<PProject>({ id: 'p2' }));
     await open({ question: 'q' });
     await click(button('Ask'));
     expect(sent()).toMatchObject({ projectId: 'p2' });

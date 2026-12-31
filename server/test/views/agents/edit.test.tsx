@@ -123,6 +123,11 @@ test('another CLI starts with no model, effort, account or permissions of the on
   assert.equal(changeOf(filled({ cli: 'claude' })).claudeConfigDir, '');
 });
 
+test('the help of a permission says what a session that calls the agent gets', () => {
+  const field = settingsFields(agent(), {}, { accounts: [], toolSets: [] }).find((one) => one.id === 'claude:permissionMode');
+  assert.equal(field?.help, 'For the sessions you start. When a session calls it, only what is stricter than the folder’s rules applies.');
+});
+
 test('a tool group switched off is left out, and with all of them on the agent is not limited', () => {
   const some = changeOf(filled({ toolGroups: ['read', 'plan'] }));
   assert.deepEqual(some.toolGroups, ['read', 'plan']);

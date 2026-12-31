@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
-const { profilesWorld, link } = require('../testing/agent-profiles-world');
+const { profilesWorld, link } = require('./helpers/agent-profiles-world');
 
 const { CHANGED } = require(paths.file('src/main/agents/service.ts'));
 

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AgentProfile, AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { NightItemView, UnattendedSettings, WaitView } from '../../../common/ipc/agents-unattended-api';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { must } from '../../../../testing/must';
+import { callArg, instance, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 vi.mock('../../ui/overlay-target', async (actual) => ({ ...(await actual()), alertOnTarget: vi.fn() }));
@@ -53,7 +53,11 @@ const settle = () => act(() => new Promise<void>((resolve) => setImmediate(resol
 const dialog = (): HTMLElement | null => document.querySelector('.agp-un-dialog');
 const find = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
-const button = (text: string): HTMLButtonElement => must(all('button').find((one) => one.textContent === text)) as HTMLButtonElement;
+const button = (text: string): HTMLButtonElement =>
+  instance(
+    all('button').find((one) => one.textContent === text),
+    HTMLButtonElement,
+  );
 const selectIn = (label: string): HTMLSelectElement =>
   must(
     all('.agp-un-field')
@@ -197,7 +201,7 @@ describe('Hand over tonight', () => {
     await run(() => openHandOver({ itemText: 'Call Fernwood' }));
     await run(() => fireEvent.change(selectIn('Repository'), { target: { value: '/work/api' } }));
     await press('Hand over');
-    expect(must(api.handOverTonight.mock.calls[0])[0]).toMatchObject({ repository: '/work/api', entryIds: ['t1'] });
+    expect(callArg(api.handOverTonight, 0, 0)).toMatchObject({ repository: '/work/api', entryIds: ['t1'] });
     await run(() => openHandOver({ itemText: 'Call Fernwood' }));
     await run(() => fireEvent.change(selectIn('Repository'), { target: { value: '/work/api' } }));
     await run(() => fireEvent.change(selectIn('Project'), { target: { value: 'p2' } }));
@@ -276,7 +280,7 @@ describe('While you are away', () => {
   test('a queued item gets a new start only when the time changes, and can be cancelled', async () => {
     api.getUnattendedState.mockResolvedValue({ waits: [], night: [item('q', {})] });
     await run(openUnattended);
-    const time = find('input[type="time"]') as HTMLInputElement;
+    const time = instance(find('input[type="time"]'), HTMLInputElement);
     expect(time.value).toBe('23:00');
     await run(() => fireEvent.blur(time));
     await run(() => fireEvent.blur(time, { target: { value: '' } }));
@@ -329,10 +333,10 @@ describe('where it is opened from', () => {
   test('the header button of an agent hands over to it, or says why it cannot', async () => {
     installUnattended();
     const action = must(agentActions.get().find((one) => one.id === 'hand-over'));
-    await run(() => action.run(agent('a2', { approved: false }) as unknown as AgentProfile, document.body));
+    await run(() => action.run(partly<AgentProfile>(agent('a2', { approved: false })), document.body));
     expect(alertOnTarget).toHaveBeenCalledWith('Approve this agent before its first session.');
     expect(dialog()).toBeNull();
-    await run(() => action.run(agent('a2') as unknown as AgentProfile, document.body));
+    await run(() => action.run(partly<AgentProfile>(agent('a2')), document.body));
     expect(selectIn('Agent').value).toBe('a2');
   });
 });

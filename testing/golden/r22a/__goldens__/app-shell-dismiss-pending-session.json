@@ -246,7 +246,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 12
     },
     {
       "step": "Dismiss: the row, the terminal and the pending entry go; the header hides",

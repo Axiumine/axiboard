@@ -266,3 +266,31 @@ test('a failed item whose row goes before the user is told is not told', async (
   await w.shift.tick();
   assert.deepEqual(w.stopped, [[['b', 'failed']]]);
 });
+
+test('a change cannot put the start or the end more than eight days ahead', () => {
+  const w = world();
+  w.add({ startAt: 6000, until: 9000 });
+  const farthest = w.time + 8 * 24 * 60 * MINUTE;
+  for (const change of [{ until: farthest + 1 }, { startAt: farthest + 1, until: farthest + 2 }]) assert.equal(w.shift.change('n1', change), 'Choose a time within 8 days.');
+  assert.equal(w.shift.change('n1', { until: farthest }), null);
+});
+
+test('a start cut short by closing the app names the worktree it had made', async () => {
+  const held = gate();
+  const w = world({
+    start: async (item, made) => {
+      made({ path: '/work/wt', branch: 'night/x' });
+      return held.promise;
+    },
+  });
+  w.add({});
+  const looking = w.shift.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([w.get().branch, w.get().detail], ['night/x', 'Starting… Its worktree is /work/wt.']);
+  // The app starts again over the same queue, with the first look never over.
+  const again = new NightShift({ store: w.store, sessionState: () => 'working', outcome: async () => w.outcomes, now: () => w.time, changed: () => {}, stopped: () => {}, held: async () => null, gone: () => null, start: async () => ({ error: 'no' }), log: { error() {} } });
+  await again.tick();
+  assert.deepEqual([w.get().status, w.get().detail], ['failed', 'Axiboard was closed while it started. Its worktree is /work/wt.']);
+  held.open({ error: 'gone' });
+  await looking;
+});

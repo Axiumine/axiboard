@@ -33,7 +33,7 @@ function setup({ events = SIGNALS, projects = { s1: 'p1', s2: 'p1', s3: 'p1' } }
   for (const [sessionId, projectId] of Object.entries(projects)) link.run(sessionId, 'a', 'A', 'started', projectId, '{}', sessionId);
   let ids = 0;
   const memories = new AgentMemoryBook({ db, projectExists: () => true, repositories: { keysOf: () => [], all: () => [] }, now: () => 'now', newId: () => `m${++ids}` });
-  return { db, agents, memories, deps: { db, memories, nowMs: () => NOW } };
+  return { db, agents, memories, deps: { db, memories, nowMs: () => NOW, waiting: (profileId) => memories.list(profileId).filter((entry) => entry.state === 'proposed').length } };
 }
 
 const byKind = (found) => Object.fromEntries(found.map((one) => [one.kind, one]));
@@ -110,4 +110,11 @@ test('before the activity index has made its tables there is nothing, and anothe
     },
   };
   assert.throws(() => learningsOf(broken, 'a'), /database is locked/);
+});
+
+test('no note is added while the agent has all the proposals it can hold', () => {
+  const { deps, memories } = setup();
+  const asked = { projectId: 'p1', kind: 'repeated-command', subject: 'make deploy' };
+  assert.throws(() => proposeNote({ ...deps, waiting: () => 20 }, 'a', asked), /20 proposals of this agent wait/);
+  assert.deepEqual(memories.list('a'), []);
 });

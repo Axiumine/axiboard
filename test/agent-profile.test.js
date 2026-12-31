@@ -146,3 +146,10 @@ test('the limits of what an agent knows', () => {
   assert.deepEqual([Knowledge.AGENT_SKILL_NAME_MAX, Knowledge.AGENT_SKILL_DESCRIPTION_MAX, Knowledge.AGENT_SKILL_BODY_MAX, Knowledge.AGENT_ACTION_PROMPT_MAX], [64, 1024, 60000, 8000]);
   assert.deepEqual(Knowledge.AGENT_PLACEHOLDERS, ['{{selection}}', '{{project}}', '{{branch}}']);
 });
+
+test('the bypass of a profile is shown and sent for its own CLI alone', () => {
+  const profile = { cli: 'claude', model: '', effort: '', permissions: { dangerouslySkipPermissions: true } };
+  assert.deepEqual(agentLaunchOptions(profile, 'claude'), { dangerouslySkipPermissions: true });
+  assert.deepEqual(agentLaunchOptions(profile, 'codex'), {});
+  assert.deepEqual(agentLaunchOptions(profile, 'opencode'), {});
+});

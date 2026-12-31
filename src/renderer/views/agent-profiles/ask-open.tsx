@@ -8,11 +8,11 @@ import { app } from '../../app/shell/state';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { openInBody } from '../dialogs/open-in-body';
 import { experiencedFirst, readExperience } from '../checks/experience';
-import { whyNotStartable } from './agent-actions';
 import { readStartableAgents } from './agent-start';
 import { agentsData } from './agents-view-state';
 import type { AskDialogRequest } from './ask-dialog';
 import { AskDialog } from './AskDialog';
+import { whyNotStartable } from './startable';
 
 /** The dialog on screen: a second Ask takes its place. */
 let closeOpen: (() => void) | null = null;

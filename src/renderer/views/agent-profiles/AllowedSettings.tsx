@@ -45,7 +45,7 @@ function PermissionField({ agent, permission }: Readonly<{ agent: AgentProfile; 
   const value = agent.permissions[permission.key];
   const options: Option[] = [{ value: FOLDER, label: 'Same as the folder' }, ...permission.choices.map((choice) => ({ value: JSON.stringify(choice.value), label: choice.label }))];
   return (
-    <Field label={permission.label} text="For the sessions you start yourself. When a session calls it, the folder’s rules apply.">
+    <Field label={permission.label} text="For the sessions you start yourself. When a session calls it, only what is stricter than the folder’s rules applies.">
       <SelectSetting label={permission.label} value={value === undefined ? FOLDER : JSON.stringify(value)} options={options} onSave={(picked) => void changeAgent(agent.id, { permissions: withPermission(agent.permissions, permission, picked) })} />
     </Field>
   );

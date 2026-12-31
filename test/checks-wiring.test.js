@@ -147,3 +147,12 @@ test('what an earlier proof left that cannot be swept is logged and breaks nothi
   assert.match(world.errors[0][0], /could not be removed/);
   assert.equal(fs.existsSync(process.env.TMPDIR), false);
 });
+
+test('a squad whose claims cannot be read does not take the conflicts of the others away', async () => {
+  const world = setup({ states: [state('one'), state('two')], metas: { one: { squadId: 'sq', squadName: 'ada' } } });
+  write(world.DATA_DIR, { 'squads/sq/claims.json': '{' });
+  for (const id of ['one', 'two']) addWrite(world.database, id, '/srv/shop/a.ts', { at: '2026-05-01T11:00:00.000Z' });
+  const found = await world.invoke('get-file-conflicts');
+  assert.deepEqual(Object.keys(found).sort(), ['one', 'two']);
+  assert.match(world.errors[0][0], /claims of the squad sq/);
+});

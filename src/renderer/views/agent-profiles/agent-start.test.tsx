@@ -12,8 +12,9 @@ vi.mock('../palette/settings-commands', () => ({ openSettingsPage: vi.fn() }));
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
 vi.mock('../schedules/ScheduleDialog', () => ({ showScheduleDialog: vi.fn() }));
 
+import { wireAgents } from '../../app/wire/agents';
 import { agent, agentRow, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
-import { must } from '../../../../testing/must';
+import { callsOf, must } from '../../../../testing/must';
 import { launchNewSession } from '../../app/shell/open-session';
 import { app } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
@@ -23,7 +24,7 @@ import { openSettingsPage } from '../palette/settings-commands';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
 import { ActionChips, actionPrompt, useFormActions } from './ActionChips';
 import { actionBranch } from './action-branch';
-import { agentActions, isStarting, newSessionWithAgent, startAgentSession, startingSessions, startOrTell, startProjects, whyNotStartable } from './agent-actions';
+import { agentActions, isStarting, newSessionWithAgent, startAgentSession, startingSessions, startOrTell, startProjects } from './agent-actions';
 import { agentMenuRows, continueItem, defaultMenuAgent, menuAgents, needsDefaults, readDefaults } from './agent-menu';
 import { installAgentSchedule } from './agent-schedule';
 import { agentFormDefaults, agentStartOptions, defaultAgentOf, defaultFirst, readAgentRows, readDefaultAgent, readStartableAgents, unavailableChoice } from './agent-start';
@@ -32,6 +33,9 @@ import { agentsData } from './agents-view-state';
 import { DefaultAgentSelect, useDefaultAgent } from './DefaultAgentSelect';
 import { ProjectRoleSelect } from './ProjectRoleSelect';
 import { claudeAccountIn, startWithChecks } from './start-checks';
+import { whyNotStartable } from './startable';
+
+wireAgents();
 
 let page: FakeApi;
 let alert: MockInstance;
@@ -237,7 +241,7 @@ test('New session says why it cannot, or that there is no project', () => {
   newSessionWithAgent(agentRow({ approved: false }), document.body);
   app.cachedProjectTree = { projects: [] };
   newSessionWithAgent(agentRow(), document.body);
-  expect(alert.mock.calls).toEqual([['Approve this agent before its first session.'], ['Add a project first: a session starts in a project.']]);
+  expect(callsOf(alert)).toEqual([['Approve this agent before its first session.'], ['Add a project first: a session starts in a project.']]);
 });
 
 test('the menus list the startable agents with the project’s default first, read once until the agents change', async () => {
@@ -274,7 +278,7 @@ test('Continue is a plain row without agents, else a menu of another session or 
   const withAgents = continueItem({ label: 'Continue in…' }, open);
   const rows = must('submenu' in withAgents ? withAgents.submenu : undefined);
   for (const row of rows) if ('onClick' in row) row.onClick();
-  expect(open.mock.calls).toEqual([[], [], ['a1']]);
+  expect(callsOf(open)).toEqual([[], [], ['a1']]);
   const picked = vi.fn();
   agentMenuRows(agentsData.get().rows, picked)[0]?.onClick();
   expect(picked).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }));
@@ -298,7 +302,7 @@ test('Schedule says why it cannot: the agent, or no project', () => {
   runSchedule({ status: 'archived' });
   app.cachedProjectTree = { projects: [] };
   runSchedule();
-  expect(alert.mock.calls).toEqual([['This agent is archived.'], ['Add a project first: a task runs in a project.']]);
+  expect(callsOf(alert)).toEqual([['This agent is archived.'], ['Add a project first: a task runs in a project.']]);
   expect(showScheduleDialog).not.toHaveBeenCalled();
 });
 

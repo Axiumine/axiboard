@@ -253,7 +253,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 15
+      "pendingTimers": 13
     },
     {
       "step": "openSession relayed",
@@ -341,7 +341,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "launchNewSession relayed",
@@ -791,7 +791,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "an unknown name, or arguments that are not a list: ignored",
@@ -809,7 +809,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 17
     },
     {
       "step": "a session alert clicked: the session selected",
@@ -1364,7 +1364,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 22
+      "pendingTimers": 20
     },
     {
       "step": "an alert of an unknown session: nothing",
@@ -1382,7 +1382,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 22
+      "pendingTimers": 20
     }
   ]
 }

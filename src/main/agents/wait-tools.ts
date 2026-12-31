@@ -10,7 +10,7 @@ import type { CallOutcome, SessionControl } from '../session-control';
 import type { CallerCheck } from '../session-control-deps';
 import type { Asker } from '../merge-queue/session-bridge';
 import { readArguments } from '../session-control-tools';
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, present } from '../../common/unknown-values';
 import { describeWait, type WaitSpec } from './wait-conditions';
 import type { Waits } from './wait-until';
 
@@ -64,7 +64,8 @@ type Making = (args: Record<string, unknown>, callerId: string, deps: WaitToolDe
 
 const string = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-const SPECS: Record<'time' | 'session' | 'ci' | 'file', Making> = {
+/** One for each value of `for` (WAIT_TOOL). */
+const SPECS: Readonly<Record<string, Making>> = {
   time(args, _callerId, { now }) {
     const at = timeAsked(string(args.at), now());
     return at === null || at <= now() ? { error: '"at" must be a time to come.' } : { spec: { kind: 'time', at } };
@@ -98,7 +99,7 @@ export function waitFor(callerId: string, args: unknown, deps: WaitToolDeps): Ca
   if ('error' in checked) return { ok: false, error: checked.error };
   const given = fieldsOf(checked.values);
   // readArguments has checked that `for` is one of them, and has put the default of the minutes.
-  const made = SPECS[given.for as keyof typeof SPECS](given, callerId, deps);
+  const made = present(SPECS[String(given.for)], 'kind of wait')(given, callerId, deps);
   if ('error' in made) return { ok: false, error: made.error };
   // A time it waits for needs no other limit.
   const lasts = made.spec.kind === 'time' ? made.spec.at - deps.now() + MINUTE : Number(given.timeoutMinutes) * MINUTE;

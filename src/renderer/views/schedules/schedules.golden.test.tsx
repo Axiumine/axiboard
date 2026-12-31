@@ -20,6 +20,7 @@ import { installSchedulesIsland } from './island';
 import { installSchedulesIsland as publishScheduleNames } from '../../../../testing/page-names/views/schedules/island';
 import { golden } from '../../../../testing/golden-api';
 import { instance } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 // R23e: the module imports what it calls; the world's stubs on window stand for it.
 // Without the actual module: it imports session-launch back (a cycle the mock would lose).
@@ -54,7 +55,8 @@ afterEach(() => {
 function withoutAgents(key: string, value: unknown): unknown {
   if (key === 'agentProfileId' && value === null) return undefined;
   if (!Array.isArray(value)) return value;
-  return value.filter((one: unknown) => (one as { method?: string } | null)?.method !== 'getAgentProfiles');
+  const list: unknown[] = value;
+  return list.filter((one) => unchecked<{ method?: string } | null>(one)?.method !== 'getAgentProfiles');
 }
 
 describe('scheduled tasks, React twin against the legacy goldens', () => {

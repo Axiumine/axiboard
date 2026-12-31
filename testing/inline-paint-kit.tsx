@@ -213,7 +213,21 @@ function setUpPage(): void {
     pathBasename: (p: string) => p.split('/').filter(Boolean).pop() ?? p,
   });
   setSessionRowViews(kit.views);
-  Reflect.set(window, 'api', { platform: 'darwin', getHarnesses: () => new Promise(() => {}), getWorktreeChanges: () => Promise.resolve({}) });
+  const never = () => new Promise(() => {});
+  const listen = () => () => {};
+  Reflect.set(window, 'api', {
+    platform: 'darwin',
+    getHarnesses: never,
+    getWorktreeChanges: () => Promise.resolve({}),
+    // The marks of two sessions on one file, on a session's row.
+    getFileConflicts: never,
+    onActivityChanged: listen,
+    onProcessExited: listen,
+    onCliBusyState: listen,
+    // The agent a track's settings may name.
+    getAgentProfiles: never,
+    onAgentProfilesChanged: listen,
+  });
 }
 
 function tearDownPage(): void {

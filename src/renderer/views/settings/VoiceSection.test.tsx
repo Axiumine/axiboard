@@ -264,6 +264,19 @@ describe('the global shortcut', () => {
   });
 });
 
+describe('the dictation', () => {
+  test('has its button and writes at the stop, until the user says otherwise', async () => {
+    await open();
+    const [button, live] = ['Dictation button', 'Write while I speak'].map((name) => screen.getByRole('switch', { name }));
+    expect([button, live].map((each) => (each as HTMLInputElement).checked)).toEqual([true, false]);
+    for (const each of [button, live])
+      await afterwards(() => {
+        fireEvent.click(present(each, 'a switch'));
+      });
+    expect(saved()).toEqual([{ voiceDictationButton: false }, { voiceWriteWhileSpeaking: true }]);
+  });
+});
+
 describe('the microphone', () => {
   test('on a Mac, says who else can use it before the system asks, with no engine yet; elsewhere there is no such permission', async () => {
     voice.now.hasEngine = false;

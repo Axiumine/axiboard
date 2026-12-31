@@ -127,6 +127,7 @@
   "getAgentDefaults": "function",
   "getAgentTrials": "function",
   "getAgentTrialFolders": "function",
+  "putDictated": "function",
   "saveAgentTrial": "function",
   "removeAgentTrial": "function",
   "draftAgentTrial": "function",

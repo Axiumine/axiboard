@@ -27,17 +27,17 @@ type AskingPage = PageEvent & { sender: DictationPage };
 const MOST_SAMPLES = 16_000;
 
 function requestOf(value: unknown): DictationRequest {
-  const { sessionId, isTest } = fieldsOf(value);
-  return { ...(typeof sessionId === 'string' && { sessionId }), isTest: isTest === true };
+  const { sessionId, isTest, isUntilStop } = fieldsOf(value);
+  return { ...(typeof sessionId === 'string' && { sessionId }), isTest: isTest === true, isUntilStop: isUntilStop === true };
 }
 
-type Reply = (page: DictationPage, value: unknown) => unknown;
+type Reply = (page: DictationPage, ...values: unknown[]) => unknown;
 
 /** What the app's own pages are answered; anyone else gets null. */
 const forPage =
   (reply: Reply) =>
-  (event: AskingPage | null, value: unknown): unknown =>
-    event && isAppPage(event) ? reply(event.sender, value) : null;
+  (event: AskingPage | null, ...values: unknown[]): unknown =>
+    event && isAppPage(event) ? reply(event.sender, ...values) : null;
 
 export function registerListening(ipcMain: Pick<IpcMainLike, 'handle' | 'on'>, listening: ListeningService, engines: EngineChoices): void {
   ipcMain.handle(
@@ -64,6 +64,13 @@ export function registerListening(ipcMain: Pick<IpcMainLike, 'handle' | 'on'>, l
     'end-dictation',
     forPage((page, id) => {
       listening.endDictation(page, id);
+    }),
+  );
+  ipcMain.handle(
+    'put-dictated',
+    forPage(async (_page, sessionId, text) => {
+      const done = await listening.putInSession(String(sessionId), String(text));
+      return { error: done.ok ? null : done.error };
     }),
   );
   registerEngines(ipcMain, engines);

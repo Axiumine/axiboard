@@ -68,6 +68,8 @@ export class ListeningService {
   /** The engine as it was seen last; null until it is looked for. */
   private engine: EngineState | null = null;
   private toDownload: ListeningNow['toDownload'] = null;
+  /** As the settings have it, once they are read. */
+  private dictation: ListeningNow['dictation'] = { hasButton: false, isLive: false };
   /** The user turned always listening on, or off, and that is not carried out yet. */
   private isAsked = false;
   private isWanted = false;
@@ -130,7 +132,7 @@ export class ListeningService {
   }
 
   get now(): ListeningNow {
-    return { state: this.listener.state, shortcut: this.shortcut.state, hasEngine: this.hasEngine, toDownload: this.toDownload };
+    return { state: this.listener.state, shortcut: this.shortcut.state, hasEngine: this.hasEngine, toDownload: this.toDownload, dictation: this.dictation };
   }
 
   /** Once Electron is ready. */
@@ -253,7 +255,8 @@ export class ListeningService {
     const engine = await this.deps.speech.engineState();
     if (turn !== this.turn) return;
     const mayBeAlways = this.look(engine);
-    const { shortcut, isAlwaysListening } = this.deps.choices();
+    const { shortcut, isAlwaysListening, dictation } = this.deps.choices();
+    this.dictation = dictation;
     this.shortcut.set(this.hasEngine ? shortcut : '');
     if (this.shortcut.state.isOn) this.window.prepare();
     this.listener.setAlways(mayBeAlways && isAlwaysListening);

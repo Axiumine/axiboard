@@ -1244,13 +1244,13 @@ Example:
 
 ## Voice
 
-Axiboard writes what you say with a speech model that runs on this computer. It has none at first: the first click on a microphone downloads [TinyASR](#tinyasr) (39 MB) and says when it is here, and nothing is downloaded before that click. To use another one, choose it in **Settings › Voice**, where [one that another app has](#models-that-another-app-has) can be used too. Until an engine is here no key opens the microphone. If you dictate in a language that TinyASR does not write, you choose the engine yourself, there.
+Axiboard writes what you say with a speech model that runs on this computer. It has none at first: the first click on a microphone downloads [TinyASR](#tinyasr) (39 MB), shows how far it is and then opens the microphone, and nothing is downloaded before that click. To use another one, choose it in **Settings › Voice**, where [one that another app has](#models-that-another-app-has) can be used too. Until an engine is here no key opens the microphone. If you dictate in a language that TinyASR does not write, you choose the engine yourself, there.
 
 **How the microphone is opened decides what your words are, never what you say:**
 
 | You open it with | Your words are |
 |---|---|
-| The microphone's button of a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
+| The microphone on a text field or in a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
 | `Ctrl+Alt+V` (on Windows `Win+Alt+V`), from any app | A command: the microphone closes when you stop speaking |
 | "Axiboard" and what to do, with **Always listening** on | A command, which can never be [a yes](#always-listening) |
 
@@ -1258,7 +1258,7 @@ So a text you dictate starts nothing, even when it begins with "Axiboard".
 
 While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone, and turns always listening off when it is on.
 
-**No sign, no microphone.** When the sign goes out of sight, as when `Cmd+H` hides Axiboard on a Mac, the microphone closes: a dictation or a command ends there, and what a dictation has written stays. The keys for a command bring Axiboard back, and its sign with it.
+**No sign, no microphone.** When the sign goes out of sight, as when `Cmd+H` hides Axiboard on a Mac, the microphone closes: a dictation or a command ends there. What a dictation has written stays, and what it had not written yet is kept on the page, to be copied. The keys for a command bring Axiboard back, and its sign with it.
 
 ### The voice's window
 
@@ -1423,10 +1423,16 @@ macOS gets Parakeet v3 and Fluid Parakeet Pro ready the first time each is used,
 
 ### Dictation
 
-- **In a session**, the microphone in the bar of its terminal, or beside the field of its Chat, opens with a click and closes with another. The words go at the prompt, or in the Chat's field after what is there, also when you go somewhere else meanwhile.
+- **In any text field of Axiboard**, a small microphone sits on its top right corner while you are in it: a note, a dialog, an editor, the windows of the commands and of a file. A session has its own, in the bar of its terminal and beside the field of its Chat; in the overview of the sessions it is on the terminal you are in.
 - **With the keys held**, the words are written where the cursor is: a session, or any field of Axiboard, a dialog's too. Let them go and the last words are written. Settings › Shortcuts changes the keys.
 
-They are always on one line and never sent: `Enter` is yours to press. A password field takes none. Nor does a session that waits for your answer, where the words would be the answer: Axiboard looks as it writes them, not only as the microphone opens. Words that found no place stay on the page, with the reason and **Copy**.
+A click on a microphone opens it, with a small bar that has the words so far, **Stop** and **Cancel**. The bar stays where it is until you stop, also when you leave the field or go to another page, and you can drag it out of the way: no silence ends it, only ten minutes do. At the stop, the words go in the field that is selected then, or in the session you are in; with none selected they are copied to the clipboard, and the bar says so. **Cancel** throws away what is not written yet.
+
+**Write while I speak**, in the bar and in Settings › Voice, writes each sentence as soon as you have said it, where the cursor is at that moment. A sentence said with no field selected waits for the next one, or for the stop.
+
+**Settings › Voice › Dictation button** takes the microphones off the fields, the Chat and the terminal. The keys still work. A web page open in Axiboard never has one.
+
+The words are always on one line and never sent: `Enter` is yours to press. A password field takes none. Nor does a session that waits for your answer, where the words would be the answer: Axiboard looks as it writes them, not only as the microphone opens. What a session does not take is in the clipboard, with the reason. Words dictated with the keys held that found no place, and those of a dictation cut short by a locked screen, stay on the page with the reason and **Copy**.
 
 ### Always listening
 
@@ -1452,7 +1458,7 @@ These count in any way they are said:
 
 ### What is kept
 
-Axiboard keeps nothing of what you say: the sound and the words are in memory only, never in a file or in the log. What a model of this computer is asked goes to Ollama, which is another program: Axiboard asks only the models that Ollama runs [without writing that to the disk](#commands-in-your-own-words). The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
+Axiboard keeps nothing of what you say: the sound and the words are in memory only, never in a file or in the log. What a model of this computer is asked goes to Ollama, which is another program: Axiboard asks only the models that Ollama runs [without writing that to the disk](#commands-in-your-own-words). The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. So is what a dictation leaves in the clipboard when you stop it with no field selected: other programs can read the clipboard, as always. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
 
 On a Mac this holds back no other program: once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard, and Axiboard does not know of it. macOS shows an orange dot in the menu bar while any program uses the microphone.
 

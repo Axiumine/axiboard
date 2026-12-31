@@ -76,6 +76,7 @@ const listening = (mode: ListeningMode, isOn: boolean): ListeningNow => ({
   shortcut: { keys: 'Ctrl+Shift+Space', isOn, problem: null },
   hasEngine: true,
   toDownload: null,
+  dictation: { hasButton: true, isLive: false },
 });
 
 beforeEach(() => {

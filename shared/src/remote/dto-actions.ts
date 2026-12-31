@@ -232,6 +232,8 @@ export type ProcessUsage = {
   totalMemBytes: number;
   /** In use on the whole computer (from a desktop of 5.6.1 or later). */
   usedMemBytes?: number;
+  /** How busy the processors of the whole computer are, 0 to 100 (from a desktop of 3.0.2 or later); null when it is not known yet. */
+  cpuPercent?: number | null;
   memoryMeasure?: MemoryMeasure;
   /** Axiboard's own processes: the app, its helpers and the terminal host (herdr-core). */
   app: { rssBytes: number; cpu: number | null; processCount: number };

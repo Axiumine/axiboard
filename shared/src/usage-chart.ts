@@ -21,6 +21,8 @@ export type UsageData = {
   platform?: string;
   totalMemBytes: number;
   usedMemBytes?: number;
+  /** How busy the processors of the whole computer are, 0 to 100; null when it is not known yet. */
+  cpuPercent?: number | null;
   app?: { rssBytes: number; processCount?: number };
   axiboard?: { rssBytes: number; processCount?: number };
   owners?: UsageOwner[];

@@ -9,6 +9,8 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
 import { WhoChangedButton } from '@/components/agents/quality/WhoChangedButton';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
+import { CodePanels } from '@/components/files/code/CodePanels';
+import { useCodeIntel } from '@/components/files/code/useCodeIntel';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { FindBar } from '@/components/files/FindBar';
@@ -16,7 +18,7 @@ import { FontSizeButtons } from '@/components/files/FontSizeButtons';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
-import type { EditorState, FindResult } from '@/editor/bridge';
+import type { CodeAction, EditorState, FindResult } from '@/editor/bridge';
 import { fileCommands } from '@/palette/file-commands';
 import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
@@ -189,8 +191,18 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     );
   };
 
+  const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version: data?.version, reload: () => void file.refetch() });
+  // The editor shows the text: not the formatted Markdown, nor a picture.
+  const inEditor = isText && (!isMarkdown || raw);
+  const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
+
   usePaletteHere(() =>
     fileCommands(name, {
+      definition: onEditor('definition'),
+      usages: onEditor('usages'),
+      rename: onEditor('rename'),
+      symbols: onEditor('symbols'),
+      line: onEditor('line'),
       find: canFind ? () => setFindOpen(true) : undefined,
       edit: !editing && isText ? startEditing : undefined,
       save: editing && edit.dirty ? () => void save() : undefined,
@@ -215,7 +227,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     body = (
       <View style={styles.editorBox}>
         {findOpen ? <FindBar target={editor} result={found} canReplace={editing} textLength={(data.content ?? '').length} onClose={closeFind} /> : null}
-        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
+        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} onCode={(action, at) => void code.run(action, at)} />
       </View>
     );
   } else {
@@ -252,6 +264,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
       <ScreenKeyboardSpacer />
+      <CodePanels code={code} />
     </KeyboardAvoidingView>
   );
 }

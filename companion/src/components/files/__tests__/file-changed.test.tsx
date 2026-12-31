@@ -28,6 +28,7 @@ jest.mock('@/components/files/CodeEditor', () => ({
     );
   },
 }));
+jest.mock('@/components/files/code/CodePanels', () => ({ CodePanels: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
@@ -46,7 +47,7 @@ jest.mock('@/files/file-source', () => ({
   readSource: async () => ({ ok: true, previewType: 'text', content: mockText, version: mockText }),
   saveSource: (source: unknown, text: string, version?: string) => mockSave(source, text, version),
 }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
 
 const source = { kind: 'local' as const, uri: 'content://a/1' };
 let alert: jest.SpiedFunction<typeof Alert.alert>;

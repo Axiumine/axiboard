@@ -15,6 +15,11 @@
 //                                    after a find call, and when the text or the
 //                                    selection changes while something is searched
 //   openFind                         Cmd/Ctrl+F on a hardware keyboard
+//   code { action, at }              a name pressed (code.ts): long press, right click, or a key of the desktop
+//   symbols { id, symbols }          the answer to symbols(id): the file's symbols (symbols.ts)
+//   at { id, at }                    the answer to symbolAt(id): the name at the cursor, or null
+//
+// goTo(line, character) puts the cursor there (both from 0) and marks the line.
 //
 // Find and replace (find.js): find(query, options), findNext(direction),
 // replace(text, options), replaceAll(text, options), clearFind(). The query
@@ -70,6 +75,8 @@ import { unifiedMergeView } from '@codemirror/merge';
 import { CURSOR_ACTIONS, multipleCursors } from './cursors';
 import { findExtension, findSummary, setFind, findNext, replaceOne, replaceAll } from './find';
 import { themeLook } from './look';
+import { codeExtension, currentSymbol, goTo } from './code';
+import { fileSymbols } from './symbols';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
 // ── Languages ────────────────────────────────────────────────────────
@@ -324,6 +331,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
       findExtension(),
       multipleCursors(),
+      codeExtension(post),
       languageCompartment.of(languageFor(filename)),
       wrapCompartment.of(wrap ? EditorView.lineWrapping : []),
       fontCompartment.of(fontExtension(fontSize)),
@@ -464,6 +472,13 @@ function saved(text?: unknown) {
   redo: () => redo(view),
   getText: (id: unknown) => post({ type: 'text', id, text: view.state.doc.toString() }),
   getSelection: (id: unknown) => post({ type: 'text', id, text: selectedText() }),
+  symbols: (id: unknown) => post({ type: 'symbols', id, symbols: fileSymbols(view.state, shown.filename) }),
+  symbolAt: (id: unknown) => post({ type: 'at', id, at: currentSymbol(view) }),
+  goTo: (line: number, character?: number) => {
+    goTo(view, line, character);
+    if (!Number.isInteger(line) || line < 0 || line >= view.state.doc.lines) return;
+    view.dispatch({ effects: setMark.of(Decoration.set([Decoration.line({ class: 'cm-marked-line' }).range(view.state.doc.line(line + 1).from)])) });
+  },
   find,
   findNext: (direction?: number) => postFind(findNext(view, direction)),
   replace: (text: unknown, options?: Partial<FindOptions> | null) => {

@@ -219,7 +219,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "every cli: opencode chosen",
@@ -459,7 +459,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ],
   "claude only": [
@@ -674,7 +674,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "claude only: opencode chosen",
@@ -910,7 +910,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ],
   "none known": [
@@ -1121,7 +1121,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "none known: opencode chosen",
@@ -1353,7 +1353,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

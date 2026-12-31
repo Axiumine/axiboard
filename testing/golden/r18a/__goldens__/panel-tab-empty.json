@@ -3,7 +3,7 @@
     {
       "step": "loaded",
       "html": [
-        "<div hidden=\"\" id=\"overview-panel\"></div>"
+        "<div id=\"overview-panel\"></div>"
       ],
       "log": [],
       "calls": [
@@ -218,7 +218,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "tab shown once the app is restored",
@@ -400,18 +400,13 @@
       "log": [
         "openSessionOverview"
       ],
-      "calls": [
-        {
-          "method": "getHarnesses",
-          "args": []
-        }
-      ],
+      "calls": [],
       "prefs": null,
       "projectPrefs": null,
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

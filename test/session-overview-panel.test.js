@@ -254,7 +254,7 @@ test("the results bar follows every render of the page, not only the panel's", (
     clearInterval() {},
     cancelAnimationFrame() {},
     removeEventListener() {},
-    document: { addEventListener() {}, getElementById: (id) => (id === 'overview-panel' ? panelEl : null), querySelector: () => null },
+    document: { addEventListener() {}, getElementById: () => null, querySelector: () => null },
     localStorage: { getItem: () => null, setItem() {} },
     cachedAllProjects: [{ projectPath: '/Users/demo/app', sessions }],
     sessionMap: new Map(sessions.map((session) => [session.sessionId, session])),
@@ -279,6 +279,8 @@ test("the results bar follows every render of the page, not only the panel's", (
   context.drawOverviewCards = () => {};
   context.layoutSessionOverview = () => {};
   run('ovPanel').el = panelEl;
+  panelEl.isConnected = true;
+  run('ovPanel').popover = panelEl;
   run('ovState.root = { remove() {} }; overviewSearch = { query: "alpha", ids: new Set(["a", "b", "c"]) };');
   // The 30 s timer's render, an observer's, a page turn: not the panel's own.
   run('renderSessionOverview()');
@@ -288,7 +290,7 @@ test("the results bar follows every render of the page, not only the panel's", (
   run('renderSessionOverview()');
   assert.equal(parts['.ovp-stop'].textContent, 'Stop 1 running');
   // Out of sight, the bar is left alone.
-  panelEl.hidden = true;
+  panelEl.isConnected = false;
   context.isSessionRunning = () => false;
   run('renderSessionOverview()');
   assert.equal(parts['.ovp-stop'].textContent, 'Stop 1 running');

@@ -28,7 +28,7 @@ const GOLDENS = path.join(__dirname, '__goldens__');
 const legacyPanel = () => fs.existsSync(legacyOrClassic(LEGACY_DIR, 'session-overview-panel.js')) && !process.env.R18A_PANEL_TS;
 
 const PAGE = `<!doctype html><html><head></head><body>
-<div id="sidebar"><div id="session-filters"></div><div id="search-bar"></div><div id="sidebar-content"></div><div id="overview-panel" hidden></div></div>
+<div id="sidebar"><div id="session-filters"></div><div id="search-bar"></div><div id="sidebar-content"></div><div id="overview-panel"></div></div>
 <div id="main"></div>
 <div id="bar-popover"></div>
 SCRIPTS
@@ -282,6 +282,8 @@ async function loadPanelPage(golden, opts = {}) {
     env.run((win) => {
       win.activeTab = 'sessions';
       win.showOverviewTab();
+      // The bar the panel is drawn in: the element the goldens snapshot.
+      win.showOverviewPanelIn(win.document.getElementById('overview-panel'));
     });
   return { env, w, log, snap, state, check, pick, type, commit, press, click, setResults, showTab, legacy };
 }

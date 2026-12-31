@@ -12,7 +12,7 @@
 // and FitAddon are xterm's packages (R23g).
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
-import { byIdInPage, queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/sidebar/page-lookups';
+import { queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/sidebar/page-lookups';
 import { isRecord } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
@@ -124,7 +124,6 @@ function hideSidebarAreas(tabName: string): void {
   if (maybe(el('filesFilters'))) el('filesFilters').style.display = 'none';
   if (maybe(el('plansFilters'))) el('plansFilters').style.display = 'none';
   el('sessionFilters').style.display = 'none';
-  byIdInPage('overview-panel')?.setAttribute('hidden', '');
   el('searchBar').style.display = 'none';
   // The grouping combo beside the field belongs to the list of projects and sessions.
   el('searchBar').classList.remove('with-group', 'with-order');

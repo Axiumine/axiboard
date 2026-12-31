@@ -11,7 +11,7 @@ const PAGE = `<!doctype html><html><head></head><body>
     <button class="sidebar-tab" data-tab="projects"></button>
     <button class="sidebar-tab active" data-tab="sessions"></button>
   </div>
-  <div id="session-filters"></div><div id="search-bar"></div><div id="sidebar-content"></div><div id="overview-panel" hidden></div>
+  <div id="session-filters"></div><div id="search-bar"></div><div id="sidebar-content"></div>
 </div>
 <div id="main">
   <div id="placeholder"></div>

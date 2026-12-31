@@ -3,7 +3,7 @@
     {
       "step": "nothing to keep without a search",
       "html": [
-        "<div hidden=\"\" id=\"overview-panel\"></div>"
+        "<div id=\"overview-panel\"></div>"
       ],
       "log": [],
       "calls": [
@@ -239,7 +239,7 @@
       },
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a session started during the search is a result",
@@ -448,7 +448,7 @@
       "kept": [
         "n1"
       ],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "the same query keeps it",
@@ -659,7 +659,7 @@
       "kept": [
         "n1"
       ],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "re-keyed: the old ids stay",
@@ -871,7 +871,7 @@
         "n1",
         "r1"
       ],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a session left out is left out under its new id",
@@ -1089,7 +1089,7 @@
         "n1",
         "r1"
       ],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "same, empty or missing ids change nothing",
@@ -1305,7 +1305,7 @@
         "n1",
         "r1"
       ],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a new query starts afresh",
@@ -1510,7 +1510,7 @@
       },
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

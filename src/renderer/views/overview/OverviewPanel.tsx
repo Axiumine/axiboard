@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Session Overview's panel, as markup: the Sessions tab's controls (the
-// buttons, the search, which sessions, the filters, the sort, the groups and
-// the layout), in the order and with the classes session-overview-panel.css
+// The Session Overview's controls, as markup (the buttons, the search, which
+// sessions, the filters, the sort, the groups and the layout), in the order and with the classes session-overview-panel.css
 // styles. Formerly the OVP_TEMPLATE string session-overview-panel.js wrote with
 // innerHTML. The lists the controls offer come in as props; what each control
 // shows (its value, what is hidden or off) and what it does are the

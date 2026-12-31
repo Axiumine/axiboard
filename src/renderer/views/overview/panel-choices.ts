@@ -106,6 +106,6 @@ export function paintOverviewPanel(el: HTMLElement, force = false): void {
   const key = JSON.stringify(props);
   if (!force && key === ovPanel.listsKey) return;
   ovPanel.listsKey = key;
-  // The page's own host has the filters in a row; the sidebar and a project's popover, a column.
+  // The page's own host has the filters in a row; a project's popover, a column.
   mountIsland(el, createElement(el.classList.contains('ov-filterbar') ? OverviewBar : OverviewPanel, props), { sync: true });
 }

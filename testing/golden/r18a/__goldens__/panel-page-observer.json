@@ -210,10 +210,6 @@
         {
           "method": "getHarnesses",
           "args": []
-        },
-        {
-          "method": "getHarnesses",
-          "args": []
         }
       ],
       "prefs": null,
@@ -229,7 +225,7 @@
       },
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "the page mounted",
@@ -435,7 +431,7 @@
       },
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "the page unmounted",
@@ -641,7 +637,7 @@
       },
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

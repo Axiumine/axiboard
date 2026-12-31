@@ -286,7 +286,7 @@ step('installProjectFilesTab', () => {
 step('installProjectFilesSearch', () => {
   installProjectFilesSearch();
 });
-// R18a: the Session Overview's panel (session-overview-panel.js: the Sessions tab's controls, showOverviewTab, refreshOverviewTab, the search and what it leaves out, showOverviewNewSession...); it listens at DOMContentLoaded, as it did.
+// R18a: the Session Overview's panel (session-overview-panel.js: the page's controls, showOverviewTab, refreshOverviewTab, the search and what it leaves out, showOverviewNewSession...); it listens at DOMContentLoaded, as it did.
 step('installOverviewPanel', () => {
   installOverviewPanel();
 });

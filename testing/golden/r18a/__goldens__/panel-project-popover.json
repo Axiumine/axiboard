@@ -1,7 +1,7 @@
 {
   "steps": [
     {
-      "step": "the sidebar panel",
+      "step": "the bar",
       "html": [
         "<div id=\"overview-panel\">",
         "  <div class=\"ovp-actions\">",
@@ -215,7 +215,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "in a project: its popover",
@@ -409,7 +409,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a choice goes to the project prefs",
@@ -634,7 +634,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a folder of the project",
@@ -862,7 +862,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "refreshed",
@@ -1088,10 +1088,10 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
-      "step": "given back to the sidebar",
+      "step": "the popover gives the panel up",
       "html": [
         "<div id=\"overview-panel\">",
         "  <div class=\"ovp-actions\">",
@@ -1323,10 +1323,10 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
-      "step": "the sidebar again, drawn anew",
+      "step": "the first bar again, drawn anew",
       "html": [
         "<div id=\"overview-panel\">",
         "  <div class=\"ovp-actions\">",
@@ -1515,7 +1515,12 @@
         "</div>"
       ],
       "log": [],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "prefs": null,
       "projectPrefs": {
         "includeClosed": false,
@@ -1558,7 +1563,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "hide with another element: nothing",
@@ -1793,7 +1798,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

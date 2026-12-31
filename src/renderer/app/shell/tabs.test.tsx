@@ -203,7 +203,6 @@ describe('a click on a sidebar tab', () => {
     named('searchInput').setAttribute('value', 'x');
     searchInput().value = 'query';
     named('searchBar').classList.add('has-query', 'with-group');
-    byId('overview-panel').removeAttribute('hidden');
     tabButton('other').click();
     expect(app.activeTab).toBe('other');
     expect(searchInput().value).toBe('');
@@ -217,7 +216,6 @@ describe('a click on a sidebar tab', () => {
     for (const hidden of ['sidebarContent', 'projectsContent', 'plansContent', 'statsContent', 'memoryContent', 'filesFilters', 'plansFilters', 'sessionFilters'] as const) {
       expect(named(hidden).style.display).toBe('none');
     }
-    expect(byId('overview-panel').hasAttribute('hidden')).toBe(true);
     expect(named('donateBar').hidden).toBe(true);
     expect(tabButton('other').classList.contains('active')).toBe(true);
     expect(tabButton('plans').classList.contains('active')).toBe(false);
@@ -233,9 +231,8 @@ describe('a click on a sidebar tab', () => {
     expect(byId('a-page').classList.contains('active')).toBe(false);
   });
 
-  it('copes with a page that has no filters, no overview panel and no donation box', () => {
+  it('copes with a page that has no filters and no donation box', () => {
     for (const name of ['filesFilters', 'plansFilters', 'donateBar'] as const) named(name).remove();
-    byId('overview-panel').remove();
     tabButton('plans').click();
     app.activeTab = 'stats';
     tabButton('plans').click();

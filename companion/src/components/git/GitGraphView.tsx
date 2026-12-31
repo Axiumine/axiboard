@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommitDetails, type FileView } from '@/components/git/CommitDetails';
 import { CHECK_WIDTH, CommitRow, ROW_LEFT, ROW_RIGHT, TEXT_GAP, TableHeader } from '@/components/git/CommitRow';
 import { GitBar } from '@/components/git/GitBar';
-import { FindBar, GraphTools } from '@/components/git/GraphTools';
+import { FindBar, GraphTools, PhoneGitBar } from '@/components/git/GraphTools';
 import { openRepoTerminal, useBranchChoice, useBranchNames, useGraphFind } from '@/components/git/useGraphCommands';
 import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -426,6 +426,8 @@ export function GitGraphView({
       ))}
     </View>
   );
+  // One repository on a branch needs no line: the project's header and the graph say which.
+  const oneBranch = branches.length === 1 && branches[0]!.text.startsWith('On ') ? branches[0]! : null;
   const branchesShown = { names: branchNames, chosen: branchChoice.chosen[primary] ?? ('all' as const), onChoose: (next: string[] | 'all') => branchChoice.choose(primary, next) };
   const tools = <GraphTools push={pushCurrent ? () => void run(pushCurrent, primary) : null} busy={!!running || !online} {...branchesShown} />;
   const chooser = <GraphTools push={null} busy={!!running || !online} {...branchesShown} />;
@@ -468,11 +470,23 @@ export function GitGraphView({
           }}
         />
       ) : embedded ? (
-        <View style={styles.actionRow}>
-          {hasBranch ? <View style={styles.branchInRow}>{branchLine}</View> : <View style={styles.fill} />}
-          {tools}
-          {actions}
-        </View>
+        <PhoneGitBar
+          above={
+            oneBranch && !selecting ? null : (
+              <View style={styles.above}>
+                <View style={styles.branchInRow}>{oneBranch ? null : branchLine}</View>
+                {selecting ? <Text style={styles.selectedCount}>{ticked.size} selected</Text> : null}
+              </View>
+            )
+          }
+          pull={oneBranch?.pull ? { ...oneBranch.pull, onPress: () => void pull(oneBranch.folder, oneBranch.pull!.branch) } : null}
+          busy={!!running || !online}
+          tools={tools}
+          onMore={() => {
+            remotes.refetch();
+            setToolbar(true);
+          }}
+        />
       ) : (
         <>
           <Stack.Screen options={{ title: shortProjectPath(primary || ''), headerRight: () => actions }} />
@@ -638,7 +652,7 @@ function confirmThen(action: GraphAction, run: (action: GraphAction) => void) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
-  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  above: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   branchInRow: { flex: 1, minWidth: 0 },
   branchLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm },
   branchItem: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, columnGap: spacing.sm },

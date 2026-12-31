@@ -13,6 +13,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsEntries, type SettingsEntry } from '@/settings/search';
 import type { PhoneSettingsTab } from '@/settings/tabs';
 import { SEARCH_GROUPS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
+import { ON_COMPUTER } from '@/shell/words';
 import { useCapability, useConnection } from '@/store/connection';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
 import { colors, spacing } from '@/theme';
@@ -25,7 +26,7 @@ export function SettingsSearchBar({ value, onChange, bare = false }: { value: st
     <View style={!bare && styles.bar}>
       <View style={[styles.field, bare && styles.low]}>
         <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput value={value} onChangeText={onChange} placeholder={bare ? 'Search all settings' : 'Search settings'} placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
+        <TextInput value={value} onChangeText={onChange} placeholder={bare || !ON_COMPUTER ? 'Search all settings' : 'Search settings'} placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
         {value ? (
           <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear the search">
             <Ionicons name="close-circle" size={18} color={colors.textDim} />
@@ -135,7 +136,7 @@ function Marked({ text, query, style }: { text: string; query: string; style: ob
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface },
+  bar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: ON_COMPUTER ? colors.surface : colors.background },
   field: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
   low: { minHeight: 30 },
   input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, paddingVertical: 6 },

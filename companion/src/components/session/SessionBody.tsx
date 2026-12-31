@@ -144,8 +144,9 @@ export function SessionBody({
         {shown === 'terminal' && !running && !isTerminal && !split ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       <AskReturn sessionId={sessionId} />
-      {running && !isTerminal && onScreen ? <PermissionAnswer sessionId={sessionId} /> : null}
-      <OfflineNote />
+      {/* In a split every pane has its own of these two. */}
+      {running && !isTerminal && onScreen && !panes ? <PermissionAnswer sessionId={sessionId} /> : null}
+      {panes ? null : <OfflineNote />}
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}

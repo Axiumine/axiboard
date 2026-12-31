@@ -63,7 +63,7 @@ function useCommands(): PaletteCommand[] {
   const actions = useActionCommands();
   const away = useAwayCommands();
   return [
-    command('new', 'New session', 'App', () => router.push('/new')),
+    command('new', 'New session', 'App', () => router.push('/new'), ['⌘N', 'Ctrl+N']),
     ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push('/agents'))] : []),
     ...(canAskAgent ? [command('app:ask', 'Ask an agent', 'App', () => openAsk())] : []),
     ...actions,
@@ -72,7 +72,7 @@ function useCommands(): PaletteCommand[] {
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),
     ...(canSend ? [command('app:send', 'Send to a device', 'App', () => useCenterDialogs.getState().openSend())] : []),
-    ...(router.canGoBack() ? [command('back', 'Back', 'App', () => router.back())] : []),
+    ...(router.canGoBack() ? [command('back', 'Back', 'App', () => router.back(), ['⌘[', 'Alt+Left'])] : []),
   ];
 }
 
@@ -85,7 +85,7 @@ function useJumps(sessions: PaletteCommand[]): PaletteCommand[] {
   const agents = useAgentJumps();
   return [
     ...(page?.tabs.map((tab) => command(`tab:${tab.key}`, `Go to tab ${tab.label}`, 'Project', () => page.select(tab.key))) ?? []),
-    ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`))),
+    ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`), tab.name === 'settings' ? ['⌘,', 'Ctrl+,'] : undefined)),
     ...projects.map((project) => command(`project:${project.id}`, `Go to project ${project.name}`, 'Projects', () => router.push({ pathname: '/project/[id]', params: { id: project.id } }))),
     ...projects.map((project) => command(`new:${project.id}`, `New session in ${project.name}`, 'Projects', () => router.push({ pathname: '/new', params: { projectId: project.id } }))),
     ...agents,

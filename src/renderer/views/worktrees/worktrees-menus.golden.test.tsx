@@ -218,7 +218,7 @@ const repoShop: WorktreeRepo = { id: `${SHOP}/.git`, name: 'shop', mainPath: SHO
 const repoApi: WorktreeRepo = { id: `${API}/.git`, name: 'api', mainPath: API, attachedFolders: [API], worktrees: [] };
 const repoBroken: WorktreeRepo = { id: `${HOME}/projects/lib/.git`, name: 'lib', mainPath: `${HOME}/projects/lib.git`, worktrees: [], error: 'fatal: not a <repository>' };
 
-const project: WtMenuProject = { id: 'p1', folders: [{ path: SHOP }, { path: `${HOME}/links/shop-feat` }, { path: `${WTS.locked.path}` }, { path: API }] };
+const project: WtMenuProject = { id: 'p1', folders: [{ path: SHOP }, { path: `${HOME}/links/shop-feat` }, { path: WTS.locked.path }, { path: API }] };
 const projectNoFolders: WtMenuProject = { id: 'p2' };
 
 interface FixtureSession extends LiveSession {
@@ -291,7 +291,7 @@ beforeAll(() => {
   if (hasLegacy) legacy = loadLegacy();
   // The twin finds the CLI helpers the way the page gives them (functions of utils.js).
   if (!hasLegacy) {
-    Reflect.set(window, 'harnessLabel', (id: string) => (({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' }) as Record<string, string>)[id || 'claude'] || String(id));
+    Reflect.set(window, 'harnessLabel', (id: string) => (({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' }) as Record<string, string>)[id || 'claude'] || id);
     Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => must(pageIcons()[id in pageIcons() ? id : 'claude'])(size, cls));
     Reflect.set(window, 'cliIconClass', (id: string) => (id && id !== 'claude' ? `${id}-icon` : ''));
   }
@@ -342,12 +342,11 @@ describe('new session menu', () => {
 
 describe('wtFolderFor', () => {
   test('by path, by attached path, none', () => {
-    const run = (h: Pick<LegacyMenus, 'wtFolderFor'>) =>
-      Object.fromEntries(
-        Object.entries(WTS)
-          .map(([key, w]) => [key, h.wtFolderFor(project, w)])
-          .concat([['noFolders', h.wtFolderFor(projectNoFolders, WTS.main)]]),
-      );
+    const run = (h: Pick<LegacyMenus, 'wtFolderFor'>) => {
+      const found = Object.entries(WTS).map(([key, w]): [string, unknown] => [key, h.wtFolderFor(project, w)]);
+      found.push(['noFolders', h.wtFolderFor(projectNoFolders, WTS.main)]);
+      return Object.fromEntries(found);
+    };
     check('worktrees-menus-folder-for', legacy ? () => run(L()) : null, () => run(menus));
   });
 });

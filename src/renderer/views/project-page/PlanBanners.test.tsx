@@ -11,10 +11,11 @@ const calls = vi.hoisted(() => ({ reload: 0, alerts: [] as unknown[] }));
 
 vi.mock('./tabs-calls', () => ({
   own: {
-    reloadPlanAndRender: async () => {
+    reloadPlanAndRender: () => {
       calls.reload += 1;
+      return Promise.resolve();
     },
-    loadProjectPlan: async () => undefined,
+    loadProjectPlan: () => Promise.resolve(undefined),
   },
 }));
 vi.mock('./shell-page', () => ({ call: { sessionTitle: (session: { title: string }) => session.title, showContextMenu: () => undefined } }));

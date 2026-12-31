@@ -6,13 +6,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { pathToFileURL } = require('node:url');
+const { gitSync } = require('./helpers/programs');
 const git = require(srcPaths.file('git'));
 
 // The change marks beside the line numbers (public/editor/change-marks.mjs),
 // on real editor states, and the staged copy they are measured from (git.js).
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 
 /** An editor state comparing `text` with `base`. */
 async function editing(base, text = base) {
@@ -111,7 +110,7 @@ test('only a file editor that can be typed in has the gutter', async () => {
 test('the staged copy is the base of a tracked file; git has none for the others', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-marks-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const run = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+  const run = (...args) => gitSync(args, { cwd: dir, stdio: 'pipe' });
   run('init', '-q');
   run('config', 'core.autocrlf', 'false');
   fs.mkdirSync(path.join(dir, 'sub folder'));

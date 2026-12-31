@@ -6,15 +6,14 @@
 // hostile Markdown runs nothing.
 import { describe, expect, test } from 'vitest';
 import { marked } from 'marked';
+import { setInnerHtml } from '../../../testing/test-dom';
 import { sanitizeMarkdownHtml } from './markdown-html';
 
 marked.setOptions({ breaks: true, gfm: true });
 
 /** What the preview's element holds once `html` is put in it. */
 function shown(html: string): string {
-  const el = document.createElement('div');
-  el.innerHTML = html;
-  return el.innerHTML;
+  return setInnerHtml(document.createElement('div'), html).innerHTML;
 }
 
 /** The preview's HTML for `md`. */
@@ -76,8 +75,7 @@ describe('hostile Markdown: nothing of it runs', () => {
     test(name, () => {
       const html = preview(md);
       expect(html).not.toMatch(left);
-      const el = document.createElement('div');
-      el.innerHTML = html;
+      const el = setInnerHtml(document.createElement('div'), html);
       for (const node of el.querySelectorAll('*')) {
         for (const attr of node.getAttributeNames()) expect(attr.toLowerCase().startsWith('on')).toBe(false);
       }

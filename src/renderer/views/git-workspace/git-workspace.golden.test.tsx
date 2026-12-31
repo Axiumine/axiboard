@@ -55,7 +55,11 @@ const CHANGES = [
 ];
 
 // Sets and Maps of either realm (the page's or the test's).
-const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_k, v: unknown) => (types.isSet(v) ? { set: [...v] } : types.isMap(v) ? { map: [...v] } : v)));
+const listed = (_k: string, v: unknown): unknown => {
+  if (types.isSet(v)) return { set: [...v] };
+  return types.isMap(v) ? { map: [...v] } : v;
+};
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value, listed));
 
 /** Calls every helper by its global name with the same inputs; returns what they gave. */
 export async function exercise(view: GoldenPage) {

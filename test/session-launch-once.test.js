@@ -142,6 +142,110 @@ function createChecks(world, exitChecks, WebSocket) {
   return checks;
 }
 
+// Who launches one session at the same time: w a window, p a phone. Only a session that is there can be resumed from a phone.
+function togetherGroups(isNew) {
+  const windows = { 'two windows': 'ww', 'three windows': 'www' };
+  return isNew ? windows : { ...windows, 'a window and a phone': 'wp', 'a phone and a window': 'pw', 'two phones and a window': 'ppw' };
+}
+
+/** Every launch of one session at the same time: a kind, a place, new or resumed (a terminal is always new), and who. */
+function sameTimeCases(kinds, folders) {
+  const places = [{ folder: folders.other }, { folder: folders.app, projectId: 'p1' }];
+  const cases = [];
+  for (const [kind, { runtime, options }] of Object.entries(kinds)) {
+    for (const place of places) {
+      for (const isNew of runtime ? [false, true] : [true]) {
+        for (const [who, by] of Object.entries(togetherGroups(isNew))) cases.push({ kind, runtime, options, place, isNew, who, by });
+      }
+    }
+  }
+  return cases;
+}
+
+function caseLabel({ kind, place, isNew, who }, on) {
+  return [kind, on ? 'on' : 'off', place.projectId || 'no project', isNew ? 'new' : 'resumed', who].join(', ');
+}
+
+/** The launches of a case on `app`, each a function that makes one. */
+function launchesOf(checks, app, id, { options, place, isNew, by }) {
+  const made = {
+    w: () => checks.window(app, id, { ...place, ...options, isNew }),
+    // A phone's sessions never have an IDE server.
+    p: () => checks.phone(app, id, { ...options, projectId: place.projectId }),
+  };
+  return [...by].map((who) => made[who]);
+}
+
+/** The launches, made as `when` says, and what must hold of them: one process, which works and ends once. */
+async function launchAndCheck({ checks, app, when }, id, launches, { on, label }) {
+  if (when.startsWith('one after')) {
+    const before = app.started.length;
+    const results = [];
+    for (const launch of launches) results.push(await launch());
+    assert.equal(app.started.length - before, 1, label);
+    checks.answers(await checks.works(app, id, { on, label }), results, id, label);
+  } else {
+    await checks.launchTogether(app, id, launches, { on, label });
+  }
+  await checks.endsOnce(app, id, label);
+}
+
+/** Each kind and wait of `changes`, and who is the slow launch. */
+function changedCases(changes) {
+  const cases = [];
+  for (const [kind, entry] of Object.entries(changes)) {
+    for (const wait of entry.waits) {
+      // A phone asks nothing about the folders, and its sessions have no IDE server.
+      for (const who of ['trust', 'ide'].includes(wait) ? ['window'] : ['window', 'phone']) cases.push({ ...entry, kind, wait, who });
+    }
+  }
+  return cases;
+}
+
+/** The first launch to come to the wait stays in it while another starts the session and its id changes: it is then reattached. */
+async function reattachedUnderNewId({ world, checks, app }, id, { runtime, newId: idAfter, change, wait, who }, { on, label }) {
+  world.index(id, runtime);
+  // The first launch to come to this wait stays in it.
+  const gate = Promise.withResolvers();
+  let arrived = 0;
+  const hold = () => {
+    arrived += 1;
+    return arrived === 1 ? gate.promise : Promise.resolve();
+  };
+  if (wait === 'ready') {
+    app.context.hold = hold;
+    app.read('sessionControlReady = { then(done) { hold().then(done); } }');
+  } else {
+    app.hooks = { [wait]: hold };
+  }
+  const slow = who === 'window' ? checks.window(app, id, { projectId: 'p1' }) : checks.phone(app, id, { projectId: 'p1' });
+  await world.until(() => arrived === 1, `${label}: the slow one waits`);
+  const before = app.started.length;
+  // OpenCode and Codex get their real id from a new session.
+  const isNew = runtime !== 'claude';
+  assert.equal((await checks.window(app, id, { runtime, projectId: 'p1', isNew })).reattached, false, label);
+  const session = app.sessionOf(id);
+  const started = app.started.at(-1);
+  const newId = idAfter(id, app);
+  change(app, id, newId);
+
+  app.sent.length = 0;
+  gate.resolve();
+  const result = await world.within(slow, label);
+  app.hooks = {};
+  app.read('sessionControlReady = Promise.resolve()');
+  assert.equal(app.started.length - before, 1, `${label}: one process`);
+  assert.equal(app.sessionOf(newId), session, label);
+  assert.deepEqual(world.plain(result), who === 'phone' ? { sessionId: newId, alreadyRunning: true } : { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: false }, label);
+  // The windows follow the change of id, so the replay comes under the new one.
+  assert.deepEqual(app.sent.at(-1), ['terminal-replayed', newId], label);
+  await checks.works(app, newId, { on, label, started });
+  await checks.endsOnce(app, newId, label);
+}
+
+/** What a scenario calls by name besides `world` and the checks: its code goes beside the scenario's. */
+const beside = () => [togetherGroups, sameTimeCases, caseLabel, launchesOf, launchAndCheck, createChanges, changedCases, reattachedUnderNewId].join('\n');
+
 /** A scenario with `world` and the checks. `values` are put in its code, in place of their names. */
 function inLaunchApp(name, scenario, values = {}) {
   let code = String(scenario);
@@ -150,6 +254,7 @@ function inLaunchApp(name, scenario, values = {}) {
     name,
     `(world) => {
     const WebSocket = require(${JSON.stringify(require.resolve('ws'))});
+    ${beside()}
     return (${code})(world, (${createChecks})(world, (${createExitChecks})(world), WebSocket));
   }`,
     { limit: 100_000 },
@@ -164,50 +269,20 @@ for (const engine of ['inside', 'hc']) {
       `every kind of session, launched two and three times ${when}, has one process (${engine})`,
       async (world, checks) => {
         const [engine, when] = ['ENGINE', 'WHEN'];
-        const { db, folders } = world;
+        const cases = sameTimeCases(checks.KINDS, world.folders);
         let number = 0;
         for (const on of [true, false]) {
-          db.setSetting('global', { agentSessions: on });
+          world.db.setSetting('global', { agentSessions: on });
           let app = null;
-          for (const [kind, { runtime, options }] of Object.entries(checks.KINDS)) {
-            for (const place of [{ folder: folders.other }, { folder: folders.app, projectId: 'p1' }]) {
-              for (const isNew of runtime ? [false, true] : [true]) {
-                const spec = { ...place, ...options, isNew };
-                const window = (id) => () => checks.window(app, id, spec);
-                // A phone's sessions never have an IDE server.
-                const phone = (id) => () => checks.phone(app, id, { ...options, projectId: place.projectId });
-                const groups = {
-                  'two windows': (id) => [window(id), window(id)],
-                  'three windows': (id) => [window(id), window(id), window(id)],
-                  ...(!isNew && {
-                    'a window and a phone': (id) => [window(id), phone(id)],
-                    'a phone and a window': (id) => [phone(id), window(id)],
-                    'two phones and a window': (id) => [phone(id), phone(id), window(id)],
-                  }),
-                };
-                for (const [who, makeLaunches] of Object.entries(groups)) {
-                  number += 1;
-                  const id = `s${number}`;
-                  const label = [kind, on ? 'on' : 'off', place.projectId || 'no project', isNew ? 'new' : 'resumed', who].join(', ');
-                  if (!isNew) world.index(id, runtime, place.folder);
-                  if (when === 'while the app starts' || !app) {
-                    await app?.crash();
-                    app = await world.start({ engine: engine === 'hc' ? 'hc' : 'missing', ready: when !== 'while the app starts' });
-                  }
-                  const launches = makeLaunches(id);
-                  if (when.startsWith('one after')) {
-                    const before = app.started.length;
-                    const results = [];
-                    for (const launch of launches) results.push(await launch());
-                    assert.equal(app.started.length - before, 1, label);
-                    checks.answers(await checks.works(app, id, { on, label }), results, id, label);
-                  } else {
-                    await checks.launchTogether(app, id, launches, { on, label });
-                  }
-                  await checks.endsOnce(app, id, label);
-                }
-              }
+          for (const one of cases) {
+            number += 1;
+            const id = `s${number}`;
+            if (!one.isNew) world.index(id, one.runtime, one.place.folder);
+            if (when === 'while the app starts' || !app) {
+              await app?.crash();
+              app = await world.start({ engine: engine === 'hc' ? 'hc' : 'missing', ready: when !== 'while the app starts' });
             }
+            await launchAndCheck({ checks, app, when }, id, launchesOf(checks, app, id, one), { on, label: caseLabel(one, on) });
           }
           await app.crash();
         }
@@ -284,7 +359,7 @@ for (const engine of ['inside', 'hc']) {
   inLaunchApp(
     `a session whose id changes to the one being opened, during each wait, is reattached (${engine})`,
     async (world, checks) => {
-      const changes = CHANGES(world, checks);
+      const changes = createChanges(world, checks);
       let number = 0;
       for (const on of [true, false]) {
         world.db.setSetting('global', { agentSessions: on });
@@ -328,68 +403,26 @@ for (const engine of ['inside', 'hc']) {
         await app.crash();
       }
     },
-    { ENGINE: engine, CHANGES: String(createChanges) },
+    { ENGINE: engine },
   );
 
   inLaunchApp(
     `a session that another launch started, and whose id has changed by then, is reattached under its new id (${engine})`,
     async (world, checks) => {
-      const changes = CHANGES(world, checks);
+      const changes = createChanges(world, checks);
       let number = 0;
       for (const on of [true, false]) {
         world.db.setSetting('global', { agentSessions: on });
         const app = await world.start({ engine: 'ENGINE' });
-        for (const [kind, { runtime, newId: idAfter, change, waits }] of Object.entries(changes)) {
-          for (const wait of waits) {
-            // A phone asks nothing about the folders, and its sessions have no IDE server.
-            for (const who of ['window', ...(['trust', 'ide'].includes(wait) ? [] : ['phone'])]) {
-              number += 1;
-              const label = `${kind}, ${on ? 'on' : 'off'}, a ${who} during ${wait}`;
-              const id = `s${number}`;
-              world.index(id, runtime);
-              // The first launch to come to this wait stays in it.
-              const gate = Promise.withResolvers();
-              let arrived = 0;
-              const hold = () => {
-                arrived += 1;
-                return arrived === 1 ? gate.promise : Promise.resolve();
-              };
-              if (wait === 'ready') {
-                app.context.hold = hold;
-                app.read('sessionControlReady = { then(done) { hold().then(done); } }');
-              } else {
-                app.hooks = { [wait]: hold };
-              }
-              const slow = who === 'window' ? checks.window(app, id, { projectId: 'p1' }) : checks.phone(app, id, { projectId: 'p1' });
-              await world.until(() => arrived === 1, `${label}: the slow one waits`);
-              const before = app.started.length;
-              // OpenCode and Codex get their real id from a new session.
-              const isNew = runtime !== 'claude';
-              assert.equal((await checks.window(app, id, { runtime, projectId: 'p1', isNew })).reattached, false, label);
-              const session = app.sessionOf(id);
-              const started = app.started.at(-1);
-              const newId = idAfter(id, app);
-              change(app, id, newId);
-
-              app.sent.length = 0;
-              gate.resolve();
-              const result = await world.within(slow, label);
-              app.hooks = {};
-              app.read('sessionControlReady = Promise.resolve()');
-              assert.equal(app.started.length - before, 1, `${label}: one process`);
-              assert.equal(app.sessionOf(newId), session, label);
-              assert.deepEqual(world.plain(result), who === 'phone' ? { sessionId: newId, alreadyRunning: true } : { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: false }, label);
-              // The windows follow the change of id, so the replay comes under the new one.
-              assert.deepEqual(app.sent.at(-1), ['terminal-replayed', newId], label);
-              await checks.works(app, newId, { on, label, started });
-              await checks.endsOnce(app, newId, label);
-            }
-          }
+        for (const one of changedCases(changes)) {
+          number += 1;
+          const label = `${one.kind}, ${on ? 'on' : 'off'}, a ${one.who} during ${one.wait}`;
+          await reattachedUnderNewId({ world, checks, app }, `s${number}`, one, { on, label });
         }
         await app.crash();
       }
     },
-    { ENGINE: engine, CHANGES: String(createChanges) },
+    { ENGINE: engine },
   );
 }
 

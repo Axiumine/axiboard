@@ -8,14 +8,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { gitSync, hasGit } = require('./helpers/programs');
 
 const { findRepositories } = require(srcPaths.file('repo-scan'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 const skip = haveGit ? false : 'git is not installed';
 
-const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always', '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe' });
+const git = (cwd, ...args) => gitSync(['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always', '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe' });
 
 function tmp(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-scan-')));

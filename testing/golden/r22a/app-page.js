@@ -86,7 +86,7 @@ function pageHtml(/** @type {string} */ variant) {
 async function loadAppPage(golden, opts = {}) {
   const variant = opts.variant || 'legacy';
   if (variant === 'converted' && !opts.force && fs.existsSync(legacyOrClassic(LEGACY_DIR, 'app.js'))) {
-    // TODO(R22a phase B): the converted page. Until legacy/app.js is gone there is nothing for the islands bundle to take over.
+    // The converted page (R22a phase B) is not made here: until legacy/app.js is gone there is nothing for the islands bundle to take over.
     throw new Error("app-page: variant 'converted' needs the TypeScript app shell in islands-index.js and legacy/app.js removed (R22a phase B)");
   }
   const mode = opts.mode || 'main';
@@ -403,7 +403,8 @@ async function loadAppPage(golden, opts = {}) {
     const win = where === 'child' ? child() : w;
     if (!win) throw new Error('app-page: no sidebar window (opts.sidebarWindow, then page.detach())');
     // A selector in the main window is the page's lookup (main, else the sidebar's window), as the goldens were written.
-    const el = typeof target === 'string' ? (where === 'main' ? findInPage(target) : win.document.querySelector(target)) : target || win.document.body;
+    const found = (/** @type {string} */ selector) => (where === 'main' ? findInPage(selector) : win.document.querySelector(selector));
+    const el = typeof target === 'string' ? found(target) : target || win.document.body;
     if (!el) throw new Error(`app-page: nothing matches ${target} in the ${where} window`);
     const event = new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
     if (init._handled) Object.assign(event, { _handled: true });

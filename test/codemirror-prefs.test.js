@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
 
 // A window and its localStorage, as the editor's modules find them in the app.
 const stored = new Map();
@@ -18,7 +16,7 @@ globalThis.localStorage = {
   },
 };
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 const codemirror = async () => ({ ...(await import('@codemirror/state')), ...(await import('@codemirror/view')) });
 
 beforeEach(() => stored.clear());

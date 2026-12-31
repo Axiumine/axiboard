@@ -32,8 +32,8 @@ test('terminal history drops a partial first line when capped by characters', ()
 
 test('restored history is grey and resets styling before live output', () => {
   const rendered = restoredTerminalHistoryAnsi('old\ntext');
-  assert.match(rendered, /^\x1b\[90mold\r\ntext/);
-  assert.match(rendered, /\x1b\[0m\r\n$/);
+  assert.ok(rendered.startsWith('\x1b[90mold\r\ntext'), rendered);
+  assert.ok(rendered.endsWith('\x1b[0m\r\n'), rendered);
 });
 
 test('raw terminal persistence retains its project, track and starting folder', () => {

@@ -32,7 +32,7 @@ interface Controller {
 }
 
 /** What the tab's shell gives the page: the notice line (prNoticeHtml), the page it is on, and context menus. */
-function Harness({ initial, repo, canWrite, controller }: { initial: RunPageRef; repo: { host: string; owner: string; repo: string }; canWrite: boolean; controller: Controller }): React.ReactElement {
+function Harness({ initial, repo, canWrite, controller }: Readonly<{ initial: RunPageRef; repo: { host: string; owner: string; repo: string }; canWrite: boolean; controller: Controller }>): React.ReactElement {
   const [page, setPage] = React.useState<RunPageRef>(initial);
   const [notice, setNotice] = React.useState<Notice | null>(null);
   controller.setPage = setPage;
@@ -93,6 +93,13 @@ async function renderRun(name: string) {
   return { react, controller, initial };
 }
 
+/** A row of a context menu as the golden holds it: its label and what marks it. */
+function menuRow(item: MenuItem): string {
+  if (item.sep) return '---';
+  const marks = [item.danger ? ' [danger]' : '', item.disabled ? ' [disabled]' : '', item.icon ? ' [icon]' : ''];
+  return `${item.label}${marks.join('')}`;
+}
+
 for (const name of Object.keys(SCENARIOS)) {
   test(`run React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const { react, controller, initial } = await renderRun(name);
@@ -104,7 +111,7 @@ for (const name of Object.keys(SCENARIOS)) {
           if (!item) throw new Error(`no menu item ${label}`);
           item.onClick?.();
         }),
-      menu: async () => controller.menu.map((i) => (i.sep ? '---' : `${i.label}${i.danger ? ' [danger]' : ''}${i.disabled ? ' [disabled]' : ''}${i.icon ? ' [icon]' : ''}`)),
+      menu: () => Promise.resolve(controller.menu.map(menuRow)),
     });
     await react.unmount();
     golden.matchGolden(`run-${name}`, out, { dir: GOLDENS });

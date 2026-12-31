@@ -30,4 +30,20 @@ function sessionIds(count) {
   return Array.from({ length: count }, (/** @type {unknown} */ _, i) => `S${i + 1}-0000-aaaa-bbbb`);
 }
 
-module.exports = { loadPage, sessionIds };
+/** A menu row as the Overview's page logs it: a separator, a heading, or a label with the size of its submenu. @param {import('./types').MenuItem} item */
+function overviewRow(item) {
+  if (item.sep) return '-';
+  if (item.head) return `# ${item.head}`;
+  return item.label + (item.submenu ? ` > ${item.submenu.length}` : '');
+}
+
+/** A menu row as the panel's page logs it: with its icon, and the rows of its submenu. @param {import('./types').MenuItem} item @returns {string} */
+function panelRow(item) {
+  if (item.sep) return '-';
+  if (item.head) return `# ${item.head}`;
+  const icon = item.icon ? ` [${item.icon.match(/data-picon="(\w+)"/)?.[1] || 'icon'}]` : '';
+  const submenu = item.submenu ? ` > ${item.submenu.map(panelRow).join(', ')}` : '';
+  return item.label + icon + submenu;
+}
+
+module.exports = { loadPage, sessionIds, overviewRow, panelRow };

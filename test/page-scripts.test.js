@@ -37,7 +37,9 @@ test('every page that loads utils.js loads before it what it needs to run', () =
       // Some need a real page; if utils.js needs one of those, it fails below.
       try {
         vm.runInContext(read(script), context);
-      } catch {}
+      } catch {
+        // What it lacks here is its own matter: only what utils.js needs counts, below.
+      }
     }
     try {
       vm.runInContext(read('utils.js'), context);

@@ -13,6 +13,13 @@ const { homeShort, isFolderPath, localLinkPath, looksLikePath, pathsInText, plan
 const { commandOf, diffLines } = shared('tool-details');
 const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
 
+/** A row of the grouped tools as one word: its tools, or its item with a star while it runs, or its kind. */
+const rowShape = (row) => {
+  if (row.kind === 'tools') return `tools(${row.items.map((i) => i.id).join(',')})`;
+  if (row.kind === 'item') return `${row.item.id}${row.running ? '*' : ''}`;
+  return row.kind;
+};
+
 // ---- file-refs (moved from the phone's tests) ----
 {
   const tool = (id, name, input, result) => ({ kind: 'tool', id, name, summary: id, input, ...(result !== undefined ? { result } : {}) });
@@ -121,9 +128,8 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
     });
 
     it('stays a row of its own between tool calls, and runs while it waits for an answer', () => {
-      const shape = (row) => (row.kind === 'tools' ? `tools(${row.items.map((i) => i.id).join(',')})` : row.kind === 'item' ? `${row.item.id}${row.running ? '*' : ''}` : row.kind);
       const items = [tool('r1', 'Read', { file_path: '/a' }, 'x'), tool('r2', 'Read', { file_path: '/b' }, 'x'), tool('w', 'Write', { file_path: file }, 'ok'), tool('p', 'ExitPlanMode', { plan, planFilePath: file })];
-      assert.deepEqual(groupTools(items).map(shape), ['tools(r1,r2,w)', 'p*']);
+      assert.deepEqual(groupTools(items).map(rowShape), ['tools(r1,r2,w)', 'p*']);
     });
   });
 
@@ -289,6 +295,7 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
 
     it('has a pattern each user builds a RegExp of', () => {
       assert.equal(typeof GENUI_ID_PATTERN, 'string');
+      // eslint-disable-next-line security/detect-non-literal-regexp -- the app's own constant: that it compiles to this is what the test is about
       const all = [...'a axiboard-ui://aaaaaaaaaa b axiboard-ui://bbbbbbbbbb'.matchAll(new RegExp(GENUI_ID_PATTERN, 'g'))].map((m) => m[1]);
       assert.deepEqual(all, ['aaaaaaaaaa', 'bbbbbbbbbb']);
     });
@@ -311,28 +318,27 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
 
   describe('groupTools and show_ui', () => {
     const tool = (id, name, done = true) => ({ kind: 'tool', id, name, summary: id, ...(done ? { result: id === 'u' ? SHOWN : 'ok' } : {}) });
-    const shape = (row) => (row.kind === 'tools' ? `tools(${row.items.map((i) => i.id).join(',')})` : row.kind === 'item' ? `${row.item.id}${row.running ? '*' : ''}` : row.kind);
 
     it('never folds a show_ui call into a group, in any naming', () => {
       for (const name of ['mcp__axiboard__show_ui', 'axiboard_show_ui', 'show_ui']) {
         const items = [tool('r1', 'Read'), tool('r2', 'Read'), tool('u', name), tool('r3', 'Read'), tool('r4', 'Bash')];
-        assert.deepEqual(groupTools(items).map(shape), ['tools(r1,r2)', 'u', 'tools(r3,r4)'], name);
+        assert.deepEqual(groupTools(items).map(rowShape), ['tools(r1,r2)', 'u', 'tools(r3,r4)'], name);
       }
     });
 
     it('keeps two show_ui calls in a row as two rows, and a lone call between reads a row of its own', () => {
       const items = [tool('u1', 'mcp__axiboard__show_ui'), tool('u2', 'mcp__axiboard__show_ui')];
-      assert.deepEqual(groupTools(items).map(shape), ['u1', 'u2']);
-      assert.deepEqual(groupTools([tool('r1', 'Read'), tool('u', 'show_ui'), tool('r2', 'Read')]).map(shape), ['r1', 'u', 'r2']);
+      assert.deepEqual(groupTools(items).map(rowShape), ['u1', 'u2']);
+      assert.deepEqual(groupTools([tool('r1', 'Read'), tool('u', 'show_ui'), tool('r2', 'Read')]).map(rowShape), ['r1', 'u', 'r2']);
     });
 
     it('runs while its call has no result, as the latest tool row', () => {
-      assert.deepEqual(groupTools([tool('r1', 'Read'), tool('r2', 'Read'), tool('u', 'mcp__axiboard__show_ui', false)]).map(shape), ['tools(r1,r2)', 'u*']);
+      assert.deepEqual(groupTools([tool('r1', 'Read'), tool('r2', 'Read'), tool('u', 'mcp__axiboard__show_ui', false)]).map(rowShape), ['tools(r1,r2)', 'u*']);
     });
 
     it('still folds the tools of other servers that are named alike', () => {
       const items = [tool('r1', 'Read'), tool('u', 'mcp__other__show_ui'), tool('r2', 'Read')];
-      assert.deepEqual(groupTools(items).map(shape), ['tools(r1,u,r2)']);
+      assert.deepEqual(groupTools(items).map(rowShape), ['tools(r1,u,r2)']);
     });
   });
 }

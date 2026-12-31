@@ -32,7 +32,7 @@ test('the guide is for an agent inside Axiboard, compact, and has no tool provid
   const guide = uiGuide();
   assert.match(guide, /^# Showing a user interface in Axiboard/);
   assert.ok(guide.length > 10000 && guide.length < 40000, `${guide.length} characters`);
-  for (const name of ['Stack', 'TextContent', 'Table', 'BarChart', 'Form', 'Button', 'Tabs']) assert.match(guide, new RegExp(`\\b${name}\\(`), name);
+  for (const call of [/\bStack\(/, /\bTextContent\(/, /\bTable\(/, /\bBarChart\(/, /\bForm\(/, /\bButton\(/, /\bTabs\(/]) assert.match(guide, call);
   assert.match(guide, /@ToAssistant/);
   assert.match(guide, /@OpenUrl only for http or https/);
   assert.match(guide, /no Query\(\), no Mutation\(\), no @Run/);

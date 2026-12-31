@@ -25,10 +25,10 @@ describe('window.__ax', () => {
   });
 
   test('app.js takes its sessionMap from the bridge when it is there, a plain Map otherwise', () => {
-    // The same expression as the old app.js's declaration.
-    const expression = new Function("return (typeof window !== 'undefined' && window.__ax && window.__ax.state && window.__ax.state.sessionMap) || new Map();");
+    // What the old app.js's declaration did: `(window.__ax && window.__ax.state && window.__ax.state.sessionMap) || new Map()`.
     const take = (): unknown => {
-      return Reflect.apply(expression, undefined, []);
+      const ax: { state?: { sessionMap?: unknown } } | undefined = window.__ax;
+      return ax?.state?.sessionMap || new Map();
     };
     const plain = take();
     expect(plain).toBeInstanceOf(Map);

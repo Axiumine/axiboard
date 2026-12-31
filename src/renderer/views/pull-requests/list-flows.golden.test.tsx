@@ -75,11 +75,7 @@ async function openView(results: Results, project: typeof PROJECT, localStorage:
       projectTab: () => 'git',
       projectGitView: () => 'pulls',
       // projects-view.js's, the one git-repo-tabs.js labels a repository with.
-      pathBasename: (p: string) =>
-        String(p || '')
-          .split(/[\\/]/)
-          .filter(Boolean)
-          .pop() || '',
+      pathBasename: (p: string | null | undefined) => (p || '').split(/[\\/]/).filter(Boolean).pop() || '',
       showContextMenu: (items: MenuItem[]) => {
         menus.last = items;
       },
@@ -163,6 +159,9 @@ function scenario(name: string, opts: { override?: Results; localStorage?: Recor
   });
 }
 
+/** A scenario that only opens the view. */
+const nothingMore = () => Promise.resolve();
+
 const pick = async (view: View, menus: Menus, label: string) => {
   const item = (menus.last || []).find((i) => i.label === label);
   if (!item || typeof item.onClick !== 'function') throw new Error(`no menu item ${label}`);
@@ -170,9 +169,9 @@ const pick = async (view: View, menus: Menus, label: string) => {
   await view.tick(0);
 };
 
-scenario('load', {}, async () => undefined);
+scenario('load', {}, nothingMore);
 
-scenario('empty', { override: { getPullRequests: () => Promise.resolve(listAnswer([])) } }, async () => undefined);
+scenario('empty', { override: { getPullRequests: () => Promise.resolve(listAnswer([])) } }, nothingMore);
 
 scenario(
   'gh-missing',
@@ -192,7 +191,7 @@ scenario(
   {
     override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'gh-auth', error: 'Run gh auth login <first>.' }) },
   },
-  async () => undefined,
+  nothingMore,
 );
 
 scenario(
@@ -200,7 +199,7 @@ scenario(
   {
     override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'no-github-remote', error: 'ignored' }) },
   },
-  async () => undefined,
+  nothingMore,
 );
 
 scenario(
@@ -208,7 +207,7 @@ scenario(
   {
     override: { getPullRequests: () => Promise.resolve({ ok: false, error: 'GitHub said <503>.' }) },
   },
-  async () => undefined,
+  nothingMore,
 );
 
 scenario(
@@ -216,7 +215,7 @@ scenario(
   {
     override: { getPullRequests: () => Promise.reject(new Error('socket hang up')) },
   },
-  async () => undefined,
+  nothingMore,
 );
 
 scenario('refresh', {}, async (view, snap) => {

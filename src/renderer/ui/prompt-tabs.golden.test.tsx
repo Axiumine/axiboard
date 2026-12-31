@@ -10,7 +10,7 @@
 // goldens alone.
 // Run: npx vitest run src/renderer/ui/prompt-tabs.golden
 /// <reference types="node" />
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { act, createElement } from 'react';
@@ -24,8 +24,8 @@ import { ScrollingTabs } from './ScrollingTabs';
 import { GOLDENS, golden } from './context-menu.scenarios';
 import { createRequire } from 'node:module';
 import { byId, first, instance, must } from '../../../testing/must';
-import { unchecked } from '../../../testing/stand-in';
-import { partly } from '../../../testing/stand-in';
+import { partly, unchecked } from '../../../testing/stand-in';
+import { setInnerHtml } from '../../../testing/test-dom';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -102,14 +102,14 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
   // escapeHtml leaves quotes alone, so a value with one breaks the input's
   // value attribute: kept by the twin the pages call; React writes the value
   // as it is (its <PromptDialog> is not compared on this one).
-  'prompt-quote': async (api) => {
+  'prompt-quote': (api) => {
     api.act(() => {
       void api.open({ title: 'Quote', value: 'Shop "one"' });
     });
     const input = instance(byId('ws-prompt-input'), HTMLInputElement);
     const out = [{ html: html(), value: input.value }];
     api.act(() => key(document, 'Escape'));
-    return out;
+    return Promise.resolve(out);
   },
   'prompt-answers': async (api) => {
     const out: unknown[] = [];
@@ -295,7 +295,8 @@ function installObserver() {
   window.matchMedia = (q: string) => partly<MediaQueryList>({ matches: reduceMotion && q.includes('reduce') });
 }
 
-const TABS = (active: number, group = false) => Array.from({ length: 6 }, (_, i) => (group && i === active ? `<span class="ws-tab-group"><button class="ws-tab active">Tab ${i}</button></span>` : `<button class="ws-tab${i === active ? ' active' : ''}">Tab ${i}</button>`)).join('');
+const tabButton = (i: number, open: boolean): string => `<button class="${open ? 'ws-tab active' : 'ws-tab'}">Tab ${i}</button>`;
+const TABS = (active: number, group = false) => Array.from({ length: 6 }, (_, i) => (group && i === active ? `<span class="ws-tab-group">${tabButton(i, true)}</span>` : tabButton(i, i === active))).join('');
 
 interface TabsApi {
   /** Draw a bar in #host and bind it; returns the bar. */
@@ -372,7 +373,7 @@ function legacyTabs(l: Legacy): TabsApi {
     draw(active, { scrollLeft = 0, group = false, width = 250 } = {}) {
       const host = byId('host');
       // As a page draws again: a new bar where the old box was.
-      host.innerHTML = `<div class="ws-tabs" data-bar="${width}">${TABS(active, group)}</div>`;
+      setInnerHtml(host, `<div class="ws-tabs" data-bar="${width}">${TABS(active, group)}</div>`);
       const bar = first(host, '.ws-tabs');
       l.bindScrollingTabs(bar, '.ws-tab.active', scrollLeft);
       return bar;
@@ -424,7 +425,7 @@ function reactTabs(): TabsApi & { dispose(): void } {
   };
 }
 
-let disposers: (() => void)[] = [];
+const disposers: (() => void)[] = [];
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="host"></div>';
@@ -443,7 +444,8 @@ for (const name of Object.keys(PROMPTS)) {
   test(`legacy showPromptDialog: ${name} (captures the golden)`, async () => {
     const l = legacyApi('function showPromptDialog(');
     if (!l) return;
-    golden.expectGolden(name, await must(PROMPTS[name])(legacyPrompt(l)), { dir: GOLDENS });
+    const drawn = await must(PROMPTS[name])(legacyPrompt(l));
+    expect(() => golden.expectGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
   // prompt-quote: the legacy markup broke the value at its quote (value="Shop " and a stray
   // attribute: the golden keeps that). FIX-9 escapes the attributes: checked just below.
@@ -469,10 +471,10 @@ for (const name of Object.keys(TAB_SCENARIOS)) {
   test(`legacy bindScrollingTabs: ${name} (captures the golden)`, () => {
     const l = legacyApi('function bindScrollingTabs(');
     if (!l) return;
-    golden.expectGolden(name, must(TAB_SCENARIOS[name])(legacyTabs(l)), { dir: GOLDENS });
+    expect(() => golden.expectGolden(name, must(TAB_SCENARIOS[name])(legacyTabs(l)), { dir: GOLDENS })).not.toThrow();
   });
   test(`ui/scrolling-tabs equals the legacy bar: ${name}`, () => {
-    golden.matchGolden(name, must(TAB_SCENARIOS[name])(twinTabs), { dir: GOLDENS });
+    expect(() => golden.matchGolden(name, must(TAB_SCENARIOS[name])(twinTabs), { dir: GOLDENS })).not.toThrow();
   });
 }
 
@@ -482,15 +484,14 @@ test('<ScrollingTabs> draws the legacy box and keeps the open tab in sight', () 
   const expected = JSON.parse(fs.readFileSync(path.join(GOLDENS, 'tabs-bind.json'), 'utf8')) as { html?: string[]; scrollLeft: number; classes: string }[];
   const bar = api.draw(5);
   const shownFirst = must(expected[0]);
-  if (html(document.getElementById('host')) !== must(shownFirst.html).join('\n')) throw new Error(`html differs:\n${html(document.getElementById('host'))}`);
-  if (bar.scrollLeft !== shownFirst.scrollLeft || bar.className !== shownFirst.classes) throw new Error(`state differs: ${bar.scrollLeft} ${bar.className}`);
+  expect(html(document.getElementById('host')), 'html differs').toBe(must(shownFirst.html).join('\n'));
+  expect({ scrollLeft: bar.scrollLeft, classes: bar.className }, 'state differs').toEqual({ scrollLeft: shownFirst.scrollLeft, classes: shownFirst.classes });
   api.act(() => {
     bar.scrollLeft = 120;
     bar.dispatchEvent(new window.Event('scroll', { bubbles: true }));
   });
-  const classes = (c: string) => c.split(' ').sort().join(' ');
-  if (classes(bar.className) !== classes(must(expected[2]).classes)) throw new Error(`scroll classes differ: ${bar.className}`);
+  const classes = (c: string) => c.split(' ').sort((a, b) => a.localeCompare(b));
+  expect(classes(bar.className), 'scroll classes differ').toEqual(classes(must(expected[2]).classes));
   const grouped = api.draw(3, { group: true });
-  if (grouped.scrollLeft !== must(expected[4]).scrollLeft) throw new Error(`group reveal differs: ${grouped.scrollLeft}`);
-  vi.fn();
+  expect(grouped.scrollLeft, 'group reveal differs').toBe(must(expected[4]).scrollLeft);
 });

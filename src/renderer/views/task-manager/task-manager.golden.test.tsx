@@ -37,7 +37,7 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 const MIN = 60 * 1000;
 
-const proc = (pid: number, depth: number, name: string, rssBytes: number, extra: Record<string, unknown> = {}) => ({
+const proc = (pid: number, depth: number, name: string, { rssBytes, ...extra }: { rssBytes: number } & Record<string, unknown>) => ({
   pid,
   depth,
   name,
@@ -60,7 +60,7 @@ const owners = [
     busy: true,
     startedAt: NOW - 3 * 60 * MIN - 5 * MIN,
     projectPath: '/home/user/demo-shop',
-    processes: [proc(101, 0, 'claude', 1.5 * GB), proc(102, 1, 'node', 800 * MB, { label: 'mcp <server>' }), proc(103, 2, 'rg', 200 * MB, { cpu: null })],
+    processes: [proc(101, 0, 'claude', { rssBytes: 1.5 * GB }), proc(102, 1, 'node', { rssBytes: 800 * MB, label: 'mcp <server>' }), proc(103, 2, 'rg', { rssBytes: 200 * MB, cpu: null })],
   },
   {
     kind: 'session',
@@ -73,7 +73,7 @@ const owners = [
     found: true,
     startedAt: NOW - 30 * 1000,
     projectPath: '/home/user/blog',
-    processes: [proc(201, 0, 'zsh', 1.2 * GB)],
+    processes: [proc(201, 0, 'zsh', { rssBytes: 1.2 * GB })],
   },
   {
     kind: 'task',
@@ -85,7 +85,7 @@ const owners = [
     processCount: 2,
     found: true,
     startedAt: NOW - 3 * 24 * 60 * MIN,
-    processes: [proc(301, 0, 'npm', 100 * MB), proc(302, 1, 'vite', 200 * MB)],
+    processes: [proc(301, 0, 'npm', { rssBytes: 100 * MB }), proc(302, 1, 'vite', { rssBytes: 200 * MB })],
   },
   {
     kind: 'session',
@@ -157,7 +157,7 @@ const graphs = {
 // Elsewhere there is no codebase-memory-mcp.
 const noGraphs = { ok: true, measuring: false, measuredAt: NOW, graphs: null, totalBytes: null, error: { code: 'cbm-missing', message: 'not installed' } };
 
-const many = Array.from({ length: 70 }, (_, i) => proc(500 + i, i ? 1 : 0, i ? 'worker' : 'pwsh', 10 * MB));
+const many = Array.from({ length: 70 }, (_, i) => proc(500 + i, i ? 1 : 0, i ? 'worker' : 'pwsh', { rssBytes: 10 * MB }));
 const win32 = {
   platform: 'win32',
   sampledAt: NOW - 2000,
@@ -408,7 +408,7 @@ interface MainView extends View {
 }
 
 function mainShot(view: MainView, log: unknown[][]) {
-  const displays = Object.fromEntries(VIEWERS.map((id) => [id, (view.document.getElementById(id) as HTMLElement | null)?.style.display ?? null]));
+  const displays = Object.fromEntries(VIEWERS.map((id) => [id, view.document.getElementById(id)?.style.display ?? null]));
   return {
     ...shot(view),
     displays,

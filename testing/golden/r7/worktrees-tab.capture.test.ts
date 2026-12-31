@@ -12,26 +12,20 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { SCENARIOS } from './worktrees-tab.fixtures';
 import { LEGACY_SCRIPTS, TIME, beforeScripts, createAnswers, createDriver, pageHtml, results } from './worktrees-tab.page';
-import type { Golden } from '../types';
 import { must } from '../../must';
+import { captureTest, golden, legacyOrClassic } from '../capture';
 
-const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'project-worktrees-view.js'));
 
 /** The scenario's project: p1, p2... in the order of SCENARIOS, whichever runs. */
 const projectIdOf = (name: string) => `p${Object.keys(SCENARIOS).indexOf(name) + 1}`;
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`worktrees tab legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`worktrees tab legacy golden: ${name}`, { skip }, async () => {
     const answers = createAnswers();
     const legacy = await golden.loadLegacy({
       html: pageHtml(LEGACY_SCRIPTS),

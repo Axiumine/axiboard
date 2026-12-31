@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
+const { setInnerHtml } = require('../testing/test-dom.ts');
 
 // A browser for react-dom/client: its globals exist before the module loads.
 const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>');
@@ -38,8 +39,7 @@ function withoutComments(root) {
 }
 
 test('AppContainers renders the markup index.html held in <body>, node by node', () => {
-  const reference = document.createElement('div');
-  reference.innerHTML = golden;
+  const reference = setInnerHtml(document.createElement('div'), golden);
   const dropped = withoutComments(reference);
   assert.equal(dropped, 7, 'the markup holds seven comments');
 

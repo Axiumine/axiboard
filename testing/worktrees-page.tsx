@@ -27,10 +27,16 @@ export function pagePart(name: keyof WtPageHas, present: boolean): void {
   pageHas[name] = present;
 }
 
+/** The running sessions of a page: none at all for null, those given, or else those it had. */
+function runningSessions(active: ReadonlySet<string> | null | undefined): Set<string> | undefined {
+  if (active === null) return undefined;
+  return active ? new Set(active) : app.activePtyIds;
+}
+
 /** The session state the view reads: running sessions by id, their records, the one on screen. */
 export function setPageSessions(state: { active?: ReadonlySet<string> | null; sessions?: ReadonlyMap<string, Record<string, unknown>> | null; activeId?: string | null }): void {
   // Object.assign: a page without the running sessions has `undefined` there, which the state's type does not say.
-  Object.assign(app, { activePtyIds: state.active === null ? undefined : state.active ? new Set(state.active) : app.activePtyIds });
+  Object.assign(app, { activePtyIds: runningSessions(state.active) });
   const map = installBridge().state.sessionMap;
   map.clear();
   if (state.sessions) for (const [id, session] of state.sessions) map.set(id, session);
@@ -78,7 +84,7 @@ const SEAM_CALLS: (keyof WtPageDeps)[] = [
  * renderProjectGitGraphTab, no "Show in the Git Graph" row.
  */
 export function pointWorktreesPageFrom(page: () => Record<string, unknown>): void {
-  const win = new Proxy({} as Record<string, unknown>, { get: (_target, name: string) => page()[name] });
+  const win = new Proxy<Record<string, unknown>>({}, { get: (_target, name: string) => page()[name] });
   for (const name of SEAM_CALLS) {
     const real = defaults[name];
     // Reflect: the page's function takes whatever the view passes it, which no type of the seam says.

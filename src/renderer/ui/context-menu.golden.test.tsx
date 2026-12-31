@@ -12,7 +12,7 @@
 // runs against the goldens alone.
 // Run: npx vitest run src/renderer/ui/context-menu.golden
 /// <reference types="node" />
-import { afterEach, beforeEach, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import * as twin from './context-menu';
@@ -68,20 +68,22 @@ for (const name of Object.keys(SCENARIOS)) {
   test(`legacy menu builder: ${name} (captures the golden)`, () => {
     legacy = legacyApi();
     if (!legacy) return;
-    golden.expectGolden(name, runScenario(name, legacy), { dir: GOLDENS });
+    const drawn = runScenario(name, legacy);
+    expect(() => golden.expectGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
     legacy.closeContextMenu();
     legacy = null;
   });
   test(`ui/context-menu equals the legacy builder: ${name}`, () => {
-    golden.matchGolden(name, runScenario(name, twinApi), { dir: GOLDENS });
+    const drawn = runScenario(name, twinApi);
+    expect(() => golden.matchGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
 }
 test('openCtxMenu global reads the open menu', () => {
   const target: Record<string, unknown> = {};
   installOpenCtxMenuGlobal(target);
-  if (target.openCtxMenu !== null) throw new Error('openCtxMenu should be null');
+  expect(target.openCtxMenu, 'openCtxMenu should be null').toBeNull();
   const menu = twin.showContextMenu([{ label: 'x' }], { x: 1, y: 1 });
-  if (target.openCtxMenu !== menu) throw new Error('openCtxMenu should be the open menu');
+  expect(target.openCtxMenu, 'openCtxMenu should be the open menu').toBe(menu);
   twin.closeContextMenu();
-  if (target.openCtxMenu !== null) throw new Error('openCtxMenu should be null again');
+  expect(target.openCtxMenu, 'openCtxMenu should be null again').toBeNull();
 });

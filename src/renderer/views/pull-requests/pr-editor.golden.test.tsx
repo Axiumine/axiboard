@@ -329,11 +329,13 @@ async function reactDriver(cfg: Cfg, h: ReturnType<typeof harness>): Promise<Dri
 function describeActive(doc: Document): string {
   const el = doc.activeElement;
   if (!el || el === doc.body) return 'body';
-  const classes = String(el.getAttribute('class') || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .join('.');
-  return `${el.localName}${classes ? '.' + classes : ''}${el.getAttribute('data-editor-act') ? `[${el.getAttribute('data-editor-act')}]` : ''}${el.getAttribute('data-mode') ? `[${el.getAttribute('data-mode')}]` : ''}`;
+  const classes = (el.getAttribute('class') || '').split(/\s+/).filter(Boolean).join('.');
+  const dotted = classes ? '.' + classes : '';
+  const marked = (name: string): string => {
+    const value = el.getAttribute(name);
+    return value ? `[${value}]` : '';
+  };
+  return `${el.localName}${dotted}${marked('data-editor-act')}${marked('data-mode')}`;
 }
 
 function describeStep(step: Step): string {
@@ -417,6 +419,6 @@ describe('the message editor', () => {
 
   test('the scenarios cover each interaction', () => {
     const used = new Set(Object.values(SCENARIOS).flatMap((s) => s.steps.map((step) => step.do)));
-    expect([...used].sort()).toEqual(['click', 'key', 'rejec' + 't', 'repaint', 'resolve', 'tab', 'type'].sort());
+    expect(used).toEqual(new Set(['click', 'key', 'rejec' + 't', 'repaint', 'resolve', 'tab', 'type']));
   });
 });

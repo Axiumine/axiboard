@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { gitSync } = require('./helpers/programs');
 const { DEFAULT_PROJECT, configPath, trustKeysFor, isTrusted, untrustedFolders, recordTrust, renewTrust, copyIncludesDecision } = require(srcPaths.file('claude-trust'));
 
 // Everything happens in a temporary folder with its own config file: the real
@@ -26,7 +26,7 @@ function fixture(t) {
 }
 
 function git(cwd, ...args) {
-  execFileSync('git', ['-C', cwd, '-c', 'user.email=dev@example.com', '-c', 'user.name=Dev', ...args], { stdio: 'ignore' });
+  gitSync(['-C', cwd, '-c', 'user.email=dev@example.com', '-c', 'user.name=Dev', ...args], { stdio: 'ignore' });
 }
 
 function repo(at) {

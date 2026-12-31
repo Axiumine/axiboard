@@ -20,18 +20,20 @@ async function openPairing(pairing: object) {
     remoteAccessStatus: () => Promise.resolve(ON),
     onRemoteAccessStatus: () => {},
     listRemoteDevices: () => Promise.resolve([]),
-    startRemotePairing: vi.fn((_asLink?: boolean): Promise<object> => Promise.resolve({ qrSvg: '<svg></svg>', expiresAt: Date.now() + 120_000, addresses: ['192.0.2.10'], port: 47200, ...pairing })),
+    startRemotePairing: vi.fn<(asLink?: boolean) => Promise<object>>(() => Promise.resolve({ qrSvg: '<svg></svg>', expiresAt: Date.now() + 120_000, addresses: ['192.0.2.10'], port: 47200, ...pairing })),
     cancelRemotePairing: () => {},
-    writeClipboard: vi.fn((_text: string) => Promise.resolve()),
+    writeClipboard: vi.fn<(text: string) => Promise<void>>(() => Promise.resolve()),
   };
   Object.assign(window, { api: api });
   document.body.innerHTML = '<button id="remote-access-devices-btn"><span class="remote-access-count"></span></button>';
   render(<RemoteAccess />);
   await act(async () => {
     must(document.getElementById('remote-access-devices-btn')).click();
+    await Promise.resolve();
   });
   await act(async () => {
     screen.getByText('Add a device').click();
+    await Promise.resolve();
   });
   return api;
 }
@@ -41,6 +43,7 @@ test('Copy link copies a link that lasts longer, and the next copies are of the 
   api.startRemotePairing.mockResolvedValueOnce({ qrSvg: '<svg></svg>', expiresAt: Date.now() + 600_000, addresses: ['192.0.2.10'], port: 47200, link: LINK });
   await act(async () => {
     screen.getByText('Copy link').click();
+    await Promise.resolve();
   });
   expect(api.startRemotePairing.mock.calls).toEqual([[], [true]]);
   expect(api.writeClipboard).toHaveBeenLastCalledWith(LINK);
@@ -48,6 +51,7 @@ test('Copy link copies a link that lasts longer, and the next copies are of the 
   expect(must(document.querySelector('.remote-pair-expiry')).textContent).toMatch(/^(10:00|9:59)$/);
   await act(async () => {
     screen.getByText('Copy again').click();
+    await Promise.resolve();
   });
   expect(api.startRemotePairing).toHaveBeenCalledTimes(2);
   expect(api.writeClipboard.mock.calls).toEqual([[LINK], [LINK]]);
@@ -58,6 +62,7 @@ test('a link that cannot be made says why', async () => {
   api.startRemotePairing.mockResolvedValueOnce({ error: 'Turn remote access on first' });
   await act(async () => {
     screen.getByText('Copy link').click();
+    await Promise.resolve();
   });
   expect(api.writeClipboard).not.toHaveBeenCalled();
   expect(screen.getByText('Turn remote access on first')).toBeTruthy();

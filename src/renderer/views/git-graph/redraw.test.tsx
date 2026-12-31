@@ -13,7 +13,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { hashOf } from './golden-scenarios';
 import { ROOT, openView } from './golden-drive';
 import type { View } from './golden-drive';
-import { first } from '../../../../testing/must';
+import { first, instance } from '../../../../testing/must';
 import { firstOf } from '../../../../testing/git-graph/kit';
 import { golden } from '../../../../testing/git-graph/kit';
 import { must } from '../../../../testing/must';
@@ -36,7 +36,7 @@ function rememberScrolls(view: View): void {
     get(this: Element) {
       return tops.get(this) || 0;
     },
-    set(this: Element, value: number) {
+    set(this: Element, value: unknown) {
       tops.set(this, Number(value) || 0);
     },
   });
@@ -48,7 +48,9 @@ async function settle(view: View): Promise<void> {
 
 /** An element of the tab that is there. */
 const inTab = (view: View, selector: string): HTMLElement => must(q(view, selector), selector);
-const q = <T extends Element = HTMLElement>(view: View, selector: string): T | null => view.document.querySelector(ROOT)?.querySelector<T>(selector) ?? null;
+const q = (view: View, selector: string): HTMLElement | null => view.document.querySelector(ROOT)?.querySelector<HTMLElement>(selector) ?? null;
+/** An input of the tab that is there. */
+const inputIn = (view: View, selector: string): HTMLInputElement => instance(q(view, selector), HTMLInputElement);
 
 async function withView(scenario: string, fn: (view: View) => Promise<void>): Promise<void> {
   const view = await openView(golden, scenario);
@@ -94,7 +96,7 @@ test('Find keeps the focus and its text when the tab is drawn again', { skip, ti
     await settle(view);
     await view.click(row('b2'));
     await settle(view);
-    const input = must(q<HTMLInputElement>(view, '#gg-find-input'));
+    const input = inputIn(view, '#gg-find-input');
     expect(input.value).toBe('the');
     expect(view.document.activeElement).toBe(input);
     expect(q(view, row('b2'))?.classList.contains('gg-row-selected')).toBe(true);
@@ -107,17 +109,17 @@ test('the Branches dropdown stays open with its filter when a branch is picked',
     await settle(view);
     await view.input('#gg-branches-filter', 'feature');
     await settle(view);
-    const box = must(q<HTMLInputElement>(view, '.gg-branches-list input[data-name^="feature"]'));
+    const box = inputIn(view, '.gg-branches-list input[data-name^="feature"]');
     const name = String(box.dataset.name);
     await view.click(box);
     await settle(view);
     const menu = inTab(view, '#gg-branches-menu');
     expect(menu.style.display).toBe('block');
-    expect(must(q<HTMLInputElement>(view, '#gg-branches-filter')).value).toBe('feature');
+    expect(inputIn(view, '#gg-branches-filter').value).toBe('feature');
     const shown = [...menu.querySelectorAll<HTMLElement>('.gg-branches-list .gg-branches-row')].filter((el) => el.style.display !== 'none').map((el) => el.dataset.name);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.every((n) => String(n).includes('feature'))).toBe(true);
-    expect(must(q<HTMLInputElement>(view, `.gg-branches-list input[data-name="${name}"]`)).checked).toBe(false);
+    expect(inputIn(view, `.gg-branches-list input[data-name="${name}"]`).checked).toBe(false);
   }),
 );
 

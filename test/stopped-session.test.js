@@ -175,7 +175,7 @@ test('a project window asks the main window to do it, which allows it', () => {
   // main.js's list, moved to app/project-windows.ts.
   const main = fs.readFileSync(srcPaths.file('src/main/app/project-windows.ts'), 'utf8');
   // The window's own list, once project-window.js, is views/project-page/project-window.ts (R20b), typed there.
-  const listed = (source) => [.../PROJECT_WINDOW_RUN(?::[^=]+)? = [^;]+;/.exec(source)[0].matchAll(/'(\w+)'/g)].map((match) => match[1]);
+  const listed = (source) => [.../PROJECT_WINDOW_RUN(?: |:[^=]+ )= [^;]+;/.exec(source)[0].matchAll(/'(\w+)'/g)].map((match) => match[1]);
   assert.ok(listed(main).includes('selectSession'));
   assert.deepEqual(listed(fs.readFileSync(srcPaths.file('src/renderer/views/project-page/project-window.ts'), 'utf8')), listed(main));
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run: unknown = Reflect\.get\(\s*\{[^;]*\bselectSession,[^;]*},\s*String\(name\),?\s*\)/);

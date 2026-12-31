@@ -14,7 +14,7 @@ export function defineGridViewGlobals(target: Target): void {
 }
 
 export function installGridView(target: Target = pageWindow()): void {
-  for (const [name, variable] of Object.entries(gridPageVariables)) publishAccessor(target, name, variable.get, variable.set as (value: never) => void);
+  for (const [name, variable] of Object.entries(gridPageVariables)) publishAccessor(target, name, variable.get, variable.set);
   publishValues(target, { ...gridCalls, initGridObservers, isLineJumpKey, isTextEditingTarget, isSessionNavKey, handleSessionNavKey });
   // What a test assigns to one of the names reaches the calls between them.
   defineGridViewGlobals(target);

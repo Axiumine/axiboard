@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import type { ReactElement } from 'react';
 import { invoke } from '../../../../testing/git-graph/kit';
 import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
 /** The golden harness (CommonJS, untyped), as far as this test uses it. */
@@ -26,7 +27,7 @@ interface Harness {
   renderReact(element: ReactElement, options: object): Promise<MainView & { unmount(): Promise<void> }>;
   legacyPageHtml(page: string): string;
 }
-const golden: Harness = require('../../../../testing/golden/index.js');
+const golden = unchecked<Harness>(require('../../../../testing/golden/index.js'));
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();
@@ -56,9 +57,13 @@ const typicalStats = {
   },
 };
 
+/** The three shapes a day of the activity can have, in turn. */
+const DAY_SHAPES = [(i: number) => ({ messages: 1000 * i }), (i: number) => 5000 + i, (i: number) => ({ count: 12 * i })];
+const activityOf = (i: number) => must(DAY_SHAPES[i % 3])(i);
+
 const largeStats = {
   totalMessages: 2_500_000,
-  dailyActivity: Object.fromEntries([0, 3, 4, 6, 30, 31, 32, 33, 34, 35, 36].map((ago, i) => [dateOf(ago), i % 3 === 0 ? { messages: 1000 * i } : i % 3 === 1 ? 5000 + i : { count: 12 * i }])),
+  dailyActivity: Object.fromEntries([0, 3, 4, 6, 30, 31, 32, 33, 34, 35, 36].map((ago, i) => [dateOf(ago), activityOf(i)])),
   modelUsage: {
     'claude-opus-4-1-20250805': { inputTokens: 2_100_000_000, outputTokens: 400_000_000 },
     'claude-haiku-4': { inputTokens: 3_400_000, outputTokens: 0 },

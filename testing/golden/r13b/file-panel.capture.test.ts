@@ -10,13 +10,13 @@
 /// <reference lib="dom" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { NOW, PAGE_STUBS, SCENARIOS, playScenario } from './file-panel.fixtures';
-import type { Golden } from '../types';
+import { captureTest, golden, legacyOrClassic } from '../capture';
+import { unchecked } from '../../stand-in';
 
 /** What the harness can normalize: HTML text, a node of the page, or nothing. */
 const isHtmlInput = (v: unknown): v is string | Node | null | undefined => v === null || v === undefined || typeof v === 'string' || (typeof v === 'object' && 'nodeType' in v);
@@ -26,18 +26,15 @@ function htmlInput(v: unknown): string | Node | null | undefined {
 }
 
 const require = createRequire(__filename);
-const golden: Golden = require('../index.js');
-const { viewerScript }: typeof import('../../viewer-classic.js') = require('../../viewer-classic.js');
+const { viewerScript } = unchecked<typeof import('../../viewer-classic.js')>(require('../../viewer-classic.js'));
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R13b phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'file-panel.js'));
 
 const page = (): string => golden.legacyPageHtml('index').replace('</body>', '<script src="file-panel.js"></script></body>');
 
 for (const [name, make] of Object.entries(SCENARIOS)) {
-  test(`file panel legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`file panel legacy golden: ${name}`, { skip }, async () => {
     const scenario = make();
     const legacy = await golden.loadLegacy({
       html: page(),

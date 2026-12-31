@@ -226,11 +226,18 @@ const SELECT_GROUP = '#plans-group-select';
 const SELECT_SORT = '#plans-sort-select';
 const FILTER_BTN = '#plans-filter-btn';
 
+/** What adopting a plan answers: one cannot be written, and they differ in their phases. */
+function adopted(filename: string): Record<string, unknown> {
+  if (filename === 'blog.md') return { error: 'Disk is full' };
+  return filename === 'zeta.md' ? { ok: true, phases: 1 } : { ok: true, phases: 3 };
+}
+
 export const SCENARIOS: Record<string, () => Scenario> = {
   'initial-controls-and-empty-tab': () => ({
     results: PLAN_API,
-    run: async (d) => {
+    run: (d) => {
       d.snap('before any load');
+      return Promise.resolve();
     },
   }),
   'saved-choices-are-restored': () => ({
@@ -400,7 +407,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'adopt-into-a-project': () => ({
     results: {
       ...PLAN_API,
-      adoptPlan: (projectId: string, filename: string) => Promise.resolve(filename === 'blog.md' ? { error: 'Disk is full' } : filename === 'zeta.md' ? { ok: true, phases: 1 } : { ok: true, phases: 3 }),
+      adoptPlan: (projectId: string, filename: string) => Promise.resolve(adopted(filename)),
     },
     run: async (d) => {
       await d.call('loadPlans');

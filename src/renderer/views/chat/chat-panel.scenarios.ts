@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the tests of ChatPanel share: the entries of a small transcript and the fake window.api that reads it.
 import { vi } from 'vitest';
+import type { Mock } from 'vitest';
 import type { chatEventHub } from './chat-test-events';
 
 /** The number of the last entry made, which gives each one its own uuid. */
@@ -31,7 +32,7 @@ const TRANSCRIPT = [
 
 export type Api = Record<
   'readSessionTail' | 'readSessionEntries' | 'readSessionBefore' | 'onProjectsChanged' | 'onCliBusyState' | 'onTerminalNotification' | 'onProcessExited' | 'onSessionDetected' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'writeClipboard' | 'openExternal' | 'resolveTerminalFiles',
-  ReturnType<typeof vi.fn>
+  Mock
 >;
 
 /** A window.api whose first read answers the transcript above. */

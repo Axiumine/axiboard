@@ -157,7 +157,7 @@ scenario('projects-pane-sections', {
   async mount(container) {
     const world = createListWorld(document);
     world.trackColors = kit.helpers.trackColors;
-    (world.projectsUi as Json).groupMode = 'track';
+    world.projectsUi.groupMode = 'track';
     // The list's page stays for the whole test: a view draws again (a theme change) with it.
     const before = setListEnv(unchecked<ListEnv>(world));
     onTestFinished(() => {
@@ -449,8 +449,9 @@ scenario('writer-pane-star', {
     // Rows as buildSessionRow builds them (a track card's): islands whose star paintPaneStar paints afterwards.
     const project = kit.project('p1');
     const rows = [0, 1, 2].map((i) => partly<PSession>({ ...must(project.sessions[0]), sessionId: `w${i}`, starred: 0 }));
-    await act(async () => {
+    await act(() => {
       for (const session of rows) container.appendChild(kit.helpers.buildSessionRow(project, session));
+      return Promise.resolve();
     });
     onTestFinished(() => {
       container.querySelectorAll('.pane-session').forEach((row) => {
@@ -467,8 +468,9 @@ scenario('writer-pane-star', {
 });
 
 scenario('writer-flash-button', {
-  async mount(container) {
+  mount(container) {
     container.innerHTML = '<div class="viewer-toolbar-controls"><button type="button" class="fp-toolbar-btn fp-icon-btn">c</button><button type="button" class="fp-toolbar-btn fp-icon-btn fp-save-btn">s</button></div>';
+    return Promise.resolve();
   },
   after(container) {
     // The flash resets itself after 1200 ms; the timer never runs here, so the colours stay for the reading.

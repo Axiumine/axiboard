@@ -310,7 +310,7 @@ function LiveRow({ ctl, spec, repoPath }: Readonly<{ ctl: PrTabCtl; spec: RowPro
   useChannel(ctl, `touch:item:${key}`);
   const stamp = `${listed}.${paint}`;
   // What the row is made of is what it was when it was painted; only its opening is read now.
-  /* eslint-disable react-hooks/exhaustive-deps */
+  /* eslint-disable react-hooks/exhaustive-deps -- the stamp says when the row is painted again, and nothing else may change it */
   const frozen = useMemo<RowProps>(() => ctl.rowOverrides.get(key) ?? spec, [stamp]);
   const pr: Pr = frozen.pr;
   const live = useMemo(() => ctl.actions.rowLive(repoPath, pr), [frozen]);

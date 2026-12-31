@@ -4,21 +4,21 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { LanguageDescription } = require('@codemirror/language');
+const { editorModule, importFile } = require('./helpers/import-file');
 
 // The editor's language table (public/editor/languages.mjs), as the bundle has it.
-const languages = () => import(pathToFileURL(srcPaths.file('public/editor/languages.mjs')).href);
+const languages = () => editorModule('languages');
 // The languages add-on, as the page has it once a Kotlin or Ruby file was shown.
 globalThis.window = globalThis.window || new EventTarget();
 const loadLanguagesAddon = async () => {
-  const { registerLoadedAddon } = await import(pathToFileURL(srcPaths.file('public/editor/addons.mjs')).href);
+  const { registerLoadedAddon } = await editorModule('addons');
   const dir = srcPaths.file('public/editor/addons');
   for (const file of require('node:fs')
     .readdirSync(dir)
     .filter((f) => /^languages\.(mjs|ts)$/.test(f) || f.startsWith('lang-'))) {
     // What editor/addons.ts keeps when the page's import() of an add-on resolves: the add-on's module.
-    registerLoadedAddon(file.replace(/\.(mjs|ts)$/, ''), await import(pathToFileURL(path.join(dir, file)).href));
+    registerLoadedAddon(file.replace(/\.(mjs|ts)$/, ''), await importFile(path.join(dir, file)));
   }
 };
 

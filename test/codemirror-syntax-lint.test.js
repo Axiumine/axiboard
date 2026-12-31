@@ -3,13 +3,12 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
 const jsonc = require('jsonc-parser');
 
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {} };
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 
 test('JSON: a missing comma is found where it is, with a readable message', async () => {
   const { jsonDiagnostics } = await editorModule('syntax-lint');

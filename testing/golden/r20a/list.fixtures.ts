@@ -10,6 +10,7 @@
 import { BLOG, HOME, NAP, NOW, SHOP, WOKE, WEB } from './list-world';
 import type { Driver, Scenario } from './list-world';
 import { need } from '../../need-value';
+import { textOf } from '../../../shared/src/text-of';
 import { dataOf, element, json, jsonList } from '../read';
 
 type Json = Record<string, unknown>;
@@ -245,7 +246,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         drawerStats: await d.call('projectDrawerStats', shop),
       });
       const all = tree(d).concat([WOKE()]);
-      const groups = json(await d.call('projectListGroups', all, { isSnoozed: (p: Json) => !!p.snoozedUntil && Date.parse(String(p.snoozedUntil)) > NOW, sortTime: (p: Json) => Number(jsonList(p.sessions)[0]?.event || 0) }));
+      const groups = json(await d.call('projectListGroups', all, { isSnoozed: (p: Json) => !!p.snoozedUntil && Date.parse(textOf(p.snoozedUntil)) > NOW, sortTime: (p: Json) => Number(jsonList(p.sessions)[0]?.event || 0) }));
       d.snap('the sections', Object.fromEntries(Object.entries(groups).map(([key, list]) => [key, jsonList(list).map((p) => p.id)])));
       d.world.searchMatchIds = new Set(['c1', 'a4']);
       d.snap('search matches of a project', {

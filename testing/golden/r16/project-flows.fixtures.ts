@@ -20,6 +20,7 @@ import { HOME, session, SHOP, CONFIRM, CANCEL, DIALOG } from './project-flows-wo
 import { element } from '../read';
 import { fieldOf } from '../../../src/common/unknown-values';
 import { need } from '../../need-value';
+import { setInnerHtml } from '../../test-dom';
 import { RUNNING_SCENARIOS } from './project-flows-running.fixtures';
 import { REMOVAL_SCENARIOS } from './project-flows-removal.fixtures';
 export { GLOBAL_NAMES, NOW } from './project-flows-world';
@@ -56,12 +57,13 @@ export function createWorld(document: Document): World {
     activePtyIds: new Set(['s1', 's2', 's3']),
     sessionBusyState: new Map<string, boolean>(),
     PICONS: { clock: (size: number) => `<svg class="clock" width="${size}"></svg>` },
-    loadProjects: async () => {
+    loadProjects: () => {
       record({ loadProjects: true });
+      return Promise.resolve();
     },
-    showPromptDialog: async (options) => {
+    showPromptDialog: (options) => {
       record({ prompt: options });
-      return world.promptAnswers.length ? (world.promptAnswers.shift() ?? null) : null;
+      return Promise.resolve(world.promptAnswers.length ? (world.promptAnswers.shift() ?? null) : null);
     },
     gitGraphOpenDialog: (options) => fakeGitGraphDialog(document, options),
     saveProjectsUi: () => record({ saveProjectsUi: true }),
@@ -96,17 +98,22 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   const text = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  dialog.innerHTML = `
+  setInnerHtml(
+    dialog,
+    `
     <h3>${text(title)}</h3>
     <div class="gg-dialog-body">${bodyHtml}</div>
     <div class="gg-dialog-error" role="alert" hidden></div>
     <div class="add-project-actions">
       <button type="button" class="add-project-cancel-btn gg-dialog-cancel">Cancel</button>
       <button type="button" class="add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}">${text(primaryLabel)}</button>
-    </div>`;
+    </div>`,
+  );
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
   let closed = false;
+  // Asked again after the await of a submit, which may have closed the dialog.
+  const stillOpen = (): boolean => !closed;
   const error = element(dialog.querySelector('.gg-dialog-error'));
   const close = (): void => {
     if (closed) return;
@@ -125,7 +132,7 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
     try {
       await onSubmit();
     } catch (err) {
-      if (!closed) {
+      if (stillOpen()) {
         error.textContent = String(fieldOf(err, 'message') || err);
         error.hidden = false;
       }
@@ -148,7 +155,7 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
   element(dialog.querySelector('.gg-dialog-primary')).onclick = () => {
     void submit();
   };
-  const toFocus = dialog.querySelector(focusSelector || 'input,select,textarea') as HTMLInputElement | null;
+  const toFocus = dialog.querySelector<HTMLInputElement>(focusSelector || 'input,select,textarea');
   if (toFocus) {
     toFocus.focus();
     toFocus.select();
@@ -335,7 +342,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'detach-dirty-force': {
-    results: { detachProjectFolder: (_id: unknown, _path: unknown, opts: { force?: boolean }) => (opts && opts.force ? { ok: true } : { dirty: true, error: 'It has uncommitted changes.' }) },
+    results: { detachProjectFolder: (_id: unknown, _path: unknown, opts?: { force?: boolean }) => (opts?.force ? { ok: true } : { dirty: true, error: 'It has uncommitted changes.' }) },
     async run(d) {
       const folder = need(SHOP.folders?.[1], 'a folder of the shop');
       const run = await d.start('detachFolderFlow', SHOP, folder);

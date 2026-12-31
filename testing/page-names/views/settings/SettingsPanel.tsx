@@ -20,7 +20,7 @@ export function SettingsIsland(): React.ReactElement | null {
     setController(made);
     return () => {
       made.dispose();
-      for (const name of names) delete win[name];
+      for (const name of names) Reflect.deleteProperty(win, name);
     };
   }, []);
   return controller ? <LicensesDialog store={controller.licenses} /> : null;

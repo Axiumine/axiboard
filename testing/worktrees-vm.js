@@ -341,7 +341,8 @@ function installWorktrees(context) {
     wtSyncSelection: tab.wtSyncSelection,
     wtOpenInGitGraph: actions.openInGitGraph,
     // The row as legacy wtRowHtml(wt, key, live, repo, order) painted it.
-    wtRowHtml: (/** @type {unknown} */ wt, /** @type {string} */ key, /** @type {unknown} */ live = [], /** @type {unknown} */ repo = null, /** @type {string} */ order = 'default') => renderToStaticMarkup(React.createElement(rowsView.WorktreeRow, { wt, rowKey: key, live, repo, order, env: { homeDir: homeDir() } })),
+    wtRowHtml: (/** @type {unknown} */ wt, /** @type {string} */ key, /** @type {unknown} */ live = [], /** @type {{ repo?: unknown, order?: string }} */ { repo = null, order = 'default' } = {}) =>
+      renderToStaticMarkup(React.createElement(rowsView.WorktreeRow, { wt, rowKey: key, live, repo, order, env: { homeDir: homeDir() } })),
     // The list as legacy wtListHtml(project, state): it also kept the rows by key in state.rows.
     wtListHtml: (/** @type {unknown} */ project, /** @type {import('./vm').WorktreesTabState} */ state) => {
       const env = { homeDir: homeDir() };

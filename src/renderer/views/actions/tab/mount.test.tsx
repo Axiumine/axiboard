@@ -57,8 +57,9 @@ const settle = () =>
   });
 
 test('draws the tab into the body and reads each thing once, though StrictMode runs the effect twice', async () => {
-  await act(async () => {
+  await act(() => {
     renderProjectActionsTab(project, body);
+    return Promise.resolve();
   });
   expect(body.className).toBe(ACTIONS_BODY_CLASS);
   await settle();
@@ -71,8 +72,9 @@ test('draws the tab into the body and reads each thing once, though StrictMode r
 
 test('says so when no folder is attached', async () => {
   delete w().prLoadRepositories;
-  await act(async () => {
+  await act(() => {
     renderProjectActionsTab(project, body);
+    return Promise.resolve();
   });
   await settle();
   expect(body.textContent).toContain('No folders attached');

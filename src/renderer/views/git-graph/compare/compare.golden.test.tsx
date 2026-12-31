@@ -65,8 +65,12 @@ function buildGitChangeTree(changes: Change[]): TreeNode[] {
     level.push({ kind: 'file', name: must(parts.at(-1), 'name of the file'), change });
   }
   // Folders before files, as the real builder sorts each level.
+  const byKindThenName = (a: TreeNode, b: TreeNode): number => {
+    if (a.kind === b.kind) return a.name.localeCompare(b.name);
+    return a.kind === 'folder' ? -1 : 1;
+  };
   const sort = (nodes: TreeNode[]): TreeNode[] => {
-    nodes.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === 'folder' ? -1 : 1));
+    nodes.sort(byKindThenName);
     for (const node of nodes) if (node.children) sort(node.children);
     return nodes;
   };
@@ -115,8 +119,8 @@ function setGlobals(omit: readonly string[] = []) {
   Reflect.deleteProperty(window, 'gitGraphPlainHash');
 }
 
-type ApiAnswer = unknown | ((...args: unknown[]) => unknown);
-function installApi(answers: Record<string, ApiAnswer>) {
+/** `answers`: what each method of window.api answers, a value or a function of its arguments that gives one. */
+function installApi(answers: Record<string, unknown>) {
   const api: Record<string, unknown> = {};
   for (const [name, answer] of Object.entries(answers)) {
     api[name] = (...args: unknown[]) => {
@@ -195,7 +199,7 @@ describe('Git Graph Compare goldens', () => {
   });
 
   const skip = !!golden.missingDeps();
-  const t = (name: string, run: (target: Target) => unknown | Promise<unknown>) =>
+  const t = (name: string, run: (target: Target) => unknown) =>
     test.skipIf(skip)(name, async () => {
       calls = [];
       document.body.innerHTML = '';
@@ -219,7 +223,7 @@ describe('Git Graph Compare goldens', () => {
 
   t('helpers-select-all-labels', (m) => {
     const state = (over: object) => ({ rows: ROWS, findOpen: false, findQuery: '', findMatches: [], ...over });
-    Reflect.set(window, 'gitGraphPlainHash', (key: string) => String(key).replace(/^r\d+:/, ''));
+    Reflect.set(window, 'gitGraphPlainHash', (key: string) => key.replace(/^r\d+:/, ''));
     const keyed = {
       order: m.gitGraphCompareOrder(KEYED, ['r1:b2', 'r0:a1', 'r1:#uncommitted']),
       plain: ['r1:b2', 'plain', '#uncommitted'].map((h) => m.gitGraphCmpPlain(h)),
@@ -305,6 +309,7 @@ describe('Git Graph Compare goldens', () => {
       plain: () => {
         throw new Error('sync');
       },
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test: a rejection that is no Error, which the comparison shows as it is
       text: () => Promise.reject('just text'),
       ok: { ok: true },
     });
@@ -338,8 +343,9 @@ describe('Git Graph Compare goldens', () => {
   });
 
   /** One comparison drawn into a host: the HTML after each step and the calls. */
-  const drive = async (m: Target, spec: typeof SPEC3, answers: Record<string, ApiAnswer>, steps: string[], opts: Record<string, unknown> = {}) => {
-    installApi({ getGitGraphFileDiffBetween: (_p: unknown, _r: unknown, _f: unknown, _t: unknown, file: unknown) => ({ ok: true, oldContent: `old ${String(file)}`, newContent: `new ${String(file)}` }), getGitGraphFileAtRevision: { ok: true, content: 'was' }, ...answers });
+  const drive = async (m: Target, spec: typeof SPEC3, answers: Record<string, unknown>, { steps, opts = {} }: { steps: string[]; opts?: Record<string, unknown> }) => {
+    // The path is the fifth argument of the diff.
+    installApi({ getGitGraphFileDiffBetween: (...args: unknown[]) => ({ ok: true, oldContent: `old ${String(args[4])}`, newContent: `new ${String(args[4])}` }), getGitGraphFileAtRevision: { ok: true, content: 'was' }, ...answers });
     const host = document.createElement('div');
     host.id = 'host';
     document.body.appendChild(host);
@@ -380,28 +386,27 @@ describe('Git Graph Compare goldens', () => {
       m,
       { ...SPEC3, projectId: 'pv1' },
       { getGitGraphCompareDetail: detail(STEP_FILES) },
-      ['.gg-cmp-row[data-path="README.md"]', '.gg-cmp-folder[data-folder-key="src"]', '[data-cmp-view="list"]', '[data-cmp-view="list"]', '.gg-cmp-row[data-path="src/cart/price.ts"]', '[data-cmp-view="tree"]', '#gg-cmp-close', '#gg-cmp-window'],
-      { fresh: true },
+      { steps: ['.gg-cmp-row[data-path="README.md"]', '.gg-cmp-folder[data-folder-key="src"]', '[data-cmp-view="list"]', '[data-cmp-view="list"]', '.gg-cmp-row[data-path="src/cart/price.ts"]', '[data-cmp-view="tree"]', '#gg-cmp-close', '#gg-cmp-window'], opts: { fresh: true } },
     ),
   );
 
-  t('view-window-flow', (m) => drive(m, { ...SPEC3, projectId: 'pv2' }, { getGitGraphCompareDetail: detail(STEP_FILES) }, ['[data-cmp-view="list"]', '.gg-cmp-row[data-path="src/cart/price.ts"]', '#gg-cmp-window', '#gg-cmp-close'], { noClose: true }));
+  t('view-window-flow', (m) => drive(m, { ...SPEC3, projectId: 'pv2' }, { getGitGraphCompareDetail: detail(STEP_FILES) }, { steps: ['[data-cmp-view="list"]', '.gg-cmp-row[data-path="src/cart/price.ts"]', '#gg-cmp-window', '#gg-cmp-close'], opts: { noClose: true } }));
 
-  t('view-two-commits', (m) => drive(m, { projectId: 'pv3', repoPath: '/r', hashes: ['a1', '#uncommitted'], labels: ['a1a1a1a', 'Uncommitted'], subjects: ['', 'Uncommitted Changes'] }, { getGitGraphCompareDetail: detail([must(STEP_FILES[0])]) }, ['.gg-cmp-row']));
+  t('view-two-commits', (m) => drive(m, { projectId: 'pv3', repoPath: '/r', hashes: ['a1', '#uncommitted'], labels: ['a1a1a1a', 'Uncommitted'], subjects: ['', 'Uncommitted Changes'] }, { getGitGraphCompareDetail: detail([must(STEP_FILES[0])]) }, { steps: ['.gg-cmp-row'] }));
 
-  t('view-error', (m) => drive(m, { ...SPEC3, projectId: 'pv4' }, { getGitGraphCompareDetail: (_p: unknown, _r: unknown, from: unknown) => (from === 'b2' ? { ok: false, error: 'bad <rev>' } : { ok: true, files: [] }) }, []));
+  t('view-error', (m) => drive(m, { ...SPEC3, projectId: 'pv4' }, { getGitGraphCompareDetail: (_p: unknown, _r: unknown, from: unknown) => (from === 'b2' ? { ok: false, error: 'bad <rev>' } : { ok: true, files: [] }) }, { steps: [] }));
 
   t('view-error-default-and-retry', async (m) => {
     const spec = { ...SPEC3, projectId: 'pv5' };
-    const first = await drive(m, spec, { getGitGraphCompareDetail: { ok: false } }, []);
+    const first = await drive(m, spec, { getGitGraphCompareDetail: { ok: false } }, { steps: [] });
     document.body.innerHTML = '';
-    const second = await drive(m, spec, { getGitGraphCompareDetail: { ok: true, files: [] } }, []);
+    const second = await drive(m, spec, { getGitGraphCompareDetail: { ok: true, files: [] } }, { steps: [] });
     document.body.innerHTML = '';
-    const third = await drive(m, spec, { getGitGraphCompareDetail: { ok: true, files: [] } }, []);
+    const third = await drive(m, spec, { getGitGraphCompareDetail: { ok: true, files: [] } }, { steps: [] });
     return { first, second, third };
   });
 
-  t('view-no-api-method', (m) => drive(m, { ...SPEC3, projectId: 'pv6' }, { getGitGraphCompareDetail: () => Promise.reject(new Error('ipc down')) }, []));
+  t('view-no-api-method', (m) => drive(m, { ...SPEC3, projectId: 'pv6' }, { getGitGraphCompareDetail: () => Promise.reject(new Error('ipc down')) }, { steps: [] }));
 
   t('view-diffs-states', (m) =>
     drive(
@@ -411,18 +416,18 @@ describe('Git Graph Compare goldens', () => {
         getGitGraphCompareDetail: detail(STEP_FILES),
         getGitGraphFileDiffBetween: (_p: unknown, _r: unknown, from: unknown) => (from === 'a1' ? { ok: false, error: 'diff <failed>' } : { ok: true, oldContent: 'x', newContent: 'xy' }),
       },
-      ['.gg-cmp-row[data-path="src/cart/price.ts"]', '.gg-cmp-row[data-path="docs/<guide>.md"]'],
+      { steps: ['.gg-cmp-row[data-path="src/cart/price.ts"]', '.gg-cmp-row[data-path="docs/<guide>.md"]'] },
     ),
   );
 
   t('view-again-keeps-view', async (m) => {
     const spec = { ...SPEC3, projectId: 'pv9' };
-    const first = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, ['[data-cmp-view="list"]', '.gg-cmp-row[data-path="README.md"]']);
+    const first = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, { steps: ['[data-cmp-view="list"]', '.gg-cmp-row[data-path="README.md"]'] });
     document.body.innerHTML = '';
     // Drawn again (the window): it keeps the list view and the file; opened again (fresh): back to the tree.
-    const again = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, []);
+    const again = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, { steps: [] });
     document.body.innerHTML = '';
-    const fresh = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, [], { fresh: true });
+    const fresh = await drive(m, spec, { getGitGraphCompareDetail: detail(STEP_FILES) }, { steps: [], opts: { fresh: true } });
     return { first, again, fresh };
   });
 

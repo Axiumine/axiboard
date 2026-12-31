@@ -83,7 +83,7 @@ function useEditorFocus(focus: boolean): EditorFocus {
       input.setSelectionRange(input.value.length, input.value.length);
     }
     // Once, when painted: the legacy editor is wired once per paint.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when painted
 
   // The textarea is focused once it is shown and enabled again (after the tab or a failed action).
   useEffect(() => {

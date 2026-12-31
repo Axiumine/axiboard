@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // projects.ts: what a phone, the old plan files and the plan watcher see of a project.
 const srcPaths = require('../testing/paths');
+const { sha1 } = require('./helpers/file-version');
 const { standInWatch } = require('../testing/stand-in-watch');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,12 +35,17 @@ function phoneApi(roots) {
     'apply-plan-ops': (_e, id, ops) => projects.applyPlanOps(id, ops),
     'resolve-plan-straggler': (_e, id, action) => projects.resolvePlanStraggler(id, action),
   };
-  const lineChange = (channel) => (_client, id, kind, line, value, expected) => projects.changePlanLine(id, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+  const lineChange =
+    (channel) =>
+    (_client, id, ...change) => {
+      const [kind, line, value, expected] = change;
+      return projects.changePlanLine(id, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+    };
   const files = withPlanFiles(
     {
       'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, relativePath),
       'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
-      'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, relativePath, content, expectedVersion),
+      'save-project-file': (_client, projectPath, ...file) => phoneFiles.save(projectPath, ...file),
       'locate-file': (_client, filePath, cwd) => phoneFiles.locate(filePath, cwd),
     },
     { projects, roots },
@@ -168,9 +174,6 @@ test("a phone opens the plan's files by their paths: the tracker and the todos r
       ]).ok,
       true,
     );
-    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- SHA-1 only names a file's content, as the app's file version does, and secures nothing
-    const sha1 = (text) => require('crypto').createHash('sha1').update(text, 'utf8').digest('hex');
-
     // The plan has no text: plan.md reads empty, and is not saved.
     const read = await call('read-project-file', [project.root, 'plan.md']);
     assert.deepEqual(read, { ok: true, previewType: 'text', content: '', version: sha1(''), readOnly: true });

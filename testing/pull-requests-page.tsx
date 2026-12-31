@@ -13,6 +13,7 @@ import { pageDeps as prDeps, pageHas as prHas } from '../src/renderer/views/pull
 import type { PrPageHas } from '../src/renderer/views/pull-requests/page-has';
 import { unchecked } from './stand-in';
 import { byName, callable } from './must';
+import { textOf } from '../shared/src/text-of';
 
 type Rec = Record<string, unknown>;
 type Fn = (...args: unknown[]) => unknown;
@@ -49,7 +50,7 @@ const ACTIONS_CALLS = [
 
 /** What the Actions view did when the page had no such function (the page the tests build has only some). */
 const ABSENT: Record<string, Fn> = {
-  prRelative: (iso) => (iso ? String(iso).slice(0, 10) : ''),
+  prRelative: (iso) => (iso ? textOf(iso).slice(0, 10) : ''),
   prSavedRemote: () => null,
   prTabState: () => ({ selectedRepo: undefined }),
   gitTabState: () => ({ selectedRepo: undefined }),

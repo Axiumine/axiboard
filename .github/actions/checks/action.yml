@@ -29,7 +29,7 @@ runs:
     # The checks the pre-push hook runs (scripts/hooks.ts). A hook can be skipped; these cannot.
     # Two workers with a 6 GB heap each (package.json): every worker holds TypeScript programs of its own, about 5 GB,
     # so one for every two cores (`--concurrency auto`) took all the memory of a runner.
-    - name: ESLint, zero findings outside eslint-suppressions.json
+    - name: ESLint, zero findings
       shell: bash
       run: npm run lint
     - name: Formatted as Prettier writes it (.prettierrc.json, .prettierignore)

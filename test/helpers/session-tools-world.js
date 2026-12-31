@@ -18,6 +18,9 @@ const path = require('node:path');
 
 const DESKTOP = path.join(__dirname, '..', '..');
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
+// What a scenario of session-tools.test.js calls by name: the lines of its script that bring each module's exports in.
+const requireByName = (file) => `const { ${Object.keys(require(file)).join(', ')} } = require(${JSON.stringify(file)});`;
+const PARTS = ['session-tools-cases.js', 'session-tools-steps.js'].map((file) => requireByName(path.join(__dirname, file))).join('\n');
 
 const hcTest = fs.readFileSync(path.join(__dirname, '..', '..', 'testing', 'hc-fake-core.js'), 'utf8');
 const fakeCoreCode = hcTest.slice(hcTest.indexOf('function fakeCore('), hcTest.indexOf('const quiet = '));
@@ -395,7 +398,7 @@ function inApp(name, scenario, { limit = 45_000 } = {}) {
           '-e',
           `
         const assert = require('node:assert/strict');
-        const { refusedBeforeAnything, childRefusedWhileReconnecting, startsWhenWaitsFail, unusableIdsAndFailedUndo } = require(${JSON.stringify(path.join(__dirname, 'session-tools-cases.js'))});
+        ${PARTS}
         ${createStart}
         ${createWorld}
         (async () => {

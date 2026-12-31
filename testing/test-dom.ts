@@ -51,6 +51,16 @@ export function setHtml(el: Element, html: string): void {
   el.replaceChildren(...Array.from(parsed.body.childNodes));
 }
 
+/**
+ * `html` set as `element.innerHTML`, parsed there as the page parses it (a table row stays one in a table), where setHtml
+ * parses it as a body: for markup that the test, a golden or the app's own functions wrote, to read it back as a tree.
+ */
+export function setInnerHtml<T extends { innerHTML: string }>(element: T, html: string): T {
+  // eslint-disable-next-line no-unsanitized/property -- markup of the test, of a golden or of the app's own functions, in a document of the test
+  element.innerHTML = html;
+  return element;
+}
+
 /** A promise and the function that settles it, for a test that decides when an answer arrives. */
 export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   const settle: { resolve: (value: T) => void } = { resolve: () => undefined };

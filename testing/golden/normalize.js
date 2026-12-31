@@ -38,10 +38,42 @@ function normalizeStyle(/** @type {string} */ style) {
 }
 
 function escapeText(/** @type {string} */ s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;');
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\u00a0/g, '&nbsp;');
 }
 function escapeAttr(/** @type {string} */ s) {
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;');
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/\u00a0/g, '&nbsp;');
+}
+
+/** An attribute's value as it is compared: the class tokens and the style declarations sorted. */
+function attributeValue(/** @type {AnyElement} */ el, /** @type {Attr} */ { name, value }) {
+  if (name === 'class') return [...new Set(value.split(/\s+/).filter(Boolean))].sort().join(' ');
+  // Through the CSSOM when it can read it, so a raw `background:#d95926`
+  // and React's style object (`background: rgb(217, 89, 38)`) compare equal.
+  if (name === 'style') return normalizeStyle((el.style && el.style.cssText) || value);
+  return value;
+}
+
+/** By name, code unit by code unit (a locale's order would change the goldens). */
+function byName(/** @type {[string, string]} */ a, /** @type {[string, string]} */ b) {
+  if (a[0] < b[0]) return -1;
+  return a[0] > b[0] ? 1 : 0;
+}
+
+/** The live state of a form control, as pseudo-attributes; none for another element. @returns {[string, string][]} */
+function formStateOf(/** @type {AnyElement} */ el) {
+  const tag = el.localName;
+  if (tag !== 'select' && tag !== 'textarea' && tag !== 'input') return [];
+  const type = tag === 'input' ? String(el.type).toLowerCase() : '';
+  if (type === 'checkbox' || type === 'radio') return [['@checked', String(!!el.checked)]];
+  return type === 'file' ? [] : [['@value', String(el.value)]];
 }
 
 function attributesOf(/** @type {AnyElement} */ el, /** @type {NormalizeOptions} */ opts) {
@@ -52,23 +84,12 @@ function attributesOf(/** @type {AnyElement} */ el, /** @type {NormalizeOptions}
   for (const attr of Array.from(el.attributes)) {
     const name = attr.name;
     if (ignore.has(name)) continue;
-    let value = attr.value;
-    if (name === 'class') value = [...new Set(value.split(/\s+/).filter(Boolean))].sort().join(' ');
-    // Through the CSSOM when it can read it, so a raw `background:#d95926`
-    // and React's style object (`background: rgb(217, 89, 38)`) compare equal.
-    else if (name === 'style') value = normalizeStyle((el.style && el.style.cssText) || value);
+    const value = attributeValue(el, attr);
     if ((name === 'class' || name === 'style') && !value) continue;
     out.push([name, value]);
   }
-  out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  if (opts.formState !== false) {
-    const tag = el.localName;
-    if (tag === 'select' || tag === 'textarea' || tag === 'input') {
-      const type = tag === 'input' ? String(el.type).toLowerCase() : '';
-      if (type === 'checkbox' || type === 'radio') out.push(['@checked', String(!!el.checked)]);
-      else if (type !== 'file') out.push(['@value', String(el.value)]);
-    }
-  }
+  out.sort(byName);
+  if (opts.formState !== false) out.push(...formStateOf(el));
   return out.map(([n, v]) => `${n}="${escapeAttr(v)}"`);
 }
 
@@ -136,6 +157,7 @@ function parse(/** @type {string} */ html) {
     parserWindow = new JSDOM('<!doctype html><html><body></body></html>').window;
   }
   const template = parserWindow.document.createElement('template');
+  // eslint-disable-next-line no-unsanitized/property -- markup of a test or of a golden, in an inert <template> of a jsdom window that runs no script
   template.innerHTML = html;
   return template.content;
 }

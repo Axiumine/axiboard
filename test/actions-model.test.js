@@ -172,14 +172,14 @@ test('the job graph follows needs, groups a matrix and a reusable workflow, and 
     { key: 'release', needs: ['test', 'lint'], uses: './.github/workflows/release.yml' },
     { key: 'deploy', needs: ['release'] },
   ];
-  const job = (id, name, status, conclusion, startedAt, completedAt) => ({ id, name, status, conclusion, startedAt, completedAt });
+  const job = (id, name, { status, conclusion, startedAt, completedAt }) => ({ id, name, status, conclusion, startedAt, completedAt });
   const api = [
-    job(1, 'Lint', 'completed', 'success', '2026-01-01T10:00:00Z', '2026-01-01T10:00:30Z'),
-    job(2, 'build (ubuntu-latest)', 'completed', 'success', '2026-01-01T10:00:00Z', '2026-01-01T10:01:00Z'),
-    job(3, 'build (macos-latest)', 'completed', 'failure', '2026-01-01T10:00:05Z', '2026-01-01T10:02:00Z'),
-    job(4, 'Test ubuntu', 'in_progress', null, '2026-01-01T10:02:00Z', null),
-    job(5, 'release / publish', 'queued', null, null, null),
-    job(6, 'Mystery job', 'completed', 'success', '2026-01-01T10:00:00Z', '2026-01-01T10:00:01Z'),
+    job(1, 'Lint', { status: 'completed', conclusion: 'success', startedAt: '2026-01-01T10:00:00Z', completedAt: '2026-01-01T10:00:30Z' }),
+    job(2, 'build (ubuntu-latest)', { status: 'completed', conclusion: 'success', startedAt: '2026-01-01T10:00:00Z', completedAt: '2026-01-01T10:01:00Z' }),
+    job(3, 'build (macos-latest)', { status: 'completed', conclusion: 'failure', startedAt: '2026-01-01T10:00:05Z', completedAt: '2026-01-01T10:02:00Z' }),
+    job(4, 'Test ubuntu', { status: 'in_progress', conclusion: null, startedAt: '2026-01-01T10:02:00Z', completedAt: null }),
+    job(5, 'release / publish', { status: 'queued', conclusion: null, startedAt: null, completedAt: null }),
+    job(6, 'Mystery job', { status: 'completed', conclusion: 'success', startedAt: '2026-01-01T10:00:00Z', completedAt: '2026-01-01T10:00:01Z' }),
   ];
   const graph = AM.graphLayout(yaml, api, Date.parse('2026-01-01T10:03:00Z'));
   assert.deepEqual(

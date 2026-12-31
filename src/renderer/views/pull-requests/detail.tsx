@@ -128,7 +128,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: Readonly<PrDe
     inLayoutEffect(() => prdAfterPaint(ctx));
     return () => prdStopPoll(d);
     // Once per paint.
-  }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps -- once per paint, which the stamp counts
 
   // The list's search: its words marked in the description and every comment, in their HTML before it goes in the page.
   const deps = prdDeps();

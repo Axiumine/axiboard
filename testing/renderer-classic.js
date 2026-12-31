@@ -16,14 +16,14 @@
 // `legacyScript('tile-layout-model.js')` is the script that stands for a
 // deleted classic script: what a test ran with vm.runInContext(read(name)).
 const path = require('node:path');
-const { buildShimmed, buildWired, buildWiredSync, wholeModule } = require('./wire-classic');
-const { bracedNames } = require('./braced-names');
+const { buildShimmed, buildWired, buildWiredSync } = require('./wire-classic');
+const { resolveFile, importedNames, exportNames } = require('./braced-names');
 const { must } = require('./must.ts');
 
 const RENDERER = path.resolve(__dirname, '../src/renderer');
 
 const { LEGACY } = require('./renderer-classic-table');
-const { FORWARD_POLYFILLS, FORWARD_HELPERS, STATE_DOUBLE } = require('./renderer-classic-forward');
+const { FORWARD_POLYFILLS, STATE_DOUBLE, forwardingModule } = require('./renderer-classic-forward');
 
 /** @type {Map<string, string>} */
 const built = new Map();
@@ -34,7 +34,7 @@ const built = new Map();
  */
 function testPlugins(modules) {
   const { forwardGlobalsPlugin } = require('./forward-globals');
-  return [pageGlobalImportsPlugin(modules), forwardGlobalsPlugin({ keep: modules })];
+  return [pageGlobalImportsPlugin(), forwardGlobalsPlugin({ keep: modules })];
 }
 
 // R23: the converted modules import what they read as page globals before
@@ -69,66 +69,6 @@ function testPlugins(modules) {
 const PAGE_GLOBAL_IMPORTS = require('./page-global-imports.json');
 const STATE_MODULE = path.join(RENDERER, 'app/shell/state.ts');
 
-/** @param {string} base a path without extension, or a file */
-function resolveFile(base) {
-  const fs = require('node:fs');
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, path.join(base, 'index.ts'), path.join(base, 'index.tsx')]) {
-    try {
-      if (fs.statSync(candidate).isFile()) return candidate;
-    } catch {
-      /* next */
-    }
-  }
-  return null;
-}
-
-/**
- * The value names `importerFile` imports from `target` (default and namespace imports as 'default' and '*').
- * @param {string} importerFile
- * @param {string} target
- */
-function importedNames(importerFile, target) {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(importerFile, 'utf8');
-  /** @type {Set<string>} */ const names = new Set();
-  for (const [, imports = '', from = ''] of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
-    if (resolveFile(path.resolve(path.dirname(importerFile), from)) !== target) continue;
-    const clause = imports.trim();
-    const braces = clause.match(/\{([\s\S]*)}/);
-    for (const [imported, local] of bracedNames(braces?.[1] ?? '')) names.add(`${imported}:${local}`);
-    const head = clause
-      .replace(/\{[\s\S]*}/, '')
-      .replace(/,\s*$/, '')
-      .trim();
-    if (head.startsWith('* as ')) names.add(`*:${head.slice(5).trim()}`);
-    else if (head) names.add('default');
-  }
-  return names;
-}
-
-/**
- * The value names `file` exports (its `export * from` followed).
- * @param {string} file
- * @param {Set<string>} [seen]
- * @returns {string[]}
- */
-function exportNames(file, seen = new Set()) {
-  if (seen.has(file)) return [];
-  seen.add(file);
-  const fs = require('node:fs');
-  const source = fs.readFileSync(file, 'utf8');
-  /** @type {Set<string>} */ const names = new Set();
-  for (const m of source.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/gm)) names.add(must(m[1], 'an exported name'));
-  for (const m of source.matchAll(/^export\s+(?!type\s)\{([^}]*)}/gm)) {
-    for (const [, exported] of bracedNames(must(m[1], 'the names of an export'))) names.add(exported);
-  }
-  for (const m of source.matchAll(/^export\s+\*\s+from\s+['"]([^'"]+)['"]/gm)) {
-    const next = resolveFile(path.resolve(path.dirname(file), must(m[1], 'a re-exported module')));
-    if (next) for (const name of exportNames(next, seen)) names.add(name);
-  }
-  return [...names];
-}
-
 /**
  * A module's entries in PAGE_GLOBAL_IMPORTS, as names (`name`, `name=`, `name()`; `name() global` lists `name()`).
  * @param {string} rel
@@ -138,19 +78,16 @@ function listedNames(rel) {
 }
 
 /**
- * The getters whose page variable has another name (`platformIsMac() isMac`).
+ * The entries of a module that are marked with `marker`, and what each names after it (`platformIsMac() isMac`).
  * @param {string} rel
+ * @param {string} marker
  */
-function getterGlobals(rel) {
-  return new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('() ')).map((/** @type {string} */ entry) => [entry.split('() ')[0], entry.split('() ')[1]]));
+function markedNames(rel, marker) {
+  return new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes(marker)).map((/** @type {string} */ entry) => [entry.split(marker)[0], entry.split(marker)[1]]));
 }
 
-/**
- * The esbuild plugin that makes those imports read the context's globals.
- * @param {string[]} modules the bundle's own modules (paths under src/renderer, without extension)
- */
-function pageGlobalImportsPlugin(modules) {
-  void modules;
+/** The esbuild plugin that makes those imports read the context's globals. */
+function pageGlobalImportsPlugin() {
   return {
     name: 'page-global-imports',
     /** @param {import('esbuild').PluginBuild} build */
@@ -175,61 +112,8 @@ function pageGlobalImportsPlugin(modules) {
       });
       build.onLoad({ filter: /.*/, namespace: 'page-global-import' }, (args) => {
         /** @type {{ target: string, rel: string, names: string[] }} */ const { target, rel, names } = Reflect.get(args, 'pluginData');
-        const listed = listedNames(rel);
-        const getterOf = getterGlobals(rel);
-        const wrapOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('(wrap) ')).map((/** @type {string} */ entry) => [entry.split('(wrap) ')[0], entry.split('(wrap) ')[1]]));
-        const objectPrefixOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('{} ')).map((/** @type {string} */ entry) => [entry.split('{} ')[0], entry.split('{} ')[1]]));
-        const setterOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('(=) ')).map((/** @type {string} */ entry) => [entry.split('(=) ')[0], entry.split('(=) ')[1]]));
-        const real = JSON.stringify(`ax-real:${target}`);
-        const lines = [FORWARD_HELPERS];
-        /** @type {Set<string>} */
-        const done = new Set();
-        const once = (/** @type {string} */ name, /** @type {string} */ line) => {
-          if (!done.has(name)) {
-            done.add(name);
-            lines.push(line);
-          }
-        };
-        for (const entry of names) {
-          if (entry === 'default') {
-            once('default', `export { default } from ${real};`);
-            continue;
-          }
-          const [name = '', local = ''] = entry.split(':');
-          if (name === '*') {
-            // A namespace that was a page global object (window.SessionConfig): each export is the global's member.
-            if (!listed.has(local) && !listed.has(`${local}=`)) {
-              lines.push(...wholeModule(real, exportNames(target), listed));
-              continue;
-            }
-            for (const member of exportNames(target)) {
-              once(
-                member,
-                `export const ${member} = (() => { const o = read(${JSON.stringify(local)}); const v = o == null ? undefined : o[${JSON.stringify(member)}]; return v !== undefined && typeof v !== 'function' ? v : new Proxy(function () {}, { apply(_t, self, args) { const ns = read(${JSON.stringify(local)}); const f = ns == null ? undefined : ns[${JSON.stringify(member)}]; return typeof f === 'function' ? Reflect.apply(f, self, args) : undefined; } }); })();`,
-              );
-            }
-            continue;
-          }
-          if (target === STATE_MODULE && name in STATE_DOUBLE) once(name, `export const ${name} = ${STATE_DOUBLE[name]};`);
-          else if (listed.has(name)) once(name, `export const ${name} = fwd(${JSON.stringify(name)});`);
-          // Marked `name(wrap) global`: the owner's hook around the page global `global` (wrapShowSession): in the
-          // test's world it does what the classic script did, it replaces the global with the wrapped one.
-          else if (listed.has(`${name}(wrap)`)) once(name, `export const ${name} = wrap => write(${JSON.stringify(wrapOf.get(name) || name)}, wrap(read(${JSON.stringify(wrapOf.get(name) || name)})));`);
-          // Marked `name(object)`: the owner's accessor of what an island published: the page's functions by name.
-          else if (listed.has(`${name}(object)`)) once(name, `export const ${name} = () => objectOf();`);
-          // Marked `name{} prefix`: an object whose members are the page globals `prefix` + the member's name.
-          else if (listed.has(`${name}{}`)) once(name, `export const ${name} = objectOf(${JSON.stringify(objectPrefixOf.get(name) || name)});`);
-          // Marked `name(=) global`: the module's setter of the page variable `global` (setOverviewSearch).
-          else if (listed.has(`${name}(=)`)) once(name, `export const ${name} = value => write(${JSON.stringify(setterOf.get(name) || name)}, value);`);
-          // Marked `name()`: the module's getter of what was the page variable `name` (export function activeTaskView()).
-          else if (listed.has(`${name}()`)) once(name, `export const ${name} = () => read(${JSON.stringify(getterOf.get(name) || name)});`);
-          else if (listed.has(`${name}=`)) {
-            // Marked `name=`: the context's global when it has one, else the real module's.
-            lines.push(`import { ${name} as __real_${name} } from ${real};`);
-            once(name, `export const ${name} = read(${JSON.stringify(name)}) !== undefined ? fwd(${JSON.stringify(name)}) : __real_${name};`);
-          } else once(name, `export { ${name} } from ${real};`);
-        }
-        return { contents: lines.join('\n'), loader: 'js', resolveDir: path.dirname(target) };
+        const how = { real: JSON.stringify(`ax-real:${target}`), listed: listedNames(rel), marked: (/** @type {string} */ marker) => markedNames(rel, marker), state: target === STATE_MODULE };
+        return { contents: forwardingModule(how, names, () => exportNames(target)), loader: 'js', resolveDir: path.dirname(target) };
       });
     },
   };
@@ -306,9 +190,9 @@ function modulesScript(modules, globalName) {
   // (forwardGlobalsPlugin). Both plugins run in one build, in a child process (esbuild plugins are async).
   /** @type {string} */ let text;
   if (shims.length) {
-    const { write: _write, ...options } = bundleOptions(modules, globalName);
-    void _write;
-    text = buildShimmed(options, shims, modules);
+    const options = bundleOptions(modules, globalName);
+    Reflect.deleteProperty(options, 'write');
+    text = buildShimmed({ ...options }, shims, modules);
   } else {
     const result = buildWiredSync(bundleOptions(modules, globalName));
     const inputs = Object.keys(result.metafile.inputs).map((input) => path.resolve(process.cwd(), input));

@@ -18,7 +18,11 @@ const REVISIONS_KEPT = 50;
  */
 function makeMemoryPlanDb(shared = {}) {
   const projectRows = () => (shared.projects ? shared.projects() : []);
-  const linkRows = () => (shared.links ? shared.links() : (rows.links = rows.links || []));
+  const linkRows = () => {
+    if (shared.links) return shared.links();
+    rows.links = rows.links || [];
+    return rows.links;
+  };
   /** @type {PlanRows} */
   const rows = {
     docs: new Map(),

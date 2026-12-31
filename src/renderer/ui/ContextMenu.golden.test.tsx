@@ -7,7 +7,7 @@
 // element by hand (.remove()) and the legacy popovers is the imperative API's
 // only (context-menu.golden.test.tsx).
 // Run: npx vitest run src/renderer/ui/ContextMenu.golden
-import { afterEach, beforeEach, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -68,6 +68,7 @@ afterEach(() => {
 for (const name of Object.keys(SCENARIOS).filter((n) => n !== 'ctx-replace-and-popovers')) {
   test(`<ContextMenu> equals the legacy builder: ${name}`, () => {
     api = reactApi();
-    golden.matchGolden(name, runScenario(name, api), { dir: GOLDENS });
+    const drawn = runScenario(name, api);
+    expect(() => golden.matchGolden(name, drawn, { dir: GOLDENS })).not.toThrow();
   });
 }

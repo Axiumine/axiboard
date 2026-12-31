@@ -14,7 +14,7 @@ function defineOverviewSearch(target: Target): void {
 
 export function defineOverviewPanelGlobals(target: Target): void {
   const rest = overviewPanelPage.globals();
-  for (const name of Object.keys(overviewPanelPage.functions)) delete rest[name];
+  for (const name of Object.keys(overviewPanelPage.functions)) Reflect.deleteProperty(rest, name);
   Object.assign(target, rest);
   defineOwnFunctions(target, overviewPanelPage.calls);
   defineOverviewSearch(target);

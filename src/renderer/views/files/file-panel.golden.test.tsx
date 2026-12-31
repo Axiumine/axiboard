@@ -25,12 +25,12 @@ import { unchecked } from '../../../../testing/stand-in';
 // page, so the boundary here is the page's globals: the panel's page is the pre-R23 double, the imported
 // helpers read the world's (testing/golden/r13b/file-panel-page-globals.ts).
 vi.mock('./file-panel-page', async () => await import('../../../../testing/page-doubles/files-file-panel-page'));
-vi.mock('../../ui/icons', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).valuesFromGlobals((await a()) as Record<string, unknown>, ['ICONS', 'PICONS']));
-vi.mock('../../ui/context-menu', async (a) => ({ ...((await a()) as object), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['showContextMenu']) }));
-vi.mock('../../ui/prompt-dialog', async (a) => ({ ...((await a()) as object), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['showPromptDialog']) }));
-vi.mock('../../ui/scrolling-tabs', async (a) => ({ ...((await a()) as object), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['bindScrollingTabs']) }));
-vi.mock('../../../../shared/src/file-icons', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).fileIconsFromGlobals((await a()) as Record<string, unknown>));
-vi.mock('../../app/shell/state', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).stateFromGlobals((await a()) as Record<string, unknown>));
+vi.mock('../../ui/icons', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).valuesFromGlobals(await a<Record<string, unknown>>(), ['ICONS', 'PICONS']));
+vi.mock('../../ui/context-menu', async (a) => ({ ...(await a<object>()), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['showContextMenu']) }));
+vi.mock('../../ui/prompt-dialog', async (a) => ({ ...(await a<object>()), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['showPromptDialog']) }));
+vi.mock('../../ui/scrolling-tabs', async (a) => ({ ...(await a<object>()), ...(await import('../../../../testing/golden/r13b/file-panel-page-globals')).callsToGlobals(['bindScrollingTabs']) }));
+vi.mock('../../../../shared/src/file-icons', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).fileIconsFromGlobals(await a<Record<string, unknown>>()));
+vi.mock('../../app/shell/state', async (a) => (await import('../../../../testing/golden/r13b/file-panel-page-globals')).stateFromGlobals(await a<Record<string, unknown>>()));
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r13b/__goldens__');
 const skip = !!golden.missingDeps();
@@ -52,8 +52,7 @@ describe('file panel, TypeScript/React twin against the legacy goldens', () => {
       installFilePanel();
       publishFilePanelNames();
       const steps = await playScenario(unchecked<Env>(env), scenario, (element) => golden.normalizeHtml(unchecked<Node>(element)));
-      golden.matchGolden(`file-panel-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`file-panel-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

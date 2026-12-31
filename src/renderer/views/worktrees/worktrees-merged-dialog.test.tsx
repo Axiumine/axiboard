@@ -20,10 +20,10 @@ test('the boxes start as the answer says, the button follows them, Remove select
       { path: '/w/b', branch: 'b', eligible: true, fresh: true },
     ],
   };
-  const removeWorktree = vi.fn(async () => ({ ok: true }));
+  const removeWorktree = vi.fn(() => Promise.resolve({ ok: true }));
   Reflect.set(window, 'api', {
-    getMergedWorktrees: async () => merged,
-    listWorktreeBranches: async () => ({ ok: true, local: [{ name: 'main' }], remote: [] }),
+    getMergedWorktrees: () => Promise.resolve(merged),
+    listWorktreeBranches: () => Promise.resolve({ ok: true, local: [{ name: 'main' }], remote: [] }),
     removeWorktree,
   });
   const actions = { setNotice: vi.fn(), reload: vi.fn(async () => {}) };

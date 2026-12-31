@@ -201,11 +201,12 @@ async function loadTaskRunnerPage(opts = {}) {
     updateProjectTaskIndicators: (/** @type {string} */ path) => {
       note('updateProjectTaskIndicators', path);
     },
-    pathBasename: (/** @type {string} */ p) =>
-      String(p)
-        .replace(/[\\/]+$/, '')
-        .split(/[\\/]/)
-        .pop(),
+    pathBasename: (/** @type {string} */ p) => {
+      const parts = String(p).split(/[\\/]/);
+      // The separators at its end leave empty parts, which are not its name.
+      while (parts.length > 1 && !parts[parts.length - 1]) parts.pop();
+      return parts.pop();
+    },
     shortProjectPath: (/** @type {string} */ p) => String(p).replace('/home/demo', '~'),
     findTreeProject: (/** @type {string} */ id) => {
       note('findTreeProject', id);

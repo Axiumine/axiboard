@@ -139,7 +139,7 @@ const PROJECT = {
 test('the dialog is "New squad", with Preset, Goal, Track, a CLI for each member, and Start squad', () => {
   const html = loadDialog().squadDialogHtml(PROJECT);
   assert.match(html, /<h3>New squad — App &lt;demo&gt;<\/h3>/);
-  for (const label of ['Preset', 'Goal', 'Track', 'CLI']) assert.match(html, new RegExp(`<span class="settings-label">${label}</span>`), label);
+  for (const label of ['Preset', 'Goal', 'Track', 'CLI']) assert.ok(html.includes(`<span class="settings-label">${label}</span>`), label);
   assert.match(html, />Start squad<\/button>/);
   const options = (id) =>
     [
@@ -236,5 +236,5 @@ test('the page loads the presets and then the dialog, after utils.js and before 
   assert.ok(at('squad-presets.js') < (scripts.includes('projects-view.js') ? at('projects-view.js') : scripts.length));
   // R23g: the page names of the island are the tests' (testing/page-names).
   const island = fs.readFileSync(srcPaths.file('testing/page-names/views/schedules/island.ts'), 'utf8');
-  for (const name of ['squadMembersHtml', 'squadDialogHtml', 'squadRequest', 'showSquadDialog']) assert.match(island, new RegExp(`publish\\('${name}'`), name);
+  for (const name of ['squadMembersHtml', 'squadDialogHtml', 'squadRequest', 'showSquadDialog']) assert.ok(island.includes(`publish('${name}'`), name);
 });

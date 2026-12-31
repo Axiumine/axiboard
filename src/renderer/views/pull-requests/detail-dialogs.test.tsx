@@ -99,6 +99,7 @@ describe('Change base', () => {
     expect(document.querySelector('#pr-base-list .is-error')?.textContent).toBe('HTTP 502');
     await act(async () => {
       first(document, '.gg-dialog-cancel').click();
+      await Promise.resolve();
     });
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
@@ -166,9 +167,11 @@ describe('the sidebar popover', () => {
     await act(async () => {
       queryOf(document, 'input[data-key="dev-three"]', HTMLInputElement).click();
       queryOf(document, 'input[data-key="dev-two"]', HTMLInputElement).click();
+      await Promise.resolve();
     });
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await Promise.resolve();
     });
     expect(closed).toEqual([['dev-three']]);
     expect(document.querySelector('.pr-side-menu')).toBeNull();
@@ -182,6 +185,7 @@ describe('the sidebar popover', () => {
     expect(document.querySelector('.pr-side-menu')).not.toBeNull();
     await act(async () => {
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await Promise.resolve();
     });
     expect(document.querySelector('.pr-side-menu')).toBeNull();
     expect(closed).toEqual([['dev-two']]);

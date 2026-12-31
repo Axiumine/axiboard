@@ -124,7 +124,7 @@ test('wrong parameters are refused before the handler runs', async () => {
 test("the phone's lists of actions and merge methods are the desktop's", () => {
   const pr = require(srcPaths.file('pull-requests'));
   const source = require('fs').readFileSync(srcPaths.file('remote-pull-requests.js'), 'utf8');
-  const listed = (name) => [...source.match(new RegExp(`${name}: (?:optional\\()?oneOf\\(([^)]*)\\)`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(listed('action'), pr.ACTIONS);
-  assert.deepEqual(listed('method'), pr.MERGE_METHODS);
+  const listed = (declared) => [...source.match(declared)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(listed(/action: (?:optional\()?oneOf\(([^()]*)\)/), pr.ACTIONS);
+  assert.deepEqual(listed(/method: (?:optional\()?oneOf\(([^()]*)\)/), pr.MERGE_METHODS);
 });

@@ -86,7 +86,7 @@ function menuCases(stage: SidebarStage): void {
     expect(whereIs('.ctx-menu')).toBe('child');
     expect(document.body.querySelector('.ctx-menu')).toBeNull();
     first(stage.child.document, '.ctx-item').click();
-    expect(stage.child.document.querySelectorAll('.ctx-menu').length).toBe(2);
+    expect(stage.child.document.querySelectorAll('.ctx-menu')).toHaveLength(2);
     vi.runAllTimers();
     key(stage.child, 'Escape');
     expect(whereIs('.ctx-menu')).toBeNull();
@@ -206,7 +206,7 @@ function questionCases(stage: SidebarStage): void {
     const mainConfirm = vi.fn(() => false);
     const mainAlert = vi.fn();
     Object.assign(stage.child, { confirm: childConfirm, alert: childAlert });
-    const saved = { confirm: window.confirm, alert: window.alert };
+    const saved: { confirm: unknown; alert: unknown } = { confirm: Reflect.get(window, 'confirm'), alert: Reflect.get(window, 'alert') };
     // The page's own functions (the bridge's patch would route these too: these are not routed by it).
     Object.assign(window, { confirm: mainConfirm, alert: mainAlert });
     try {

@@ -39,6 +39,12 @@ afterEach(() => {
 });
 
 const mount = () => render(<GenUiDialog store={store} />);
+/** Runs `step` inside an awaited act(), so that what it starts has settled when this resolves. */
+const actSettled = (step: () => unknown): Promise<void> =>
+  act(() => {
+    step();
+    return Promise.resolve();
+  });
 
 describe('GenUiDialog', () => {
   test('renders nothing while closed', () => {
@@ -69,9 +75,7 @@ describe('GenUiDialog', () => {
     });
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(api.getGenUi).toHaveBeenCalledWith(RECORD.id);
-    await act(async () => {
-      resolve(RECORD);
-    });
+    await actSettled(() => resolve(RECORD));
     expect(screen.queryByText('Loading…')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Release plan' })).toBeInTheDocument();
     expect(screen.getByTestId('genui-view')).toHaveTextContent('root = Card()');
@@ -80,9 +84,7 @@ describe('GenUiDialog', () => {
   test('an unknown id says the interface is no longer available', async () => {
     api.getGenUi.mockResolvedValue(null);
     mount();
-    await act(async () => {
-      store.open({ id: 'zzzzzzzzzz', sessionId: 's1' });
-    });
+    await actSettled(() => store.open({ id: 'zzzzzzzzzz', sessionId: 's1' }));
     expect(screen.getByText('This interface is no longer available.')).toBeInTheDocument();
     expect(screen.queryByTestId('genui-view')).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy source' })).toBeDisabled();
@@ -91,9 +93,7 @@ describe('GenUiDialog', () => {
   test('a failing load is the same as an unknown id', async () => {
     api.getGenUi.mockRejectedValue(new Error('boom'));
     mount();
-    await act(async () => {
-      store.open({ id: 'zzzzzzzzzz', sessionId: 's1' });
-    });
+    await actSettled(() => store.open({ id: 'zzzzzzzzzz', sessionId: 's1' }));
     expect(screen.getByText('This interface is no longer available.')).toBeInTheDocument();
   });
 
@@ -111,9 +111,7 @@ describe('GenUiDialog', () => {
     act(() => {
       store.open({ title: 'Other', source: 'other', sessionId: 's1' });
     });
-    await act(async () => {
-      resolveFirst(RECORD);
-    });
+    await actSettled(() => resolveFirst(RECORD));
     expect(screen.getByTestId('genui-view')).toHaveTextContent('other');
   });
 
@@ -127,9 +125,7 @@ describe('GenUiDialog', () => {
   test("an action falls back to the record's session when the opener has none", async () => {
     api.getGenUi.mockResolvedValue(RECORD);
     mount();
-    await act(async () => {
-      store.open({ id: RECORD.id, sessionId: null });
-    });
+    await actSettled(() => store.open({ id: RECORD.id, sessionId: null }));
     fireEvent.click(screen.getByRole('button', { name: 'send' }));
     expect(sendLine).toHaveBeenCalledWith('session-of-record', 'Approve the plan');
   });
@@ -146,9 +142,7 @@ describe('GenUiDialog', () => {
     act(() => {
       store.open({ title: 'T', source: 'root = Card()', sessionId: 's1' });
     });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Copy source' }));
-    });
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'Copy source' })));
     expect(api.writeClipboard).toHaveBeenCalledWith('root = Card()');
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });

@@ -112,7 +112,6 @@ export const SCENARIOS: Record<string, Scenario> = {
     results: { setPinnedOrder: { error: 'No luck' } },
     async run(d) {
       ui(d).expandedProjects = { p1: true };
-      d.world.cachedProjectTreeAll.projects.find((p) => p.id === 'p1')?.sessions;
       await d.call('renderProjectList');
       await d.settle();
       d.snap('the drawer of the first project', { pinned: pinned(d) });

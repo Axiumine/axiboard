@@ -75,7 +75,6 @@ test('the overview hooks are in place', () => {
 });
 
 test('Settings and the Task Manager close back onto the overview they covered', () => {
-  const hook = "if (typeof reopenCoveredOverview === 'function' && reopenCoveredOverview()) return;";
   // The Settings page is React now (src/renderer/views/settings/SettingsPanel.tsx, closeSettingsViewer).
   const settings = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/settings/SettingsPanel.tsx'), 'utf8');
   const closeSettings = settings.slice(settings.indexOf('closeSettingsViewer = (): void => {'));
@@ -84,7 +83,6 @@ test('Settings and the Task Manager close back onto the overview they covered', 
   const tasks = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/views/task-manager/controller.ts'), 'utf8');
   const closeTasks = tasks.slice(tasks.indexOf('closeViewer(): void {'));
   const tasksHook = 'if (g.reopenCoveredOverview()) return;';
-  void hook;
   for (const [name, close, viewer] of [
     ['settings', closeSettings, 'viewer'],
     ['tasks', closeTasks, 'this.viewer'],

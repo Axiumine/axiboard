@@ -128,37 +128,50 @@ function cjsLoader(context, resolveFile) {
   return load;
 }
 
+function pictureOfNumber(value) {
+  if (Object.is(value, -0)) return { $: '-0' };
+  return Number.isFinite(value) ? value : { $: 'num', v: String(value) };
+}
+
+// What is not an object and is not written as itself.
+const PICTURE_OF_TYPE = {
+  function: (value) => ({ $: 'fn', name: value.name, length: value.length }),
+  number: pictureOfNumber,
+  bigint: (value) => ({ $: 'bigint', v: String(value) }),
+  symbol: (value) => ({ $: 'symbol', v: String(value) }),
+};
+
+// The objects that are not pictured by what they hold, by their tag.
+const PICTURE_OF_TAG = {
+  '[object RegExp]': (value) => ({ $: 're', v: String(value), lastIndex: value.lastIndex }),
+  '[object Date]': (value) => ({ $: 'date', v: Number.isNaN(value.getTime()) ? 'invalid' : value.toISOString() }),
+  '[object Uint8Array]': (value) => ({ $: 'u8', v: Array.from(value) }),
+  '[object Promise]': () => ({ $: 'promise' }),
+};
+
+/** A map, a set, a list or a plain object, each of its parts pictured. */
+function pictureOfParts(value, tag, seen) {
+  if (tag === '[object Map]') return { $: 'map', v: [...value].map(([k, v]) => [picture(k, seen), picture(v, seen)]) };
+  if (tag === '[object Set]') return { $: 'set', v: [...value].map((v) => picture(v, seen)) };
+  if (Array.isArray(value)) return value.map((v) => picture(v, seen));
+  const out = {};
+  for (const key of Object.keys(value)) out[key] = picture(value[key], seen);
+  if (Object.isFrozen(value) && Object.keys(value).length) out.$frozen = true;
+  return out;
+}
+
 // A JSON picture of any value (functions, regexps, typed arrays, -0, NaN,
 // undefined and cycles included), objects in their own key order.
 function picture(value, seen = new Set()) {
   if (value === undefined) return { $: 'undefined' };
   if (value === null) return null;
   const type = typeof value;
-  if (type === 'function') return { $: 'fn', name: value.name, length: value.length };
-  if (type === 'number') {
-    if (Object.is(value, -0)) return { $: '-0' };
-    if (!Number.isFinite(value)) return { $: 'num', v: String(value) };
-    return value;
-  }
-  if (type === 'bigint') return { $: 'bigint', v: String(value) };
-  if (type === 'symbol') return { $: 'symbol', v: String(value) };
-  if (type !== 'object') return value;
+  if (type !== 'object') return Object.hasOwn(PICTURE_OF_TYPE, type) ? PICTURE_OF_TYPE[type](value) : value;
   if (seen.has(value)) return { $: 'cycle' };
   const tag = Object.prototype.toString.call(value);
-  if (tag === '[object RegExp]') return { $: 're', v: String(value), lastIndex: value.lastIndex };
-  if (tag === '[object Date]') return { $: 'date', v: Number.isNaN(value.getTime()) ? 'invalid' : value.toISOString() };
-  if (tag === '[object Uint8Array]') return { $: 'u8', v: Array.from(value) };
-  if (tag === '[object Promise]') return { $: 'promise' };
+  if (Object.hasOwn(PICTURE_OF_TAG, tag)) return PICTURE_OF_TAG[tag](value);
   seen.add(value);
-  let out;
-  if (tag === '[object Map]') out = { $: 'map', v: [...value].map(([k, v]) => [picture(k, seen), picture(v, seen)]) };
-  else if (tag === '[object Set]') out = { $: 'set', v: [...value].map((v) => picture(v, seen)) };
-  else if (Array.isArray(value)) out = value.map((v) => picture(v, seen));
-  else {
-    out = {};
-    for (const key of Object.keys(value)) out[key] = picture(value[key], seen);
-    if (Object.isFrozen(value) && Object.keys(value).length) out.$frozen = true;
-  }
+  const out = pictureOfParts(value, tag, seen);
   seen.delete(value);
   return out;
 }
@@ -167,30 +180,38 @@ function picture(value, seen = new Set()) {
 // errors are what the module does at its edges.
 const PROBES = [[], [null], [''], ['a/b.ts'], ['# Title\n- [ ] one\n- [x] two'], [0], [1], [-1], [[]], [{}], [['a', 'b']], [{ id: 'a', name: 'b' }], ['x', 'y'], [{}, {}], [[], {}], ['a', 1, true]];
 
+const named = (err) => `${err && err.name}: ${err && err.message}`;
+
+/** What one call with `args` gives, resolves to, throws or rejects with. */
+async function probe(value, args) {
+  try {
+    const result = value(...args.map((a) => structuredClone(a)));
+    if (!result || typeof result.then !== 'function') return { ok: picture(result) };
+    try {
+      return { resolves: picture(await result) };
+    } catch (err) {
+      return { rejects: named(err) };
+    }
+  } catch (err) {
+    return { throws: named(err) };
+  }
+}
+
+async function probesOf(value) {
+  const answers = [];
+  for (const args of PROBES) answers.push(await probe(value, args));
+  return answers;
+}
+
+/** A class with methods, which is not called. */
+const isClass = (key, value) => /^[A-Z]/.test(key) && value.prototype && Object.getOwnPropertyNames(value.prototype).length > 1;
+
 async function describeModule(api) {
   const out = { keys: Object.keys(api), values: {}, probes: {} };
   for (const key of Object.keys(api)) {
     const value = api[key];
     out.values[key] = picture(value);
-    if (typeof value !== 'function') continue;
-    if (/^[A-Z]/.test(key) && value.prototype && Object.getOwnPropertyNames(value.prototype).length > 1) continue;
-    out.probes[key] = [];
-    for (const args of PROBES) {
-      try {
-        const result = value(...args.map((a) => structuredClone(a)));
-        if (result && typeof result.then === 'function') {
-          try {
-            out.probes[key].push({ resolves: picture(await result) });
-          } catch (err) {
-            out.probes[key].push({ rejects: `${err && err.name}: ${err && err.message}` });
-          }
-        } else {
-          out.probes[key].push({ ok: picture(result) });
-        }
-      } catch (err) {
-        out.probes[key].push({ throws: `${err && err.name}: ${err && err.message}` });
-      }
-    }
+    if (typeof value === 'function' && !isClass(key, value)) out.probes[key] = await probesOf(value);
   }
   return out;
 }
@@ -265,6 +286,7 @@ if (process.env.SHARED_GOLDEN_UPDATE) {
     };
     fs.mkdirSync(path.dirname(GOLDEN), { recursive: true });
     fs.writeFileSync(GOLDEN, JSON.stringify(golden, null, 1) + '\n');
+    assert.deepEqual(JSON.parse(fs.readFileSync(GOLDEN, 'utf8')), golden, 'the golden reads back as what was described');
   });
 } else {
   // An ES module's exports have no order of their own: they are compared by name.

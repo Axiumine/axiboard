@@ -14,11 +14,17 @@ import path from 'node:path';
 import { callsToWindow } from './window-forward';
 import { must } from './must';
 
+// An export of a function declaration, and of a const up to its value; what of that value is an arrow function.
+// `(?:x|)` is an optional part with no repetition around another.
+const FUNCTION_EXPORT = /^export\s+(?:async\s+|)function\*?\s+([A-Za-z_$][\w$]*)/gm;
+const CONST_EXPORT = /^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+|)=\s*/gm;
+const ARROW_VALUE = /^(?:async\s*|)(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+|)=>/;
+
 /** The names `source` exports as functions (function declarations and arrow or function consts). */
 export function exportedFunctionNames(source: string): string[] {
   const names = new Set<string>();
-  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)/gm)) names.add(must(m[1]));
-  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>/gm)) names.add(must(m[1]));
+  for (const m of source.matchAll(FUNCTION_EXPORT)) names.add(must(m[1]));
+  for (const m of source.matchAll(CONST_EXPORT)) if (ARROW_VALUE.test(source.slice(m.index + m[0].length))) names.add(must(m[1]));
   return [...names];
 }
 

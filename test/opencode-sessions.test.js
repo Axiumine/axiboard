@@ -82,7 +82,7 @@ test('a creation that fails, or whose answer is not the session asked for, is a 
 
 test("the instructions are the session's entry, put with PUT and taken away with DELETE", async () => {
   assert.equal(INSTRUCTIONS_ENTRY, 'axiboard');
-  const service = fakeService((method) => ({ status: method === 'PUT' ? 204 : 204, body: null }));
+  const service = fakeService(() => ({ status: 204, body: null }));
   const sessions = createOpencodeSessions({ service });
   assert.deepEqual(await sessions.setInstructions('ses_a', '/Users/demo/app', 'Use the tools.'), { ok: true });
   assert.deepEqual(await sessions.setInstructions('ses_a', '/Users/demo/app', null), { ok: true });

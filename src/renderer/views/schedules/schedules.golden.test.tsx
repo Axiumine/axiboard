@@ -30,8 +30,8 @@ vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(a
 vi.mock('../session-config-form/SessionConfigForm', async (actual) => ({
   ...(await actual()),
   mountSessionConfigForm: (container: HTMLElement, options: object): unknown => {
-    const form: object = Object(Reflect.get(window, 'SessionConfigForm'));
-    const mount: unknown = Reflect.get(form, 'mount');
+    const form: unknown = Reflect.get(window, 'SessionConfigForm');
+    const mount: unknown = typeof form === 'object' && form !== null ? Reflect.get(form, 'mount') : undefined;
     if (typeof mount !== 'function') throw new TypeError('the world has no SessionConfigForm');
     return Reflect.apply(mount, form, [container, options]);
   },
@@ -71,8 +71,7 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       installSchedulesIsland();
       publishScheduleNames();
       const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
-      golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
 
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
@@ -14,7 +12,7 @@ globalThis.localStorage = {
   },
 };
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 
 /** A real editor state for `filename`, fully parsed, and the sticky lines for the line holding `marker`. */
 async function sticky(filename, doc, marker, options = {}) {
@@ -65,7 +63,9 @@ test('without a syntax tree (shell, TOML: legacy modes) the indentation decides'
 });
 
 test('at most five lines, the outermost', async () => {
-  const doc = Array.from({ length: 7 }, (_, i) => `${'  '.repeat(i)}function f${i}() {`).join('\n') + `\n${'  '.repeat(7)}deep();\n${Array.from({ length: 7 }, (_, i) => `${'  '.repeat(6 - i)}}`).join('\n')}`;
+  const opening = Array.from({ length: 7 }, (_, i) => `${'  '.repeat(i)}function f${i}() {`).join('\n');
+  const closing = Array.from({ length: 7 }, (_, i) => `${'  '.repeat(6 - i)}}`).join('\n');
+  const doc = `${opening}\n${'  '.repeat(7)}deep();\n${closing}`;
   const lines = await sticky('deep.js', doc, 'deep()');
   assert.equal(lines.length, 5);
   assert.equal(lines[0], 'function f0() {');

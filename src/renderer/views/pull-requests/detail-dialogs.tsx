@@ -137,7 +137,7 @@ function useBranchSearch(read: (query: string | null) => Promise<BranchesResult>
       alive.current = false;
       clearTimeout(timer.current);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the dialog opens
 
   const search = (value: string): void => {
     clearTimeout(timer.current);

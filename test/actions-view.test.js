@@ -73,7 +73,7 @@ test('the sidebar lists the workflows, the disabled ones marked, and Management'
   assert.match(html, /data-act="nav-workflow" data-id="1"[^>]*>.*CI/);
   assert.match(html, /class="act-nav-item is-on" data-act="nav-workflow" data-id="1"/);
   assert.match(html, /Nightly<\/span><span class="act-nav-tag">Disabled<\/span>/);
-  for (const label of ['Caches', 'Deployments', 'Runners', 'Attestations', 'Usage metrics', 'Performance metrics']) assert.match(html, new RegExp(label));
+  for (const label of ['Caches', 'Deployments', 'Runners', 'Attestations', 'Usage metrics', 'Performance metrics']) assert.ok(html.includes(label), label);
   assert.doesNotMatch(html, /Lockfile/);
   data.workflows.data.lockfile = true;
   assert.match(ctx.actSideHtml(data), /Lockfile/);

@@ -3,6 +3,7 @@
 // The session navigation keys of the grid (grid-view.ts), pinned as test/grid-view-cards-golden.test.js says.
 const assert = require('node:assert/strict');
 const { makePage, state, scenario, ORDER, show, done } = require('./helpers/grid-view-golden-rig');
+const { setInnerHtml } = require('../testing/test-dom.ts');
 
 /** The cards' boxes: a layout of {id: [left, top, width, height]} as getBoundingClientRect answers. */
 function layout(env, boxes) {
@@ -112,52 +113,61 @@ async function run0(env, fn) {
   return env.run(fn);
 }
 
+const NAV_KEYS = [
+  ['Cmd+Shift+[', { key: '{', code: 'BracketLeft', shiftKey: true }],
+  ['Cmd+Shift+]', { key: '}', code: 'BracketRight', shiftKey: true }],
+  ['Cmd+Left', { key: 'ArrowLeft' }],
+  ['Cmd+Right', { key: 'ArrowRight' }],
+  ['Cmd+Up', { key: 'ArrowUp' }],
+  ['Cmd+Down', { key: 'ArrowDown' }],
+  ['Cmd+Shift+Left', { key: 'ArrowLeft', shiftKey: true }],
+  ['Cmd+Alt+Left', { key: 'ArrowLeft', altKey: true }],
+  ['Cmd+K', { key: 'k' }],
+  ['plain Left', { key: 'ArrowLeft', noMod: true }],
+  ['Cmd+Shift+[ keyup', { key: '{', code: 'BracketLeft', shiftKey: true, type: 'keyup' }],
+  ['Cmd+Left keyup', { key: 'ArrowLeft', type: 'keyup' }],
+];
+
+/** The modifier of the session keys: Cmd on a Mac, Ctrl elsewhere. */
+const primaryMod = (mac) => (mac ? { metaKey: true } : { ctrlKey: true });
+
+/** What one key of the table is taken for and does; the active session is then b1 again, for the next. */
+function pressKey(env, mac, label, init) {
+  const { noMod, ...rest } = init;
+  const mod = noMod ? {} : primaryMod(mac);
+  const { e, prevented } = keyEvent(env, rest.key, { ...rest, ...mod });
+  const win = env.window;
+  const row = {
+    label,
+    isSessionNavKey: win.isSessionNavKey(e),
+    isLineJumpKey: win.isLineJumpKey(e),
+    handled: win.handleSessionNavKey(e),
+    prevented: prevented.length,
+    log: JSON.parse(env.eval('JSON.stringify(__log.splice(0))')),
+    active: env.eval('activeSessionId'),
+  };
+  env.eval('activeSessionId = "b1"');
+  return row;
+}
+
+/** In the grid the arrows go to navigateGrid (the page's, looked up when the key comes): the moves it was asked for. */
+function gridKeys(env, mac) {
+  const moves = [];
+  env.window.navigateGrid = (dir) => moves.push(dir);
+  env.eval('gridViewActive = true');
+  for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+    const { e } = keyEvent(env, key, primaryMod(mac));
+    env.window.handleSessionNavKey(e);
+  }
+  return moves;
+}
+
 scenario('the session navigation keys', 'nav-keys', async (mode) => {
   const out = {};
   for (const mac of [true, false]) {
     const env = await makePage(mode, { open: ['a1', 'b1', 'c1'], active: 'b1', mac });
-    const table = [];
-    const keys = [
-      ['Cmd+Shift+[', { key: '{', code: 'BracketLeft', shiftKey: true }],
-      ['Cmd+Shift+]', { key: '}', code: 'BracketRight', shiftKey: true }],
-      ['Cmd+Left', { key: 'ArrowLeft' }],
-      ['Cmd+Right', { key: 'ArrowRight' }],
-      ['Cmd+Up', { key: 'ArrowUp' }],
-      ['Cmd+Down', { key: 'ArrowDown' }],
-      ['Cmd+Shift+Left', { key: 'ArrowLeft', shiftKey: true }],
-      ['Cmd+Alt+Left', { key: 'ArrowLeft', altKey: true }],
-      ['Cmd+K', { key: 'k' }],
-      ['plain Left', { key: 'ArrowLeft', noMod: true }],
-      ['Cmd+Shift+[ keyup', { key: '{', code: 'BracketLeft', shiftKey: true, type: 'keyup' }],
-      ['Cmd+Left keyup', { key: 'ArrowLeft', type: 'keyup' }],
-    ];
-    for (const [label, init] of keys) {
-      const { noMod, ...rest } = init;
-      const mod = noMod ? {} : mac ? { metaKey: true } : { ctrlKey: true };
-      const { e, prevented } = keyEvent(env, rest.key, { ...rest, ...mod });
-      const win = env.window;
-      const row = {
-        label,
-        isSessionNavKey: win.isSessionNavKey(e),
-        isLineJumpKey: win.isLineJumpKey(e),
-        handled: win.handleSessionNavKey(e),
-        prevented: prevented.length,
-        log: JSON.parse(env.eval('JSON.stringify(__log.splice(0))')),
-        active: env.eval('activeSessionId'),
-      };
-      table.push(row);
-      env.eval('activeSessionId = "b1"');
-    }
-    out[mac ? 'mac' : 'other'] = table;
-    // In the grid the arrows go to navigateGrid (the page's, looked up when the key comes).
-    const moves = [];
-    env.window.navigateGrid = (dir) => moves.push(dir);
-    env.eval('gridViewActive = true');
-    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
-      const { e } = keyEvent(env, key, mac ? { metaKey: true } : { ctrlKey: true });
-      env.window.handleSessionNavKey(e);
-    }
-    out[mac ? 'macGrid' : 'otherGrid'] = moves;
+    out[mac ? 'mac' : 'other'] = NAV_KEYS.map(([label, init]) => pressKey(env, mac, label, init));
+    out[mac ? 'macGrid' : 'otherGrid'] = gridKeys(env, mac);
     assert.deepEqual(done(env), []);
   }
   return out;
@@ -166,11 +176,7 @@ scenario('the session navigation keys', 'nav-keys', async (mode) => {
 scenario('isTextEditingTarget', 'text-target', async (mode) => {
   const env = await makePage(mode, {});
   const doc = env.document;
-  const make = (html) => {
-    const host = doc.createElement('div');
-    host.innerHTML = html;
-    return host.firstChild;
-  };
+  const make = (html) => setInnerHtml(doc.createElement('div'), html).firstChild;
   const editable = make('<div contenteditable="true"></div>');
   Object.defineProperty(editable, 'isContentEditable', { value: true });
   const out = {

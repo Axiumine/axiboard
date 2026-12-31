@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
+const { editorModule } = require('./helpers/import-file');
 
 // The commands on lines and case (public/editor/text-commands.mjs), on real editor states.
-const commands = () => import(pathToFileURL(srcPaths.file('public/editor/text-commands.mjs')).href);
+const commands = () => editorModule('text-commands');
 
 async function run(name, doc, ranges, { readOnly = false } = {}) {
   const cmd = (await commands())[name];

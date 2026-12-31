@@ -212,7 +212,7 @@ interface Run {
 
 async function run(setup: (pin: Pin) => void, initialOnTop: boolean, setResult: boolean): Promise<Run> {
   const getWindowOnTop = vi.fn(() => Promise.resolve(initialOnTop));
-  const setWindowOnTop = vi.fn((_onTop: boolean) => Promise.resolve(setResult));
+  const setWindowOnTop = vi.fn<(onTop: boolean) => Promise<boolean>>(() => Promise.resolve(setResult));
   Reflect.set(window, 'api', { getWindowOnTop, setWindowOnTop });
   const pin = button();
   setup(pin);
@@ -248,7 +248,7 @@ describe('setupWindowPin', () => {
     expect(tsRun.initial.html).toBe(recorded.initial.html);
     expect(tsRun.initial.html).toContain('14');
     expect(tsRun.getCalls).toBe(1);
-    expect(tsRun.setCalls.length).toBe(2);
+    expect(tsRun.setCalls).toHaveLength(2);
   });
 
   test('a click asks for the opposite of the current state', async () => {

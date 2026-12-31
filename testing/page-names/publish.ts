@@ -33,8 +33,8 @@ export function publishAccessor(target: Target, name: string, get: () => unknown
  * Publishes `name` as a page variable that scripts read and set by its bare name, as they did the `let` of a classic
  * script. `initial` gives its first value when it is first read.
  */
-export function publishVariable<T>(target: Target, name: string, initial: () => T): void {
-  let value: T | undefined;
+export function publishVariable(target: Target, name: string, initial: () => unknown): void {
+  let value: unknown;
   let made = false;
   publishAccessor(
     target,
@@ -46,7 +46,7 @@ export function publishVariable<T>(target: Target, name: string, initial: () => 
       }
       return value;
     },
-    (next: T) => {
+    (next: unknown) => {
       value = next;
       made = true;
     },

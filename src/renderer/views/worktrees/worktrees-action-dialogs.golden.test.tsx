@@ -26,6 +26,8 @@ import { golden } from '../../../../testing/golden-api';
 import { fieldsIn } from '../../../common/unknown-values';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, block, hasLegacy, readLegacy as read } from '../../../../testing/worktrees-legacy';
+import { driver, flush, norm } from '../../../../testing/worktrees-dialog-driver';
+import type { Driver } from '../../../../testing/worktrees-dialog-driver';
 import { wireProjectPage } from '../../app/wire/project-page';
 import { wireProjects } from '../../app/wire/projects';
 import { wireShell } from '../../app/wire/shell';
@@ -35,7 +37,6 @@ wireProjects();
 wireShell();
 
 const clone = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true, formState: true }) as string;
 const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
 // --- The world ---
@@ -133,54 +134,6 @@ function twinImpl(): Impl {
   return { ...dialogs, tabState: wtTabState };
 }
 
-// --- Driver ---
-
-const flush = (ms = 15) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-interface Driver {
-  snap(label: string): void;
-  flush(ms?: number): Promise<void>;
-  click(sel: string): Promise<void>;
-  change(sel: string, value: string): Promise<void>;
-  input(sel: string, value: string): Promise<void>;
-  escape(): Promise<void>;
-}
-
-function driver(steps: unknown[], projectId: string, tabState: (id: string) => WtTabState): Driver {
-  const el = <T extends Element>(sel: string): T => {
-    const found = document.querySelector<T>(sel);
-    if (!found) throw new Error(`no ${sel}`);
-    return found;
-  };
-  return {
-    snap: (label) => {
-      const overlay = document.querySelector('.add-project-overlay');
-      steps.push({ label, dialog: overlay ? norm(overlay) : null, dialogOpen: tabState(projectId).dialogOpen });
-    },
-    flush,
-    click: async (sel) => {
-      el<HTMLElement>(sel).click();
-      await flush();
-    },
-    change: async (sel, value) => {
-      const node = el<HTMLSelectElement>(sel);
-      node.value = value;
-      node.dispatchEvent(new Event('change', { bubbles: true }));
-      await flush();
-    },
-    input: async (sel, value) => {
-      const node = el<HTMLInputElement>(sel);
-      node.value = value;
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-      await flush();
-    },
-    escape: async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await flush();
-    },
-  };
-}
-
 // --- Scenarios ---
 
 const SHOP = '/work/demo/shop';
@@ -248,7 +201,7 @@ async function check(name: string, setup: Setup, run: (impl: Impl, project: WtAc
   const goldenName = `worktrees-actions-dialogs-${name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/-+$/, '')}`;
+    .replace(/-$/, '')}`;
   counter += 1000;
   const start = counter;
   let expected: unknown = null;
@@ -396,7 +349,12 @@ suite('wtMergedDialog', () => {
     h.snap('ticked');
     await h.click(OK);
   });
-  record('a removal fails and a branch stays', { responses: base({ removeWorktree: (_id: string, p: string) => (p.endsWith('done-1') ? { ok: false, error: 'dirty' } : p.endsWith('feat-cart') ? { ok: true, branchError: 'not merged\nmore' } : { ok: false }) }) }, async (h) => {
+  /** done-1 is dirty, feat-cart goes but its branch stays, any other fails without a reason. */
+  const removalOf = (_id: string, p: string) => {
+    if (p.endsWith('done-1')) return { ok: false, error: 'dirty' };
+    return p.endsWith('feat-cart') ? { ok: true, branchError: 'not merged\nmore' } : { ok: false };
+  };
+  record('a removal fails and a branch stays', { responses: base({ removeWorktree: removalOf }) }, async (h) => {
     await h.click('input[data-merged="3"]');
     await h.click(OK);
   });
@@ -418,17 +376,18 @@ suite('wtMergedDialog', () => {
     h.snap('failed');
     await h.escape();
   });
-  record(
-    'the older base answer is dropped',
-    { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? new Promise((r) => setTimeout(() => r({ ok: true, base: 'develop', worktrees: [item('slow-1')] }), 25)) : b === 'origin/main' ? { ok: true, base: 'origin/main', worktrees: [item('fast-1')] } : merged) }) },
-    async (h) => {
-      await h.change('#wt-x-base', 'develop');
-      await h.change('#wt-x-base', 'origin/main');
-      await h.flush(50);
-      h.snap('after both');
-      await h.click(CANCEL);
-    },
-  );
+  /** `develop` answers late, `origin/main` at once: the older answer comes after the newer one. */
+  const developLate = (_id: string, _p: string, b: string) => {
+    if (b === 'develop') return new Promise((r) => setTimeout(() => r({ ok: true, base: 'develop', worktrees: [item('slow-1')] }), 25));
+    return b === 'origin/main' ? { ok: true, base: 'origin/main', worktrees: [item('fast-1')] } : merged;
+  };
+  record('the older base answer is dropped', { responses: base({ getMergedWorktrees: developLate }) }, async (h) => {
+    await h.change('#wt-x-base', 'develop');
+    await h.change('#wt-x-base', 'origin/main');
+    await h.flush(50);
+    h.snap('after both');
+    await h.click(CANCEL);
+  });
 });
 
 suite('wtSettingsDialog', () => {

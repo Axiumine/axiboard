@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { transcriptScript } = require('../testing/transcript-classic');
 const { rendererScript } = require('../testing/renderer-classic');
+const { setInnerHtml } = require('../testing/test-dom.ts');
 
 test('message search handles platform find shortcuts only while the viewer is visible', () => {
   for (const platform of ['MacIntel', 'Win32', 'Linux x86_64']) {
@@ -69,7 +70,7 @@ test('messages open beside the project list before loading and ignore replies af
   vm.runInContext(transcriptScript({ install: ['installTranscript'] }), context);
   // The viewer's one-line messages are React; here, text in the stand-in (its test seam, R23: was setJsonlBodyMessage).
   context.__axTranscriptModules.default.viewerSeams.setBodyMessage = (text) => {
-    context.jsonlViewerBody.innerHTML = `<div class="plans-empty">${text}</div>`;
+    setInnerHtml(context.jsonlViewerBody, `<div class="plans-empty">${text}</div>`);
   };
   const first = context.showJsonlViewer({ sessionId: 'first' });
   assert.deepEqual(entered, [['project-1', 'first']]);

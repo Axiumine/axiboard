@@ -6,8 +6,11 @@ const assert = require('node:assert/strict');
 
 const { computeGitGraphLayout } = require(srcPaths.file('public/git-graph-layout'));
 
+/** `object` without its `key`. */
+const without = (object, key) => Object.fromEntries(Object.entries(object).filter(([name]) => name !== key));
+
 // viaLane (the lane an edge runs down) is covered by its own test below.
-const withoutVia = ({ viaLane, ...edge }) => edge;
+const withoutVia = (edge) => without(edge, 'viaLane');
 
 // Fixtures below list commits newest-first, exactly as `git log` (and so
 // `git-graph-service.js`) hands them to the layout function — row 0 is the
@@ -297,7 +300,7 @@ test('incremental re-layout ("Load More") matches laying out the combined window
   // `row` is local to each call (always the index within that call's own
   // array) and is expected to differ between the fresh and incremental
   // runs; compare everything else.
-  const strip = (rows) => rows.map(({ row, ...rest }) => rest);
+  const strip = (rows) => rows.map((one) => without(one, 'row'));
   assert.deepStrictEqual(strip(secondResult), strip(fresh.slice(2)));
 
   // The convergence at `w` started on the first page (m's branch-out edge)
@@ -313,7 +316,7 @@ test('incremental re-layout also matches from-scratch on a purely linear split (
   const fresh = computeGitGraphLayout(all);
   const firstResult = computeGitGraphLayout(all.slice(0, 4), null);
   const secondResult = computeGitGraphLayout(all.slice(4), null, { priorState: firstResult.state });
-  const strip = (rows) => rows.map(({ row, ...rest }) => rest);
+  const strip = (rows) => rows.map((one) => without(one, 'row'));
   assert.deepStrictEqual(strip(firstResult), strip(fresh.slice(0, 4)));
   assert.deepStrictEqual(strip(secondResult), strip(fresh.slice(4)));
 });

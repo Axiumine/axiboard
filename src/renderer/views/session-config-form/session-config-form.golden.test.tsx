@@ -59,8 +59,7 @@ describe('session config form, React twin against the legacy goldens', () => {
       };
       await scenario.run(driver);
       await golden.settle();
-      golden.matchGolden(`session-config-form-${name}`, { steps: recorder.steps }, { dir: GOLDENS });
-      expect(true).toBe(true);
+      expect(() => golden.matchGolden(`session-config-form-${name}`, { steps: recorder.steps }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

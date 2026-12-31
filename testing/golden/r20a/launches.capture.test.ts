@@ -7,15 +7,15 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import { SCENARIOS } from './launches.fixtures';
 import { expectGolden, hasLaunchesScript, missingDeps, runLegacy } from './legacy-driver';
+import { captureTest } from '../capture';
 
 // Without session-launches.js (removed by R20a phase B) there is nothing to capture: the goldens stay as committed.
 const skip = missingDeps() || !hasLaunchesScript();
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`session launches legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`session launches legacy golden: ${name}`, { skip }, async () => {
     expectGolden(`launches-${name}`, await runLegacy(scenario, 'launches'));
   });
 }

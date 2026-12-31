@@ -79,7 +79,7 @@ function useCandidates({ side, author, read }: SidePickerOptions): Candidates {
       alive.current = false;
       clearTimeout(timer.current);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the picker opens
 
   const filter = (value: string): void => {
     clearTimeout(timer.current);

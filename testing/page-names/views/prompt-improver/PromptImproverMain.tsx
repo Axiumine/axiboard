@@ -20,7 +20,7 @@ export function PromptImproverMain(): React.ReactElement | null {
     setController(made.controller);
     return () => {
       made.dispose();
-      for (const name of names) delete win[name];
+      for (const name of names) Reflect.deleteProperty(win, name);
     };
   }, []);
   return controller ? <PromptImproverOverlay controller={controller} /> : null;

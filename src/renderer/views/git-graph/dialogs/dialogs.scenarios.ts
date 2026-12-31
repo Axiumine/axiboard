@@ -13,6 +13,12 @@ import { REMOTES, call, show, CANCEL, primary, type Scenario, type Dialogs } fro
 import { REPOSITORY_SCENARIOS } from './dialogs-repository.scenarios';
 
 export { golden };
+
+/** An action whose second and third calls fail, each with its own error. */
+function secondAndThirdFail(_params: unknown, n: number): unknown {
+  if (n === 2) return { error: 'second failed' };
+  return n === 3 ? { error: 'third failed' } : { ok: true };
+}
 export { GOLDENS } from './dialogs-kit.scenarios';
 export type { Ctx, Dialogs, Scenario, Step } from './dialogs-kit.scenarios';
 
@@ -239,6 +245,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'keys-ime-enter': {
     open: show('gitGraphShowCreateBranchDialog', { commitHash: 'abc123' }),
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- a composing Enter of an IME is a keydown with keyCode 229, which the dialog must ignore
     steps: [{ type: ['#gg-createbranch-name', 'k'] }, { key: 'Enter', init: { isComposing: true } }, { key: 'Enter', init: { keyCode: 229 } }, { key: 'Enter' }],
   },
   'keys-enter-textarea': {
@@ -284,6 +291,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     steps: [primary, primary],
   },
   'scaffold-throws-string': {
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test: a submit rejected with a plain string, which the dialog shows as it is
     open: (d, ctx) => call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', onSubmit: () => Promise.reject('plain text'), onIdle: () => ctx.log.push('idle') }),
     steps: [primary],
   },
@@ -328,7 +336,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     open: (d, ctx) => {
       const handle = fieldsIn(call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', onSubmit: () => undefined, onCancel: () => ctx.log.push('cancel') }));
       invoke(handle, 'showError', 'shown by the caller');
-      ctx.log.push(['keys', Object.keys(handle).sort()]);
+      ctx.log.push(['keys', Object.keys(handle).sort((a, b) => a.localeCompare(b))]);
       return handle;
     },
     steps: [{ flush: true }],
@@ -367,7 +375,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'run-action-multi': {
     open: (d, ctx) => call(d, 'gitGraphRunDialogActionMulti', ctx.params(), 'pushX', [{ r: 1 }, { r: 2 }, { r: 3 }]),
-    responses: { pushX: (_p, n) => (n === 2 ? { error: 'second failed' } : n === 3 ? { error: 'third failed' } : { ok: true }) },
+    responses: { pushX: secondAndThirdFail },
   },
   'run-action-multi-all-fail': {
     open: (d, ctx) => call(d, 'gitGraphRunDialogActionMulti', ctx.params(), 'pushX', [{ r: 1 }]),

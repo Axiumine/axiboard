@@ -43,6 +43,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { PAGE } = require('./window-page-html');
+const { targetIn, squeeze, childLook } = require('./window-page-step');
 
 process.env.TZ = 'UTC';
 
@@ -138,7 +139,8 @@ async function loadWindowPage(golden, opts = {}) {
     configurable: true,
     /** @this {Element} @returns {number} */
     get() {
-      return this.classList && this.classList.contains('sidebar-tip') ? (this.classList.contains('with-action') ? 150 : 100) : 0;
+      if (!this.classList || !this.classList.contains('sidebar-tip')) return 0;
+      return this.classList.contains('with-action') ? 150 : 100;
     },
   };
   /** A browser resets the scroll of what leaves the tree: here, of what is moved into another window or back. @param {import('../r18a/types').PageElement | null} node */
@@ -288,6 +290,14 @@ async function loadWindowPage(golden, opts = {}) {
     return win;
   };
 
+  /** One part of a step: the window `selector` is in and its HTML there; null when it is in neither. @param {string} selector @param {(node: Node | null) => string} norm */
+  const partOf = (selector, norm) => {
+    const at = page.where(selector);
+    if (!at) return null;
+    const doc = at === 'main' ? w.document : children[children.length - 1]?.document;
+    return { in: at, html: norm(doc?.querySelector(selector) ?? null) };
+  };
+
   /** @type {import('./types').WindowPage} */
   const page = {
     env,
@@ -318,13 +328,13 @@ async function loadWindowPage(golden, opts = {}) {
      * @param {'main'|'child'} where
      * @param {'window'|'document'|'body'|Element} target
      * @param {string} type
-     * @param {import('./types').EventFields} [init]
-     * @param {import('./types').EventKind} [ctor]
+     * @param {import('./types').FireInit} [init]  the event's members, and its `kind` (default: Event)
      */
-    fire: async (where, target, type, init = {}, ctor = 'Event') => {
+    fire: async (where, target, type, init = {}) => {
+      const { kind = 'Event', ...members } = init;
       const win = winOf(where);
-      const t = target === 'window' ? win : target === 'document' ? win.document : target === 'body' ? win.document.body : target;
-      const event = new win[ctor](type, { bubbles: true, cancelable: true, ...init });
+      const t = targetIn(win, target);
+      const event = new win[kind](type, { bubbles: true, cancelable: true, ...members });
       await env.run(() => {
         t.dispatchEvent(event);
       });
@@ -341,7 +351,7 @@ async function loadWindowPage(golden, opts = {}) {
     drag: async (where, target, type, init = {}) => {
       const { clientY = 0, types = ['Files'], files = [] } = init;
       const win = winOf(where);
-      const t = target === 'window' ? win : target === 'document' ? win.document : target === 'body' ? win.document.body : target;
+      const t = targetIn(win, target);
       const event = new win.MouseEvent(type, { bubbles: true, cancelable: true, clientY });
       const dt = { types, files, dropEffect: 'none' };
       Object.defineProperty(event, 'dataTransfer', { value: dt });
@@ -351,7 +361,7 @@ async function loadWindowPage(golden, opts = {}) {
       return { prevented: event.defaultPrevented, dropEffect: dt.dropEffect };
     },
     /** A press (pointerdown by default) in a window: where the user last worked. @param {'main'|'child'} where @param {'pointerdown'|'keydown'|'contextmenu'} [type] */
-    press: (where, type = 'pointerdown') => page.fire(where, 'body', type, {}, type === 'keydown' ? 'KeyboardEvent' : 'MouseEvent'),
+    press: (where, type = 'pointerdown') => page.fire(where, 'body', type, { kind: type === 'keydown' ? 'KeyboardEvent' : 'MouseEvent' }),
     /**
      * A listener of the page that hears both windows: added as the page's modules add one since R21b part 2,
      * through listenOnBothWindows (views/sidebar/page-lookups.ts); it records `label@window` in `heard` for
@@ -383,7 +393,8 @@ async function loadWindowPage(golden, opts = {}) {
     where: (selector) => {
       const main = w.document.documentElement.querySelector(selector);
       const child = children[children.length - 1]?.document.querySelector(selector) ?? null;
-      return main ? 'main' : child ? 'child' : null;
+      if (main) return 'main';
+      return child ? 'child' : null;
     },
     /** A rectangle for an element's getBoundingClientRect. @param {Element} element @param {Partial<Record<'left' | 'top' | 'width' | 'height', number>>} r */
     stubRect: (element, r) => {
@@ -409,13 +420,6 @@ async function loadWindowPage(golden, opts = {}) {
      * @param {import('./types').SnapMore} [more]
      */
     snap: (label, more = {}) => {
-      // An icon is one line: its size and the start of its first path say which it is.
-      const squeeze = (/** @type {string} */ text) =>
-        text.replace(/^( *)<svg ([^>]*)>\n[\s\S]*?\n\1<\/svg>$/gm, (/** @type {string} */ _all, /** @type {string} */ pad, /** @type {string} */ attrs) => {
-          const d = /<path d="([^"]{0,16})/.exec(_all);
-          const size = /(?:^| )width="(\d+)"/.exec(attrs);
-          return `${pad}<svg size="${size ? size[1] : ''}" d="${d ? d[1] : ''}"></svg>`;
-        });
       const norm = (/** @type {Node | null} */ node) => squeeze(golden.normalizeHtml(node, { skip: 'script' }));
       const child = children[children.length - 1];
       /** @type {import('./types').WindowStep} */
@@ -429,22 +433,8 @@ async function loadWindowPage(golden, opts = {}) {
         if (child) out.childBody = page.outline(child.document);
       }
       out.sidebarIn = page.where('#sidebar');
-      if (child) {
-        out.child = {
-          title: child.document.title,
-          doctype: child.document.doctype ? child.document.doctype.name : null,
-          compatMode: child.document.compatMode,
-          closed: !!child.closed,
-        };
-      }
-      if (more.parts) {
-        out.parts = {};
-        for (const selector of more.parts) {
-          const at = page.where(selector);
-          const found = at === 'main' ? w.document.querySelector(selector) : at === 'child' ? (child?.document.querySelector(selector) ?? null) : null;
-          out.parts[selector] = at ? { in: at, html: norm(found) } : null;
-        }
-      }
+      if (child) out.child = childLook(child);
+      if (more.parts) out.parts = Object.fromEntries(more.parts.map((selector) => [selector, partOf(selector, norm)]));
       out.storage = env.localStorage.getItem('sidebarDetached');
       out.calls = env.fake.take();
       out.resizes = state.resizes;

@@ -4,11 +4,10 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { pathToFileURL } = require('node:url');
 // The ES modules of @codemirror/state and view, the same instances the editor's modules import.
 const codemirror = async () => ({ ...(await import('@codemirror/state')), ...(await import('@codemirror/view')) });
 
-const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const { editorModule } = require('./helpers/import-file');
 const cursorsSource = fs.readFileSync(srcPaths.file('public/editor/cursors.mjs'), 'utf8');
 const slice = (from, to) => cursorsSource.slice(cursorsSource.indexOf(from), cursorsSource.indexOf(to, cursorsSource.indexOf(from)));
 

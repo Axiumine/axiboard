@@ -6,12 +6,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { marked } from 'marked';
 import { renderJsonlText } from './text';
+import { setInnerHtml } from '../../../../testing/test-dom';
 
 /** What an element holds once `html` is put in it. */
 function shown(html: string): string {
-  const el = document.createElement('div');
-  el.innerHTML = html;
-  return el.innerHTML;
+  return setInnerHtml(document.createElement('div'), html).innerHTML;
 }
 
 const BENIGN: Record<string, string> = {
@@ -49,8 +48,7 @@ describe('renderJsonlText with marked', () => {
   ];
   for (const [name, text] of HOSTILE) {
     test(`hostile: ${name}`, () => {
-      const el = document.createElement('div');
-      el.innerHTML = renderJsonlText(text);
+      const el = setInnerHtml(document.createElement('div'), renderJsonlText(text));
       for (const node of el.querySelectorAll('*')) {
         for (const attr of node.getAttributeNames()) expect(attr.toLowerCase().startsWith('on')).toBe(false);
         for (const attr of ['href', 'src']) expect(node.getAttribute(attr) || '').not.toMatch(/script:/i);

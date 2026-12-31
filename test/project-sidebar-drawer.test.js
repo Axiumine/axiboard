@@ -9,6 +9,7 @@ const { plain, others } = require('./helpers/project-sidebar-drawer-world');
 const { parsePlan, parseTodos } = require(srcPaths.file('public/plan-parser'));
 const { installProjectHelpers } = require('../testing/project-helpers-vm');
 const { installProjectList } = require('../testing/project-list-vm');
+const { setInnerHtml } = require('../testing/test-dom.ts');
 
 // --- Navigation: the Session tab and the session it remembers ---
 
@@ -110,7 +111,7 @@ test('the second line lists plan, todos, tracks and sessions as numbers, then th
     sessions: 36,
   });
   assert.equal(text, 'Plan 1/2 · Todos 2/3 · Tracks 3 · Sessions 36 · 7m ago');
-  const shown = html.replace(/<span class="proj-stat-label">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '');
+  const shown = html.replace(/<span class="proj-stat-label">[^<]*<\/span>/g, '').replace(/<[^<>]+>/g, '');
   assert.equal(shown, '1/2 · 2/3 · 3 · 36 · 7m ago', 'without the pointer only the numbers show');
   assert.match(html, /data-stat="plan"><span class="proj-stat-label">Plan&nbsp;<\/span>1\/2/);
   assert.match(html, /data-stat="sessions"><span class="proj-stat-label">Sessions&nbsp;<\/span>36/);
@@ -157,7 +158,7 @@ test('a changed drawer gets the new content', () => {
 test('with an app theme the new rows are compared in the colours the ones on screen have', () => {
   const theme = {
     paint: (node) => {
-      node.innerHTML = node.innerHTML.replace('#d73a4a', '#a0202e');
+      setInnerHtml(node, node.innerHTML.replace('#d73a4a', '#a0202e'));
     },
   };
   const same = redraw('<b style="color:#a0202e">pin</b>', '<b style="color:#d73a4a">pin</b>', theme);

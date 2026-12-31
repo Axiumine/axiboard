@@ -35,7 +35,7 @@ const srcPaths = require('../testing/paths');
 const { skip, skipTui, sleep, until, startFakeModel, isolate, fakeGraphServer, listedIn, appSide, startTui, endTui, serviceOf, startService, recordsIn, assertPtyWorks, callsOf } = require('./helpers/opencode-real-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { ps } = require('./helpers/programs');
 const fs = require('node:fs');
 
 // --- The tests ---
@@ -209,7 +209,7 @@ test('stop: a session and its subagent, which runs a command through opencode-pt
   // Its model request comes only once the command has ended: the command itself is looked for.
   await until(
     () =>
-      spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+      ps(['-eo', 'args'], { encoding: 'utf8' })
         .stdout.split('\n')
         .some((line) => line.trim() === model.command),
     'its command runs',
@@ -222,7 +222,7 @@ test('stop: a session and its subagent, which runs a command through opencode-pt
   const left = await active();
   assert.equal(left.includes(main.launchId) || left.includes(childId), false, `still active: ${left}`);
   for (const id of [main.launchId, childId]) assert.equal((await service.request('GET', `/api/session/${id}`)).status, 200, `${id} is still there`);
-  const sleeping = spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+  const sleeping = ps(['-eo', 'args'], { encoding: 'utf8' })
     .stdout.split('\n')
     .filter((line) => line.trim() === model.command);
   t.diagnostic(`the subagent's command after the stop: ${sleeping.length ? 'still running' : 'gone'}`);

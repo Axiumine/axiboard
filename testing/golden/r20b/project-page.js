@@ -45,6 +45,8 @@ const GOLDENS = path.join(__dirname, '__goldens__');
 
 const { PAGE, REAL, legacyExists, mode, legacyMode, inline, withoutConverted, NOW, iso, makeSession, makeProject, svgHash, HARNESSES, planResult, LEGACY_DIR } = require('./project-page-setup');
 const { stepHelpers } = require('./project-page-steps');
+const { argumentText, menuRow } = require('./project-page-log');
+const { setInnerHtml } = require('../../test-dom.ts');
 
 /** @typedef {import('./types').SessionState} SessionState */
 /** @typedef {import('./types').ProjectPageOptions} ProjectPageOptions */
@@ -76,30 +78,15 @@ async function loadProjectPage(golden, opts = {}) {
       if (value !== undefined) query.set(key, typeof value === 'string' ? value : JSON.stringify(value));
     }
   }
-  const url = `http://localhost/index.html${query.toString() ? `?${query}` : ''}`;
+  const search = query.toString() ? `?${query}` : '';
+  const url = `http://localhost/index.html${search}`;
   const html = PAGE.replace('SCRIPTS', tags.join('\n'));
 
   /** @type {string[]} */
   const log = [];
-  /** What a stand-in logs of an argument. @param {unknown} v @returns {string} */
-  const fmt = (v) => {
-    if (v === null) return 'null';
-    if (v === undefined) return 'undefined';
-    if (typeof v === 'function') return 'fn';
-    if (typeof v === 'string') return JSON.stringify(v);
-    if (typeof v !== 'object') return String(v);
-    /** @type {{ nodeType?: number, localName?: string, nodeName?: string, id?: unknown, className?: unknown, sessionId?: unknown }} */
-    const o = v;
-    if (typeof o.nodeType === 'number') {
-      return o.nodeType === 1 ? `<${o.localName}${o.id ? '#' + o.id : ''}${o.className && typeof o.className === 'string' ? '.' + o.className.trim().split(/\s+/).join('.') : ''}>` : `#${o.nodeName}`;
-    }
-    if (Array.isArray(o)) return `[${o.map(fmt).join(', ')}]`;
-    if (typeof o.sessionId === 'string' && 'projectPath' in o) return `session:${o.sessionId}`;
-    if ('root' in o && 'tracks' in o) return `project:${o.id}`;
-    if (typeof o.id === 'string' && 'sessions' in o && !('root' in o)) return `track:${o.id}`;
-    const text = JSON.stringify(golden.cloneArg(o));
-    return text.length > 240 ? `${text.slice(0, 240)}...` : text;
-  };
+  const fmt = argumentText(golden);
+  /** A menu entry that logs which menu it was of. @param {string} name @param {string} label */
+  const menuEntry = (name, label) => ({ label, onClick: () => log.push(`${name} -> ${label}`) });
   const rec = recorder(log, fmt);
 
   const files = opts.files || {};
@@ -118,7 +105,8 @@ async function loadProjectPage(golden, opts = {}) {
     getProjectPlan: (/** @type {string} */ id) => {
       const project = projects.find((p) => p.id === id);
       const given = opts.plan && opts.plan[id];
-      return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? planResult(project ? project.root : '/demo/none')));
+      const root = project ? project.root : '/demo/none';
+      return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? planResult(root)));
     },
     setProjectIcon: (/** @type {string} */ id, /** @type {string | null} */ png) => Promise.resolve({ ok: true, project: { id, icon: png ? 'icon.png' : null, iconUrl: png ? `file:///demo/icons/${id}.png` : null } }),
     ...overviewResults(NOW, (id) => projects.find((project) => project.id === id)),
@@ -196,7 +184,7 @@ async function loadProjectPage(golden, opts = {}) {
         log.push(`scrollIntoView ${fmt(this)} ${JSON.stringify(options || null)}`);
       };
       w.addEventListener('resize', () => log.push('window resize'));
-      w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\]\[.#:])/g, '\\$1') };
+      w.CSS = { escape: (/** @type {string} */ s) => String(s).replace(/(["\\\][.#:])/g, '\\$1') };
       /** @param {import('./types').ResizeEntry['callback']} callback @returns {import('./types').ResizeEntry} */ const entryOf = (callback) => ({ callback, targets: [] });
       w.ResizeObserver = class {
         entry = entryOf(() => {});
@@ -379,12 +367,14 @@ async function loadProjectPage(golden, opts = {}) {
       // The hosted tabs: each draws a marker into the body and logs the call.
       const hosted = (/** @type {string} */ name, /** @type {string} */ tab) =>
         rec(name, (/** @type {import('./types').Project} */ project, /** @type {HTMLElement} */ body) => {
-          body.innerHTML = `<div class="hosted-tab" data-hosted="${tab}" data-project="${project.id}"></div>`;
+          setInnerHtml(body, `<div class="hosted-tab" data-hosted="${tab}" data-project="${project.id}"></div>`);
         });
       w.renderFilesTab = rec('renderFilesTab', (project, body) => {
         const root = (filesUis.get(project.id) || {}).root;
         const state = filesStates.get(`${project.id}:${root}`);
-        body.innerHTML = `<div class="hosted-tab" data-hosted="files" data-project="${project.id}" data-selected="${state ? state.selected : ''}" data-expanded="${state ? [...state.expanded].sort().join(',') : ''}"></div>`;
+        const selected = state ? state.selected : '';
+        const expanded = state ? [...state.expanded].sort().join(',') : '';
+        setInnerHtml(body, `<div class="hosted-tab" data-hosted="files" data-project="${project.id}" data-selected="${selected}" data-expanded="${expanded}"></div>`);
       });
       w.renderProjectGitWorkspace = hosted('renderProjectGitWorkspace', 'git');
       w.renderKnowledgeTab = hosted('renderKnowledgeTab', 'knowledge');
@@ -414,9 +404,7 @@ async function loadProjectPage(golden, opts = {}) {
       w.eval(r20aIslandsScript());
       w.showContextMenu = (menu, at) => {
         const where = at && at.anchor ? `anchor ${fmt(at.anchor)}` : `at ${at && at.x},${at && at.y}`;
-        /** @type {(item: import('./types').MenuItem) => string} */ const text = (item) =>
-          item.sep ? '-' : item.head ? `# ${item.head}` : `${item.label}${item.hint ? ` (${item.hint})` : ''}${item.icon ? ' *' : ''}${item.disabled ? ' [disabled]' : ''}${item.submenu ? ` > [${item.submenu.map(text).join(' | ')}]` : ''}`;
-        log.push(`menu ${where} [${menu.map(text).join(' | ')}]`);
+        log.push(`menu ${where} [${menu.map(menuRow).join(' | ')}]`);
         lastMenu = menu;
       };
       w.renderProjectList = rec('renderProjectList');
@@ -450,7 +438,7 @@ async function loadProjectPage(golden, opts = {}) {
         }
       });
       /** @type {<A extends unknown[]>(name: string, labels: (...a: A) => string[]) => (...a: A) => import('./types').MenuItem[]} */
-      const items = (name, labels) => rec(name, (...a) => labels(...a).map((label) => ({ label, onClick: () => log.push(`${name} -> ${label}`) })));
+      const items = (name, labels) => rec(name, (...a) => labels(...a).map((label) => menuEntry(name, label)));
       w.projectMenuItems = items('projectMenuItems', (/** @type {import('./types').Project} */ p, /** @type {{ fromPage?: boolean } | undefined} */ o) => [`Project menu${o && o.fromPage ? ' (page)' : ''}`, `Rename ${p.name}`]);
       w.trackMenuItems = items('trackMenuItems', (/** @type {import('./types').Project} */ p, /** @type {import('./types').Track | null} */ t) => [t ? `Track menu ${t.name}` : 'General menu', 'Rename track']);
       w.sessionMoveItems = items('sessionMoveItems', (/** @type {import('./types').Session} */ s) => (w.__moveTargets === undefined ? [`Move ${s.sessionId} to Alpha`, `Move ${s.sessionId} to Beta`] : w.__moveTargets));

@@ -6,13 +6,13 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { hasGit } = require('./helpers/programs');
 
 const git = require(srcPaths.file('git'));
 const gitActions = require(srcPaths.file('git-actions'));
 const service = require(srcPaths.file('git-graph-service'));
 
-const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+const haveGit = hasGit();
 const skip = !haveGit && 'git not installed';
 // The hooks below are shell scripts with an executable bit.
 const skipHooks = skip || (process.platform === 'win32' && 'POSIX hooks');
@@ -43,7 +43,7 @@ function hook(repo, name, script) {
   const file = path.join(repo, '.git', 'hooks', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `#!/bin/sh\n${script}\n`);
-  fs.chmodSync(file, 0o755);
+  fs.chmodSync(file, 0o700);
 }
 
 test('commitStaged takes the staged files only, and the message as typed', { skip }, async () => {

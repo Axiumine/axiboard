@@ -8,7 +8,7 @@ import { instance } from '../../../testing/must';
 import { IslandBoundary } from './IslandBoundary';
 import { isMounted, mountIsland, unmountIsland } from './mount';
 
-function Hello({ name, onMount }: { name: string; onMount?: () => () => void }) {
+function Hello({ name, onMount }: Readonly<{ name: string; onMount?: () => () => void }>) {
   useEffect(() => onMount?.(), [onMount]);
   return <p className="hello">Hello {name}</p>;
 }
@@ -27,7 +27,7 @@ describe('mountIsland', () => {
     unmountIsland(box, { sync: true });
   });
 
-  test('mounting again re-renders the same root; unmount empties the container', async () => {
+  test('mounting again re-renders the same root; unmount empties the container', () => {
     const box = document.createElement('div');
     document.body.appendChild(box);
     const first = mountIsland(box, <Hello name="a" />, { sync: true });
@@ -47,17 +47,19 @@ describe('mountIsland', () => {
       log.push('mount');
       return () => log.push('cleanup');
     };
-    await act(async () => {
+    await act(() => {
       mountIsland(box, <Hello name="c" onMount={onMount} />);
+      return Promise.resolve();
     });
     expect(box.textContent).toBe('Hello c');
-    await act(async () => {
+    await act(() => {
       unmountIsland(box);
+      return Promise.resolve();
     });
     expect(box.innerHTML).toBe('');
     // StrictMode mounts, cleans up and mounts again in development.
     expect(log[log.length - 1]).toBe('cleanup');
-    expect(log.filter((e) => e === 'mount').length).toBe(log.filter((e) => e === 'cleanup').length);
+    expect(log.filter((e) => e === 'mount')).toHaveLength(log.filter((e) => e === 'cleanup').length);
   });
 });
 

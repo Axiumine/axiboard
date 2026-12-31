@@ -361,11 +361,10 @@ test('a fork is a real session — forked_from_id alone is not a sub-agent marke
 
 // --- initialPrompt (project page: start a session on a phase or a todo) ---
 test('initialPrompt is the last positional argument of a new, a resumed and a forked session', () => {
-  const H = typeof claude !== 'undefined' ? claude : codex;
-  const fresh = H.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: { initialPrompt: 'Work on phase 2' } });
+  const fresh = codex.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: { initialPrompt: 'Work on phase 2' } });
   assert.equal(fresh[fresh.length - 1], 'Work on phase 2');
-  const resumed = H.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: { initialPrompt: 'Work on phase 2' } });
+  const resumed = codex.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: { initialPrompt: 'Work on phase 2' } });
   assert.equal(resumed[resumed.length - 1], 'Work on phase 2');
-  const forked = H.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', initialPrompt: 'x' } });
+  const forked = codex.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', initialPrompt: 'x' } });
   assert.equal(forked[forked.length - 1], 'x');
 });

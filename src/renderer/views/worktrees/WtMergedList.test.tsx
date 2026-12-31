@@ -9,6 +9,7 @@ import { mountIsland } from '../../app/mount';
 import { WtMergedList } from './WtMergedList';
 import { wtMergedListHtml } from './worktrees-changes';
 import { golden } from '../../../../testing/golden-api';
+import { setInnerHtml } from '../../../../testing/test-dom';
 import type { WtMergedResult } from './worktrees-changes';
 import type { LiveSession, WorktreeRepo } from './worktrees-list';
 const norm = (n: Node) => golden.normalizeHtml(n, { inner: true });
@@ -34,7 +35,7 @@ test('the React list is the string list', () => {
   for (const r of results)
     for (const l of [undefined, live]) {
       const a = document.createElement('div');
-      a.innerHTML = wtMergedListHtml(r, repo, l, '/work/demo');
+      setInnerHtml(a, wtMergedListHtml(r, repo, l, '/work/demo'));
       const b = document.createElement('div');
       document.body.appendChild(b);
       mountIsland(b, <WtMergedList result={r} repo={repo} {...(l && { live: l })} homeDir="/work/demo" />, { sync: true });

@@ -78,12 +78,18 @@ const REPLACED = {
   'views/files/file-panel-page': 'page-doubles/files-file-panel-page.ts',
 };
 
+// An export of a function declaration, and of a const up to its value; what of that value is an arrow function.
+// `(?:x|)` is an optional part with no repetition around another.
+const FUNCTION_EXPORT = /^export\s+(?:async\s+|)function(?:\s*\*|)\s*([A-Za-z_$][\w$]*)/gm;
+const CONST_EXPORT = /^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+|)=\s*/gm;
+const ARROW_VALUE = /^(?:async\s*|)(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+|)=>/;
+
 /** The names a module exports as functions (declarations, arrow consts and what terminal-manager hands on from its terminal-* modules). @param {string} source */
 function exportedFunctions(source) {
   /** @type {Set<string>} */
   const names = new Set();
-  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1] ?? '');
-  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1] ?? '');
+  for (const m of source.matchAll(FUNCTION_EXPORT)) names.add(m[1] ?? '');
+  for (const m of source.matchAll(CONST_EXPORT)) if (ARROW_VALUE.test(source.slice(m.index + m[0].length))) names.add(m[1] ?? '');
   // A list may span lines; its constants (UPPER_CASE) are not functions and stay the module's own.
   for (const m of source.matchAll(/^export \{([^}]+)} from '\.\/terminal-[\w-]+';$/gm)) {
     for (const name of (m[1] ?? '').split(',').map((part) => part.trim())) if (/^[a-z]/.test(name)) names.add(name);
@@ -233,6 +239,63 @@ function resolveSource(base) {
   return null;
 }
 
+/** The doubles of REPLACED, by the file each stands for. @param {string[]} keep */
+function replacedFiles(keep) {
+  /** @type {Map<string, string>} */
+  const replaced = new Map();
+  for (const [rel, double] of Object.entries(REPLACED)) {
+    if (keep.includes(rel)) continue;
+    const file = resolveSource(path.join(RENDERER, rel));
+    if (file) replaced.set(file, path.join(__dirname, double));
+  }
+  return replaced;
+}
+
+/**
+ * The files that get a stand-in, each with what says which one: the module, or `accessors:` or `wraps:` before it.
+ * @param {string[]} keep
+ * @param {string[]} forwarded
+ */
+function standInTargets(keep, forwarded) {
+  /** @type {Map<string, string>} */
+  const targets = new Map();
+  /** @param {string[]} rels @param {string} kind @param {string[]} [taken] */
+  const add = (rels, kind, taken = []) => {
+    for (const rel of rels) {
+      if (keep.includes(rel) || taken.includes(rel)) continue;
+      const file = resolveSource(path.join(RENDERER, rel));
+      if (file) targets.set(file, `${kind}${rel}`);
+    }
+  };
+  add(forwarded, '');
+  add(Object.keys(ACCESSORS_FORWARDED), 'accessors:', forwarded);
+  add(WRAPS_FORWARDED, 'wraps:', forwarded);
+  return targets;
+}
+
+/** The stand-in of a module of the list. @param {string} rel @param {string} real @param {string} source @param {string[]} [optional] */
+function moduleStandIn(rel, real, source, optional) {
+  if (rel === 'app/shell/state') return stateStandIn(real);
+  if (rel === 'views/projects/helpers-island') return helpersStandIn(real);
+  return functionsStandIn(real, source, optional);
+}
+
+/**
+ * What the file at `file`, a target named `rel` (see standInTargets), loads as.
+ * @param {string} file
+ * @param {string} rel
+ * @param {Record<string, string[]>} values
+ * @param {Record<string, string[]>} optional
+ */
+function standInOf(file, rel, values, optional) {
+  const real = `ax-real:${file}`;
+  const source = fs.readFileSync(file, 'utf8');
+  if (rel.startsWith('accessors:')) return accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)] ?? []);
+  if (rel.startsWith('wraps:')) return wrapsStandIn(real, source);
+  const exported = values[rel];
+  return moduleStandIn(rel, real, source, optional[rel]) + (exported ? valuesStandIn(real, exported) : '');
+}
+
 /**
  * The esbuild plugin. `keep`: modules (under src/renderer, without extension) that are the subject of
  * the test and stay real even if listed in FORWARDED.
@@ -243,30 +306,8 @@ function resolveSource(base) {
  * @param {{ keep?: string[], forwarded?: string[], values?: Record<string, string[]>, optional?: Record<string, string[]> }} [options]
  */
 function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, optional = {} } = {}) {
-  /** @type {Map<string, string>} */
-  const replaced = new Map();
-  for (const [rel, double] of Object.entries(REPLACED)) {
-    if (keep.includes(rel)) continue;
-    const file = resolveSource(path.join(RENDERER, rel));
-    if (file) replaced.set(file, path.join(__dirname, double));
-  }
-  /** @type {Map<string, string>} */
-  const targets = new Map();
-  for (const rel of forwarded) {
-    if (keep.includes(rel)) continue;
-    const file = resolveSource(path.join(RENDERER, rel));
-    if (file) targets.set(file, rel);
-  }
-  for (const rel of Object.keys(ACCESSORS_FORWARDED)) {
-    if (keep.includes(rel) || forwarded.includes(rel)) continue;
-    const file = resolveSource(path.join(RENDERER, rel));
-    if (file) targets.set(file, `accessors:${rel}`);
-  }
-  for (const rel of WRAPS_FORWARDED) {
-    if (keep.includes(rel) || forwarded.includes(rel)) continue;
-    const file = resolveSource(path.join(RENDERER, rel));
-    if (file) targets.set(file, `wraps:${rel}`);
-  }
+  const replaced = replacedFiles(keep);
+  const targets = standInTargets(keep, forwarded);
   return {
     name: 'forward-globals',
     /** @param {import('esbuild').PluginBuild} build */
@@ -293,12 +334,7 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
       build.onLoad({ filter: /.*/, namespace: 'ax-forward' }, (args) => {
         const rel = targets.get(args.path);
         if (rel === undefined) return undefined; // only the targets are in this namespace
-        const real = `ax-real:${args.path}`;
-        const source = fs.readFileSync(args.path, 'utf8');
-        if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)] ?? []), loader: 'js', resolveDir: path.dirname(args.path) };
-        if (rel.startsWith('wraps:')) return { contents: wrapsStandIn(real, source), loader: 'js', resolveDir: path.dirname(args.path) };
-        const contents = (rel === 'app/shell/state' ? stateStandIn(real) : rel === 'views/projects/helpers-island' ? helpersStandIn(real) : functionsStandIn(real, source, optional[rel] || [])) + (values[rel] ? valuesStandIn(real, values[rel]) : '');
-        return { contents, loader: 'js', resolveDir: path.dirname(args.path) };
+        return { contents: standInOf(args.path, rel, values, optional), loader: 'js', resolveDir: path.dirname(args.path) };
       });
     },
   };

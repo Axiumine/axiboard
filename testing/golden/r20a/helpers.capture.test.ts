@@ -8,15 +8,15 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
-import { test } from 'node:test';
 import { SCENARIOS } from './helpers.fixtures';
 import { expectGolden, hasHelpersBlock, missingDeps, runLegacy } from './legacy-driver';
+import { captureTest } from '../capture';
 
 // Without the helpers in projects-view.js (removed by R20a phase B) there is nothing to capture: the goldens stay as committed.
 const skip = missingDeps() || !hasHelpersBlock();
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`project helpers legacy golden: ${name}`, { skip }, async () => {
+  captureTest(`project helpers legacy golden: ${name}`, { skip }, async () => {
     expectGolden(`helpers-${name}`, await runLegacy(scenario, 'helpers'));
   });
 }

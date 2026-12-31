@@ -54,7 +54,7 @@ beforeAll(() => {
     pageDeps,
     pageLacking(() => G, {
       PICONS: {},
-      escapeAttr: (text: unknown) => String(text == null ? '' : text),
+      escapeAttr: (text: string | number | null | undefined) => String(text ?? ''),
       computeGitGraphLayout: R.gitGraphFallbackLayout,
     }),
   );
@@ -62,7 +62,7 @@ beforeAll(() => {
 });
 afterAll(() => {
   eq.save();
-  for (const name of ['escapeAttr', 'escapeHtml', 'RepoSelection', 'computeGitGraphLayout', 'PICONS']) delete G[name];
+  for (const name of ['escapeAttr', 'escapeHtml', 'RepoSelection', 'computeGitGraphLayout', 'PICONS']) Reflect.deleteProperty(G, name);
 });
 
 const T: Record<string, unknown> = R;

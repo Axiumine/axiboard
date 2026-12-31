@@ -30,9 +30,9 @@ vi.mock('../../genui/GenUiView', () => ({
     </div>
   ),
 }));
-const openGenUiDialog = vi.fn();
+const openGenUiDialog = vi.fn<(...args: unknown[]) => unknown>();
 vi.mock('../genui/genui-dialog', () => ({ openGenUiDialog: (...args: unknown[]) => openGenUiDialog(...args) }));
-const openFileInPanel = vi.fn();
+const openFileInPanel = vi.fn<(...args: unknown[]) => unknown>();
 vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) => openFileInPanel(...args) }));
 
 import { must } from '../../../../testing/must';
@@ -178,7 +178,7 @@ describe('ChatPanel rows', () => {
     expect(await screen.findByText('No messages yet.')).toBeInTheDocument();
   });
 
-  test('a shell has no conversation, and no session shows nothing to read', async () => {
+  test('a shell has no conversation, and no session shows nothing to read', () => {
     session.isShell = true;
     const { onOpenTerminal } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Open terminal' }));

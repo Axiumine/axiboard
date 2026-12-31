@@ -9,7 +9,8 @@ import type { ModelLicense } from './catalog';
 const HEADING = `The speech models of dictation
 
 Axiboard does not include them. It downloads the one you ask for, with the voice detector they all need, from the
-pages below. Each comes under its own licence. The copies are in the GGUF format, and are otherwise unchanged.
+pages below. Each comes under its own licence. Those that were converted are in the GGUF format, and are otherwise
+unchanged; TinyASR's are as its authors give them.
 `;
 
 const entry = (name: string, license: ModelLicense): string => `${name}\nLicense: ${license.name}, ${license.url}\n${license.credit}\n${license.page}\n`;

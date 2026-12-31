@@ -10,16 +10,17 @@ const path = require('node:path');
 
 const { otherAppIn } = require('../testing/other-app-fakes');
 const { FakeChild } = require('../testing/speech-fakes');
-const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, ownFilesOf, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
 
 const [QWEN, PARAKEET] = ENGINES;
+const TINY = ENGINES.find(({ tinyAsr }) => tinyAsr);
 const tick = () =>
   new Promise((resolve) => {
     setImmediate(resolve);
   });
 
-function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech' } = {}) {
+function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech', tinyAsrProgram = '/app/tinyasr.wasm', systemLanguage = 'it' } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-service-'));
   t.after(() => {
     fs.rmSync(dataDir, { recursive: true, force: true });
@@ -32,7 +33,7 @@ function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], pla
     fs.writeFileSync(at, '');
     fs.truncateSync(at, file.bytes);
   };
-  for (const engine of installed) for (const file of [VOICE_DETECTOR, engine.file]) put(file);
+  for (const engine of installed) for (const file of [VOICE_DETECTOR, ...ownFilesOf(engine)]) put(file);
   const beside = otherAppIn(path.join(dataDir, 'other'));
   other(beside);
   const children = [];
@@ -45,6 +46,8 @@ function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], pla
     arch,
     otherApps: [beside.app],
     coreMlProgram,
+    tinyAsrProgram,
+    systemLanguage: () => systemLanguage,
     preparedModels: path.join(dataDir, 'prepared'),
     utilityProcess: {
       fork: (...args) => {
@@ -220,6 +223,7 @@ test('the list has what to show of each engine, and which one is in use', async 
       [QWEN.id, 'missing', true, true],
       [PARAKEET.id, 'ready', false, false],
       ['nemotron-3.5-asr', 'missing', false, false],
+      [TINY.id, 'missing', false, false],
     ],
   );
   assert.equal(engines[0].name, 'Qwen3-ASR 1.7B');
@@ -227,7 +231,7 @@ test('the list has what to show of each engine, and which one is in use', async 
   settings.chosen = PARAKEET.id;
   assert.deepEqual(
     (await speech.status()).engines.map((engine) => engine.isUsed),
-    [false, true, false],
+    [false, true, false, false],
   );
 });
 
@@ -407,4 +411,51 @@ test('a model of another app is not deleted, and what runs it goes on', async (t
   await tick();
   await assert.rejects(speech.remove(V3), /Another app keeps this model/);
   assert.deepEqual([children[0].killed, fs.readdirSync(beside.app.coreMl)], [false, ['parakeet-tdt-0.6b-v3-coreml']]);
+});
+
+test('TinyASR is loaded with what runs it, its files and the language of the computer', async (t) => {
+  const { open, sent, models } = setUp(t, { chosen: TINY.id, installed: [TINY], language: null });
+  open();
+  await tick();
+  const [load] = sent('load');
+  const at = (file) => path.join(models, storedName(file));
+  assert.equal(load.engine, at(TINY.file));
+  assert.deepEqual(load.tinyAsr, { program: '/app/tinyasr.wasm', voice: at(TINY.tinyAsr.voice), languages: at(TINY.tinyAsr.languages), usual: 'it' });
+  assert.equal('language' in sent('open')[0], false);
+});
+
+test('the language of the computer is said only when TinyASR writes it', async (t) => {
+  for (const systemLanguage of ['fr', '']) {
+    const { open, sent } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'es', systemLanguage });
+    open();
+    await tick();
+    assert.equal('usual' in sent('load')[0].tinyAsr, false);
+    assert.equal(sent('open')[0].language, 'es');
+  }
+});
+
+test('a language that the engine does not write is refused with the way out, and nothing is loaded', async (t) => {
+  const { open, sent, speech } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'de' });
+  const { microphone } = open();
+  await assert.rejects(microphone.close(), { code: 'other-language', message: /TinyASR does not write the language chosen in Settings › Voice/ });
+  assert.deepEqual(sent('load'), []);
+  assert.equal(await speech.isReady(), true);
+});
+
+test('an app without what runs TinyASR does not offer it, not even to who had chosen it', async (t) => {
+  const { speech, open, sent } = setUp(t, { chosen: TINY.id, tinyAsrProgram: null });
+  const { engines } = await speech.status();
+  assert.equal(
+    engines.some(({ id }) => id === TINY.id),
+    false,
+  );
+  open();
+  await tick();
+  assert.match(sent('load')[0].engine, /Qwen3-ASR/);
+});
+
+test('what to know of TinyASR before it is downloaded is in the list', async (t) => {
+  const { speech } = setUp(t);
+  const { engines } = await speech.status();
+  assert.equal(engines.find(({ id }) => id === TINY.id).note, TINY.note);
 });

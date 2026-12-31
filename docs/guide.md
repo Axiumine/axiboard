@@ -1391,9 +1391,23 @@ What it did stays in the log of the voice's changes: the action and the app, nev
 |---|---|---|
 | Qwen3-ASR 1.7B | 2.2 GB | A computer with a graphics processor it can use, such as a Mac with Apple silicon |
 | Parakeet Ultra | 742 MB | The other computers |
-| Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than the other two |
+| Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than Qwen3-ASR and Parakeet Ultra |
+| TinyASR | 39 MB | No computer by itself: it is there to choose, where space and memory count most. It writes English, Spanish, Italian and Portuguese |
 
 Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+
+#### TinyASR
+
+[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) is small: 39 MB on the disk and up to 200 MB of memory while it is in use, on the processor alone. A sentence of some seconds takes it about a seventh of a second on a Mac with an M1 Pro. In our trials, on 160 Italian sentences that computer voices said:
+
+| | TinyASR | Parakeet Ultra | Qwen3-ASR 1.7B |
+|---|---|---|---|
+| Words wrong in Italian alone | 4% | 3% | 3% |
+| Words wrong in Italian with English words | 23% | 17% | 11% |
+| English words wrong | 39% | 27% | 14% |
+
+- **It writes one language at a time.** Choose yours in **Language**: a sentence in another one often gives no text at all. With Automatic it finds the language of each sentence, and when it is not sure it takes the last one it was sure of, then the one of the computer. With a language it does not write, Axiboard says so and does not open the microphone.
+- **It is told no names of your projects**, as they change nothing in Italian and make it worse in English.
 
 #### Models that another app has
 
@@ -1695,17 +1709,19 @@ npm run build:win       # NSIS installer (x64 + arm64)
 npm run build:linux     # AppImage + deb + pacman (x64 + arm64)
 ```
 
-**Rust, for macOS and Linux builds.** Each compiles git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stops when it cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
+**Rust, for the builds.** Those for macOS and Linux compile git-mq, the program of the merge queue (`scripts/after-pack-git-mq.js`), and stop when they cannot. Install Rust with [rustup](https://rustup.rs) and, for `build:linux`, add once the target of each arch you build (it wants a static musl program, on a Linux of the same arch too):
 
 ```bash
 rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 ```
 
-For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build needs none of this.
+For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build has no git-mq, and needs Rust for [TinyASR](#tinyasr) alone (below).
 
 **The program that sees the screen.** A build for a Mac compiles Axiboard Screen (`mac/screen`) with `swiftc`, in a few seconds, so it needs Xcode or its command line tools (`xcode-select --install`), and stops without them. `AXIBOARD_SKIP_SCREEN=1` builds without it; no session can look at the screen then. A run from the sources (`npm run electron-dev`) has none. `AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js` builds it and tries it, without a permission and without asking you anything; `AXIBOARD_TEST_SCREEN=limits` with `test/screen-mac-limits.test.js` tries its limits on a screen that is made up, as the release does before it builds the app.
 
 **The dictation library.** Every build but the one for Windows on Arm carries transcribe-cpp, which npm brings for the computer it runs on: about 12 MB on a Mac, 60 to 70 MB on Linux and Windows, and a third of that in the installer. For the Linux arch that is not the computer's, `scripts/after-pack-speech.js` stops the build and names the `npm install --no-save --force …` that adds its part; `AXIBOARD_SKIP_SPEECH=1` builds without it, and that app has no dictation. The speech models are never in a build: the app downloads one when asked, from the addresses in `src/main/speech/catalog.ts`. A build asks whether they are still there, and says so as a warning when one is not.
+
+**The program for TinyASR.** Every build but the one for Windows on Arm also carries the program that runs the [TinyASR](#tinyasr) models, as `bin/tinyasr.wasm`: one file of WebAssembly, the same for every system. TinyASR publishes no built program, so `scripts/after-pack-tinyasr.js` compiles it in some seconds from the commit in `src/main/speech/tinyasr-program.ts`, and keeps it in a cache. It needs Rust and one target, on Windows too (`rustup target add wasm32-unknown-unknown`), and a build without them stops; `AXIBOARD_SKIP_TINYASR=1` builds without it, and so does `AXIBOARD_SKIP_SPEECH=1`. The app then does not offer that engine. A run from the sources has it after `npm run tinyasr`.
 
 **The program for Core ML models.** A build for a Mac also compiles `mac/speech` with `swiftc`, as `Contents/Resources/bin/axiboard-speech`: it runs the [models of another app](#models-that-another-app-has) that transcribe-cpp cannot. It needs what Axiboard Screen needs, and `AXIBOARD_SKIP_SPEECH=1` leaves it out too. A run from the sources has none, and offers only the files transcribe-cpp can read.
 

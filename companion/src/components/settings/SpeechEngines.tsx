@@ -64,7 +64,7 @@ function Actions({ engine, isLast, ask }: EngineProps & { ask: (method: EngineMe
 }
 
 function Engine({ engine, isLast }: EngineProps) {
-  const { name, state, bytes, totalBytes, license, isBest, isUsed, sharedBy } = engine;
+  const { name, state, bytes, totalBytes, license, isBest, isUsed, sharedBy, note } = engine;
   const [refused, setRefused] = useState<string | null>(null);
   const ask = (method: EngineMethod) => {
     setRefused(null);
@@ -83,6 +83,7 @@ function Engine({ engine, isLast }: EngineProps) {
           <View style={[styles.done, { width: `${(bytes / totalBytes) * 100}%` }]} />
         </View>
       ) : null}
+      {note && !sharedBy ? <Hint>{note}</Hint> : null}
       <Hint>
         {`${license.credit}. Licence: `}
         <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.url)}>

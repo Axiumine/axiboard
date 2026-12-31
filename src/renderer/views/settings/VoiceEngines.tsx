@@ -176,6 +176,11 @@ function License({ license }: Readonly<{ license: ShownSpeechEngine['license'] }
   );
 }
 
+/** What else to know before it is downloaded; one of another app says it in its state. */
+function Note({ engine: { note, sharedBy } }: Readonly<{ engine: ShownSpeechEngine }>): React.ReactElement | null {
+  return note && !sharedBy ? <div className="settings-description">{note}</div> : null;
+}
+
 function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement {
   const { name, state, bytes, totalBytes, error, files, license, isBest, isUsed, sharedBy } = engine;
   const [refused, setRefused] = React.useState<string | null>(null);
@@ -196,6 +201,7 @@ function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement 
         </div>
         <div className="settings-description">{stateText(engine)}</div>
         {state === 'downloading' && !sharedBy ? <progress max={totalBytes} value={bytes} aria-label={`Download of ${name}`} /> : null}
+        <Note engine={engine} />
         <License license={license} />
         <StoredFiles files={files} />
         {problem ? (

@@ -4,7 +4,7 @@
 //   AXIBOARD_TEST_SPEECH=<data folder> node testing/run-node-tests.mjs test/speech-real.test.js
 // The folder is one whose speech-models has the engines to try (~/.axiboard-dev, once they were downloaded from the
 // app). The Core ML models that FluidVoice has on this Mac are tried too, with the program compiled here: the first time
-// macOS takes up to a minute for each. The engine runs in a process of its own, as in the app, with Node in Electron's place.
+// macOS takes up to a minute for each. TinyASR is tried once its program is there (npm run tinyasr). The engine runs in a process of its own, as in the app, with Node in Electron's place.
 const srcPaths = require('../testing/paths');
 const { after, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,16 +15,18 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const { RATE } = require('../testing/speech-fakes');
-const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, ownFilesOf, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
 const { foundEngines, otherAppsOf } = require(srcPaths.file('src/main/speech/other-apps'));
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
+const { tinyAsrProgram } = require(srcPaths.file('src/main/speech/tinyasr-program'));
 const { buildCoreMlProgram } = require('../scripts/after-pack-core-ml');
 
 const dataDir = process.env.AXIBOARD_TEST_SPEECH;
-const isHere = (engine) => [VOICE_DETECTOR, engine.file].every((file) => fs.existsSync(path.join(dataDir, 'speech-models', storedName(file))));
+const isHere = (engine) => [VOICE_DETECTOR, ...ownFilesOf(engine)].every((file) => fs.existsSync(path.join(dataDir, 'speech-models', storedName(file))));
 const otherApps = otherAppsOf(process.platform, os.homedir());
 const found = dataDir ? foundEngines(otherApps) : [];
-const engines = dataDir ? [...ENGINES.filter(isHere), ...found] : [];
+const tinyAsr = tinyAsrProgram({ resourcesPath: undefined, compiled: path.join(__dirname, '..', 'build', 'tinyasr.wasm'), exists: fs.existsSync });
+const engines = dataDir ? [...ENGINES.filter((engine) => isHere(engine) && (!engine.tinyAsr || tinyAsr)), ...found] : [];
 const onMac = process.platform === 'darwin' ? false : 'the sentences are spoken by the voices of a Mac';
 const whyNot = dataDir ? onMac : 'set AXIBOARD_TEST_SPEECH to a data folder with speech models to run against the real ones';
 
@@ -87,16 +89,19 @@ test('there is at least one engine to try', { skip: whyNot }, () => {
 
 for (const engine of engines) {
   test(`${engine.name} writes what is said, nothing for a noise, and hears its name`, { skip: whyNot, timeout: 240_000 }, async (t) => {
+    let language = 'en';
     const speech = createSpeech({
       dataDir,
       otherApps,
       coreMlProgram,
+      tinyAsrProgram: tinyAsr,
+      systemLanguage: () => 'it',
       platform: process.platform,
       arch: process.arch,
       utilityProcess,
       fetchImpl: fetch,
       chosenEngine: () => engine.id,
-      language: () => 'en',
+      language: () => language,
       projectNames: () => ['Sunflower'],
       onChange: () => {},
     });
@@ -107,7 +112,9 @@ for (const engine of engines) {
     const { text } = await dictated(speech, spoken(t, 'Open the terminal and show me the last commit.'));
     assert.match(text, /^open the terminal and show me the last commit\.?$/i);
     // A quarter of a second, and an answer to a question of the app.
+    language = 'it';
     assert.notEqual((await dictated(speech, spoken(t, 'Sì.', 'Alice'))).text, '');
+    language = 'en';
     assert.equal((await dictated(speech, silence(5))).text, '');
     assert.equal((await dictated(speech, hiss(5))).text, '');
     const { events } = await dictated(speech, spoken(t, 'Axiboard, stop the music.'), 'calls');

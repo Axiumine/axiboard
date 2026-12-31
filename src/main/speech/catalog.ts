@@ -13,6 +13,8 @@
 export interface ModelFile {
   name: string;
   repository: string;
+  /** The folder of the repository it is in, when it is not at the top. */
+  folder?: string;
   commit: string;
   bytes: number;
   sha256: string;
@@ -39,6 +41,12 @@ export interface SpeechEngine {
   bestOn: BestOn;
   /** What the model is told of a language ('it'; null when it is not known); undefined to say nothing. */
   languageCode: (language: string | null) => string | undefined;
+  /** The only languages it writes, for one that does not write all those of the settings. */
+  languages?: readonly string[];
+  /** What else to know before it is downloaded. */
+  note?: string;
+  /** For a model that TinyASR runs, and not transcribe-cpp: what it needs beside it, to find the voice and the language. */
+  tinyAsr?: { voice: ModelFile; languages: ModelFile };
 }
 
 const HOST = 'https://huggingface.co';
@@ -59,6 +67,9 @@ export const VOICE_DETECTOR_LICENSE: ModelLicense = {
   credit: `Silero VAD by the Silero Team, ${CONVERTED}`,
   page: `${HOST}/${VOICE_DETECTOR.repository}`,
 };
+
+/** A file of TinyASR's: they are all of one commit. */
+const tinyAsrFile = (name: string, bytes: number, sha256: string): ModelFile => ({ name, repository: 'TelegramMessenger/TinyASR', folder: 'models', commit: '0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239', bytes, sha256 });
 
 export const ENGINES: readonly SpeechEngine[] = [
   {
@@ -121,9 +132,32 @@ export const ENGINES: readonly SpeechEngine[] = [
     // Held to one language, it gets most words of another one wrong, and those who dictate mix two.
     languageCode: () => 'auto',
   },
+  {
+    id: 'tinyasr-en-es-it-pt',
+    name: 'TinyASR',
+    file: tinyAsrFile('en-es-it-pt.tzf.gz', 32_201_841, '7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20'),
+    tinyAsr: {
+      voice: tinyAsrFile('silero_vad.onnx.gz', 1_936_861, '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13'),
+      languages: tinyAsrFile('tinylid.bin.gz', 3_877_996, '40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876'),
+    },
+    license: {
+      name: 'Apache-2.0',
+      url: 'https://www.apache.org/licenses/LICENSE-2.0',
+      credit: 'TinyASR by its authors, published by Telegram Messenger, with Silero VAD by the Silero Team (MIT)',
+      page: `${HOST}/TelegramMessenger/TinyASR`,
+    },
+    // The smallest by far, and quick on any processor; it gets more of the English words in an Italian sentence wrong.
+    bestOn: null,
+    languageCode: (language) => language ?? undefined,
+    languages: ['en', 'es', 'it', 'pt'],
+    note: 'English, Spanish, Italian and Portuguese only. Small and quick, and it takes little memory. It writes one language at a time: English words in a sentence of another language often come out wrong.',
+  },
 ];
 
-export const addressOf = (file: ModelFile): string => `${HOST}/${file.repository}/resolve/${file.commit}/${file.name}`;
+/** The files that are an engine's alone: its model, and what it needs beside it. */
+export const ownFilesOf = ({ file, tinyAsr }: Pick<SpeechEngine, 'file' | 'tinyAsr'>): ModelFile[] => [file, ...(tinyAsr ? [tinyAsr.voice, tinyAsr.languages] : [])];
+
+export const addressOf = ({ repository, commit, folder, name }: ModelFile): string => [HOST, repository, 'resolve', commit, ...(folder === undefined ? [] : [folder]), name].join('/');
 
 /** The name a file is kept under: each version has its own, so an older one never passes for it. */
 export const storedName = (file: ModelFile): string => `${file.commit.slice(0, 8)}-${file.name}`;

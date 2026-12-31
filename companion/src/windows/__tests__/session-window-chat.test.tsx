@@ -22,6 +22,7 @@ jest.mock('@/components/SessionActions', () => ({ SessionActions: () => null }))
 jest.mock('@/notifications/front', () => ({ inFront: () => true, onFront: () => () => {} }));
 jest.mock('@/projects/open-session', () => ({ useOpenSession: () => () => {} }));
 jest.mock('@/sessions/session-view', () => ({ useOpeningView: () => ({ opening: 'terminal', remember: mockRemember }) }));
+jest.mock('@/split/useSplitMenu', () => ({ useSplitMenu: () => ({ options: [], sheet: null, add: null }) }));
 jest.mock('@/sessions/viewing', () => ({ useViewing: () => () => {} }));
 jest.mock('@/shell/touch', () => ({ onTouch: () => ({}) }));
 jest.mock('../session-windows', () => ({ useSessionInWindow: () => {} }));

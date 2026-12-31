@@ -13,6 +13,8 @@ import { CHAT_COLUMN, ChatView } from '@/components/ChatView';
 import { ChatComposer } from '@/components/composer/ChatComposer';
 import { KeyboardSpacer } from '@/components/composer/KeyboardSpacer';
 import { TerminalComposer } from '@/components/composer/TerminalComposer';
+import { OfflineNote } from '@/components/session/OfflineNote';
+import { PermissionAnswer } from '@/components/session/PermissionAnswer';
 import { DiffBanner, NotRunning, SessionBody } from '@/components/session/SessionBody';
 import { SessionHeader } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
@@ -114,6 +116,8 @@ export default function SessionScreen() {
               />
             </View>
             <AskReturn sessionId={sessionId} />
+            {running ? <PermissionAnswer sessionId={sessionId} /> : null}
+            <OfflineNote />
             {running ? (
               <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
             ) : (

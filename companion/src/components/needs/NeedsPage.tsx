@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { FAB_ROOM, NewSessionFab } from '@/components/page/NewSessionFab';
+import { FAB_ROOM } from '@/components/page/fab';
+import { NewSessionFab } from '@/components/page/NewSessionFab';
 import { PageHeader } from '@/components/page/PageHeader';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';

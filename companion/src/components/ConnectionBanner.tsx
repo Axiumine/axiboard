@@ -4,12 +4,14 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useConnection } from '@/store/connection';
+import { useAsItWasAt } from '@/store/last-online';
 import { colors, spacing } from '@/theme';
 
 /** What the connection to the computer is doing, when it is not simply online. */
 export function ConnectionBanner() {
   const status = useConnection((s) => s.status);
   const reconnect = useConnection((s) => s.reconnect);
+  const at = useAsItWasAt();
 
   if (status.state === 'online' || status.state === 'closed') return null;
   if (status.state === 'connecting') {
@@ -22,7 +24,7 @@ export function ConnectionBanner() {
   if (status.state === 'offline') {
     return (
       <View style={styles.banner}>
-        <Text style={styles.text}>{status.error}</Text>
+        <Text style={styles.text}>{at ? `${status.error} You see it as it was at ${at}.` : status.error}</Text>
         <Pressable onPress={reconnect} hitSlop={8}>
           <Text style={styles.action}>Retry now</Text>
         </Pressable>

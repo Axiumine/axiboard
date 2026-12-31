@@ -25,7 +25,7 @@ export function CardButtons({ buttons, what }: { buttons: readonly NeedButton[];
 export type NeedCardProps = {
   title: string;
   /** The project and what is asked. */
-  under: string;
+  under?: string;
   /** A command or a path, shown whole. */
   code?: string | undefined;
   /** A question or what else is known of it. */
@@ -43,7 +43,7 @@ export function NeedCard({ title, under, code, detail, buttons, locked, onOpen }
         <Ionicons name="radio-button-on" size={17} color={colors.attention} style={styles.mark} />
         <View style={styles.titles}>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.under}>{under}</Text>
+          {under ? <Text style={styles.under}>{under}</Text> : null}
         </View>
       </Pressable>
       {code ? (

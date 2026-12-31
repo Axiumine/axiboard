@@ -8,10 +8,7 @@ import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { useConnection } from '@/store/connection';
 import { chrome, spacing } from '@/theme';
-
-const SIZE = 56;
-/** What a list under it leaves free at its end. */
-export const FAB_ROOM = SIZE + spacing.xl;
+import { FAB_SIZE } from './fab';
 
 export function NewSessionFab() {
   const online = useConnection((s) => s.status.state === 'online');
@@ -30,6 +27,6 @@ export function NewSessionFab() {
 }
 
 const styles = StyleSheet.create({
-  fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: SIZE, height: SIZE, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.button.background, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' },
+  fab: { position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: FAB_SIZE, height: FAB_SIZE, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.button.background, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' },
   off: { opacity: 0.6 },
 });

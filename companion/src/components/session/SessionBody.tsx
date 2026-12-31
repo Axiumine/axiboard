@@ -13,6 +13,8 @@ import { ChatComposer } from '@/components/composer/ChatComposer';
 import { KeyboardSpacer } from '@/components/composer/KeyboardSpacer';
 import { TerminalComposer } from '@/components/composer/TerminalComposer';
 import { NotRunningCard } from '@/components/session/NotRunningCard';
+import { OfflineNote } from '@/components/session/OfflineNote';
+import { PermissionAnswer } from '@/components/session/PermissionAnswer';
 import type { SessionData } from '@/components/session/useSessionData';
 import { TerminalView } from '@/components/TerminalView';
 import { baseName } from '@/files/computer-path';
@@ -107,6 +109,8 @@ export function SessionBody({
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       <AskReturn sessionId={sessionId} />
+      {running && !isTerminal && onScreen ? <PermissionAnswer sessionId={sessionId} /> : null}
+      <OfflineNote />
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}

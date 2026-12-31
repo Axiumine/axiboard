@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
-import { FAB_ROOM } from '@/components/page/NewSessionFab';
+import { FAB_ROOM } from '@/components/page/fab';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';

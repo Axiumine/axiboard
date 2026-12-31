@@ -12,6 +12,7 @@ jest.mock('@/components/AppTabBar', () => ({
 jest.mock('@/tabs/useTabNumbers', () => ({ useTabNumbers: () => ({ processes: '19%', index: '13' }) }));
 jest.mock('@/components/NumberIcon', () => ({ NumberIcon: () => null }));
 jest.mock('../NotificationsBubble', () => ({ NotificationsBubble: () => null }));
+jest.mock('../SideComputer', () => ({ SideComputer: () => null }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 
 type Fiber = { memoizedProps?: { onPress?: () => void }; return: Fiber | null };

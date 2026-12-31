@@ -12,6 +12,7 @@ import { chrome, colors } from '@/theme';
 import type { Area } from './bubble-place';
 import { SIDE_BACKGROUND, isSideTab } from './look';
 import { NotificationsBubble } from './NotificationsBubble';
+import { SideComputer } from './SideComputer';
 
 /** The upper row: the tabs that are pages, in the desktop's order. The lists are the lower one. */
 const PAGES = ['processes', 'stats', 'notifications', 'settings'];
@@ -73,6 +74,7 @@ export function SideStrip({ side, main, onTab, bottomInset }: { side: string; ma
   const isLit = (name: string) => name === side || name === main;
   return (
     <View style={[styles.strip, bottomInset === undefined ? styles.above : [styles.below, { paddingBottom: bottomInset }]]} accessibilityRole="tablist" ref={strip}>
+      {ON_COMPUTER ? <SideComputer /> : null}
       <View style={styles.row}>
         {pages.map((tab) => {
           const isBell = ON_COMPUTER && tab.name === 'notifications';

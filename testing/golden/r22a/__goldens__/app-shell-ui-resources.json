@@ -1238,6 +1238,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "getProcessUsage",
           "args": []
         },

@@ -328,6 +328,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",

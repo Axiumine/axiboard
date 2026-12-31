@@ -216,6 +216,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -667,6 +671,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -975,6 +983,10 @@
             "p1",
             true
           ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         },
         {
           "method": "getHarnesses",
@@ -1335,6 +1347,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -1659,6 +1675,10 @@
             "p1",
             true
           ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         },
         {
           "method": "getHarnesses",
@@ -2019,6 +2039,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -2293,6 +2317,10 @@
             "p1",
             true
           ]
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         },
         {
           "method": "getHarnesses",

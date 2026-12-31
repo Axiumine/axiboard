@@ -1021,6 +1021,10 @@
         {
           "method": "getFileConflicts",
           "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
         }
       ],
       "terminal": [],

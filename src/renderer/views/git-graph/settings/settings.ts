@@ -27,6 +27,7 @@
 // gitGraphStillActive, gitGraphToggleSettings; pathBasename, gitGraphIcon.
 // The drawer's markup is SettingsPanels.tsx, drawn by SettingsDrawer.tsx as the
 // live React root of the drawer (root.tsx).
+import { gitGraphCommandsHost } from '../head-commands';
 import { createElement } from 'react';
 import { SettingsDrawerContent } from './SettingsDrawer';
 import type { DrawerPanel } from './SettingsDrawer';
@@ -255,10 +256,10 @@ export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDr
   // has more than one, and 12px clear of the tab's bottom like its right side:
   // a drawer that ran past the tab made the whole tab scroll, under the status bar.
   const toolbar = body.querySelector<HTMLElement>('.gg-toolbar');
-  if (toolbar) {
-    const top = toolbar.offsetTop + toolbar.offsetHeight + 6;
-    gitGraphHostStyle(drawer, { top: `${top}px`, maxHeight: `calc(100% - ${top + 12}px)` });
-  }
+  // With the toolbar on the Git tab's row of views, above the tab, the drawer starts at the tab's top.
+  const under = toolbar ? toolbar.offsetTop + toolbar.offsetHeight : null;
+  const top = under ?? (gitGraphCommandsHost(body) ? 0 : null);
+  if (top !== null) gitGraphHostStyle(drawer, { top: `${top + 6}px`, maxHeight: `calc(100% - ${top + 18}px)` });
   const panel = drawerPanel(state, repo);
   // The notes of the last draw go (an export note, a parse error); the controls stay and are put back to what the draw says.
   gitGraphResetDrawerNotes(drawer);

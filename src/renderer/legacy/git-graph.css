@@ -102,6 +102,12 @@
   background: var(--axc-plain-18181f);
 }
 
+/* At the end of the Git tab's row of views: no band of its own, and nothing hidden where the row is narrow. */
+.git-workspace-commands { flex: 1 1 auto; min-width: 0; }
+.git-workspace-commands:empty { display: none; }
+.git-workspace-commands .gg-toolbar { justify-content: flex-start; padding: 0; border: 0; background: transparent; }
+.git-workspace-commands .gg-toolbar-right { padding-left: 8px; border-left: 1px solid var(--axc-border-ffffff17); }
+
 .gg-toolbar-left,
 .gg-toolbar-right {
   display: flex;
@@ -149,8 +155,7 @@
 .gg-head-branch svg { flex-shrink: 0; }
 .gg-head-branch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Pull, right after the branch it pulls (one per repository shown). */
-.gg-head-pull { width: 24px; height: 24px; margin-left: -3px; }
-.gg-head-pull:disabled { opacity: 0.4; cursor: default; background: transparent; }
+.gg-head-pull:disabled, .gg-head-push:disabled { opacity: 0.4; cursor: default; }
 
 /* A repository that could not be read, above the table that shows the others. */
 .gg-slice-errors { display: flex; flex-direction: column; gap: 6px; }

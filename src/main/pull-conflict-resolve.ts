@@ -20,7 +20,7 @@ import { fieldsIn, isList, messageOf } from '../common/unknown-values';
 
 const MOVED = { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
 // What git says of a push that is not on top of the branch (not of one a hook or the server refuses).
-const BEHIND = /\[rejected\]|non-fast-forward|fetch first/;
+const BEHIND = /\[rejected]|non-fast-forward|fetch first/;
 
 const isSide = (value: unknown): value is 'ours' | 'theirs' => value === 'ours' || value === 'theirs';
 

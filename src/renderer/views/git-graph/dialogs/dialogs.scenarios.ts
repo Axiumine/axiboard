@@ -22,6 +22,9 @@ function secondAndThirdFail(_params: unknown, n: number): unknown {
 export { GOLDENS } from './dialogs-kit.scenarios';
 export type { Ctx, Dialogs, Scenario, Step } from './dialogs-kit.scenarios';
 
+/** The Enter that ends a composition of an input method: a keydown with keyCode 229, which a dialog must ignore. */
+const COMPOSING_ENTER = { keyCode: 229 };
+
 export const SCENARIOS: Record<string, Scenario> = {
   // --- Add Tag ---
   'addtag-open': { open: show('gitGraphShowAddTagDialog', { commitHash: 'abc123', commitShortHash: 'abc1', suggestedName: 'v1', remotes: [{ name: 'origin' }] }) },
@@ -245,8 +248,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'keys-ime-enter': {
     open: show('gitGraphShowCreateBranchDialog', { commitHash: 'abc123' }),
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- a composing Enter of an IME is a keydown with keyCode 229, which the dialog must ignore
-    steps: [{ type: ['#gg-createbranch-name', 'k'] }, { key: 'Enter', init: { isComposing: true } }, { key: 'Enter', init: { keyCode: 229 } }, { key: 'Enter' }],
+    steps: [{ type: ['#gg-createbranch-name', 'k'] }, { key: 'Enter', init: { isComposing: true } }, { key: 'Enter', init: COMPOSING_ENTER }, { key: 'Enter' }],
   },
   'keys-enter-textarea': {
     open: show('gitGraphShowAddTagDialog', { commitHash: 'abc123' }),

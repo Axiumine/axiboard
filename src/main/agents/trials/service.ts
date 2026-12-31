@@ -276,7 +276,7 @@ export class AgentTrials {
     const agent = this.#agent(profileId);
     if (agent.status === 'archived') throw new Error('This agent is archived.');
     if (!agent.approved) throw new Error('Approve this agent before its first session.');
-    if (!this.#deps.isCliEnabled(agent.cli)) throw new Error('The CLI of this agent is turned off in Settings › CLIs & sessions.');
+    if (!this.#deps.isCliEnabled(agent.cli)) throw new Error('The CLI of this agent is turned off in Settings › CLIs.');
     return agent;
   }
 

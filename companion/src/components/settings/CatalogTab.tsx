@@ -80,7 +80,7 @@ type ControlProps = {
 };
 
 /**
- * Settings' Application, Notifications, Features, CLIs & sessions, Voice and Editor tabs: the paired computer's global
+ * Settings' Application, Notifications, Features, CLIs, Voice and Editor tabs: the paired computer's global
  * settings, in the desktop panel's sections and order, each saved as it
  * changes (a switch or a choice when tapped, a text when its editing ends).
  * A refused value says why under its field, which shows the saved value

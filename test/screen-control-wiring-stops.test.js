@@ -168,7 +168,7 @@ test("the board says before the yes why such a step is the user's", async (t) =>
   for (const [options, why] of [
     [{ settings: { axiboardUsesScreen: false } }, /turned off/],
     [{ settings: { workReasoningProvider: 'codex' } }, /^Codex can read a picture only from a file/],
-    [{ settings: { workReasoningProvider: 'local' } }, /^The local model is not reliable enough to use the screen\. Choose Claude Code in Settings › CLIs & sessions, or choose Guide me and do it yourself\.$/],
+    [{ settings: { workReasoningProvider: 'local' } }, /^The local model is not reliable enough to use the screen\. Choose Claude Code in Settings › CLIs, or choose Guide me and do it yourself\.$/],
     [{ hasHands: false }, /on this system/],
   ]) {
     t.mock.timers.reset();

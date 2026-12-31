@@ -194,7 +194,7 @@ test('a session does not resume the one that started it', async () => {
 
 test('the reading level, the CLIs that are on and the switch of the source folder hold', async () => {
   const app = setUp({ settings: { agentSessionsRead: 'squad' } });
-  assert.equal(await app.refused({ forkFrom: 'stranger' }), 'That session is not in your squad. The user decides what sessions can read in Settings › CLIs & sessions.');
+  assert.equal(await app.refused({ forkFrom: 'stranger' }), 'That session is not in your squad. The user decides what sessions can read in Settings › CLIs.');
   const off = setUp({ isCliEnabled: (cli) => cli !== 'claude' });
   assert.equal(await off.refused({ resume: 'done' }), "Claude is turned off in Axiboard's settings.");
   const perFolder = setUp({ settingsFor: (folder) => ({ ...perFolder.world.settings, agentSessions: folder !== SHOP }) });

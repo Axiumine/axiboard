@@ -111,7 +111,7 @@ test('a switch that is not for this computer yet is off, whatever is saved, cann
   expect(disabled(container)).toBe(others + 1);
 });
 
-test('a folder\'s form has the CLIs & sessions sections alone, each field with its "Use global default"', async () => {
+test('a folder\'s form has the CLIs sections alone, each field with its "Use global default"', async () => {
   const container = await draw(data({ isProject: true, current: { chrome: true } }));
   expect(container.querySelector('.settings-tabs')).toBeNull();
   expect(container.querySelectorAll('.use-global-cb').length).toBeGreaterThan(5);

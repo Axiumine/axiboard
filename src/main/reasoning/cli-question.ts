@@ -206,7 +206,7 @@ async function parsed(cli: WorkCli, result: ShellResult, folder: string): Promis
 }
 
 async function answerIn(cli: WorkCli, result: ShellResult, folder: string): Promise<string> {
-  const failure = failureMessage(cli, { ...result, timeoutSec: WITHIN_SECONDS, page: 'CLIs & sessions' });
+  const failure = failureMessage(cli, { ...result, timeoutSec: WITHIN_SECONDS, page: 'CLIs' });
   if (result.timedOut) return stopHere(`${LABELS[cli]} took longer than five minutes, and was stopped.`);
   if (failure) return stopHere(failure);
   const { text, error } = await parsed(cli, result, folder);

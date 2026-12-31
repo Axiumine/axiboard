@@ -12,7 +12,7 @@ const ALWAYS_THERE: ReadonlySet<CatalogTabKey> = new Set(['application', 'notifi
 /**
  * The tabs the phone's Settings shows for the paired computer: Computer is the
  * phone's own and always there; the desktop's Application, Notifications, Features,
- * CLIs & sessions, Voice and Editor need a computer that offers the global settings, Node Knowledge
+ * CLIs, Voice and Editor need a computer that offers the global settings, Node Knowledge
  * one that offers the knowledge config, and Prompt Improver one that has the improver.
  * A tab of the global settings also needs, in `info` (the settings as read), at least
  * one setting the computer has: a tab added later does not show for an older computer.

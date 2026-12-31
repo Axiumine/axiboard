@@ -8,7 +8,7 @@ import { useCapability, useConnection } from '@/store/connection';
 import { useLocalModels } from './local-model';
 import type { GlobalSettingsInfo } from './types';
 
-// CLIs & sessions › Who does the work: the models and the efforts to pick from, the
+// CLIs › Who does the work: the models and the efforts to pick from, the
 // computer's own lists (cli-choices.ts). Any other name can still be written.
 // What each field offers of them is in the shared settings-work-names.ts.
 

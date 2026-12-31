@@ -16,7 +16,7 @@ interface Fix {
   open: () => unknown;
 }
 
-const clis = (): Fix => ({ label: 'Open CLIs & sessions', open: () => pageAround.settingsCommands.openSettingsPage('agents') });
+const clis = (): Fix => ({ label: 'Open CLIs', open: () => pageAround.settingsCommands.openSettingsPage('agents') });
 const installation = (): Fix => ({ label: 'Open Settings', open: () => pageAround.settingsCommands.openSettingsPage('application') });
 const agentPage = (id: string, tab: string): Fix => ({ label: 'Open the agent', open: () => openAgentPage(id, tab) });
 

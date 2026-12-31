@@ -61,7 +61,7 @@ const stop = (code: string, text: string): Problem => ({ level: 'stop', code, te
 const warn = (code: string, text: string): Problem => ({ level: 'warn', code, text });
 
 const NAMES: Readonly<Record<AgentCli, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
-const CLI_PAGE = 'Settings › CLIs & sessions';
+const CLI_PAGE = 'Settings › CLIs';
 
 /** How long the usage may take to be read: a window waits for it, a launch with nobody there hardly does. */
 const ASKED_QUOTA_MS = 5000;

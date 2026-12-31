@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Who does the work: for each of two roles, a provider, a
+// Settings › CLIs › Who does the work: for each of two roles, a provider, a
 // model and an effort. Their fields in the catalog (settings-model.ts), what is
 // saved for a role, and what a save changes and refuses: a model and an effort
 // belong to their provider, and go when it changes, whoever saves it.

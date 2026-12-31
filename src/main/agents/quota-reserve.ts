@@ -42,7 +42,7 @@ export function reserveHold(reading: ReserveReading, settings: UnattendedSetting
   const night = isNight(settings, now);
   const limit = night ? settings.reserveNight : settings.reserveDay;
   if (!limit) return null;
-  if (isUnreadable(reading)) return settings.unread === 'hold' ? 'Quota reserve: the usage could not be read, so automatic work waits (Settings › CLIs & sessions).' : null;
+  if (isUnreadable(reading)) return settings.unread === 'hold' ? 'Quota reserve: the usage could not be read, so automatic work waits (Settings › CLIs).' : null;
   const used = reached(reading, limit);
   const when = night ? 'at night' : 'by day';
   return used ? `Quota reserve: ${used} is used, and ${when} automatic work stops at ${limit}%.` : null;
@@ -121,7 +121,7 @@ class QuotaReserve {
     const day = deps.now().toDateString();
     if (day === this.#warnedOn) return;
     this.#warnedOn = day;
-    deps.warn('The usage could not be read: automatic work starts anyway (Settings › CLIs & sessions).');
+    deps.warn('The usage could not be read: automatic work starts anyway (Settings › CLIs).');
   }
 }
 

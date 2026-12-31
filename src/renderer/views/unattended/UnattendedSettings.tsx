@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions: the quota reserve with its hours, the morning summary, and what goes on while you are
+// Settings › CLIs: the quota reserve with its hours, the morning summary, and what goes on while you are
 // away. Each value is saved as it is changed, on this computer.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';

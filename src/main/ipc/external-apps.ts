@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Apps outside Axiboard: the switch, the apps and their
+// Settings › CLIs › Apps outside Axiboard: the switch, the apps and their
 // tokens. For the computer's windows only: a paired phone may not give anybody
 // a way in (remote-api.ts allows none of these channels).
 

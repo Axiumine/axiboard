@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Name an agent with `@` in a session: the Chat of the computer, of the phone and of Axiboard Remote lists yours and the ready ones of the catalog, Claude Code's own `@` has them in its terminal, and the Commands of a session have an **Agents** tab, for Codex and OpenCode too.
+- `agent_brief`, a tool with which a session gives one of your agents' instructions, memory and skills to a subagent of its own, for short work. An agent with permissions of its own still starts only as a session.
+
+### Changed
+
+- A session asked for an agent that you did not name proposes two or three, with what each is for, and waits for your choice. A message that names one lets the session give it work on files, no longer only a question.
+
+### Fixed
+
+- Sessions see the agents of Axiboard also when you have none of your own yet: `list_agents` gives the ready agents of the catalog by area, and OpenCode's sessions are told of the agents as the others are.
+
 ## [3.0.2] - 2026-12-31
 
 This version brings all of 3.0.1 and 3.0.0 below, which were not published.

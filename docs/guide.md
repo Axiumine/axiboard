@@ -880,8 +880,9 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `read_messages` | The caller's unread messages, those sent to it and to `all`. |
 | `set_status` | What the caller works on, the files it changes, what comes next and what blocks it, for the squad to see. |
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
-| `list_agents` | Your [agents](#agents) that sessions may call, with what each is for. Listed only when there is one. |
+| `list_agents` | The [agents](#agents) that sessions may call: yours, with what each is for, and the ready ones of the catalog, by area. With `area` or `search` it says what each ready one is for. Asking makes none of them yours. |
 | `ask_agent` | A question to one of them: no tools, no files, at most two at a time for a session and four in all. An agent on another provider asks you the first time. |
+| `agent_brief` | The instructions, memory and skills of one of them, for the session to give to a subagent of its own CLI: for short work that needs no session of its own. The subagent has the session's model, permissions and tools, so an agent with permissions or a use of Axiboard of its own is refused: it is started with `start_session`. |
 | `update_agent` | Makes an agent, or changes its name, role and instructions, after **your yes**, at the computer or on a paired phone, with the whole text in front of you. It never changes permissions, accounts, tools or CLI. |
 | `agent_memory`, `agent_skills` | For a session of an agent: read its skills, and propose memories and changes to skills, which wait for you. |
 | `read_guide` | Short pages on how to use Axiboard. |
@@ -911,7 +912,13 @@ The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboar
 
 `start_session` also takes `agent`, to start one of your agents, and `done_when`, which says when the work is done: `wait_for_sessions` and `read_session` then report apart what Axiboard saw and what the session says. `schedule_task`, `update_schedules` and `search_sessions` take `agent` too. A session of an agent uses only the parts of Axiboard the agent was left, and so do the sessions it starts.
 
-In the Chat, `@` suggests the agents a session may call: the message then asks the CLI to ask that one, while the folder's Axiboard tools are on.
+Ask a session which agents there are, or for one to do something: when you name none, it is told to propose two or three and wait for your choice. **To name one, write `@` and its name**, while the folder's Axiboard tools are on:
+
+- in the Chat, on the computer, on the phone and in Axiboard Remote, `@` lists the agents the session may call, yours first and then the ready ones, with any CLI; the message then tells the CLI how to have that agent work;
+- in Claude Code's terminal, its own `@` lists them after the files, as `@axiboard:agent://ui-designer`;
+- the **Agents** tab of a session's Commands (Cmd/Ctrl+Shift+K, and "/" on the phone) has them for every CLI, and is the list to use in the terminals of Codex and OpenCode, whose `@` takes no names from outside.
+
+A session that was open before an update sees them once it is resumed: the CLIs read their tools as they start.
 
 ### What waits for your yes
 

@@ -12,6 +12,8 @@ import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import { createRemoteTasks } from '../remote-tasks';
+import { createCodeMethods } from '../remote-code';
+import type { CodeHost } from '../lsp/device-code';
 import type { ClientHandle } from '../remote-server';
 import type { createPhoneFileAccess } from './phone-files';
 import type { NoticesModule, MainSession } from '../main-types';
@@ -23,6 +25,7 @@ export interface PhoneMethodsDeps {
   ipcMain: Parameters<typeof registerAttachments>[0];
   attachmentsDir: string;
   files: PhoneAccess;
+  codeHost: CodeHost;
   taskManager: Parameters<typeof createRemoteTasks>[0]['taskManager'];
   activeSessions: Map<string, MainSession>;
   terminals: ReturnType<typeof import('./terminal-io').createRemoteTerminals<MainSession>>;
@@ -151,6 +154,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
     ...files.phonePlanFiles,

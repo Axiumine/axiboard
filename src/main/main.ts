@@ -214,7 +214,7 @@ const { cbmClient, configuredCbm } = createKnowledge({
 });
 
 // --- The editor's language servers, Format Document and Go to Definition (app/lsp-wiring.ts) ---
-const { lspManager } = createLspWiring({ ipcMain, db: dbModule, log, getSetting, projects, wrappers: { guarded, guardedEvent }, late: () => ({ settingsPatcher, knowledge, mainWindow: state.mainWindow, dialog }) });
+const { lspManager, codeHost } = createLspWiring({ ipcMain, db: dbModule, log, getSetting, projects, wrappers: { guarded, guardedEvent }, late: () => ({ settingsPatcher, knowledge, mainWindow: state.mainWindow, dialog }) });
 // The hook of the saved /btw answers, a feature that is gone: taken out of Claude's settings (claude-hook-settings.ts).
 removeSideAnswersHooks({ installed: app.isPackaged && !isTestPackage(process.execPath), files: () => claudeAccounts.each((id) => claudeAccounts.settingsFile(id)).map((entry) => entry.path) });
 
@@ -420,7 +420,7 @@ const { sessionNotices, sessionWindows, phoneNotificationMethods, agentSends, se
 const memoriesHandler = asDeclared(getHandler);
 const phoneAccess = createPhoneFileAccess({ dbModule, claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads'), getHandler: memoriesHandler, readOpenedFilesState, projects });
 const { localMethods: remoteLocalMethods, onClientClosed: remoteClientClosed } = createPhoneMethods({
-  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, taskManager, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },
+  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },
   ...{ sessionAlerts, launcher: () => sessionLauncher, projects, getHandler, describeOpenedFilesState, notificationMethods: phoneNotificationMethods, dictations: () => phoneDictations },
 });
 

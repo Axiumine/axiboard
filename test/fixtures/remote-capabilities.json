@@ -572,6 +572,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-code-symbol": {
+  "params": 3,
+  "kind": "local"
+ },
  "get-codex-models": {
   "params": 0,
   "kind": "channel"
@@ -1461,6 +1465,10 @@
   "params": 1,
   "kind": "channel",
   "channel": "set-project-icon"
+ },
+ "rename-code-symbol": {
+  "params": 3,
+  "kind": "local"
  },
  "rename-session": {
   "params": 2,

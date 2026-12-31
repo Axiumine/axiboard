@@ -62,8 +62,7 @@ test('the composition to start from is the one that was chosen, place by place',
     'quota 8 0 4 4',
     'nextstep 0 3 8 3',
     'phase 8 4 4 6',
-    'needs 0 6 4 8',
-    'waiting 4 6 4 8',
+    'needs 0 6 8 8',
     'todos 8 10 4 6',
     'working 0 14 4 4',
     'stale 4 14 4 4',
@@ -124,10 +123,10 @@ test('in two columns the wide widgets of the first composition take the whole ro
   const composed = new Map(DEFAULT_LAYOUT.items.map((item) => [item.id, item]));
   const wide = cells.filter((cell) => cell.wide).map(({ id }) => id);
   for (const id of ['kpi', 'nextstep', 'board']) assert.ok(wide.includes(id), id);
-  // The only narrow one of the whole row is left alone between two wide ones: the others are two by two.
+  // A narrow one left alone between two wide ones takes the whole row: the others are two by two.
   assert.deepEqual(
     wide.filter((id) => composed.get(id).w <= 6),
-    ['quota'],
+    ['quota', 'phase', 'schedules'],
   );
 });
 

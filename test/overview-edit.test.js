@@ -121,7 +121,7 @@ test('from a project with its own Overview, what was found is the one that chang
 });
 
 test('a widget let go on the grid moves, takes a size or comes from the catalogue', () => {
-  assert.deepEqual(whereIs(Edit.dropWidget(START, 'needs', { x: 8, y: 0 }), 'needs'), [8, 0]);
+  assert.deepEqual(whereIs(Edit.dropWidget(START, 'needs', { x: 4, y: 0 }), 'needs'), [4, 0]);
   const sized = Edit.dropWidget(START, 'phase', { w: 9, h: 1 }).find(({ id }) => id === 'phase');
   assert.deepEqual([sized.x, sized.w, sized.h], [8, 4, 3], 'held by its corner it keeps its left side');
   assert.deepEqual(whereIs(Edit.dropWidget(START, 'graph', { x: 30, y: -2 }), 'graph'), [COLUMNS - CATALOG.graph.size.w, 0]);

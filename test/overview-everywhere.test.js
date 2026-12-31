@@ -3,7 +3,7 @@
 // everywhere.ts: what waits in every project, in one list.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { everyNeed, isKnown } = require('../shared/src/overview/everywhere');
+const { everyNeed, isKnown, PROJECT_NEEDS, PROJECT_NEEDS_AND_WAITING } = require('../shared/src/overview/everywhere');
 
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const ready = (value) => ({ state: 'ready', value, readAt: NOW });
@@ -47,4 +47,8 @@ test('a permission that can be read whole is allowed or denied from its row', ()
     { label: 'Deny', action: { op: 'answer-permission', sessionId: 'a', callId: 'c1', yes: false } },
     { label: 'Allow', action: { op: 'answer-permission', sessionId: 'a', callId: 'c1', yes: true } },
   ]);
+});
+
+test('a project that reads its needs one by one asks for the permissions and questions first', () => {
+  assert.deepEqual(PROJECT_NEEDS_AND_WAITING, ['waiting', ...PROJECT_NEEDS]);
 });

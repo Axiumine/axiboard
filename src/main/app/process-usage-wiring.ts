@@ -7,8 +7,10 @@
 // are always looked up here, never taken from the renderer. Moved from main.ts unchanged.
 
 import { app } from 'electron';
+import os from 'node:os';
 import type { BrowserWindow } from 'electron';
 import { commandEnvFiles } from '../command-env-files';
+import { createCpuShare } from '../cpu-share';
 import { createDiskUsage } from '../disk-usage';
 import { register as registerProcessUsage } from '../ipc/process-usage';
 import { register as registerTaskManager } from '../ipc/task-manager';
@@ -133,12 +135,15 @@ function createDiskReader({ getSetting }: ProcessUsageWiringDeps, processMonitor
  * and task), the free space on the disks, and each session and task.
  */
 function createUsageMeasure(deps: ProcessUsageWiringDeps, processMonitor: Monitor, taskManager: Tasks, readDisks: ReturnType<typeof createDiskReader>) {
+  const cpu = createCpuShare(() => os.cpus(), Date.now);
   return async function measureProcessUsage() {
+    const cpuPercent = cpu.begin();
     const [usage, memory, disks] = await Promise.all([processMonitor.usage(processOwners(deps, taskManager), { appPid: process.pid, hostNames: TERMINAL_HOSTS }), processMonitor.systemMemory(), readDisks()]);
     return {
       platform: process.platform,
       totalMemBytes: memory.totalBytes,
       usedMemBytes: memory.usedBytes,
+      cpuPercent: cpuPercent(),
       // What each memory number is: 'footprint' (macOS), 'rss' or 'working-set'.
       memoryMeasure: usage.measure,
       app: usage.app,

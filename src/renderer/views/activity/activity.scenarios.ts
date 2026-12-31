@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Synthetic activity and a fake window.api for the Activity tab's tests.
+import { cleanup } from '@testing-library/react';
 import { vi } from 'vitest';
 import { fieldsOf } from '../../../common/unknown-values';
 import type { ActivityAction, ActivityOverview, ActivityPage, ActivityReview, ActivitySession, ActivitySettings, ActivitySignal, ActivityUsage, ActivityWeek } from '../../../../shared/src/activity-types';
@@ -97,13 +98,17 @@ export function changeListeners(): { api: (callback: (projectId: string | null) 
   };
 }
 
-/** Puts a fake window.api in place with `api`'s functions; the returned function puts the old one back. */
+/**
+ * Puts a fake window.api in place with `api`'s functions; the returned function takes away what was drawn, which may
+ * still have an effect to run that calls it, and puts the old one back.
+ */
 export function installApi(api: Record<string, unknown>): () => void {
   const before = window.api;
   Object.assign(window, { api: { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), getInvalidReferences: vi.fn().mockResolvedValue([]), ...api } });
   // jsdom has no scrollIntoView, which the tab calls when a press takes the user to a part of it.
   Element.prototype.scrollIntoView = vi.fn();
   return () => {
+    cleanup();
     Object.assign(window, { api: before });
   };
 }

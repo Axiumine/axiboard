@@ -113,6 +113,7 @@ const CONTENTS: CSSProperties = { display: 'contents' };
 export function HtmlElement({ html }: Readonly<{ html: string }>): ReactElement | null {
   if (!html) return null;
   const parsed = parse(html);
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the markup is an icon of the app's own, more than one element of it
   if (!parsed) return <span style={CONTENTS} dangerouslySetInnerHTML={{ __html: html }} />;
   if (parsed.inner === null) return createElement(parsed.tag, parsed.props);
   // The shapes inside as elements too (Html reads the markup without a DOM), so the markup is the DOM's own.

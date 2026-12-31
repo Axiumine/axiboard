@@ -180,6 +180,7 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: Readonly<{ owner
       <div className="pm-row">
         <button className="pm-expand" data-action="toggle" data-key={key} title={`${open ? 'Hide' : 'Show'} processes`} aria-expanded={open} dangerouslySetInnerHTML={{ __html: CHEVRON }}></button>
         <div className="pm-name" data-action="toggle" data-key={key}>
+          {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ownerIcon) */}
           <span className="pm-icon" dangerouslySetInnerHTML={{ __html: ownerIcon(owner) }}></span>
           <div className="pm-name-text">
             <div className="pm-title">

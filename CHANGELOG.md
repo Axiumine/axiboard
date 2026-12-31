@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-31
+
+This version brings all of 3.0.1 and 3.0.0 below, which were not published.
+
+### Added
+
+- The **Task Manager** and **Stats** are back in sight on the phone: under the title of each page, one press away, with the computer's CPU, its free memory and its free disk, and what is left of the week of Claude and Codex (and of their 5 hours, for an account that has that limit). The computer is measured every 10 seconds while the page is on screen, the quotas every 5 minutes; pulling a page down reads them again.
+
 ## [3.0.1] - 2026-12-31
 
 This version brings all of 3.0.0 below, which was not published: a check stopped its release.

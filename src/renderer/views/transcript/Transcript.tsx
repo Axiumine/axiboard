@@ -93,6 +93,7 @@ function ToolBlock({ block }: Readonly<{ block: ToolBlockView }>): ReactElement 
           ●
         </span>
         <span className="jsonl-tool-name">{block.label}</span>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- tool-views.ts escapes every value it puts in a summary */}
         {block.summary ? <span className="jsonl-tool-summary" dangerouslySetInnerHTML={{ __html: block.summary }} /> : null}
       </div>
       {block.content ? (
@@ -111,6 +112,7 @@ function Item({ item }: Readonly<{ item: ItemView }>): ReactElement {
     case 'collapsible':
       return <Collapsible view={item} />;
     case 'text':
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- renderJsonlText sanitizes it, or escapes the text when marked is not there
       return <div className="jsonl-text" dangerouslySetInnerHTML={{ __html: item.html }} />;
     case 'image':
       return <img className="jsonl-tool-screenshot jsonl-clickable-img" src={item.src} onClick={(event) => openScreenshot(event.currentTarget.src)} />;

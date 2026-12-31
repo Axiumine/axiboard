@@ -20,6 +20,7 @@ test('a private key is masked whole, when the selection cut its end, and when it
   assert.deepEqual(maskSecrets(`a\n${BEGIN}\n${BODY}\n${END}\nb`), { text: 'a\n*** private key ***\nb', masked: 1 });
   assert.deepEqual(maskSecrets(`a\n${BEGIN}\n${BODY}`), { text: 'a\n*** private key ***', masked: 1 });
   assert.deepEqual(maskSecrets(`${BODY}\n${END}\nb`), { text: '*** private key ***\nb', masked: 1 });
+  // nosemgrep: generic.secrets.security.detected-pgp-private-key-block.detected-pgp-private-key-block -- the first line of a key alone, with a made-up body: what must be masked
   const both = maskSecrets(`${BODY}\n${END}\nmiddle\n-----BEGIN PGP PRIVATE KEY BLOCK-----\n${BODY}`);
   assert.ok(!both.text.includes(BODY));
   assert.equal(both.masked, 2);

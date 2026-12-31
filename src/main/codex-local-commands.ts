@@ -74,6 +74,7 @@ function serverTable(header: string, servers: Record<string, TomlTable>): TomlTa
 
 /** The table a header line opens, null for one that is not read; undefined for a line that is no header. */
 function tableOpened(line: string, { skills, servers }: CodexConfig): OpenTable | null | undefined {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, and its spaces cannot match what follows them
   if (/^\[\[\s*skills\.config\s*]]/.test(line)) {
     const rule: SkillRule = {};
     skills.push(rule);

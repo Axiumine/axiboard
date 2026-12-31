@@ -79,6 +79,7 @@ function yamlFields(front: string): FrontmatterData | null {
  * example, `argument-hint: [FILES=<paths>] [PR_TITLE="<title>"]`, is no YAML).
  */
 export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: boolean } = {}): { data: FrontmatterData; body: string } {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start, one lazy run to the first closing line; the spaces after it cannot match a line end
   const source = textOr(text);
   const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(source);
   if (!m) return { data: {}, body: source };

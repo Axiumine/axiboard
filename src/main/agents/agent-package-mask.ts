@@ -67,6 +67,7 @@ const NAME_WORDS = 4;
 function maskWindowsHomes(text: string, count: (what: string, times: number) => void): string {
   count('home folder path', [...text.matchAll(WINDOWS_HOME)].length);
   return text.replace(WINDOWS_HOME, (found: string, name: string, at: number) => {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one character or the end, with nothing repeated
     const isWhole = name.split(' ').length <= NAME_WORDS && NAME_STOPS.test(text.slice(at + found.length));
     return isWhole ? '~' : name.replace(/^[^ ]*/, '~');
   });

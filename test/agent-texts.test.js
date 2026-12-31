@@ -80,6 +80,7 @@ test('only a page of the list is ever read: a name that leaves the folder is ref
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const folder = path.join(root, 'guide');
   fs.mkdirSync(folder);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a file of the test, not a credential
   fs.writeFileSync(path.join(root, 'secret.md'), 'kept out');
   fs.writeFileSync(path.join(folder, 'b.md'), '# Second\ntext');
   fs.writeFileSync(path.join(folder, 'a.md'), 'No heading');

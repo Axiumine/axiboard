@@ -134,6 +134,7 @@ function runPrimitives({ env, context, opts }) {
 function denied(src, opts) {
   const deny = opts.deny || DEFAULT_DENY;
   const allow = opts.allow || [];
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the patterns are the tests' own, on the address of a script of the page
   return deny.some((re) => re.test(src)) && !allow.some((w) => sameScript(src, w));
 }
 

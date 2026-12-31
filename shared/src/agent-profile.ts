@@ -169,7 +169,7 @@ function agentEffortFits(cli: AgentCli, effort: string): boolean {
 function lineOf(value: unknown, what: string, most: number): string {
   if (typeof value !== 'string') throw new Error(`${what} must be text`);
   // eslint-disable-next-line no-control-regex -- control characters are what is refused
-  if (/[\x00-\x1f\x7f]/.test(value)) throw new Error(`${what} must be a single line`);
+  if (/[\x00-\x1f\x7f]/.test(value)) throw new Error(`${what} must be a single line`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested at a time, with nothing repeated
   const text = value.trim();
   if (text.length > most) throw new Error(`${what} is longer than ${most} characters`);
   return text;

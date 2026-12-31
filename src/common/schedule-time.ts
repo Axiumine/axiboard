@@ -202,6 +202,7 @@ function hourlyPreset(field: string, atMinute: number | null): ScheduleTiming | 
 function dailyPreset(dow: string, atHour: number, atMinute: number): ScheduleTiming | null {
   if (dow === '*') return { every: 'day', atHour, atMinute };
   if (dow === '1-5') return { every: 'weekdays', atHour, atMinute };
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one digit, with nothing repeated
   if (/^[0-6]$/.test(dow)) return { every: 'week', atHour, atMinute, weekday: Number(dow) };
   return null;
 }

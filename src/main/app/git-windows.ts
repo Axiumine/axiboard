@@ -123,6 +123,7 @@ function pathsOf(file: GitFile): { path: string; oldPath: string | null } | null
 /** A revision a page named: null for none, undefined for what is not one. */
 function revisionOf(value: unknown, form: RegExp): string | null | undefined {
   if (value === null || value === undefined) return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one of the two forms of a revision above: anchored, 64 characters at most
   return typeof value === 'string' && form.test(value) ? value : undefined;
 }
 

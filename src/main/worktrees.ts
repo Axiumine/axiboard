@@ -237,6 +237,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
 /** True when dir is a worktree of commonDir that git lost track of (moved by hand). */
 function pointsAtRepository(dir: string, commonDir: string): boolean {
   try {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start of a line, in a worktree's own .git file, which is one line
     const text = fs.readFileSync(path.join(dir, '.git'), 'utf8');
     const gitdir = /^gitdir:\s*(.+)/m.exec(text)?.[1];
     if (!gitdir) return false;

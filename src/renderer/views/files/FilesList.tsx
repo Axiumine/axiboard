@@ -253,8 +253,10 @@ function FileIcon({ file, agent, helpers }: Readonly<{ file: FileEntry; agent: b
   // Agent files keep their icons: a clock for schedule-*.md, a brain for the rest.
   if (agent) {
     const isSchedule = !!file.filename?.startsWith('schedule-');
+    // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG: a schedule's or an agent's
     return <span className={isSchedule ? 'memory-schedule-icon' : 'memory-brain-icon'} dangerouslySetInnerHTML={{ __html: isSchedule ? helpers.scheduleIcon(15) : BRAIN_ICON }} />;
   }
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, chosen by the file's name, which is not in it
   return <span className="memory-file-icon" dangerouslySetInnerHTML={{ __html: helpers.fileIconHtml(String(file.filename)) }} />;
 }
 

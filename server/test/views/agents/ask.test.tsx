@@ -10,8 +10,9 @@ import { notice, answer, titleOfDialog } from '../screen';
 import { at } from '../support/pick';
 import { engine, open, project, row, store, type Computer } from './fixtures';
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up value that must be masked, not a credential
 const SECRET = 'tok-0123456789';
-const mask = (text: string): string => text.replaceAll(SECRET, '[masked]');
+const mask = (text: string): string => text.replaceAll(SECRET, '[masked]'); // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the same made-up value
 
 const preview = (request: unknown) => {
   const selection = String(fieldsOf(request)['selection']);
@@ -42,6 +43,7 @@ test('a secret never leaves in the question or in the quoted text, and the sessi
   await screen.type(`is ${SECRET} fine`);
   await screen.press('ctrl+s');
   const frame = await screen.frame();
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the same made-up value
   assert.ok(!frame.includes(SECRET), 'what is shown is what goes');
   assert.match(frame, /2 secrets were masked\./);
   assert.match(frame, /Question: is \[masked] fine/);

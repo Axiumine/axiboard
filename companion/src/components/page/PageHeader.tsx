@@ -15,6 +15,7 @@ import { useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 import { unreadText } from '@axiboard/shared/notifications-model';
 import { ComputerSheet } from './ComputerSheet';
+import { HeaderFigures } from './HeaderFigures';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
@@ -71,22 +72,25 @@ function ComputerName() {
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   const { top } = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: top + spacing.sm }]}>
-      <View style={styles.titles}>
-        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
-          {title}
-        </Text>
-        <ComputerName />
+    <>
+      <View style={[styles.header, { paddingTop: top + spacing.sm }]}>
+        <View style={styles.titles}>
+          <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
+            {title}
+          </Text>
+          <ComputerName />
+        </View>
+        {children}
+        <PageButton icon="search" label="Search and commands" onPress={showPalette} />
+        <Bell />
       </View>
-      {children}
-      <PageButton icon="search" label="Search and commands" onPress={showPalette} />
-      <Bell />
-    </View>
+      <HeaderFigures />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingStart: spacing.lg, paddingEnd: spacing.sm, paddingBottom: spacing.sm, backgroundColor: chrome.header.background },
+  header: { flexDirection: 'row', alignItems: 'center', paddingStart: spacing.lg, paddingEnd: spacing.sm, paddingBottom: spacing.xs, backgroundColor: chrome.header.background },
   titles: { flex: 1, minWidth: 0, gap: 2 },
   title: { color: chrome.header.text, fontSize: 28, fontWeight: '700' },
   computer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%' },

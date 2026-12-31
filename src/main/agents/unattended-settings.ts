@@ -13,6 +13,7 @@ export const UNATTENDED_DEFAULTS: UnattendedSettings = { reserveDay: 0, reserveN
 export const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 const percent = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? value : fallback);
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, a time of five characters, with nothing repeated
 const clock = (value: unknown, fallback: string): string => (typeof value === 'string' && CLOCK.test(value) ? value : fallback);
 
 /** `value` over `base`, each part only when it is one that can be. */

@@ -204,6 +204,7 @@ async function probesOf(value) {
 }
 
 /** A class with methods, which is not called. */
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one character, with nothing repeated
 const isClass = (key, value) => /^[A-Z]/.test(key) && value.prototype && Object.getOwnPropertyNames(value.prototype).length > 1;
 
 async function describeModule(api) {

@@ -102,7 +102,7 @@ export function SessionBody({
   onFindOpen?: (open: boolean) => void;
   onShowSession?: (id: string) => void;
   splitWindow?: string;
-  /** A computer's band over it has what there is to look at. */
+  /** What there is to look at is shown over it: in a computer's band, or in the row of a phone's arrows. */
   banded?: boolean;
 }) {
   const { sessionId, session, isTerminal, state, running, transcript } = data;

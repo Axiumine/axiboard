@@ -47,7 +47,7 @@ function Place({ around, toward, onStep }: { around: Neighbors; toward: -1 | 0 |
  * Only the header takes the finger: the terminal, the chat and the composer scroll as before. The arrows under it do the
  * same for those who do not swipe. Nothing moves on screen as it goes, so there is nothing to reduce.
  */
-export function SessionSwipe({ sessionId, onStep, children }: { sessionId: string; onStep: (to: Session) => void; children: ReactNode }) {
+export function SessionSwipe({ sessionId, onStep, beside, children }: { sessionId: string; onStep: (to: Session) => void; /** In the row of the arrows. */ beside?: ReactNode; children: ReactNode }) {
   const around = useNeighbors(sessionId);
   const [toward, setToward] = useState<-1 | 0 | 1>(0);
   // In a project page the header's swipe goes before the one between the tabs.
@@ -70,7 +70,10 @@ export function SessionSwipe({ sessionId, onStep, children }: { sessionId: strin
       <GestureDetector gesture={pan}>
         <View collapsable={false}>
           {children}
-          {around ? <Place around={around} toward={toward} onStep={onStep} /> : null}
+          <View style={[styles.under, around && styles.ruled]}>
+            {around ? <Place around={around} toward={toward} onStep={onStep} /> : null}
+            {beside}
+          </View>
         </View>
       </GestureDetector>
     </GestureHandlerRootView>
@@ -79,7 +82,9 @@ export function SessionSwipe({ sessionId, onStep, children }: { sessionId: strin
 
 const styles = StyleSheet.create({
   root: { flexGrow: 0 },
-  place: { flexDirection: 'row', alignItems: 'center', height: 32, paddingHorizontal: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  under: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  ruled: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  place: { flex: 1, minWidth: 150, flexDirection: 'row', alignItems: 'center', height: 32 },
   step: { width: 44, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   pressed: { backgroundColor: colors.raised },
   count: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center' },

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AskReturn } from '@/components/agents/ask/AskReturn';
 import { ContinueAt } from '@/components/agents/away/ContinueAt';
-import { QualityBar } from '@/components/agents/quality/QualityBar';
+import { QualityBar, QualityButtons } from '@/components/agents/quality/QualityBar';
 import { CHAT_COLUMN, ChatView } from '@/components/ChatView';
 import { ChatComposer } from '@/components/composer/ChatComposer';
 import { KeyboardSpacer } from '@/components/composer/KeyboardSpacer';
@@ -185,7 +185,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   return (
     <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
-      <SessionSwipe sessionId={sessionId} onStep={stepTo}>
+      <SessionSwipe sessionId={sessionId} onStep={stepTo} beside={ON_COMPUTER ? null : <QualityButtons sessionId={sessionId} small />}>
         <SessionHeader
           title={title}
           subtitle={subtitle}
@@ -202,7 +202,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
           session={session}
         />
       </SessionSwipe>
-      <SessionBody banded={ON_COMPUTER} data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
+      <SessionBody banded data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
       <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />
       {besideMenu.sheet}

@@ -63,7 +63,7 @@ describe('the folders tabs', () => {
   });
 
   test('the toggle shows every row and hides them again', () => {
-    const onOpen = vi.fn();
+    const onOpen = vi.fn<(open: boolean) => void>();
     const { container } = render(<RootStrip roots={tabs(4, 0)} onPick={() => {}} onOpen={onOpen} />);
     expect(present(toggle(container), 'toggle').textContent).toBe('Show more');
     fireEvent.click(present(toggle(container), 'toggle'));

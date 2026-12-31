@@ -861,6 +861,12 @@
           "args": []
         },
         {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -925,7 +931,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 51
+      "pendingTimers": 52
     },
     {
       "step": "single view: _handled keys in the main window's body",
@@ -954,7 +960,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 51
+      "pendingTimers": 52
     },
     {
       "step": "single view: the navigation keys in the sidebar window's body",
@@ -1451,7 +1457,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 75
+      "pendingTimers": 76
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's body",
@@ -1488,7 +1494,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 75
+      "pendingTimers": 76
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's body",
@@ -1577,7 +1583,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 82
+      "pendingTimers": 83
     },
     {
       "step": "single view: _handled keys in the sidebar window's body",
@@ -1606,7 +1612,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 82
+      "pendingTimers": 83
     },
     {
       "step": "single view: the navigation keys in the sidebar window's search box",
@@ -1795,7 +1801,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 90
+      "pendingTimers": 91
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's search box",
@@ -1832,7 +1838,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 90
+      "pendingTimers": 91
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1921,7 +1927,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 97
+      "pendingTimers": 98
     },
     {
       "step": "single view: _handled keys in the sidebar window's search box",
@@ -1950,7 +1956,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 97
+      "pendingTimers": 98
     },
     {
       "step": "single view: the navigation keys in a textarea in the sidebar window",
@@ -2139,7 +2145,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 105
+      "pendingTimers": 106
     },
     {
       "step": "single view: keys that are not shortcuts in a textarea in the sidebar window",
@@ -2176,7 +2182,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 105
+      "pendingTimers": 106
     },
     {
       "step": "single view: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -2265,7 +2271,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 112
+      "pendingTimers": 113
     },
     {
       "step": "single view: _handled keys in a textarea in the sidebar window",
@@ -2294,7 +2300,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 112
+      "pendingTimers": 113
     }
   ]
 }

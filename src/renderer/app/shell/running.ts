@@ -18,6 +18,7 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
 import { POLL_FAST_MS, POLL_IDLE_MS, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
 import { waitOf, watchWaits } from '../../views/needs/session-waits';
+import { showPtyTitle } from '../../views/session-header/pty-title';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { setActiveSession } from './core';
 import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory } from '../../terminal/terminal-manager';
@@ -228,8 +229,7 @@ export function updatePtyTitle(): void {
   if (!app.activeSessionId || !maybe(el('terminalHeaderPtyTitle'))) return;
   const entry = openSessions.get(app.activeSessionId) as { ptyTitle?: string } | undefined;
   const title = entry?.ptyTitle || '';
-  el('terminalHeaderPtyTitle').textContent = title;
-  el('terminalHeaderPtyTitle').style.display = title ? '' : 'none';
+  showPtyTitle(el('terminalHeaderPtyTitle'), title, el('terminalHeaderName').textContent);
 }
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */

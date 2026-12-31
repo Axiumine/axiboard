@@ -63,12 +63,12 @@ test('Chat has its own title when it is on', () => {
 
 test('Add to split passes its own button and can be off', () => {
   const { handlers } = bar();
-  fireEvent.click(screen.getByText('+ Add to split'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add to split' }));
   expect(handlers.onAdd).toHaveBeenCalledTimes(1);
-  expect(instance(handlers.onAdd.mock.calls[0]?.[0], HTMLElement).className).toBe('ax-btn ax-add');
+  expect(instance(handlers.onAdd.mock.calls[0]?.[0], HTMLElement).className).toBe('ax-icon-btn ax-add');
   cleanup();
   bar({ addDisabled: true });
-  expect(screen.getByText('+ Add to split').hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: 'Add to split' }).hasAttribute('disabled')).toBe(true);
 });
 
 test("the cards' tools: Sort, Reverse order, Filter & view with its count, Re-sort", () => {

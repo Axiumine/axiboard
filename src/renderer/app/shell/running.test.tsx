@@ -467,8 +467,8 @@ describe('startRunning', () => {
   });
 
   it('an Overview card says Needs you while its session waits, looked at or not', async () => {
-    const waiting = { state: 'ready', value: { items: [{ sessionId: 'asks', session: '', kind: 'permission' }] }, readAt: 1 };
-    setApi({ ...api, readOverviewSource: () => Promise.resolve(waiting), onOverviewSourceChanged: () => () => {} });
+    const waiting = { state: 'ready' as const, value: { items: [{ sessionId: 'asks', session: '', kind: 'permission' }] }, readAt: 1 };
+    setApi({ ...api, readOverviewSource: () => Promise.resolve(waiting as never), onOverviewSourceChanged: () => () => {} });
     const card = child('div', 'ov-card', child('div', 'grid-card-footer', document.createElement('span')));
     doubles.gridCards.mockReturnValue(new Map([['asks', card]]));
     app.activePtyIds = new Set(['asks']);

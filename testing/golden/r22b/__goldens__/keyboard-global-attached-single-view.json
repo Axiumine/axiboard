@@ -857,6 +857,12 @@
           "args": []
         },
         {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -921,7 +927,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 49
+      "pendingTimers": 50
     },
     {
       "step": "in the sidebar search box: Cmd+Arrows move its cursor (not shortcuts), Cmd+Shift+[ and Cmd+Shift+G still are",
@@ -1170,7 +1176,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 60
+      "pendingTimers": 61
     },
     {
       "step": "in another text field (a textarea): the same",
@@ -1416,7 +1422,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 71
+      "pendingTimers": 72
     },
     {
       "step": "a key a terminal already handled (e._handled) is left alone",
@@ -1446,7 +1452,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 71
+      "pendingTimers": 72
     }
   ]
 }

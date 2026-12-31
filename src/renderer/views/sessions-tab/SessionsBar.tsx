@@ -78,8 +78,11 @@ function CardsSearch({ search }: Readonly<{ search: CardsSearchActions | undefin
 function AddToSplit({ disabled, onAdd }: Readonly<{ disabled: boolean; onAdd: SessionsBarActions['onAdd'] }>) {
   return (
     <div className="ax-tools ax-split-tools">
-      <button type="button" className="ax-btn ax-add" title="Put another open session of the project beside the one in focus" disabled={disabled} onClick={(e) => onAdd(e.currentTarget)}>
-        + Add to split
+      <button type="button" className="ax-icon-btn ax-add" aria-label="Add to split" title="Add to split: put another open session of the project beside the one in focus" disabled={disabled} onClick={(e) => onAdd(e.currentTarget)}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M12 4v16" />
+        </svg>
       </button>
     </div>
   );

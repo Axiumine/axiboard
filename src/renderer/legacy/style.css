@@ -1720,12 +1720,26 @@ body { display: flex; flex-direction: column; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex-shrink: 1;
+  /* The title comes first: what follows it gives way before it does. */
+  flex: 0 1 auto;
   min-width: 60px;
-  max-width: 30%;
 }
 
+#terminal-header-info > .session-facts {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--axc-plain-9a9ab1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.session-facts-context.is-warn { color: var(--axc-plain-f0a050); }
+.session-facts-context.is-full { color: var(--axc-plain-e36a78); }
+
 #terminal-header-pty-title {
+  flex: 0 100 auto;
+  min-width: 0;
   font-size: 12px;
   color: var(--axc-plain-9090a8);
   font-weight: 400;
@@ -11380,10 +11394,6 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
 .quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
-.context-meter.chat-context { justify-content: flex-end; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
-.context-meter.chat-context .context-meter-track { width: 80px; }
-.context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
-.context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }
 
 /* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
    Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */

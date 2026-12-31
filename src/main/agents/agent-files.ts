@@ -67,6 +67,7 @@ export function createAgentContextFiles(dir: () => string, now: () => number = D
   return {
     write(sessionId, text) {
       // The id of a session comes from a window: it names a file, never a path.
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one repetition of 199 characters at most
       if (!NAME.test(sessionId)) throw new Error('This is not an id of a session.');
       const folder = dir();
       const file = path.join(folder, `${sessionId}.md`);
@@ -76,6 +77,7 @@ export function createAgentContextFiles(dir: () => string, now: () => number = D
     },
     moved(from, to) {
       const folder = dir();
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, one repetition of 199 characters at most
       if (!NAME.test(from) || !NAME.test(to) || !fs.existsSync(path.join(folder, `${from}.md`))) return;
       writePrivate(folder, path.join(folder, `${from}${MOVED}`), to);
     },

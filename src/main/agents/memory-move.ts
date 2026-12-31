@@ -85,6 +85,7 @@ export function withNote(before: string, note: string): string {
     const rest = lines.slice(open);
     return [...(above ? [above, ''] : []), HEADING, '', line, '', ...(rest.length ? [...rest, ''] : [])].join(eol);
   }
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start of a line, two characters repeated at most
   const next = lines.findIndex((one, index) => index > start && isProse[index] && /^#{1,2} |^<!-- /.test(one));
   let end = next === -1 ? open : next;
   while (end > start + 1 && lines[end - 1]?.trim() === '') end -= 1;

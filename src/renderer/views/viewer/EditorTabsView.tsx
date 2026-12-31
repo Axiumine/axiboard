@@ -142,8 +142,10 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: Readonly<{ 
       }}
       onKeyDown={tabKeyDown(tab, handlers)}
     >
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, chosen by the file's name, which is not in it */}
       <span className="editor-tab-icon" dangerouslySetInnerHTML={{ __html: row.icon }} />
       <span className="editor-tab-label">{label}</span>
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ICONS.pin) */}
       {tab.pinned && <span className="editor-tab-pin" title="Pinned" role="img" aria-label="Pinned" dangerouslySetInnerHTML={{ __html: row.pinIcon }} />}
       {row.syntax && <EditorTabSyntax syntax={row.syntax} />}
       <button

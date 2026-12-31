@@ -228,6 +228,7 @@ function toolResultParts(resultData: unknown): ContentView[] {
 function systemView(entry: JsonlEntry, timeStr: string): EntryView | null {
   if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: Number(entry.durationMs), time: timeStr } };
   if (entry.subtype === 'local_command') {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one lazy run on a line of the user's own transcript, up to a fixed word
     const content = textOf(entry.content || '');
     const cmdMatch = /<command-name>(.*?)<\/command-name>/.exec(content);
     const cmd = cmdMatch ? present(cmdMatch[1], 'command name') : content || 'unknown';

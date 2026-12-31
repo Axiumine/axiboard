@@ -66,6 +66,7 @@ const icon = (name: string, size: number): ReactElement | null => <Icon svg={pic
 
 /** A patch as it is drawn: in the editors' colours by the file's language, or as text on a page without gitDiffLines. */
 function patchView(patch: string, filename: string): ReactElement {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitDiffLines escapes every line of the patch
   if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: gitDiffLines(patch, { filename }) }} />;
   return <pre className="git-diff">{patch}</pre>;
 }

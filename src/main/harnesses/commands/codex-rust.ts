@@ -52,6 +52,7 @@ function armsOf(body: string, tail: RegExp): Arm[] {
     const end = m.index + m[0].length + variant.length;
     variants.push(variant);
     joined.lastIndex = end;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- sticky: read from one place only, and its spaces cannot match the bar between them
     if (joined.test(body)) continue;
     tail.lastIndex = end;
     const found = tail.exec(body);

@@ -95,6 +95,7 @@ const str = (text: string, key: string): string | undefined => {
   const label = `${key}:`;
   for (let at = text.indexOf(label); at >= 0; at = text.indexOf(label, at + 1)) {
     // A field starts the text, or follows a space, a comma or a brace.
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested, with nothing repeated
     if (at > 0 && !/[\s,{]/.test(text.charAt(at - 1))) continue;
     QUOTED.lastIndex = at + label.length;
     const m = QUOTED.exec(text);
@@ -134,6 +135,7 @@ function declarationAt(text: string, at: number): Declaration | null {
   const open = text.indexOf('{', at);
   const close = closingBrace(text, open, QUOTES);
   if (close < 0) return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one repetition, of spaces, which cannot match the word after it
   const slash = text.slice(open, close + 1);
   const name = str(slash, 'name');
   if (!name) return null;

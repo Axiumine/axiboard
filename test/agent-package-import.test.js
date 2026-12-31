@@ -61,6 +61,7 @@ test('no link is followed: the folder, a file of it, or a skill', (t) => {
     return root;
   };
   assert.throws(() => readPackageFolder(path.join(linkTo(outside, 'chosen', {}), 'chosen')), /is a link/);
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a file of the test, not a credential
   assert.throws(() => readPackageFolder(linkTo(path.join(outside, 'secret.txt'), 'INSTRUCTIONS.md')), /has a link \(INSTRUCTIONS\.md\)/);
   assert.throws(() => readPackageFolder(linkTo(path.join(outside, 'skills'), 'skills')), /has a link \(skills\)/);
   assert.throws(() => readPackageFolder(linkTo(path.join(outside, 'secret.txt'), 'skills/ship/SKILL.md', { 'agent.json': '{}', 'skills/ship': null })), /skills\/ship has a link/);

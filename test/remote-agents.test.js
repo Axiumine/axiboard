@@ -14,6 +14,7 @@ require(srcPaths.file('src/main/remote-agents.ts'));
 const api = createRemoteApi({ getHandler: () => null });
 const ask = async (method, params = []) => (await api.call(method, params, null)).result;
 const GONE = { error: 'This agent cannot be used. Read the list of the agents again.' };
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up sentence that must not reach the phone, not a credential
 const SECRET = 'Never say the password is swordfish.';
 
 /** An agent that can be used, one that is archived and one the user has not approved. */

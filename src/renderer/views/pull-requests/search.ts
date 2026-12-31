@@ -68,6 +68,7 @@ export function prGlobRegExp(pattern: unknown): RegExp {
 
 /** The term a word of the search is: a pattern for the files, or a text (a quoted one is always a text). */
 function searchTerm(value: string, quoted: boolean): SearchTerm {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character tested at a time, with nothing repeated
   if (!quoted && /[*?]/.test(value)) {
     const anchored = value.startsWith('/');
     const pattern = anchored ? value.slice(1) : value;

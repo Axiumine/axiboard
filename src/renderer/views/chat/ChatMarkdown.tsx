@@ -58,6 +58,7 @@ function openLink(href: string, at: MouseEvent<HTMLElement>, sessionId: string |
     // eslint-disable-next-line security/detect-non-literal-regexp -- a constant of this program
     const id = new RegExp(GENUI_ID_PATTERN).exec(href)?.[1];
     if (id) openGenUiDialog({ id, sessionId });
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, a list of fixed names, with nothing repeated
   } else if (/^(?:https?:|mailto:)/i.test(href)) {
     void window.api.openExternal(href);
   } else if (sessionId) {

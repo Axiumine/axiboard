@@ -196,6 +196,7 @@ function declaredPast(text: string, open: number): RegExpExecArray | null {
     const found = declaredAt(text, close + 2);
     if (found) return found;
     SLASHED.lastIndex = close + 2;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- sticky: read from one place only, and its one repetition, of spaces, cannot match what follows it
     if (SLASHED.test(text)) {
       close = SLASHED.lastIndex - 2;
       held.push(close);

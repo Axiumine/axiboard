@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Mobile and Axiboard Remote make, change and approve agents, and use them as the computer does: memory, skills, actions, trials, Ask, learning, export and import, reviews, two-agent tries, branch checks and unattended work. The computer needs this version too.
+- The pages of issues and merge requests on a phone have **Start a session**.
+
+### Changed
+
+- New session and the other starts on a phone show what an agent brings, permissions and account included, under **Runs with**.
+- New session on a phone asks before it starts an agent that has warnings, as the computer does.
+- When a session asks to make or change an agent, you can read it all and answer on a paired phone too.
+
+### Fixed
+
+- On a phone, a sheet with fields keeps its height when the keyboard is up.
+- New session on a phone no longer leaves the first message field under the keyboard.
+
 ## [1.41.0] - 2026-12-31
 
 ### Added

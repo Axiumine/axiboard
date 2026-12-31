@@ -75,10 +75,11 @@ export function AskScreen({ profileId, sessionId, projectId, actionId }: { profi
   // Once on screen the form stays: who knows the files being read again must not take away what was typed.
   const [shown, setShown] = useState(false);
   const ready = supported && read && (shown || !loading);
-  if (ready && !shown) setShown(true);
+  const noneStarts = !shown && !startable.length && !rows.some((one) => one.id === profileId);
+  if (ready && !shown && !noneStarts) setShown(true);
   if (!supported && online) return <CannotOpen title="Ask an agent" />;
   if (!ready) return <Waiting loading={loading} error={error?.message ?? null} reload={() => void reload()} />;
-  if (!rows.length || (!shown && !startable.length && !rows.some((one) => one.id === profileId))) {
+  if (!rows.length || noneStarts) {
     return (
       <View style={formStyles.center}>
         <Text style={formStyles.empty}>No agent can start a session yet. Create or approve one in the Agents tab.</Text>

@@ -64,7 +64,8 @@ function useSave(id: string, includeMemory: boolean, preview: AgentExportPreview
     saving.current = false;
     if (!saved) return;
     if (here.current) router.back();
-    Alert.alert(exportedText(saved.folder));
+    // The path in the message: Android cuts a title after two lines.
+    Alert.alert('Export', exportedText(saved.folder));
   };
   return { busy, error, save, clear };
 }

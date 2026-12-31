@@ -62,11 +62,19 @@ function Head(props: React.ComponentProps<typeof AgentHeader>) {
   );
 }
 
+/** A phone held sideways leaves a field being typed in no room above the keyboard with the tab bar there too. */
+function useTabBarAside(): boolean {
+  const typing = useKeyboardState((state) => state.isVisible);
+  const height = useWindowHeight();
+  return typing && isLowWindow(height);
+}
+
 export function AgentPage({ id, asked }: { id: string; asked?: string }) {
   const read = useAgentRead('get-agent-profile', [id]);
   const rows = useAgentRead('get-agent-profiles', []);
   const { tab, visited, show } = useTabs(asked);
   const navigation = useNavigation();
+  const aside = useTabBarAside();
   const profile = read.data;
   // From the page, whichever tab was opened first: the desktop asks whenever a draft exists.
   useAskOnLeave(id, profile);
@@ -94,7 +102,9 @@ export function AgentPage({ id, asked }: { id: string; asked?: string }) {
       <Stack.Screen options={{ title: profile.name }} />
       <ConnectionBanner />
       <Head profile={profile} row={row} tab={tab} onTab={pick} />
-      <TabBar tabs={AGENT_TABS} active={tab} onChange={pick} meta={agentTabFigures(row)} />
+      <View style={aside ? styles.hidden : undefined}>
+        <TabBar tabs={AGENT_TABS} active={tab} onChange={pick} meta={agentTabFigures(row)} />
+      </View>
       {AGENT_TABS.filter(({ key }) => visited.includes(key)).map(({ key }) => {
         const Body = VIEWS[key];
         return (

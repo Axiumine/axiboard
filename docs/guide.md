@@ -707,7 +707,7 @@ The **Agents** tab, between Sessions and Plans, lists yours. **New agent** makes
 
 - **Before anything starts**, Axiboard says what stops it (the agent not approved or archived, the CLI off or not found, an account that is gone, a usage limit reached) and what only warns. Next to the account it says whether it is paid by subscription, by use, or that this is not known. Of `local.sh` it reads only the names of the variables, never their values.
 - **A session keeps the agent it began with**, through resume, fork, **Continue in…** (unless you pick another) and Claude's `/clear`, which Axiboard sees after the first turn that follows. To change agent, start a new session.
-- **The agent's permissions and account** hold when you start the session, or a task you wrote. A session started by another session, by an app outside Axiboard or by a task a session wrote keeps the folder's permissions: it may be held tighter by the agent's (an agent in Plan stays in Plan), never looser. On a phone or in Axiboard Server, what the form showed is not widened by the agent's.
+- **The agent's permissions and account** hold when you start the session, or a task you wrote. A session started by another session, by an app outside Axiboard or by a task a session wrote keeps the folder's permissions: it may be held tighter by the agent's (an agent in Plan stays in Plan), never looser. On a phone, New session shows them under **Runs with** before you start. What the form of a phone or of Axiboard Server showed is not widened by the agent's.
 - **Sessions show their agent's mark**, and the lists group, filter and search by agent.
 - **See the exact text**, on Instructions, shows what a new session is told and how much each part weighs.
 - An archived, deleted or unapproved agent starts no new session. An old session of it resumes without it, and says so; one that was read-only stays read-only.
@@ -752,9 +752,23 @@ The computer must be on, with Axiboard open.
 
 ### On a phone and in Axiboard Server
 
-Axiboard Mobile and Axiboard Remote list your approved agents, show each one's page and start sessions with them; they cannot make, change or approve one. On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
+Axiboard Mobile and Axiboard Remote have **Agents** too, when the computer runs an Axiboard that offers it; with an older one they only list the approved agents, show their pages and start sessions with them. It is on the **Projects** tab of a phone and in the sidebar of Axiboard Remote. What you do there happens on the computer, after the same confirmations and within the same limits:
 
-Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. Trials, reviews, export and import, the questions to a model and the unattended work are in the desktop app alone.
+- **Make and look after agents**: blank, from a ready model, from a description or a project, or imported; approve, pause, duplicate, export, archive and delete. An agent's page has the same eight tabs, with its instructions and their history, memory, skills, actions, trials, sessions and settings. Instructions you have not saved are kept on the device.
+- **Work with them**: start a session, which you see under **Runs with** before it starts; ask (**Ask** on the agent's page, **Ask an agent…** in a session's menu, or hold a message in Chat); run actions; have a model learn from a session or a phase, after you have seen what is sent; choose the default agents of projects and tracks, the merge queue's fixer and the factory's reviewers.
+- **Check and leave alone**: the branch checks, **Who changed it**, reviews and the pass before landing, **Try with two agents…**, trials, **Hand over tonight**, the quota reserve and the weekly limit, **Continue at …**, **Send back** and the morning summary.
+
+Where it differs:
+
+- A folder to export to or import from is picked in a list of the computer's folders, not in a system window. A subagent file to import can also be on the device.
+- What the desktop puts in a session's prompt (an answer, a request to ask an agent, the findings of a branch) goes into the message box of that session on your device. It is not sent until you send it.
+- The shortcut of an action is recorded in Axiboard Remote; a phone shows it and can remove it. Actions are ordered with buttons, not dragged.
+- Differences are shown line by line, not side by side, and the session of a question opens on the whole screen, not in a split.
+- The settings of the microphone, the screen and the mouse stay at the computer. An agent's **Screen** tools can be chosen from a device, but open nothing that the computer's own switches have not opened.
+
+On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
+
+Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. Trials, reviews, export and import, the questions to a model and the unattended work are not in it.
 
 ### What to know
 
@@ -828,7 +842,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
 | `list_agents` | Your [agents](#agents) that sessions may call, with what each is for. Listed only when there is one. |
 | `ask_agent` | A question to one of them: no tools, no files, at most two at a time for a session and four in all. An agent on another provider asks you the first time. |
-| `update_agent` | Makes an agent, or changes its name, role and instructions, after **your yes at the computer**, with the whole text in front of you. It never changes permissions, accounts, tools or CLI. |
+| `update_agent` | Makes an agent, or changes its name, role and instructions, after **your yes**, at the computer or on a paired phone, with the whole text in front of you. It never changes permissions, accounts, tools or CLI. |
 | `agent_memory`, `agent_skills` | For a session of an agent: read its skills, and propose memories and changes to skills, which wait for you. |
 | `read_guide` | Short pages on how to use Axiboard. |
 | `wait_until` | Waits for a time, the end of another session, the checks of a branch or pull request, or a file, without using quota: at most 24 hours, three waits for a session. |
@@ -861,7 +875,7 @@ In the Chat, `@` suggests the agents a session may call: the message then asks t
 
 ### What waits for your yes
 
-Some calls start commands, widen what agents may do or cannot be taken back: `add_project_folder`, `detach_project_folder`, `run_task` (start and restart), `update_schedules` (all but `disable`), `update_agent` (at the computer only), `ask_agent` the first time on another provider (a yes separate from the voice's; Settings takes both back) and `update_project` when reopening would start scheduled tasks again. So does [a look at your screen](#looking-at-your-screen). The call waits while Axiboard asks you, with names, paths and commands written by the app itself; what an agent named is shown between quotes on one line. Only a yes counts: no answer in 9 minutes and a half, a cancelled call, a session that ends and quitting Axiboard are all a no. A session has one question open at a time, and no agent can answer one. This is Axiboard's own question, apart from the permissions of the CLI, so it is asked in every permission mode.
+Some calls start commands, widen what agents may do or cannot be taken back: `add_project_folder`, `detach_project_folder`, `run_task` (start and restart), `update_schedules` (all but `disable`), `update_agent`, `ask_agent` the first time on another provider (a yes separate from the voice's; Settings takes both back) and `update_project` when reopening would start scheduled tasks again. So does [a look at your screen](#looking-at-your-screen). The call waits while Axiboard asks you, with names, paths and commands written by the app itself; what an agent named is shown between quotes on one line. Only a yes counts: no answer in 9 minutes and a half, a cancelled call, a session that ends and quitting Axiboard are all a no. A session has one question open at a time, and no agent can answer one. This is Axiboard's own question, apart from the permissions of the CLI, so it is asked in every permission mode.
 
 **Where you answer.** A card in the corner of the window shows who asks. For the session in front it also says what would happen, with each command and path in full, and until when you can answer, with **Don't allow** and **Allow**. For another session it shows **Show**, which leads to that session and opens the card. Nothing takes the focus, so a key pressed in a terminal answers nothing. **Allow** waits a second after a question appears or the cards move, and, when what would happen does not fit in the card, until you have scrolled to its end; on a phone it waits a second after the list changes. A long run of empty lines or of spaces is written as its count. A project's window and a session's window show the questions of their own sessions. The card goes when the question is answered anywhere, or closed.
 

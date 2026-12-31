@@ -60,13 +60,15 @@ export function useContinueAgent(form: Form) {
         <RunsWith state={runs} without={WITHOUT} />
       </>
     ) : null;
+  const ready = !unread && (!runs.on || !!runs.values);
   return {
     // Start waits for the agent: why it could not be read is said.
     element: unread && error ? <ErrorText>{error.message}</ErrorText> : chips,
     options: on ? optionsOf(agent?.id ?? null, picked === null && !!form.agentId, runs) : {},
     /** "Runs with" is on screen: the dialog's own settings are not, and are not sent. */
     replaces: runs.on,
-    /** Not before the agent is read and "Runs with" is on screen: what the session may do is seen before it starts. */
-    mayStart: async (): Promise<boolean> => !unread && (!runs.on || !!runs.values) && mayStart(agent?.id ?? null, form.projectId, form, runs),
+    /** The agent is read and "Runs with" is on screen: what the session may do is seen before it starts. */
+    ready,
+    mayStart: async (): Promise<boolean> => ready && mayStart(agent?.id ?? null, form.projectId, form, runs),
   };
 }

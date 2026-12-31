@@ -50,7 +50,6 @@ export interface AgentToolsWiringDeps extends Pick<SessionAgentsDeps, 'agents' |
   isCliEnabled: (cli: string) => boolean;
   emit: (channel: string, ...args: unknown[]) => void;
   /** Whether there is a window on the computer to ask the user in. */
-  hasWindow: () => boolean;
   log: { error(...args: unknown[]): void };
 }
 
@@ -158,11 +157,10 @@ export function holdTaskLimit({ agents, db }: Pick<AgentToolsWiringDeps, 'agents
 }
 
 /** update_agent, with what it asks the user and reads of the session that calls. */
-function updatesOf({ agents, db, confirmations, hasWindow }: AgentToolsWiringDeps, control: Pick<SessionControl, 'checkCaller'>): AgentUpdates {
+function updatesOf({ agents, db, confirmations }: AgentToolsWiringDeps, control: Pick<SessionControl, 'checkCaller'>): AgentUpdates {
   return new AgentUpdates({
     agents: () => agents,
     confirmations,
-    hasWindow,
     nameOf: (id) => db.getMeta(id)?.name || db.getMeta(id)?.squadName || 'A session',
     agentOf: (id) => agents.store.links.linkOf(id)?.profileId ?? null,
     limitOf: (id) => toolLimitOf(id, limitsOf({ agents, db })),

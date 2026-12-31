@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { useContinueAgent } from '@/agents/actions/useContinueAgent';
+import { useMounted } from '@/agents/knowledge/hooks';
 import { Chips, ErrorText, Field, Hint, Label, PrimaryButton, SwitchRow } from '@/components/form';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { Sheet } from '@/components/Sheet';
@@ -50,6 +51,7 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   const [edits, setEdits] = useState<Options>({});
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const mounted = useMounted();
   const agent = useContinueAgent({
     runtime,
     setRuntime: (cli) => {
@@ -70,7 +72,10 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   const start = async () => {
     setBusy(true);
     try {
-      if (!(await agent.mayStart())) return setBusy(false);
+      const may = await agent.mayStart();
+      // Closed while the agent was checked: nothing starts.
+      if (!mounted.current) return;
+      if (!may) return setBusy(false);
       // With "Runs with" on screen the dialog's own settings are not, and are not sent.
       const sent = agent.replaces ? agent.options : { ...options, ...agent.options };
       const result = await request('continue-session', [sessionId, { runtime, options: sent, instructions }]);
@@ -105,7 +110,7 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
       {agent.replaces ? null : <OptionsForm runtime={runtime} values={options} onChange={setEdits} without={WITHOUT} />}
       <SwitchRow label="Added before your instructions" value={shown} onChange={setShown} />
       {shown ? <Hint>{plan.head}</Hint> : null}
-      <PrimaryButton label="Start" busy={busy} disabled={defaults.isLoading || !clis.length} onPress={start} />
+      <PrimaryButton label="Start" busy={busy} disabled={defaults.isLoading || !clis.length || !agent.ready} onPress={start} />
     </>
   );
 }

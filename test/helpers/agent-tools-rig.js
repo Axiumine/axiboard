@@ -120,7 +120,6 @@ function createAgentApp({ settings, refusal = null, given = {} } = {}) {
     confirmations: () => app.host.app.confirmations(),
     isCliEnabled: () => true,
     emit: (...args) => made.events.push(args),
-    hasWindow: () => true,
     log: { error: (...args) => world.errors.push(args) },
   });
   const use = async (name, args, caller = 'lead') => {

@@ -164,8 +164,8 @@ type LiveRead = (id: string) => { projectId?: string | null; runtime?: string } 
 const projectFrom = (db: SessionControlWiringDeps['db'], live: LiveRead) => (id: string) => db.getMeta(id)?.projectId ?? live(id)?.projectId ?? null;
 
 /** What the agents' tools are made of: they go over every other set, with the limit of an agent's session. */
-function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log, mainWindow }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
-  return { agents, consult, db, emit, isCliEnabled, log, confirmations, hasWindow: () => !!mainWindow(), projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
+function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
+  return { agents, consult, db, emit, isCliEnabled, log, confirmations, projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
 }
 
 function sessionAgentsOf({ agents, preflight, db }: SessionControlWiringDeps, live: LiveRead): ReturnType<typeof createSessionAgents> {

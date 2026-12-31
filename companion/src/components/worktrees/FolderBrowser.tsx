@@ -22,6 +22,8 @@ export function FolderBrowser({ start, pickLabel, onPick }: { start: string | nu
     queryKey: hidden ? ['folders', path, true] : ['folders', path],
     queryFn: () => request('list-folders', hidden ? [path, true] : path ? [path] : []),
     enabled: online,
+    // No event says that a folder was made, by an export as by anything else: each listing shown is read again.
+    staleTime: 0,
   });
   const here = listing.data?.path;
   const rows = [...(listing.data?.parent ? [{ name: '..', path: listing.data.parent }] : []), ...(listing.data?.folders || [])];

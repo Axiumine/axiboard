@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { useAgentRead, useAgentRequest } from '@/agents/api';
+import { useReadOnArrival } from '@/agents/quality/useReadOnArrival';
 import { useWorkProjects } from '@/agents/away/places';
 import { useHandoff } from '@/agents/handoff';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
@@ -40,6 +41,8 @@ function useHandOver(props: Props) {
   const agent = agents.find((one) => one.id === form.profileId) ?? agents[0];
   const project = projects.find((one) => one.id === form.projectId) ?? projects[0];
   const choices = useAgentRead('get-hand-over-choices', project ? [project.id] : null);
+  // No event of the agents says that a todo or a plan item was added or ticked: read again as the screen comes up.
+  useReadOnArrival(choices, project?.id ?? '');
   const preset = choices.data?.entries.find((row) => row.text === asked?.itemText && !row.taken);
   const shown = {
     projectId: project?.id ?? '',

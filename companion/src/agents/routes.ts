@@ -32,8 +32,6 @@ export function openLearn({ text, ...params }: { mode: LearnMode; sessionId?: st
   router.push({ pathname: '/agents/learn', params: given(params) });
 }
 
-export const openImport = (): void => router.push('/agents/import');
-
 export const openExport = (id: string): void => router.push({ pathname: '/agents/export', params: { id } });
 
 export function openDuel(projectId: string, text: Handoffs['duel']): void {

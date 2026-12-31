@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // update_agent: a session makes an agent, or changes its name, role or instructions. The user reads all of it and says
-// yes at the computer first, also when the agent is the session's own; no phone is asked. Permissions, accounts, tools
+// yes first, at the computer or on a paired phone, also when the agent is the session's own. Permissions, accounts, tools
 // and CLI are never a session's to set: the tool has no argument for them.
 
 import { AGENT_INSTRUCTIONS_MAX, AGENT_NAME_MAX, AGENT_ROLE_MAX, readAgentDraft, type AgentDraft, type AgentProfile, type AgentToolGroup } from '../../../shared/src/agent-profile';
@@ -17,7 +17,7 @@ import type { AgentProfiles } from './service';
 
 export const UPDATE_TOOL: Tool = {
   name: 'update_agent',
-  description: "Create one of the user's agents, or change its name, role or instructions. The user reads it all and says yes at the computer first (waits up to 9.5 minutes); without a yes nothing is done. Never permissions, account, tools or CLI.",
+  description: "Create one of the user's agents, or change its name, role or instructions. The user reads it all and says yes first (waits up to 9.5 minutes); without a yes nothing is done. Never permissions, account, tools or CLI.",
   inputSchema: schema({
     agent: text('Slug of the one to change; leave out to create.', { minLength: 0, maxLength: 80 }),
     name: text('Name.', { minLength: 1, maxLength: AGENT_NAME_MAX }),
@@ -27,12 +27,11 @@ export const UPDATE_TOOL: Tool = {
   annotations: CHANGES,
 };
 
-const NO_WINDOW = 'An agent is made or changed only with a yes of the user at the computer, and Axiboard has no window there now (a phone cannot say it). Ask the user to open Axiboard on the computer.';
 const ONE_OPEN = 'A question of yours already waits for the user: call again once it is answered.';
 const CHANGED = 'The agent changed after the user was asked, so nothing was done. Call again to show the user what it is now.';
 const NOT_DONE: Record<Exclude<Outcome, 'yes'>, string> = {
   no: 'The user said no, so nothing was done.',
-  timeout: 'The user did not say yes at the computer in time (a phone cannot say it), so nothing was done.',
+  timeout: 'The user did not say yes in time, so nothing was done.',
   cancelled: 'The call was cancelled, so nothing was done.',
   closed: 'The question was closed without an answer, so nothing was done.',
 };
@@ -40,8 +39,6 @@ const NOT_DONE: Record<Exclude<Outcome, 'yes'>, string> = {
 export interface AgentUpdatesDeps {
   agents: () => Pick<AgentProfiles, 'createBySession' | 'update'> & { store: Pick<AgentProfiles['store'], 'list'>; trials: Pick<AgentProfiles['trials'], 'overview' | 'propose'> };
   confirmations: () => Pick<Confirmations, 'request'>;
-  /** Whether there is a window on the computer to ask in. */
-  hasWindow: () => boolean;
   /** The name of the session that asks. */
   nameOf: (sessionId: string) => string;
   /** The agent of a session, or null. */
@@ -90,7 +87,6 @@ export class AgentUpdates {
   }
 
   async call(callerId: string, args: Record<string, unknown>, signal: AbortSignal) {
-    if (!this.#deps.hasWindow()) refuse(NO_WINDOW);
     const draft = draftOf(args);
     return typeof args.agent === 'string' && args.agent ? this.#change(callerId, args.agent, draft, signal) : this.#create(callerId, draft, signal);
   }
@@ -140,7 +136,7 @@ export class AgentUpdates {
 
   /** Goes on only on a yes, and only while the session may still use the tools. */
   async #ask(callerId: string, title: string, details: ConfirmationDetail[], signal: AbortSignal): Promise<void> {
-    const question = { sessionId: callerId, from: quoted(this.#deps.nameOf(callerId)), tool: UPDATE_TOOL.name, title, details, where: 'computer' as const };
+    const question = { sessionId: callerId, from: quoted(this.#deps.nameOf(callerId)), tool: UPDATE_TOOL.name, title, details };
     const asked = this.#deps.confirmations().request(question, { signal }) ?? refuse(ONE_OPEN);
     const outcome = await asked.answer;
     if (outcome !== 'yes') refuse(NOT_DONE[outcome]);

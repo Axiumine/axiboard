@@ -46,7 +46,8 @@ export function useAgentRead<M extends AgentMethod>(method: M, params: Params<M>
   const supported = useCapability(method);
   const online = useConnection((s) => s.status.state === 'online');
   const query = useQuery({
-    queryKey: agentKey(method, params ?? []),
+    // A read not asked yet keeps a key of its own: sharing the one of `[]`, its empty parameters could be the ones sent.
+    queryKey: params ? agentKey(method, params) : [...agentKey(method), 'not asked'],
     queryFn: () => askAgents(method, params!, options.timeoutMs ? { timeoutMs: options.timeoutMs } : undefined),
     enabled: supported && online && !!params,
     refetchInterval: options.refetchInterval,

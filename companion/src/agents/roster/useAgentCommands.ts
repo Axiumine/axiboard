@@ -3,7 +3,7 @@
 // What can be done with an agent from its row and its head (the desktop's More menu, and New session), with the same
 // questions. A second tap while a change is on its way does nothing.
 
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useRef } from 'react';
 import { Alert } from 'react-native';
 
@@ -34,10 +34,12 @@ function useOneAtATime() {
 export function useAgentCommands(onDeleted?: () => void) {
   const { busy, send } = useAgentSend();
   const once = useOneAtATime();
+  const navigation = useNavigation();
   const duplicate = (id: string) =>
     once(async () => {
       const made = await send('duplicate-agent-profile', [id]);
-      if (made) openAgentPage(made.id, 'settings');
+      // Only over the screen it was asked from: the user may have gone on while it was made.
+      if (made && navigation.isFocused()) openAgentPage(made.id, 'settings');
     });
   const setArchived = (agent: Agent) => once(() => send('set-agent-profile-status', [agent.id, agent.status === 'archived' ? 'active' : 'archived']));
   const remove = (agent: Agent) => {

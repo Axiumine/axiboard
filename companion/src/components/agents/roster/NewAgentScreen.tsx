@@ -11,7 +11,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useAgentRead, useAgentSend } from '@/agents/api';
 import { useHandoff } from '@/agents/handoff';
 import { useCanEditAgents } from '@/agents/queries';
-import { openImport, openLearn } from '@/agents/routes';
 import { AgentBadge } from '@/components/agents/AgentBadge';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { useConnection } from '@/store/connection';
@@ -50,6 +49,9 @@ function useCreate() {
   return { busy, create };
 }
 
+/** In place of this screen: Back on the agent that was made leads to the list, not here. */
+const describe = (mode: 'describe' | 'project') => router.replace({ pathname: '/agents/learn', params: { mode } });
+
 function Ways() {
   const { busy, create } = useCreate();
   // Without the ready ones a blank agent can still be made.
@@ -57,9 +59,9 @@ function Ways() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Way icon="sparkles-outline" label={NEW_AGENT_WORDS.blank} disabled={busy} onPress={() => create()} />
-      <Way icon="pencil-outline" label={NEW_AGENT_WORDS.describe} disabled={busy} onPress={() => openLearn({ mode: 'describe' })} />
-      <Way icon="folder-outline" label={NEW_AGENT_WORDS.project} disabled={busy} onPress={() => openLearn({ mode: 'project' })} />
-      <Way icon="document-outline" label={NEW_AGENT_WORDS.import} disabled={busy} onPress={openImport} />
+      <Way icon="pencil-outline" label={NEW_AGENT_WORDS.describe} disabled={busy} onPress={() => describe('describe')} />
+      <Way icon="folder-outline" label={NEW_AGENT_WORDS.project} disabled={busy} onPress={() => describe('project')} />
+      <Way icon="document-outline" label={NEW_AGENT_WORDS.import} disabled={busy} onPress={() => router.replace('/agents/import')} />
       {templates.data?.length || templates.loading ? (
         <Text style={styles.title} accessibilityRole="header">
           {NEW_AGENT_WORDS.templates}

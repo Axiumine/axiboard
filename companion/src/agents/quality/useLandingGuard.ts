@@ -26,7 +26,7 @@ async function allowed(request: AgentLandingRequest): Promise<boolean> {
   const check = await askAgents('check-agent-landing', [request]);
   if (check.ok) return true;
   if (check.needsCommit) {
-    Alert.alert(COMMIT_UNREAD);
+    Alert.alert('Review before landing', COMMIT_UNREAD);
     return false;
   }
   if (!(await yes(mergeAnywayQuestion(check.reason)))) {

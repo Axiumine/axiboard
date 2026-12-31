@@ -3,6 +3,7 @@
 // Needs you on top of the Projects list of a sidebar (a computer, DeX, a tablet): nothing waits, nothing shows.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SIDE_EDGE } from '@/computer/look';
 import { useShown } from '@/layout/shown';
 import { useEveryNeeds } from '@/needs/useEveryNeeds';
 import { useEverySession } from '@/needs/useEverySession';
@@ -30,8 +31,8 @@ export function SideNeeds() {
 
 const styles = StyleSheet.create({
   block: { maxHeight: '50%', paddingTop: spacing.sm },
-  heading: { color: colors.attention, fontSize: 13, fontWeight: '600', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  heading: { color: colors.attention, fontSize: 13, fontWeight: '600', paddingHorizontal: SIDE_EDGE, paddingBottom: spacing.sm },
   count: { color: colors.textFaint, fontWeight: '400' },
   scroll: { flexGrow: 0 },
-  cards: { gap: 6, paddingHorizontal: spacing.sm },
+  cards: { gap: 6, paddingHorizontal: SIDE_EDGE },
 });

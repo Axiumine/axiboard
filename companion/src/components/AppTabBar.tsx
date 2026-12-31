@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { useAgentRead } from '@/agents/api';
 import { NumberIcon } from '@/components/NumberIcon';
+import { tabGlyph } from '@/components/tab-glyphs';
 import { useEveryNeeds } from '@/needs/useEveryNeeds';
 import { useCapability } from '@/store/connection';
 import { useTabNumbers } from '@/tabs/useTabNumbers';
@@ -70,7 +71,7 @@ export function AppTabBar({ selected, onTab, bottomInset, style }: { selected: r
         const badge = name === 'needs' && waiting ? String(waiting) : null;
         return (
           <Pressable key={name} style={styles.item} onPress={() => onTab(name)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={badge ? `${label}, ${badge} waiting` : label}>
-            <NumberIcon name={icon} size={22} color={color} lit={on} litColor={chrome.tabBar.number} text={numbers[name]} />
+            <NumberIcon name={icon} size={22} color={color} lit={on} litColor={chrome.tabBar.number} text={numbers[name]} glyph={tabGlyph(name)} />
             {badge ? (
               <Text style={styles.badge} aria-hidden>
                 {badge}

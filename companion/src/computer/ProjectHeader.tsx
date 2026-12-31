@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProjectMark } from '@/components/projects/ListRows';
 import type { FolderChip } from '@/files/model';
@@ -16,7 +16,7 @@ import { chrome, colors } from '@/theme';
 import { projectSnoozed } from '@axiboard/shared/snooze';
 
 /** Under this width the actions are icons alone, or the name would have no room. */
-const ROOM_FOR_LABELS = 780;
+const ROOM_FOR_LABELS = 1150;
 
 /**
  * A project's header on a computer, the desktop's: its mark, its name and
@@ -51,50 +51,59 @@ export function ProjectHeader({
           <Ionicons name="arrow-back" size={20} color={chrome.header.text} />
         </Pressable>
       ) : null}
-      <ProjectMark project={project} size={46} />
+      {/* One row. The folders that do not fit go to a second line, and so do the actions in a narrow window: nothing is cut. */}
       <View style={styles.about}>
-        <View style={styles.row}>
-          <Text style={styles.name} numberOfLines={1} accessibilityRole="header">
-            {project.name}
-          </Text>
-          <Text style={[styles.state, state !== 'Active' && styles.quiet]} numberOfLines={1}>
-            {state}
-          </Text>
-          {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Pressable onPress={onAttach} style={[styles.chip, styles.add]} accessibilityRole="button" accessibilityLabel="Attach a folder">
-            <Ionicons name="add" size={13} color={colors.textDim} />
-            <Text style={styles.chipText}>folder</Text>
-          </Pressable>
-          {chips.map((chip) => (
-            <View key={chip.path} style={styles.chip} accessible accessibilityLabel={chip.branch ? `${chip.name}, branch ${chip.branch}` : chip.name}>
-              <Ionicons name={chip.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={13} color={colors.textFaint} />
-              <Text style={styles.chipText} numberOfLines={1}>
-                {chip.name}
-                {chip.branch ? (
-                  <>
-                    {' · '}
-                    <Text style={styles.branch}>{chip.branch}</Text>
-                  </>
-                ) : null}
-              </Text>
-            </View>
-          ))}
-        </ScrollView>
+        <ProjectMark project={project} size={28} />
+        <Text style={styles.name} numberOfLines={1} accessibilityRole="header">
+          {project.name}
+        </Text>
+        <Text style={[styles.state, state !== 'Active' && styles.quiet]} numberOfLines={1}>
+          {state}
+        </Text>
+        {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
+        <Folders chips={chips} onAttach={onAttach} />
       </View>
-      <HeaderAction
-        icon="reader-outline"
-        label="Note"
-        short={!labels}
-        onPress={() => {
-          void openNote(project.id);
-        }}
-      />
-      {canRunTasks ? <HeaderAction icon="play-outline" label="Tasks" short={!labels} onPress={() => router.push({ pathname: '/tasks', params: { projectId: project.id } })} /> : null}
-      <HeaderAction icon="time-outline" label="Schedules" short={!labels} onPress={() => router.push({ pathname: '/schedules', params: { projectId: project.id } })} />
-      <HeaderAction icon="add" label="New session" short={!labels} main onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
-      <HeaderAction icon="ellipsis-horizontal" a11y="Project actions" onPress={onActions} />
+      <View style={styles.actions}>
+        <HeaderAction
+          icon="reader-outline"
+          label="Note"
+          short={!labels}
+          onPress={() => {
+            void openNote(project.id);
+          }}
+        />
+        {canRunTasks ? <HeaderAction icon="play-outline" label="Tasks" short={!labels} onPress={() => router.push({ pathname: '/tasks', params: { projectId: project.id } })} /> : null}
+        <HeaderAction icon="time-outline" label="Schedules" short={!labels} onPress={() => router.push({ pathname: '/schedules', params: { projectId: project.id } })} />
+        <HeaderAction icon="add" label="New session" short={!labels} main onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
+        <HeaderAction icon="ellipsis-horizontal" a11y="Project actions" onPress={onActions} />
+      </View>
+    </View>
+  );
+}
+
+/** The attached folders, each with its branch, and the button that attaches another. */
+function Folders({ chips, onAttach }: { chips: readonly FolderChip[]; onAttach: () => void }) {
+  return (
+    <View style={styles.folders}>
+      {chips.map((chip) => (
+        <View key={chip.path} style={styles.folder} accessible accessibilityLabel={chip.branch ? `${chip.name}, branch ${chip.branch}` : chip.name}>
+          <Ionicons name={chip.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={colors.textDim} />
+          <Text style={styles.folderName} numberOfLines={1}>
+            {chip.name}
+          </Text>
+          {chip.branch ? (
+            <>
+              <Ionicons name="git-branch-outline" size={12} color={colors.textFaint} />
+              <Text style={styles.branch} numberOfLines={1}>
+                {chip.branch}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ))}
+      <Pressable onPress={onAttach} style={({ pressed }) => [styles.attach, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Attach a folder">
+        <Ionicons name="add" size={16} color={colors.textDim} />
+      </Pressable>
     </View>
   );
 }
@@ -102,7 +111,7 @@ export function ProjectHeader({
 function HeaderAction({ icon, label, short, a11y, main, onPress }: { icon: keyof typeof Ionicons.glyphMap; label?: string; short?: boolean; a11y?: string; main?: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.action, main && styles.main, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={a11y ?? label}>
-      <Ionicons name={icon} size={16} color={main ? colors.accent : colors.text} />
+      <Ionicons name={icon} size={16} color={main ? chrome.button.text : colors.text} />
       {label && !short ? (
         <Text style={[styles.actionText, main && styles.mainText]} numberOfLines={1}>
           {label}
@@ -112,35 +121,25 @@ function HeaderAction({ icon, label, short, a11y, main, onPress }: { icon: keyof
   );
 }
 
+const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10, backgroundColor: chrome.header.background },
-  back: { width: 32, height: 32, marginLeft: -8, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  about: { flex: 1, minWidth: 0, gap: 7, marginLeft: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { flexShrink: 1, color: chrome.header.text, fontSize: 21, fontWeight: '700' },
-  state: {
-    flexShrink: 0,
-    color: colors.running,
-    fontSize: 12.5,
-    fontWeight: '600',
-    paddingHorizontal: 9,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(76,175,143,0.4)',
-    backgroundColor: 'rgba(76,175,143,0.12)',
-  },
-  quiet: { color: colors.textDim, borderColor: colors.border, backgroundColor: 'transparent' },
-  dot: { width: 9, height: 9, borderRadius: 5 },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 25, maxWidth: 320, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
-  add: { borderStyle: 'dashed' },
-  chipText: { flexShrink: 1, color: colors.textDim, fontSize: 13 },
-  branch: { color: colors.text, fontWeight: '700' },
-  action: { height: 35, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.03)' },
-  actionText: { color: colors.text, fontSize: 14.5, fontWeight: '600' },
-  main: { borderColor: 'rgba(128,136,255,0.45)', backgroundColor: 'rgba(128,136,255,0.14)' },
-  mainText: { color: colors.accent },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: chrome.header.background },
+  back: { width: 28, height: 28, marginLeft: -6, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  about: { flexGrow: 1, flexShrink: 1, flexBasis: 380, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { flexShrink: 1, color: chrome.header.text, fontSize: 17, fontWeight: '700' },
+  state: { flexShrink: 0, color: colors.running, fontSize: 13, fontWeight: '600' },
+  quiet: { color: colors.textDim },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  folders: { flex: 1, minWidth: 120, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 2, marginLeft: 6 },
+  folder: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 24, maxWidth: '100%' },
+  folderName: { flexShrink: 1, color: colors.textDim, fontSize: 13, fontFamily: mono },
+  branch: { flexShrink: 1, color: colors.textFaint, fontSize: 13, fontFamily: mono },
+  attach: { width: 28, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
+  action: { height: 30, minWidth: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 6 },
+  actionText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  main: { paddingHorizontal: 12, backgroundColor: colors.accent },
+  mainText: { color: chrome.button.text },
   pressed: { opacity: 0.7 },
 });

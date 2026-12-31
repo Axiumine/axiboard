@@ -17,6 +17,7 @@ import type { LocalClientParts } from '../local-client';
 import { createRemoteAccessRun } from '../remote-access-run';
 import { createRemoteApi } from '../remote-api';
 import { createRemoteServer, pairingLink, reachableAddresses } from '../remote-server';
+import { registerOnboarding } from '../onboarding';
 import { purgeDownloads } from '../remote-downloads';
 import { createPowerSaveGuard } from '../window-lifecycle';
 import { appSecrets } from './app-secrets';
@@ -160,7 +161,7 @@ function registerHandlers(deps: RemoteBootDeps, remote: ReturnType<typeof create
 }
 
 export function createRemoteBoot(deps: RemoteBootDeps) {
-  const { ipcMain, log, getSetting, installation } = deps;
+  const { ipcMain, log, getSetting, setSetting, installation } = deps;
   const remoteAccessSettings = createSettings(deps);
   const { remoteServer, remoteTunnels } = createServerAndTunnels(deps, remoteAccessSettings);
   keepAwake(deps, remoteServer);
@@ -168,6 +169,7 @@ export function createRemoteBoot(deps: RemoteBootDeps) {
   // by another program (remote-access-run.ts).
   const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
   const remoteAccessStatus = registerHandlers(deps, { remoteServer, remoteTunnels, remoteAccessSettings, remoteRun });
+  registerOnboarding(ipcMain, installation.wrappers, { getSetting, setSetting });
   createInstallation(ipcMain, { ...installation, shell, log, getSetting, userDataDir: app.getPath('userData'), phoneAccess: remoteAccessStatus, systemPreferences });
   return { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess: remoteRun.start };
 }

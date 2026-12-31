@@ -11,6 +11,7 @@
 import { AGENTS_TABLE } from './api-table-agents';
 import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
+import { INSTALLATION_TABLE } from './api-table-installation';
 import { LISTENING_TABLE } from './api-table-listening';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
 import { OVERVIEW_TABLE } from './api-table-overview';
@@ -479,10 +480,7 @@ export const API_TABLE = {
   getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
   deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
-  // The check of the installation (src/main/installation/ipc.ts).
-  getInstallationParts: { kind: 'invoke', channel: 'get-installation-parts', args: [] },
-  checkInstallationPart: { kind: 'invoke', channel: 'check-installation-part', args: ['id'] },
-  showLog: { kind: 'invoke', channel: 'show-log', args: [] },
+  ...INSTALLATION_TABLE,
   ...SESSIONS_TABLE,
   ...FACTORY_TABLE,
   ...AGENTS_TABLE,

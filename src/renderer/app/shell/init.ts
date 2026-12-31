@@ -26,6 +26,7 @@ import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/t
 import { showGridView } from '../../views/grid/grid-view';
 import { runSessionsAction } from '../../views/overview/actions';
 import { onAppRestored } from '../../views/overview/overview';
+import { showFirstSteps } from '../../views/onboarding/open';
 import { revealSessionInProjects } from '../../views/project-page/reveal';
 import { refreshSidebar } from './sidebar-controls';
 import { loadProjects, restorePersistedTerminalProcesses } from './projects';
@@ -131,6 +132,7 @@ async function restoreWorkspace(): Promise<void> {
     step('active session', restoreActiveSession);
   }
   step('overview', onAppRestored);
+  await stepAsync('first steps', showFirstSteps);
 }
 
 // Live-reload sidebar when filesystem changes are detected

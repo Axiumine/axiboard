@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The shapes of tile-layout-model.ts: a layout's tree, its rectangles and the store that keeps the saved ones.
+// The shapes of tile-layout.ts: a layout's tree, its rectangles and the store that keeps the saved ones.
 
 export type TileSplitKind = 'row' | 'col';
 export interface TileSessionLeaf {

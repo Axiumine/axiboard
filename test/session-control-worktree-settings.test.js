@@ -40,9 +40,9 @@ function createStore({ global = {}, repo = {} } = {}) {
 }
 
 /** The app, over `store`. `launches` has the options each session was started with. */
-function startApp(store) {
+function startApp(store, ready) {
   const launches = [];
-  const given = { texts: null };
+  const given = {};
   const nothing = () => {};
   const settingsFor = (folder) => ({ ...DEFAULTS, ...store.settings.get('global'), ...store.settings.get(`project:${folder}`) });
   const project = { id: 'p1', name: 'App', root: REPO };
@@ -55,7 +55,7 @@ function startApp(store) {
       createMcpHttpServer: () => ({ start: async () => 1, stop: async () => {}, url: () => 'http://127.0.0.1:1/mcp' }),
       createRpcHandler: () => nothing,
       createOpencodeTools: (options) => {
-        given.texts = options.texts;
+        Object.assign(given, options);
         return { rekey: nothing, state: () => null, hasTools: () => false };
       },
     },
@@ -91,7 +91,7 @@ function startApp(store) {
         return { sessionId };
       },
     },
-    ...require('../testing/no-agents').noAgents(),
+    ...require('../testing/no-agents').noAgents(ready),
     emit: nothing,
     addSink: nothing,
     getHarness: nothing,
@@ -226,4 +226,10 @@ test('the text the app wrote for an OpenCode session is looked for in its row, a
   assert.equal(app.given.texts.has('gone'), false);
   app.store.rows.set('lead', { opencodeText: 'written' });
   assert.equal(app.given.texts.has('lead'), true);
+});
+
+test('an OpenCode session is told of the agents too, as the others are', async () => {
+  assert.equal(await startApp(createStore()).given.moreInstructions('lead'), '', 'nothing when there is none');
+  const ready = { areas: [{ id: 'design', name: 'Design' }], agents: [{ id: 'ui-designer', name: 'UI designer', role: 'draws screens', area: 'design', icon: 'globe', color: 'blue', skills: [] }] };
+  assert.match(await startApp(createStore(), ready).given.moreInstructions('lead'), /^- The user has agents in Axiboard\./);
 });

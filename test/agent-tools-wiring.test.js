@@ -333,5 +333,5 @@ test('the list and the instructions of the whole app carry the agents’ tools a
   const app = setup();
   const names = (await app.control.toolsFor({ callerId: 'lead' })).map(({ name }) => name);
   for (const name of ['list_agents', 'ask_agent', 'update_agent', 'read_guide', 'wait_until']) assert.ok(names.includes(name), name);
-  assert.match(await app.control.instructionsFor({ callerId: 'lead' }), /^Base\n- list_agents/);
+  assert.match(await app.control.instructionsFor({ callerId: 'lead' }), /^Base\n- The user has agents/);
 });

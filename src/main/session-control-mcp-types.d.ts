@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the JSON-RPC handler of session-control-mcp.ts is given and answers.
 
+import type { MentionAgent } from '../../shared/src/agent-mentions';
 import type { SessionControl } from './session-control';
 import type { Asker } from './merge-queue/session-bridge';
 
@@ -30,6 +31,8 @@ export type RpcControl = Pick<SessionControl, 'call' | 'tools'> & {
   instructionsFor?: (asker: Asker) => Promise<string>;
   /** What is said in place of INSTRUCTIONS, which are for a session. */
   instructions?: (asker: Asker) => string;
+  /** The agents who asks may call, which the server gives as resources (session-control-resources.ts). */
+  mentionsFor?: (asker: Asker) => Promise<MentionAgent[]>;
   /** Whether who calls may have an image: only a session does, never an app outside Axiboard. */
   givesImages?: boolean;
 };

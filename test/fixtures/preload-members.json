@@ -189,6 +189,7 @@
   "pickAgentImport": "function",
   "readImportableSubagent": "function",
   "importAgent": "function",
+  "getSessionAgents": "function",
   "getAgentCatalog": "function",
   "getCatalogAgent": "function",
   "getCatalogSkill": "function",

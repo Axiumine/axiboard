@@ -189,6 +189,7 @@
   "pickAgentImport": "invoke pick-agent-import",
   "readImportableSubagent": "invoke read-importable-subagent",
   "importAgent": "invoke import-agent",
+  "getSessionAgents": "invoke get-session-agents",
   "getAgentCatalog": "invoke get-agent-catalog",
   "getCatalogAgent": "invoke get-catalog-agent",
   "getCatalogSkill": "invoke get-catalog-skill",

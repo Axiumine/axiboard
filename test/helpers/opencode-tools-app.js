@@ -59,7 +59,7 @@ const liveSession = (projectPath = APP, extra = {}) => ({
 });
 
 /** `texts` has the OpenCode ids whose text the app wrote, as the database keeps them (db.js opencodeText). */
-function makeTools(t, { settings = {}, platform = 'darwin', support = 'yes', folders = {}, discovered = () => true, texts = new Set(), answer = null, version = '2.4.3', reason = 'missing', registered = discovered, hangs = null } = {}) {
+function makeTools(t, { settings = {}, platform = 'darwin', support = 'yes', folders = {}, discovered = () => true, texts = new Set(), answer = null, version = '2.4.3', reason = 'missing', registered = discovered, hangs = null, moreInstructions } = {}) {
   const dataDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oc-tools-')));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const events = [];
@@ -81,6 +81,7 @@ function makeTools(t, { settings = {}, platform = 'darwin', support = 'yes', fol
     timers,
     log,
     hasRegistration: () => registered(),
+    ...(moreInstructions && { moreInstructions }),
     texts: { has: (id) => texts.has(id), set: (id, written) => (written ? texts.add(id) : texts.delete(id)) },
     harness: () => ({
       parentSessionId: (id) => ({ ses_child: 'ses_a' })[id] ?? null,

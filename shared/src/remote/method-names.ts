@@ -262,6 +262,7 @@ const REMOTE_METHODS = [
   'get-schedule-calendar',
   'get-schedule-context',
   'get-send-targets',
+  'get-session-agents',
   'get-session-alerts',
   'get-session-changes',
   'get-session-last-message',

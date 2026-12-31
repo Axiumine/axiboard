@@ -48,6 +48,12 @@
             "runtime": "codex"
           }
         ]
+      },
+      {
+        "method": "getSessionAgents",
+        "args": [
+          "s9"
+        ]
       }
     ]
   }

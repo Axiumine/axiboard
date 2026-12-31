@@ -140,9 +140,10 @@ export function serverName(dataDir: string, home: string): string {
   return `${SERVER_NAME}_${crypto.createHash('sha1').update(dataDir).digest('hex').slice(0, 6)}`;
 }
 
-/** The text that comes with the tools, with the name they are under in this folder. */
-export function instructionsFor(name: string): string {
-  return `${INSTRUCTIONS}\n- In OpenCode's Code Mode, these tools are under tools.${name}; otherwise their names start with ${name}_.`;
+/** The text that comes with the tools, with the name they are under in this folder. `more`: what is said to this session besides. */
+export function instructionsFor(name: string, more = ''): string {
+  const said = [INSTRUCTIONS, more].filter(Boolean).join('\n');
+  return `${said}\n- In OpenCode's Code Mode, these tools are under tools.${name}; otherwise their names start with ${name}_.`;
 }
 
 // --- The launch ---
@@ -277,7 +278,7 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
     attach: (directory) => (isOver(session, own) ? null : attach(ctx, own, link, directory)),
     graph: (folder) => ensureGraph(ctx, { session, own, link }, folder),
     ready: (folder) => link.host.ready(folder),
-    instructions: (folder) => instructionsFor(link.host.serverName(folder) ?? ctx.name),
+    instructions: (folder) => ctx.textFor(own, link.host.serverName(folder)),
     tooOld: () => tooOld(ctx, link, session),
   };
 }
@@ -349,6 +350,16 @@ function partsOf({ WebSocket = loadWebSocket(), makeService = createOpencodeServ
   return { WebSocket, makeService, makeHost, makeGraph, prepare };
 }
 
+/** What is said to a session besides the tools' own text. A session starts without it rather than not at all. */
+async function moreFor({ moreInstructions, log }: Pick<OpencodeToolsOptions, 'moreInstructions' | 'log'>, key: string): Promise<string> {
+  try {
+    return (await moreInstructions?.(key)) ?? '';
+  } catch (err) {
+    log.error('[opencode] could not read what else a session is told', err);
+    return '';
+  }
+}
+
 /** The options with their defaults, and what one run of the tools holds. */
 function contextOf(options: OpencodeToolsOptions): ToolsContext {
   const {
@@ -370,10 +381,9 @@ function contextOf(options: OpencodeToolsOptions): ToolsContext {
     hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
     hadAgent = () => false,
   } = options;
-  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, ...partsOf(options), hasRegistration, hasGraph, hadAgent };
+  const given = { name: serverName(dataDir, home), dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, ...partsOf(options), hasRegistration, hasGraph, hadAgent };
   return callerFor({
     ...given,
-    name: serverName(dataDir, home),
     launchDir: path.join(dataDir, 'opencode-launch'),
     defaultStateHome: path.isAbsolute(env.XDG_STATE_HOME || '') ? String(env.XDG_STATE_HOME) : path.join(home, '.local', 'state'),
     links: new Map(),
@@ -383,7 +393,7 @@ function contextOf(options: OpencodeToolsOptions): ToolsContext {
     holders: 0,
     needVersion: NEED_VERSION,
     stopDeadlineMs: STOP_DEADLINE_MS,
-    instructionsFor,
+    textFor: async (own, name) => instructionsFor(name ?? given.name, await moreFor(options, own.key)),
   });
 }
 
@@ -402,6 +412,7 @@ function contextOf(options: OpencodeToolsOptions): ToolsContext {
  *   hasGraph(folder)      whether OpenCode's configuration has CBM for that folder
  *                         (cbm-locator.js), the user's or the project's
  *   hadAgent(openCodeId)  whether the session was started with an agent (agents/links.ts)
+ *   moreInstructions(key)  what the core says to this session besides (the agents, the merge queue)
  */
 export function createOpencodeTools(options: OpencodeToolsOptions) {
   const ctx = contextOf(options);

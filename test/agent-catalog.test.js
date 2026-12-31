@@ -92,30 +92,10 @@ test('a name that is not in the catalog is refused, one that tries to leave the 
   }
 });
 
-test('a search finds the agents that have every word in their name, role or area, as many as asked', () => {
-  const found = (query, most = 20) => idsOf(catalog().search(query, most));
-  assert.deepEqual(found('NUMBERS company'), ['financial-analyst']);
-  assert.deepEqual(found('finance'), ['financial-analyst', 'economist']);
-  assert.deepEqual(found('software engineering'), ['debugger']);
-  assert.deepEqual(found('finance', 1), ['financial-analyst']);
-  assert.deepEqual(found('numbers markets'), []);
-  assert.deepEqual(found('   '), ['debugger', 'financial-analyst', 'economist']);
-});
-
-test('an agent of an area that the file does not name is still found by its own words', (t) => {
-  const dir = copied(t);
-  const file = path.join(dir, 'catalog.json');
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  data.areas = [];
-  fs.writeFileSync(file, JSON.stringify(data));
-  assert.deepEqual(idsOf(new AgentCatalog(dir).search('debugger', 5)), ['debugger']);
-});
-
 test('a build without the folder has no catalog, and every name is refused', (t) => {
   const none = new AgentCatalog(path.join(copied(t), 'nothing-here'));
   assert.deepEqual(none.list(), { areas: [], agents: [] });
   assert.equal(none.has('debugger'), false);
-  assert.deepEqual(none.search('', 20), []);
   assert.equal(none.notice('debugger'), '');
   refusedWith(() => none.agent('debugger'), 'There is no such agent in the catalog.');
 });

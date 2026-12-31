@@ -78,7 +78,7 @@ test('the settings of an agent list every part with its tools, each with the fir
   );
   assert.deepEqual(Object.keys(TOOL_GROUPS), [...AGENT_TOOL_GROUPS]);
   const tools = new Map(listed.flatMap(({ tools: each }) => each.map(({ name, what }) => [name, what])));
-  assert.equal(tools.get('list_agents'), "The user's agents that sessions may call: each with its slug, name, role and CLI.");
+  assert.match(tools.get('list_agents'), /^The agents that sessions may call: the user's, .* by area\.$/);
   assert.doesNotMatch(tools.get('ask_agent'), /\. It has its own/, 'one sentence');
   for (const [name, what] of tools) assert.ok(what.length > 0, `${name} has no words`);
 });

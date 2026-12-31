@@ -4,6 +4,7 @@
 // a skill brings.
 
 import type { AgentCatalogList, CatalogAgent } from '../../../shared/src/agent-catalog';
+import type { MentionAgent } from '../../../shared/src/agent-mentions';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import type { AgentText, CatalogSkillText } from '../../../shared/src/remote/dto-agents-catalog';
 export type { AgentText, CatalogSkillText } from '../../../shared/src/remote/dto-agents-catalog';
@@ -11,6 +12,8 @@ export type { AgentText, CatalogSkillText } from '../../../shared/src/remote/dto
 type Failed = { error: string };
 
 export interface AgentCatalogApi {
+  /** The agents a running session may call, the user's first: none while Axiboard's tools are off in it. */
+  getSessionAgents(sessionId: string): Promise<MentionAgent[]>;
   /** It changes only with the app. */
   getAgentCatalog(): Promise<AgentCatalogList | Failed>;
   getCatalogAgent(id: string): Promise<CatalogAgent | Failed>;

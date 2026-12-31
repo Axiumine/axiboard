@@ -17,6 +17,8 @@ import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
 import type { EditorState, FindResult } from '@/editor/bridge';
+import { fileCommands } from '@/palette/file-commands';
+import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
@@ -186,6 +188,16 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       </View>
     );
   };
+
+  usePaletteHere(() =>
+    fileCommands(name, {
+      find: canFind ? () => setFindOpen(true) : undefined,
+      edit: !editing && isText ? startEditing : undefined,
+      save: editing && edit.dirty ? () => void save() : undefined,
+      undo: editing && edit.canUndo ? () => editor.current?.undo() : undefined,
+      redo: editing && edit.canRedo ? () => editor.current?.redo() : undefined,
+    }),
+  );
 
   let body;
   // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.

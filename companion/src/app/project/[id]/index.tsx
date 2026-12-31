@@ -104,7 +104,7 @@ export default function ProjectScreen() {
   const tab = shownTab(tabs, nav.tab);
   const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
   useProjectVisit(project ? id : null);
-  usePaletteTabs(tabs, selectTab);
+  usePaletteTabs(tabs, selectTab, project ? id : undefined);
   useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);

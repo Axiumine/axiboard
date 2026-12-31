@@ -10,6 +10,8 @@ import { create } from 'zustand';
 
 import { FileIcon } from '@/components/files/FileIcon';
 import { SearchPanel } from '@/components/files/SearchPanel';
+import { fileCommands } from '@/palette/file-commands';
+import { usePaletteHere } from '@/palette/here';
 import { FileView } from '@/components/files/FileView';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -214,6 +216,19 @@ export function FilesTab({ project }: { project: Project }) {
         });
       },
     });
+
+  usePaletteHere(() =>
+    fileCommands(null, {
+      newFile: can.create ? () => newEntry('', 'file') : undefined,
+      newFolder: can.create ? () => newEntry('', 'folder') : undefined,
+      search: can.search
+        ? () => {
+            setSearchOpened(true);
+            setSearching(true);
+          }
+        : undefined,
+    }),
+  );
 
   const rename = (entry: FileEntry) =>
     setPrompt({

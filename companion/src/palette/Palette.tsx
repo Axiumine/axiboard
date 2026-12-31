@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { loadPrefs, savePrefs } from '@/store/prefs';
@@ -28,19 +28,55 @@ function rowsFor(query: string, { commands, jumps, sessions }: ReturnType<typeof
   return matchCommands([...commands, ...jumps], typed);
 }
 
+/**
+ * A command picked: one with choices lists them, one that needs a name asks for it in the same field, any other runs and the
+ * palette closes. \`level\` is what is listed now, when it is not every command.
+ */
+function useLevels() {
+  const [level, setLevel] = useState<{ rows: PaletteCommand[] } | { ask: NonNullable<PaletteCommand['ask']> } | null>(null);
+  const pick = (row: PaletteCommand) => {
+    if (row.choices) {
+      setLevel({ rows: [] });
+      row.choices().then(
+        (rows) => setLevel({ rows }),
+        (err: Error) => Alert.alert(row.label, err.message),
+      );
+      return true;
+    }
+    if (row.ask) setLevel({ ask: row.ask });
+    return !!row.ask;
+  };
+  return { level, pick };
+}
+
 function PaletteBox() {
   const { keyboard } = useDialogRoom();
   const lists = usePaletteCommands();
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
-  const rows = rowsFor(query, lists).slice(0, SHOWN);
+  const { level, pick } = useLevels();
+  const asking = level && 'ask' in level ? level.ask : null;
+  const listed = level && 'rows' in level ? level.rows : null;
+  const rows = asking ? [] : (listed ? matchCommands(listed, query) : rowsFor(query, lists)).slice(0, SHOWN);
   const lit = Math.min(at, Math.max(rows.length - 1, 0));
 
   const run = (row: PaletteCommand | undefined) => {
     if (!row) return;
+    // A choice of a command is not remembered: the command is.
+    if (!listed) savePrefs({ [PREF]: usedNow(recent(), row.id) });
+    if (pick(row)) {
+      setQuery('');
+      setAt(0);
+      return;
+    }
     hidePalette();
-    savePrefs({ [PREF]: usedNow(recent(), row.id) });
     row.run();
+  };
+  const submit = () => {
+    if (!asking) return run(rows[lit]);
+    if (!query.trim()) return;
+    hidePalette();
+    asking.run(query.trim());
   };
   // The arrows of a computer's keyboard; a device's has Return alone (onSubmitEditing).
   const onKeyPress = (event: TextInputKeyPressEvent) => {
@@ -64,12 +100,12 @@ function PaletteBox() {
               setAt(0);
             }}
             onKeyPress={onKeyPress}
-            onSubmitEditing={() => run(rows[lit])}
+            onSubmitEditing={submit}
             autoFocus
             disableFullscreenUI
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="Type a command, or >! for open sessions"
+            placeholder={asking ? `${asking.title}, then Return` : 'Type a command, or >! for open sessions'}
             placeholderTextColor={colors.textFaint}
             style={styles.input}
             accessibilityLabel="Command palette"
@@ -83,7 +119,7 @@ function PaletteBox() {
                 <Text style={styles.group}>{row.group}</Text>
               </Pressable>
             ))}
-            {rows.length ? null : <Text style={styles.empty}>No command matches.</Text>}
+            {rows.length || asking ? null : <Text style={styles.empty}>No command matches.</Text>}
           </ScrollView>
         </View>
       </View>

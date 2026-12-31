@@ -72,6 +72,11 @@ describe('the open sessions of a phone', () => {
     expect(onStep).toHaveBeenLastCalledWith(expect.objectContaining({ sessionId: 'c' }));
   });
 
+  it('shares its row with what there is to look at', async () => {
+    const screen = await show(createElement(SessionSwipe, { sessionId: 'a', onStep, beside: createElement(Text, null, 'to look at') } as unknown as React.ComponentProps<typeof SessionSwipe>, createElement(Text, null, 'header')));
+    expect(textsOf(screen)).toEqual(['header', '1 of 3', 'to look at']);
+  });
+
   it('is not there on two panes', async () => {
     mockTwoPanes = true;
     const screen = await draw();

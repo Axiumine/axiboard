@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 
@@ -10,8 +10,12 @@ import { CatalogTab } from '@/components/settings/CatalogTab';
 import { ComputerTab } from '@/components/settings/ComputerTab';
 import { KnowledgeSettingsTab } from '@/components/settings/KnowledgeSettingsTab';
 import { PromptImproverTab } from '@/components/settings/PromptImproverTab';
+import { InstallersPage } from '@/components/installers/InstallersPage';
+import { SettingsIndex, useSettingsIndexed } from '@/components/settings/SettingsIndex';
+import { SettingsList, SettingsPageBar } from '@/components/settings/SettingsList';
 import { SettingsSearchBar, SettingsSearchResults } from '@/components/settings/SettingsSearch';
 import { FoundSetting } from '@/components/settings/found';
+import { settingsIndex, type IndexKey } from '@/settings/index-groups';
 import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
 import { settingsTabs, type PhoneSettingsTab } from '@/settings/tabs';
@@ -23,12 +27,14 @@ import { colors } from '@/theme';
 const FOUND_MS = 2000;
 
 /**
- * The Settings tab, with the desktop's tabs under a fixed bar: Computer (the
- * paired computer, always first and where the page starts), then, when the
- * computer offers them, Application, Notifications, Features, CLIs, Voice, Editor, Node Knowledge
- * and Prompt Improver. A computer older than the global settings shows Computer and
- * the improver only. The tab's content scrolls under the bar. A search box
- * stays above them: while it holds something, its results take their place.
+ * The Settings tab. A phone opens on the list of the pages in groups, and each
+ * opens in its place under a bar with the way back; a computer has them in an
+ * index beside the page, or, in a narrow window, in the desktop's tabs. The
+ * pages are Computer (the paired computer, always there), then, when the
+ * computer offers them, Application, Notifications, Features, CLIs, Voice,
+ * Editor, Node Knowledge, Prompt Improver and Installers. A computer older than
+ * the global settings shows Computer and the improver only. While the search box
+ * holds something, its results take the place of what is under it.
  */
 export default function SettingsScreen() {
   const desktop = useConnection((s) => s.desktop);
@@ -36,7 +42,12 @@ export default function SettingsScreen() {
   const knowledge = useCapability('get-knowledge-config');
   const improver = useCapability('get-prompt-improver-settings');
   const settings = useGlobalSettings().data;
-  const [selected, setSelected] = useState<PhoneSettingsTab>('computer');
+  // null is the list of the pages, which only a phone has.
+  const [page, setPage] = useState<IndexKey | null>(ON_COMPUTER ? 'computer' : null);
+  const selected = page ?? 'computer';
+  const onPage = !ON_COMPUTER && page !== null;
+  const installers = useCapability('save-installer');
+  const wide = useSettingsIndexed();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string } | null>(null);
   // The command palette leads to a tab, or to one setting on it: `at` tells one asking from the next.
@@ -46,7 +57,7 @@ export default function SettingsScreen() {
     setWent(asked.at);
     if (asked.tab) {
       setQuery('');
-      setSelected(asked.tab);
+      setPage(asked.tab);
       setFound(asked.setting ? { id: asked.setting } : null);
     }
   }
@@ -58,38 +69,72 @@ export default function SettingsScreen() {
     return () => clearTimeout(timer);
   }, [found]);
 
-  // Android's back empties the search first, while this screen is the one in front.
+  // Android's back empties the search first, then leaves the page for the list, while this screen is the one in front.
   useFocusEffect(
     useCallback(() => {
-      if (!searching) return undefined;
+      if (!searching && !onPage) return undefined;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        setQuery('');
+        if (searching) setQuery('');
+        else setPage(null);
         return true;
       });
       return () => sub.remove();
-    }, [searching]),
+    }, [searching, onPage]),
   );
 
   if (!desktop) return null;
   const tabs = settingsTabs({ global, knowledge, improver }, settings);
   // A tab that is gone (the computer went offline, or is older) leaves Computer, which is always there.
-  const tab = tabs.some((t) => t.key === selected) ? selected : 'computer';
+  const tab: PhoneSettingsTab = tabs.find((t) => t.key === selected)?.key ?? 'computer';
 
   const open = (entry: SettingsEntry) => {
     Keyboard.dismiss();
     setQuery('');
-    setSelected(entry.tab);
+    setPage(entry.tab);
     setFound({ id: entry.id });
   };
   // A tab chosen by hand has no row to go to.
-  const choose = (key: PhoneSettingsTab) => {
+  const choose = (key: IndexKey | null) => {
     setFound(null);
-    setSelected(key);
+    setPage(key);
   };
+
+  if (wide) {
+    // Installers is a page of the index only here; on a phone it opens from the Computer page.
+    const onInstallers = installers && selected === 'installers';
+    const active = searching ? null : onInstallers ? 'installers' : tab;
+    return (
+      <SettingsIndex groups={settingsIndex(tabs, installers)} active={active} onChoose={(key) => (setQuery(''), choose(key))} computer={desktop.name} search={<SettingsSearchBar value={query} onChange={setQuery} bare />}>
+        {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : <FoundSetting.Provider value={found}>{onInstallers ? <InstallersPage /> : body(tab)}</FoundSetting.Provider>}
+      </SettingsIndex>
+    );
+  }
+
+  if (!ON_COMPUTER) {
+    const groups = settingsIndex(tabs, installers);
+    // Installers has a screen of its own; the others open in the tab, over the list.
+    const openPage = (key: IndexKey) => (key === 'installers' ? router.push('/installers') : choose(key));
+    if (page !== null && !searching) {
+      return (
+        <View style={styles.screen}>
+          <SettingsPageBar title={tabs.find((t) => t.key === tab)!.label} onBack={() => choose(null)} />
+          <FoundSetting.Provider value={found}>
+            <View style={styles.body}>{body(tab)}</View>
+          </FoundSetting.Provider>
+        </View>
+      );
+    }
+    return (
+      <View style={styles.screen}>
+        <PageHeader title="Settings" />
+        <SettingsSearchBar value={query} onChange={setQuery} />
+        {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : <SettingsList groups={groups} onOpen={openPage} />}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
-      {ON_COMPUTER ? null : <PageHeader title="Settings" />}
       <SettingsSearchBar value={query} onChange={setQuery} />
       {searching ? (
         <SettingsSearchResults tabs={tabs} query={query} onPick={open} />

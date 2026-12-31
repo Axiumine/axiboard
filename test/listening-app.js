@@ -41,7 +41,9 @@ function fakeSpeech(ready, settings) {
     /** Those that another app of the computer has. */
     shared: new Set(),
     status: async () => ({ unavailable: null, detector: null, prepared: null, engines: speech.atRest().engines }),
-    atRest: () => ({ used: null, engines: engines.map((id) => ({ id, state: ready.has(id) ? 'ready' : 'missing', ...(speech.shared.has(id) && { sharedBy: { app: 'Another app', toDownload: 0 } }) })) }),
+    /** What the first dictation downloads. */
+    first: null,
+    atRest: () => ({ used: null, first: ready.has(speech.first?.id) ? null : speech.first, engines: engines.map((id) => ({ id, state: ready.has(id) ? 'ready' : 'missing', ...(speech.shared.has(id) && { sharedBy: { app: 'Another app', toDownload: 0 } }) })) }),
     download: (id) =>
       new Promise((resolve, reject) => {
         waiting.set(id, {

@@ -24,6 +24,7 @@ vi.mock('./table', async () => {
     GitGraphCompareSlot: () => createElement('i', { id: 'compare-slot' }),
     GitGraphSelectedCount: () => createElement('i', { id: 'selected-count' }),
     gitGraphSelectionMenuItems: mocks.selectionItems,
+    gitGraphCompareBase: () => null,
   };
 });
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
@@ -274,4 +275,24 @@ test("drawn with no tab around it the bar's buttons do nothing", () => {
   expect(mocks.api).not.toHaveBeenCalled();
   expect(mocks.load).not.toHaveBeenCalled();
   expect(first(container, '#gg-branches-menu').style.display).toBe('none');
+});
+
+test('Push stands beside the branch when there is a remote, and opens the dialog for that branch', () => {
+  const dialog = vi.fn(() => Promise.resolve());
+  Object.assign(pageDeps, { gitGraphShowPushBranchDialog: dialog });
+  const state = stateOf({ headBranchName: 'main', remotes: ['origin'] });
+  const bare = render(<GitGraphHeadBranches project={project} state={state} />);
+  fireEvent.click(first(bare.container, '.gg-head-push'));
+  expect(dialog).not.toHaveBeenCalled();
+  bare.unmount();
+  const view = withTab(state, <GitGraphHeadBranches project={project} state={state} />);
+  fireEvent.click(first(view.container, '.gg-head-push'));
+  expect(dialog).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p1', name: 'main', remotes: ['origin'] }));
+});
+
+test('a repository whose History is not loaded yet shows the branch of its list entry, with no Push', () => {
+  const state = multiState({ repositories: [{ ...SHOP, branch: 'main' }, API], remotes: ['origin'], slices: new Map() });
+  const { container } = render(<GitGraphHeadBranches project={project} state={state} />);
+  expect(container.querySelector('.gg-head-branch')?.getAttribute('title')).toBe('Shop: main');
+  expect(container.querySelector('.gg-head-push')).toBeNull();
 });

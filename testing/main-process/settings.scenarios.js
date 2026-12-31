@@ -81,6 +81,24 @@ test('a language server message goes to the window that owns the server, if it i
   ctx.allContents.length = 0;
 });
 
+test("what a server says for a paired device reaches no window, and a device's graph question goes to the project", async () => {
+  const asked = [];
+  const ctx = await fresh({ 'knowledge.query': (/** @type {unknown[]} */ ...args) => (asked.push(args), 'rows') });
+  const manager = h.having(ctx.first('createLspManager').args[0], 'send');
+  const { DEVICE_OWNER } = require(h.src('lsp/headless.ts'));
+  /** @type {unknown[]} */
+  const sent = [];
+  ctx.allContents.push({ id: DEVICE_OWNER, isDestroyed: () => false, send: (/** @type {unknown[]} */ ...args) => sent.push(args) });
+  manager.send(DEVICE_OWNER, 'lsp-state', 's1', { state: 'ready' });
+  assert.deepEqual(sent, []);
+  ctx.allContents.length = 0;
+  /** @type {import('../../src/main/lsp/device-code').CodeHost['graph']} */
+  const graph = ctx.first('createLspWiring').result.codeHost.graph;
+  assert.equal(graph.folderOf('/no/project/holds/this.ts'), null);
+  assert.equal(await graph.query('p', '/p', 'search_graph', { limit: 1 }), 'rows');
+  assert.deepEqual(asked, [['p', '/p', 'search_graph', { limit: 1 }]]);
+});
+
 test('a window that asked for a language server is watched once, and its servers close with it', async () => {
   const ctx = await fresh();
   /** @type {{ watchLspOwner(sender: { id: number } | null | undefined): void; lspManager: object }} */

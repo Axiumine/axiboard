@@ -35,3 +35,9 @@ test('what cannot be shown whole and as it is, is answered in the terminal', () 
   for (const command of ['', 'x'.repeat(2001), 'echo \u202e txt.exe', 'echo \u001b[2K ok', 'a\u2028b']) assert.equal(askedCall([bash('a', command)], TO_USE_BASH), null, JSON.stringify(command));
   assert.equal(askedCall([{ id: 'a', name: 'Bash' }], TO_USE_BASH), null);
 });
+
+test('the reason of a command is told when it can be shown as it is, and left out when it cannot', () => {
+  const because = (description) => askedCall([{ id: 'a', name: 'Bash', input: { command: 'ls', description } }], TO_USE_BASH);
+  assert.equal(because('List the files\nof the shop').why, 'List the files of the shop');
+  for (const said of ['', 'x'.repeat(201), 'List \u202e the files', 42]) assert.deepEqual(because(said), { callId: 'a', tool: 'Bash', text: 'ls' });
+});

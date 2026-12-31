@@ -4,7 +4,7 @@
 // user to copy, and why; or why there was no dictation.
 import type * as React from 'react';
 import { useValue } from '../../state/useStore';
-import { dictationNews } from './dictate';
+import { dictationNews } from './dictation-news';
 
 const close = (): void => {
   dictationNews.set(null);

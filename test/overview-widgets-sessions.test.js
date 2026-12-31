@@ -132,6 +132,25 @@ test('what a session asks is told in words, with the button that answers it', ()
   assert.deepEqual([meta, text], [undefined, 'New session']);
 });
 
+test('a permission that is known shows all of it, with its yes and its no', () => {
+  const call = { callId: 'c1', tool: 'Bash', text: 'npm test' };
+  const [row] = rowsOf(viewIn('waiting', { waiting: { items: [waits('a', { kind: 'permission', call })] } }));
+  const answer = (yes) => ({ op: 'answer-permission', sessionId: 'a', callId: 'c1', yes });
+  assert.deepEqual(row, {
+    tone: 'warn',
+    text: 'Session a',
+    open: openIt('a'),
+    key: 'permission:a:c1',
+    icon: 'shield',
+    detail: 'Bash: npm test',
+    lines: 6,
+    buttons: [
+      { label: 'Deny', action: answer(false) },
+      { label: 'Allow', action: answer(true) },
+    ],
+  });
+});
+
 test('a question of the app is answered from its row, and its yes asks again with all that it is about', () => {
   const rowIn = (confirmation) => rowsOf(viewIn('waiting', { waiting: { items: [waits('a', { kind: 'confirmation', confirmation })] } }))[0];
   const answer = (yes) => ({ op: 'answer-confirmation', id: 'c1', yes });

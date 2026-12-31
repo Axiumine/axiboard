@@ -2,7 +2,7 @@
   "loaded": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -31,7 +31,7 @@
   "opened": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -100,7 +100,7 @@
   "pairFailed": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: waiting: port 8787 already in use, trying again every few seconds\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -165,7 +165,7 @@
   "switched": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Could not start: EACCES\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -240,7 +240,7 @@
   "closed": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"error\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Could not start: EACCES\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",

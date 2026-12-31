@@ -89,8 +89,8 @@ function clearTabSearch(): void {
   updateSearchActions();
 }
 
-/** The icons that stay lit under the tab of the key: the list stays with the Terminals, and Plans is in Files. */
-const LIT_WITH: Partial<Record<string, string>> = { sessions: 'projects', plans: 'memory' };
+/** The icons that stay lit under the tab of the key: the list stays with the Terminals and with Stats, and Plans is in Files. */
+const LIT_WITH: Partial<Record<string, string>> = { sessions: 'projects', stats: 'projects', plans: 'memory' };
 
 /** Lights the tab picked, in the strip and in the switch over its list. */
 function lightTabs(tabName: string): void {
@@ -119,7 +119,6 @@ function hideSidebarAreas(tabName: string): void {
   el('projectsContent').style.display = 'none';
   el('plansContent').style.display = 'none';
   el('agentsContent').style.display = 'none';
-  el('statsContent').style.display = 'none';
   el('memoryContent').style.display = 'none';
   if (maybe(el('filesFilters'))) el('filesFilters').style.display = 'none';
   if (maybe(el('plansFilters'))) el('plansFilters').style.display = 'none';
@@ -180,9 +179,9 @@ function showAgentsTab(): void {
   showAgentsList();
 }
 
+/** Stats: its page in the main area, the list still in the sidebar. */
 function showStatsTab(): void {
-  el('statsContent').style.display = '';
-  // Immediately show stats viewer in main area
+  showList(() => {});
   showStatsPageNow();
 }
 
@@ -225,7 +224,7 @@ function onTabClick(tab: HTMLElement): void {
   rememberTab(tabName);
   lightTabs(tabName);
 
-  // One search for the list, with the Terminals or without.
+  // One search for the list, whatever page is beside it.
   const keepsSearch = wasList && isListTab(tabName);
   if (!keepsSearch) clearTabSearch();
   hideSidebarAreas(tabName);

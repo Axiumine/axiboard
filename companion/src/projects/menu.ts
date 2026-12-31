@@ -27,6 +27,6 @@ export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | '
     { action: 'star', label: project.starred ? 'Unstar' : 'Star' },
   ];
   if (!done) entries.push(projectSnoozed(project, now) ? { action: 'wake', label: 'Wake now' } : { action: 'snooze', label: 'Snooze…' });
-  entries.push({ action: 'remove-icon', label: 'Remove icon' }, { action: 'stop-all', label: 'Stop all' }, { action: 'done', label: done ? 'Reopen' : 'Mark as done' }, { action: 'settings', label: 'Settings' }, { action: 'remove', label: 'Remove project…', destructive: true });
+  entries.push({ action: 'remove-icon', label: 'Remove icon' }, { action: 'stop-all', label: 'Stop all sessions' }, { action: 'done', label: done ? 'Reopen' : 'Mark as done' }, { action: 'settings', label: 'Settings' }, { action: 'remove', label: 'Remove project…', destructive: true });
   return entries;
 }

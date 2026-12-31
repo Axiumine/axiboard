@@ -18,7 +18,9 @@ import { activeElementInPage, byIdInPage, listenOnBothWindows } from '../sidebar
 import { DialogBody, clock } from './RemoteDialogBody';
 
 export type Status = RemoteStatus;
-type Pairing = Omit<RemotePairingAnswer, 'error'> & { knownIds: Set<string> };
+/** A pairing code that is shown. */
+export type ShownPairing = Omit<RemotePairingAnswer, 'error'>;
+type Pairing = ShownPairing & { knownIds: Set<string> };
 
 const api = () => window.api;
 
@@ -27,15 +29,19 @@ const devicesText = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
 type TunnelForm = { provider: string; action: 'setup' | 'remove'; values: Record<string, string> };
 export type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
 
+export const isAccessOn = ({ enabled, running }: Status): boolean => enabled && running;
+export const hasAccessFailed = ({ enabled, running, error }: Status): boolean => enabled && !running && !!error;
+const connectedTo = ({ clients }: Status): number => new Set(clients.map((c) => c.id)).size;
+
 /** What the access is doing, in words. */
-function describeAccess(c: RemoteAccessController): string {
-  if (c.isOn()) {
-    const n = c.connectedCount();
+export function describeAccess(status: Status): string {
+  if (isAccessOn(status)) {
+    const n = connectedTo(status);
     const connected = n ? `, ${devicesText(n)} connected` : '';
-    return `On, port ${c.status.port}${connected}`;
+    return `On, port ${status.port}${connected}`;
   }
-  if (c.failed()) {
-    return /already in use/.test(String(c.status.error)) ? `waiting: ${c.status.error}, trying again every few seconds` : `Could not start: ${c.status.error}`;
+  if (hasAccessFailed(status)) {
+    return /already in use/.test(String(status.error)) ? `waiting: ${status.error}, trying again every few seconds` : `Could not start: ${status.error}`;
   }
   return 'Off';
 }
@@ -119,12 +125,12 @@ export class RemoteAccessController {
     for (const l of [...this.listeners]) l();
   }
 
-  isOn = () => this.status.enabled && this.status.running;
-  failed = () => this.status.enabled && !this.status.running && !!this.status.error;
-  connectedCount = () => new Set(this.status.clients.map((c) => c.id)).size;
+  isOn = () => isAccessOn(this.status);
+  failed = () => hasAccessFailed(this.status);
+  connectedCount = () => connectedTo(this.status);
 
   describe(): string {
-    return describeAccess(this);
+    return describeAccess(this.status);
   }
 
   /** The header button, its switch and the dot; the dialog refreshes. */

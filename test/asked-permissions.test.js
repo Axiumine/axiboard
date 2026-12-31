@@ -139,3 +139,24 @@ test('the handlers take only what they expect', async () => {
   ])
     assert.match((await handlers['answer-permission'](null, ...args)).error, /does not ask/);
 });
+
+test('a request answered from outside is not told again, and a session with no program of its own is Claude Code', async () => {
+  const w = world();
+  delete w.live.s.runtime;
+  w.asks();
+  assert.deepEqual(await w.permissions.answer('s', 'c1', false), { ok: true });
+  assert.equal(await w.permissions.of('s'), null);
+});
+
+test('a call that is not in the transcript yet is looked for again after a moment', async () => {
+  let reads = 0;
+  const permissions = new AskedPermissions({
+    sessions: { live: () => ({ _needsAttention: true }), row: () => ({}) },
+    transcripts: { pendingCalls: async () => (++reads === 1 ? [] : pendingOf('c1')) },
+    type: () => true,
+    mayQuote: () => true,
+  });
+  permissions.hear('terminal-notification', ['s', 'approve Bash: npm test', 'attention']);
+  assert.deepEqual(await permissions.of('s'), CALL);
+  assert.equal(reads, 2);
+});

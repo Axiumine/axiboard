@@ -12,10 +12,10 @@ import { noForgeText } from '@axiboard/shared/git-views';
 const PEEK = 32;
 
 /** The bar of the Git tab's views: the ones the shown repository has, in a row that scrolls sideways. */
-export function GitViewBar({ views, active, onChange }: { views: readonly { key: GitView; label: string }[]; active: GitView; onChange: (view: GitView) => void }) {
+export function GitViewBar({ views, active, onChange, bare = false }: { views: readonly { key: GitView; label: string }[]; active: GitView; onChange: (view: GitView) => void; bare?: boolean }) {
   const { onBarLayout, onTabLayout, scroll } = useRevealActive(active, PEEK);
   return (
-    <View style={styles.bar}>
+    <View style={bare ? styles.bare : styles.bar}>
       <View style={styles.box} onLayout={onBarLayout}>
         <ScrollView {...scroll} accessibilityRole="tablist" accessibilityLabel="Git view" keyboardShouldPersistTaps="handled">
           {views.map(({ key, label }) => {
@@ -59,6 +59,8 @@ export function NoForge({ hosts, why, reading, onRead }: { hosts: readonly strin
 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, flexDirection: 'row' },
+  // On a computer: a part of the row of the commands, or a row of its own with nothing under it.
+  bare: { flexDirection: 'row', flexShrink: 1, maxWidth: '100%' },
   box: { flexShrink: 1, height: 36, backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
   option: { alignItems: 'center', justifyContent: 'center', borderRadius: 6, paddingHorizontal: spacing.md },
   optionOn: { backgroundColor: 'rgba(122,132,255,0.16)' },

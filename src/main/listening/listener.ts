@@ -111,9 +111,9 @@ export class Listener {
     });
   }
 
-  /** Open for a dictation: what it gives back ends it. */
-  openDictation(handlers: DictationHandlers): () => void {
-    return this.openFor('dictation', handlers);
+  /** Open for a dictation: what it gives back ends it. With `isUntilStop` no silence does. */
+  openDictation(handlers: DictationHandlers, isUntilStop = false): () => void {
+    return this.openFor('dictation', handlers, isUntilStop);
   }
 
   openTest(handlers: DictationHandlers): () => void {
@@ -210,28 +210,29 @@ export class Listener {
     return true;
   }
 
-  private openFor(mode: TakeMode, { onText, onCut, onEnd }: DictationHandlers): () => void {
-    const take = this.begin(mode, {
+  private openFor(mode: TakeMode, { onText, onCut, onEnd }: DictationHandlers, isUntilStop = false): () => void {
+    const handlers = {
       onText,
       onCut,
-      onEnd: ({ problem }) => {
+      onEnd: ({ problem }: { problem: string | null }) => {
         this.problem = problem;
         onEnd(problem);
       },
-    });
+    };
+    const take = this.begin(mode, handlers, isUntilStop);
     return () => {
       take.finish();
     };
   }
 
-  private begin(mode: TakeMode, { onEnd, ...others }: Omit<TakeHandlers, 'onChange'>): Take {
+  private begin(mode: TakeMode, { onEnd, ...others }: Omit<TakeHandlers, 'onChange'>, isUntilStop = false): Take {
     this.take?.finish();
     // Who opens the microphone is there.
     this.away.clear();
     this.problem = null;
     // The engine has one voice to hear: the wait for the name begins again after.
     this.watch.stop();
-    const take: Take = new Take(mode, this.deps.open, {
+    const handlers: TakeHandlers = {
       ...others,
       onEnd: (end) => {
         if (this.take === take) this.take = null;
@@ -241,7 +242,8 @@ export class Listener {
       onChange: () => {
         this.update();
       },
-    });
+    };
+    const take: Take = new Take(mode, this.deps.open, handlers, isUntilStop);
     this.take = take;
     this.update();
     return take;

@@ -222,8 +222,7 @@ const barSearch = { read: () => getOverviewSearch()?.query || '', type: typeOver
 /** The bar drawn as `barState` says (sync: callers read it right after). */
 function renderSessionsBar(patch: Partial<SessionsBarState> = {}): void {
   barState = { ...barState, ...patch };
-  const bar = sessionsTab.bar;
-  if (bar) mountIsland(bar, createElement(SessionsBar, { state: barState, actions: barActions, search: barSearch }), { sync: true });
+  mountIsland(present(sessionsTab.bar, 'the sessions bar'), createElement(SessionsBar, { state: barState, actions: barActions, search: barSearch }), { sync: true });
 }
 
 export function buildSessionsBar(): void {

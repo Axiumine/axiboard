@@ -11,6 +11,7 @@ export const LISTENING_TABLE = {
   closeMicrophone: { kind: 'invoke', channel: 'close-microphone', args: [] },
   openDictation: { kind: 'invoke', channel: 'open-dictation', args: ['request'] },
   endDictation: { kind: 'invoke', channel: 'end-dictation', args: ['id'] },
+  putDictated: { kind: 'invoke', channel: 'put-dictated', args: ['sessionId', 'text'] },
   onDictationHeard: { kind: 'on', channel: 'dictation-heard', args: ['event'] },
   // Of the page that has the microphone alone (src/renderer/views/listening).
   getMicrophoneWanted: { kind: 'invoke', channel: 'get-microphone-wanted', args: [] },

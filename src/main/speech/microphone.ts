@@ -7,8 +7,8 @@ import { messageOf } from '../../common/unknown-values';
 import type { EngineProcess } from './engine-process';
 import type { StreamEvent } from './engine-protocol';
 
-/** unavailable: no dictation on this computer; no-model: the engine is still to be downloaded; engine-failed: it fell, or was changed meanwhile. */
-export type SpeechFailure = 'unavailable' | 'no-model' | 'engine-failed' | 'cancelled';
+/** unavailable: no dictation on this computer; no-model: the engine is still to be downloaded; other-language: it does not write the one the user chose; engine-failed: it fell, or was changed meanwhile. */
+export type SpeechFailure = 'unavailable' | 'no-model' | 'other-language' | 'engine-failed' | 'cancelled';
 
 export class SpeechError extends Error {
   readonly code: SpeechFailure;

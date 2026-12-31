@@ -92,3 +92,9 @@ describe('installProjectHelpers', () => {
     expect(env.refreshProjectViews).toBe('refresh');
   });
 });
+
+test('before the island is installed there is no Projects view state to read, and no error', async () => {
+  vi.resetModules();
+  const island = await import('./helpers-island');
+  expect(island.projectsUiIfAny()).toBeNull();
+});

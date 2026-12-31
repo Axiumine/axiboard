@@ -21,7 +21,6 @@
           "sidebar-content": "display:none",
           "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
@@ -1034,6 +1033,10 @@
           "args": []
         },
         {
+          "method": "getFirstSteps",
+          "args": []
+        },
+        {
           "method": "readOverviewSource",
           "args": [
             "*",
@@ -1048,6 +1051,16 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         }
       ],
       "terminal": [],

@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The commands of the desktop's Git Graph bar that stand in sight on a phone (Push, Branches) and the Find field.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { branchesLabel, toggledBranch } from '@/git/history-find';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 type Branches = readonly string[] | 'all';
@@ -24,12 +25,7 @@ export function GraphTools({ push, busy, names, chosen, onChoose }: ToolsProps) 
   const on = (name: string) => chosen !== 'all' && chosen.includes(name);
   return (
     <View style={styles.tools}>
-      {push ? (
-        <Pressable onPress={push} disabled={busy} style={({ pressed }) => [styles.button, (busy || pressed) && styles.faded]} accessibilityRole="button" accessibilityLabel="Push" accessibilityState={{ disabled: busy }}>
-          <Ionicons name="arrow-up" size={15} color={colors.text} />
-          <Text style={styles.text}>Push</Text>
-        </Pressable>
-      ) : null}
+      {push ? <ToolButton icon="arrow-up" text="Push" label="Push" disabled={busy} onPress={push} /> : null}
       <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={`Branches: ${branchesLabel(chosen)}`}>
         <Text style={styles.text} numberOfLines={1}>
           {branchesLabel(chosen)}
@@ -43,6 +39,41 @@ export function GraphTools({ push, busy, names, chosen, onChoose }: ToolsProps) 
         options={[{ label: 'Show All', hint: chosen === 'all' ? 'shown' : undefined, onPress: () => onChoose('all') }, ...names.map((name) => ({ label: name, hint: on(name) ? 'shown' : undefined, stay: true, onPress: () => onChoose(toggledBranch(chosen, name)) }))]}
         onClose={() => setOpen(false)}
       />
+    </View>
+  );
+}
+
+type ButtonProps = { icon: 'arrow-up' | 'arrow-down' | 'ellipsis-horizontal'; text?: string; label: string; disabled?: boolean; onPress: () => void };
+
+/** A button of the row over the history: all of one height. */
+function ToolButton({ icon, text, label, disabled, onPress }: ButtonProps) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, !text && styles.square, (disabled || pressed) && styles.faded]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
+      <Ionicons name={icon} size={15} color={colors.text} />
+      {text ? <Text style={styles.text}>{text}</Text> : null}
+    </Pressable>
+  );
+}
+
+type PhoneProps = {
+  /** The line over the buttons, for what they cannot say: several repositories, a detached head, the ticked commits. */
+  above: ReactNode;
+  pull: { branch: string; upstream: string; onPress: () => void } | null;
+  busy: boolean;
+  tools: ReactNode;
+  onMore: () => void;
+};
+
+/** The phone's row of the history in the Git tab: Pull, Push, the branches shown and the other actions. */
+export function PhoneGitBar({ above, pull, busy, tools, onMore }: PhoneProps) {
+  return (
+    <View style={styles.phone}>
+      {above}
+      <View style={styles.tools}>
+        {pull ? <ToolButton icon="arrow-down" text="Pull" label={`Pull ${pull.upstream} into ${pull.branch}`} disabled={busy} onPress={pull.onPress} /> : null}
+        {tools}
+        <ToolButton icon="ellipsis-horizontal" label="Selection and repository actions" onPress={onMore} />
+      </View>
     </View>
   );
 }
@@ -68,7 +99,9 @@ export function FindBar({ query, onQuery, matches, at, onStep, onClose }: FindPr
 
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
-  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1 },
+  button: { minHeight: ON_COMPUTER ? 28 : 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1, ...(ON_COMPUTER ? null : { borderWidth: 1, borderColor: colors.border }) },
+  square: { width: 44, justifyContent: 'center', paddingHorizontal: 0, flexShrink: 0 },
+  phone: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   faded: { opacity: 0.5 },
   text: { color: colors.text, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   find: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },

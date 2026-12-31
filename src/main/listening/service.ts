@@ -25,13 +25,13 @@ import { Listener } from './listener';
 import type { Away, VoiceCommand } from './listener';
 import { LockWatch } from './lock-watch';
 import type { HeardMeanwhile } from './name-watch';
-import type { EngineState } from '../speech/service';
+import type { EngineState, SpeechAtRest } from '../speech/service';
 import type { OpenEngine } from './take';
 import { ListeningWindow } from './window';
 import type { ListeningWindowDeps } from './window';
 
 export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDeps, 'onGone' | 'platform'> {
-  speech: { open: OpenEngine; engineState: () => Promise<EngineState>; warmUp: () => Promise<void> };
+  speech: { open: OpenEngine; engineState: () => Promise<EngineState>; atRest: () => Pick<SpeechAtRest, 'first'>; warmUp: () => Promise<void> };
   globalShortcut: SystemShortcuts;
   powerMonitor: { on(event: string, listener: () => void): unknown };
   /** Whether the screen is locked, where the system does not say so by itself. */
@@ -67,6 +67,9 @@ export class ListeningService {
   private readonly awayWatches: readonly AwayWatch[];
   /** The engine as it was seen last; null until it is looked for. */
   private engine: EngineState | null = null;
+  private toDownload: ListeningNow['toDownload'] = null;
+  /** As the settings have it, once they are read. */
+  private dictation: ListeningNow['dictation'] = { hasButton: false, isLive: false };
   /** The user turned always listening on, or off, and that is not carried out yet. */
   private isAsked = false;
   private isWanted = false;
@@ -129,7 +132,7 @@ export class ListeningService {
   }
 
   get now(): ListeningNow {
-    return { state: this.listener.state, shortcut: this.shortcut.state, hasEngine: this.hasEngine };
+    return { state: this.listener.state, shortcut: this.shortcut.state, hasEngine: this.hasEngine, toDownload: this.toDownload, dictation: this.dictation };
   }
 
   /** Once Electron is ready. */
@@ -252,7 +255,8 @@ export class ListeningService {
     const engine = await this.deps.speech.engineState();
     if (turn !== this.turn) return;
     const mayBeAlways = this.look(engine);
-    const { shortcut, isAlwaysListening } = this.deps.choices();
+    const { shortcut, isAlwaysListening, dictation } = this.deps.choices();
+    this.dictation = dictation;
     this.shortcut.set(this.hasEngine ? shortcut : '');
     if (this.shortcut.state.isOn) this.window.prepare();
     this.listener.setAlways(mayBeAlways && isAlwaysListening);
@@ -263,6 +267,7 @@ export class ListeningService {
   private look(engine: EngineState): boolean {
     const isLate = this.engine !== null && !this.hasEngine && !this.isAsked;
     this.engine = engine;
+    this.toDownload = this.deps.speech.atRest().first;
     this.isAsked = false;
     return this.hasEngine && !isLate;
   }

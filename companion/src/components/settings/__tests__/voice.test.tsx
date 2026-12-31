@@ -158,6 +158,11 @@ describe('the engines of the computer', () => {
     expect(asked('download-speech-engine')).toEqual([['parakeet']]);
   });
 
+  it('say what else to know of one before it is downloaded', async () => {
+    engines = [engine({ note: 'Four languages only.' })];
+    expect((await show()).texts()).toContain('Four languages only.');
+  });
+
   it('show how far a download is, and it can be cancelled', async () => {
     engines = [engine({ state: 'downloading', bytes: 0.37 * GB })];
     const tab = await show();
@@ -169,8 +174,9 @@ describe('the engines of the computer', () => {
   });
 
   it('one that is there is chosen, or deleted once the user says so', async () => {
-    engines = [engine({ state: 'ready' }), engine({ id: 'other', name: 'Other', state: 'ready', isUsed: true, isBest: false, totalBytes: 2.2 * GB })];
+    engines = [engine({ state: 'ready' }), engine({ id: 'other', name: 'Other', state: 'ready', isUsed: true, isBest: false, isSuggested: true, totalBytes: 2.2 * GB })];
     const tab = await show();
+    expect(tab.texts().filter((text) => text === 'Suggested')).toHaveLength(1);
     expect(tab.texts()).toEqual(expect.arrayContaining(['In use', '2.2 GB on the computer’s disk']));
     await tab.press('Use');
     expect(asked('use-speech-engine')).toEqual([['parakeet']]);
@@ -249,7 +255,7 @@ describe('what opens the microphone of the computer', () => {
     values = { ...values, voiceAlwaysListening: true, voiceMicrophone: 'Desk microphone' };
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['Speak a command', 'Ctrl+Alt+V', 'Desk microphone', 'Always listening', 'On']));
-    expect(tab.texts().filter((text) => text.startsWith('Only on '))).toHaveLength(10);
+    expect(tab.texts().filter((text) => text.startsWith('Only on '))).toHaveLength(12);
     expect(await tab.press('On')).toBe(false);
     expect(asked('set-global-settings')).toEqual([]);
   });

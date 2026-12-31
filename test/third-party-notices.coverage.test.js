@@ -15,12 +15,12 @@ const { HC_VERSION } = require('../scripts/after-pack-herdr');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'third-party-notices.js');
 
-test('Electron, gh, glab, herdr-core and git-mq are the programs of an app built on Linux or a Mac', () => {
+test('Electron, gh, glab, herdr-core, git-mq and TinyASR are the programs of an app built on Linux or a Mac', () => {
   for (const platform of ['linux', 'darwin']) {
     const programs = shippedPrograms(platform);
     assert.deepEqual(
       programs.map((p) => p.name),
-      ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq'],
+      ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq', 'TinyASR'],
     );
     assert.equal(programs[1].version, GH_VERSION);
     assert.equal(programs[1].purl, `pkg:github/cli/cli@v${GH_VERSION}`);
@@ -34,7 +34,7 @@ test('Electron, gh, glab, herdr-core and git-mq are the programs of an app built
 test('the app built on Windows carries no herdr-core, and the default is the system it is built on', () => {
   assert.deepEqual(
     shippedPrograms('win32').map((p) => p.name),
-    ['Electron', 'GitHub CLI', 'GitLab CLI'],
+    ['Electron', 'GitHub CLI', 'GitLab CLI', 'TinyASR'],
   );
   assert.deepEqual(
     shippedPrograms().map((p) => p.name),

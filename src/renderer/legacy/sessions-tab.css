@@ -17,9 +17,9 @@
   color: var(--axc-plain-a0a0b4);
   min-width: 0;
 }
-/* One band over the session: with its header on screen (shown alone, not in Cards or a split) the bar is a
+/* One band over the session: with its header on screen (shown alone or in the Chat, not in Cards or a split) the bar is a
    cell of that header's row, between what runs there and its buttons. */
-#main.project-working #terminal-area:not(.sessions-cards):not(:has(#terminals > .tile-root .terminal-container.visible)):has(> #terminal-header:not([style*='display: none'])) {
+#main.project-working #terminal-area:not(.sessions-cards):is(.sessions-chat, :not(:has(#terminals > .tile-root .terminal-container.visible))):has(> #terminal-header:not([style*='display: none'])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-rows: auto minmax(0, 1fr);

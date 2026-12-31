@@ -93,7 +93,7 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} splitWindow={opened} />
+      <SessionBody banded={ON_COMPUTER} data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} splitWindow={opened} />
       {splitMenu.sheet}
       <SessionActions session={actions && session ? session : null} onClose={() => setActions(false)} extra={splitMenu.options} inWindow />
     </View>

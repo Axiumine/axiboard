@@ -12,7 +12,7 @@ import { useShown } from '@/layout/shown';
 import { planStorage } from '@/plans/plan-prefs';
 import { act, useProjectTree } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';
-import { SIDE_BACKGROUND } from '@/computer/look';
+import { SIDE_BACKGROUND, SIDE_EDGE } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import { PLAN_GROUPS, PLAN_SORTS, filterPlans, groupPlans, loadPlanListPrefs, planFilterChoices, planPlaceLabel, savePlanListPrefs, sortPlans, type Plan, type PlanListPrefs } from '@axiboard/shared/plans-list-model';
 import type { LocatedFile } from '@axiboard/shared/remote/dto-files';
@@ -157,7 +157,7 @@ export function PlansList({ query = '' }: { query?: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
   chips: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  chipsContent: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  chipsContent: { gap: spacing.sm, paddingHorizontal: SIDE_EDGE, paddingVertical: spacing.sm },
   chip: { height: 32, maxWidth: 220, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', backgroundColor: colors.surface },
   chipText: { color: colors.text, fontSize: 13 },
   sectionTitle: { color: colors.textFaint, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs },

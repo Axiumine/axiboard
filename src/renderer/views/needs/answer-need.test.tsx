@@ -41,6 +41,13 @@ test('what only does something stays where the user is, and a project that is go
   expect(doubles.runAction).toHaveBeenCalledTimes(1);
 });
 
+test('on the Projects tab already, what opens something does not press the tab again', async () => {
+  app.activeTab = 'projects';
+  await answerNeed(need('p1'), { op: 'open-tab', tab: 'git' } as never, { anchor });
+  expect(pressed).not.toHaveBeenCalled();
+  expect(doubles.selectProject).toHaveBeenCalledWith('p1');
+});
+
 test('a failure is said', async () => {
   doubles.runAction.mockRejectedValueOnce(new Error('No'));
   await answerNeed(need('p1'), { op: 'retry' } as never, { anchor });

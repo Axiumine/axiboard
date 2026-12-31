@@ -25,7 +25,8 @@ function useIsTry(sessionId: string): boolean {
   return can && !!read.data;
 }
 
-function Buttons({ sessionId }: { sessionId: string }) {
+/** The last verdict, the two tries and what the branch changed; nothing when there is none of them. */
+export function QualityButtons({ sessionId, small }: { sessionId: string; small?: boolean }) {
   const last = useReviews(sessionId).data?.[0];
   const isTry = useIsTry(sessionId);
   const session = useSessionById(sessionId);
@@ -34,18 +35,19 @@ function Buttons({ sessionId }: { sessionId: string }) {
   const changed = !!report && !!(count || report.testFiles.length || report.removedTests.length);
   if (!last && !isTry && !changed) return null;
   return (
-    <ScrollView horizontal style={styles.row} contentContainerStyle={styles.buttons}>
-      {last ? <FactoryButton label={`Review: ${VERDICT_TEXT[last.verdict]}${last.stale ? ' (outdated)' : ''}`} danger={last.verdict === 'issues'} onPress={() => openReview(sessionId)} /> : null}
-      {isTry ? <FactoryButton label="Compare the two tries" onPress={() => openDuelCompare(sessionId)} /> : null}
-      {changed ? <FactoryButton label={branchTitle(count)} accessibilityLabel={`${branchTitle(count)}: what this branch changed`} onPress={() => openBranch(sessionId)} /> : null}
+    <ScrollView horizontal style={styles.row} contentContainerStyle={[styles.buttons, small && styles.banded]}>
+      {last ? <FactoryButton small={small} label={`Review: ${VERDICT_TEXT[last.verdict]}${last.stale ? ' (outdated)' : ''}`} danger={last.verdict === 'issues'} onPress={() => openReview(sessionId)} /> : null}
+      {isTry ? <FactoryButton small={small} label="Compare the two tries" onPress={() => openDuelCompare(sessionId)} /> : null}
+      {changed ? <FactoryButton small={small} label={branchTitle(count)} accessibilityLabel={`${branchTitle(count)}: what this branch changed`} onPress={() => openBranch(sessionId)} /> : null}
     </ScrollView>
   );
 }
 
-export function QualityBar({ sessionId }: { sessionId: string }) {
+/** `noteOnly`: the screen shows the buttons elsewhere. */
+export function QualityBar({ sessionId, noteOnly = false }: { sessionId: string; noteOnly?: boolean }) {
   return (
     <View>
-      <Buttons sessionId={sessionId} />
+      {noteOnly ? null : <QualityButtons sessionId={sessionId} />}
       <View style={styles.note}>
         <ResumeNote key={sessionId} sessionId={sessionId} />
       </View>
@@ -56,5 +58,6 @@ export function QualityBar({ sessionId }: { sessionId: string }) {
 const styles = StyleSheet.create({
   row: { flexGrow: 0 },
   buttons: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  banded: { paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center' },
   note: { paddingHorizontal: spacing.lg },
 });

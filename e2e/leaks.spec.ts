@@ -11,6 +11,7 @@
 import * as fs from 'node:fs';
 import type { CDPSession, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { SIDEBAR_LISTS } from './sidebar-lists';
 
 /** Rounds before the first measure (lazy modules, caches and first paints settle), then rounds measured. */
 const WARM_UP = 3;
@@ -110,14 +111,14 @@ const SCENARIOS: readonly Scenario[] = [
   {
     name: 'the sidebar tabs',
     open: async (page) => {
-      for (const [tab, selector] of Object.entries({ projects: '#projects-content', agents: '#agents-content', plans: '#plans-content', memory: '#memory-content' })) {
-        await page.locator(`.sidebar-tab[data-tab="${tab}"]`).click();
-        await expect(page.locator(selector)).toBeVisible();
+      for (const { button, content } of SIDEBAR_LISTS) {
+        await page.locator(button).click();
+        await expect(page.locator(content)).toBeVisible();
       }
     },
     close: async (page) => {
-      await page.locator('.sidebar-tab[data-tab="sessions"]').click();
-      await expect(page.locator('#overview-panel')).toBeVisible();
+      await page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]').click();
+      await expect(page.locator('#session-overview')).toBeVisible();
     },
   },
 ];

@@ -195,12 +195,6 @@ function SidebarContents() {
       {'\n    '}
       <div id="plans-content" style={{ display: 'none' }} />
       {'\n    '}
-      <div id="stats-content" style={{ display: 'none' }}>
-        {'\n      '}
-        <div className="plans-empty">Click the Stats tab to view activity heatmap.</div>
-        {'\n    '}
-      </div>
-      {'\n    '}
       <div id="memory-content" style={{ display: 'none' }} />
     </>
   );

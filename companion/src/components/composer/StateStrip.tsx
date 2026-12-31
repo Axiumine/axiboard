@@ -32,6 +32,7 @@ export function StateStrip({
   stopShown,
   onStop,
   onOpenTerminal,
+  asked = false,
 }: {
   state: SessionState;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
@@ -41,8 +42,11 @@ export function StateStrip({
   stopShown: boolean;
   onStop: () => void;
   onOpenTerminal: () => void;
+  /** The permission it waits for is on a card above. */
+  asked?: boolean;
 }) {
   if (state === 'attention') {
+    if (asked) return null;
     return (
       <View style={[styles.strip, styles.waiting]}>
         <Ionicons name="notifications-outline" size={17} color={colors.attention} />

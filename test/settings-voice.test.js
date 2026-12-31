@@ -13,10 +13,12 @@ const { SETTING_DEFAULTS } = require(srcPaths.file('src/main/app/setting-default
 const fields = M.FIELDS.filter((field) => field.tab === 'voice');
 const save = (patch) => M.validateGlobalPatch(patch, { harnessIds: [], shellProfileIds: [] });
 
-test('the voice is off until the user turns it on, and is set for the whole computer', () => {
+test('the voice is off until the user turns it on, but for the button that dictates, and is set for the whole computer', () => {
   assert.deepEqual(Object.fromEntries(fields.map((field) => [field.key, field.default])), {
     voiceEngine: '',
     voiceLanguage: '',
+    voiceDictationButton: true,
+    voiceWriteWhileSpeaking: false,
     voiceShortcut: 'Ctrl+Alt+KeyV',
     voiceMicrophone: '',
     voiceAlwaysListening: false,
@@ -42,7 +44,7 @@ test('it has a tab on the computer and on the phone, which does not change what 
   for (const tabs of [M.DESKTOP_TABS, M.PHONE_TABS]) assert.ok(tabs.some(({ key, label }) => key === 'voice' && label === 'Voice'));
   assert.deepEqual(
     M.COMPUTER_ONLY.filter((key) => key.startsWith('voice')),
-    ['voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure'],
+    ['voiceDictationButton', 'voiceWriteWhileSpeaking', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure'],
   );
 });
 

@@ -6,8 +6,10 @@
 import { installBridge } from '../state/bridge';
 import { windowPinAtLoad } from '../ui/tool-window';
 import { installCommandsWindow } from '../views/commands/island';
+import { installFloatingDictation } from '../views/listening/install-floating';
 
 installBridge();
 installCommandsWindow();
+installFloatingDictation();
 // The pin of the window's #tool-window-pin (what tool-window.js ran when it loaded).
 windowPinAtLoad();

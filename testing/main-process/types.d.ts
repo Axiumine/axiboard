@@ -32,6 +32,7 @@ export interface FakeApp extends EventEmitter {
   userData: string;
   getVersion(): string;
   getName(): string;
+  getPreferredSystemLanguages(): string[];
   getPath(name: string): string;
   setPath(name: string, value: string): void;
   getAppPath(): string;

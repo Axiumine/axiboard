@@ -216,7 +216,7 @@ test("the chip goes on an overview card's header, open or closed, and leaves it 
   const context = load(squad());
   const chips = {};
   // The name has the line it is on: the agent's mark goes there (overview-card.ts).
-  const element = () => ({ textContent: '', title: '', hidden: false, parentElement: { querySelector: () => null } });
+  const element = () => Object.defineProperty({ textContent: '', title: '', hidden: false }, 'parentElement', { value: { querySelector: () => null } });
   // This card has no button for its window (views/session-window/host.ts, paintCardWindowButton).
   const card = {
     querySelector(selector) {

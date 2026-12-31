@@ -3,9 +3,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NotRunningCard } from '@/components/session/NotRunningCard';
+import { OfflineNote } from '@/components/session/OfflineNote';
+import { PermissionAnswer } from '@/components/session/PermissionAnswer';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { TerminalView } from '@/components/TerminalView';
 import { canFork, sessionState, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
@@ -55,10 +57,22 @@ export type PaneActions = {
   move: (key: string) => void;
 };
 
+/** What waits for an answer in this pane, and why nothing can be written: scrolled in a pane too low for it. */
+function Foot({ sessionId, asks }: { sessionId: string; asks: boolean }) {
+  return (
+    <ScrollView style={styles.foot} keyboardShouldPersistTaps="handled">
+      {asks ? <PermissionAnswer sessionId={sessionId} /> : null}
+      <OfflineNote />
+    </ScrollView>
+  );
+}
+
 /** One pane: its session's header (state, name, menu, Maximize, Remove from split) over its terminal. */
 export function SplitPane({ sessionId, session, focused, zoomed, visible, findOpen, onFindOpen, actions }: { sessionId: string; session: Session | undefined; focused: boolean; zoomed: boolean; visible: boolean; findOpen?: boolean; onFindOpen?: (open: boolean) => void; actions: PaneActions }) {
   const state = sessionState(useConnection((s) => s.live[sessionId]));
   const title = session ? sessionTitle(session) : 'Session';
+  // A computer not reached can resume nothing: the pane says so below, in place of the card.
+  const cut = useConnection((s) => s.offlineSince !== null);
   return (
     <View style={[styles.pane, focused && styles.focused]} {...onTouch(actions.focus)}>
       <View style={styles.head}>
@@ -72,7 +86,12 @@ export function SplitPane({ sessionId, session, focused, zoomed, visible, findOp
         <HeadButton icon={zoomed ? 'contract-outline' : 'expand-outline'} label={zoomed ? 'Restore the panes' : 'Maximize'} on={zoomed} onPress={actions.zoom} />
         <HeadButton icon="close" label="Remove from split" onPress={actions.close} />
       </View>
-      {state === 'idle' ? <Stopped session={session} onForked={actions.forked} /> : <TerminalView sessionId={sessionId} cwd={session?.projectPath} visible={visible} focused={focused} onFocused={actions.focus} onPaneKey={actions.move} findOpen={focused && findOpen} onFindOpen={focused ? onFindOpen : undefined} />}
+      {state === 'idle' ? (
+        <View style={styles.rest}>{cut ? null : <Stopped session={session} onForked={actions.forked} />}</View>
+      ) : (
+        <TerminalView sessionId={sessionId} cwd={session?.projectPath} visible={visible} focused={focused} onFocused={actions.focus} onPaneKey={actions.move} findOpen={focused && findOpen} onFindOpen={focused ? onFindOpen : undefined} />
+      )}
+      <Foot sessionId={sessionId} asks={visible && state !== 'idle' && !!session && session.type !== 'terminal'} />
     </View>
   );
 }
@@ -87,5 +106,7 @@ const styles = StyleSheet.create({
   titleOn: { color: colors.text },
   button: { width: 30, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: colors.raised },
-  stopped: { flex: 1, justifyContent: 'center' },
+  stopped: { justifyContent: 'center' },
+  rest: { flex: 1, justifyContent: 'center' },
+  foot: { flexGrow: 0, flexShrink: 1 },
 });

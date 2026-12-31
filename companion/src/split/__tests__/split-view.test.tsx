@@ -24,6 +24,12 @@ jest.mock('@/components/SessionRow', () => ({ STATE_COLORS: {} }));
 jest.mock('@/components/session/NotRunningCard', () => ({
   NotRunningCard: () => jest.requireActual<typeof import('react')>('react').createElement('stopped', { accessibilityLabel: 'stopped' }),
 }));
+jest.mock('@/components/session/PermissionAnswer', () => ({
+  PermissionAnswer: ({ sessionId }: { sessionId: string }) => jest.requireActual<typeof import('react')>('react').createElement('permission', { accessibilityLabel: `permission ${sessionId}` }),
+}));
+jest.mock('@/components/session/OfflineNote', () => ({
+  OfflineNote: () => jest.requireActual<typeof import('react')>('react').createElement('note', { accessibilityLabel: 'offline note' }),
+}));
 jest.mock('@/components/SessionActions', () => ({
   SessionActions: ({ session, extra }: { session: object | null; extra: { label: string; onPress: () => void }[] }) => (session ? extra.map((option) => jest.requireActual<typeof import('react')>('react').createElement('option', { key: option.label, accessibilityLabel: option.label, onPress: option.onPress })) : null),
 }));
@@ -124,5 +130,20 @@ describe('the split of a session', () => {
     expect(all(screen, 'stopped').length).toBeGreaterThan(0);
     expect(all(screen, 'terminal b')).toHaveLength(0);
     expect(request).toHaveBeenCalled();
+  });
+
+  it('asks for a permission in the pane of each running agent, and says in each why nothing is written', async () => {
+    const screen = await drawn();
+    expect(all(screen, 'permission a').length).toBeGreaterThan(0);
+    expect(all(screen, 'permission b').length).toBeGreaterThan(0);
+    expect(all(screen, 'offline note')).toHaveLength(2);
+  });
+
+  it('offers to resume nothing on a computer that is not reached', async () => {
+    desktop.state.live = { a: {} };
+    desktop.state.offlineSince = 1;
+    const screen = await drawn();
+    expect(all(screen, 'stopped')).toHaveLength(0);
+    expect(all(screen, 'permission b')).toHaveLength(0);
   });
 });

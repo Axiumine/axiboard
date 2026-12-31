@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- PDF files in Axiboard Mobile and Axiboard Remote are drawn by pdf.js 6.5, without the weakness that could run the scripts of a PDF (CVE-2026-16633). The app never turned those scripts on.
+- The tools that build, test and publish the apps no longer bring versions of node-forge, ws, tar, glob, minimatch and js-yaml with known weaknesses.
+
 ## [3.0.0] - 2026-12-31
 
 ### Added

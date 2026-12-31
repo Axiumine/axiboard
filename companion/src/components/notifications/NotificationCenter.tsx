@@ -120,5 +120,5 @@ const styles = StyleSheet.create({
   danger: { color: colors.danger },
   pressed: { opacity: 0.6 },
   loading: { margin: spacing.xl },
-  empty: { color: colors.textFaint, fontSize: 14, textAlign: 'center', paddingHorizontal: spacing.xl, paddingVertical: 40 },
+  empty: { color: colors.textFaint, fontSize: 15, textAlign: 'center', paddingHorizontal: spacing.xl, paddingVertical: 40 },
 });

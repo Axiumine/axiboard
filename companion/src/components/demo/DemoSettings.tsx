@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   card: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, gap: spacing.xs },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   label: { color: colors.textFaint, fontSize: 12 },
   button: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, alignItems: 'center' },
   buttonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },

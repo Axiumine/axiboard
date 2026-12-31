@@ -51,6 +51,22 @@ function ItemView({ item, ctx }: Readonly<{ item: ItemData; ctx: TreeContext }>)
   return <SlugGroup group={item} ctx={ctx} />;
 }
 
+/** An item of a list, under the heading of its group when it is the first of it. */
+function HeadedItem({ item, list, ctx }: Readonly<{ item: ItemData; list: SessionsListData; ctx: TreeContext }>): ReactElement {
+  const heading = list.headings?.[item.id];
+  return (
+    <>
+      {heading ? (
+        <div className="pane-sec sessions-heading">
+          <span className="pane-sec-title">{heading.title}</span>
+          <span className="pane-sec-count">{heading.count}</span>
+        </div>
+      ) : null}
+      <ItemView item={item} ctx={ctx} />
+    </>
+  );
+}
+
 /** A slug group's name, count and time; a click opens or folds the group. */
 function SlugHeader({ group, ui }: Readonly<{ group: SlugGroupData; ui: SidebarUi }>): ReactElement {
   return (
@@ -146,7 +162,7 @@ function SessionsList({ list, ctx, children }: Readonly<{ list: SessionsListData
   return (
     <div className={listClass(list.kind)} id={list.id}>
       {list.visible.map((item) => (
-        <ItemView key={item.id} item={item} ctx={ctx} />
+        <HeadedItem key={item.id} item={item} list={list} ctx={ctx} />
       ))}
       {list.older.length > 0 ? (
         <>
@@ -176,7 +192,7 @@ function SessionsList({ list, ctx, children }: Readonly<{ list: SessionsListData
           </div>
           <div className="sessions-older" id={'older-list-' + list.folderKey} style={open ? undefined : { display: 'none' }}>
             {list.older.map((item) => (
-              <ItemView key={item.id} item={item} ctx={ctx} />
+              <HeadedItem key={item.id} item={item} list={list} ctx={ctx} />
             ))}
           </div>
         </>

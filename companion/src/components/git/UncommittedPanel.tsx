@@ -101,9 +101,9 @@ function IconButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm, marginBottom: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  title: { flex: 1, minWidth: 0, color: colors.text, fontSize: 14, fontWeight: '600' },
+  title: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, fontWeight: '600' },
   repo: { color: colors.textDim, fontWeight: '400' },
-  icon: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 30, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: colors.raised },
   loading: { marginVertical: spacing.lg },
   error: { color: colors.danger, fontSize: 13 },

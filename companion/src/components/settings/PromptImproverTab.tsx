@@ -201,11 +201,11 @@ const styles = StyleSheet.create({
   chipText: { color: colors.textDim, fontSize: 13 },
   chipTextOn: { color: colors.accent, fontWeight: '600' },
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
-  stepText: { color: colors.text, fontSize: 18, fontWeight: '600' },
+  stepText: { color: colors.text, fontSize: 17, fontWeight: '600' },
   number: { color: colors.text, fontSize: 15, minWidth: 32, textAlign: 'center' },
   model: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   modelLabel: { color: colors.textDim, fontSize: 13, width: 92 },
-  input: { flex: 1, color: colors.text, fontSize: 14, backgroundColor: colors.raised, borderRadius: 8, paddingHorizontal: spacing.sm, paddingVertical: 7 },
+  input: { flex: 1, color: colors.text, fontSize: 15, backgroundColor: colors.raised, borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 7 },
   button: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, alignItems: 'center', marginTop: spacing.xs },
   buttonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
 });

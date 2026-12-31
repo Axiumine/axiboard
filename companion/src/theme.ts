@@ -9,25 +9,38 @@ import { isLight, readableOn } from '@axiboard/shared/app-themes';
 // written elsewhere in src is themed too, as the app is built (babel/paint-colors.js).
 
 const background = paint('#111118');
-const running = paint('#4caf8f');
-const danger = paint('#e06c75');
+const running = paint('#3ecf5a');
+const danger = paint('#f2808d');
 
 export const colors = {
   background,
-  surface: paint('#1a1a24'),
-  raised: paint('#1e1e2e'),
+  surface: paint('#17171f'),
+  raised: paint('#1e1e29'),
   border: paint('rgba(255,255,255,0.08)', 'borderColor'),
-  text: paint('#d0d0e0'),
-  textDim: paint('#9090a8'),
-  textFaint: paint('#666677'),
+  text: paint('#ececf4'),
+  textDim: paint('#babacd'),
+  textFaint: paint('#9a9ab1'),
   accent: paint('#8088ff'),
-  attention: paint('#e0a050'),
+  attention: paint('#f0a050'),
   running,
   unread: paint('#4fc3f7'),
   danger,
   /** Text and icons on a solid fill of `running` or `danger`; on a button, chrome.button.text. */
-  onRunning: appTheme ? readableOn(running, background) : '#fff',
-  onDanger: appTheme ? readableOn(danger, background) : '#fff',
+  onRunning: appTheme ? readableOn(running, background) : '#111118',
+  onDanger: appTheme ? readableOn(danger, background) : '#111118',
+};
+
+/** The rows of projects and sessions, and the project's tabs, keep the colours they had. */
+export const rowColors = {
+  ...colors,
+  surface: paint('#1a1a24'),
+  raised: paint('#1e1e2e'),
+  text: paint('#d0d0e0'),
+  textDim: paint('#9090a8'),
+  textFaint: paint('#666677'),
+  attention: paint('#e0a050'),
+  running: paint('#4caf8f'),
+  danger: paint('#e06c75'),
 };
 
 /** The regions VS Code paints on their own: headers, tab bars, inputs, buttons, lists. */

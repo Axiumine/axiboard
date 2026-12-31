@@ -21,6 +21,6 @@ export function ActionChips({ actions, onPick }: { actions: readonly AgentAction
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: colors.border },
-  text: { color: colors.textDim, fontSize: 14 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  text: { color: colors.textDim, fontSize: 15 },
 });

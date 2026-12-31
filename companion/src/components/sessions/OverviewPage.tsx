@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
+import { FAB_ROOM } from '@/components/page/fab';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';
@@ -24,6 +25,7 @@ import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
 import { OverviewViewButton } from './OverviewViewButton';
+import { useStateChips } from './StateChips';
 
 type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
 
@@ -51,11 +53,17 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 export function OverviewPage({
   projectId,
   beside = false,
+  byChips = false,
+  controls = true,
   onShown,
 }: {
   projectId?: string;
   /** The page beside the sidebar, which has the toolbar and the search. */
   beside?: boolean;
+  /** The phone's Terminals: a chip for each thing a session does, over the cards. */
+  byChips?: boolean;
+  /** The search, the sort and "Filter & view" over them. */
+  controls?: boolean;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -74,16 +82,18 @@ export function OverviewPage({
   const size = cardWidth(inner, columns);
   const onLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => setPage({ width: layout.width, height: layout.height }), []);
 
+  const byState = useStateChips(list.groups, data.facts);
+  const groups = byChips ? byState.shown : list.groups;
   // With no grouping there are headings too once some are under "Later".
   const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
-    return list.groups.map((group) => {
+    return groups.map((group) => {
       const rows: Item[] = rowsOf(group.cards, carousels ? group.cards.length || 1 : columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
       if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
     });
-  }, [list.groups, grouped, applied.group.collapsed, columns, carousels]);
+  }, [groups, grouped, applied.group.collapsed, columns, carousels]);
 
   // The live cards in page order, and every card on screen (one resumed in place is live without a scroll):
   // only the live ones on screen show their terminal.
@@ -197,7 +207,8 @@ export function OverviewPage({
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      {beside ? <OverviewHeader model={model} shown={order} view={wide ? <OverviewViewButton /> : null} /> : <ListControls model={model} />}
+      {byChips ? byState.chips : null}
+      {beside ? <OverviewHeader model={model} shown={order} view={wide ? <OverviewViewButton /> : null} /> : controls || search.searching ? <ListControls model={model} /> : null}
       {!beside && wide ? (
         <View style={styles.viewRow}>
           <OverviewViewButton />
@@ -211,7 +222,7 @@ export function OverviewPage({
           grouped ? <GroupHeader group={section.group} background={background} collapsed={applied.group.collapsed.includes(section.group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })} onMenu={() => setGroupMenu(section.group)} /> : null
         }
         stickySectionHeadersEnabled
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={VIEWABILITY}
         keyboardShouldPersistTaps="handled"
@@ -247,11 +258,11 @@ const styles = StyleSheet.create({
   older: { paddingVertical: spacing.md },
   olderText: { color: colors.accent, fontSize: 13 },
   maximizedBar: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  maximizedTitle: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
+  maximizedTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   restoreText: { color: colors.textDim, fontSize: 13 },
   emptyBox: { alignItems: 'center', padding: spacing.xl, gap: spacing.md },
   empty: { color: colors.textFaint, textAlign: 'center' },
-  emptyAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
-  emptyActionText: { color: colors.accent, fontSize: 14 },
+  emptyAction: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  emptyActionText: { color: colors.accent, fontSize: 15 },
 });

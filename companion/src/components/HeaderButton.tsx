@@ -54,10 +54,10 @@ export function HeaderButton({
 }
 
 const styles = StyleSheet.create({
-  chip: { width: VISIBLE, height: VISIBLE, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  chip: { width: VISIBLE, height: VISIBLE, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   primary: {
     height: VISIBLE,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingStart: 11,
     paddingEnd: 14,
     flexDirection: 'row',

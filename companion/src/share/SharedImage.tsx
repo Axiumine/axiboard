@@ -24,7 +24,7 @@ export function SharedImage({ uri, onRemove }: { uri: string; onRemove: () => vo
 const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, marginTop: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  picture: { width: 64, height: 64, borderRadius: 8 },
+  picture: { width: 64, height: 64, borderRadius: 6 },
   note: { flex: 1, color: colors.textFaint, fontSize: 12 },
-  remove: { color: colors.accent, fontSize: 14 },
+  remove: { color: colors.accent, fontSize: 15 },
 });

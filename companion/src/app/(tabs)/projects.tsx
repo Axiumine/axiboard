@@ -13,7 +13,16 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DonateBox } from '@/components/DonateBox';
 import { HeaderButton } from '@/components/HeaderButton';
 import { ProjectActions } from '@/components/project/ProjectActions';
-import { ArchivedToggle, CardEnd, DrawerSessionRow, FolderHead, GroupHead, MoreRow, NoneRow, ProjectListRow, SectionLabel, SectionToggle } from '@/components/projects/ListRows';
+import { OneListControls } from '@/components/projects/OneListControls';
+import { EmptyProjects } from '@/components/projects/EmptyProjects';
+import { ProjectRow } from '@/components/projects/ProjectRow';
+import { FAB_ROOM } from '@/components/page/fab';
+import { NewSessionFab } from '@/components/page/NewSessionFab';
+import { PageButton, PageHeader } from '@/components/page/PageHeader';
+import { SessionList } from '@/components/sessions/SessionList';
+import { useOneList } from '@/projects/one-list';
+import { useShared } from '@/sessions/shared-search';
+import { ArchivedToggle, CardEnd, DrawerSessionRow, FolderHead, GroupHead, MoreRow, NoneRow, SectionLabel, SectionToggle } from '@/components/projects/ListRows';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { ReorderCell, ReorderItem, ReorderProvider } from '@/components/reorder/Reorder';
 import { SearchStopBar } from '@/components/SearchStopBar';
@@ -25,15 +34,14 @@ import { chooseProjectIcon } from '@/projects/icon';
 import { pinnedGroup, STARRED, type OrderGroup } from '@/projects/order';
 import { saveOrder } from '@/projects/save-order';
 import { useListUi } from '@/projects/list-ui';
-import { groupProjects, projectRowStats, projectSessions, rollupState, type Project } from '@/projects/model';
+import { groupProjects, projectSessions, type Project } from '@/projects/model';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { useSessionMemory } from '@/processes/session-memory';
-import { useMinute, useProjectPlan, useProjectTree } from '@/projects/queries';
+import { useMinute, useProjectTree } from '@/projects/queries';
 import { launchIndex, launchLabel } from '@/sessions/launches';
-import { relativeTime, rowState, type Session } from '@/sessions/model';
+import { rowState, type Session } from '@/sessions/model';
 import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-stop';
 import { useSessionSearch } from '@/sessions/useSessionSearch';
-import { projectSnoozed, snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { useDonate, useDonateBoxDue } from '@/store/donate';
 import { SIDE_BACKGROUND, SIDE_FIELD } from '@/computer/look';
@@ -94,7 +102,12 @@ export default function ProjectsScreen() {
 
   // A search finds projects by name and sessions by what was said or their title, in projects or not.
   const allSessions = useMemo(() => [...projects.flatMap(projectSessions), ...otherAll.flatMap((f) => f.sessions)], [projects, otherAll]);
-  const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions);
+  // On a phone this is one list with all the sessions: one search for both its views.
+  const choice = useOneList();
+  const shared = useShared('all', 'query');
+  const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, ON_COMPUTER ? undefined : shared);
+  const allView = !ON_COMPUTER && choice.view === 'sessions';
+  const empty = useMemo(() => projects.filter((project) => !projectSessions(project).some((one) => !one.archived)), [projects]);
   const isRunning = useCallback((id: string) => isLive(live[id]), [live]);
   const clearSearchOverrides = useListUi((s) => s.clearSearchOverrides);
   useEffect(() => {
@@ -120,8 +133,8 @@ export default function ProjectsScreen() {
             .sort((a, b) => sessionEventTime(b) - sessionEventTime(a))
         : [];
     };
-    return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now });
-  }, [projects, folders.data, otherAll, treeAll.data, matchIds, search, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf]);
+    return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now, showsEmpty: ON_COMPUTER ? undefined : choice.showsEmpty });
+  }, [projects, folders.data, otherAll, treeAll.data, matchIds, search, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf, choice.showsEmpty]);
 
   // Each group ordered by dragging, its ids in the order on screen.
   const orderIds = useMemo(() => {
@@ -265,114 +278,82 @@ export default function ProjectsScreen() {
   const mode = GROUP_MODES.find((m) => m.key === ui.groupMode) ?? GROUP_MODES[0];
   return (
     <View style={styles.screen}>
-      <Tabs.Screen
-        options={{
-          headerRight: () => (
-            <View style={styles.headerButtons}>
-              {hasAgents ? <HeaderButton icon="people-outline" accessibilityLabel="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
-              <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
-              <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
-            </View>
-          ),
-        }}
-      />
-      <ComputerSwitcher />
+      {ON_COMPUTER ? (
+        <>
+          <Tabs.Screen
+            options={{
+              headerRight: () => (
+                <View style={styles.headerButtons}>
+                  {hasAgents ? <HeaderButton icon="people-outline" accessibilityLabel="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
+                  <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
+                  <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
+                </View>
+              ),
+            }}
+          />
+          <ComputerSwitcher />
+        </>
+      ) : (
+        <PageHeader title="Projects">
+          <PageButton icon="calendar-outline" label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
+          <PageButton icon="folder-open-outline" label="New project" disabled={!online} onPress={newProject} />
+        </PageHeader>
+      )}
       <ConnectionBanner />
-      <View style={styles.controls}>
-        <View style={styles.searchRow}>
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search projects and sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
-          <Pressable onPress={() => setGrouping(true)} style={({ pressed }) => [styles.group, pressed && styles.groupPressed]} accessibilityRole="button" accessibilityLabel={`Group sessions by ${mode.label}`}>
-            <Text style={styles.groupText}>{mode.label}</Text>
-            <Ionicons name="chevron-down" size={13} color={colors.textDim} />
-          </Pressable>
+      {ON_COMPUTER ? (
+        <View style={styles.controls}>
+          <View style={styles.searchRow}>
+            <TextInput value={query} onChangeText={setQuery} placeholder="Search projects and sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
+            <Pressable onPress={() => setGrouping(true)} style={({ pressed }) => [styles.group, pressed && styles.groupPressed]} accessibilityRole="button" accessibilityLabel={`Group sessions by ${mode.label}`}>
+              <Text style={styles.groupText}>{mode.label}</Text>
+              <Ionicons name="chevron-down" size={13} color={colors.textDim} />
+            </Pressable>
+          </View>
+          {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
         </View>
-        {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
-      </View>
+      ) : (
+        <OneListControls query={query} onQuery={setQuery} empty={empty.length}>
+          {searching && !allView ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
+        </OneListControls>
+      )}
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
       {ON_COMPUTER && hasAgents ? <SideAction label="Agents" count={activeAgents} disabled={!online} onPress={() => router.push('/agents')} /> : null}
       {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
-      <ReorderProvider
-        onOrder={(group, ids) => {
-          saveOrder(group as OrderGroup, ids);
-        }}
-        onDragChange={setDragging}
-      >
-        <FlatList
-          ref={listRef}
-          data={rows}
-          // The row being dragged rises above the cells after it; the list stays still meanwhile.
-          CellRendererComponent={ReorderCell}
-          scrollEnabled={!dragging}
-          // Rows differ in height: a row not drawn yet is reached in two steps.
-          onScrollToIndexFailed={({ index, averageItemLength }) => {
-            listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
-            setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.4, animated: true }), 120);
+      {allView ? <SessionList hideSearch footer={choice.showsEmpty && !searching ? <EmptyProjects projects={empty} now={now} onOpen={openProject} onActions={setProjectActionsFor} onNewSession={(id) => newSession(`p:${id}`)} /> : null} /> : null}
+      {allView ? null : (
+        <ReorderProvider
+          onOrder={(group, ids) => {
+            saveOrder(group as OrderGroup, ids);
           }}
-          keyExtractor={(row) => row.key}
-          renderItem={renderItem}
-          initialNumToRender={30}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.list}
-          refreshControl={pull}
-        />
-      </ReorderProvider>
+          onDragChange={setDragging}
+        >
+          <FlatList
+            ref={listRef}
+            data={rows}
+            // The row being dragged rises above the cells after it; the list stays still meanwhile.
+            CellRendererComponent={ReorderCell}
+            scrollEnabled={!dragging}
+            // Rows differ in height: a row not drawn yet is reached in two steps.
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+              setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.4, animated: true }), 120);
+            }}
+            keyExtractor={(row) => row.key}
+            renderItem={renderItem}
+            initialNumToRender={30}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.list, !ON_COMPUTER && styles.room]}
+            refreshControl={pull}
+          />
+        </ReorderProvider>
+      )}
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
       {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
       <Sheet visible={grouping} title="Group each project's sessions by" options={GROUP_MODES.map((m) => ({ label: m.label, hint: m.key === ui.groupMode ? 'current' : undefined, onPress: () => ui.setGroupMode(m.key) }))} onClose={() => setGrouping(false)} />
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
+      {ON_COMPUTER ? null : <NewSessionFab />}
     </View>
-  );
-}
-
-/** A project row with what it needs read: its plan's numbers, its state and running sessions. */
-function ProjectRow({
-  project,
-  open,
-  now,
-  onToggle,
-  onOpen,
-  onLongPress,
-  onNewSession,
-  onPickIcon,
-  onLeaveOut,
-  handle,
-}: {
-  project: Project;
-  open: boolean;
-  now: number;
-  onToggle: () => void;
-  onOpen: (project: Project) => void;
-  onLongPress: (project: Project) => void;
-  onNewSession: () => void;
-  onPickIcon?: () => void;
-  onLeaveOut?: () => void;
-  handle?: boolean;
-}) {
-  const live = useConnection((s) => s.live);
-  const notices = useConnection((s) => s.notices);
-  const planQuery = useProjectPlan(project.id);
-  const plan = planQuery.data && !planQuery.data.error ? planQuery.data : planQuery.isError || planQuery.data?.error ? null : undefined;
-  const sessions = projectSessions(project);
-  const snoozed = projectSnoozed(project, now);
-  const tail = snoozed && project.snoozedUntil ? `snoozed until ${snoozeWakeDescription(project.snoozedUntil)}` : relativeTime(project.lastActivity || project.modified);
-  return (
-    <ProjectListRow
-      project={project}
-      open={open}
-      dim={snoozed || project.status === 'done'}
-      state={rollupState(sessions, live, notices)}
-      running={sessions.filter((s) => isLive(live[s.sessionId])).length}
-      stats={projectRowStats(project, plan)}
-      tail={tail}
-      onToggle={onToggle}
-      onOpen={() => onOpen(project)}
-      onLongPress={() => onLongPress(project)}
-      onNewSession={onNewSession}
-      onPickIcon={onPickIcon}
-      onLeaveOut={onLeaveOut}
-      handle={handle}
-    />
   );
 }
 
@@ -381,12 +362,13 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, gap: spacing.sm },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  search: { flex: 1, color: colors.text, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: 9, fontSize: 15, ...SIDE_FIELD },
+  search: { flex: 1, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: 9, fontSize: 15, ...SIDE_FIELD },
   // The grouping combo, as the desktop has it beside its search field.
-  group: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 8, backgroundColor: colors.surface, ...SIDE_FIELD },
+  group: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, ...SIDE_FIELD },
   groupPressed: { opacity: 0.6 },
-  groupText: { color: colors.textDim, fontSize: 14, fontWeight: '600' },
+  groupText: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
   list: { paddingBottom: spacing.xl },
+  room: { paddingBottom: FAB_ROOM },
   donate: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl },
   // A session found by the search, under its project.

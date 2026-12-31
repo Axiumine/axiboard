@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.sm },
   project: { color: colors.text, fontSize: 17, fontWeight: '600' },
-  note: { color: colors.textFaint, fontSize: 12.5, lineHeight: 18 },
+  note: { color: colors.textFaint, fontSize: 13, lineHeight: 18 },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 18 },
   file: { marginTop: spacing.md, gap: 2 },
   path: { color: colors.text, fontFamily: mono, fontSize: 13 },
@@ -122,5 +122,5 @@ const styles = StyleSheet.create({
   line: { fontFamily: mono, fontSize: 12, lineHeight: 17, color: colors.text },
   actions: { padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.surface },
   button: { borderRadius: 10, paddingVertical: spacing.md, alignItems: 'center', backgroundColor: colors.running },
-  buttonText: { color: colors.onRunning, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: colors.onRunning, fontSize: 17, fontWeight: '600' },
 });

@@ -32,7 +32,7 @@ const SCREENS = {
   'new-schedule': { label: 'New scheduled task', said: ['pianific', 'programma', 'schedul'] },
   'command-palette': { label: 'Command palette', said: ['palette', 'comandi', 'commands'] },
   'toggle-sidebar': { label: 'Show or hide the sidebar', said: ['barra', 'sidebar', 'side bar'] },
-  'tab-sessions': { label: 'Go to Sessions', said: ['session'] },
+  'tab-sessions': { label: 'Go to All sessions', said: ['session'] },
   'tab-projects': { label: 'Go to Projects', said: ['progett', 'project'] },
   'tab-agents': { label: 'Go to Agents', said: ['agent'] },
   'new-agent': { label: 'New agent', said: ['nuovo agente', 'agente nuovo', 'new agent', 'crea un agente', 'create an agent'] },

@@ -89,6 +89,8 @@ export interface MenuCtx {
   hasUntrackedFiles?: boolean;
   tags?: string[];
   commit?: GgCommit;
+  /** The branch of the commit (shared/src/git-graph-branch-name.ts); absent when it is not known. */
+  branchName?: string | undefined;
   localBranch?: { name: string; hash?: string };
   remoteBranch?: { remote: string; name: string; hash?: string };
   remoteBranchesByLocalName?: Record<string, { remote: string }[]>;

@@ -12,6 +12,7 @@ import { gitGraphPlainHash, gitGraphRefName, gitGraphRepoKey, gitGraphSplitKey }
 import type { GgView } from './state';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
+import { branchNameOf } from '../../../../shared/src/git-graph-branch-name';
 import { fieldsIn } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
@@ -165,12 +166,14 @@ export function gitGraphBuildFileCtx(state: GgState, filePath: string | null): G
 type GgTargetEntries = (target: GgTargetData, state: GgState, view: GgView) => GgMenuCtx;
 
 /** A commit's row, its hashes plain as git knows them; nothing when the row is not loaded. */
-function commitEntries(target: GgTargetData, state: GgState): GgMenuCtx {
+function commitEntries(target: GgTargetData, state: GgState, view: GgView): GgMenuCtx {
   const plain = gitGraphPlainHash<string>;
   const row = state.rows.find((r) => r.hash === target.hash);
   if (!row) return {};
   const children = ((state.childrenByHash && state.childrenByHash.get(row.hash)) || []).map((c) => ({ hash: plain(c.hash), parents: (maybe(c.parents) || []).map(plain) }));
-  return { commit: { hash: plain(row.hash), shortHash: row.shortHash, subject: row.subject, parents: (row.parents || []).map(plain), children } };
+  // The rows keep their keys (with the repository's tag when several are shown): the rule only matches them to each other.
+  const branchName = branchNameOf(state.rows, row.hash, view.headBranchName);
+  return { commit: { hash: plain(row.hash), shortHash: row.shortHash, subject: row.subject, parents: (row.parents || []).map(plain), children }, ...(branchName && { branchName }) };
 }
 
 function remoteBranchEntries(target: GgTargetData): GgMenuCtx {

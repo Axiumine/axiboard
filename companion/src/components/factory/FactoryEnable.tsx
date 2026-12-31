@@ -31,6 +31,6 @@ export function FactoryEnable({ project }: { project: Project }) {
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20, marginBottom: 8 },
   actions: { flexDirection: 'row', marginTop: 4 },
 });

@@ -67,6 +67,6 @@ export function PipelinesList({ gitlabRef, active }: { gitlabRef: GitlabRef; act
 }
 
 const styles = StyleSheet.create({
-  ref: { color: '#9aa0e0', fontSize: 11.5, marginTop: 3 },
+  ref: { color: '#9aa0e0', fontSize: 12, marginTop: 3 },
   empty: { color: colors.textFaint, fontSize: 13, textAlign: 'center', padding: spacing.xl },
 });

@@ -177,7 +177,7 @@ export function FactoryProviders(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  line: { color: colors.text, fontSize: 14 },
+  line: { color: colors.text, fontSize: 15 },
   quota: { color: colors.textFaint, fontSize: 12 },
   row: { flexDirection: 'row' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

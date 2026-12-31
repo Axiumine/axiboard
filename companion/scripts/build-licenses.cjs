@@ -14,7 +14,8 @@
 //     Android and iOS;
 //   - the native modules, from Expo's autolinking, for both too (some have no
 //     JavaScript in the app);
-//   - the editor's page and its grammars, from esbuild's metafiles;
+//   - the editor's page and its grammars, and the pages that show a PDF or a presentation, from esbuild's
+//     metafiles;
 //   - what the terminal's page and the file icons are made of (EMBEDDED).
 // What only Axiboard Remote has (the app for computers, desktop/) goes in a
 // list of its own, computer-licenses.generated.ts: the web export's packages,
@@ -127,7 +128,8 @@ async function editorPlaces() {
   const { build } = require('esbuild');
   const { bundledPackages } = require(path.join(desktopScripts, 'third-party-notices.js'));
   const { GRAMMARS, grammarSource } = await import('./editor-page/grammars.ts');
-  const inputs = [{ entryPoints: [path.join(root, 'scripts', 'editor-page', 'page.js')] }, ...Object.keys(GRAMMARS).map((key) => ({ stdin: { contents: grammarSource(key), resolveDir: root, sourcefile: `lang-${key}.js`, loader: 'js' } }))];
+  const pages = ['editor-page/page.js', 'document-page/pdf.ts', 'document-page/pptx.ts'].map((page) => ({ entryPoints: [path.join(root, 'scripts', page)] }));
+  const inputs = [...pages, ...Object.keys(GRAMMARS).map((key) => ({ stdin: { contents: grammarSource(key), resolveDir: root, sourcefile: `lang-${key}.js`, loader: 'js' } }))];
   const metafiles = [];
   for (const input of inputs) {
     const { metafile } = await build({

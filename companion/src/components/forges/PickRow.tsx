@@ -89,8 +89,8 @@ function PickList({ source, kind, value, multi, onDone }: { source: ChoiceSource
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40, paddingVertical: 4 },
   title: { color: colors.textDim, fontSize: 13, fontWeight: '600', width: 92 },
-  value: { flex: 1, color: colors.text, fontSize: 14 },
-  empty: { flex: 1, color: colors.textFaint, fontSize: 14 },
+  value: { flex: 1, color: colors.text, fontSize: 15 },
+  empty: { flex: 1, color: colors.textFaint, fontSize: 15 },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 42 },
 });

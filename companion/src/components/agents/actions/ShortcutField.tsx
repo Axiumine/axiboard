@@ -31,6 +31,6 @@ const styles = StyleSheet.create({
   keys: { color: colors.text, fontSize: 15 },
   none: { color: colors.textFaint, fontSize: 15 },
   button: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  link: { color: colors.accent, fontSize: 14 },
+  link: { color: colors.accent, fontSize: 15 },
   note: { color: colors.textFaint, fontSize: 12 },
 });

@@ -127,7 +127,7 @@ export function FactoryJobsSection({ project, state, now, full, active = true, o
 const styles = StyleSheet.create({
   empty: { color: colors.textFaint, fontSize: 13, padding: spacing.lg },
   more: { padding: spacing.lg },
-  moreText: { color: colors.accent, fontSize: 14 },
+  moreText: { color: colors.accent, fontSize: 15 },
   beside: { flexDirection: 'row', alignItems: 'flex-start' },
   pane: { flex: 1 },
 });

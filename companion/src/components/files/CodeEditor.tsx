@@ -6,7 +6,7 @@ import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } fro
 
 import { editorLook } from '@/app-theme/active';
 import { useReloadHold } from '@/app-theme/holds';
-import { call, languageScript, parseMessage, type CursorAction, type EditorState, type FindOptions, type FindResult } from '@/editor/bridge';
+import { call, languageScript, parseMessage, type CodeAction, type CursorAction, type EditorState, type FileSymbol, type FindOptions, type FindResult, type SymbolAt } from '@/editor/bridge';
 import { EDITOR_HTML } from '@/editor/editor-html.generated';
 import { EDITOR_LANGUAGES } from '@/editor/editor-languages.generated';
 import { useEditorFont } from '@/editor/font';
@@ -43,6 +43,12 @@ export type CodeEditorHandle = {
   replace(text: string, options: FindOptions): void;
   replaceAll(text: string, options: FindOptions): void;
   clearFind(): void;
+  /** The file's classes, functions, headings and keys, as the page reads them. */
+  symbols(): Promise<FileSymbol[]>;
+  /** The name at the cursor (read-only: where the file was last pressed), or null. */
+  symbolAt(): Promise<SymbolAt | null>;
+  /** The cursor at a line and character from 0, the line marked. */
+  goTo(line: number, character?: number): void;
 };
 
 /**
@@ -69,6 +75,7 @@ export function CodeEditor({
   onChange,
   onFind,
   onOpenFind,
+  onCode,
   ref,
 }: {
   text: string;
@@ -82,13 +89,17 @@ export function CodeEditor({
   onChange?: () => void;
   onFind?: (result: FindResult) => void;
   onOpenFind?: () => void;
+  /** A name was pressed, or a key of the desktop's for one. */
+  onCode?: (action: CodeAction, at: SymbolAt | null) => void;
   ref?: Ref<CodeEditorHandle>;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   // The page's state as calls: sent again whenever the page (re)starts.
   const shown = useRef({ load: '', editable: '', fontSize: '', find: '' });
-  const texts = useRef(new Map<number, (text: string) => void>());
+  // The questions the page has not answered yet, by their number.
+  const texts = useRef(new Map<number, (answer: any) => void>());
+  const onCodeRef = useRef(onCode);
   const nextId = useRef(1);
   const onStateRef = useRef(onState);
   const onChangeRef = useRef(onChange);
@@ -113,6 +124,9 @@ export function CodeEditor({
   useEffect(() => {
     onOpenFindRef.current = onOpenFind;
   }, [onOpenFind]);
+  useEffect(() => {
+    onCodeRef.current = onCode;
+  }, [onCode]);
 
   // Before the page is ready a call is dropped: undo, redo and the rest only
   // come after a file is shown, and the file and the mode go with `ready`.
@@ -133,10 +147,10 @@ export function CodeEditor({
     run(shown.current.fontSize);
   }, [size, run]);
 
-  /** A text the page is asked for: it answers with the number of the question. */
+  /** Something the page is asked for: it answers with the number of the question. */
   const read = useCallback(
-    (what: 'getText' | 'getSelection') =>
-      new Promise<string>((resolve, reject) => {
+    <T,>(what: 'getText' | 'getSelection' | 'symbols' | 'symbolAt') =>
+      new Promise<T>((resolve, reject) => {
         const id = nextId.current++;
         const timer = setTimeout(() => {
           texts.current.delete(id);
@@ -154,8 +168,11 @@ export function CodeEditor({
   useImperativeHandle(
     ref,
     () => ({
-      getText: () => read('getText'),
-      getSelection: () => read('getSelection'),
+      getText: () => read<string>('getText'),
+      getSelection: () => read<string>('getSelection'),
+      symbols: () => read<FileSymbol[]>('symbols'),
+      symbolAt: () => read<SymbolAt | null>('symbolAt'),
+      goTo: (line, character = 0) => run(call('goTo', line, character)),
       undo: () => run(call('undo')),
       redo: () => run(call('redo')),
       revert: () => run(call('revert')),
@@ -201,10 +218,12 @@ export function CodeEditor({
       // Asked once per page: a grammar it has not got stays plain text.
       const source = EDITOR_LANGUAGES[message.addon];
       if (source) webRef.current?.injectJavaScript(languageScript(message.addon, source));
-    } else if (message.type === 'text') {
+    } else if (message.type === 'code') {
+      onCodeRef.current?.(message.action, message.at);
+    } else if (message.type === 'text' || message.type === 'symbols' || message.type === 'at') {
       const resolve = texts.current.get(message.id);
       texts.current.delete(message.id);
-      resolve?.(message.text);
+      resolve?.(message.type === 'text' ? message.text : message.type === 'symbols' ? message.symbols : message.at);
     }
   }, []);
 

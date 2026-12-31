@@ -145,6 +145,6 @@ const styles = StyleSheet.create({
   removeShape: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   pressed: { opacity: 0.6 },
   unknown: { flex: 1, padding: CARD_PADDING, gap: spacing.xs, borderRadius: RADIUS, backgroundColor: colors.raised, overflow: 'hidden' },
-  unknownTitle: { color: colors.text, fontSize: 14, fontWeight: '600', paddingRight: TOUCH },
+  unknownTitle: { color: colors.text, fontSize: 15, fontWeight: '600', paddingRight: TOUCH },
   unknownText: { color: colors.textDim, fontSize: 13 },
 });

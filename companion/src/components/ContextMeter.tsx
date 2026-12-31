@@ -3,7 +3,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useConnection } from '@/store/connection';
-import { colors } from '@/theme';
+import { rowColors as colors } from '@/theme';
 import { contextLevel, contextShare, contextShort, contextText, type ContextLevel } from '@axiboard/shared/context-usage-text';
 import type { ContextUsage } from '@axiboard/shared/remote/dto';
 

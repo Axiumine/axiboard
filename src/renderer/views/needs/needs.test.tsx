@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// “Needs you” in the sidebar: what each card says and what its buttons do.
+import { act } from 'react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
+import { mountIsland, unmountIsland } from '../../app/mount';
+import { app } from '../../app/shell/state';
+import { installNeeds } from './install';
+import { NeedsYou } from './NeedsYou';
+
+const doubles = vi.hoisted(() => ({ openInApp: vi.fn(), runAction: vi.fn(() => Promise.resolve(true)), selectProject: vi.fn(), confirm: vi.fn(() => true), alert: vi.fn(), tree: vi.fn((id: string) => (id === 'p1' ? { id, name: 'Fernwood Shop' } : null)) }));
+vi.mock('../../app/shell/open-in-app', () => ({ openInApp: doubles.openInApp }));
+vi.mock('../overview/actions', () => ({ runAction: doubles.runAction }));
+vi.mock('../project-page/shell-page', () => ({ call: { findTreeProject: doubles.tree } }));
+vi.mock('../projects/drawers-render', () => ({ selectProject: doubles.selectProject }));
+vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), confirmOnTarget: doubles.confirm, alertOnTarget: doubles.alert }));
+
+const ITEM = { projectId: 'p1', session: 'Checkout bug', askedAt: null };
+const PERMISSION = { ...ITEM, kind: 'permission', sessionId: 's1', call: { callId: 'c1', tool: 'Bash', text: 'rm -rf build\nnpm run build' } };
+const EDIT = { ...ITEM, kind: 'permission', sessionId: 's2', session: 'Docs', call: { callId: 'c2', tool: 'Edit', text: 'a.md' } };
+const TERMINAL = { ...ITEM, kind: 'permission', sessionId: 's3', session: 'Rate limit', projectId: null };
+const ASKED = { ...ITEM, kind: 'confirmation', sessionId: 's4', confirmation: { id: 'q1', title: 'Add a folder', details: [], client: 'Phone app' } };
+
+let items: unknown[] = [];
+const api = {
+  readOverviewSource: vi.fn((projectId: string, name: string) => Promise.resolve(projectId === '*' && name === 'waiting' ? { state: 'ready', value: { items }, readAt: 1 } : { state: 'off', text: '' })),
+  onOverviewSourceChanged: vi.fn(),
+  answerPermission: vi.fn((): Promise<{ ok: true } | { error: string }> => Promise.resolve({ ok: true })),
+  answerConfirmation: vi.fn(() => Promise.resolve({ ok: false })),
+};
+
+const host = (): HTMLElement => must(document.getElementById('needs-you'));
+const byLabel = (label: string): HTMLButtonElement => must(host().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`));
+const mount = async (): Promise<void> => {
+  await act(async () => {
+    mountIsland(host(), <NeedsYou />, { sync: true });
+    await Promise.resolve();
+  });
+};
+const press = async (button: HTMLElement): Promise<void> => {
+  await act(async () => {
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
+beforeEach(() => {
+  window.api = unchecked<typeof window.api>(api);
+  app.cachedProjectTreeAll = unchecked<typeof app.cachedProjectTreeAll>({
+    projects: [
+      { id: 'p1', name: 'Fernwood Shop' },
+      { id: 'p2', name: 'Quill Notes', status: 'done' },
+    ],
+  });
+  document.body.innerHTML = '<div id="needs-you"></div>';
+});
+
+afterEach(() => {
+  act(() => {
+    unmountIsland(host(), { sync: true });
+  });
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+
+test('says so when nothing waits', async () => {
+  items = [];
+  await mount();
+  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
+});
+
+test('a permission shows its whole command, and Allow waits a moment', async () => {
+  items = [PERMISSION, EDIT];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelectorAll('.need')).toHaveLength(2));
+  expect(host().querySelector('.needs-count')?.textContent).toBe('2');
+  expect(host().querySelector('.need-command')?.textContent).toBe('rm -rf build\nnpm run build');
+  expect(host().textContent).toContain('Fernwood Shop · wants to run');
+  expect(host().textContent).toContain('Fernwood Shop · wants to use Edit');
+  expect(byLabel('Allow: Checkout bug').disabled).toBe(true);
+  await press(byLabel('Deny: Checkout bug'));
+  expect(api.answerPermission).toHaveBeenCalledWith('s1', 'c1', false);
+  await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false), { timeout: 3000 });
+  api.answerPermission.mockResolvedValueOnce({ error: 'Too late' });
+  await press(byLabel('Allow: Checkout bug'));
+  expect(api.answerPermission).toHaveBeenLastCalledWith('s1', 'c1', true);
+  expect(doubles.alert).toHaveBeenCalledWith('Too late');
+});
+
+test('what cannot be answered here opens its terminal', async () => {
+  items = [TERMINAL];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelector('.need--terminal')).not.toBeNull());
+  await press(byLabel('Open terminal: Checkout bug'.replace('Checkout bug', 'Rate limit')));
+  expect(doubles.openInApp).toHaveBeenCalledWith({ kind: 'session', sessionId: 's3' });
+  await press(must(host().querySelector<HTMLElement>('button.need-words')));
+  expect(doubles.openInApp).toHaveBeenCalledTimes(2);
+});
+
+test("a question of Axiboard's own is answered as in its dialog, and one that is gone says so", async () => {
+  items = [ASKED];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+  expect(host().querySelector('button.need-words')).toBeNull();
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  doubles.confirm.mockReturnValueOnce(false);
+  await press(byLabel('Allow: Phone app'));
+  expect(api.answerConfirmation).not.toHaveBeenCalled();
+  await press(byLabel('Allow: Phone app'));
+  expect(api.answerConfirmation).toHaveBeenCalledWith('q1', true);
+  expect(doubles.alert).toHaveBeenCalledWith('This question is no longer open.');
+});
+
+test('a source that changes is read again', async () => {
+  items = [];
+  await mount();
+  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
+  items = [PERMISSION];
+  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0] as (id: string | null, names: string[]) => void;
+  await act(async () => {
+    changed('p1', ['waiting']);
+    await Promise.resolve();
+  });
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull(), { timeout: 4000 });
+});
+
+test('is mounted in the main window, where its element is', () => {
+  act(() => {
+    installNeeds();
+  });
+  expect(host().querySelector('.needs')).not.toBeNull();
+});

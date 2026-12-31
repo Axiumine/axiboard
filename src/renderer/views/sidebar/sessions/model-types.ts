@@ -75,6 +75,11 @@ export type ItemData = SessionRowData | SlugGroupData;
 export type ItemElement = { id: string; kind: 'session'; session: SidebarSession; folderLabel: string } | { id: string; kind: 'slug'; slug: string; sessions: SidebarSession[]; labelOf: (session: SidebarSession) => string };
 
 /** A list of rows: a folder's, a worktree's or the flat list's. */
+export interface ListHeading {
+  title: string;
+  count: number;
+}
+
 export interface SessionsListData {
   /** 'sessions-<folder id>'. */
   id: string;
@@ -82,6 +87,8 @@ export interface SessionsListData {
   kind: 'folder' | 'worktree' | 'flat';
   visible: ItemData[];
   older: ItemData[];
+  /** The heading over an item of either list, by the item's id; none in a list that is not grouped. */
+  headings?: Record<string, ListHeading>;
   /** The sessions in the older rows that are not archived: the toggle's number. */
   olderCount: number;
   /** Every session row in the older list, in order. */

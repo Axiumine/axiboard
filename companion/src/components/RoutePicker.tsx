@@ -39,9 +39,9 @@ export function RoutePicker({ internet, value, onChange, label = 'Connect throug
 
 const styles = StyleSheet.create({
   row: { gap: 6 },
-  label: { color: colors.textFaint, fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+  label: { color: colors.textFaint, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: colors.accent },
   chipText: { color: colors.textDim, fontSize: 13 },
   chipTextActive: { color: colors.text },

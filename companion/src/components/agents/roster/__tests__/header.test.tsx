@@ -94,6 +94,6 @@ describe('the head of an agent', () => {
     await pressLabel(screen, 'More');
     await pressText(screen, 'Delete…');
     await alerts.press('Delete');
-    expect(nav.replace).toHaveBeenCalledWith('/agents');
+    expect(nav.replace).toHaveBeenCalledWith('/roster');
   });
 });

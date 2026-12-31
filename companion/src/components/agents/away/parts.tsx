@@ -32,7 +32,7 @@ export const BAD_TIME = 'Write a time as 22:00.';
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   note: { color: colors.textFaint, fontSize: 13, lineHeight: 18, paddingVertical: spacing.xs },
-  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.text, fontSize: 15, lineHeight: 20 },
   strong: { color: colors.text, fontSize: 15, fontWeight: '600' },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18, padding: spacing.lg },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 18 },

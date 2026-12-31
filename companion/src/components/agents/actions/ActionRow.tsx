@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   meta: { color: colors.textFaint, fontSize: 12 },
   buttons: { flexDirection: 'row', alignItems: 'center' },
   run: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: colors.border },
-  runText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  runText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   spacer: { flex: 1 },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.3 },

@@ -13,6 +13,8 @@ import { CHAT_COLUMN, ChatView } from '@/components/ChatView';
 import { ChatComposer } from '@/components/composer/ChatComposer';
 import { KeyboardSpacer } from '@/components/composer/KeyboardSpacer';
 import { TerminalComposer } from '@/components/composer/TerminalComposer';
+import { OfflineNote } from '@/components/session/OfflineNote';
+import { PermissionAnswer } from '@/components/session/PermissionAnswer';
 import { DiffBanner, NotRunning, SessionBody } from '@/components/session/SessionBody';
 import { SessionHeader } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
@@ -155,6 +157,8 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
               />
             </View>
             <AskReturn sessionId={sessionId} />
+            {running ? <PermissionAnswer sessionId={sessionId} /> : null}
+            <OfflineNote />
             {running ? (
               <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
             ) : (
@@ -209,6 +213,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   screen: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1 },
-  ended: { color: colors.textDim, fontSize: 14, textAlign: 'center', padding: spacing.xl },
+  ended: { color: colors.textDim, fontSize: 15, textAlign: 'center', padding: spacing.xl },
   chatColumn: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
 });

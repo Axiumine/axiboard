@@ -115,10 +115,10 @@ function OtherDisk({ disk, platform }: { disk: Disk; platform: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: 4 },
-  value: { color: colors.text, fontSize: 26, fontWeight: '700' },
+  card: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, gap: 4 },
+  value: { color: colors.text, fontSize: 28, fontWeight: '700' },
   unit: { color: colors.textDim, fontSize: 15, fontWeight: '500' },
-  key: { color: colors.textFaint, fontSize: 11.5 },
+  key: { color: colors.textFaint, fontSize: 12 },
   hint: { color: colors.textDim, fontSize: 12 },
   low: { color: colors.attention, fontWeight: '600' },
   lowHigh: { color: colors.danger },

@@ -8,11 +8,12 @@ import { SidebarStrip } from './SidebarStrip';
 
 const tipsOf = (row: Element | null): (string | undefined)[] => [...(row?.querySelectorAll<HTMLElement>('button') ?? [])].map((button) => button.dataset.tip ?? button.title);
 
-test('what opens a page or a window is on the upper row, the lists and Hide sidebar on the lower one', () => {
+test('one row: what changes the list, then what opens a page or a window, then Hide sidebar', () => {
   const page = document.createElement('div');
   mountIsland(page, <SidebarStrip />, { sync: true });
-  expect(tipsOf(page.querySelector('.sidebar-pages'))).toEqual(['Task Manager', 'Stats', 'Notifications', 'Global settings', 'Mobile devices']);
-  expect(tipsOf(page.querySelector('.sidebar-lists'))).toEqual(['Projects', 'Sessions', 'Agents', 'Plans', 'Files', 'Hide sidebar']);
+  expect(tipsOf(page.querySelector('.sidebar-pages'))).toEqual(['Terminals', 'Task Manager', 'Stats', 'Notifications', 'Global settings', 'Mobile devices']);
+  expect(tipsOf(page.querySelector('.sidebar-lists'))).toEqual(['Projects', 'Agents', 'Files']);
+  expect(tipsOf(page.querySelector('#sidebar-tabs')).at(-1)).toBe('Hide sidebar');
   const tabs = [...page.querySelectorAll<HTMLElement>('.sidebar-tab')];
   expect(tabs.map((tab) => tab.dataset.window).filter(Boolean)).toEqual(['task-manager', 'stats', 'notifications']);
 });

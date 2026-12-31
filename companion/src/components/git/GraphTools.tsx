@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The commands of the desktop's Git Graph bar that stand in sight on a phone (Push, Branches) and the Find field.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Sheet } from '@/components/Sheet';
+import { branchesLabel, toggledBranch } from '@/git/history-find';
+import { colors, spacing } from '@/theme';
+
+type Branches = readonly string[] | 'all';
+
+type ToolsProps = {
+  push: (() => void) | null;
+  busy: boolean;
+  names: readonly string[];
+  chosen: Branches;
+  onChoose: (next: string[] | 'all') => void;
+};
+
+export function GraphTools({ push, busy, names, chosen, onChoose }: ToolsProps) {
+  const [open, setOpen] = useState(false);
+  const on = (name: string) => chosen !== 'all' && chosen.includes(name);
+  return (
+    <View style={styles.tools}>
+      {push ? (
+        <Pressable onPress={push} disabled={busy} style={({ pressed }) => [styles.button, (busy || pressed) && styles.faded]} accessibilityRole="button" accessibilityLabel="Push" accessibilityState={{ disabled: busy }}>
+          <Ionicons name="arrow-up" size={15} color={colors.text} />
+          <Text style={styles.text}>Push</Text>
+        </Pressable>
+      ) : null}
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={`Branches: ${branchesLabel(chosen)}`}>
+        <Text style={styles.text} numberOfLines={1}>
+          {branchesLabel(chosen)}
+        </Text>
+        <Ionicons name="chevron-down" size={13} color={colors.textDim} />
+      </Pressable>
+      <Sheet
+        visible={open}
+        title="Branches"
+        closeLabel="Done"
+        options={[{ label: 'Show All', hint: chosen === 'all' ? 'shown' : undefined, onPress: () => onChoose('all') }, ...names.map((name) => ({ label: name, hint: on(name) ? 'shown' : undefined, stay: true, onPress: () => onChoose(toggledBranch(chosen, name)) }))]}
+        onClose={() => setOpen(false)}
+      />
+    </View>
+  );
+}
+
+type FindProps = { query: string; onQuery: (text: string) => void; matches: number; at: number; onStep: (by: number) => void; onClose: () => void };
+
+export function FindBar({ query, onQuery, matches, at, onStep, onClose }: FindProps) {
+  const button = (icon: 'chevron-up' | 'chevron-down' | 'close', label: string, press: () => void) => (
+    <Pressable onPress={press} style={({ pressed }) => [styles.icon, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={label}>
+      <Ionicons name={icon} size={18} color={colors.textDim} />
+    </Pressable>
+  );
+  return (
+    <View style={styles.find}>
+      <TextInput value={query} onChangeText={onQuery} onSubmitEditing={() => onStep(1)} autoFocus placeholder="Find in the history…" placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" accessibilityLabel="Find in the history" />
+      {query.trim() ? <Text style={styles.count}>{matches ? `${at + 1} of ${matches}` : 'No matches'}</Text> : null}
+      {button('chevron-up', 'Previous match', () => onStep(-1))}
+      {button('chevron-down', 'Next match', () => onStep(1))}
+      {button('close', 'Close Find', onClose)}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1 },
+  faded: { opacity: 0.5 },
+  text: { color: colors.text, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  find: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  input: { flex: 1, minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15 },
+  count: { color: colors.textDim, fontSize: 12 },
+  icon: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+});

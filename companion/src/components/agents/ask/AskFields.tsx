@@ -130,7 +130,7 @@ export function Choices({ form }: { form: AskForm }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   who: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  name: { color: colors.text, fontSize: 17, fontWeight: '600' },
   meta: { color: colors.textFaint, fontSize: 12 },
   button: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
   quoted: { maxHeight: 200 },

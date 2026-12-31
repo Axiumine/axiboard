@@ -141,13 +141,13 @@ export function Graph({ project, sources, now, room, width, onAction }: OwnProps
 }
 
 const styles = StyleSheet.create({
-  picker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 8 },
+  picker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 6 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
   name: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 6 },
   lanes: { flexShrink: 0, maxWidth: '30%', overflow: 'hidden' },
   refs: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1, maxWidth: '40%' },
-  pill: { flexShrink: 1, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden', fontSize: 11 },
+  pill: { flexShrink: 1, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden', fontSize: 12 },
   text: { flex: 1, color: colors.text, fontSize: 15 },
   author: { flexShrink: 1, maxWidth: '20%', color: colors.textDim, fontSize: 13 },
   meta: { flexShrink: 0, color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },

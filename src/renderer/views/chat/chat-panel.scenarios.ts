@@ -31,7 +31,7 @@ const TRANSCRIPT = [
 ];
 
 export type Api = Record<
-  'readSessionTail' | 'readSessionEntries' | 'readSessionBefore' | 'onProjectsChanged' | 'onCliBusyState' | 'onTerminalNotification' | 'onProcessExited' | 'onSessionDetected' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'writeClipboard' | 'openExternal' | 'resolveTerminalFiles',
+  'readSessionTail' | 'readSessionEntries' | 'readSessionBefore' | 'onProjectsChanged' | 'onCliBusyState' | 'onTerminalNotification' | 'onProcessExited' | 'onSessionDetected' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'writeClipboard' | 'openExternal' | 'resolveTerminalFiles' | 'getAskedPermission',
   Mock
 >;
 
@@ -47,6 +47,7 @@ export function fakeApi(on: ReturnType<typeof chatEventHub>['on']): Api {
     onProcessExited: on('exit'),
     onSessionDetected: on('detected'),
     sendInput: vi.fn(),
+    getAskedPermission: vi.fn(() => Promise.resolve(null)),
     getSetting: vi.fn(() => Promise.resolve(null)),
     onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
     writeClipboard: vi.fn(() => Promise.resolve()),

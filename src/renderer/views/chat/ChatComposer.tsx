@@ -98,7 +98,7 @@ export function ChatComposer({
 
   return (
     <div className="chat-composer" {...files.drop.handlers}>
-      <StateStrip activity={running ? activity : 'idle'} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
+      <StateStrip sessionId={sessionId} activity={running ? activity : 'idle'} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
       <AttachmentStrip items={files.items} error={files.error} onRemove={files.remove} />
       {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
       <div className="chat-composer-row">

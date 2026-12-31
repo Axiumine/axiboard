@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ChatComposer } from './ChatComposer';
 
-type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged', ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'onTerminalNotification' | 'getAskedPermission', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -19,6 +19,8 @@ beforeEach(() => {
     // The composer reads the Attachments switch.
     getSetting: vi.fn(() => Promise.resolve(null)),
     onGlobalSettingsChanged: vi.fn(),
+    onTerminalNotification: vi.fn(),
+    getAskedPermission: vi.fn(() => Promise.resolve(null)),
   };
   Object.assign(window, { api: api });
 });

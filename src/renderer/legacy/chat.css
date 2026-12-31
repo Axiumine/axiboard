@@ -214,6 +214,12 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-strip-waiting { color: var(--axc-plain-f0a050); background: var(--axc-plain-f0a0501f); max-width: none; justify-content: center; font-weight: 600; }
 .chat-strip-text { flex: 1; min-width: 0; }
 .chat-strip-waiting .chat-strip-text { flex: none; }
+/* A permission Claude asks: the tool, all it is for, and the answer. */
+.chat-ask { max-width: 764px; margin: 8px auto 0; padding: 10px 14px; border-radius: 10px; background: var(--axc-plain-f0a0501f); display: flex; flex-direction: column; gap: 8px; }
+.chat-ask-title { font-weight: 600; font-size: 13px; color: var(--axc-plain-f0a050); }
+.chat-ask-text { margin: 0; max-height: 30vh; overflow: auto; padding: 8px 10px; border-radius: 6px; background: var(--axc-plain-111118); color: var(--axc-plain-e0e0e0); font: 12px/1.5 var(--mono-font, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-ask-error { font-size: 13px; color: var(--axc-plain-f0a050); }
+.chat-ask-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .chat-composer-row { display: flex; align-items: flex-end; gap: 8px; max-width: 800px; margin: 0 auto; padding: 8px 18px 12px; }
 .chat-field {
   flex: 1; min-width: 0; resize: none; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; font: inherit; line-height: 1.45;

@@ -630,6 +630,10 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "getActiveTerminals",
           "args": []
         },

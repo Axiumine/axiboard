@@ -25,6 +25,9 @@ function subOf(need: EveryNeed, call: ReturnType<typeof commandOf>): string {
   return [need.project, asks].filter(Boolean).join(' · ');
 }
 
+/** The yes stands first in the narrow card, under the start of the command. */
+const yesFirst = (buttons: readonly RowButton[]): RowButton[] => [...buttons].sort((a, b) => Number(b.label === 'Allow') - Number(a.label === 'Allow'));
+
 /** It cannot be answered here: the session's terminal is where it is. */
 const onlyTerminal = (row: Row): boolean => !commandOf(row) && /^(permission|attention):/.test(row.key);
 
@@ -79,7 +82,7 @@ export function NeedCard({ need, settled }: Readonly<{ need: EveryNeed; settled:
       {call ? <code className="need-command">{call.command}</code> : null}
       {row.buttons?.length ? (
         <div className="need-buttons">
-          {row.buttons.map((button) => (
+          {yesFirst(row.buttons).map((button) => (
             <NeedButton key={button.label} need={need} button={button} settled={settled} isIcon={terminal} />
           ))}
         </div>

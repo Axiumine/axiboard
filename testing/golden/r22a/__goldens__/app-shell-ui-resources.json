@@ -1180,12 +1180,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active.open.selected",
+          "task-manager-tab:open.selected",
           "stats:",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -1260,11 +1260,21 @@
           "notifications-btn:",
           "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
       "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
         {
           "method": "getProcessUsage",
           "args": []
@@ -1373,7 +1383,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     }
   ]
 }

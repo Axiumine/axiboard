@@ -55,7 +55,7 @@ const saved = () => voice.api.patchSetting.mock.calls.map(([, patch]) => patch);
 
 describe('the engines', () => {
   test('one that is not there shows its size, its licence and who made it before it is downloaded', async () => {
-    voice.engines.engines = [engine('a', { isBest: true }), engine('b', { totalBytes: 740_000_000 })];
+    voice.engines.engines = [engine('a', { isBest: true }), engine('b', { totalBytes: 740_000_000, isSuggested: true })];
     await open();
     const a = row('Engine a');
     expect(a.getByText('Best for this computer')).toBeInTheDocument();
@@ -66,6 +66,8 @@ describe('the engines', () => {
     expect(voice.api.openExternal.mock.calls).toEqual([['https://example.com/license'], ['https://example.com/a']]);
     expect(row('Engine b').getByText(/740 MB/)).toBeInTheDocument();
     expect(row('Engine b').queryByText('Best for this computer')).toBeNull();
+    expect(row('Engine b').getByText('Suggested')).toBeInTheDocument();
+    expect(a.queryByText('Suggested')).toBeNull();
     await afterwards(() => {
       fireEvent.click(a.getByRole('button', { name: 'Download' }));
     });
@@ -262,6 +264,19 @@ describe('the global shortcut', () => {
   });
 });
 
+describe('the dictation', () => {
+  test('has its button and writes at the stop, until the user says otherwise', async () => {
+    await open();
+    const [button, live] = ['Dictation button', 'Write while I speak'].map((name) => screen.getByRole('switch', { name }));
+    expect([button, live].map((each) => (each as HTMLInputElement).checked)).toEqual([true, false]);
+    for (const each of [button, live])
+      await afterwards(() => {
+        fireEvent.click(present(each, 'a switch'));
+      });
+    expect(saved()).toEqual([{ voiceDictationButton: false }, { voiceWriteWhileSpeaking: true }]);
+  });
+});
+
 describe('the microphone', () => {
   test('on a Mac, says who else can use it before the system asks, with no engine yet; elsewhere there is no such permission', async () => {
     voice.now.hasEngine = false;
@@ -401,6 +416,12 @@ describe('the try', () => {
       voice.heard.tell({ id: 2, type: 'end', problem: 'No microphone is connected.' });
     });
     expect(screen.getByRole('alert')).toHaveTextContent('No microphone is connected.');
+    voice.api.openDictation.mockResolvedValueOnce(null);
+    await afterwards(() => {
+      fireEvent.click(button('Try it'));
+    });
+    await afterwards(() => {});
+    expect(screen.getByRole('alert')).toHaveTextContent('Download an engine first.');
   });
 
   test('ends with the page', async () => {

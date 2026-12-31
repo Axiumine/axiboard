@@ -8,7 +8,12 @@
         "  <div class=\"ov-empty\">No sessions.</div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",

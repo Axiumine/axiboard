@@ -18,7 +18,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -42,21 +44,18 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
         "hideAllViewers",
         "enterWorking p1 no session",
-        "runningWorkInProject p1",
         "leaveTaskLogView",
         "fitAndScroll S1",
         "fitAndScroll S3",
         "fitAndScroll S5",
         "fitAndScroll S7",
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -160,7 +159,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -184,14 +185,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -295,7 +293,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -319,14 +319,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -430,7 +427,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -454,14 +453,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -541,7 +537,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"sess\">",
@@ -565,13 +563,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -653,9 +649,7 @@
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -735,9 +729,7 @@
         "= the html of the step before"
       ],
       "calls": [],
-      "log": [
-        "runningWorkInProject p1"
-      ],
+      "log": [],
       "activeSessionId": null,
       "activeTab": "sessions",
       "overview": {
@@ -820,7 +812,9 @@
         "    <button aria-pressed=\"true\" class=\"active\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -844,20 +838,16 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
         "fitAndScroll S1",
         "updateRunningIndicators",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1",
         "fitAndScroll S7",
         "fitAndScroll S5",
         "fitAndScroll S3",
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",

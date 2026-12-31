@@ -24,6 +24,7 @@ jest.mock('@/sessions/useLaunchIndex', () => ({ useLaunchIndex: () => new Map() 
 jest.mock('@/sessions/refresh', () => ({ refreshSessionLists: jest.fn() }));
 jest.mock('@/components/reorder/Reorder', () => ({ ReorderHandle: () => null }));
 jest.mock('@/components/SearchStopBar', () => ({ LeaveOutButton: () => null }));
+jest.mock('@/components/agents/quality/QualityBar', () => ({ QualityButtons: () => null }));
 
 const session = { sessionId: 's1', projectPath: '/demo/app', name: 'Fix the parser' };
 const nothing = () => {};

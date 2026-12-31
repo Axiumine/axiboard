@@ -98,6 +98,8 @@ export interface OverviewVariables {
   lifecycle: OverviewLifecycle | null;
   /** The page's `.ov-header`, the element OverviewHeaderBar is rendered into, while the page is open. */
   header: HTMLElement | null;
+  /** The page's `.ov-filterbar`, the panel's host, while every session's page is open. */
+  filters: HTMLElement | null;
   /** Stops the page's key listener (on this window and the sidebar's), while the page is open. */
   stopKeys: (() => void) | null;
 }

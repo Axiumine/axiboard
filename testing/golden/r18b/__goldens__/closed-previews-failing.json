@@ -41,6 +41,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",
@@ -67,6 +70,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/beta\">Beta site</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",
@@ -89,6 +95,10 @@
         "</div>"
       ],
       "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
         {
           "method": "getSessionPreviews",
           "args": [
@@ -196,6 +206,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",
@@ -222,6 +235,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/beta\">Beta site</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",

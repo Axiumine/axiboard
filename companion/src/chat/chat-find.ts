@@ -15,6 +15,7 @@ import { planOf } from '@axiboard/shared/chat/file-refs';
 import { questionsOf, replyOf, type Question } from '@axiboard/shared/chat/questions';
 import { commandOf, diffLines } from '@axiboard/shared/chat/tool-details';
 import * as TextSearch from '@axiboard/shared/text-search';
+import type { ShortenedTool } from './short-paths';
 
 export type ChatFindOptions = { matchCase: boolean; wholeWord: boolean; isRegex: boolean };
 
@@ -53,11 +54,12 @@ export function diffText(lines: { sign: string; text: string }[]): string {
 }
 
 /** What a tool call's details show (ToolRows' Details): the command, the changed lines, the output. */
-export function toolDetailTexts(tool: ToolItem, folds: string[]): ChatText[] {
+export function toolDetailTexts(tool: ShortenedTool, folds: string[]): ChatText[] {
   const kind = toolKind(tool.name);
   const diff = kind === 'edit' || kind === 'write' ? diffLines(tool.name, tool.input) : null;
   const command = kind === 'command' ? commandOf(tool.input) : '';
   const out: ChatText[] = [];
+  if (tool.wholePath) out.push({ key: `${tool.id}:path`, text: tool.wholePath, folds });
   if (command) out.push({ key: `${tool.id}:command`, text: `$ ${command}`, folds });
   if (diff && diff.lines.length) out.push({ key: `${tool.id}:diff`, text: diffText(diff.lines), folds });
   const read = kind === 'read' && !tool.error && !!tool.lines;

@@ -29,11 +29,11 @@ const BOTH = { looks: true, acts: true };
 const NEITHER = { looks: false, acts: false };
 
 /** A Mac with an engine, its microphone, Ollama with the model of the app, and Axiboard Screen; `changes` are what a test makes different. */
-function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')], used = 'qwen', choices = {}, ollama = {}, ...changes } = {}) {
+function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')], used = 'qwen', first = null, choices = {}, ollama = {}, ...changes } = {}) {
   return {
     computer: MAC,
     hasSpeechLibrary: () => true,
-    speechAtRest: () => ({ engines, used }),
+    speechAtRest: () => ({ engines, used, first }),
     freeSpeechBytes: () => 50e9,
     choices: () => ({ engine: '', isAlwaysListening: false, model: 'qwen3.5:4b-q4_K_M', isModelChosen: false, ...choices }),
     microphoneAccess: () => 'granted',
@@ -230,4 +230,15 @@ test('it is looked for where the app starts it from', { skip: process.platform =
 test('a model that another app has is offered before a download', async () => {
   const shared = (id, name) => ({ ...engine(id), name, sharedBy: { app: 'FluidVoice', toDownload: 5 } });
   await says('dictation', { engines: [...NONE, shared('v3', 'Parakeet v3'), shared('pro', 'Fluid Parakeet Pro')] }, 'optional', /^No engine is chosen yet\. FluidVoice has Parakeet v3, Fluid Parakeet Pro on this computer/);
+});
+
+test('who chose no engine is told what the first dictation downloads', async () => {
+  const first = { id: 'tiny', name: 'TinyASR', bytes: 39_257_754 };
+  const engines = [...NONE, { ...engine('tiny'), name: 'TinyASR', totalBytes: first.bytes }];
+  const brings = { engines, used: 'tiny', first };
+  await says('dictation', brings, 'optional', /^No engine is chosen yet: the first dictation downloads TinyASR, which takes 39 MB\.$/);
+  await says('dictation', { ...brings, freeSpeechBytes: () => 1e7 }, 'optional', /Only 10 MB is free on its disk\.$/);
+  const shared = { ...engine('v3', 'ready'), name: 'Parakeet v3', sharedBy: { app: 'FluidVoice', toDownload: 0 } };
+  await says('dictation', { ...brings, engines: [...engines, shared] }, 'optional', /downloads TinyASR.* FluidVoice has Parakeet v3 on this computer: use it from there/);
+  await says('dictation', { ...brings, choices: { isAlwaysListening: true } }, 'fix', /TinyASR is the engine in use, and is not on this computer/);
 });

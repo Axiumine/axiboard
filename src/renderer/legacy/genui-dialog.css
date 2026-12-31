@@ -20,7 +20,7 @@
   color: var(--axc-plain-d0d0e8);
   color-scheme: var(--axc-scheme-dark);
   border: 1px solid var(--axc-border-ffffff1a-2);
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 16px 48px var(--axc-plain-00000066);
   overflow: hidden;
 }

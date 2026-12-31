@@ -13,7 +13,8 @@ import { GROUP_MODES } from '@/projects/drawer';
 import { useListUi } from '@/projects/list-ui';
 import { useOneList } from '@/projects/one-list';
 import { useViewPrefs } from '@/sessions/list-prefs';
-import { SIDE_FIELD } from '@/computer/look';
+import { SIDE_EDGE, SIDE_FIELD } from '@/computer/look';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 import { EMPTY_LABEL, LIST_VIEWS } from '@axiboard/shared/one-list';
 import { groupChoices } from '@axiboard/shared/session-view-model';
@@ -60,12 +61,15 @@ export function OneListControls({ query, onQuery, empty, children }: { query: st
   );
 }
 
+// Rows of a finger, lower under a mouse.
+const FIELD = ON_COMPUTER ? 36 : 44;
+
 const styles = StyleSheet.create({
-  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  controls: { paddingHorizontal: SIDE_EDGE, paddingTop: spacing.sm, gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  search: { flex: 1, minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
-  group: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, ...SIDE_FIELD },
-  check: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  search: { flex: 1, minHeight: FIELD, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
+  group: { minHeight: FIELD, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, ...SIDE_FIELD },
+  check: { minHeight: ON_COMPUTER ? 24 : 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   count: { color: colors.textFaint, fontSize: 13 },
   pressed: { opacity: 0.6 },

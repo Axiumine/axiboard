@@ -189,6 +189,7 @@ export function overviewPanel(): {
   refreshOverviewPanel: typeof refreshOverviewPanel;
   showOverviewNewSession: typeof showOverviewNewSession;
   showOverviewPanelIn: typeof showOverviewPanelIn;
+  hideOverviewPanelIn: typeof hideOverviewPanelIn;
 } {
   return {
     overviewLeftOut,
@@ -198,6 +199,7 @@ export function overviewPanel(): {
     refreshOverviewPanel,
     showOverviewNewSession,
     showOverviewPanelIn,
+    hideOverviewPanelIn,
   };
 }
 

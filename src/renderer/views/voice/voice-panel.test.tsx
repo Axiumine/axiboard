@@ -13,6 +13,7 @@ import { must } from '../../../../testing/must';
 import { said, settle } from '../../../../testing/main-says';
 
 import { mountIsland, unmountIsland } from '../../app/mount';
+import { dictationNews } from '../listening/dictation-news';
 import { VoicePanel } from './VoicePanel';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -47,6 +48,7 @@ const api = {
   openFileWindow: vi.fn(() => Promise.resolve(true)),
   onListeningChanged: heard.listening.on,
   openVoiceCommand: vi.fn(() => Promise.resolve()),
+  getListening: vi.fn((): Promise<ListeningNow | null> => Promise.resolve(null)),
   closeMicrophone: vi.fn(() => Promise.resolve()),
 };
 
@@ -73,6 +75,8 @@ const listening = (mode: ListeningMode, isOn: boolean): ListeningNow => ({
   state: { mode, isHearing: false, isReady: true, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null },
   shortcut: { keys: 'Ctrl+Shift+Space', isOn, problem: null },
   hasEngine: true,
+  toDownload: null,
+  dictation: { hasButton: true, isLive: false },
 });
 
 beforeEach(() => {
@@ -445,6 +449,13 @@ test('its microphone opens for a command and closes, and is not there where ther
     speak().click();
   });
   expect([api.closeMicrophone.mock.calls.length, api.openVoiceCommand.mock.calls.length]).toEqual([1, 1]);
+  await heard.listening.tell({ ...listening('off', false), hasEngine: false });
+  await settle(() => {
+    speak().click();
+  });
+  expect(api.openVoiceCommand).toHaveBeenCalledOnce();
+  expect(dictationNews.get()?.why).toBe('Download an engine first, in Settings › Voice.');
+  dictationNews.set(null);
 });
 
 test('what the model is at is shown as it goes on, and can be stopped', async () => {

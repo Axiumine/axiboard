@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import type { Page } from '@playwright/test';
 import { launchApp } from './app';
 import { expect, test } from './fixtures';
+import { SIDEBAR_LISTS } from './sidebar-lists';
 
 declare global {
   // The development bridge of the window (src/renderer/state/bridge.ts), as far as these tests read it.
@@ -33,26 +34,27 @@ test('starts one window, writes its data folder and quits with code 0', async ({
 test('draws the shell: sidebar tabs, main area and status bar', async ({ axiboard }) => {
   const { page } = axiboard;
   const tabs = page.locator('#sidebar-tabs .sidebar-tab[data-tab]');
-  await expect(tabs).toHaveCount(6);
-  // Stats is in the row above the others.
-  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['stats', 'projects', 'sessions', 'agents', 'plans', 'memory']);
-  await expect(page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]')).toHaveClass(/\bactive\b/);
-  await expect.poll(() => activeTab(page)).toBe('sessions');
-  for (const id of ['#sidebar', '#main', '#status-bar', '#overview-panel']) await expect(page.locator(id)).toBeVisible();
+  // The lists first (Plans is in Files), then the pages: Terminals and Stats.
+  await expect(tabs).toHaveCount(5);
+  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['projects', 'agents', 'memory', 'sessions', 'stats']);
+  await expect(page.locator('#sidebar-tabs .sidebar-tab[data-tab="projects"]')).toHaveClass(/\bactive\b/);
+  await expect.poll(() => activeTab(page)).toBe('projects');
+  for (const id of ['#sidebar', '#main', '#status-bar', '#projects-content', '.start-page']) await expect(page.locator(id)).toBeVisible();
 });
 
-test('switches between the Projects, Agents, Plans and Files tabs', async ({ axiboard }) => {
+test('switches between Projects, Agents, Files with its Plans, and Terminals', async ({ axiboard }) => {
   const { page } = axiboard;
-  const content = { projects: '#projects-content', agents: '#agents-content', plans: '#plans-content', memory: '#memory-content' };
-  for (const [tab, selector] of Object.entries(content)) {
-    await page.locator(`.sidebar-tab[data-tab="${tab}"]`).click();
+  for (const { tab, button, content } of SIDEBAR_LISTS) {
+    await page.locator(button).click();
     await expect.poll(() => activeTab(page)).toBe(tab);
-    await expect(page.locator(selector)).toBeVisible();
-    await expect(page.locator('#overview-panel')).toBeHidden();
+    await expect(page.locator(content)).toBeVisible();
+    await expect(page.locator('#session-overview')).toBeHidden();
   }
-  await page.locator('.sidebar-tab[data-tab="sessions"]').click();
+  await page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]').click();
   await expect.poll(() => activeTab(page)).toBe('sessions');
-  await expect(page.locator('#overview-panel')).toBeVisible();
+  await expect(page.locator('#session-overview')).toBeVisible();
+  // The Terminals leave the list of projects and sessions where it is.
+  await expect(page.locator('#projects-content')).toBeVisible();
   await expect(page.locator('#memory-content')).toBeHidden();
 });
 
@@ -87,7 +89,7 @@ test('starts again on the data folder of an earlier run', async ({ home, axiboar
   try {
     expect(again.app.windows()).toHaveLength(1);
     await expect(again.page.locator('#status-bar')).toBeVisible();
-    await expect.poll(() => activeTab(again.page)).toBe('sessions');
+    await expect.poll(() => activeTab(again.page)).toBe('projects');
   } finally {
     expect(await again.close()).toBe(0);
   }

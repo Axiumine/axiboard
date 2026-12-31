@@ -216,7 +216,7 @@ describe("searching the phone's settings", () => {
   it('gives the title matches first, then the description matches, each once', () => {
     const found = searchSettings(rows, 'terminal');
     expect(found.titles.map((e) => e.id)).toEqual(['terminalEngine']);
-    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen']);
+    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen', 'voiceDictationButton']);
   });
 
   it('leaves out the accent color under a theme that has its own', () => {

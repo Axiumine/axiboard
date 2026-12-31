@@ -14,6 +14,7 @@
 // after they are drawn (a card's name and chips, the running dot, the Stop
 // button, the footer's two spans) stays out of React's props: a card's header
 // and footer are drawn once.
+import { ContextFact } from '../session-header/session-facts';
 import type { MouseEvent } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { Icon } from '../../ui/Icon';
@@ -186,6 +187,16 @@ function PlaceButtons(props: Readonly<OverviewCardHeaderProps>) {
   );
 }
 
+/** The line under a card's title: where the session is (written by the page) and its context. What it waits for is said by the sheet. */
+function CardLine({ sessionId }: Readonly<{ sessionId: string }>) {
+  return (
+    <span className="ov-card-line">
+      <span className="ov-card-place" />
+      <ContextFact sessionId={() => sessionId} />
+    </span>
+  );
+}
+
 /** The children of a live card's `.ov-card-header`; the name, the chips and the dot's state are written into it by the page. */
 export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
   const { icons } = props;
@@ -197,6 +208,7 @@ export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
       <span className="ov-chip ov-chip-project" />
       <span className="ov-chip ov-chip-launch" />
       <span className="ov-card-spacer" />
+      <CardLine sessionId={props.sessionId} />
       <PromptButtons {...props} />
       <PlaceButtons {...props} />
       {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG, a constant (OV_ICONS.stop) */}

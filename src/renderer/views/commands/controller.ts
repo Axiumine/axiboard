@@ -104,7 +104,9 @@ function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   const right = anchor ? anchor.right : window.innerWidth - 8;
   el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
   const below = anchor ? anchor.bottom + 6 : 48;
-  el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+  // A button at the foot of the window (the Chat's) has the palette over it.
+  const over = anchor && below + height > window.innerHeight - 8 ? anchor.top - 6 - height : -1;
+  el.style.top = `${over >= 8 ? over : Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
 }
 
 /** The button's look, and its place in the header: before the project files button. */

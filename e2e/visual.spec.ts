@@ -14,10 +14,11 @@ import { PICTURES, type Picture } from './visual-pictures';
 /** How each screen is reached. */
 const SHOW: Readonly<Record<Picture, (page: Page) => Promise<void>>> = {
   sessions: async (page) => {
-    await expect(page.locator('#overview-panel')).toBeVisible();
+    await page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]').click();
+    await expect(page.locator('#session-overview')).toBeVisible();
   },
   projects: async (page) => {
-    await page.locator('.sidebar-tab[data-tab="projects"]').click();
+    await page.locator('#sidebar-tabs .sidebar-tab[data-tab="projects"]').click();
     await expect(page.locator('#projects-content')).toBeVisible();
   },
   'global-settings': async (page) => {
@@ -43,9 +44,9 @@ for (const name of VISUAL ? PICTURES : []) {
     const { page } = axiboard;
     await page.setViewportSize({ width: 1280, height: 800 });
     await SHOW[name](page);
-    // Not part of the picture: the caret, which blinks, the clock of the status bar, and the row of the sidebar with
-    // the memory in use and the app's version, which change from one run, or one release, to the next.
-    const changing = [page.locator('#status-bar'), page.locator('.sidebar-pages')];
+    // Not part of the picture: the caret, which blinks, the clock of the status bar, and the two icons of the sidebar
+    // with the memory in use and the app's version, which change from one run, or one release, to the next.
+    const changing = [page.locator('#status-bar'), page.locator('#task-manager-tab'), page.locator('#global-settings-btn')];
     await expect(page).toHaveScreenshot(picture, { animations: 'disabled', caret: 'hide', mask: changing, maxDiffPixelRatio: 0.002 });
   });
 }

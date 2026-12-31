@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { StoredFile } from '../../common/stored-file';
 import { messageOf } from '../../common/unknown-values';
-import { addressOf, ENGINES, storedName, VOICE_DETECTOR } from './catalog';
+import { addressOf, ENGINES, ownFilesOf, storedName, VOICE_DETECTOR } from './catalog';
 import type { ModelFile, SpeechEngine } from './catalog';
 import { download, DownloadError, partOf, sha256Of, sizeOf } from './download';
 import type { DownloadDeps, DownloadStep } from './download';
@@ -43,10 +43,17 @@ export interface EngineStatus {
 }
 
 /** What this needs of an engine of the catalog. */
-type StoredEngine = Pick<SpeechEngine, 'id' | 'file'>;
+type StoredEngine = Pick<SpeechEngine, 'id' | 'file' | 'tinyAsr'>;
 
 /** An engine, and where another app has it, when it is not here. One without a file of the catalog is only ever another app's. */
-type Engine = (StoredEngine & { shared: null }) | { id: string; file: ModelFile | null; shared: Shared };
+type Engine = (StoredEngine & { shared: null }) | (StoredEngine & { shared: Shared }) | { id: string; file: null; shared: Shared };
+
+/** Where the files of an engine are. `tinyAsr`: what TinyASR needs beside its model. */
+interface EnginePaths {
+  engine: string;
+  detector: string;
+  tinyAsr?: { voice: string; languages: string };
+}
 
 interface StoredCatalog {
   engines: readonly StoredEngine[];
@@ -73,7 +80,7 @@ interface Job {
 }
 
 /** A file this folder is given: the app's own, never one that somebody put there. */
-const OWN_FILE = /^[0-9a-f]{8}-.+\.gguf(\.part)?$/;
+const OWN_FILE = /^[0-9a-f]{8}-.+\.(gguf|gz)(\.part)?$/;
 
 const totalOf = (files: readonly ModelFile[]): number => files.reduce((sum, file) => sum + file.bytes, 0);
 
@@ -103,9 +110,10 @@ export class SpeechModels {
   statusOf(id: string): EngineStatus {
     const engine = this.engineOf(id);
     if (engine.shared) return this.statusOfShared(engine, engine.shared);
-    const files = [this.catalog.detector, engine.file];
+    const own = ownFilesOf(engine);
+    const files = [this.catalog.detector, ...own];
     const totalBytes = totalOf(files);
-    const status = { id, totalBytes, error: this.failures.get(id) ?? null, files: this.storedAs(engine.file) };
+    const status = { id, totalBytes, error: this.failures.get(id) ?? null, files: own.flatMap(this.storedAs) };
     const job = this.jobs.get(id);
     if (job) return { ...status, state: job.state, bytes: job.bytes };
     if (files.every((file) => this.has(file))) return { ...status, state: 'ready', bytes: totalBytes };
@@ -115,10 +123,13 @@ export class SpeechModels {
   }
 
   /** Where the files of an engine are, or null while they are not all there. */
-  pathsOf(id: string): { engine: string; detector: string } | null {
-    const { file, shared } = this.engineOf(id);
-    if (!this.has(this.catalog.detector) || (shared ? this.refused.has(id) : !this.has(file))) return null;
-    return { detector: this.placeOf(this.catalog.detector), engine: shared ? shared.at : this.placeOf(file) };
+  pathsOf(id: string): EnginePaths | null {
+    const engine = this.engineOf(id);
+    if (!this.has(this.catalog.detector) || (engine.shared ? this.refused.has(id) : !this.isWhole(engine))) return null;
+    const detector = this.placeOf(this.catalog.detector);
+    if (engine.shared) return { detector, engine: engine.shared.at };
+    const { file, tinyAsr } = engine;
+    return { detector, engine: this.placeOf(file), ...(tinyAsr && { tinyAsr: { voice: this.placeOf(tinyAsr.voice), languages: this.placeOf(tinyAsr.languages) } }) };
   }
 
   /** The voice detector that every engine needs, or null while it is not here. */
@@ -156,16 +167,16 @@ export class SpeechModels {
       job.controller.abort();
     }
     // One that runs is still writing its part, and throws it away as it ends.
-    if (engine.file && (!job || job.state === 'waiting')) this.throwAwayPart(engine.file);
+    if (engine.file && (!job || job.state === 'waiting')) this.throwAwayParts(engine);
     this.deps.onChange();
   }
 
   /** Delete an engine that is here. Nothing may be reading it: Windows does not delete a file that is open. */
   remove(id: string): void {
-    const { file, shared } = this.engineOf(id);
-    if (shared) throw new Error(`${shared.app} keeps this model: delete it there`);
+    const engine = this.engineOf(id);
+    if (engine.shared) throw new Error(`${engine.shared.app} keeps this model: delete it there`);
     this.cancel(id);
-    fs.rmSync(this.placeOf(file), { force: true });
+    for (const file of ownFilesOf(engine)) fs.rmSync(this.placeOf(file), { force: true });
     this.tidy();
     this.deps.onChange();
   }
@@ -222,10 +233,10 @@ export class SpeechModels {
   }
 
   /** What there is of a file: all of it, or the part that came. */
-  private storedAs(file: ModelFile): StoredFile[] {
+  private readonly storedAs = (file: ModelFile): StoredFile[] => {
     const at = this.placeOf(file);
     return [at, partOf(at)].map((place) => ({ path: place, bytes: sizeOf(place) })).filter(({ bytes }) => bytes > 0);
-  }
+  };
 
   private readonly placeOf = (file: ModelFile): string => path.join(this.deps.dir, storedName(file));
 
@@ -233,17 +244,21 @@ export class SpeechModels {
     return sizeOf(this.placeOf(file)) === file.bytes;
   }
 
+  private isWhole(engine: StoredEngine): boolean {
+    return ownFilesOf(engine).every((file) => this.has(file));
+  }
+
   private holdsSomeOf(engine: StoredEngine): boolean {
-    return this.has(engine.file) || sizeOf(partOf(this.placeOf(engine.file))) > 0;
+    return ownFilesOf(engine).some((file) => this.has(file) || sizeOf(partOf(this.placeOf(file))) > 0);
   }
 
   /** What this folder is to have for an engine: of another app's, the voice detector alone. */
   private neededBy(engine: Engine): ModelFile[] {
-    return [this.catalog.detector, ...(engine.shared ? [] : [engine.file])];
+    return [this.catalog.detector, ...(engine.shared ? [] : ownFilesOf(engine))];
   }
 
   private async perform(engine: Engine, job: Job): Promise<void> {
-    const { id, file: own, shared } = engine;
+    const { id, shared } = engine;
     try {
       let before = 0;
       for (const file of this.neededBy(engine)) {
@@ -251,10 +266,10 @@ export class SpeechModels {
         before += file.bytes;
       }
       // Of a download that was begun before the other app had all of it.
-      if (shared && own) this.throwAwayPart(own);
+      if (shared && engine.file) this.throwAwayParts(engine);
       this.removeOldVersions();
     } catch (err) {
-      if (job.discard && own) this.throwAwayPart(own);
+      if (job.discard && engine.file) this.throwAwayParts(engine);
       else if (!job.controller.signal.aborted) this.failures.set(id, failureOf(err));
       throw err;
     } finally {
@@ -277,8 +292,13 @@ export class SpeechModels {
     return download(request, this.deps);
   }
 
-  private throwAwayPart(file: ModelFile): void {
-    fs.rmSync(partOf(this.placeOf(file)), { force: true });
+  /** What came of an engine: of one that is not all here, the files that are whole too. */
+  private throwAwayParts(engine: StoredEngine): void {
+    const isWhole = this.isWhole(engine);
+    for (const at of ownFilesOf(engine).map(this.placeOf)) {
+      fs.rmSync(partOf(at), { force: true });
+      if (!isWhole) fs.rmSync(at, { force: true });
+    }
     this.tidy();
   }
 
@@ -286,7 +306,7 @@ export class SpeechModels {
   private tidy(): void {
     const { engines, detector } = this.catalog;
     if (this.jobs.size > 0 || engines.some((engine) => this.holdsSomeOf(engine)) || this.list().some(({ sharedBy }) => sharedBy)) return;
-    for (const file of [detector, ...engines.map((engine) => engine.file)]) {
+    for (const file of [detector, ...engines.flatMap(ownFilesOf)]) {
       fs.rmSync(this.placeOf(file), { force: true });
       fs.rmSync(partOf(this.placeOf(file)), { force: true });
     }
@@ -294,7 +314,7 @@ export class SpeechModels {
 
   /** Files of a catalog before this one, whose engines have their new version now or are gone. */
   private removeOldVersions(): void {
-    const known = new Set([this.catalog.detector, ...this.catalog.engines.map((engine) => engine.file)].flatMap((file) => [storedName(file), partOf(storedName(file))]));
+    const known = new Set([this.catalog.detector, ...this.catalog.engines.flatMap(ownFilesOf)].flatMap((file) => [storedName(file), partOf(storedName(file))]));
     for (const name of fs.readdirSync(this.deps.dir)) {
       if (OWN_FILE.test(name) && !known.has(name)) fs.rmSync(path.join(this.deps.dir, name), { force: true });
     }

@@ -12,6 +12,7 @@
 // modules' functions are imported (R23c). rekeyProjectSessionState,
 // removeSessionFromTrees and updateProjectStatusDots are the project helpers'
 // (projectHelpers()).
+import { showPtyTitle } from '../../views/session-header/pty-title';
 import { maybe } from '../../../common/maybe';
 import { optionalApi } from '../../state/optional-api';
 import type { PendingSession } from './state';
@@ -70,8 +71,7 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
 
   // Show in header if active
   if (sessionId === app.activeSessionId && maybe(el('terminalHeaderPtyTitle'))) {
-    el('terminalHeaderPtyTitle').textContent = message;
-    el('terminalHeaderPtyTitle').style.display = '';
+    showPtyTitle(el('terminalHeaderPtyTitle'), message, el('terminalHeaderName').textContent);
   }
 }
 

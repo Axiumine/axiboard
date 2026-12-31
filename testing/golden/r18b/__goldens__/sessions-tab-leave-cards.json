@@ -17,7 +17,9 @@
         "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -41,12 +43,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "runningWorkInProject p1",
         "rememberProjectSession p1 S3",
         "saveProjectsUi",
         "tab projects",
@@ -131,7 +131,9 @@
         "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -155,12 +157,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "runningWorkInProject p1",
         "showSession S2"
       ],
       "activeSessionId": "S2-0000-aaaa-bbbb",
@@ -241,7 +241,9 @@
         "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -265,12 +267,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "runningWorkInProject p1",
         "showSession S1"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
@@ -351,7 +351,9 @@
         "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -375,12 +377,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "runningWorkInProject p1",
         "showSession unknown"
       ],
       "activeSessionId": "unknown-session",
@@ -461,7 +461,9 @@
         "    <button aria-pressed=\"false\" data-mode=\"cards\" title=\"Every session of the project as a card, as in the Session Overview\" type=\"button\">Cards</button>",
         "  </div>",
         "  <div class=\"ax-split-tools ax-tools\">",
-        "    <button class=\"ax-add ax-btn\" disabled=\"\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
+        "    <button aria-label=\"Add to split\" class=\"ax-add ax-icon-btn\" disabled=\"\" title=\"Add to split: put another open session of the project beside the one in focus\" type=\"button\">",
+        "      <svg data-icon=\"1aa020c2\"></svg>",
+        "    </button>",
         "  </div>",
         "  <div class=\"ax-cards-tools ax-tools\">",
         "    <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
@@ -485,13 +487,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
-      "log": [
-        "runningWorkInProject p1"
-      ],
+      "log": [],
       "activeSessionId": "unknown-session",
       "activeTab": "projects",
       "overview": {

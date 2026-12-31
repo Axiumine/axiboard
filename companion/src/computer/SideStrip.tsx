@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useAgentRead } from '@/agents/api';
 import { barName, useAppTabs } from '@/components/AppTabBar';
 import { NumberIcon } from '@/components/NumberIcon';
+import { tabGlyph } from '@/components/tab-glyphs';
 import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
 import { useTabNumbers } from '@/tabs/useTabNumbers';
@@ -29,7 +30,7 @@ type Tab = ReturnType<typeof useAppTabs>[number];
 function StripTab({ tab, number, lit, here, onPress, at }: { tab: Tab; number?: string; lit: boolean; here: boolean; onPress: () => void; at?: Ref<ViewInstance> }) {
   return (
     <Pressable ref={at} style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: lit }} accessibilityLabel={tab.label}>
-      <NumberIcon name={tab.icon} size={ICON} color={lit ? colors.text : chrome.tabBar.inactive} lit={lit} litColor={colors.text} text={number} />
+      <NumberIcon name={tab.icon} size={ICON} color={lit ? colors.text : chrome.tabBar.inactive} lit={lit} litColor={colors.text} text={number} glyph={tabGlyph(tab.name)} />
       <View style={[styles.line, here && styles.here]} />
     </Pressable>
   );

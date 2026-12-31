@@ -39,6 +39,7 @@
       "        </svg>",
       "      </button>",
       "    </div>",
+      "    <div class=\"git-workspace-commands\"></div>",
       "  </div>",
       "  <div aria-labelledby=\"git-workspace-history-tab\" class=\"gg-tab-body git-workspace-view\" id=\"git-workspace-view\" role=\"tabpanel\">",
       "    <div class=\"gg-tab-shell\">",

@@ -12,6 +12,7 @@ export function FactoryButton({
   disabled,
   danger,
   accessibilityLabel,
+  small,
 }: {
   label: string;
   onPress: () => void;
@@ -19,10 +20,20 @@ export function FactoryButton({
   danger?: boolean;
   /** Says which button it is when several on a screen have the same label. */
   accessibilityLabel?: string;
+  /** In a computer's band over a session. */
+  small?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, disabled && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }}>
-      <Text style={[styles.text, danger && { color: colors.danger }]}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={small ? { top: 8, bottom: 8 } : undefined}
+      style={({ pressed }) => [styles.button, small && styles.small, disabled && styles.off, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+    >
+      <Text style={[styles.text, small && styles.smallText, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -30,6 +41,8 @@ export function FactoryButton({
 const styles = StyleSheet.create({
   button: { minHeight: ON_COMPUTER ? 40 : 44, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 6, backgroundColor: colors.raised },
   text: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  small: { minHeight: 26, paddingVertical: 2, paddingHorizontal: spacing.sm },
+  smallText: { fontSize: 12 },
   off: { opacity: 0.4 },
   pressed: { opacity: 0.6 },
 });

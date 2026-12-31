@@ -50,14 +50,14 @@ const said = (store) => store.state().last.text;
 test('every step is a step to undo, said with where its widget is', () => {
   const store = computer().store();
   assert.deepEqual(store.state().last, { text: '', id: null, turn: 0, isNew: false });
-  store.drop('needs', { x: 8, y: 0 });
-  assert.equal(said(store), 'Needs you, column 9, row 1');
+  store.drop('needs', { x: 4, y: 0 });
+  assert.equal(said(store), 'Needs you, column 5, row 1');
   store.undo();
-  assert.equal(said(store), 'Undone: Needs you, column 9, row 1');
+  assert.equal(said(store), 'Undone: Needs you, column 5, row 1');
   assert.deepEqual(itemsOf(store), START);
   store.redo();
-  assert.equal(said(store), 'Needs you, column 9, row 1');
-  assert.deepEqual([find(store, 'needs').x, find(store, 'needs').y], [8, 0]);
+  assert.equal(said(store), 'Needs you, column 5, row 1');
+  assert.deepEqual([find(store, 'needs').x, find(store, 'needs').y], [4, 0]);
   assert.equal(store.state().last.turn, 3);
 });
 
@@ -157,7 +157,7 @@ test('a composition to start from takes the place of all, or is said to be there
 test('nothing is written until it is saved: to give up is to forget the store', () => {
   const { store: open, calls } = computer();
   const store = open();
-  store.drop('needs', { x: 8, y: 0 });
+  store.drop('needs', { x: 4, y: 0 });
   store.setScope('project');
   store.undo();
   assert.deepEqual(calls, []);

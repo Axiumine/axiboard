@@ -14,7 +14,31 @@
   color: var(--axc-plain-a0a0b4);
 }
 #overview-panel[hidden],
-#overview-panel [hidden] { display: none !important; }
+#overview-panel [hidden],
+.ov-filterbar [hidden] { display: none !important; }
+
+/* The same controls on the page (OverviewBar.tsx): one row that wraps, and two menus. */
+.ov-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; padding: 8px 16px; font-size: 12px; color: var(--axc-plain-a0a0b4); border-bottom: 1px solid var(--axc-border-ffffff0f); }
+.ov-filterbar .ovp-search-field { flex: 1 1 130px; max-width: 240px; min-width: 120px; }
+/* A filter is one control, its name inside it. */
+.ov-filterbar > .ovp-field { display: flex; align-items: center; gap: 2px; padding-left: 8px; border: 1px solid var(--axc-border-ffffff1a); border-radius: 6px; white-space: nowrap; }
+.ov-filterbar > .ovp-field:focus-within { border-color: var(--axc-border-8088ff); }
+.ov-filterbar > .ovp-field > span::after { content: ':'; }
+.ov-filterbar > .ovp-field .session-filter-select { flex: 0 1 auto; min-width: 0; max-width: 160px; field-sizing: content; border: 0; background-color: transparent; padding-left: 2px; }
+.ov-filterbar .ovp-reset-filters { align-self: center; }
+.ov-filterbar .ovp-reset-filters:disabled { display: none; }
+.ov-filterbar > .ovp-section { flex-direction: row; align-items: center; }
+.ov-filterbar > .ovp-section > .ovp-title { display: none; }
+.ovp-bar-space { flex: 1; }
+.ov-filterbar > .ovp-section { margin-left: auto; }
+.ovp-menu { position: relative; }
+.ovp-menu > summary { list-style: none; cursor: pointer; padding: 5px 10px; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; background: var(--axc-plain-ffffff08); color: var(--axc-plain-b0b0c4); }
+.ovp-menu > summary::-webkit-details-marker { display: none; }
+.ovp-menu > summary::after { content: ' \25BE'; }
+.ovp-menu[open] > summary { color: var(--axc-plain-e6e6f4); background: var(--axc-plain-ffffff14); }
+.ovp-menu-body { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 14px; width: 260px; max-height: 70vh; overflow-y: auto; box-sizing: border-box; padding: 12px; border: 1px solid var(--axc-border-ffffff1f); border-radius: 10px; background: var(--axc-plain-18181f); box-shadow: 0 10px 28px var(--axc-plain-00000059); }
+.ovp-view-menu > .ovp-menu-body { left: auto; right: 0; }
+.ovp-menu-body > * { flex-shrink: 0; }
 
 .ovp-actions { display: flex; flex-direction: column; gap: 8px; }
 .ovp-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -40,11 +64,11 @@
 /* The combos grow along a row (style.css); in the column they keep their height. */
 .ovp-section > .session-filter-select { flex: 0 0 auto; }
 .ovp-title {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--axc-plain-6a6a80);
+  color: var(--axc-plain-9a9ab1);
 }
 
 /* ---- Search ---- */
@@ -55,14 +79,14 @@
   padding: 7px 28px 7px 10px;
   background: var(--axc-plain-ffffff0a);
   border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--axc-plain-c0c0d0);
   font: inherit;
   font-size: 13px;
   outline: none;
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.ovp-search-input::placeholder { color: var(--axc-plain-5a5a70); }
+.ovp-search-input::placeholder { color: var(--axc-plain-9a9ab1); }
 .ovp-search-input:focus {
   background: var(--axc-plain-ffffff0f);
   border-color: rgb(from var(--accent) r g b / 0.4);
@@ -76,8 +100,8 @@
   padding: 0 6px;
   border: none;
   background: none;
-  color: var(--axc-plain-7a7a90);
-  font-size: 16px;
+  color: var(--axc-plain-9a9ab1);
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
 }
@@ -86,7 +110,7 @@
 .ovp-messages-row .ovp-which { flex: 0 0 72px; }
 .ovp-messages-row .ovp-n { flex: 0 0 48px; }
 
-.ovp-results { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--axc-plain-7a7a90); }
+.ovp-results { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--axc-plain-9a9ab1); }
 .ovp-results-count { flex: 1; min-width: 0; }
 .ovp-small-btn {
   padding: 3px 8px;
@@ -109,7 +133,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--axc-plain-a0a0b4);
   white-space: nowrap;
   cursor: pointer;
@@ -124,7 +148,7 @@
   grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--axc-plain-8a8aa0);
 }
 .ovp-field.disabled { opacity: 0.45; }
@@ -141,7 +165,7 @@
   border-radius: 6px;
   color: var(--axc-plain-c0c0d0);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   outline: none;
 }
 .ovp-number:focus { border-color: rgb(from var(--accent) r g b / 0.5); }
@@ -159,11 +183,11 @@
   background: none;
   color: color-mix(in srgb, var(--accent) 60%, var(--axc-plain-ffffff));
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .ovp-link:hover:not(:disabled) { text-decoration: underline; }
-.ovp-link:disabled { color: var(--axc-plain-5a5a70); cursor: default; }
+.ovp-link:disabled { color: var(--axc-plain-9a9ab1); cursor: default; }
 
 /* ---- Sort direction, and the two-way choices of Group ---- */
 .ovp-icon-btn {
@@ -190,18 +214,18 @@
   padding: 2px;
   gap: 2px;
   border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--axc-plain-ffffff05);
 }
 .ovp-seg button {
   flex: 1 1 0;
   height: 22px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: none;
   color: var(--axc-plain-8a8aa0);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .ovp-seg button:hover { color: var(--axc-plain-d0d0e8); }

@@ -180,7 +180,7 @@ function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement
   });
   status.dataset.state = state;
   card.dataset.state = state;
-  status.textContent = STATE_NAMES.get(state) ?? state;
+  status.textContent = present(STATE_NAMES.get(state), 'the name of the state');
 }
 
 /** A grid card's dot, status text and Stop button. */

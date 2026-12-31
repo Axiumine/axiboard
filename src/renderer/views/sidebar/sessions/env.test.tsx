@@ -71,7 +71,11 @@ vi.mock('../../dialogs/session-launch', () => m.launch);
 vi.mock('../../settings/SettingsPanel', () => ({ settingsMain: () => m.settings }));
 vi.mock('../../stopped-session/stopped-session', () => m.stopped);
 vi.mock('../../project-page/move-popover', () => m.move);
-vi.mock('../../projects/helpers-island', () => ({ projectHelpers: () => m.helpers }));
+const grouped = vi.hoisted(() => ({ mode: undefined as string | undefined }));
+vi.mock('../../projects/helpers-island', () => ({ projectHelpers: () => m.helpers, projectsUiIfAny: () => (grouped.mode ? { groupMode: grouped.mode } : null) }));
+vi.mock('../../projects/drawers-model', () => ({
+  groupAllSessions: (sessions: unknown[], mode: string, trackName: (session: unknown) => string) => sessions.map((session) => ({ title: `${mode}: ${trackName(session)}`, sessions: [session] })),
+}));
 vi.mock('../../schedules/schedule-menus', () => m.schedules);
 vi.mock('../../schedules/schedules-model', () => m.schedules);
 vi.mock('../../task-runner/task-runner', () => m.runner);
@@ -233,4 +237,18 @@ test('a session time reads as the Date constructor does: null is the epoch, none
   expect(timeOf('2026-01-02T03:04:05.000Z').toISOString()).toBe('2026-01-02T03:04:05.000Z');
   expect(timeOf(null).getTime()).toBe(0);
   expect(timeOf(undefined).getTime()).toBeNaN();
+});
+
+test('the grouping chosen names the track of each session; a list of folders is by time already', () => {
+  expect(env.grouping('flat')).toBeNull();
+  grouped.mode = 'time';
+  expect(env.grouping('folder')).toBeNull();
+  expect(env.grouping('flat')).not.toBeNull();
+  grouped.mode = 'track';
+  m.helpers.projectForSession.mockReturnValueOnce({ project: { tracks: [{ id: 't1', name: 'Checkout' }] } });
+  const titles = env
+    .grouping('worktree')?.([{ sessionId: 'a', trackId: 't1' }, { sessionId: 'b' }] as never)
+    .map((group) => group.title);
+  expect(titles).toEqual(['track: Checkout', 'track: General']);
+  grouped.mode = undefined;
 });

@@ -4,6 +4,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import { wireListSwitch } from '../../app/shell/list-switch';
 import { ListSwitch } from '../../app/shell/ListSwitch';
 import { app } from '../../app/shell/state';
@@ -90,4 +91,29 @@ test('the switch changes the view and the choices, and shows the counts', () => 
   expect(must(document.getElementById('sidebar-content')).style.display).toBe('none');
   emptyProjects.set(0);
   expect(document.getElementById('empty-projects-count')?.textContent).toBe('');
+});
+
+test('a group of rows with no pinned one goes by its first, and an empty one stands last without a heading', () => {
+  const slug = (id: string, ...rows: string[]) => unchecked<never>({ kind: 'slug', id, ordered: rows.map((sessionId) => ({ session: { sessionId } })) });
+  const { items, headings } = underHeadings([slug('empty'), slug('two', 'x', 'y')], () => [{ title: 'Today', sessions: [{ sessionId: 'x' }] }]);
+  expect(items.map((item) => item.id)).toEqual(['two', 'empty']);
+  expect(Object.keys(headings)).toEqual(['two']);
+});
+
+test('the filters left open are open again at the next start, and words that are no choice are dropped', async () => {
+  const load = async (saved: string) => {
+    localStorage.setItem('sidebar.list', saved);
+    vi.resetModules();
+    return (await import('./list-view')).listState.get();
+  };
+  expect((await load('{"filtersOpen":true,"view":"sessions"}')).filtersOpen).toBe(true);
+  expect(await load('not words')).toMatchObject({ filtersOpen: false, view: 'projects' });
+});
+
+test("a project's window has its list by project only, whatever was chosen", () => {
+  setListState({ view: 'sessions' });
+  setProjectWindowInfo({ projectId: 'p1' });
+  expect(shownView()).toBe('projects');
+  setProjectWindowInfo(null);
+  expect(shownView()).toBe('sessions');
 });

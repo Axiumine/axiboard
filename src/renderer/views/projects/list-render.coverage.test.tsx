@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // list-render.ts, the cases the golden scenarios of the list do not reach: asking for the model of no container, updating a row the
 // model does not have, a row that is not the rendered list's, a detached render in the app's own colours, and a list drawn with no tree.
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { byId, callArg } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
   return {
-    env: spyBag('armProjectWakeTimer', 'currentProjectTree', 'projectSnoozedKey', 'projectsContent', 'projectsUi', 'searchMatchIds'),
+    env: spyBag('armProjectWakeTimer', 'currentProjectTree', 'isProjectSnoozed', 'projectSessionsAll', 'projectSearchResults', 'searchInput', 'searchExcluded', 'projectSnoozedKey', 'projectsContent', 'projectsUi', 'searchMatchIds'),
     model: spyBag('entries', 'otherSessionsOpen', 'projectDrawerOpen', 'sessionsWithoutProject'),
     drawers: spyBag('loadProjectCounts', 'refreshProjectDrawers'),
     rows: spyBag('projectListGroups', 'projectRowData', 'projectSortTime'),
@@ -37,6 +37,7 @@ vi.mock('../../theme/react', () => ({ RawColors: ({ children }: { children: unkn
 
 import { batchListUpdates, commitList, commitListModel, liveRowId, listModel, renderDetached, updateListRow } from './list-model';
 import { bindProjectList, renderProjectList } from './list-render';
+import { emptyProjects, setListState } from '../sidebar/list-view';
 import type { ListModel } from './ProjectList';
 import type { RowData } from './list-rows';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -181,4 +182,58 @@ describe('bindProjectList', () => {
     bindProjectList();
     expect(content.innerHTML).toBe(before);
   });
+});
+
+describe('All sessions', () => {
+  const projects = [{ id: 'quiet' }, { id: 'busy' }];
+  const draw = (): string => {
+    commitList(content, emptyModel());
+    renderProjectList();
+    return (listModel(content)?.entries ?? []).map((entry) => ('text' in entry ? entry.text : entry.kind)).join('|');
+  };
+
+  beforeEach(() => {
+    env.currentProjectTree.mockReturnValue({ projects });
+    env.projectSessionsAll.mockImplementation((project: { id: string }) => (project.id === 'busy' ? [{ sessionId: 's' }] : [{ sessionId: 'old', archived: 1 }]));
+    rows.projectListGroups.mockReturnValue({ starred: [], active: projects, snoozed: [], done: [] });
+    setListState({ view: 'sessions', showsEmpty: true });
+  });
+
+  afterEach(() => {
+    setListState({ view: 'projects', showsEmpty: true });
+  });
+
+  test('the projects with no session stand under their own heading, and are counted', () => {
+    expect(draw()).toContain('No sessions yet');
+    expect(emptyProjects.get()).toBe(1);
+  });
+
+  test('a search, or the choice not to show them, leaves them out', () => {
+    Object.assign(env, { searchMatchIds: new Set(['x']), searchInput: { value: '' }, searchExcluded: { projects: new Set(), sessions: new Set() } });
+    env.projectSearchResults.mockReturnValue([]);
+    expect(draw()).not.toContain('No sessions yet');
+    Object.assign(env, { searchMatchIds: null });
+    setListState({ showsEmpty: false });
+    expect(draw()).not.toContain('No sessions yet');
+    expect(emptyProjects.get()).toBe(1);
+  });
+});
+
+test('a search over no projects says that none matches', () => {
+  Object.assign(env, { searchMatchIds: new Set(['x']), searchInput: { value: 'x' }, searchExcluded: { projects: new Set(), sessions: new Set() } });
+  env.projectSearchResults.mockReturnValue([]);
+  commitList(content, emptyModel());
+  renderProjectList();
+  expect(listModel(content)?.entries).toContainEqual({ kind: 'empty', text: 'No project matches.' });
+});
+
+test('with the projects without sessions hidden, a starred one without them is left out too', () => {
+  env.currentProjectTree.mockReturnValue({ projects: [{ id: 'quiet' }] });
+  env.projectSessionsAll.mockReturnValue([]);
+  rows.projectListGroups.mockReturnValue({ starred: [{ id: 'quiet' }], active: [], snoozed: [], done: [] });
+  setListState({ showsEmpty: false });
+  commitList(content, emptyModel());
+  renderProjectList();
+  expect(listModel(content)?.entries.map((entry) => ('id' in entry ? entry.id : entry.kind))).toEqual(['toolbar']);
+  setListState({ showsEmpty: true });
 });

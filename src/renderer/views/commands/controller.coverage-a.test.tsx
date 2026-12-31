@@ -323,6 +323,13 @@ describe('outside clicks and placement', () => {
     Object.defineProperty(el, 'offsetHeight', { value: 300 });
     controller.place();
     expect(el.style).toMatchObject({ width: '720px', left: '8px', top: '106px' });
+    // A button at the foot of the window has the palette over it; with no room over it either, it stays inside.
+    anchor.getBoundingClientRect = () => rectWith({ right: 600, top: 760, bottom: 780 });
+    controller.place();
+    expect(el.style.top).toBe('454px');
+    anchor.getBoundingClientRect = () => rectWith({ right: 600, top: 100, bottom: 780 });
+    controller.place();
+    expect(el.style.top).toBe('492px');
     vi.stubGlobal('innerWidth', 400);
     controller.place();
     expect(el.style.width).toBe('384px');

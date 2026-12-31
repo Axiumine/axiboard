@@ -10,6 +10,7 @@ import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { WaitingSource } from '../../../../shared/src/overview/sources-sessions';
 import type { SourceAnswer } from '../../../../shared/src/overview/sources';
 import type { WidgetInput } from '../../../../shared/src/overview/widget';
+import { present } from '../../../common/present';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { sourcesOf } from '../overview/source-store';
@@ -84,6 +85,6 @@ export function useEveryNeed(projects: readonly NeedsProjectRef[]): EveryNeed[] 
   const [everywhere, ...each] = useStores(wanted);
   const now = useClock();
   const waiting: SourceAnswer<WaitingSource> | undefined = everywhere?.waiting;
-  const read = projects.map(({ id, name }, i) => ({ id, name, sources: each[i] ?? {} }));
+  const read = projects.map(({ id, name }, i) => ({ id, name, sources: present(each[i], 'the store of the project') }));
   return waiting && isKnown(read, waiting) ? everyNeed(read, waiting, now) : null;
 }

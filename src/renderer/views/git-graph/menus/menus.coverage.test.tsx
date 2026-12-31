@@ -4,13 +4,16 @@
 // a remote address with no repository name, a custom pull request address with parts missing, and the file menu of a file
 // already reviewed.
 // Run: npx vitest run src/renderer/views/git-graph/menus/menus.coverage.test.tsx
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { pageDeps } from '../page-deps';
-import { gitGraphBuildFileMenu, gitGraphBuildPullRequestUrl, gitGraphCommitDropVisible, gitGraphParseRemoteUrl, gitGraphSuggestNextTagName } from './menus';
+vi.mock('../../knowledge/links', async (original) => ({ ...(await original<object>()), knGitMenuItems: () => [] }));
+
+import { gitGraphBuildCommitMenu, gitGraphBuildFileMenu, gitGraphBuildPullRequestUrl, gitGraphCommitDropVisible, gitGraphParseRemoteUrl, gitGraphSuggestNextTagName } from './menus';
 import type { GgFile, MenuCtx } from './menus';
 import { wireGitGraph } from '../../../app/wire/git-graph';
 import { wireProjectPage } from '../../../app/wire/project-page';
 import { wireShell } from '../../../app/wire/shell';
+import { unchecked } from '../../../../../testing/stand-in';
 
 wireProjectPage();
 wireShell();
@@ -102,4 +105,13 @@ test('the reset of a file to its revision is asked with the relative path, else 
   }
   expect(asked.map((params) => params.relativePath)).toEqual(['dir/a.ts', 'b.ts']);
   expect(asked[0]).toMatchObject({ projectId: 'p', folderPath: '/r', commitHash: 'h', commitShortHash: 's' });
+});
+
+test('the menu of a commit that is the tip of a branch copies the name of that branch', () => {
+  const write = vi.fn();
+  window.api = unchecked<typeof window.api>({ writeClipboard: write });
+  const ctx = unchecked<MenuCtx>({ projectId: 'p', folderPath: '/r', commit: { hash: 'abc', shortHash: 'abc', subject: 's', parents: [] }, branchName: 'feat/discount' });
+  const item = gitGraphBuildCommitMenu(ctx).find((one) => one.id === 'copyBranchName');
+  item?.onClick?.();
+  expect(write).toHaveBeenCalledWith('feat/discount');
 });

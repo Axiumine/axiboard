@@ -107,7 +107,7 @@ Clicking a session that is stopped or archived does not start it: it shows its l
 
 **Projects without sessions** shows or hides the projects that have none; under All sessions they are a short list at the end. The search field looks through projects and sessions in both views. The view and the choices are kept across restarts.
 
-**Terminals** opens the Session Overview and leaves the list where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
+**Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
 
 With no session open, the main area shows **Pick up where you left off**, the last sessions with what each one is at and a button to answer, open or resume it, and **Start something**: a new session or a new project.
 

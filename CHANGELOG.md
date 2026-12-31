@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Projects and sessions are one list in the sidebar, seen **By project** or as **All sessions**; **Projects without sessions** shows or hides the projects that have none. On the computer, on the phone and in Axiboard Remote.
-- The sidebar's icons are in one row, with their numbers inside: the lists (Projects, Agents, Files), then the pages. **Terminals** opens the Session Overview and leaves the list where it is; Plans are in Files.
+- The sidebar's icons are in one row, with their numbers inside: the lists (Projects, Agents, Files), then the pages. **Terminals** opens the Session Overview, and Stats its page: the list stays where it is. Plans are in Files.
 - A session has three rows over it: the project, the tabs and the session. Its title comes first, with its CLI and its context after it, and **Add to split** is an icon. In the Chat, the message field is one box with its buttons in it: attach, Commands, Improve prompt, the microphone and Send.
 - The Session Overview has its filters, the order and a **View** menu on the page, in one row; under its title each card says where the session is and whether it needs you, with an orange border when it does.
 - The commands of the Git History are on the row of the views, with Push beside Pull, on the computer and in Axiboard Remote; on a phone Pull and Push are in sight and the rest is in “…”.

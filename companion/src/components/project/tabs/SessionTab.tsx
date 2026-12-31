@@ -15,6 +15,7 @@ import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
+import { useBeside } from '@/split/useBeside';
 import { useSplit } from '@/split/useSplit';
 import { useSplitMenu } from '@/split/useSplitMenu';
 import { isDuoModel, useHinge } from '@/layout/hinge';
@@ -113,6 +114,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     [onSessionChange, setView],
   );
   const splitMenu = useSplitMenu({ sessionId: shownId, onShow: showPane, inPalette: active && focused });
+  const besideMenu = useBeside(shownId, (beside) => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', beside, from: 'project' } }));
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
   const sheetSession: Session | null = actionsOpen ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
@@ -176,7 +178,8 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       <LaunchedBy session={session} />
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
-      <SessionActions session={sheetSession} onClose={onCloseActions} extra={[...extra, ...splitMenu.options]} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
+      {besideMenu.sheet}
+      <SessionActions session={sheetSession} onClose={onCloseActions} extra={[...extra, ...besideMenu.options, ...splitMenu.options]} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
     </View>
   );
 }

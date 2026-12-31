@@ -28,13 +28,15 @@ import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/session
 import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
+import { SideBySide } from '@/components/session/SideBySide';
+import { useBeside, useFitsBeside } from '@/split/useBeside';
 import { useSplitMenu } from '@/split/useSplitMenu';
 import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
 export default function SessionScreen() {
   // `from=project`: opened on both screens from a project's Session tab, which One screen goes back to.
-  const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string }>();
+  const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string; beside?: string }>();
   const data = useSessionData(params.id);
   const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
   const [actions, setActions] = useState<Session | null>(null);
@@ -60,7 +62,7 @@ export default function SessionScreen() {
   const hinge = useHinge();
   const insets = useSafeAreaInsets();
   const route = useRoute();
-  const navigation = useNavigation<NavigationProp<Record<string, { split?: string; id?: string; tab?: string }>>>();
+  const navigation = useNavigation<NavigationProp<Record<string, { split?: string; id?: string; tab?: string; beside?: string }>>>();
   const place = useNavigationState((s) => {
     const at = s.routes.findIndex((r) => r.key === route.key);
     return { top: at === s.index };
@@ -70,7 +72,10 @@ export default function SessionScreen() {
 
   // While this screen is in front: another screen pushed on top, or going
   // back to it, changes what is on screen without unmounting it.
-  const touched = useViewing(sessionId, useIsFocused());
+  const focused = useIsFocused();
+  const beside = !!params.beside;
+  // Side by side each column says what it shows.
+  const touched = useViewing(sessionId, focused && !beside);
   const onScreen = useScreenShown();
 
   const resume = async () => {
@@ -94,8 +99,23 @@ export default function SessionScreen() {
   );
   const splitMenu = useSplitMenu({ sessionId, onShow: showPane, inPalette: true });
 
+  // Two sessions, one a side: this one and `beside`, where they fit (a Duo open across both screens, a wide tablet).
+  const fitsBeside = useFitsBeside();
+  const openBeside = (beside: string) => navigation.setParams({ split: '1', beside });
+  const besideMenu = useBeside(sessionId, openBeside);
+
   const title = session ? sessionTitle(session) : 'Session';
   const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
+
+  if (fitsBeside && params.beside) {
+    const toOne = (id: string) => (params.from === 'project' && id === sessionId ? router.back() : navigation.setParams({ id, split: '0', beside: undefined }));
+    return (
+      <>
+        <Stack.Screen options={{ title, headerShown: false }} />
+        <SideBySide left={params.id} right={params.beside} shown={focused} onScreen={onScreen} onChange={({ left, right }) => navigation.setParams({ id: left, beside: right })} onSingle={toOne} />
+      </>
+    );
+  }
 
   if (split && hinge) {
     return (
@@ -166,7 +186,8 @@ export default function SessionScreen() {
       />
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
-      <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...splitMenu.options]} />
+      <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />
+      {besideMenu.sheet}
     </View>
   );
 }

@@ -83,3 +83,25 @@ test('with no session yet, only the two ways to start; a terminal that ended is 
   expect(host().textContent).not.toContain('Pick up where you left off');
   expect(host().querySelectorAll('.start-card')).toHaveLength(2);
 });
+
+test('a page over the placeholder takes the start page out of reach, and gives it back', async () => {
+  document.body.innerHTML = '<div id="main"><div id="placeholder"><div id="start-page"></div></div><div id="project-viewer" style="display: none"></div><div id="jsonl-viewer" style="display: none"></div></div>';
+  act(() => {
+    installStartPage();
+  });
+  const byId = (id: string): HTMLElement => must(document.getElementById(id));
+  const inert = async (): Promise<boolean> => {
+    await Promise.resolve();
+    return byId('placeholder').inert;
+  };
+  expect(await inert()).toBe(false);
+  byId('project-viewer').style.display = 'flex';
+  expect(await inert()).toBe(true);
+  // On the Session tab the project's page is its header alone: the start page is in sight under it.
+  byId('main').classList.add('project-working');
+  expect(await inert()).toBe(false);
+  byId('jsonl-viewer').style.display = 'flex';
+  expect(await inert()).toBe(true);
+  byId('jsonl-viewer').style.display = 'none';
+  expect(await inert()).toBe(false);
+});

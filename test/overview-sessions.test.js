@@ -11,7 +11,7 @@ const paths = require('../testing/paths');
 
 const main = (name) => require(paths.file(`src/main/${name}`));
 const { createProjectSessions } = main('overview/project-sessions');
-const { openStates, sessionsReader, waitingReader } = main('overview/readers/sessions');
+const { OPEN_EVENTS, openStates, sessionsReader, waitingReader } = main('overview/readers/sessions');
 const { createLastAction, marksReader, signsReader } = main('overview/readers/session-signs');
 const { ATTENTION_BODY } = main('alert-words');
 const { memoryDatabase } = require('../testing/memory-sqlite');
@@ -335,4 +335,8 @@ test('the last action of a session is the last one since a time', () => {
     add.run(id, tool, 'x', null, new Date(at).toISOString());
   const lastActionOf = createLastAction(db);
   assert.deepEqual([lastActionOf('a', NOW)?.tool, lastActionOf('a', NOW + 6), lastActionOf('b', 0)?.tool], ['Bash', null, 'Write']);
+});
+
+test('what the open sessions wait for is read again when a question or the settings change', () => {
+  for (const event of ['terminal-notification', 'global-settings-changed', 'open-questions-changed']) assert.ok(OPEN_EVENTS.includes(event), event);
 });

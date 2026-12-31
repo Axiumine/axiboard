@@ -33,8 +33,12 @@ function tabsOf(list: HTMLElement): HTMLElement[] {
   return Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
 }
 
-/** Whether the tabs need more than one row of the whole strip, the toggle's room aside. */
+/**
+ * Whether the tabs need more than one row of the whole strip, the toggle's room aside. A
+ * strip that is not laid out yet (no width) needs none.
+ */
 function needsRows(list: HTMLElement): boolean {
+  if (!list.clientWidth) return false;
   const widths = tabsOf(list).map((tab) => tab.offsetWidth + GAP);
   return widths.reduce((sum, width) => sum + width, -GAP) > list.clientWidth;
 }
@@ -45,10 +49,8 @@ function needsRows(list: HTMLElement): boolean {
  */
 function fitRows(list: HTMLElement, open: boolean): void {
   const tabs = tabsOf(list);
-  for (const tab of tabs) {
-    tab.style.order = '';
-    tab.style.visibility = '';
-  }
+  // Their only inline style is the one set below.
+  for (const tab of tabs) tab.removeAttribute('style');
   const [first] = tabs;
   if (open || !first) return;
   const below = (tab: HTMLElement) => tab.offsetTop > first.offsetTop;

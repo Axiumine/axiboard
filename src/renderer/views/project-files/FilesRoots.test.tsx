@@ -44,6 +44,12 @@ describe('the folders tabs', () => {
     expect(toggle(container)).toBeNull();
   });
 
+  test('a strip that is not laid out has no toggle', () => {
+    width = 0;
+    const { container } = render(<RootStrip roots={tabs(4, 0)} onPick={() => {}} />);
+    expect(toggle(container)).toBeNull();
+  });
+
   test('no folders at all', () => {
     const { container } = render(<RootStrip roots={[]} onPick={() => {}} />);
     expect(toggle(container)).toBeNull();

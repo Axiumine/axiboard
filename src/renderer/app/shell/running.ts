@@ -17,6 +17,7 @@ import { setTabFigure } from '../../views/sidebar/tab-figures';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { every, rearm } from './scheduler';
 import { POLL_FAST_MS, POLL_IDLE_MS, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
+import { waitOf, watchWaits } from '../../views/needs/session-waits';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { setActiveSession } from './core';
 import { destroySession, forgetPersistedTerminalSession, forgetTerminalHistory } from '../../terminal/terminal-manager';
@@ -159,6 +160,8 @@ function dotState(sessionId: string): string {
 /** The names of the five states, as the lists of sessions say them. */
 const STATE_NAMES = new Map<string, string>(SessionViewModel.STATUS_BUCKETS);
 
+let waitsFollowed: (() => void) | null = null;
+
 /** A card of the Overview names the state its session is in; a grid card says whether it runs. */
 function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement): void {
   const running = app.activePtyIds.has(sessionId);
@@ -166,8 +169,10 @@ function markCardState(sessionId: string, card: HTMLElement, status: HTMLElement
     status.textContent = running ? 'Running' : 'Stopped';
     return;
   }
+  // From the first card on: what the sessions wait for is read, and the cards told of each change.
+  waitsFollowed ??= watchWaits(updateRunningIndicators);
   const state = SessionViewModel.liveStateOf(sessionId, {
-    needsInput: (id) => attentionSessions.has(id),
+    needsInput: (id) => attentionSessions.has(id) || !!waitOf(id),
     isBusy: (id) => !!sessionBusyState.get(id),
     isResponseReady: (id) => responseReadySessions.has(id),
     isRunning: (id) => app.activePtyIds.has(id),

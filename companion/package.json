@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",

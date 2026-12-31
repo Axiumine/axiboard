@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.3] - 2027-01-01
+
+This version brings all of 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
+
+### Changed
+
+- On the phone, the figures of the **Task Manager** and **Stats** are in the thin line under the title, beside the computer's name, and no longer in a row of their own: an icon each for the CPU, the free memory and the free disk, and the marks of Claude and Codex with what is left of the week (**w**) and of the 5 hours (**h**).
+
 ## [3.0.2] - 2026-12-31
 
 This version brings all of 3.0.1 and 3.0.0 below, which were not published.

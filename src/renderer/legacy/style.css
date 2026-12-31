@@ -4269,7 +4269,7 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 .settings-toggle input:checked + .settings-toggle-slider {
-  background: var(--axc-plain-3ecf5a);
+  background: var(--accent);
 }
 
 .settings-toggle input:checked + .settings-toggle-slider::before {
@@ -4432,6 +4432,8 @@ button.cm-status-item:disabled { cursor: default; }
 .settings-tab.active { color: var(--axc-plain-d0d0e8); border-bottom-color: var(--accent); }
 .settings-tab:focus-visible { outline: 1px solid rgb(from var(--accent) r g b / 0.6); outline-offset: 2px; border-radius: 6px; }
 
+/* Said by the index where there is no room beside it. */
+.settings-page-title { display: none; color: var(--axc-plain-d0d0e8); }
 /* Global Settings: the index of the pages, in groups, on the left of what one of them holds. */
 .settings-tabs-group { padding: 12px 10px 4px; font-size: 12px; font-weight: 600; color: var(--axc-plain-9a9ab1); }
 .settings-tabs-group:first-child { padding-top: 0; }
@@ -4439,7 +4441,11 @@ button.cm-status-item:disabled { cursor: default; }
   .settings-form:has(> .settings-head > .settings-tabs) { display: grid; grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 32px; }
   .settings-form:has(> .settings-head > .settings-tabs) > * { grid-column: 2; }
   .settings-form > .settings-head:has(> .settings-tabs) { display: contents; }
-  .settings-head > .settings-search-input { grid-column: 2; grid-row: 1; position: sticky; top: -16px; z-index: 2; margin-bottom: 20px; background-color: var(--axc-plain-111118); }
+  /* The page's title on the left and the search on the right, in one row. */
+  .settings-head > .settings-page-title { display: block; grid-column: 2; grid-row: 1; align-self: stretch; position: sticky; top: -32px; z-index: 2; margin: 0 0 20px; padding: 6px 260px 6px 0; font-size: 20px; line-height: 28px; background: var(--axc-plain-111118); }
+  .settings-head > .settings-search-input { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; width: 240px; position: sticky; top: -30px; z-index: 3; margin: 2px 0 0; background-color: var(--axc-plain-111118); }
+  /* The title of a page is not said again by its first part. */
+  :is(#sv-pane-application, #sv-pane-editor, #sv-pane-knowledge, #sv-pane-installers, #sv-pane-improver) > .settings-section:first-child > .settings-section-title:first-child { display: none; }
   .settings-head > .settings-tabs { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; align-self: start; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 2px; max-height: calc(100vh - 120px); overflow-y: auto; margin: 0; border: 0; }
   .settings-head > .settings-tabs > .settings-tab { margin: 0; padding: 7px 10px; border: 0; border-radius: 6px; text-align: start; }
   .settings-head > .settings-tabs > .settings-tab.active { background: rgb(from var(--accent) r g b / 0.16); }

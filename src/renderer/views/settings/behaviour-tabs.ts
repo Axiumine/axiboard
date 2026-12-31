@@ -14,6 +14,8 @@ export function bindTabs(body: HTMLElement): void {
       t.tabIndex = on ? 0 : -1;
       present(body.querySelector<HTMLElement>(`.settings-pane[data-tab="${t.dataset.tab}"]`), 'pane of the tab').hidden = !on;
     }
+    const title = body.querySelector('.settings-page-title');
+    if (title) title.textContent = tab.textContent;
     body.scrollTop = 0;
   };
   for (const tab of tabs) {

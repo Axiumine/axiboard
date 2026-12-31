@@ -32,7 +32,7 @@
   gap: 8px;
   height: 34px;
   padding: 0 16px;
-  border-radius: 17px;
+  border-radius: 16px;
   border: 1px solid var(--axc-border-ffffff24);
   background: var(--axc-plain-1e1e2e);
   color: var(--axc-plain-d0d0e0);
@@ -44,7 +44,7 @@
   cursor: pointer;
   user-select: none;
   touch-action: none;
-  box-shadow: 0 4px 16px var(--axc-plain-00000059);
+  box-shadow: 0 4px 16px var(--axc-plain-00000059-2);
 }
 #load-earlier-btn:hover { background: var(--axc-plain-26263a); }
 #load-earlier-btn:active { border-color: var(--accent); }
@@ -63,10 +63,10 @@
   height: 48px;
   padding: 0 10px;
   box-sizing: border-box;
-  border-radius: 24px;
+  border-radius: 16px;
   background: var(--accent);
   color: var(--axc-onfill-ffffff-on-accent);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: none;

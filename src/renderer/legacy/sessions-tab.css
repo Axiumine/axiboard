@@ -123,8 +123,8 @@ body.session-window #sessions-bar { display: none !important; }
   height: 16px;
   padding: 0 4px;
   box-sizing: border-box;
-  border-radius: 8px;
-  font-size: 10px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   text-align: center;
@@ -144,7 +144,7 @@ body.session-window #sessions-bar { display: none !important; }
   overflow-y: auto;
   background: var(--axc-plain-1c1c24);
   border: 1px solid var(--axc-border-ffffff1a-2);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: 0 12px 32px var(--axc-plain-00000073);
 }
 .ovp-in-bar {

@@ -3,12 +3,14 @@
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { useSessionAgents } from '@/agents/queries';
 import { CHAT_COLUMN } from '@/components/ChatView';
 import { cursorMoved, replaceDraft, useDictation } from '@/dictation/dictation';
 import { useDictationReady } from '@/dictation/queries';
 import { uploadHint } from '@/sessions/attachments';
 import { draftReady, getDraft, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
 import type { Session, SessionState } from '@/sessions/model';
+import { withAgentRequests } from '@axiboard/shared/agent-mentions';
 import { applyToDraft } from '@axiboard/shared/command-catalog-model';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -92,11 +94,15 @@ export function ChatComposer({
   const dictating = useDictation((s) => s.sessionId === sessionId && s.phase !== 'idle');
   const canSend = !sending && !dictating && draftReady(draft, canAttach);
 
+  const agents = useSessionAgents(sessionId, draft.text.includes('@'));
+
   const submit = async () => {
     if (!canSend) return;
     setSending(true);
     try {
-      await sendDraft(sessionId, write, { attach: canAttach });
+      // A message that names an agent with @ also tells the CLI what it is.
+      const slugs = agents.map(({ slug }) => slug);
+      await sendDraft(sessionId, write, { attach: canAttach, sentAs: (text) => withAgentRequests(text, slugs) });
     } catch (err: any) {
       Alert.alert('Could not send', err?.message || String(err));
     } finally {

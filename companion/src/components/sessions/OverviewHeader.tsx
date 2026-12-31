@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { HeaderButton } from '@/components/HeaderButton';
@@ -17,7 +17,7 @@ import { FilterChips } from './ListControls';
  * its title, how many sessions, what is filtered, New session and the button
  * that opens those shown in windows. The toolbar and the search are the sidebar's.
  */
-export function OverviewHeader({ model, shown }: { model: ListModel; shown: readonly string[] }) {
+export function OverviewHeader({ model, shown, view }: { model: ListModel; shown: readonly string[]; view?: ReactNode }) {
   const canOpenWindows = useCanOpenWindows();
   const { toOpen, onShown } = useShownSessions();
   useEffect(() => {
@@ -32,6 +32,7 @@ export function OverviewHeader({ model, shown }: { model: ListModel; shown: read
         <Text style={styles.count}>{model.data.ready ? countLabel(model.list.total, model.list.running) : ''}</Text>
         <FilterChips model={model} />
       </ScrollView>
+      {view}
       <HeaderButton icon="add" label="New session" accessibilityLabel="New session" variant="primary" onPress={() => router.push('/new')} />
       {canOpenWindows && toOpen.length ? <HeaderButton icon="open-outline" accessibilityLabel={OPEN_ALL} onPress={() => openSessionWindows(toOpen)} /> : null}
     </View>

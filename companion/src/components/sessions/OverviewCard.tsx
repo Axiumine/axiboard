@@ -21,6 +21,8 @@ type Props = {
   /** Whether it has a live process: its terminal is in the card. */
   live: boolean;
   width: number;
+  /** Its own height (CARD_HEIGHT) when not said. */
+  height?: number;
   /** The terminal shows: the card is on screen and the page is under its limit. */
   attach: boolean;
   folder: string;
@@ -50,7 +52,7 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
  * Stop while it runs and ⋯), its live terminal, and its state, age and context. A session that is not running is a
  * light card with its last message and Resume.
  */
-export const OverviewCard = memo(function OverviewCard({ session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop }: Props) {
+export const OverviewCard = memo(function OverviewCard({ session, state, live, width, height = CARD_HEIGHT, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop }: Props) {
   const context = useContextUsage(session.sessionId);
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
@@ -59,7 +61,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
   return (
-    <View style={[styles.card, { width }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
+    <View style={[styles.card, { width, height }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: dot }]} />
         <View style={styles.titles}>
@@ -111,7 +113,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
 });
 
 const styles = StyleSheet.create({
-  card: { height: CARD_HEIGHT, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, overflow: 'hidden' },
+  card: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, overflow: 'hidden' },
   attention: { borderColor: colors.attention },
   header: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingStart: spacing.md, paddingEnd: spacing.xs, backgroundColor: colors.surface },
   dot: { width: 9, height: 9, borderRadius: 5, marginEnd: spacing.xs },

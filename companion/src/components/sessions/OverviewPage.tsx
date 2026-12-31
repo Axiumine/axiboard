@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
+import { Pressable, ScrollView, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
@@ -10,6 +10,8 @@ import type { SheetOption } from '@/components/Sheet';
 import { TerminalView } from '@/components/TerminalView';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { rowState, sessionTitle, type Session } from '@/sessions/model';
+import { NO_CHOICE, overviewShape, parseOverviewView, useOverviewView } from '@/sessions/overview-view';
+import { loadPrefs } from '@/store/prefs';
 import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { askToStopOne } from '@/sessions/stop';
@@ -21,6 +23,7 @@ import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
+import { OverviewViewButton } from './OverviewViewButton';
 
 type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
 
@@ -28,6 +31,8 @@ type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
 
 const keyOf = (item: Item) => (item.kind === 'row' ? item.key : `older:${item.groupKey}`);
+/** What the page keeps for its title and search, above the cards. */
+const TOOLBAR_ROOM = 96;
 const VIEWABILITY = { itemVisiblePercentThreshold: 10 };
 
 const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
@@ -58,21 +63,27 @@ export function OverviewPage({
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing } = data.facts;
 
-  const [width, setWidth] = useState(0);
-  const columns = columnsFor(width - 2 * spacing.lg);
-  const size = cardWidth(width - 2 * spacing.lg, columns);
-  const onLayout = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  const [page, setPage] = useState({ width: 0, height: 0 });
+  const saved = useOverviewView((s) => s.view);
+  const view = useMemo(() => saved ?? parseOverviewView(loadPrefs().overviewView), [saved]);
+  const inner = page.width - 2 * spacing.lg;
+  // A phone has one card under another, whatever was chosen on a wider screen.
+  const wide = columnsFor(inner) > 1;
+  const { columns, cardHeight } = overviewShape(wide ? view : NO_CHOICE, inner, page.height - TOOLBAR_ROOM);
+  const carousels = wide && view.carousels;
+  const size = cardWidth(inner, columns);
+  const onLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => setPage({ width: layout.width, height: layout.height }), []);
 
   // With no grouping there are headings too once some are under "Later".
   const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return list.groups.map((group) => {
-      const rows: Item[] = rowsOf(group.cards, columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
+      const rows: Item[] = rowsOf(group.cards, carousels ? group.cards.length || 1 : columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
       if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
     });
-  }, [list.groups, grouped, applied.group.collapsed, columns]);
+  }, [list.groups, grouped, applied.group.collapsed, columns, carousels]);
 
   // The live cards in page order, and every card on screen (one resumed in place is live without a scroll):
   // only the live ones on screen show their terminal.
@@ -123,36 +134,40 @@ export function OverviewPage({
           </Pressable>
         );
       }
-      return (
-        <View style={styles.row}>
-          {item.cards.map((card) => {
-            const session = card.session;
-            const folder = folderOf(session, projects).label;
-            const project = projectOf(session, projects)?.name;
-            return (
-              <OverviewCard
-                key={card.id}
-                session={session}
-                state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
-                live={card.live}
-                width={size}
-                attach={attached.has(card.id)}
-                folder={folder}
-                project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
-                preview={card.live ? null : previewText(previews, session)}
-                earlier={card.earlier.length}
-                onOpen={press}
-                onMaximize={maximize}
-                onMore={showActions}
-                onStop={askToStopOne}
-                onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
-              />
-            );
-          })}
-        </View>
+      const cards = item.cards.map((card) => {
+        const session = card.session;
+        const folder = folderOf(session, projects).label;
+        const project = projectOf(session, projects)?.name;
+        return (
+          <OverviewCard
+            key={card.id}
+            session={session}
+            state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
+            live={card.live}
+            width={size}
+            height={cardHeight}
+            attach={attached.has(card.id)}
+            folder={folder}
+            project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+            preview={card.live ? null : previewText(previews, session)}
+            earlier={card.earlier.length}
+            onOpen={press}
+            onMaximize={maximize}
+            onMore={showActions}
+            onStop={askToStopOne}
+            onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
+          />
+        );
+      });
+      return carousels ? (
+        <ScrollView horizontal contentContainerStyle={styles.row}>
+          {cards}
+        </ScrollView>
+      ) : (
+        <View style={styles.row}>{cards}</View>
       );
     },
-    [projects, reviewing, live, notices, size, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded],
+    [projects, reviewing, live, notices, size, cardHeight, carousels, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded],
   );
 
   const chips = filterChips(applied.filters, projects);
@@ -182,7 +197,12 @@ export function OverviewPage({
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      {beside ? <OverviewHeader model={model} shown={order} /> : <ListControls model={model} />}
+      {beside ? <OverviewHeader model={model} shown={order} view={wide ? <OverviewViewButton /> : null} /> : <ListControls model={model} />}
+      {!beside && wide ? (
+        <View style={styles.viewRow}>
+          <OverviewViewButton />
+        </View>
+      ) : null}
       <SectionList
         sections={sections}
         keyExtractor={keyOf}
@@ -222,6 +242,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   row: { flexDirection: 'row', gap: CARD_GAP, marginBottom: CARD_GAP },
+  viewRow: { alignItems: 'flex-end', paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.raised },
   older: { paddingVertical: spacing.md },
   olderText: { color: colors.accent, fontSize: 13 },

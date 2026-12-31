@@ -5,8 +5,10 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { loadPrefs, savePrefs } from '@/store/prefs';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 import { matchCommands, recentFirst, usedNow } from '@axiboard/shared/palette-match';
+import { keysText } from './command';
 import { usePaletteCommands, type PaletteCommand } from './commands';
 import { usePaletteKey } from './key';
 import { hidePalette, usePalette } from './store';
@@ -117,6 +119,7 @@ function PaletteBox() {
                   {row.label}
                 </Text>
                 <Text style={styles.group}>{row.group}</Text>
+                {ON_COMPUTER && row.keys ? <Text style={styles.keys}>{keysText(row.keys, navigator.platform)}</Text> : null}
               </Pressable>
             ))}
             {rows.length || asking ? null : <Text style={styles.empty}>No command matches.</Text>}
@@ -143,5 +146,6 @@ const styles = StyleSheet.create({
   lit: { backgroundColor: 'rgba(128,136,255,0.18)' },
   label: { flex: 1, color: colors.text, fontSize: 14 },
   group: { color: colors.textFaint, fontSize: 11.5 },
+  keys: { color: colors.textDim, fontSize: 12, minWidth: 56, textAlign: 'right' },
   empty: { color: colors.textFaint, padding: spacing.lg },
 });

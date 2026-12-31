@@ -23,7 +23,16 @@ export type FindOptions = { matchCase: boolean; wholeWord: boolean; isRegex: boo
  */
 export type FindResult = { count: number; current: number; limited: boolean; error?: string; replaced?: number };
 
+/** A name in the file: its line and its character from 0 (scripts/editor-page/code.ts). */
+export type SymbolAt = { word: string; line: number; character: number };
+export type CodeAction = 'menu' | 'definition' | 'usages' | 'rename' | 'symbols' | 'line';
+/** A symbol of the file (scripts/editor-page/symbols.ts); `line` from 0. */
+export type FileSymbol = { name: string; kind: string; line: number; depth: number };
+
 export type EditorMessage =
+  | { type: 'code'; action: CodeAction; at: SymbolAt | null }
+  | { type: 'symbols'; id: number; symbols: FileSymbol[] }
+  | { type: 'at'; id: number; at: SymbolAt | null }
   | { type: 'ready' }
   | { type: 'loaded' }
   | { type: 'changed' }
@@ -34,7 +43,7 @@ export type EditorMessage =
   // The page shows a file whose grammar it does not carry: the app puts the grammar's script in (languageScript).
   | { type: 'needLanguage'; addon: string };
 
-export type EditorCall = 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'getSelection' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind';
+export type EditorCall = 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'getSelection' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind' | 'symbols' | 'symbolAt' | 'goTo';
 
 /**
  * The script that calls window.ax[fn](...args) in the page. Each argument
@@ -61,6 +70,22 @@ const ADDON = /^lang-[a-z]+$/;
  */
 export function languageScript(addon: string, source: string): string {
   return `${source}\n;window.ax.languageReady(${JSON.stringify(addon)});true;`;
+}
+
+const CODE_ACTIONS: readonly string[] = ['menu', 'definition', 'usages', 'rename', 'symbols', 'line'];
+const isCount = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0;
+
+function symbolOf(at: any): SymbolAt | null {
+  return at && typeof at.word === 'string' && at.word.length <= 200 && isCount(at.line) && isCount(at.character) ? { word: at.word, line: at.line, character: at.character } : null;
+}
+
+/** The messages about names and symbols. */
+function codeMessage(message: any): EditorMessage | null {
+  if (message.type === 'code') return CODE_ACTIONS.includes(message.action) ? { type: 'code', action: message.action, at: symbolOf(message.at) } : null;
+  if (!Number.isInteger(message.id)) return null;
+  if (message.type === 'at') return { type: 'at', id: message.id, at: symbolOf(message.at) };
+  if (!Array.isArray(message.symbols)) return null;
+  return { type: 'symbols', id: message.id, symbols: message.symbols.filter((s: any) => s && typeof s.name === 'string' && typeof s.kind === 'string' && isCount(s.line) && isCount(s.depth)) };
 }
 
 /** A message from the page, or null for anything that is not one. */
@@ -91,6 +116,10 @@ export function parseMessage(data: string): EditorMessage | null {
     case 'text':
       if (!Number.isInteger(message.id) || typeof message.text !== 'string') return null;
       return { type: 'text', id: message.id, text: message.text };
+    case 'code':
+    case 'at':
+    case 'symbols':
+      return codeMessage(message);
     case 'needLanguage':
       if (typeof message.addon !== 'string' || !ADDON.test(message.addon)) return null;
       return { type: 'needLanguage', addon: message.addon };

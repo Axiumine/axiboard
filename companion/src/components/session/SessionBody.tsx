@@ -22,6 +22,7 @@ import { useSplit } from '@/split/useSplit';
 import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
+import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { LimitOffer } from '@/components/session-extras/LimitOffer';
@@ -87,6 +88,7 @@ export function SessionBody({
   onFindOpen,
   onShowSession,
   splitWindow,
+  banded = false,
 }: {
   data: SessionData;
   view: SessionView;
@@ -100,6 +102,8 @@ export function SessionBody({
   onFindOpen?: (open: boolean) => void;
   onShowSession?: (id: string) => void;
   splitWindow?: string;
+  /** A computer's band over it has what there is to look at. */
+  banded?: boolean;
 }) {
   const { sessionId, session, isTerminal, state, running, transcript } = data;
   const shown: SessionView = isTerminal ? 'terminal' : view;
@@ -115,7 +119,7 @@ export function SessionBody({
       <DiffBanner data={data} />
       <LimitOffer session={session} />
       <ContinueAt sessionId={sessionId} />
-      <QualityBar sessionId={sessionId} />
+      <QualityBar sessionId={sessionId} noteOnly={banded} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {panes && onShowSession ? <SplitView scope={scope} layout={split} focused={sessionId} onShow={onShowSession} visible={onScreen} findOpen={findOpen} onFindOpen={onFindOpen} /> : null}
@@ -145,7 +149,12 @@ export function SessionBody({
       </View>
       <AskReturn sessionId={sessionId} />
       {/* In a split every pane has its own of these two. */}
-      {running && !isTerminal && onScreen && !panes ? <PermissionAnswer sessionId={sessionId} /> : null}
+      {running && !isTerminal && onScreen && !panes ? (
+        // On a computer the card over the chat stands in its column.
+        <View style={ON_COMPUTER && shown === 'chat' && styles.chatColumn}>
+          <PermissionAnswer sessionId={sessionId} onOpenTerminal={shown === 'chat' ? () => onView('terminal') : undefined} />
+        </View>
+      ) : null}
       {panes ? null : <OfflineNote />}
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.

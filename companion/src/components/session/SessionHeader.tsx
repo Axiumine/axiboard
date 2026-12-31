@@ -9,12 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
-import { useOpenSession } from '@/projects/open-session';
 import { RunsAs } from '@/components/agents/RunsAs';
-import { launcherOf } from '@/sessions/launches';
-import { sessionTitle, type Session, type SessionState } from '@/sessions/model';
-import { useLaunchIndex } from '@/sessions/useLaunchIndex';
+import { BandActions, BandButton, BandTitle } from '@/components/project/tabs/SessionBand';
+import { LaunchedBy } from '@/components/session/LaunchedBy';
+import type { Session, SessionState } from '@/sessions/model';
+import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
+
+export { LaunchedBy };
 
 export type SessionTab = 'chat' | 'terminal';
 /** The project's Sessions tab has the desktop's third one. */
@@ -57,46 +59,13 @@ export function SegmentedControl<T extends SessionsSegment = SessionTab>({ tab, 
 }
 
 /**
- * "Launched by {title}" under a session's header, when another session
- * started it: a tap opens that one (in the project's Session tab inside a
- * project, else on its own screen). Nothing for the others.
- */
-export function LaunchedBy({ session }: { session: Session | undefined }) {
-  const launches = useLaunchIndex();
-  const openSession = useOpenSession();
-  const launcher = session ? launcherOf(session, launches) : null;
-  if (!launcher) return null;
-  const text = `Launched by ${sessionTitle(launcher)}`;
-  return (
-    <Pressable onPress={() => openSession(launcher.sessionId)} style={({ pressed }) => [styles.launched, pressed && styles.launchedPressed]} accessibilityRole="link" accessibilityLabel={text}>
-      <Text style={styles.launchedText} numberOfLines={1}>
-        {text}
-      </Text>
-      <Ionicons name="chevron-forward" size={14} color={colors.textDim} />
-    </Pressable>
-  );
-}
-
-/**
  * A session's header: back, its state dot, title and a subtitle that says
  * what it does, the session actions; under it the session that started it,
  * when another one did, and Chat | Terminal (not for a plain terminal, which
  * has no chat). `onFind` adds a search button (find in what is shown).
  * `back` false: a window of its own, which goes nowhere.
  */
-export function SessionHeader({
-  back = true,
-  title,
-  subtitle,
-  state,
-  onMore,
-  onFind,
-  finding = false,
-  tab,
-  onTab,
-  showTabs,
-  session,
-}: {
+type HeaderProps = {
   back?: boolean;
   title: string;
   subtitle: string;
@@ -110,10 +79,28 @@ export function SessionHeader({
   showTabs: boolean;
   /** The session shown, for the link to the one that started it. */
   session?: Session;
-}) {
+};
+
+/** A computer's: the same one band as over a session of a project. */
+function ComputerBand({ back, subtitle, state, onMore, onFind, finding, tab, onTab, showTabs, session }: HeaderProps) {
+  return (
+    <View style={styles.band}>
+      {back ? <BandButton icon="chevron-back" label="Back" onPress={goBack} /> : null}
+      <BandTitle sessionId={session?.sessionId ?? ''} session={session} state={state} about={subtitle} />
+      {showTabs ? <SegmentedControl tab={tab} onChange={onTab} waiting={state === 'attention'} compact /> : null}
+      <BandActions session={session} running={state !== 'idle'} onMore={onMore}>
+        {onFind ? <BandButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={onFind} /> : null}
+      </BandActions>
+    </View>
+  );
+}
+
+export function SessionHeader(props: HeaderProps) {
+  const { back = true, title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session } = props;
   const { top } = useSafeAreaInsets();
   const dot = STATE_COLORS[state];
   const context = useContextUsage(session?.sessionId);
+  if (ON_COMPUTER) return <ComputerBand {...props} back={back} />;
   return (
     <View style={[styles.container, { paddingTop: top }]}>
       <View style={[styles.bar, !back && styles.barAlone]}>
@@ -157,6 +144,7 @@ export function SessionHeader({
 }
 
 const styles = StyleSheet.create({
+  band: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingStart: spacing.md, paddingEnd: spacing.sm, backgroundColor: colors.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   container: { backgroundColor: chrome.header.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   bar: { height: 56, flexDirection: 'row', alignItems: 'center', paddingStart: 6, paddingEnd: spacing.md },
   barAlone: { paddingStart: spacing.lg },
@@ -167,9 +155,6 @@ const styles = StyleSheet.create({
   subtitle: { color: chrome.header.faint, fontSize: 12, lineHeight: 16 },
   more: { marginStart: spacing.sm },
   tabs: { height: 54, paddingHorizontal: spacing.lg, paddingBottom: 7, justifyContent: 'center' },
-  launched: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: spacing.lg },
-  launchedPressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
-  launchedText: { flexShrink: 1, color: colors.accent, fontSize: 13, fontWeight: '600' },
   segments: { height: 40, flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   segmentsCompact: { height: 34, borderRadius: 10 },
   segment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 6 },

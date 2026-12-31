@@ -4,11 +4,12 @@
 // and a microphone to open. Whoever has audio (a page, the phone) opens a
 // microphone, feeds it and closes it, and never knows which engine is behind.
 import path from 'node:path';
+import type { EngineToDownload } from '../../common/ipc/listening-api';
 import type { StoredFile } from '../../common/stored-file';
 import { messageOf } from '../../common/unknown-values';
 import { worker } from '../app-paths';
 import { freeBytesOf } from '../disk-free';
-import { ENGINES, engineFor } from './catalog';
+import { ENGINES, bestEngine, settledEngine, suggestedEngine } from './catalog';
 import type { KnownEngine, ModelLicense, SpeechEngine } from './catalog';
 import type { DownloadDeps } from './download';
 import { EngineProcess } from './engine-process';
@@ -49,11 +50,12 @@ export interface SpeechDeps {
   onChange: () => void;
 }
 
-/** An engine as the settings show it. `isBest` is the one for this computer, `isUsed` the one a dictation takes now. `note`: what else to know before it is used. */
+/** An engine as the settings show it. `isBest` is the one for this computer, `isSuggested` the one for who chose none, `isUsed` the one a dictation takes now. `note`: what else to know before it is used. */
 export interface ShownEngine extends EngineStatus {
   name: string;
   license: ModelLicense;
   isBest: boolean;
+  isSuggested: boolean;
   isUsed: boolean;
   note?: string;
 }
@@ -69,10 +71,11 @@ export interface SpeechStatus {
 /** Whether the engine of the next dictation is on this computer. 'unknown': which one it is could not be told, so far. */
 export type EngineState = 'ready' | 'missing' | 'unknown';
 
-/** What can be told with nothing started. `used` is the engine of the next dictation, null when the graphics card decides and was not looked for. */
+/** What can be told with nothing started. `used` is the engine of the next dictation, null when the graphics card decides and was not looked for. `first`: the one the first dictation downloads, as the user chose none. */
 export interface SpeechAtRest {
   engines: (EngineStatus & { name: string })[];
   used: string | null;
+  first: EngineToDownload | null;
 }
 
 export interface Speech {
@@ -132,9 +135,10 @@ class SpeechService implements Speech {
     } catch (err) {
       return { unavailable: messageOf(err), engines: [], detector: null, prepared: null };
     }
-    const best = engineFor({ chosen: null, gpu });
+    const best = bestEngine(gpu);
     const all = this.engines();
-    const used = engineFor({ chosen: this.deps.chosenEngine(), gpu }, all);
+    const suggested = suggestedEngine(this.languageOf(), all);
+    const used = this.settled(all) ?? bestEngine(gpu, all);
     return {
       unavailable: null,
       engines: all.map((engine) => ({
@@ -142,6 +146,7 @@ class SpeechService implements Speech {
         name: engine.name,
         license: engine.license,
         isBest: engine === best,
+        isSuggested: engine === suggested,
         isUsed: engine === used,
         ...(engine.note !== undefined && { note: engine.note }),
       })),
@@ -174,13 +179,13 @@ class SpeechService implements Speech {
   }
 
   atRest(): SpeechAtRest {
-    const chosen = this.deps.chosenEngine();
     const engines = this.engines();
     // The chip of a Mac always has a graphics processor the engines can use.
-    const isKnown = this.deps.platform === 'darwin' || engines.some(({ id }) => id === chosen);
+    const used = this.settled(engines) ?? (this.deps.platform === 'darwin' ? bestEngine(true, engines) : null);
     return {
       engines: engines.map(({ id, name }) => ({ ...this.models.statusOf(id), name })),
-      used: isKnown ? engineFor({ chosen, gpu: true }, engines).id : null,
+      used: used?.id ?? null,
+      first: this.first(engines),
     };
   }
 
@@ -218,11 +223,29 @@ class SpeechService implements Speech {
 
   /** The engine of the next dictation. The graphics card is only looked for when it matters. */
   private async engineToUse(): Promise<KnownEngine> {
-    const chosen = this.deps.chosenEngine();
     const engines = this.engines();
-    const isKnown = engines.some(({ id }) => id === chosen);
-    if (isKnown) this.checkAvailable();
-    return engineFor({ chosen, gpu: isKnown ? false : await this.hasGpu() }, engines);
+    const settled = this.settled(engines);
+    if (!settled) return bestEngine(await this.hasGpu(), engines);
+    this.checkAvailable();
+    return settled;
+  }
+
+  /** The language that is dictated, as far as it is known: the one of the settings, else the computer's. */
+  private languageOf(): string {
+    return this.deps.language() ?? this.deps.systemLanguage();
+  }
+
+  private settled(engines: readonly KnownEngine[]): KnownEngine | undefined {
+    return settledEngine({ chosen: this.deps.chosenEngine(), language: this.languageOf() }, engines);
+  }
+
+  /** The engine the first dictation downloads: none for who chose one, or has it already. */
+  private first(engines: readonly KnownEngine[]): EngineToDownload | null {
+    const chosen = this.deps.chosenEngine();
+    const isSettled = !this.isMade || engines.some(({ id }) => id === chosen);
+    const suggested = isSettled ? undefined : suggestedEngine(this.languageOf(), engines);
+    if (!suggested || this.models.pathsOf(suggested.id)) return null;
+    return { id: suggested.id, name: suggested.name, bytes: this.models.statusOf(suggested.id).totalBytes };
   }
 
   private readonly found = (): FoundEngine[] => foundEngines(this.otherApps);
@@ -250,9 +273,13 @@ class SpeechService implements Speech {
     return { ...files, tinyAsr: { ...tinyAsr, program, ...(languages?.includes(usual) && { usual }) } };
   }
 
+  /** Whether an engine is made for this kind of computer. */
+  private get isMade(): boolean {
+    return this.deps.platform !== 'win32' || this.deps.arch !== 'arm64';
+  }
+
   private checkAvailable(): void {
-    const { platform, arch } = this.deps;
-    if (platform === 'win32' && arch === 'arm64') throw new SpeechError('unavailable', 'There is no dictation engine for Windows on Arm');
+    if (!this.isMade) throw new SpeechError('unavailable', 'There is no dictation engine for Windows on Arm');
   }
 
   private async hasGpu(): Promise<boolean> {

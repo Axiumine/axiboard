@@ -43,18 +43,27 @@ function isUsed({ speechAtRest, choices }: VoiceDeps): boolean {
   return isAlwaysListening || engine !== '' || speechAtRest().engines.some(({ state }) => state === 'ready');
 }
 
-/** The models that another app has are there to use, with nothing to download but the voice detector. */
-function ofOthers(engines: readonly Resting[]): InstallationFinding | null {
+/** The models that another app has are there to use, with nothing to download but the voice detector; '' when there are none. */
+function ofOthers(engines: readonly Resting[]): string {
   const shared = engines.flatMap(({ name, sharedBy }) => (sharedBy ? [{ name, app: sharedBy.app }] : []));
   const first = shared.at(0);
-  return first ? { state: 'optional', text: `No engine is chosen yet. ${first.app} has ${shared.map(({ name }) => name).join(', ')} on this computer: use it from there, ${IN_SETTINGS}.` } : null;
+  return first ? ` ${first.app} has ${shared.map(({ name }) => name).join(', ')} on this computer: use it from there, ${IN_SETTINGS}.` : '';
 }
 
-/** No engine yet: what one takes, and whether there is room for it. */
-function noEngine(best: Resting | undefined, free: number): InstallationFinding {
-  const size = best ? ` ${best.name}, the best for this computer, takes ${sizeText(best.totalBytes)}.` : '';
-  const room = best && free < best.totalBytes ? ` Only ${sizeText(free)} is free on its disk.` : '';
-  return { state: 'optional', text: `No engine is downloaded. Dictation needs one: choose it ${IN_SETTINGS}.${size}${room}` };
+/** Whether there is room for what is still to come. */
+const roomFor = (bytes: number, free: number): string => (free < bytes ? ` Only ${sizeText(free)} is free on its disk.` : '');
+
+/** No engine is chosen, and the first dictation brings one. */
+function bringsFirst({ name, bytes }: NonNullable<SpeechAtRest['first']>, engines: readonly Resting[], free: number): InstallationFinding {
+  return { state: 'optional', text: `No engine is chosen yet: the first dictation downloads ${name}, which takes ${sizeText(bytes)}.${roomFor(bytes, free)}${ofOthers(engines)}` };
+}
+
+/** No engine yet, and none that comes by itself: what the best one takes. */
+function noEngine(best: Resting | undefined, engines: readonly Resting[], free: number): InstallationFinding {
+  const others = ofOthers(engines);
+  if (others) return { state: 'optional', text: `No engine is chosen yet.${others}` };
+  const size = best ? ` ${best.name}, the best for this computer, takes ${sizeText(best.totalBytes)}.${roomFor(best.totalBytes, free)}` : '';
+  return { state: 'optional', text: `No engine is downloaded. Dictation needs one: choose it ${IN_SETTINGS}.${size}` };
 }
 
 /** A download that is under way or did not end, or null. */
@@ -71,15 +80,21 @@ function downloadOf(engines: readonly Resting[]): InstallationFinding | null {
   return stopped ? { state: 'optional', text: `The download of ${stopped.name} stopped before its end. Start it again ${IN_SETTINGS}: it goes on from where it was.` } : null;
 }
 
+/** Nobody chose an engine or needs one now: what there is to do, or null when somebody does. */
+function notChosen(deps: VoiceDeps, inUse: Resting | undefined): InstallationFinding | null {
+  const { engines, first } = deps.speechAtRest();
+  if (first && !deps.choices().isAlwaysListening) return bringsFirst(first, engines, deps.freeSpeechBytes());
+  return isUsed(deps) ? null : noEngine(inUse, engines, deps.freeSpeechBytes());
+}
+
 function checkDictation(deps: VoiceDeps): InstallationFinding {
   if (!isMade(deps.computer)) return NO_ENGINE_HERE;
   if (!deps.hasSpeechLibrary()) return { state: isUsed(deps) ? 'fix' : 'optional', text: `The library that runs the engines is not in Axiboard. ${AGAIN}` };
   const { engines, used } = deps.speechAtRest();
   const inUse = engines.find(({ id }) => id === used);
   if (inUse?.state === 'ready') return { state: 'ok', text: `${inUse.name} is ready. It takes ${sizeText(inUse.totalBytes)} on the disk.` };
-  const download = downloadOf(engines);
-  if (download) return download;
-  if (!isUsed(deps)) return ofOthers(engines) ?? noEngine(inUse, deps.freeSpeechBytes());
+  const toDo = downloadOf(engines) ?? notChosen(deps, inUse);
+  if (toDo) return toDo;
   if (inUse) return { state: 'fix', text: `${inUse.name} is the engine in use, and is not on this computer. Download it ${IN_SETTINGS}, or use another one there.` };
   const ready = engines.filter(({ state }) => state === 'ready').map(({ name }) => name);
   return { state: 'unknown', text: `On this computer: ${ready.join(', ')}. Which engine is used is known once the microphone opens.` };

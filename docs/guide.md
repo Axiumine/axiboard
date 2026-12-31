@@ -1244,7 +1244,7 @@ Example:
 
 ## Voice
 
-Axiboard writes what you say with a speech model that runs on this computer. It has none until you download one in **Settings › Voice**, or use there [one that another app has](#models-that-another-app-has); until then no key opens the microphone.
+Axiboard writes what you say with a speech model that runs on this computer. It has none at first: the first click on a microphone downloads [TinyASR](#tinyasr) (39 MB) and says when it is here, and nothing is downloaded before that click. To use another one, choose it in **Settings › Voice**, where [one that another app has](#models-that-another-app-has) can be used too. Until an engine is here no key opens the microphone. If you dictate in a language that TinyASR does not write, you choose the engine yourself, there.
 
 **How the microphone is opened decides what your words are, never what you say:**
 
@@ -1389,12 +1389,12 @@ What it did stays in the log of the voice's changes: the action and the app, nev
 
 | Engine | Download | Made for |
 |---|---|---|
-| Qwen3-ASR 1.7B | 2.2 GB | A computer with a graphics processor it can use, such as a Mac with Apple silicon |
-| Parakeet Ultra | 742 MB | The other computers |
+| Qwen3-ASR 1.7B | 2.2 GB | The fewest mistakes, on a computer with a graphics processor it can use, such as a Mac with Apple silicon |
+| Parakeet Ultra | 742 MB | Fewer mistakes than TinyASR, on the other computers |
 | Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than Qwen3-ASR and Parakeet Ultra |
-| TinyASR | 39 MB | No computer by itself: it is there to choose, where space and memory count most. It writes English, Spanish, Italian and Portuguese |
+| TinyASR | 39 MB | Whoever has chosen no engine, on any computer. It writes English, Spanish, Italian and Portuguese |
 
-Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+Settings › Voice marks the suggested one, which is used when you chose none, and the best one for this computer, which makes fewer mistakes and takes more space. It shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
 
 #### TinyASR
 

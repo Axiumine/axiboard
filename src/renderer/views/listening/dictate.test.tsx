@@ -12,7 +12,8 @@ import { shortcutChanges } from '../../app/shortcuts/bindings';
 import { sessionInFront } from '../../state/claude-accounts';
 import { DictateButton } from './DictateButton';
 import { DictationNotice } from './DictationNotice';
-import { chatFieldOf, dictateHere, dictationNews, holdToDictate, stopDictating, targetAt } from './dictate';
+import { chatFieldOf, dictateHere, holdToDictate, stopDictating, targetAt } from './dictate';
+import { dictationNews } from './dictation-news';
 import { installDictation } from './install';
 
 const place = vi.hoisted((): { now: unknown } => ({ now: null }));
@@ -260,8 +261,11 @@ describe('the words that found no place', () => {
     await afterwards(() => {
       dictateHere();
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Download an engine first, in Settings › Voice.');
+    await vi.waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Download an engine first, in Settings › Voice.');
+    });
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+    expect(voice.api.downloadSpeechEngine).not.toHaveBeenCalled();
   });
 });
 
@@ -290,6 +294,22 @@ describe('the button', () => {
     expect(voice.api.endDictation).toHaveBeenCalledWith(1);
     await afterwards(() => {
       voice.heard.tell({ id: 1, type: 'end', problem: null });
+    });
+    expect(button()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('is there for who chose no engine, says what the first click downloads, and the click downloads it', async () => {
+    Object.assign(voice.now, { hasEngine: false, toDownload: { id: 'tiny', name: 'TinyASR', bytes: 39_257_754 } });
+    voice.api.openDictation.mockResolvedValueOnce(null);
+    await afterwards(() => {
+      render(<DictateButton sessionId="s1" />);
+    });
+    expect(button().title).toBe('Dictate (first it downloads TinyASR, 39 MB)');
+    await afterwards(() => {
+      fireEvent.click(button());
+    });
+    await vi.waitFor(() => {
+      expect(voice.api.downloadSpeechEngine).toHaveBeenCalledExactlyOnceWith('tiny');
     });
     expect(button()).toHaveAttribute('aria-pressed', 'false');
   });

@@ -11,6 +11,8 @@ export interface DictationHandlers {
   onKept?: (text: string, why: string) => void;
   /** Once, whatever ended it. */
   onEnd: (problem: string | null) => void;
+  /** In place of the end: there is no engine to write it. */
+  onNoEngine: () => void;
 }
 
 export interface OpenDictation {
@@ -18,9 +20,7 @@ export interface OpenDictation {
   finish: () => void;
 }
 
-export const NO_ENGINE = 'Download an engine first, in Settings › Voice.';
-
-export function openDictation(request: DictationRequest, { onText, onKept, onEnd }: DictationHandlers): OpenDictation {
+export function openDictation(request: DictationRequest, { onText, onKept, onEnd, onNoEngine }: DictationHandlers): OpenDictation {
   const { api } = window;
   let id: number | null = null;
   /** What was told before the number of this one was. */
@@ -42,7 +42,7 @@ export function openDictation(request: DictationRequest, { onText, onKept, onEnd
     id = given;
     if (given === null) {
       stopListening();
-      onEnd(NO_ENGINE);
+      onNoEngine();
     }
     for (const event of early) take(event);
     return given;

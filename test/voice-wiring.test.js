@@ -78,11 +78,12 @@ test("a model is asked of the app's own network, and is not there when that fail
   const { unavailable, engines } = await speech.status();
   // TinyASR is among them only where its program was compiled (npm run tinyasr).
   const offered = ENGINES.filter(({ tinyAsr }) => !tinyAsr || fs.existsSync(path.join(__dirname, '..', 'build', 'tinyasr.wasm')));
-  assert.deepEqual([unavailable, engines.length, engines.filter(({ isBest, isUsed }) => isBest !== isUsed)], [null, offered.length, []]);
+  const used = engines.find(({ isUsed }) => isUsed);
+  assert.deepEqual([unavailable, engines.length, used.isSuggested || used.isBest], [null, offered.length, true]);
 });
 
 test('it listens with the model of the data folder, in any language, and knows the projects by name', async (t) => {
-  const { speech, put, ...app } = dictating(t);
+  const { speech, put, ...app } = dictating(t, { voiceEngine: ENGINES[0].id });
   put(ENGINES[0]);
   speech.open({ mode: 'dictation', onEvent() {} });
   await tick();
@@ -103,7 +104,7 @@ test('the engine and the language are those of the settings', async (t) => {
 });
 
 test('what is said after the global shortcut is done as what is typed', async (t) => {
-  const { voice, put, keys, child, opened, drawWindow } = dictating(t);
+  const { voice, put, keys, child, opened, drawWindow } = dictating(t, { voiceEngine: ENGINES[0].id });
   put(ENGINES[0]);
   voice.listening.start();
   drawWindow();
@@ -120,7 +121,7 @@ test('what is said after the global shortcut is done as what is typed', async (t
 });
 
 test('a yes that always listening hears starts nothing, whatever a page says of it; after the global shortcut it does', async (t) => {
-  const { voice, put, keys, child, opened, drawWindow, confirmations, handlers } = dictating(t, { voiceAlwaysListening: true });
+  const { voice, put, keys, child, opened, drawWindow, confirmations, handlers } = dictating(t, { voiceEngine: ENGINES[0].id, voiceAlwaysListening: true });
   put(ENGINES[0]);
   voice.listening.start();
   drawWindow();

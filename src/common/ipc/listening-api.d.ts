@@ -43,11 +43,20 @@ export interface VoiceShortcutState {
   problem: string | null;
 }
 
+/** An engine that is still to be downloaded; `bytes`: all it takes. */
+export interface EngineToDownload {
+  id: string;
+  name: string;
+  bytes: number;
+}
+
 export interface ListeningNow {
   state: ListeningState;
   shortcut: VoiceShortcutState;
   /** A dictation opened now would have its engine. Without one the shortcut and always listening are off. */
   hasEngine: boolean;
+  /** The engine that the first use of the microphone downloads, as the user chose none; null with an engine, and when one has to be chosen. */
+  toDownload: EngineToDownload | null;
 }
 
 /** What a dictation brings to the page that opened it. */
@@ -85,6 +94,8 @@ export interface ShownSpeechEngine {
   license: { name: string; url: string; credit: string; page: string };
   /** Made for a computer like this one. */
   isBest: boolean;
+  /** The one for who chose none. */
+  isSuggested: boolean;
   /** The one a dictation takes now. */
   isUsed: boolean;
 }

@@ -17,6 +17,7 @@ export const engine = (id: string, more: Partial<ShownSpeechEngine> = {}): Shown
   error: null,
   files: [],
   isBest: false,
+  isSuggested: false,
   isUsed: false,
   license: { name: 'Apache-2.0', url: 'https://example.com/license', credit: `Engine ${id} by its makers`, page: `https://example.com/${id}` },
   ...more,
@@ -41,7 +42,7 @@ function news<T>(): { on: (listener: (value: T) => void) => () => void; tell: (v
 
 export function fakeVoiceApi() {
   const [listening, speech, heard, settings, model] = [news<ListeningNow>(), news<undefined>(), news<DictationEvent>(), news<{ settings: Record<string, unknown> }>(), news<LocalModelState>()];
-  const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true };
+  const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true, toDownload: null };
   const engines: SpeechEngines = { unavailable: null, engines: [], detector: null, prepared: null };
   const models: LocalModelState = { isRunning: true, chosen: '', models: [], download: null, problem: null };
   let last = 0;

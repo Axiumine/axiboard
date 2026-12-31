@@ -15,12 +15,18 @@ const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
 
 const [QWEN, PARAKEET] = ENGINES;
 const TINY = ENGINES.find(({ tinyAsr }) => tinyAsr);
+const TINY_PROGRAM = '/app/tinyasr.wasm';
+const V3 = 'fluidvoice-parakeet-v3';
+const withV3 = ({ putModel }) => {
+  putModel('parakeet-tdt-0.6b-v3-coreml');
+};
 const tick = () =>
   new Promise((resolve) => {
     setImmediate(resolve);
   });
 
-function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech', tinyAsrProgram = '/app/tinyasr.wasm', systemLanguage = 'it' } = {}) {
+/** Without `tinyAsrProgram` there is no TinyASR, and who chose no engine has the best one for the computer. */
+function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech', tinyAsrProgram = null, systemLanguage = 'it' } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-service-'));
   t.after(() => {
     fs.rmSync(dataDir, { recursive: true, force: true });
@@ -214,16 +220,16 @@ test('a dictation cancelled while its text is awaited does not leave the wait op
 });
 
 test('the list has what to show of each engine, and which one is in use', async (t) => {
-  const { speech, settings } = setUp(t, { installed: [PARAKEET] });
+  const { speech, settings } = setUp(t, { installed: [PARAKEET], tinyAsrProgram: TINY_PROGRAM });
   const { unavailable, engines } = await speech.status();
   assert.equal(unavailable, null);
   assert.deepEqual(
-    engines.map((engine) => [engine.id, engine.state, engine.isBest, engine.isUsed]),
+    engines.map((engine) => [engine.id, engine.state, engine.isBest, engine.isSuggested, engine.isUsed]),
     [
-      [QWEN.id, 'missing', true, true],
-      [PARAKEET.id, 'ready', false, false],
-      ['nemotron-3.5-asr', 'missing', false, false],
-      [TINY.id, 'missing', false, false],
+      [QWEN.id, 'missing', true, false, false],
+      [PARAKEET.id, 'ready', false, false, false],
+      ['nemotron-3.5-asr', 'missing', false, false, false],
+      [TINY.id, 'missing', false, true, true],
     ],
   );
   assert.equal(engines[0].name, 'Qwen3-ASR 1.7B');
@@ -233,6 +239,40 @@ test('the list has what to show of each engine, and which one is in use', async 
     (await speech.status()).engines.map((engine) => engine.isUsed),
     [false, true, false, false],
   );
+  [settings.chosen, settings.language] = [null, 'de'];
+  assert.deepEqual(
+    (await speech.status()).engines.map(({ isBest, isSuggested, isUsed }) => [isBest, isSuggested, isUsed]),
+    [
+      [true, false, true],
+      [false, false, false],
+      [false, false, false],
+      [false, false, false],
+    ],
+    'TinyASR does not write German',
+  );
+});
+
+test('who chose no engine gets TinyASR at the first dictation, whatever other models are there', async (t) => {
+  const { speech, settings, sent, open, forks } = setUp(t, { tinyAsrProgram: TINY_PROGRAM, other: withV3 });
+  const first = { id: TINY.id, name: 'TinyASR', bytes: [VOICE_DETECTOR, ...ownFilesOf(TINY)].reduce((sum, { bytes }) => sum + bytes, 0) };
+  assert.deepEqual([speech.atRest().used, speech.atRest().first, await speech.engineState()], [TINY.id, first, 'missing']);
+  settings.language = null;
+  assert.deepEqual(speech.atRest().first, first, 'the computer speaks Italian');
+  settings.language = 'de';
+  assert.deepEqual([speech.atRest().used, speech.atRest().first], [QWEN.id, null], 'it does not write German');
+  [settings.chosen, settings.language] = [PARAKEET.id, 'it'];
+  assert.deepEqual([speech.atRest().used, speech.atRest().first], [PARAKEET.id, null]);
+  settings.chosen = 'gone';
+  assert.deepEqual(speech.atRest().first, first);
+  assert.deepEqual([forks.length, sent('probe')], [0, []], 'nothing is started to say so');
+  await assert.rejects(open().microphone.close(), { code: 'no-model', message: /TinyASR is not on this computer/ });
+});
+
+test('no engine is offered first when it is there already, nor where none is made for the computer', async (t) => {
+  const there = setUp(t, { installed: [TINY], tinyAsrProgram: TINY_PROGRAM });
+  assert.deepEqual([there.speech.atRest().first, await there.speech.engineState()], [null, 'ready']);
+  assert.equal(setUp(t, { platform: 'win32', arch: 'arm64', tinyAsrProgram: TINY_PROGRAM }).speech.atRest().first, null);
+  assert.equal(setUp(t).speech.atRest().first, null, 'an app without what runs it');
 });
 
 test('on Windows for Arm there is no dictation, and nothing is started to find it out', async (t) => {
@@ -344,11 +384,6 @@ test('who only looks is told what is on the disk and which engine is used, and n
   assert.deepEqual([forks.length, elsewhere.forks.length], [0, 0]);
 });
 
-const V3 = 'fluidvoice-parakeet-v3';
-const withV3 = ({ putModel }) => {
-  putModel('parakeet-tdt-0.6b-v3-coreml');
-};
-
 test('a Core ML model that another app has is run where it is, by the program made for it', async (t) => {
   const { open, sent, beside, speech } = setUp(t, { chosen: V3, other: withV3 });
   open();
@@ -378,6 +413,8 @@ test('what macOS made ready for that program is in the list once it is there', a
 test('where nothing runs them, Core ML models are not offered, and the files of the catalog are', async (t) => {
   const { speech, open, sent, beside } = setUp(t, {
     installed: [PARAKEET],
+    chosen: QWEN.id,
+    tinyAsrProgram: TINY_PROGRAM,
     coreMlProgram: null,
     other: (app) => {
       withV3(app);
@@ -396,7 +433,7 @@ test('where nothing runs them, Core ML models are not offered, and the files of 
 });
 
 test('without another app there is nothing of one', async (t) => {
-  const { speech } = setUp(t);
+  const { speech } = setUp(t, { tinyAsrProgram: TINY_PROGRAM });
   const alone = createSpeech({ ...speech.deps, otherApps: undefined, preparedModels: undefined });
   t.after(() => {
     alone.dispose();
@@ -414,7 +451,7 @@ test('a model of another app is not deleted, and what runs it goes on', async (t
 });
 
 test('TinyASR is loaded with what runs it, its files and the language of the computer', async (t) => {
-  const { open, sent, models } = setUp(t, { chosen: TINY.id, installed: [TINY], language: null });
+  const { open, sent, models } = setUp(t, { chosen: TINY.id, installed: [TINY], language: null, tinyAsrProgram: TINY_PROGRAM });
   open();
   await tick();
   const [load] = sent('load');
@@ -426,7 +463,7 @@ test('TinyASR is loaded with what runs it, its files and the language of the com
 
 test('the language of the computer is said only when TinyASR writes it', async (t) => {
   for (const systemLanguage of ['fr', '']) {
-    const { open, sent } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'es', systemLanguage });
+    const { open, sent } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'es', systemLanguage, tinyAsrProgram: TINY_PROGRAM });
     open();
     await tick();
     assert.equal('usual' in sent('load')[0].tinyAsr, false);
@@ -435,7 +472,7 @@ test('the language of the computer is said only when TinyASR writes it', async (
 });
 
 test('a language that the engine does not write is refused with the way out, and nothing is loaded', async (t) => {
-  const { open, sent, speech } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'de' });
+  const { open, sent, speech } = setUp(t, { chosen: TINY.id, installed: [TINY], language: 'de', tinyAsrProgram: TINY_PROGRAM });
   const { microphone } = open();
   await assert.rejects(microphone.close(), { code: 'other-language', message: /TinyASR does not write the language chosen in Settings › Voice/ });
   assert.deepEqual(sent('load'), []);
@@ -443,7 +480,7 @@ test('a language that the engine does not write is refused with the way out, and
 });
 
 test('an app without what runs TinyASR does not offer it, not even to who had chosen it', async (t) => {
-  const { speech, open, sent } = setUp(t, { chosen: TINY.id, tinyAsrProgram: null });
+  const { speech, open, sent } = setUp(t, { chosen: TINY.id });
   const { engines } = await speech.status();
   assert.equal(
     engines.some(({ id }) => id === TINY.id),
@@ -455,7 +492,7 @@ test('an app without what runs TinyASR does not offer it, not even to who had ch
 });
 
 test('what to know of TinyASR before it is downloaded is in the list', async (t) => {
-  const { speech } = setUp(t);
+  const { speech } = setUp(t, { tinyAsrProgram: TINY_PROGRAM });
   const { engines } = await speech.status();
   assert.equal(engines.find(({ id }) => id === TINY.id).note, TINY.note);
 });

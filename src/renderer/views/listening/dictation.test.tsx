@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 function open(request = {}) {
-  const handlers = { onText: vi.fn(), onKept: vi.fn(), onEnd: vi.fn() };
+  const handlers = { onText: vi.fn(), onKept: vi.fn(), onEnd: vi.fn(), onNoEngine: vi.fn() };
   return { ...handlers, dictation: openDictation(request, handlers) };
 }
 const settled = () =>
@@ -55,11 +55,11 @@ test('one that ends before it is open is ended as soon as it is', async () => {
   expect(voice.api.endDictation).toHaveBeenCalledWith(1);
 });
 
-test('one that cannot be opened is over at once', async () => {
+test('one that has no engine says so in place of its end', async () => {
   voice.api.openDictation.mockResolvedValueOnce(null);
-  const { dictation, onEnd } = open();
+  const { dictation, onEnd, onNoEngine } = open();
   await settled();
-  expect(onEnd).toHaveBeenCalledExactlyOnceWith('Download an engine first, in Settings › Voice.');
+  expect([callsOf(onNoEngine), callsOf(onEnd)]).toEqual([[[]], []]);
   dictation.finish();
   await settled();
   expect([voice.api.endDictation.mock.calls, voice.heard.count()]).toEqual([[], 0]);

@@ -182,7 +182,7 @@ function Note({ engine: { note, sharedBy } }: Readonly<{ engine: ShownSpeechEngi
 }
 
 function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement {
-  const { name, state, bytes, totalBytes, error, files, license, isBest, isUsed, sharedBy } = engine;
+  const { name, state, bytes, totalBytes, error, files, license, isBest, isSuggested, isUsed, sharedBy } = engine;
   const [refused, setRefused] = React.useState<string | null>(null);
   const run: Run = (work) => {
     setRefused(null);
@@ -197,6 +197,7 @@ function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement 
         <div className="voice-engine-name">
           <span>{name}</span>
           {isUsed && state === 'ready' ? <span className="voice-engine-mark used">In use</span> : null}
+          {isSuggested ? <span className="voice-engine-mark">Suggested</span> : null}
           {isBest ? <span className="voice-engine-mark">Best for this computer</span> : null}
         </div>
         <div className="settings-description">{stateText(engine)}</div>

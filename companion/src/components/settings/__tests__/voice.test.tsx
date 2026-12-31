@@ -174,8 +174,9 @@ describe('the engines of the computer', () => {
   });
 
   it('one that is there is chosen, or deleted once the user says so', async () => {
-    engines = [engine({ state: 'ready' }), engine({ id: 'other', name: 'Other', state: 'ready', isUsed: true, isBest: false, totalBytes: 2.2 * GB })];
+    engines = [engine({ state: 'ready' }), engine({ id: 'other', name: 'Other', state: 'ready', isUsed: true, isBest: false, isSuggested: true, totalBytes: 2.2 * GB })];
     const tab = await show();
+    expect(tab.texts().filter((text) => text === 'Suggested')).toHaveLength(1);
     expect(tab.texts()).toEqual(expect.arrayContaining(['In use', '2.2 GB on the computer’s disk']));
     await tab.press('Use');
     expect(asked('use-speech-engine')).toEqual([['parakeet']]);

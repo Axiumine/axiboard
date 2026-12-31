@@ -27,7 +27,7 @@
 // gitGraphStillActive, gitGraphToggleSettings; pathBasename, gitGraphIcon.
 // The drawer's markup is SettingsPanels.tsx, drawn by SettingsDrawer.tsx as the
 // live React root of the drawer (root.tsx).
-import { gitGraphCommandsHost } from '../head-commands';
+import { gitGraphCommandsHost } from '../commands-host';
 import { createElement } from 'react';
 import { SettingsDrawerContent } from './SettingsDrawer';
 import type { DrawerPanel } from './SettingsDrawer';

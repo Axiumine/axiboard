@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The checked-out branch of each repository shown, with its Pull and its Push; and where the History's
-// commands are drawn: at the end of the Git tab's row of views (git-workspace/GitWorkspaceParts.tsx),
-// or in the History itself where there is no such row.
+// The checked-out branch of each repository shown, with its Pull and its Push.
 import { Fragment } from 'react';
 import { maybe } from '../../../common/maybe';
 import { Icon } from '../../ui/Icon';
@@ -16,11 +14,6 @@ import { useGgDraw, type GgDraw } from './root';
 import { gitGraphShownRepos } from './state';
 import type { GgHeadView, GgProject, GgRepo, GgState, GgView } from './types';
 import { repoColorStyle } from './view-values';
-
-/** The end of the row of views of the Git tab, where the History in `body` puts its commands; null without one. */
-export function gitGraphCommandsHost(body: HTMLElement): HTMLElement | null {
-  return body.parentElement?.querySelector<HTMLElement>(':scope > .git-workspace-subnav > .git-workspace-commands') ?? null;
-}
 
 /** The name a repository goes by in the tabs: its label, else its folder's name. */
 export function gitGraphRepoDisplayName(repo: GgRepo): string {

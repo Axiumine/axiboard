@@ -232,6 +232,10 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-stop { background: var(--axc-plain-22222e); color: var(--axc-plain-e0e0e0); border: 1px solid var(--axc-border-ffffff24); }
 .chat-attach { flex: none; width: 36px; height: 36px; border-radius: 10px; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; background: var(--axc-plain-22222e); color: var(--axc-plain-e0e0e0); border: 1px solid var(--axc-border-ffffff24); }
 .chat-attach:disabled { opacity: 0.4; cursor: default; }
+.chat-commands, .chat-improve { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+/* Beside the composer while the Chat is shown, so not in the session's bar too. */
+#terminal-area.sessions-chat #command-catalog-btn,
+#terminal-area.sessions-chat #prompt-improver-btn { display: none !important; }
 .chat-attachments { display: flex; flex-wrap: wrap; gap: 8px; max-width: 800px; margin: 0 auto; padding: 8px 18px 0; }
 .chat-attachment { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--axc-border-ffffff24); background: var(--axc-plain-111118); color: var(--axc-plain-e0e0e0); font-size: 13px; }
 .chat-attachment img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; }

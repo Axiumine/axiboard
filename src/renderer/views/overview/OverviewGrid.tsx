@@ -96,7 +96,7 @@ function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps)
           <div>Press Edit overview to choose what it shows.</div>
         </div>
       ) : null}
-      <div className={`ov-w-grid is-${shape}`} ref={grid}>
+      <div className={`ov-w-grid is-${shape}`} ref={grid} data-fitted={rows.size && shape !== 'one' ? true : undefined}>
         {cells.map((cell) => (
           <Widget key={cell.id} id={cell.id} cell={cell} {...shown} />
         ))}

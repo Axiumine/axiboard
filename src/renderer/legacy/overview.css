@@ -10,6 +10,10 @@
 /* A card is as tall as its content, its place in the layout at most (use-fit-rows.ts brings the ones under it up).
    What draws itself to the height it is given keeps its place whole. */
 .ov-w-grid:is(.is-grid, .is-two) > .ov-w-card:not(:has(.ov-w-columns, .ov-w-strip, .ov-w-tracks, .ov-w-graph, .ov-w-added, .ov-w-skeleton)) { align-self: start; max-height: 100%; }
+/* Once measured: fine rows, the gap under each card, and the heights said in pixels, not by the rows. */
+.ov-w-grid[data-fitted] { grid-auto-rows: 4px; row-gap: 0; }
+.ov-w-grid[data-fitted] > .ov-w-card { align-self: start; margin-bottom: 12px; height: var(--ov-w-h); }
+.ov-w-grid[data-fitted] > .ov-w-card:not(:has(.ov-w-columns, .ov-w-strip, .ov-w-tracks, .ov-w-graph, .ov-w-added, .ov-w-skeleton)) { height: auto; max-height: var(--ov-w-h); }
 
 /* --- The card --- */
 .ov-w-card {

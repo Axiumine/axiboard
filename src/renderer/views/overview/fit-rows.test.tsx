@@ -18,18 +18,19 @@ const laid = cellsOf(
   ],
   'grid',
 );
-const rowsStyle = (cells: typeof laid) => cells.map((cell) => cell.style.gridRow);
+const rowsStyle = (cells: readonly (typeof laid)[number][]) => cells.map((cell) => cell.style.gridRow);
 
 test('a card that fills less of its place brings the ones under it up', () => {
-  expect(rowsStyle(fittedCells(laid, new Map([['a', 3]])))).toEqual(['1 / span 3', '4 / span 4']);
-  expect(fittedCells(laid, new Map())).toEqual(laid);
+  // Fine rows of 4 px: 8 rows of the layout are 80 of them, and a card 108 px tall takes 30.
+  expect(rowsStyle(fittedCells(laid, new Map([['a', 30]])))).toEqual(['1 / span 30', '31 / span 40']);
+  expect(fittedCells(laid, new Map())).toBe(laid);
 });
 
 test('in two columns it spans fewer rows, and in one nothing changes', () => {
   const items = [{ id: 'a', x: 0, y: 0, w: 4, h: 8 }];
-  expect(rowsStyle(fittedCells(cellsOf(items, 'two'), new Map([['a', 3]])))).toEqual(['span 3']);
+  expect(rowsStyle(fittedCells(cellsOf(items, 'two'), new Map([['a', 30]])))).toEqual(['span 30']);
   const one = cellsOf(items, 'one');
-  expect(fittedCells(one, new Map([['a', 3]]))).toEqual(one);
+  expect(fittedCells(one, new Map([['a', 30]]))).toEqual(one);
 });
 
 test('the rows are those of the height each card has, once it has one', () => {
@@ -58,6 +59,6 @@ test('the rows are those of the height each card has, once it has one', () => {
   const { container } = render(<Grid />);
   Object.defineProperty(container.querySelector('[data-widget="a"]'), 'offsetHeight', { value: 100 });
   act(() => tell());
-  // Three rows are 108 px tall, two are 68.
-  expect([...seen]).toEqual([['a', 3]]);
+  // 100 px and the 12 under it.
+  expect([...seen]).toEqual([['a', 28]]);
 });

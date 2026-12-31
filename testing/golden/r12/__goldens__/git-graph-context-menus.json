@@ -769,6 +769,10 @@
       "    <span class=\"ctx-icon\"></span>",
       "    <span class=\"ctx-label\">Copy Commit Subject to Clipboard</span>",
       "  </div>",
+      "  <div class=\"ctx-item\">",
+      "    <span class=\"ctx-icon\"></span>",
+      "    <span class=\"ctx-label\">Copy Branch Name to Clipboard</span>",
+      "  </div>",
       "</div>"
     ],
     "calls": [],

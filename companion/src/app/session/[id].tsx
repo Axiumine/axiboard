@@ -28,6 +28,7 @@ import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/session
 import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
+import { useSplitMenu } from '@/split/useSplitMenu';
 import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
@@ -59,7 +60,7 @@ export default function SessionScreen() {
   const hinge = useHinge();
   const insets = useSafeAreaInsets();
   const route = useRoute();
-  const navigation = useNavigation<NavigationProp<Record<string, { split?: string }>>>();
+  const navigation = useNavigation<NavigationProp<Record<string, { split?: string; id?: string; tab?: string }>>>();
   const place = useNavigationState((s) => {
     const at = s.routes.findIndex((r) => r.key === route.key);
     return { top: at === s.index };
@@ -83,6 +84,15 @@ export default function SessionScreen() {
   // Opened on both screens from a project, one screen is the project's Session tab again.
   const toOneScreen = () => (params.from === 'project' ? router.back() : navigation.setParams({ split: '0' }));
   const splitOption = canSplit ? [{ label: split ? 'One screen' : 'Split screen', hint: split ? 'chat and terminal as tabs' : 'chat on the left, terminal on the right', onPress: () => (split ? toOneScreen() : navigation.setParams({ split: '1' })) }] : [];
+
+  const showPane = useCallback(
+    (id: string) => {
+      showView('terminal');
+      navigation.setParams({ id, tab: 'terminal' });
+    },
+    [navigation, showView],
+  );
+  const splitMenu = useSplitMenu({ sessionId, onShow: showPane, inPalette: true });
 
   const title = session ? sessionTitle(session) : 'Session';
   const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
@@ -154,8 +164,9 @@ export default function SessionScreen() {
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} />
-      <SessionActions session={actions} onClose={() => setActions(null)} extra={splitOption} />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
+      {splitMenu.sheet}
+      <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...splitMenu.options]} />
     </View>
   );
 }

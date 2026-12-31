@@ -66,6 +66,8 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * Without a connection the terminal stays as it was, so a line above it says
  * what the connection is doing; `underBanner`: the screen around it says it.
  *
+ * In a split (`onPaneKey`) a click says which pane has the keyboard, and Cmd or Ctrl with Alt and an arrow moves it.
+ *
  * `card` is a card of the Session Overview page: no toolbar, and the text as
  * large as lets the computer's columns fit the card's width.
  */
@@ -78,6 +80,10 @@ export function TerminalView({
   onFindOpen,
   card = false,
   underBanner = false,
+  focused = false,
+  onFocused,
+  onPaneKey,
+  bare = false,
 }: {
   sessionId: string;
   onInput?: (send: (data: string) => void) => void;
@@ -87,6 +93,11 @@ export function TerminalView({
   onFindOpen?: (open: boolean) => void;
   card?: boolean;
   underBanner?: boolean;
+  /** In a split: the pane with the keyboard, what hears a click in it and the keys that move to another, and no toolbar. */
+  focused?: boolean;
+  onFocused?: () => void;
+  onPaneKey?: (key: string) => void;
+  bare?: boolean;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -284,6 +295,10 @@ export function TerminalView({
         setFound({ count: message.count || 0, current: message.current || 0, limited: !!message.limited });
       } else if (message.type === 'loaded') {
         setLoaded(true);
+      } else if (message.type === 'focus') {
+        onFocused?.();
+      } else if (message.type === 'pane') {
+        onPaneKey?.(message.key);
       } else if (message.type === 'input') {
         send(message.data);
       } else if (message.type === 'copy') {
@@ -305,7 +320,7 @@ export function TerminalView({
           }, focus);
       }
     },
-    [send, openFile, fit],
+    [send, openFile, fit, onFocused, onPaneKey],
   );
 
   const setFit = useCallback(
@@ -343,6 +358,15 @@ export function TerminalView({
     setFit(false);
   }, [visible, run, setFit]);
 
+  // A pane of a split takes the keyboard when it is chosen, and keeps the pane keys from the program.
+  const inSplit = !!onPaneKey;
+  useEffect(() => {
+    if (inSplit) run('ax.paneKeys(true)');
+  }, [inSplit, run]);
+  useEffect(() => {
+    if (focused && visible && loaded) run('ax.focus()');
+  }, [focused, visible, loaded, run]);
+
   // A card draws the computer's columns across its own width.
   useEffect(() => {
     if (card) run(`ax.fontSize(${cardFontSize(viewWidth, size.cols, DEFAULT_FONT_SIZE)})`);
@@ -356,7 +380,7 @@ export function TerminalView({
     <View style={styles.container}>
       {/* A computer's windows say it themselves: the status bar, and the banner of a window of its own. */}
       {card || underBanner || ON_COMPUTER ? null : <ConnectionBanner />}
-      {compact || card ? null : (
+      {compact || card || bare ? null : (
         <View style={styles.toolbar}>
           {roomy ? (
             <Text style={styles.caption} numberOfLines={1}>

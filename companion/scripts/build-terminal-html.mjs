@@ -190,9 +190,17 @@ const bridge = `
     // axiboardComputer: put in by Axiboard Remote (desktop/src/addresses.ts).
     var apple = /Mac|iPhone|iPad/.test(navigator.platform);
     var copies = !!window.axiboardComputer && !apple;
+    // In a split, Cmd (Ctrl elsewhere) + Alt + an arrow moves to another pane: the app does it.
+    var paneKeys = false;
+    if (term.textarea) term.textarea.addEventListener('focus', function () { post({ type: 'focus' }); });
     term.attachCustomKeyEventHandler(function (e) {
       if (e.isComposing) return true;
       var down = e.type === 'keydown';
+      if (paneKeys && e.altKey && !e.shiftKey && (apple ? e.metaKey : e.ctrlKey) && /^Arrow/.test(e.key)) {
+        e.preventDefault();
+        if (down) post({ type: 'pane', key: e.key });
+        return false;
+      }
       if (e.key === 'Enter' && !e.altKey && !e.metaKey && (e.shiftKey ? !e.ctrlKey : e.ctrlKey && copies)) {
         e.preventDefault();
         if (down) post({ type: 'input', data: '\\x1b[13;2u' });
@@ -463,6 +471,7 @@ const bridge = `
         el.style.width = '';
       },
       focus: function () { term.focus(); },
+      paneKeys: function (on) { paneKeys = !!on; },
       blur: function () { term.blur(); },
       // The key bar's Paste, Copy and Select All. paste() goes through xterm,
       // which brackets the text when the program asked for bracketed paste.

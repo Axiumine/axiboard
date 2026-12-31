@@ -15,6 +15,8 @@ import { TerminalComposer } from '@/components/composer/TerminalComposer';
 import { NotRunningCard } from '@/components/session/NotRunningCard';
 import type { SessionData } from '@/components/session/useSessionData';
 import { TerminalView } from '@/components/TerminalView';
+import { SplitView } from '@/split/SplitView';
+import { useSplit } from '@/split/useSplit';
 import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
@@ -74,6 +76,11 @@ function WritingStopped() {
  * `onScreen` false (that, or another screen over it) closes the microphone.
  * `findOpen` shows the find bar of what is shown (chat or terminal);
  * `onFindOpen` is told when it closes or the terminal's own button toggles it.
+ *
+ * With `onShowSession` the page shows the split that holds the session, on a
+ * computer (SplitView), in place of its terminal: the chat and what writes
+ * belong to the pane with the keyboard. `splitWindow`: a session's own window
+ * keeps splits of its own.
  */
 export function SessionBody({
   data,
@@ -86,6 +93,8 @@ export function SessionBody({
   onScreen = visible,
   findOpen = false,
   onFindOpen,
+  onShowSession,
+  splitWindow,
 }: {
   data: SessionData;
   view: SessionView;
@@ -97,12 +106,18 @@ export function SessionBody({
   onScreen?: boolean;
   findOpen?: boolean;
   onFindOpen?: (open: boolean) => void;
+  onShowSession?: (id: string) => void;
+  splitWindow?: string;
 }) {
   const { sessionId, session, isTerminal, state, running, transcript } = data;
   const shown: SessionView = isTerminal ? 'terminal' : view;
   // Only a computer that had answered: one not reached yet has sent nothing to write about.
   const cut = useConnection((s) => s.offlineSince !== null);
-  const terminalMounted = running && (shown === 'terminal' || terminalOpened);
+  const { scope, layout } = useSplit(sessionId, splitWindow);
+  const split = onShowSession ? layout : null;
+  const terminalMounted = !split && running && (shown === 'terminal' || terminalOpened);
+  // A split's panes are there while they are on screen: no terminal is live out of sight.
+  const panes = split && shown === 'terminal' && visible;
   return (
     <>
       <DiffBanner data={data} />
@@ -111,6 +126,7 @@ export function SessionBody({
       <QualityBar sessionId={sessionId} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
+        {panes && onShowSession ? <SplitView scope={scope} layout={split} focused={sessionId} onShow={onShowSession} visible={onScreen} findOpen={findOpen} onFindOpen={onFindOpen} /> : null}
         {terminalMounted ? (
           <View style={shown === 'terminal' ? styles.body : styles.behind} pointerEvents={shown === 'terminal' ? 'auto' : 'none'} importantForAccessibility={shown === 'terminal' ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={shown !== 'terminal'}>
             <TerminalView key={sessionId} sessionId={sessionId} visible={visible && shown === 'terminal'} cwd={session?.projectPath} findOpen={findOpen && shown === 'terminal'} onFindOpen={onFindOpen} />
@@ -133,13 +149,13 @@ export function SessionBody({
             onOpenTerminal={() => onView('terminal')}
           />
         ) : null}
-        {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
+        {shown === 'terminal' && !running && !isTerminal && !split ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       <AskReturn sessionId={sessionId} />
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}
-      {cut ? <WritingStopped /> : <Writing data={data} shown={shown} onView={onView} onScreen={onScreen} onResume={onResume} onFork={onFork} />}
+      {cut ? <WritingStopped /> : panes && !running ? null : <Writing data={data} shown={shown} onView={onView} onScreen={onScreen} onResume={onResume} onFork={onFork} />}
       <KeyboardSpacer />
     </>
   );

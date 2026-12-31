@@ -15,6 +15,8 @@ import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
+import { useSplit } from '@/split/useSplit';
+import { useSplitMenu } from '@/split/useSplitMenu';
 import { isDuoModel, useHinge } from '@/layout/hinge';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
@@ -58,8 +60,10 @@ export function SessionTab(props: Props) {
     const at = s.routes.findIndex((r) => r.key === route.key);
     return s.routes.slice(at + 1).some((r) => r.name === 'session/[id]' && (r.params as { id?: string } | undefined)?.id === props.sessionId);
   });
+  // The panes of a split are one page: moving between them does not build it again.
+  const { layout } = useSplit(props.sessionId);
   if (split) return <Text style={styles.away}>Open on both screens.</Text>;
-  return <EmbeddedSession key={props.sessionId} {...props} />;
+  return <EmbeddedSession key={layout?.id ?? props.sessionId} {...props} />;
 }
 
 function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, active, actionsOpen, onCloseActions, onProjectActions, onSessionChange, onShowCards, onOpenActions }: Props) {
@@ -100,6 +104,15 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   const hinge = useHinge();
   const canSplit = isDuoModel() && !!hinge && !isTerminal;
   const extra = canSplit ? [{ label: 'Split screen', hint: 'chat on the left, terminal on the right', onPress: () => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', from: 'project' } }) }] : [];
+  const showPane = useCallback(
+    (id: string) => {
+      setFinding(false);
+      onSessionChange(id, 'terminal');
+      setView('terminal');
+    },
+    [onSessionChange, setView],
+  );
+  const splitMenu = useSplitMenu({ sessionId: shownId, onShow: showPane, inPalette: active && focused });
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
   const sheetSession: Session | null = actionsOpen ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
@@ -143,6 +156,11 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
           ) : null}
         </View>
         <ContextMeter usage={context} />
+        {splitMenu.add && view === 'terminal' ? (
+          <Pressable onPress={splitMenu.add} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Add to split">
+            <Ionicons name="albums-outline" size={18} color={colors.textDim} />
+          </Pressable>
+        ) : null}
         {canFind ? (
           <Pressable onPress={() => setFinding(!finding)} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find'}>
             <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
@@ -156,8 +174,9 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       </SessionsSwitchBar>
       <RunsAs session={session} />
       <LaunchedBy session={session} />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} />
-      <SessionActions session={sheetSession} onClose={onCloseActions} extra={extra} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
+      {splitMenu.sheet}
+      <SessionActions session={sheetSession} onClose={onCloseActions} extra={[...extra, ...splitMenu.options]} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
     </View>
   );
 }

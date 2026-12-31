@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
+- A zoomed image is moved by dragging it with the mouse.
 
 ## [1.42.0] - 2026-12-31
 

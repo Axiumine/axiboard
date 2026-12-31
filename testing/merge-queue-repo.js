@@ -10,7 +10,7 @@ const path = require('node:path');
 function ownGitConfig() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mq-git-')));
   const file = path.join(dir, 'config');
-  fs.writeFileSync(file, '[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n');
+  fs.writeFileSync(file, '[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\texcludesFile = /dev/null\n');
   process.env.GIT_CONFIG_GLOBAL = file;
   process.env.GIT_CONFIG_NOSYSTEM = '1';
   return dir;

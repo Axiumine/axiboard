@@ -72,7 +72,7 @@ test('refreshing before the bar exists, or with no project, does nothing', () =>
   expect(btn('[data-mode="terminal"]').getAttribute('aria-pressed')).toBeNull();
 });
 
-test('Terminal view: the switch shows it, Add to split is on when another session can be added, Stop shows what runs', () => {
+test('Terminal view: the switch shows it, Add to split is on when another session can be added, with no Stop', () => {
   openSession('a');
   openSession('b');
   app.activeSessionId = 'a';
@@ -80,8 +80,7 @@ test('Terminal view: the switch shows it, Add to split is on when another sessio
   tab.syncSessionsBar();
   expect(btn('[data-mode="terminal"]').className).toBe('active');
   expect(btn('.ax-add').disabled).toBe(false);
-  expect(btn('.ax-stop').hidden).toBe(false);
-  expect(btn('.ax-stop').textContent).toBe('Stop 2 running');
+  expect(barOf().querySelector('.ax-stop')).toBeNull();
   expect(btn('[data-mode="chat"]').disabled).toBe(false);
   expect(barOf().classList.contains('ax-cards')).toBe(false);
   expect(barOf().classList.contains('ax-chat')).toBe(false);
@@ -180,7 +179,8 @@ test("the bar's buttons do what they say", async () => {
   expect(m.placeTileSplit).toHaveBeenCalledWith('a', 'b');
 
   m.refreshSidebar.mockClear();
-  fireEvent.click(btn('.ax-stop'));
+  // The project's menu calls this.
+  void tab.stopProjectSessions(P);
   await vi.waitFor(() => expect(m.flows.stopRunningWork).toHaveBeenCalledTimes(1));
   await vi.waitFor(() => expect(m.refreshSidebar).toHaveBeenCalledTimes(1));
 });

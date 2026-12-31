@@ -90,11 +90,11 @@ function VcsTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProj
   );
 }
 
-/** The mark, the name with its status and the actions, and the folder chips. */
+/** One line: the mark, the name with its status and folders, and the actions. */
 function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps, 'project' | 'running' | 'state'>>): ReactElement {
   return (
     <div className="ws-title-row">
-      {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
+      {htmlElements(call.markHtml(project, 28, 'proj-mark--lg'))}
       <div className="ws-title-text">
         <div className="ws-title-line">
           <span className="ws-title" title={project.name}>
@@ -104,17 +104,17 @@ function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps,
           <span className="ws-title-status">
             <HeaderStatusDot project={project} state={state} />
           </span>
+          <div className="ws-chips">
+            {(project.folders || []).map((f) => (
+              <FolderChip key={f.path} project={project} folder={f} />
+            ))}
+            <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
+              <Icon svg={PICONS.plus(10)} />
+              <span>folder</span>
+            </button>
+          </div>
           <span className="ws-flex"></span>
           <HeaderActions project={project} running={running} />
-        </div>
-        <div className="ws-chips">
-          <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
-            <Icon svg={PICONS.plus(10)} />
-            <span>folder</span>
-          </button>
-          {(project.folders || []).map((f) => (
-            <FolderChip key={f.path} project={project} folder={f} />
-          ))}
         </div>
       </div>
     </div>

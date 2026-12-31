@@ -7,7 +7,7 @@ import { show, unmountAll } from '@/agents/testing/desktop';
 import type { QuotaGroup } from '@/usage/quotas';
 import { HeaderFigures } from '../HeaderFigures';
 
-// The Task Manager and Stats under every title, with the computer's figures and the quotas'.
+// The Task Manager and Stats in the thin line under every title, with the computer's figures and the quotas'.
 
 const GB = 2 ** 30;
 const mockPush = jest.fn();
@@ -54,17 +54,20 @@ afterEach(unmountAll);
 describe('the figures under a title', () => {
   it('are the computer and the quotas, and each side opens its page', async () => {
     const screen = await show(<HeaderFigures />);
-    expect(textsOf(screen)).toEqual(expect.arrayContaining(['CPU', 'RAM free', 'Disk free', 'Claude left']));
+    expect(textsOf(screen)).toEqual(['34%', '25%', '40%', 'w', '96%']);
     expect(await pressLabel(screen, 'Task Manager. CPU 34% in use. RAM 25% free. Disk 40% free')).toBe(true);
     expect(await pressLabel(screen, 'Stats. Claude, 96% left of the week')).toBe(true);
     expect(mockPush.mock.calls).toEqual([['/processes'], ['/stats']]);
   });
 
-  it('keep the two pages in reach, by their names, with no figure to show', async () => {
+  it('keep the two pages in reach, by their icons, with no figure to show', async () => {
     mockState = 'offline';
     mockQuotas = [];
     const screen = await show(<HeaderFigures />);
-    expect(textsOf(screen)).toEqual(['Task Manager', 'Stats']);
+    expect(textsOf(screen)).toEqual([]);
+    expect(icons(screen)).toBe(2);
+    expect(await pressLabel(screen, 'Task Manager')).toBe(true);
+    expect(await pressLabel(screen, 'Stats')).toBe(true);
     expect(mockRequest).not.toHaveBeenCalled();
   });
 
@@ -72,34 +75,17 @@ describe('the figures under a title', () => {
     mockMeasures = false;
     const screen = await show(<HeaderFigures />);
     expect(await pressLabel(screen, 'Task Manager')).toBe(false);
-    expect(textsOf(screen)).toContain('Claude left');
+    expect(textsOf(screen)).toEqual(['w', '96%']);
   });
 
-  it('take their short names on a narrow screen when there are many', async () => {
+  it('say the week with a w and the 5 hours with an h, with no percent sign where a phone has no room for it', async () => {
     mockQuotas = [
       { cli: 'Claude', account: null, rows: [row('5h', 10), row('Week', 4)] },
-      { cli: 'Codex', account: null, rows: [row('5h', 10), row('1wk', 4)] },
+      { cli: 'Codex', account: null, rows: [row('5h', 20), row('1wk', 12)] },
     ];
-    const narrow = await show(<HeaderFigures />);
-    const texts = textsOf(narrow);
-    expect(texts).toEqual(expect.arrayContaining(['Claude', 'Codex', '5h']));
-    expect(texts).not.toContain('Claude left');
-    expect(icons(narrow)).toBe(0);
-    mockWidth = 412;
-    const wider = await show(<HeaderFigures />);
-    expect(textsOf(wider)).not.toContain('Claude left');
-    expect(icons(wider)).toBe(2);
+    expect(textsOf(await show(<HeaderFigures />))).toEqual(['34', '25', '40', 'w', '96', 'h', '90', 'w', '88', 'h', '80']);
     mockWidth = 700;
-    expect(textsOf(await show(<HeaderFigures />))).toContain('Claude left');
-  });
-
-  it('keep their icons with five, by their short names on the narrowest phones alone', async () => {
-    mockQuotas = [...mockQuotas, { cli: 'Codex', account: null, rows: [row('1wk', 4)] }];
-    expect(textsOf(await show(<HeaderFigures />))).toContain('Codex left');
-    mockWidth = 360;
-    const screen = await show(<HeaderFigures />);
-    expect(textsOf(screen)).not.toContain('Codex left');
-    expect(icons(screen)).toBe(2);
+    expect(textsOf(await show(<HeaderFigures />))).toEqual(['34%', '25%', '40%', 'w', '96%', 'h', '90%', 'w', '88%', 'h', '80%']);
   });
 
   it('are not asked for on a page that is not on screen', async () => {

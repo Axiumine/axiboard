@@ -97,6 +97,8 @@ export function pathBasename(p: string): string {
 export interface NewProjectOptions {
   name?: string;
   folders?: Array<{ path: string; mode?: string | null }>;
+  /** Only a name, the folders and how to work in each: what is inside a folder is not looked for, as nothing would show it. */
+  isShort?: boolean;
 }
 
 const newFolder = (folderPath: string, mode: string | null = null): NpFolder => ({
@@ -181,6 +183,7 @@ async function showCreated(result: CreateProjectAnswer): Promise<void> {
 
 export class NewProjectController {
   readonly initialName: string;
+  private readonly isShort: boolean;
   folders: NpFolder[];
   /** False while the dialog waits for the projects root: then it is the bare form, with no behaviour yet. */
   ready = false;
@@ -211,7 +214,8 @@ export class NewProjectController {
   private readonly listeners = new Set<() => void>();
 
   constructor(options: NewProjectOptions = {}) {
-    const { name = '', folders = [] } = options;
+    const { name = '', folders = [], isShort = false } = options;
+    this.isShort = isShort;
     this.initialName = name;
     this.name = name;
     this.folders = folders.map((f) => newFolder(f.path, f.mode || null));
@@ -341,7 +345,7 @@ export class NewProjectController {
 
   /** A worktree only gets the repository's tracked files, so ask the folder what .env files it has at the same time as its git state. */
   async readFolder(folder: NpFolder): Promise<void> {
-    const [git, env] = await Promise.all([window.api.getFolderGitStatus(folder.path).catch(() => ({ git: false })), window.api.listEnvFiles(folder.path).catch(() => null)]);
+    const [git, env] = await Promise.all([window.api.getFolderGitStatus(folder.path).catch(() => ({ git: false })), this.isShort ? null : window.api.listEnvFiles(folder.path).catch(() => null)]);
     folder.git = git || { git: false };
     folder.envFiles = env?.files || [];
     folder.copyEnv = new Set(env?.defaults || []);
@@ -351,6 +355,7 @@ export class NewProjectController {
 
   /** The first folder is searched for the repositories inside it, all ticked. */
   async findInside(folder: NpFolder): Promise<void> {
+    if (this.isShort) return;
     folder.scanning = true;
     let result: FoundReposAnswer = {};
     try {

@@ -5,11 +5,12 @@
 import type { ReactElement } from 'react';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import { confirmOnTarget } from '../../ui/overlay-target';
+import { MEMORY_WORDS, memoryStaleText } from '../../../../shared/src/agents-knowledge-memory';
 import { changing } from './agent-changes';
 
 async function verify(entry: AgentMemory, reload: () => void): Promise<void> {
   const first = await changing(() => window.api.verifyAgentMemory(entry.id, false));
-  if (first?.stale && confirmOnTarget(`Still ${first.stale}.\n\nGive this memory to sessions as a fact anyway?`)) await changing(() => window.api.verifyAgentMemory(entry.id, true));
+  if (first?.stale && confirmOnTarget(`Still ${first.stale}.\n\n${MEMORY_WORDS.verifyNote}`)) await changing(() => window.api.verifyAgentMemory(entry.id, true));
   reload();
 }
 
@@ -17,7 +18,7 @@ export function StaleNotice({ entry, reload }: Readonly<{ entry: AgentMemory; re
   if (!entry.stale) return null;
   return (
     <span className="agp-tag-warn">
-      No longer valid{entry.staleReason ? `, ${entry.staleReason}` : ''}: not given to sessions as a fact{' '}
+      {memoryStaleText(entry.staleReason)}{' '}
       <button type="button" className="ws-btn ws-btn--sm agp-verify" onClick={() => void verify(entry, reload)}>
         Verify
       </button>

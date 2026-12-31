@@ -154,7 +154,7 @@ describe('settingsEntries', () => {
     expect(row?.description).toContain('Now: herdr-core 0.6.1');
   });
 
-  it("finds the settings of sessions started by sessions, last in CLIs & sessions, with the desktop's words", () => {
+  it("finds the settings of sessions started by sessions, last in CLIs, with the desktop's words", () => {
     const rows = settingsEntries(tabs, all);
     expect(
       rows
@@ -162,14 +162,14 @@ describe('settingsEntries', () => {
         .slice(-8)
         .map((e) => [e.id, e.title, e.where]),
     ).toEqual([
-      ['agentSessions', 'Let sessions start other sessions', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsMaxChildren', 'Most sessions one session can start', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsMaxDepth', 'Most levels of sessions started by sessions', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsMaxRunning', 'Most sessions started by sessions running at once', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsQuotaPercent', 'Usage at which sessions start no more sessions (%)', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsRead', 'What sessions can read of other sessions', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'CLIs & sessions › Sessions started by sessions'],
-      ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'CLIs & sessions › Sessions started by sessions'],
+      ['agentSessions', 'Let sessions start other sessions', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsMaxChildren', 'Most sessions one session can start', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsMaxDepth', 'Most levels of sessions started by sessions', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsMaxRunning', 'Most sessions started by sessions running at once', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsQuotaPercent', 'Usage at which sessions start no more sessions (%)', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsRead', 'What sessions can read of other sessions', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'CLIs › Sessions started by sessions'],
+      ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'CLIs › Sessions started by sessions'],
     ]);
     expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe("Sessions get Axiboard's tools to start sessions in your projects, read them and message them.");
@@ -180,7 +180,7 @@ describe('settingsEntries', () => {
 
   it('says the tab and the section, once when they are named the same', () => {
     const rows = settingsEntries(tabs, all);
-    expect(rows.find((e) => e.id === 'worktree')?.where).toBe('CLIs & sessions › Claude CLI Options');
+    expect(rows.find((e) => e.id === 'worktree')?.where).toBe('CLIs › Claude CLI Options');
     expect(rows.find((e) => e.id === 'editorPrefs.vim')?.where).toBe('Editor');
     expect(rows.find((e) => e.id === 'addresses')?.where).toBe('Computer');
   });
@@ -216,7 +216,7 @@ describe("searching the phone's settings", () => {
   it('gives the title matches first, then the description matches, each once', () => {
     const found = searchSettings(rows, 'terminal');
     expect(found.titles.map((e) => e.id)).toEqual(['terminalEngine']);
-    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen']);
+    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen', 'voiceDictationButton']);
   });
 
   it('leaves out the accent color under a theme that has its own', () => {

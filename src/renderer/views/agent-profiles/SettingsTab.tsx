@@ -3,6 +3,7 @@
 // The Settings tab of an agent: who it is, what it runs on and what it may do.
 import type { ReactElement } from 'react';
 import { AGENT_NAME_MAX, AGENT_ROLE_MAX, type AgentDraft } from '../../../../shared/src/agent-profile';
+import { SETTINGS_WORDS } from '../../../../shared/src/agents-roster-settings';
 import { changeAgent } from './agent-changes';
 import type { AgentTabProps } from './agent-tabs';
 import { AllowedSettings } from './AllowedSettings';
@@ -19,7 +20,7 @@ export function SettingsTab({ profile }: Readonly<AgentTabProps>): ReactElement 
         <Field label="Name" wide>
           <TextSetting label="Name" value={profile.name} maxLength={AGENT_NAME_MAX} onSave={(name) => save({ name })} />
         </Field>
-        <Field label="What it is for" text="One line. The other sessions read it to choose whom to ask." wide>
+        <Field label="What it is for" text={SETTINGS_WORDS.purpose} wide>
           <TextSetting label="What it is for" value={profile.role} maxLength={AGENT_ROLE_MAX} onSave={(role) => save({ role })} />
         </Field>
         <Field label="Icon and color" wide>

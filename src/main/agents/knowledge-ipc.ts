@@ -14,7 +14,7 @@ type Run = (...args: unknown[]) => unknown;
 
 const MAX_ID = 200;
 /** How many skills one import takes. */
-const MOST_IMPORTED = 100;
+export const MOST_IMPORTED = 100;
 
 function idOf(value: unknown): string {
   if (typeof value !== 'string' || !value || value.length > MAX_ID) throw new Refusal('This is not an id.');

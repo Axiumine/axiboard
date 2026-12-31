@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { SHOP, addSession, createManageApp, createWorld, withChannels } = require('../testing/manage-app');
 
-const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs & sessions.';
+const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs.';
 const REOPEN = /^The user said no, so nothing was done\.$/;
 
 /** The app with its handlers, and "all", so that the caller can change Shop, where nothing runs. */

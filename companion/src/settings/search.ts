@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { AWAY_IDS } from './away-ids';
+import { AWAY_WORDS } from '@axiboard/shared/agents-away-unattended';
 import type { PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields } from '@axiboard/shared/knowledge-config-model';
@@ -47,6 +49,8 @@ export interface SettingsSources {
   binary?: KnowledgeBinary;
   config?: KnowledgeConfig;
   improver?: PromptImproverInfo;
+  /** The computer has the settings of "While you are away". */
+  away?: boolean;
 }
 
 type Row = { id: string; title: string; description?: string; section?: string };
@@ -65,7 +69,7 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'agents':
     case 'voice':
     case 'editor':
-      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : [])] : [];
+      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : [])] : [];
     case 'knowledge':
       return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
     case 'improver':
@@ -74,6 +78,18 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
       return [];
   }
 }
+
+const away = (id: keyof typeof AWAY_IDS, title: string, description = ''): Row => ({ id: AWAY_IDS[id], title, description, section: AWAY_WORDS.away });
+
+/** The rows of AwaySettings, in its order. */
+const AWAY_ROWS: readonly Row[] = [
+  away('byDay', AWAY_WORDS.byDay, AWAY_WORDS.byDayText),
+  away('atNight', AWAY_WORDS.atNight, AWAY_WORDS.atNightText),
+  away('nightHours', AWAY_WORDS.nightHours),
+  away('unread', AWAY_WORDS.unread),
+  away('morning', AWAY_WORDS.morning, AWAY_WORDS.morningText),
+  away('queue', AWAY_WORDS.queue),
+];
 
 function computerRows({ desktop, computers, routes, hello, offline, mobileVersion, keepAlive }: ComputerInfo): Row[] {
   const rows: (Row | false)[] = [

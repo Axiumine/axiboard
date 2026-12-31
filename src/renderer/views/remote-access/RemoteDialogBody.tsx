@@ -5,7 +5,7 @@
 import * as React from 'react';
 import { present } from '../../../common/present';
 import { formatDate } from '../../ui/utils';
-import type { DialogSnap, RemoteAccessController, Status } from './RemoteAccess';
+import type { DialogSnap, RemoteAccessController, ShownPairing, Status } from './RemoteAccess';
 
 type Field = { key: string; label: string; secret?: boolean; hint?: string; placeholder?: string };
 type Tunnel = { label: string; setup: Field[]; remove: Field[] };
@@ -39,7 +39,6 @@ const REVOKE_ICON = (
 );
 
 type Props = Readonly<{ c: RemoteAccessController; d: DialogSnap }>;
-type Pairing = NonNullable<DialogSnap['pairing']>;
 
 /** The title with the switch, and what access is doing. */
 function Head({ c, d }: Props) {
@@ -70,7 +69,7 @@ function Head({ c, d }: Props) {
 const routeUrls = (routes: Record<string, string> | undefined): string[] => Object.values(routes || {}).map((url) => url.replace(/^wss:\/\//, ''));
 
 /** The pairing code: its QR, its link and where it reaches this computer. */
-function PairingCode({ c, pairing }: Readonly<{ c: RemoteAccessController; pairing: Pairing }>) {
+export function PairingCode({ copyLink, pairing }: Readonly<{ copyLink: () => Promise<void>; pairing: ShownPairing }>) {
   const routes = routeUrls(pairing.routes);
   return (
     <>
@@ -88,7 +87,7 @@ function PairingCode({ c, pairing }: Readonly<{ c: RemoteAccessController; pairi
             type="button"
             className="add-project-browse-btn remote-copy-link-btn"
             onClick={() => {
-              void c.copyLink();
+              void copyLink();
             }}
           >
             {pairing.linkCopied ? 'Copy again' : 'Copy link'}
@@ -148,7 +147,7 @@ function Devices({ c, d }: Props) {
           </button>
         )}
       </div>
-      {pairing ? <PairingCode c={c} pairing={pairing} /> : null}
+      {pairing ? <PairingCode copyLink={() => c.copyLink()} pairing={pairing} /> : null}
       {d.message ? <div className="remote-message">{d.message}</div> : null}
       {d.devices.length ? d.devices.map((device) => <DeviceRow key={device.id} c={c} device={device} />) : <div className="add-project-hint">No devices paired yet.</div>}
     </>

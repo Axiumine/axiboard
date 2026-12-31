@@ -29,8 +29,8 @@ export interface DuelDeps {
   newId: () => string;
 }
 
-const PROMPT_MAX = 100_000;
-const TITLE_MAX = 120;
+export const PROMPT_MAX = 100_000;
+export const TITLE_MAX = 120;
 const DIFF_MAX = 120_000;
 const SLUG_MAX = 30;
 

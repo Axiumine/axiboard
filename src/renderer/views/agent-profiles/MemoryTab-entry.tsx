@@ -8,7 +8,8 @@ import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
-import { fieldsOfEntry, MemoryEditor, type MemoryFields } from './MemoryTab-editor';
+import { fieldsOfEntry, MEMORY_WORDS, type MemoryFields } from '../../../../shared/src/agents-knowledge-memory';
+import { MemoryEditor } from './MemoryTab-editor';
 import { MemoryMove } from './MemoryTab-move';
 import { About } from './MemoryTab-parts';
 import { StaleNotice } from './MemoryTab-stale';
@@ -68,7 +69,7 @@ export function ProposalEntry({ entry, replaced, reload }: Readonly<EntryProps &
 }
 
 function remove(entry: AgentMemory, reload: () => void): void {
-  if (!confirmOnTarget(`Delete this memory?\n\n${entry.text}\n\nSessions already open keep it.`)) return;
+  if (!confirmOnTarget(`${MEMORY_WORDS.deleteTitle}\n\n${entry.text}\n\n${MEMORY_WORDS.deleteNote}`)) return;
   void changing(() => window.api.removeAgentMemory(entry.id)).then(reload);
 }
 

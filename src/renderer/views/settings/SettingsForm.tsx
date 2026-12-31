@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Settings page's form (the markup settings-panel.js draws): the search
-// box and the tabs, then the Application, CLIs & sessions, Editor, Node Knowledge and
-// Prompt improver panes for the global settings, or the CLIs & sessions sections alone
+// box and the tabs, then the Application, CLIs, Editor, Node Knowledge and
+// Prompt improver panes for the global settings, or the CLIs sections alone
 // for a folder. Same ids, classes, attributes, text and order as the legacy
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { AgentsSections } from './AgentsSections';
@@ -13,6 +13,7 @@ import * as React from 'react';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
+import { openFirstSteps } from '../onboarding/open';
 import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
@@ -268,6 +269,24 @@ function EngineFields() {
   );
 }
 
+/** The first steps in the app, for who closed them or wants them again. */
+function FirstStepsField() {
+  return (
+    <Field label="Set up Axiboard" description="Agents, voice, notifications, phone and a first project, one step at a time.">
+      <button
+        type="button"
+        className="settings-check-updates-btn"
+        id="sv-first-steps-btn"
+        onClick={() => {
+          void openFirstSteps('all');
+        }}
+      >
+        Open
+      </button>
+    </Field>
+  );
+}
+
 function ApplicationSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
   return (
     <>
@@ -277,6 +296,7 @@ function ApplicationSections({ repositoryUrl }: Readonly<{ repositoryUrl: string
         <FontFields />
         <ListFields />
         <EngineFields />
+        <FirstStepsField />
       </div>
       <AboutSections repositoryUrl={repositoryUrl} />
     </>

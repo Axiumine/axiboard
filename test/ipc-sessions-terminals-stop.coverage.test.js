@@ -86,11 +86,11 @@ test('front-session records the session in front only when the main window says 
   assert.deepEqual([without.ctx.frontSessionId, without.log], [null, []]);
 });
 
-test('launch-session hands the spec to the launcher, an empty one when there is none, as one of the phone', () => {
+test('launch-session hands the spec to the launcher, an empty one when there is none, as one of the phone', async () => {
   const { rec } = sessionsRig();
-  assert.deepEqual(rec.invoke('launch-session', { cli: 'claude' }), { launched: { cli: 'claude' }, trusted: { origin: 'phone' } });
-  assert.deepEqual(rec.invoke('launch-session', null), { launched: {}, trusted: { origin: 'phone' } });
-  assert.deepEqual(rec.invoke('launch-session', {}, 'terminal'), { launched: {}, trusted: { origin: 'terminal' } });
+  assert.deepEqual(await rec.invoke('launch-session', { cli: 'claude' }), { launched: { cli: 'claude' }, trusted: { origin: 'phone' } });
+  assert.deepEqual(await rec.invoke('launch-session', null), { launched: {}, trusted: { origin: 'phone' } });
+  assert.deepEqual(await rec.invoke('launch-session', {}, 'terminal'), { launched: {}, trusted: { origin: 'terminal' } });
 });
 
 // --- terminals ---

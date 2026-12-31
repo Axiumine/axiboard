@@ -15,7 +15,7 @@ jest.mock('@/components/composer/KeyboardSpacer', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { KeyboardSpacer: () => <View testID="keyboard-spacer" /> };
 });
-jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isLoading: true }) }));
+jest.mock('@tanstack/react-query', () => ({ QueryClient: class {}, useQuery: () => ({ data: undefined, isLoading: true }) }));
 jest.mock('expo-router', () => ({ router: {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
 jest.mock('@/store/connection', () => ({ request: jest.fn(), useCapability: () => false, useConnection: () => true }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ project: undefined }), useMinute: () => 0 }));

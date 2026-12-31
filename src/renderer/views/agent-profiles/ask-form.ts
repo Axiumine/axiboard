@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AgentAction } from '../../../../shared/src/agent-knowledge';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { actionQuestion } from '../../../../shared/src/agents-ask-model';
 import type { AgentAskPreview } from '../../../common/ipc/agents-api';
 import { present } from '../../../common/present';
 import { isList, textIn } from '../../../common/unknown-values';
@@ -12,7 +13,6 @@ import { actionBranch } from './action-branch';
 import { startProjects } from './agent-actions';
 import type { AskDialogRequest } from './ask-dialog';
 import { askPlace, canAskInSplit, startAsk, type AskPlace } from './ask-launch';
-import { actionQuestion } from './ask-model';
 
 interface Quoted {
   text: string;

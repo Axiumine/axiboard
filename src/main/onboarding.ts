@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The first steps in Axiboard (views/onboarding): who sees them, and that they were seen. An install that is new gets all
+// of them (db-schema.ts marks it when it makes the database), one from before only what is new to it, the voice. Each once:
+// closing them is enough. AXIBOARD_ONBOARDING=off shows them to nobody, for the tests that drive the app.
+import type { FirstSteps } from '../common/ipc/onboarding-api';
+import { isAppPage, type PageEvent } from './ipc/app-page';
+import type { IpcMainLike, Wrappers } from './ipc/handler-types';
+
+/** The setting: 'new' from the first start until the steps are closed, then 'done'. */
+const KEY = 'onboarding';
+
+export interface OnboardingDeps {
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: unknown) => void;
+  env?: Readonly<Record<string, string | undefined>>;
+}
+
+function stepsToShow({ getSetting, env = process.env }: OnboardingDeps): FirstSteps | null {
+  const kept = getSetting(KEY);
+  if (kept === 'done' || env.AXIBOARD_ONBOARDING === 'off') return null;
+  return kept === 'new' ? 'all' : 'voice';
+}
+
+export function registerOnboarding(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, deps: OnboardingDeps): void {
+  ipcMain.handle(
+    'get-first-steps',
+    guardedEvent((event: PageEvent | null) => (isAppPage(event) ? stepsToShow(deps) : null)),
+  );
+  ipcMain.handle(
+    'end-first-steps',
+    guardedEvent((event: PageEvent | null) => {
+      if (isAppPage(event)) deps.setSetting(KEY, 'done');
+    }),
+  );
+}

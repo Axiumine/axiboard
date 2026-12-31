@@ -4,6 +4,8 @@
 // repository, of the first attached one that is.
 import { app } from '../../app/shell/state';
 
+export { branchWords } from '../../../../shared/src/agents-actions-text';
+
 async function branchOf(path: string): Promise<string> {
   try {
     return (await window.api.getFolderGitStatus(path))?.branch ?? '';
@@ -21,6 +23,3 @@ export async function actionBranch(projectPath: string, projectId: string | null
   }
   return '';
 }
-
-/** What an action says where the branch is not known: its sentence still reads. */
-export const branchWords = (branch: string): string => branch || 'the current branch';

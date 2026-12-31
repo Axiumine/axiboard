@@ -2,9 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Settings form drawn on its own: which value each field starts from (the folder's, the global one, the app's default,
 // the fallback), the engine and the folder, and a form that makes its own state of what is saved.
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { dropPage, resetPage } from './settings.scenarios';
+
+const openFirstSteps = vi.hoisted(() => vi.fn());
+vi.mock('../onboarding/open', () => ({ openFirstSteps }));
 
 import { FALLBACKS, SettingsForm, valuesOf } from './SettingsForm';
 import type { FormData } from './SettingsForm';
@@ -111,11 +114,17 @@ test('a switch that is not for this computer yet is off, whatever is saved, cann
   expect(disabled(container)).toBe(others + 1);
 });
 
-test('a folder\'s form has the CLIs & sessions sections alone, each field with its "Use global default"', async () => {
+test('a folder\'s form has the CLIs sections alone, each field with its "Use global default"', async () => {
   const container = await draw(data({ isProject: true, current: { chrome: true } }));
   expect(container.querySelector('.settings-tabs')).toBeNull();
   expect(container.querySelectorAll('.use-global-cb').length).toBeGreaterThan(5);
   expect(container.querySelector<HTMLInputElement>('.use-global-cb[data-field="chrome"]')?.checked).toBe(false);
   expect(container.querySelector('#sv-remove-btn')).not.toBeNull();
   expect(container.querySelector('#sv-agent-sessions-max-children')).toBeNull();
+});
+
+test('Set up Axiboard opens every one of the first steps again', async () => {
+  await draw(data());
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  expect(openFirstSteps).toHaveBeenCalledWith('all');
 });

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The trials of one agent and the results of its versions, read from main, and the case that is being written.
 import type { TrialCaseDraft, TrialOverview, VersionResults } from '../../../../shared/src/agent-trials';
+import { TRIAL_WORDS } from '../../../../shared/src/agents-away-trials';
 import { ObservableValue } from '../../state/observable';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { useAgentData, type AgentData } from './agent-knowledge-data';
@@ -29,10 +30,8 @@ export const caseOpening = (): number => openings;
 
 /** Puts a case in the form, once what another one holds is given up; false when the user keeps it. */
 export function openCase(agentId: string, draft: TrialCaseDraft, from?: TrialCaseDraft): boolean {
-  if (isCaseUnsaved() && !confirmOnTarget('Discard the case you are writing?')) return false;
+  if (isCaseUnsaved() && !confirmOnTarget(TRIAL_WORDS.discardOther)) return false;
   openings += 1;
   editedCase.set(from ? { agentId, draft, from } : { agentId, draft });
   return true;
 }
-
-export const BLANK_CASE: TrialCaseDraft = { name: '', request: '', projectId: '', folder: '', commit: 'HEAD', expectations: [{ kind: 'command', command: '', minutes: 5 }] };

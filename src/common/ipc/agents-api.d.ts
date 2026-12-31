@@ -3,25 +3,21 @@
 // What the Agents tab and the dialogs read and ask of the agent profiles. AgentsApi is part of window.api
 // (src/main/agents/ipc.ts answers it); the other interfaces join it with their handlers.
 
+import type { AgentAskRequest, AgentAskReady, AgentAskPreviewRequest, AgentAskPreview, AgentAskOrigin, AgentInsertHow } from '../../../shared/src/remote/dto-agents-ask';
+export type { AgentAskRequest, AgentAskReady, AgentAskPreviewRequest, AgentAskPreview, AgentAskOrigin, AgentInsertHow } from '../../../shared/src/remote/dto-agents-ask';
+
+import type { AgentFailure, AgentDone, AgentDefaultScope, AgentDefaults, AgentPreflight, AgentStartRequest } from '../../../shared/src/remote/dto-agents-profiles';
+export type { AgentFailure, AgentDone, AgentDefaultScope, AgentDefaults, AgentPreflight, AgentStartRequest } from '../../../shared/src/remote/dto-agents-profiles';
+
 import type { AgentReviewApi } from './agents-review-api';
 import type { AgentGuideApi } from './agents-guide-api';
 import type { AgentAction, AgentActionDraft, AgentImportableSkill, AgentMemory, AgentMemoryDraft, AgentSkill, AgentSkillDraft } from '../../../shared/src/agent-knowledge';
-import type { AgentCli, AgentDraft, AgentProfile, AgentProfileRow, AgentRevision, AgentSessionRow, AgentStatus } from '../../../shared/src/agent-profile';
+import type { AgentDraft, AgentProfile, AgentProfileRow, AgentRevision, AgentSessionRow, AgentStatus } from '../../../shared/src/agent-profile';
 import type { AgentTemplate } from '../../../shared/src/agent-templates';
 import type { AgentFactsApi } from './agents-facts-api';
 import type { AgentTrialsApi } from './agents-trials-api';
 import type { AgentLearnApi } from './agents-learn-api';
 import type { AgentPackageApi } from './agents-package-api';
-
-export type AgentFailure = { error: string };
-export type AgentDone = { ok: true } | AgentFailure;
-export type AgentDefaultScope = 'project' | 'track';
-
-/** The default agents of a project: its own, and those of its tracks by their ids. */
-export interface AgentDefaults {
-  project: string | null;
-  tracks: Record<string, string>;
-}
 
 export interface AgentsApi extends AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentTrialsApi {
   /** Active and archived, in the user's order. */
@@ -44,26 +40,6 @@ export interface AgentsApi extends AgentGuideApi, AgentLearnApi, AgentPackageApi
   getAgentDefaults(projectId: string): Promise<AgentDefaults>;
   setAgentDefault(scope: AgentDefaultScope, scopeId: string, profileId: string | null): Promise<AgentDone>;
   onAgentProfilesChanged(callback: (profileId: string | null) => void): () => void;
-}
-
-export interface AgentPreflight {
-  ok: boolean;
-  cli: AgentCli;
-  account: string | null;
-  billing: 'subscription' | 'usage' | 'unknown';
-  problems: { level: 'stop' | 'warn'; code: string; text: string }[];
-  notes: string[];
-}
-
-export interface AgentStartRequest {
-  profileId: string;
-  projectId: string | null;
-  projectPath: string;
-  cli?: AgentCli;
-  /** The Claude account picked for this session, which comes before the project's and the agent's. */
-  claudeConfigDir?: string;
-  /** It is asked to change nothing (Ask an agent). */
-  readOnly?: boolean;
 }
 
 /** What a start reads first: getAgentContext is answered by ipc-context.ts, checkAgentStart by ipc-preflight.ts. */
@@ -97,55 +73,6 @@ export interface AgentKnowledgeApi extends AgentFactsApi {
   /** A notification about an agent was clicked: its id and the tab to show, as `<id>/<tab>`. */
   onOpenAgentPage(callback: (target: string) => void): () => void;
 }
-
-export interface AgentAskRequest {
-  profileId: string;
-  question: string;
-  selection: string;
-  fromSessionId: string | null;
-  projectId: string | null;
-  mayRead: boolean;
-  readOnly: boolean;
-  actionId?: string;
-}
-
-export interface AgentAskReady {
-  /** agentProfileId, agentHow 'asked', runtime, initialPrompt, continueFrom?, agentReadOnly. */
-  options: Record<string, unknown>;
-  masked: number;
-  provider: string;
-  fileUsed: boolean;
-}
-
-export interface AgentAskPreviewRequest {
-  profileId: string;
-  selection: string;
-  fromSessionId: string | null;
-}
-
-export interface AgentAskPreview {
-  /** The selection with its secrets masked. */
-  selection: string;
-  masked: number;
-  /** Who gets the text, as the agent's CLI and model say. */
-  provider: string;
-  /** Who the session it is asked from already uses; null without one. */
-  fromProvider: string | null;
-  fromTitle: string;
-  /** Whether that session has a conversation the agent can read. */
-  canRead: boolean;
-}
-
-/** Where the answer of a session born from Ask goes back to. */
-export interface AgentAskOrigin {
-  sessionId: string;
-  title: string;
-  /** false where the answer can only be copied (OpenCode, a shell). */
-  canInsert: boolean;
-}
-
-/** 'type': into the terminal, not sent. 'draft': the window puts it in the Chat's box. 'copy': only the text. */
-export type AgentInsertHow = 'type' | 'draft' | 'copy';
 
 /** Asking an agent, and what comes back of it (src/main/agents/ask.ts). */
 export interface AgentAskApi {

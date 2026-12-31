@@ -3,18 +3,13 @@
 // A change of the instructions that waits: its diff, what the trials said of it, and the yes and the no.
 import type { ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
-import { trialScore, type InstructionProposal, type TrialRun } from '../../../../shared/src/agent-trials';
+import type { InstructionProposal, TrialRun } from '../../../../shared/src/agent-trials';
+import { proposalScore } from '../../../../shared/src/agents-words-overview';
 import { MergeView } from '../../editor/MergeView';
 import { changing } from './agent-changes';
 import { pickAgent } from './agents-page';
 import { sessionNameOf } from './MemoryTab-parts';
 import { useTrials } from './trials-reads';
-
-/** What the latest run said of this proposal; '' when none ran on it. */
-function scoreOf(proposal: InstructionProposal, run: TrialRun | null): string {
-  if (run?.proposalAt !== proposal.at || run.state !== 'done') return '';
-  return trialScore(run);
-}
 
 interface Props {
   agent: AgentProfile;
@@ -24,7 +19,7 @@ interface Props {
 }
 
 function Card({ agent, proposal, run, reload }: Readonly<Props>): ReactElement {
-  const score = scoreOf(proposal, run);
+  const score = proposalScore(proposal, run);
   const decide = (accept: boolean): void => {
     void changing(() => window.api.decideAgentProposal(agent.id, accept)).then(reload);
   };

@@ -16,6 +16,7 @@ const ESCAPE = '\x1b';
 const APART_MS = 1000;
 const NOT_TYPED = 'This session may use the screen of the computer now, so from another device it can only be stopped, with Escape. Write to it at the computer.';
 const JUST_STOPPED = 'Escape was sent to this session a moment ago. Wait a second before you send it again.';
+const NOT_SENT = 'This session may use the screen of the computer now, so nothing is sent to it from another device. Do it at the computer.';
 const NOT_EDITED = 'This session may use the screen of the computer now, so a change edited on another device does not reach it. Accept or reject it as it is, or edit it at the computer.';
 
 /**
@@ -35,6 +36,9 @@ export function phoneWords(isScreenOpenTo: (sessionId: string) => boolean, now: 
   const bringText = new Map([
     ['terminal-input', typed],
     ['mcp-diff-accept-edited', () => NOT_EDITED],
+    // The computer writes the words, at the device's request.
+    ['continue-at-reset', () => NOT_SENT],
+    ['send-back-pull-request', () => NOT_SENT],
   ]);
   return (method, [id, words]) => {
     const why = bringText.get(method);

@@ -97,22 +97,23 @@ describe('the check before a start from the sheet', () => {
   });
 
   it('stops with the words of the computer', async () => {
+    const alert = onAlert(() => {});
     desktop.answers['check-agent-start'] = () => ({ error: 'This agent cannot be used.' });
-    await expect(run()).rejects.toThrow('This agent cannot be used.');
+    await expect(run()).resolves.toBe(false);
+    expect(alert).toHaveBeenLastCalledWith('The agent cannot start', 'This agent cannot be used.');
     desktop.answers['check-agent-start'] = answering(false, 'No login', 'No folder');
-    await expect(run()).rejects.toThrow('No login\nNo folder');
-    desktop.answers['check-agent-start'] = answering(false);
-    await expect(run()).rejects.toThrow('This agent cannot start here.');
+    await expect(run()).resolves.toBe(false);
+    expect(alert).toHaveBeenLastCalledWith('The agent cannot start', 'No login\n\nNo folder', [{ text: 'OK' }]);
   });
 
   it.each([
-    ['Start', true],
+    ['Start anyway', true],
     ['Cancel', false],
   ])('asks after a warning, and %s answers %s', async (label, expected) => {
     desktop.answers['check-agent-start'] = answering(true, 'Quota almost used');
     const alert = onAlert((buttons) => buttons.find((b) => b.text === label)!.onPress!());
     await expect(run()).resolves.toBe(expected);
-    expect(alert).toHaveBeenCalledWith('Start anyway?', 'Quota almost used', expect.anything(), expect.anything());
+    expect(alert).toHaveBeenCalledWith('Before the agent starts', 'Quota almost used', expect.anything(), expect.anything());
   });
 
   it('does not start when the question is dismissed', async () => {

@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, type ViewInstance } from 'react-native';
 
+import { useLessonsOptions } from '@/agents/learn/useLessonsOptions';
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useFactorySend } from '@/factory/queries';
@@ -64,6 +65,7 @@ export function PlanSection({
   // The factory's marks on the rows: read from the state the Factory tab reads, and nothing at all while the factory is off.
   const factory = useFactoryMarks(projectId);
   const factorySend = useFactorySend(projectId);
+  const lessons = useLessonsOptions(projectId);
   const mark = (source: 'plan' | 'todo', id: string | undefined, done: boolean) =>
     done ? null : (
       <FactoryMark
@@ -200,6 +202,7 @@ export function PlanSection({
                       },
                     ]
                   : []),
+                ...lessons(selectedPhase),
               ]
             : []
         }

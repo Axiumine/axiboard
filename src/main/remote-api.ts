@@ -343,6 +343,8 @@ const scheduleFields = {
   sessionConfig: isPlainObject,
   // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
   condition: optional(isScheduleCondition),
+  // Saving it approves the agent for this task, as at the computer. A phone that does not name it leaves it as it is.
+  agentProfileId: optional(isId),
 };
 allow('list-schedules');
 allow('create-schedule', [fields({ ...scheduleFields, projectId: optional(isId), cwd: optional(isPath) }, ['name', 'prompt'])]);

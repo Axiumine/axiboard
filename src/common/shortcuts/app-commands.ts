@@ -86,7 +86,7 @@ export const SETTINGS_PAGES = {
   claude: 'Claude Code',
   notifications: 'Notifications',
   features: 'Features',
-  agents: 'CLIs & sessions',
+  agents: 'CLIs',
   voice: 'Voice',
   editor: 'Editor',
   knowledge: 'Node Knowledge',

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const { branchRisks, removedTestsOf } = require(paths.file('src/common/checks/branch-risks.ts'));
-const { findingsCount, findingsText } = require(paths.file('src/common/checks/findings-text.ts'));
+const { findingsCount, findingsText } = require(paths.file('shared/src/agents-quality-checks.ts'));
 const { isTestMaterial } = require(paths.file('src/common/checks/test-material.ts'));
 const { DEFAULT_BASES, measuresFrom } = require(paths.file('src/common/checks/default-bases.ts'));
 

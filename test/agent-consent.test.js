@@ -44,7 +44,7 @@ test('the question says what leaves, where it goes and for how long, and takes a
   const details = question.details.map(({ value }) => value).join('\n');
   assert.match(details, /Secrets of a known shape are masked/);
   assert.match(details, /To the model of Codex \(gpt-5\), with your own login/);
-  assert.match(details, /until you take it back in Settings › CLIs & sessions/);
+  assert.match(details, /until you take it back in Settings › CLIs/);
   world.confirmations.answer(question.id, true);
   assert.equal(await answer, true);
   assert.deepEqual(world.settings.get(AGENT_CONSENT_KEY), ['codex']);

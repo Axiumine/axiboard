@@ -338,3 +338,13 @@ test('one clicked shows what changed in the setup instead of opening its session
   const sent = without.centre.send('a', { kind: 'agent', title: 'Changed', body: '', setup: 'p1' });
   assert.deepEqual([without.centre.open(sent.id), without.openedSessions], [{ opened: true }, []]);
 });
+
+test('a notification about an agent says which one to the phones, and others say none', () => {
+  const h = harness();
+  h.centre.send('a', { kind: 'agent', title: 'Trials done', body: '', agent: 'a1' });
+  h.centre.send('a', { kind: 'agent', title: 'Tests pass', body: '' });
+  const [about, plain] = h.toPhones();
+  assert.equal(about.agent, 'a1');
+  assert.equal('agent' in plain, false);
+  assert.equal('agent' in [...h.shown.values()][0], false, 'the computer’s own gets the words alone');
+});

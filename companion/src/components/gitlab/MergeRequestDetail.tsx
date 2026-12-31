@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useLandingGuard } from '@/agents/quality/useLandingGuard';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
@@ -47,6 +48,9 @@ import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { GitlabLink, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
 import { MergeRequestSide } from './MergeRequestSide';
+import { useStartOnItem } from '@/components/project/useStartOnItem';
+import { mrKey, mrPrompt } from '@axiboard/shared/forge-prompts';
+import type { GitlabProject } from '@axiboard/shared/remote/dto-gitlab';
 
 type Tab = 'overview' | 'changes' | 'pipelines';
 
@@ -62,6 +66,8 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const notice = useGitlabNotice(gitlabRef.projectId);
+  const mayLand = useLandingGuard();
+  const onItem = useStartOnItem(gitlabRef.projectId);
   const overview = useMergeRequestPart(gitlabRef, iid, 'overview');
   const changes = useMergeRequestPart(gitlabRef, iid, 'changes', visited.has('changes'));
   const pipelines = useMergeRequestPart(gitlabRef, iid, 'pipelines', visited.has('pipelines'));
@@ -105,6 +111,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         text: copy.confirm,
         style: copy.destructive ? 'destructive' : 'default',
         onPress: async () => {
+          if ((action === 'merge' || action === 'merge-auto') && !(await mayLand(gitlabRef.projectId, gitlabRef.folder, head.sha))) return;
           setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${copy.title}…` });
           const answer = await editMergeRequest(gitlabRef, mrEditParams(action, head));
           setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
@@ -131,6 +138,10 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
       },
     },
   ];
+
+  const { host, fullPath, nameWithOwner } = overview.data as GitlabProject;
+  const path = fullPath ?? nameWithOwner;
+  const startSession = onItem.start && host && path ? () => onItem.start?.({ title: `!${head.iid} ${head.title}`, prompt: mrPrompt({ host, path }, head, gitlabRef.folder), planItem: { file: 'gitlab-mrs', itemText: mrKey(path, head.iid) } }) : null;
 
   return (
     <View style={s.screen}>
@@ -166,6 +177,12 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
             <Ionicons name="chatbubble-outline" size={14} color={colors.textDim} />
             <Text style={s.buttonText}>Comment</Text>
           </Pressable>
+          {startSession ? (
+            <Pressable onPress={startSession} disabled={!online} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+              <Ionicons name="play-outline" size={14} color={colors.textDim} />
+              <Text style={s.buttonText}>Start a session</Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => setMenu(true)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="More actions">
             <Ionicons name="ellipsis-horizontal" size={16} color={colors.textDim} />
           </Pressable>
@@ -190,6 +207,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
           <GitlabLink url={head.url} />
         </View>
       </ScrollView>
+      {onItem.sheet}
       <Sheet visible={menu} title={`!${head.iid}`} options={menuOptions} onClose={() => setMenu(false)} />
       <TextPrompt
         visible={renaming}

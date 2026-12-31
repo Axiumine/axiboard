@@ -91,7 +91,8 @@ const commands = {
       args,
       cwd: APP_DIR,
       timeout: 60_000,
-      env: { ...process.env, AXIBOARD_DATA_DIR: DATA_DIR },
+      // A new data folder opens the first steps over the page: AXIBOARD_ONBOARDING=on shows them.
+      env: { AXIBOARD_ONBOARDING: 'off', ...process.env, AXIBOARD_DATA_DIR: DATA_DIR },
     });
     app.process().stdout?.on('data', (d) => fs.appendFileSync(LOG, d));
     app.process().stderr?.on('data', (d) => fs.appendFileSync(LOG, d));

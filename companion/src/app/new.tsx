@@ -5,8 +5,11 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useHandoff } from '@/agents/handoff';
 import { useNewAgent } from '@/agents/useNewAgent';
+import { NewSessionActions } from '@/components/agents/actions/NewSessionActions';
 import { AgentField } from '@/components/agents/AgentField';
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
@@ -112,12 +115,15 @@ export default function NewSessionScreen() {
   const keys = new Set(fieldsFor(runtime).map((f) => f.key));
   const options = Object.fromEntries(Object.entries({ ...(defaults.data || {}), ...(inWorktree ? { worktree: false } : {}), ...edits }).filter(([key]) => keys.has(key)));
   const shared = useSharedForScreen(params.shared);
-  const [prompt, setPrompt] = useState(params.prompt || shared.text);
+  const handed = useHandoff('newSession');
+  const [prompt, setPrompt] = useState(params.prompt || handed || shared.text);
   const [starting, setStarting] = useState(false);
 
   const start = async () => {
     setStarting(true);
     try {
+      // The desktop's question before a start with something to know.
+      if (!resume && runtime !== 'terminal' && !(await agent.confirm())) return setStarting(false);
       const message = resume || runtime === 'terminal' ? '' : firstMessage(prompt, await shared.upload());
       const spec = resume
         ? { mode: 'resume', sessionId: params.sessionId, options }
@@ -148,71 +154,75 @@ export default function NewSessionScreen() {
 
   const loading = projects.isLoading || harnesses.isLoading || (!resume && tree.isLoading);
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: resume ? 'Resume with options' : 'New session' }} />
-      {loading ? <ActivityIndicator color={colors.accent} /> : null}
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Stack.Screen options={{ title: resume ? 'Resume with options' : 'New session' }} />
+        {loading ? <ActivityIndicator color={colors.accent} /> : null}
 
-      {resume ? (
-        <Text style={styles.text}>{resumed ? sessionTitle(resumed) : params.sessionId}</Text>
-      ) : (
-        <>
-          <Text style={styles.label}>Where</Text>
-          <View style={styles.list}>
-            {shownTargets.map((t) => (
-              <Pressable key={t.key} onPress={() => setTargetKey(t.key)} style={[styles.target, target?.key === t.key && styles.targetOn]} accessibilityRole="radio" accessibilityState={{ selected: target?.key === t.key }}>
-                <Text style={styles.targetLabel} numberOfLines={1}>
-                  {t.label}
-                </Text>
-                <Text style={styles.targetHint} numberOfLines={1}>
-                  {t.hint}
-                </Text>
+        {resume ? (
+          <Text style={styles.text}>{resumed ? sessionTitle(resumed) : params.sessionId}</Text>
+        ) : (
+          <>
+            <Text style={styles.label}>Where</Text>
+            <View style={styles.list}>
+              {shownTargets.map((t) => (
+                <Pressable key={t.key} onPress={() => setTargetKey(t.key)} style={[styles.target, target?.key === t.key && styles.targetOn]} accessibilityRole="radio" accessibilityState={{ selected: target?.key === t.key }}>
+                  <Text style={styles.targetLabel} numberOfLines={1}>
+                    {t.label}
+                  </Text>
+                  <Text style={styles.targetHint} numberOfLines={1}>
+                    {t.hint}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {targets.length > shownTargets.length ? (
+              <Pressable onPress={() => setShowAll(true)} accessibilityRole="button">
+                <Text style={styles.showAll}>Show all {targets.length}</Text>
               </Pressable>
-            ))}
-          </View>
-          {targets.length > shownTargets.length ? (
-            <Pressable onPress={() => setShowAll(true)} accessibilityRole="button">
-              <Text style={styles.showAll}>Show all {targets.length}</Text>
-            </Pressable>
-          ) : null}
-          <AgentField
-            state={{
-              ...agent,
-              // An agent brings its own CLI: the one picked before is let go.
-              choose: (id) => {
-                agent.choose(id);
-                if (id) setRuntime(null);
-              },
-            }}
-          />
-          <Text style={styles.label}>With</Text>
-          <View style={styles.chips}>
-            {runtimes.map((r) => (
-              <Pressable key={r.id} onPress={() => setRuntime(r.id)} style={[styles.chip, runtime === r.id && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: runtime === r.id }}>
-                <Text style={[styles.chipText, runtime === r.id && styles.chipTextOn]}>{r.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {shared.image ? <SharedImage uri={shared.image.uri} onRemove={shared.removeImage} /> : null}
-          {runtime !== 'terminal' ? (
-            <>
-              <Text style={styles.label}>First message (optional)</Text>
-              <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
-            </>
-          ) : null}
-        </>
-      )}
+            ) : null}
+            <AgentField
+              state={{
+                ...agent,
+                // An agent brings its own CLI: the one picked before is let go.
+                choose: (id) => {
+                  agent.choose(id);
+                  if (id) setRuntime(null);
+                },
+              }}
+            />
+            <NewSessionActions agentId={agent.agent?.id ?? null} projectId={target?.projectId} projectPath={projectPath} setPrompt={setPrompt} />
+            <Text style={styles.label}>With</Text>
+            <View style={styles.chips}>
+              {runtimes.map((r) => (
+                <Pressable key={r.id} onPress={() => setRuntime(r.id)} style={[styles.chip, runtime === r.id && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: runtime === r.id }}>
+                  <Text style={[styles.chipText, runtime === r.id && styles.chipTextOn]}>{r.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {shared.image ? <SharedImage uri={shared.image.uri} onRemove={shared.removeImage} /> : null}
+            {runtime !== 'terminal' ? (
+              <>
+                <Text style={styles.label}>First message (optional)</Text>
+                <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
+              </>
+            ) : null}
+          </>
+        )}
 
-      {runtime !== 'terminal' && projectPath && !agent.agent ? (
-        <>
-          <Text style={styles.label}>Options</Text>
-          <OptionsForm runtime={runtime} values={options} resume={resume} onChange={(next) => setEdits({ ...edits, ...next })} />
-        </>
-      ) : null}
+        {runtime !== 'terminal' && projectPath && !agent.agent ? (
+          <>
+            <Text style={styles.label}>Options</Text>
+            <OptionsForm runtime={runtime} values={options} resume={resume} onChange={(next) => setEdits({ ...edits, ...next })} />
+          </>
+        ) : null}
 
-      <Pressable onPress={start} disabled={starting || !projectPath || agent.blocked} style={[styles.primary, (starting || !projectPath || agent.blocked) && { opacity: 0.5 }]} accessibilityRole="button">
-        {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{resume ? 'Resume' : 'Start'}</Text>}
-      </Pressable>
-    </ScrollView>
+        <Pressable onPress={start} disabled={starting || !projectPath || agent.blocked} style={[styles.primary, (starting || !projectPath || agent.blocked) && { opacity: 0.5 }]} accessibilityRole="button">
+          {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{resume ? 'Resume' : 'Start'}</Text>}
+        </Pressable>
+      </ScrollView>
+      <ScreenKeyboardSpacer />
+    </View>
   );
 }
 

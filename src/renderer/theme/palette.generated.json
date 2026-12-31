@@ -351,13 +351,13 @@
    "kind": "border",
    "text": "rgba(240,160,80,0.7)"
   },
-  "--axc-plain-e36a78": {
-   "kind": "plain",
-   "text": "#e36a78"
-  },
   "--axc-plain-ffffff1a": {
    "kind": "plain",
    "text": "rgba(255,255,255,0.1)"
+  },
+  "--axc-plain-e36a78": {
+   "kind": "plain",
+   "text": "#e36a78"
   },
   "--axc-plain-ffffff26": {
    "kind": "plain",
@@ -834,6 +834,22 @@
   "--axc-plain-f0b060": {
    "kind": "plain",
    "text": "#f0b060"
+  },
+  "--axc-plain-00000024": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.14)"
+  },
+  "--axc-plain-ffffff0f-2": {
+   "kind": "plain",
+   "text": "rgba(255, 255, 255, 0.06)"
+  },
+  "--axc-border-ffffff0f-2": {
+   "kind": "border",
+   "text": "rgba(255, 255, 255, 0.06)"
+  },
+  "--axc-plain-00000038": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.22)"
   },
   "--axc-plain-00000099": {
    "kind": "plain",
@@ -2095,7 +2111,7 @@
    "kind": "plain",
    "text": "#d8d8ea"
   },
-  "--axc-plain-00000038": {
+  "--axc-plain-00000038-2": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.22)"
   },

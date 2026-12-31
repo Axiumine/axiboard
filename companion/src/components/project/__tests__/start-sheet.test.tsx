@@ -100,7 +100,7 @@ describe('starting from the plan on the phone', () => {
     await show(sheet());
     await choose('Reviewer in Fernwood Shop');
     expect(launched()).toEqual([]);
-    expect(Alert.alert).toHaveBeenCalledWith('Could not start the session', 'No login');
+    expect(Alert.alert).toHaveBeenCalledWith('The agent cannot start', 'No login', [{ text: 'OK' }]);
   });
 
   it('does not start when the user does not go on after a warning', async () => {

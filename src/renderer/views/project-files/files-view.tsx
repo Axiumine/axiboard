@@ -278,7 +278,7 @@ function restoreEditors(projectId: string, body: HTMLElement): ProjectEditor {
     host.replaceChildren(kept.diffView.el);
   } else if (ed.tabs.tabs.length) {
     host.replaceChildren(ed.host);
-    void showProjectEditorTab(ed, present(ed.tabs.active || ed.tabs.lastUsed(), 'tab'));
+    void showProjectEditorTab(ed, present(ed.tabs.active || ed.tabs.lastUsed(), 'tab'), { restoring: true });
   }
   restoreSideEditor(projectId, body);
   return ed;

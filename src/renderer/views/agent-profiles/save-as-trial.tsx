@@ -4,6 +4,7 @@
 // saves it.
 import type { ReactElement } from 'react';
 import type { TrialCaseDraft } from '../../../../shared/src/agent-trials';
+import { TRIAL_WORDS } from '../../../../shared/src/agents-away-trials';
 import type { TrialDraftRequest } from '../../../common/ipc/agents-trials-api';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { showContextMenu } from '../../ui/context-menu';
@@ -30,8 +31,8 @@ async function fillIn(agentId: string, request: TrialDraftRequest): Promise<void
 export async function saveAsTrial(anchor: Element, request: TrialDraftRequest): Promise<void> {
   if (agentsData.get().status !== 'ready') await loadAgents();
   const agents = agentsData.get().rows.filter((row) => row.status === 'active');
-  if (!agents.length) alertOnTarget('Create an agent first: a trial is a case of an agent.');
-  else showContextMenu([{ head: 'Save as a trial for' }, ...agents.map((agent) => ({ label: agent.name, onClick: () => void fillIn(agent.id, request) }))], { anchor });
+  if (!agents.length) alertOnTarget(TRIAL_WORDS.noAgentForTrial);
+  else showContextMenu([{ head: TRIAL_WORDS.saveAsHead }, ...agents.map((agent) => ({ label: agent.name, onClick: () => void fillIn(agent.id, request) }))], { anchor });
 }
 
 export function SaveAsTrialButton({ request, className = 'ws-btn ws-btn--sm' }: Readonly<{ request: TrialDraftRequest; className?: string }>): ReactElement | null {
@@ -39,7 +40,7 @@ export function SaveAsTrialButton({ request, className = 'ws-btn ws-btn--sm' }: 
   if (sessionWindow()) return null;
   return (
     <button type="button" className={`${className} agp-save-trial`} aria-haspopup="menu" onClick={(event) => void saveAsTrial(event.currentTarget, request)}>
-      Save as a trial for…
+      {TRIAL_WORDS.saveAs}
     </button>
   );
 }

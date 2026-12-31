@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { CLAUDE_EFFORTS, CODEX_EFFORTS } from '../../../../shared/src/session-config';
 import { AGENT_CLIS, type AgentCli, type AgentDraft, type AgentProfile } from '../../../../shared/src/agent-profile';
+import { BILLING_WORDS, CLAUDE_MODEL_ALIASES, CLI_TEXT, MODEL_HINTS, SETTINGS_WORDS } from '../../../../shared/src/agents-roster-settings';
 import type { AgentPreflight } from '../../../common/ipc/agents-api';
 import { claudeAccounts, loadClaudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
@@ -13,12 +14,6 @@ import { CLI_NAMES, CliIcon } from './agent-look';
 import { Field, Group, SelectSetting, TextSetting, type Option } from './settings-fields';
 
 const save = (id: string, change: AgentDraft): Promise<boolean> => changeAgent(id, change).then(Boolean);
-
-const CLI_TEXT: Record<AgentCli, string> = {
-  claude: 'Anthropic, with your Claude login',
-  codex: 'OpenAI, with your Codex login',
-  opencode: 'The providers you added to OpenCode',
-};
 
 function CliPicker({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   return (
@@ -34,8 +29,6 @@ function CliPicker({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
     </div>
   );
 }
-
-const BILLING: Record<AgentPreflight['billing'], string> = { subscription: 'subscription', usage: 'pay per use', unknown: 'not known' };
 
 /** How a session with these choices would be paid, asked of main with no folder; nothing until it answers. */
 function BillingLabel({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement | null {
@@ -54,7 +47,7 @@ function BillingLabel({ agent }: Readonly<{ agent: AgentProfile }>): ReactElemen
       isCurrent = false;
     };
   }, [id, cli, claudeConfigDir]);
-  return billing && <span className="ws-chip">{BILLING[billing]}</span>;
+  return billing && <span className="ws-chip">{BILLING_WORDS[billing]}</span>;
 }
 
 function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
@@ -64,7 +57,7 @@ function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   }, []);
   if (agent.cli !== 'claude') {
     return (
-      <Field label="Account" text={agent.cli === 'codex' ? 'Axiboard uses one Codex login: the one you already have.' : 'The providers you added to OpenCode.'}>
+      <Field label="Account" text={agent.cli === 'codex' ? SETTINGS_WORDS.accountCodex : SETTINGS_WORDS.accountOpenCode}>
         <span className="ws-chip">{CLI_NAMES[agent.cli]} login</span> <BillingLabel agent={agent} />
       </Field>
     );
@@ -74,7 +67,7 @@ function Account({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   // A folder forgotten since stays in the list, so that it is not shown as Automatic.
   if (saved && !known.some((option) => option.value === saved)) known.push({ value: saved, label: `${saved} (not known)` });
   return (
-    <Field label="Account" text="Used when the project has no account of its own. Automatic follows the shell.">
+    <Field label="Account" text={SETTINGS_WORDS.account}>
       <SelectSetting label="Account" value={saved} options={[{ value: '', label: 'Automatic' }, ...known]} onSave={(claudeConfigDir) => void save(agent.id, { claudeConfigDir })} /> <BillingLabel agent={agent} />
     </Field>
   );
@@ -93,16 +86,10 @@ function useCodexModels(cli: AgentCli): readonly string[] {
   return cli === 'codex' ? models : [];
 }
 
-const MODEL_HINTS: Record<AgentCli, string> = {
-  claude: 'Blank uses Claude’s default. An alias or a full model name.',
-  codex: 'Blank uses Codex’s default.',
-  opencode: 'Blank uses OpenCode’s default. provider/model, as OpenCode lists it.',
-};
-
 function Effort({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   if (agent.cli === 'opencode') {
     return (
-      <Field label="Effort" text="One of the model’s variants. Blank uses OpenCode’s default.">
+      <Field label="Effort" text={SETTINGS_WORDS.effortOpenCode}>
         <TextSetting label="Effort" value={agent.effort} placeholder="default" onSave={(effort) => save(agent.id, { effort })} />
       </Field>
     );
@@ -117,10 +104,10 @@ function Effort({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
 
 export function RunsWithSettings({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const codexModels = useCodexModels(agent.cli);
-  const suggestions = agent.cli === 'claude' ? ['fable', 'opus', 'sonnet'] : codexModels;
+  const suggestions = agent.cli === 'claude' ? CLAUDE_MODEL_ALIASES : codexModels;
   return (
     <Group title="Account and model">
-      <Field label="Runs with" text="The CLI installed on this computer, with the login it already has. Axiboard keeps no copy of it." wide>
+      <Field label="Runs with" text={SETTINGS_WORDS.runsWith} wide>
         <CliPicker agent={agent} />
       </Field>
       <Account agent={agent} />

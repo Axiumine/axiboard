@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One use of the microphone, from its opening to the text of the last word: a
-// command, a dictation or a try. It closes by itself when nobody speaks. The
+// command, a dictation or a try. It closes by itself when nobody speaks, but
+// for a dictation that goes on until the user stops it. The
 // models may take seconds to load, and no voice is found before: until then
 // silence means nothing.
 import type { StreamMode } from '../speech/engine-protocol';
@@ -22,12 +23,21 @@ export interface TakeHandlers {
   onChange: () => void;
 }
 
-/** In milliseconds. The engine calls it a silence after 600 of its own. */
-const TIMES: Readonly<Record<TakeMode, { afterVoice: number; noVoice: number; longest: number }>> = {
+/** In milliseconds; null for a silence that ends nothing. The engine calls it a silence after 600 of its own. */
+interface Times {
+  afterVoice: number | null;
+  noVoice: number | null;
+  longest: number;
+}
+
+const TIMES: Readonly<Record<TakeMode, Times>> = {
   command: { afterVoice: 600, noVoice: 8000, longest: 60_000 },
   dictation: { afterVoice: 15_000, noVoice: 15_000, longest: 10 * 60_000 },
   test: { afterVoice: 15_000, noVoice: 15_000, longest: 60_000 },
 };
+
+/** Its sign and its bar are in sight all along, and the user stops it. */
+const UNTIL_STOP: Times = { afterVoice: null, noVoice: null, longest: TIMES.dictation.longest };
 
 export const TOO_SLOW = 'This computer is too slow for the engine: a sentence was lost.';
 
@@ -40,6 +50,7 @@ export class Take {
   isClosed = false;
   problem: string | null = null;
   private readonly handlers: TakeHandlers;
+  private readonly times: Times;
   private readonly engine: Microphone;
   private startedAt: number | null = null;
   private isOver = false;
@@ -47,12 +58,13 @@ export class Take {
   private silence: NodeJS.Timeout | undefined;
   private readonly longest: NodeJS.Timeout;
 
-  constructor(mode: TakeMode, open: OpenEngine, handlers: TakeHandlers) {
+  constructor(mode: TakeMode, open: OpenEngine, handlers: TakeHandlers, isUntilStop = false) {
     this.mode = mode;
+    this.times = isUntilStop ? UNTIL_STOP : TIMES[mode];
     this.handlers = handlers;
     this.longest = setTimeout(() => {
       this.finish();
-    }, TIMES[mode].longest);
+    }, this.times.longest);
     this.engine = open({
       mode: 'dictation',
       onEvent: (event) => {
@@ -106,7 +118,7 @@ export class Take {
     switch (event.type) {
       case 'opened':
         this.isReady = true;
-        this.closeAfter(TIMES[this.mode].noVoice);
+        this.closeAfter(this.times.noVoice);
         break;
       case 'voice':
         this.hearVoice(event.speaking);
@@ -127,12 +139,12 @@ export class Take {
   private hearVoice(isSpeaking: boolean): void {
     this.isSpeaking = isSpeaking;
     if (isSpeaking) clearTimeout(this.silence);
-    else this.closeAfter(TIMES[this.mode].afterVoice);
+    else this.closeAfter(this.times.afterVoice);
   }
 
-  private closeAfter(ms: number): void {
+  private closeAfter(ms: number | null): void {
     clearTimeout(this.silence);
-    if (!this.isClosed)
+    if (!this.isClosed && ms !== null)
       this.silence = setTimeout(() => {
         this.finish();
       }, ms);

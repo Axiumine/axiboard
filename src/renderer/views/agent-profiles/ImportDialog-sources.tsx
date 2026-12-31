@@ -3,6 +3,7 @@
 // Where an import comes from: an exported folder, a subagent's file, or one of the subagents of a project's folders.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { PACKAGE_WORDS } from '../../../../shared/src/agents-learn-package';
 import type { AgentImportableSubagent, AgentImportPreview } from '../../../common/ipc/agents-package-api';
 import { textIn } from '../../../common/unknown-values';
 import { startProjects } from './agent-actions';
@@ -17,7 +18,7 @@ function Subagents({ projectId, onPick }: Readonly<{ projectId: string; onPick: 
   const read = useAgentData<AgentImportableSubagent[]>(`subagents:${projectId}`, () => window.api.getImportableSubagents(projectId), NONE);
   return (
     <ReadState read={read}>
-      {read.data.length ? null : <div className="agp-dim">No subagent found in .claude/agents of this project.</div>}
+      {read.data.length ? null : <div className="agp-dim">{PACKAGE_WORDS.noSubagent}</div>}
       {read.data.map((one) => (
         <button key={one.path} type="button" className="agp-item agp-package-subagent" title={one.path} onClick={() => onPick(one.path)}>
           <span className="agp-item-text">
@@ -48,14 +49,14 @@ export function ImportSources({ onRead }: Readonly<{ onRead: (preview: AgentImpo
     <>
       <div className="agp-buttons">
         <button type="button" className="ws-btn agp-package-folder" onClick={() => void take(() => window.api.pickAgentImport('folder'))}>
-          Choose an exported agent’s folder…
+          {PACKAGE_WORDS.chooseFolder}
         </button>
         <button type="button" className="ws-btn agp-package-subagent-file" onClick={() => void take(() => window.api.pickAgentImport('file'))}>
-          Choose a subagent file…
+          {PACKAGE_WORDS.chooseFile}
         </button>
       </div>
       <select className="settings-select" aria-label="Subagents of the project" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-        <option value="">Or a subagent of a project…</option>
+        <option value="">{PACKAGE_WORDS.ofProject}</option>
         {startProjects().map((project) => (
           <option key={project.id} value={project.id}>
             {project.name}

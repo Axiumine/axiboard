@@ -54,7 +54,10 @@ export function prepareSessionDefaults(db: Database.Database, freshInstall: bool
   // A new install starts Claude in bypass mode. It is saved as the user's own
   // choice, not as the app's default: an install from before keeps its mode.
   if (freshInstall) {
-    db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run('global', JSON.stringify({ permissionMode: 'bypassPermissions' }));
+    const keep = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
+    keep.run('global', JSON.stringify({ permissionMode: 'bypassPermissions' }));
+    // It is shown every one of the first steps, until they are closed (onboarding.ts).
+    keep.run('onboarding', JSON.stringify('new'));
   }
 
   // Index for fast folder lookups

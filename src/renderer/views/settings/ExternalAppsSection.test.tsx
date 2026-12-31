@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Apps outside Axiboard: the switch, the addresses, the apps
+// Settings › CLIs › Apps outside Axiboard: the switch, the addresses, the apps
 // with what each may do, and the dialogs that add one, change it and give it a token.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';

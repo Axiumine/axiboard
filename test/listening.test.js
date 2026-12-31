@@ -119,6 +119,26 @@ test('a dictation waits longer than a command for who thinks', (t) => {
   assert.equal(hardware.isOpen, false);
 });
 
+test('one that goes on until it is stopped is ended by no silence, only by the user or by the longest time', (t) => {
+  for (const [end, isOpen] of [
+    [(finish) => finish(), false],
+    [(_finish, wait) => wait(10 * 60_000 - 180_000 - 1), true],
+    [(_finish, wait) => wait(10 * 60_000 - 180_000), false],
+  ]) {
+    const { listener, engine, hardware, wait } = setUp(t);
+    const finish = listener.openDictation(page(), true);
+    engine().tell({ type: 'opened' });
+    wait(60_000);
+    engine().tell({ type: 'voice', speaking: true });
+    engine().tell({ type: 'voice', speaking: false });
+    wait(120_000);
+    assert.equal(hardware.isOpen, true);
+    end(finish, wait);
+    assert.equal(hardware.isOpen, isOpen);
+    t.mock.timers.reset();
+  }
+});
+
 test('a second one ends the first, which keeps its words', async (t) => {
   const { listener, streams, hardware, commands, state } = setUp(t);
   const first = page();

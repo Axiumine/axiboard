@@ -3,17 +3,11 @@
 // The two tries side by side: files, what to look at, cost and diff, with Keep this one.
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { DUEL_KEPT_NOTE, duelSummary } from '../../../../shared/src/agents-quality-words';
 import type { AgentDuelSide, AgentDuelView } from '../../../common/ipc/agents-review-api';
 import { QualityDialog } from './QualityDialog';
 
-const costText = ({ costUsd, tokens }: AgentDuelSide): string => {
-  const price = costUsd === null ? 'price not known' : `about $${costUsd.toFixed(2)}`;
-  return `${Math.round(tokens / 1000)}k tokens, ${price}`;
-};
-
 function Side({ side, kept, onKeep }: Readonly<{ side: AgentDuelSide; kept: number | null; onKeep: () => void }>): ReactElement {
-  const added = side.files.reduce((sum, file) => sum + file.added, 0);
-  const removed = side.files.reduce((sum, file) => sum + file.removed, 0);
   return (
     <section className="agp-duel-side">
       <h4>
@@ -23,9 +17,7 @@ function Side({ side, kept, onKeep }: Readonly<{ side: AgentDuelSide; kept: numb
         <code>{side.branch}</code>
       </div>
       <div className="agp-ask-note">{side.worktreePath}</div>
-      <div>
-        {side.files.length} files, +{added} −{removed} · {costText(side)}
-      </div>
+      <div>{duelSummary(side)}</div>
       <ul>
         {side.risks.map((risk) => (
           <li key={risk}>{risk}</li>
@@ -80,7 +72,7 @@ export function DuelCompareDialog({ sessionId, onClose }: Readonly<{ sessionId: 
           <Side key={side.slot} side={side} kept={duel.kept} onKeep={() => void keep(duel.id, side.slot)} />
         ))}
       </div>
-      {duel && duel.kept !== null ? <div className="agp-ask-note">The other session is archived. Nothing was deleted: its worktree stays until you remove it in the Worktrees tab.</div> : null}
+      {duel && duel.kept !== null ? <div className="agp-ask-note">{DUEL_KEPT_NOTE}</div> : null}
     </QualityDialog>
   );
 }

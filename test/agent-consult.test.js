@@ -112,7 +112,7 @@ test('a call cancelled while the user was asked sends nothing', async () => {
 
 test('a CLI that is turned off is not asked', async () => {
   const world = setup({ enabled: false });
-  await refusedWith(world.consult.ask(asked(), live()), /^Reviewer runs on .+, which is turned off in Settings › CLIs & sessions\.$/);
+  await refusedWith(world.consult.ask(asked(), live()), /^Reviewer runs on .+, which is turned off in Settings › CLIs\.$/);
   assert.equal(world.questions.length, 0);
 });
 

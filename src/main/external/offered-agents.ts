@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agents as they are reached from outside the windows: a paired device (remote-agents.ts), the apps outside
 // Axiboard (client-sessions.ts) and the voice (voice/agent-words.ts). app/session-boot.ts offers them as the app starts;
-// until then there are none. Only one that is active and that the user approved is ever given out.
+// until then there are none. Only one that is active and that the user approved is ever given out here; a paired device
+// reads and changes the others through remote-agents-profiles.ts.
 
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import type { AgentStartCheck } from '../agents/preflight';

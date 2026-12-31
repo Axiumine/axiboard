@@ -10,11 +10,11 @@ import { changing } from './agent-changes';
 import { useAgentMemory, type AgentMemoryList } from './agent-knowledge-reads';
 import { ReadState } from './agent-knowledge-state';
 import type { AgentTabProps } from './agent-tabs';
-import { MemoryEditor, newFields, type MemoryFields } from './MemoryTab-editor';
+import { MemoryEditor } from './MemoryTab-editor';
 import { openLearnDialog } from './learn-dialog';
 import { MemoryEntry, ProposalEntry } from './MemoryTab-entry';
-import { ALL, EVERYWHERE, memoryProjects, memoryRepositories, memoryShown, REPOSITORY, usedPercent } from './MemoryTab-model';
-import { repositoryLabel, scopeName, SpaceBar } from './MemoryTab-parts';
+import { ALL, EVERYWHERE, MEMORY_WORDS, memoryProjects, memoryRepositories, memoryShown, newFields, REPOSITORY, repositoryLabel, usedPercent, type MemoryFields } from '../../../../shared/src/agents-knowledge-memory';
+import { scopeName, SpaceBar } from './MemoryTab-parts';
 import { leaveEditors } from './unsaved-editors';
 
 interface ToolbarProps {
@@ -62,8 +62,8 @@ function Proposals({ proposals, entries, reload }: Readonly<{ proposals: AgentMe
   return (
     <section className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">Proposed by its sessions</span>
-        <span className="ws-card-meta">nothing is used until you accept it</span>
+        <span className="ws-card-title">{MEMORY_WORDS.proposals}</span>
+        <span className="ws-card-meta">{MEMORY_WORDS.proposalsMeta}</span>
       </div>
       {proposals.map((entry) => (
         <ProposalEntry key={entry.id} entry={entry} replaced={entries.find((one) => one.id === entry.replaces)} reload={reload} />
@@ -76,14 +76,14 @@ function InUse({ inUse, reload }: Readonly<{ inUse: AgentMemory[]; reload: () =>
   return (
     <section className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">In use</span>
-        <span className="ws-card-meta">given to every new session</span>
+        <span className="ws-card-title">{MEMORY_WORDS.inUse}</span>
+        <span className="ws-card-meta">{MEMORY_WORDS.inUseMeta}</span>
       </div>
-      {inUse.length ? null : <div className="ws-card-text">Nothing to remember here yet. Add writes an entry; its sessions can propose more.</div>}
+      {inUse.length ? null : <div className="ws-card-text">{MEMORY_WORDS.empty}</div>}
       {inUse.map((entry) => (
         <MemoryEntry key={entry.id} entry={entry} reload={reload} />
       ))}
-      <div className="ws-card-text agp-dim">An entry you remove or change stays as it was in the sessions already open.</div>
+      <div className="ws-card-text agp-dim">{MEMORY_WORDS.kept}</div>
     </section>
   );
 }

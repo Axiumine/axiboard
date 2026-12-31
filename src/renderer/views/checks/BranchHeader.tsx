@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The button of the header of the session on screen: "3 things to look at" about its branch.
 import type { ReactElement } from 'react';
-import { findingsCount } from '../../../common/checks/findings-text';
+import { branchTitle, findingsCount } from '../../../../shared/src/agents-quality-checks';
 import { sessionMap } from '../../app/shell/state';
 import { sessionInFront } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { openInBody } from '../dialogs/open-in-body';
-import { BranchDialog, titleOf } from './BranchDialog';
+import { BranchDialog } from './BranchDialog';
 import { useBranchReport } from './branch-report';
 
 export function BranchHeader(): ReactElement | null {
@@ -17,7 +17,7 @@ export function BranchHeader(): ReactElement | null {
   if (!sessionId || !report) return null;
   const count = findingsCount(report);
   if (!count && !report.testFiles.length && !report.removedTests.length) return null;
-  const title = titleOf(count);
+  const title = branchTitle(count);
   const open = (): void => {
     reload();
     openInBody((close) => <BranchDialog sessionId={sessionId} report={report} onClose={close} />, { holdsFocus: true });

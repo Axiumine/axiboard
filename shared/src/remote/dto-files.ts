@@ -115,6 +115,8 @@ export type SessionAlert = {
   diffId?: string;
   /** The project whose agent setup changed, on the warning about it. */
   setup?: string;
+  /** The agent profile and the tab it is about, as `<id>/<tab>`, on what was sent of an agent. */
+  agent?: string;
   /** When the computer raised it: the same alert has the same time. */
   at?: number;
   /**

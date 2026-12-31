@@ -37,7 +37,7 @@ function idOf(value: unknown): string {
 function cliOf(deps: LearnDeps, value: unknown): AgentCli | undefined {
   if (value === undefined) return undefined;
   const cli = AGENT_CLIS.find((one) => one === value);
-  if (!cli || !deps.isCliEnabled(cli)) throw new Refusal('This CLI is not on. See Settings › CLIs & sessions.');
+  if (!cli || !deps.isCliEnabled(cli)) throw new Refusal('This CLI is not on. See Settings › CLIs.');
   return cli;
 }
 
@@ -75,7 +75,7 @@ export class AgentLearning {
   async prepare(request: unknown): Promise<AgentLearnPreview> {
     const deps = this.#deps;
     const plan = await planOf(deps, request);
-    if (!deps.isCliEnabled(plan.cli)) throw new Refusal('The CLI of this agent is turned off. Choose another one, or turn it on in Settings › CLIs & sessions.');
+    if (!deps.isCliEnabled(plan.cli)) throw new Refusal('The CLI of this agent is turned off. Choose another one, or turn it on in Settings › CLIs.');
     const jobId = deps.randomId();
     this.#keep(jobId, { plan, controller: new AbortController(), isSent: false });
     const text = `${plan.system}\n\n${plan.user}`;

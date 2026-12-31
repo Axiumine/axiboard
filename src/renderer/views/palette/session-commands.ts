@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The command palette's Start a session…: in the project the user is in, a second choice of the CLIs that are on (Settings ›
-// CLIs & sessions), then of the model, and the session starts as a new one of the project starts, with that CLI and that model.
+// CLIs), then of the model, and the session starts as a new one of the project starts, with that CLI and that model.
 import { fieldsOf, isList } from '../../../common/unknown-values';
 import { launchNewSession } from '../../app/shell/open-session';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';

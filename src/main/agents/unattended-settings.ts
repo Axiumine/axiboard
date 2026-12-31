@@ -10,7 +10,7 @@ const KEY = 'unattended';
 
 export const UNATTENDED_DEFAULTS: UnattendedSettings = { reserveDay: 0, reserveNight: 0, nightFrom: '22:00', nightTo: '07:00', unread: 'start', morningAt: '' };
 
-const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+export const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 const percent = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? value : fallback);
 const clock = (value: unknown, fallback: string): string => (typeof value === 'string' && CLOCK.test(value) ? value : fallback);

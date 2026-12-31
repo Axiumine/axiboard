@@ -211,3 +211,19 @@ test("a model of another app is asked for to be used, and is not this app's to d
   assert.deepEqual(await ask('delete-speech-engine', 'two'), { error: 'Another app keeps this model' });
   assert.equal(settings.global.voiceEngine, 'two', 'the choice stays');
 });
+
+test('the pages are told which engine the first dictation downloads, until it is here', async (t) => {
+  const first = { id: 'one', name: 'Engine one', bytes: 39_000_000 };
+  const { ask, listening, speech, settings, now, keys } = await setUp(t, { downloaded: [] });
+  assert.equal(now().toDownload, null, 'one has to be chosen');
+  speech.first = first;
+  listening.enginesChanged();
+  await settled();
+  assert.deepEqual([now().toDownload, now().hasEngine, keys.size], [first, false, 0]);
+  const done = ask('download-speech-engine', first.id);
+  speech.waiting.get(first.id).finish();
+  await done;
+  await settled();
+  assert.deepEqual([now().toDownload, now().hasEngine, settings.global.voiceEngine, keys.size], [null, true, first.id, 1]);
+  assert.deepEqual([speech.streams, now().state.mode], [[], 'off'], 'the microphone waits for the user');
+});

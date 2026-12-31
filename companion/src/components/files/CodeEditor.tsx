@@ -25,6 +25,8 @@ const LOOK = editorLook ? call('setLook', editorLook) : '';
 export type CodeEditorHandle = {
   /** The text as it is now in the editor. */
   getText(): Promise<string>;
+  /** The selected text, '' with none. */
+  getSelection(): Promise<string>;
   undo(): void;
   redo(): void;
   /** Back to the text it was given, dropping every edit. */
@@ -131,22 +133,29 @@ export function CodeEditor({
     run(shown.current.fontSize);
   }, [size, run]);
 
+  /** A text the page is asked for: it answers with the number of the question. */
+  const read = useCallback(
+    (what: 'getText' | 'getSelection') =>
+      new Promise<string>((resolve, reject) => {
+        const id = nextId.current++;
+        const timer = setTimeout(() => {
+          texts.current.delete(id);
+          reject(new Error('The editor did not answer. Close the file and open it again.'));
+        }, TEXT_TIMEOUT_MS);
+        texts.current.set(id, (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        });
+        run(call(what, id));
+      }),
+    [run],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
-      getText: () =>
-        new Promise<string>((resolve, reject) => {
-          const id = nextId.current++;
-          const timer = setTimeout(() => {
-            texts.current.delete(id);
-            reject(new Error('The editor did not answer. Close the file and open it again.'));
-          }, TEXT_TIMEOUT_MS);
-          texts.current.set(id, (value) => {
-            clearTimeout(timer);
-            resolve(value);
-          });
-          run(call('getText', id));
-        }),
+      getText: () => read('getText'),
+      getSelection: () => read('getSelection'),
       undo: () => run(call('undo')),
       redo: () => run(call('redo')),
       revert: () => run(call('revert')),
@@ -165,7 +174,7 @@ export function CodeEditor({
         run(call('clearFind'));
       },
     }),
-    [run],
+    [run, read],
   );
 
   const onMessage = useCallback((event: WebViewMessageEvent) => {

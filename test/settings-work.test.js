@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Who does the work (settings-work.ts): the fields of the
+// Settings › CLIs › Who does the work (settings-work.ts): the fields of the
 // two roles in the shared catalog, what a save of one of them changes in the
 // others (a model never outlives its provider), and what is refused.
 const srcPaths = require('../testing/paths');

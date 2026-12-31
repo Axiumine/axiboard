@@ -21,7 +21,7 @@ import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, type AgentSkill } fr
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import { app, sessionMap } from '../../app/shell/state';
 import { setLearnDialogOpener } from './learn-dialog';
-import { skillProblem, sourceText, usedText } from './SkillsTab-model';
+import { skillProblem, sourceText, usedText } from '../../../../shared/src/agents-knowledge-skills';
 import { SkillsTab } from './SkillsTab';
 
 let page: FakeApi;

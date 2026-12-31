@@ -40,6 +40,10 @@ interface ContinuationPlanDto {
   running: boolean;
   head: string;
   instructions: string;
+  /** The project of the old session. */
+  projectId?: string | null;
+  /** The agent of the old session, when it can go on: the new one is its by default. */
+  agentProfileId?: string;
 }
 
 /** Until when a session is set aside (ISO 8601), and why. */

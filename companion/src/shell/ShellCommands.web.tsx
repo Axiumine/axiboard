@@ -3,6 +3,7 @@
 import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
+import { putHandoffs } from '@/agents/handoff';
 import { useAlertBanner } from '@/notifications/banner';
 import { readShown } from '@/notifications/center';
 import { leaveOverviews } from '@/overview/edit/leave';
@@ -27,8 +28,10 @@ export function ShellCommands() {
     () =>
       shell?.onCommand((command) => {
         if (command.type === 'open-path') router.navigate(command.path as Href);
-        else if (command.type === 'push') router.push(command.path as Href);
-        else if (command.type === 'notification') notificationClicked(command.data);
+        else if (command.type === 'push') {
+          if (command.carried) putHandoffs(JSON.parse(command.carried));
+          router.push(command.path as Href);
+        } else if (command.type === 'notification') notificationClicked(command.data);
         else if (command.type === 'notification-failed') {
           const alert = readShown(command.data);
           if (alert) useAlertBanner.getState().show(alert);

@@ -286,3 +286,20 @@ test('the rules of a call can be asked without one', () => {
   assert.match(refusal('archive-session', ['s1', 1, 2]), /Wrong parameters for archive-session/);
   assert.match(refusal('set-setting', []), /Not available remotely: set-setting/);
 });
+
+test('a schedule of a phone may name its agent, and one that names none says nothing of it', async () => {
+  const { api, calls } = setup({ 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }) });
+  const spec = { name: 'Nightly', prompt: 'Run the tests', cwd: '/p/app' };
+  // An empty one takes the agent away, as the window's form does.
+  for (const agentProfileId of ['a1', '', null, undefined]) assert.deepEqual(await api.call('create-schedule', [{ ...spec, agentProfileId }]), { result: { ok: true } }, String(agentProfileId));
+  assert.deepEqual(await api.call('create-schedule', [spec]), { result: { ok: true } });
+  assert.equal('agentProfileId' in calls.at(-1)[2], false, 'an older phone’s task keeps the agent it has');
+  for (const agentProfileId of [7, {}, 'x'.repeat(201)]) assert.match((await api.call('create-schedule', [{ ...spec, agentProfileId }])).error, /Wrong parameter 1/, String(agentProfileId));
+});
+
+test('a launch from the page of an issue or a merge request names it', async () => {
+  const { api } = setup({ 'launch-session': () => ({ sessionId: 'id' }) });
+  const spec = (file) => ({ mode: 'new', projectPath: '/p', projectId: 'proj', planItem: { file, itemText: '#12 Fix the total' } });
+  for (const file of ['plan', 'issues', 'gitlab-mrs', 'gitlab-issues']) assert.deepEqual(await api.call('launch-session', [spec(file)]), { result: { sessionId: 'id' } }, file);
+  assert.match((await api.call('launch-session', [spec('github-pulls')])).error, /Wrong parameter 1/);
+});

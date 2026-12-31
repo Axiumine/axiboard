@@ -6,6 +6,8 @@ import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
+import { WhoChangedButton } from '@/components/agents/quality/WhoChangedButton';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
@@ -177,6 +179,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
             }}
           />
         ) : null}
+        {source.kind === 'local' || !path || !canFind ? null : <AskSelectionButton filePath={source.kind === 'listed' ? source.filePath : `${root}/${path}`} read={() => editor.current?.getSelection()} />}
+        {source.kind === 'local' || !path ? null : <WhoChangedButton filePath={source.kind === 'listed' ? source.filePath : `${root}/${path}`} />}
         {canShare ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
         {isText ? <HeaderButton icon="create-outline" accessibilityLabel={`Edit ${name}`} onPress={startEditing} /> : null}
       </View>

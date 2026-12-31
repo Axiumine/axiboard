@@ -16,7 +16,7 @@ const ENTRIES = [
   { title: 'Shell Profile', description: 'Shell used for terminal and Claude sessions.', where: 'Application' },
   { title: 'Terminal Theme', description: 'Color theme for terminal sessions', where: 'Application' },
   { title: 'Terminal Engine', description: 'Where sessions run.', where: 'Application' },
-  { title: 'Worktree', description: 'Enable worktree for new sessions', where: 'CLIs & sessions › Claude CLI Options' },
+  { title: 'Worktree', description: 'Enable worktree for new sessions', where: 'CLIs › Claude CLI Options' },
 ];
 const titles = (list) => list.map((e) => e.title);
 const find = (query) => {
@@ -57,7 +57,7 @@ test('the words found are marked, and the text stays text', () => {
 });
 
 test('a result says its tab and section once, and the line above them how many there are', () => {
-  assert.equal(searchWhere('CLIs & sessions', 'Claude CLI Options'), 'CLIs & sessions › Claude CLI Options');
+  assert.equal(searchWhere('CLIs', 'Claude CLI Options'), 'CLIs › Claude CLI Options');
   assert.equal(searchWhere('Prompt Improver', 'Prompt improver'), 'Prompt Improver');
   assert.equal(searchWhere('', 'Session Launch'), 'Session Launch');
   assert.equal(searchStatus('  ', 0), '');

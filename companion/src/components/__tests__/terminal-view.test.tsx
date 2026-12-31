@@ -35,6 +35,8 @@ jest.mock('@/store/connection', () => ({
     return () => mockListeners.delete(listener);
   },
   request: (method: string, params: unknown) => mockRequest(method, params),
+  // A computer with no agents: the toolbar has no Ask.
+  useCapability: () => false,
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-router', () => ({ router: { push: () => {} } }));

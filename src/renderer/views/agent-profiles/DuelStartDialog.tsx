@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { DUEL_COST_NOTE, secondOfDuel } from '../../../../shared/src/agents-quality-words';
 import { present } from '../../../common/present';
 import { QualityDialog } from './QualityDialog';
 
@@ -51,10 +52,9 @@ function Repository({ repositories, value, onPick }: Readonly<{ repositories: re
 }
 
 export function DuelStartDialog({ projectId, repositories, title, prompt, agents, onStarted, onClose }: Readonly<Props>): ReactElement {
-  // Two different CLIs first, when the agents have them.
   const lead = present(agents[0], 'agent');
   const [first, setFirst] = useState(lead.id);
-  const [second, setSecond] = useState(() => present(agents.find((agent) => agent.cli !== lead.cli) ?? agents[1], 'agent').id);
+  const [second, setSecond] = useState(() => present(secondOfDuel(agents), 'agent').id);
   const [folder, setFolder] = useState(() => present(repositories[0], 'repository'));
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export function DuelStartDialog({ projectId, repositories, title, prompt, agents
       <Repository repositories={repositories} value={folder} onPick={setFolder} />
       <Pick label="First" value={first} agents={agents} onPick={setFirst} />
       <Pick label="Second" value={second} agents={agents} onPick={setSecond} />
-      <div className="agp-ask-note">This runs the work twice: about double the use of your quota. Each works in a new worktree. Open either session to compare them.</div>
+      <div className="agp-ask-note">{DUEL_COST_NOTE}</div>
     </QualityDialog>
   );
 }

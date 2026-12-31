@@ -6,8 +6,8 @@ import type { ReactElement } from 'react';
 import type { AgentResumeNote, AgentReview } from '../../../common/ipc/agents-review-api';
 import { sessionsLater } from '../../state/session-later';
 import { useValue } from '../../state/useStore';
+import { VERDICT_TEXT } from '../../../../shared/src/agents-quality-words';
 import { openDuelCompare, openReview } from './quality-open';
-import { VERDICT_TEXT } from './ReviewVerdicts';
 import { reviewsAsked } from './reviews-asked';
 
 /** How often the branch is looked at again while a verdict is shown, to say when it is outdated. */

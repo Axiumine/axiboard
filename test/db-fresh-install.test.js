@@ -11,7 +11,7 @@ const path = require('path');
 const electronBin = require('electron');
 
 // db.js opens its database at require() time, under Electron's ABI: each start is a process of its own.
-function start(dataDir, code = '') {
+function start(dataDir, code = '', key = 'global') {
   const r = spawnSync(
     electronBin,
     [
@@ -19,7 +19,7 @@ function start(dataDir, code = '') {
       `
     const db = require(${JSON.stringify(srcPaths.file('db.js'))});
     ${code}
-    console.log(JSON.stringify(db.getSetting('global')));
+    console.log(JSON.stringify(db.getSetting(${JSON.stringify(key)})));
   `,
     ],
     {
@@ -46,6 +46,15 @@ test('a new install starts Claude in bypass mode, and a later choice stays', () 
     assert.deepEqual(start(dir), { permissionMode: 'bypassPermissions' });
     start(dir, `db.setSetting('global', { permissionMode: null });`);
     assert.deepEqual(start(dir), { permissionMode: null });
+  }));
+
+test('only a new install is to see every one of the first steps, until they are closed', () =>
+  inTempDir((dir) => {
+    assert.equal(start(dir, '', 'onboarding'), 'new');
+    start(dir, `db.setSetting('onboarding', 'done');`);
+    assert.equal(start(dir, '', 'onboarding'), 'done');
+    start(dir, `db.deleteSetting('onboarding');`);
+    assert.equal(start(dir, '', 'onboarding'), null);
   }));
 
 test('an install from before is left as it was', () =>

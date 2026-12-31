@@ -15,8 +15,8 @@ import { DRAFT, PROJECT, QUESTIONS } from './learn-prompts';
 import { envelope } from './learn-text';
 import type { LearnDeps, LearnOutcome, LearnPlan, LearnProject } from './learn-types';
 
-const DESCRIPTION_MAX = 4000;
-const ANSWER_MAX = 1000;
+export const DESCRIPTION_MAX = 4000;
+export const ANSWER_MAX = 1000;
 const MOST = 10;
 
 const runsOn = (deps: LearnDeps, cli: AgentCli | undefined): Pick<LearnPlan, 'cli' | 'model' | 'effort'> => ({ cli: cli ?? deps.defaultCli(), model: '', effort: '' });

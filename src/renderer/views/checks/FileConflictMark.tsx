@@ -3,11 +3,9 @@
 // On a session's row: "orders.ts also changed by Refactor". A warning, never a block.
 import { useEffect } from 'react';
 import type { ReactElement } from 'react';
-import type { FileConflict } from '../../../common/ipc/agents-checks-api';
+import { conflictSentence } from '../../../../shared/src/agents-quality-checks';
 import { useValue } from '../../state/useStore';
 import { fileConflicts, watchFileConflicts } from './file-conflicts';
-
-const sentence = ({ file, how, by }: FileConflict): string => `${file} also ${how} by ${by}`;
 
 export function FileConflictMark({ sessionId }: Readonly<{ sessionId: string }>): ReactElement | null {
   useEffect(() => watchFileConflicts(), []);
@@ -16,8 +14,8 @@ export function FileConflictMark({ sessionId }: Readonly<{ sessionId: string }>)
   if (!found || !first) return null;
   const rest = found.length - 1;
   return (
-    <span className="agp-conflict" title={found.map((one) => `${sentence(one)} (${one.path})`).join('\n')}>
-      {sentence(first)}
+    <span className="agp-conflict" title={found.map((one) => `${conflictSentence(one)} (${one.path})`).join('\n')}>
+      {conflictSentence(first)}
       {rest ? ` +${rest}` : ''}
     </span>
   );

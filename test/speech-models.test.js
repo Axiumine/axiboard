@@ -17,11 +17,13 @@ const DETECTOR = sampleBytes(2_000);
 const FIRST = sampleBytes(200_000);
 const LARGE = sampleBytes(12_000_000);
 const SECOND = sampleBytes(90_000);
+/** An engine with files beside its model. */
+const TINY = { 'model.tzf.gz': sampleBytes(60_000), 'voice.onnx.gz': sampleBytes(3_000), 'languages.bin.gz': sampleBytes(150_000) };
 
 const fileOf = (name, bytes, commit) => ({ name, repository: 'someone/model', commit: commit.repeat(40), bytes: bytes.length, sha256: sha256(bytes) });
 
 /** Two engines and the voice detector, each on a server of its own. */
-async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [], fetchImpl = fetch } = {}) {
+async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [], fetchImpl = fetch, isTiny = false } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-models-'));
   t.after(() => {
     fs.rmSync(folder, { recursive: true, force: true });
@@ -32,6 +34,11 @@ async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [], fetchI
     { id: 'first', file: fileOf('first.gguf', first, 'a') },
     { id: 'second', file: fileOf('second.gguf', SECOND, 'b') },
   ];
+  if (isTiny) {
+    for (const [name, bytes] of Object.entries(TINY)) servers[name] = await serveFile(t, bytes);
+    const [file, voice, languages] = Object.entries(TINY).map(([name, bytes]) => fileOf(name, bytes, 'c'));
+    engines.push({ id: 'tiny', file, tinyAsr: { voice, languages } });
+  }
   let changes = 0;
   const open = () =>
     new SpeechModels({
@@ -421,4 +428,50 @@ test('a step that leaves the percent as it was is not told', async (t) => {
   await models.download('first');
   assert.equal(stateOf(models, 'first'), 'ready');
   assert.ok(changes() < 300, String(changes()));
+});
+
+const TINY_FILES = ['cccccccc-languages.bin.gz', 'cccccccc-model.tzf.gz', 'cccccccc-voice.onnx.gz'];
+
+test('an engine of several files is there once all of them are, and each has its place', async (t) => {
+  const { models, files, folder } = await setUp(t, { isTiny: true });
+  assert.deepEqual(models.statusOf('tiny'), { id: 'tiny', state: 'missing', bytes: 0, totalBytes: 215_000, error: null, files: [] });
+  await models.download('tiny');
+  assert.deepEqual(files(), [...TINY_FILES, 'dddddddd-detector.gguf']);
+  const at = (name) => path.join(folder, name);
+  assert.deepEqual(models.pathsOf('tiny'), { detector: at('dddddddd-detector.gguf'), engine: at('cccccccc-model.tzf.gz'), tinyAsr: { voice: at('cccccccc-voice.onnx.gz'), languages: at('cccccccc-languages.bin.gz') } });
+  const { state, bytes, files: shown } = models.statusOf('tiny');
+  assert.deepEqual([state, bytes, shown.map((file) => file.bytes)], ['ready', 215_000, [60_000, 3_000, 150_000]]);
+
+  fs.rmSync(at('cccccccc-voice.onnx.gz'));
+  assert.deepEqual([stateOf(models, 'tiny'), models.statusOf('tiny').bytes, models.pathsOf('tiny')], ['partial', 212_000, null]);
+  await models.download('tiny');
+  assert.equal(stateOf(models, 'tiny'), 'ready');
+  models.remove('tiny');
+  assert.deepEqual(files(), []);
+});
+
+test('a cancelled download leaves nothing of an engine of several files, not even those that came', async (t) => {
+  const { models, servers, files } = await setUp(t, { isTiny: true });
+  servers['languages.bin.gz'].behave.stallAfter = 50_000;
+  const done = models.download('tiny').catch((err) => err.code);
+  await until(() => models.statusOf('tiny').bytes > 65_000);
+  models.cancel('tiny');
+  assert.equal(await done, 'cancelled');
+  assert.deepEqual([files(), stateOf(models, 'tiny')], [[], 'missing']);
+});
+
+test('a file beside the model that went bad is found and deleted, and asked for again', async (t) => {
+  const { models, folder, files } = await setUp(t, { isTiny: true });
+  await models.download('tiny');
+  fs.writeFileSync(path.join(folder, 'cccccccc-voice.onnx.gz'), sampleBytes(3_000).fill(7));
+  assert.equal(await models.isIntact('tiny'), false);
+  assert.deepEqual([files().includes('cccccccc-voice.onnx.gz'), stateOf(models, 'tiny'), models.statusOf('tiny').error.code], [false, 'partial', 'damaged']);
+});
+
+test('an older version of an engine of several files goes with the new one', async (t) => {
+  const { models, folder, files } = await setUp(t, { isTiny: true });
+  fs.mkdirSync(folder, { recursive: true });
+  for (const name of ['eeeeeeee-model.tzf.gz', 'eeeeeeee-voice.onnx.gz.part', 'mine.gz']) fs.writeFileSync(path.join(folder, name), 'old');
+  await models.download('tiny');
+  assert.deepEqual(files(), [...TINY_FILES, 'dddddddd-detector.gguf', 'mine.gz']);
 });

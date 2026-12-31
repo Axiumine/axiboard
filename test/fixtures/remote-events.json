@@ -43,5 +43,6 @@
  "task-output",
  "task-state-changed",
  "terminal-notification",
+ "unattended-changed",
  "voice-changed"
 ]

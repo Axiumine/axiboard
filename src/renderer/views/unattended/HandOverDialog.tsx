@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { HandOverChoice, HandOverChoices, UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
+import { AWAY_WORDS, nightWindow } from '../../../../shared/src/agents-away-unattended';
 import { FormDialog } from '../../ui/FormDialog';
-import { nightWindow } from './night-window';
 
 export interface HandOverOpening {
   projects: readonly { id: string; name: string }[];
@@ -51,7 +51,7 @@ function useChoices(projectId: string): Choices {
 }
 
 async function send(form: Form, close: () => void): Promise<void> {
-  if (!form.chosen.size) throw new Error('Choose at least one todo or item.');
+  if (!form.chosen.size) throw new Error(AWAY_WORDS.chooseOne);
   const { projectId, repository, profileId, parallel } = form;
   const answer = await window.api.handOverTonight({ projectId, ...(repository && { repository }), profileId, parallel, entryIds: [...form.chosen], ...nightWindow(form.from, form.to, new Date()) });
   if ('error' in answer) throw new Error(answer.error);
@@ -66,7 +66,7 @@ function Entries({ choices, chosen, change }: Readonly<{ choices: Choices; chose
     if (!next.delete(id)) next.add(id);
     change({ chosen: next });
   };
-  if (!choices.rows.length) return <div className="agp-dim">{choices.error || 'No open todo or plan item.'}</div>;
+  if (!choices.rows.length) return <div className="agp-dim">{choices.error || AWAY_WORDS.noChoice}</div>;
   return (
     <div className="agp-un-list">
       {choices.rows.map((row) => (
@@ -101,15 +101,15 @@ function Times({ form, change }: Readonly<{ form: Form; change: Change }>): Reac
   return (
     <div className="agp-un-times">
       <label className="agp-un-field">
-        Start at
+        {AWAY_WORDS.startAt}
         <input type="time" className="settings-input" value={form.from} onChange={(event) => change({ from: event.target.value })} />
       </label>
       <label className="agp-un-field">
-        Not after
+        {AWAY_WORDS.notAfter}
         <input type="time" className="settings-input" value={form.to} onChange={(event) => change({ to: event.target.value })} />
       </label>
       <label className="agp-un-field">
-        At once
+        {AWAY_WORDS.atOnce}
         <input type="number" className="settings-input" min={1} max={6} value={form.parallel} onChange={(event) => change({ parallel: Number(event.target.value) })} />
       </label>
     </div>
@@ -126,13 +126,13 @@ export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOve
     if (asked) change({ chosen: new Set([asked.id]) });
   }, [choices.rows, opening.itemText]);
   return (
-    <FormDialog title="Hand over tonight" className="agp-un-dialog" primaryLabel="Hand over" onSubmit={() => send(form, onClose)} onCancel={onClose}>
+    <FormDialog title={AWAY_WORDS.handOver} className="agp-un-dialog" primaryLabel={AWAY_WORDS.handOverButton} onSubmit={() => send(form, onClose)} onCancel={onClose}>
       <Pick label="Project" value={form.projectId} options={projects} onPick={(projectId) => change({ projectId, repository: '', chosen: new Set() })} />
       {choices.repositories.length > 1 ? <Pick label="Repository" value={form.repository} options={choices.repositories.map(({ path, name }) => ({ id: path, name }))} onPick={(repository) => change({ repository })} /> : null}
       <Entries choices={choices} chosen={form.chosen} change={change} />
       <Pick label="Agent" value={form.profileId} options={agents} onPick={(profileId) => change({ profileId })} />
       <Times form={form} change={change} />
-      <div className="agp-dim">Each starts in a worktree and a branch of its own. Nothing is merged or pushed: in the morning you review the branches. A computer that sleeps starts nothing until it wakes.</div>
+      <div className="agp-dim">{AWAY_WORDS.handOverNote}</div>
     </FormDialog>
   );
 }

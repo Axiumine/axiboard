@@ -28,7 +28,7 @@ export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'paus
   running: () => void;
 }
 
-const CHOOSE = 'For steps that use the screen choose Claude Code, in Settings › CLIs & sessions.';
+const CHOOSE = 'For steps that use the screen choose Claude Code, in Settings › CLIs.';
 const OFF = 'Using the mouse and the keyboard is turned off. You can turn it on in Settings › Features › Screen.';
 const NO_HANDS = 'Axiboard cannot use the mouse and the keyboard on this system.';
 const BUSY = 'Another step is using the mouse and the keyboard. Press Try again when it is done.';

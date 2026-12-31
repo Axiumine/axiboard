@@ -63,7 +63,7 @@ const field = (key: string): SettingsField => {
 };
 
 describe('fieldsFor', () => {
-  it("CLIs & sessions: the desktop's sections, in order", () => {
+  it("CLIs: the desktop's sections, in order", () => {
     expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Who does the work', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
   });
 
@@ -95,7 +95,7 @@ describe('fieldsFor', () => {
 
   it('what only the computer changes is there to be seen: the screen for the sessions and for Axiboard, its microphone, and what the voice does without asking', () => {
     const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
-    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure']);
+    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceDictationButton', 'voiceWriteWhileSpeaking', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure']);
     const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
     expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
     const keys = (text: string) => readOnlyText(field('voiceShortcut'), { values: { voiceShortcut: text } } as unknown as GlobalSettingsInfo);
@@ -129,7 +129,7 @@ describe('fieldsFor', () => {
 });
 
 describe('sessions started by sessions', () => {
-  it("CLIs & sessions ends with the section: a switch, four whole numbers with the desktop's limits, what sessions can read, then the command guard", () => {
+  it("CLIs ends with the section: a switch, four whole numbers with the desktop's limits, what sessions can read, then the command guard", () => {
     const section = fieldsFor('agents').at(-1);
     expect(section?.section).toBe('Sessions started by sessions');
     expect(section?.fields.map((f) => [f.key, f.kind, f.label, f.min, f.max])).toEqual([

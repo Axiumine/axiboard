@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SaveAsTrialButton } from '@/components/agents/away/SaveAsTrialButton';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { SentBy } from '@/components/merge-queue/QueueRows';
 import type { RejectedItem } from '@/merge-queue/model';
@@ -66,6 +67,8 @@ function Why({ failure }: { failure: QueueFailure }) {
 type Props = {
   item: RejectedItem;
   project: Project;
+  /** The queue's repository; null while it is not known. */
+  folder: string | null;
   now: number;
   busy: boolean;
   act: (action: MergeQueueRemoteAction) => void;
@@ -73,7 +76,7 @@ type Props = {
 };
 
 /** A rejected commit: why, what failed, the check's output, and what can be done with it. */
-export function FailureCard({ item, project, now, busy, act, withdraw }: Props) {
+export function FailureCard({ item, project, folder, now, busy, act, withdraw }: Props) {
   const openSession = useOpenSession();
   const { id, title, failure, sessionId, fix } = item;
   const fixer = fix?.sessionId;
@@ -91,6 +94,7 @@ export function FailureCard({ item, project, now, busy, act, withdraw }: Props) 
         {sessionId ? <FactoryButton label="Open session" accessibilityLabel={`Open the session of ${title}`} onPress={() => openSession(sessionId)} /> : null}
         {failure.retry ? <FactoryButton label="Retry" accessibilityLabel={`Retry ${title}`} disabled={busy} onPress={() => act({ op: 'retry', entryId: id })} /> : null}
         <FactoryButton label="Withdraw" accessibilityLabel={`Withdraw ${title}`} danger disabled={busy} onPress={() => withdraw(id)} />
+        {item.branch && folder ? <SaveAsTrialButton request={{ projectId: project.id, folder, head: item.branch, title }} /> : null}
       </View>
     </View>
   );

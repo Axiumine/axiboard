@@ -77,7 +77,7 @@ function planOf({ planTools }: AgentQualityWiringDeps, projectId: string): strin
 async function startRun(deps: AgentQualityWiringDeps, { projectId, root, profile, branch, prompt }: { projectId: string; root: string; profile: AgentProfile; branch: string; prompt: string }) {
   const { host } = deps;
   const { cli } = profile;
-  if (!deps.isCliEnabled(cli)) throw new Error('Its CLI is turned off in Settings › CLIs & sessions.');
+  if (!deps.isCliEnabled(cli)) throw new Error('Its CLI is turned off in Settings › CLIs.');
   const refuse = (message: string): never => {
     throw new Error(message);
   };

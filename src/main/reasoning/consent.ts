@@ -97,7 +97,7 @@ export class Consent {
         details: [
           { label: 'What leaves this computer', value: `The question and the text this session passes, with the instructions and the memory of “${agent}”. Secrets of a known shape are masked. ${filesOf(provider)}` },
           { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-          { label: 'After a yes', value: 'Any model and any account of it may answer the questions your sessions ask your agents, until you take it back in Settings › CLIs & sessions.' },
+          { label: 'After a yes', value: 'Any model and any account of it may answer the questions your sessions ask your agents, until you take it back in Settings › CLIs.' },
         ],
       },
       { timeoutMs: AGENT_ANSWER_MS, signal },
@@ -123,7 +123,7 @@ export class Consent {
         details: [
           { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
           { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-          { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › CLIs & sessions.' },
+          { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › CLIs.' },
         ],
       },
       { timeoutMs: ANSWER_MS, signal },

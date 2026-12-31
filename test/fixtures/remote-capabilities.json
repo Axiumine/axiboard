@@ -7,6 +7,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "add-agent-memory": {
+  "params": 2,
+  "kind": "channel"
+ },
  "add-claude-folder": {
   "params": 2,
   "kind": "channel"
@@ -19,6 +23,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "allow-agent-landing": {
+  "params": 1,
+  "kind": "channel"
+ },
  "answer-confirmation": {
   "params": 2,
   "kind": "channel"
@@ -27,12 +35,24 @@
   "params": 3,
   "kind": "channel"
  },
+ "apply-agent-learn": {
+  "params": 2,
+  "kind": "channel"
+ },
  "apply-plan-ops": {
   "params": 2,
   "kind": "channel"
  },
+ "approve-agent-profile": {
+  "params": 1,
+  "kind": "channel"
+ },
  "archive-session": {
   "params": 2,
+  "kind": "channel"
+ },
+ "ask-agent-review": {
+  "params": 1,
   "kind": "channel"
  },
  "ask-factory": {
@@ -47,6 +67,10 @@
   "params": 2,
   "kind": "local"
  },
+ "cancel-agent-learn": {
+  "params": 1,
+  "kind": "channel"
+ },
  "cancel-dictation": {
   "params": 1,
   "kind": "run"
@@ -59,13 +83,41 @@
   "params": 1,
   "kind": "channel"
  },
+ "cancel-night-item": {
+  "params": 1,
+  "kind": "channel"
+ },
  "cancel-prompt-improvement": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "cancel-red-proof": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "cancel-session-wait": {
   "params": 1,
   "kind": "channel"
  },
  "cancel-speech-download": {
   "params": 1,
   "kind": "run"
+ },
+ "change-agent-memory": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "change-night-item": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "check-agent-landing": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "check-agent-memory": {
+  "params": 1,
+  "kind": "channel"
  },
  "check-agent-start": {
   "params": 1,
@@ -91,9 +143,17 @@
   "params": 0,
   "kind": "channel"
  },
+ "continue-at-reset": {
+  "params": 1,
+  "kind": "channel"
+ },
  "continue-session": {
   "params": 2,
   "kind": "run"
+ },
+ "create-agent-profile": {
+  "params": 1,
+  "kind": "channel"
  },
  "create-folder": {
   "params": 2,
@@ -128,6 +188,26 @@
   "kind": "channel"
  },
  "deactivate-merge-queue": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "decide-agent-memory": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "decide-agent-proposal": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "decide-agent-skill": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "decide-agent-trials": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "delete-agent-profile": {
   "params": 1,
   "kind": "channel"
  },
@@ -183,6 +263,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "dismiss-agent-resume-note": {
+  "params": 1,
+  "kind": "channel"
+ },
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
@@ -190,6 +274,18 @@
  "download-speech-engine": {
   "params": 1,
   "kind": "run"
+ },
+ "draft-agent-trial": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "draft-branch-findings": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "duplicate-agent-profile": {
+  "params": 1,
+  "kind": "channel"
  },
  "duplicate-project-entry": {
   "params": 2,
@@ -335,18 +431,114 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-agent-actions": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-ask-origin": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-context": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-agent-defaults": {
   "params": 1,
   "kind": "run"
+ },
+ "get-agent-duel": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-duel-repositories": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-experience": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-landing-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-learnings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-memory": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-memory-move": {
+  "params": 2,
+  "kind": "channel"
  },
  "get-agent-page": {
   "params": 2,
   "kind": "run"
  },
+ "get-agent-profile": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-profiles": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-agent-repositories": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-agent-results": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-resume-note": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-reviews": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-revisions": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-sessions": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-agent-setup-changes": {
   "params": 1,
   "kind": "channel",
   "channel": "get-agent-setup-changes-device"
+ },
+ "get-agent-skills": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-templates": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-agent-tool-sets": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-agent-trial-folders": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-trials": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-usage": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-agents": {
   "params": 0,
@@ -354,6 +546,10 @@
  },
  "get-app-version": {
   "params": 0,
+  "kind": "channel"
+ },
+ "get-branch-report": {
+  "params": 2,
   "kind": "channel"
  },
  "get-changed-sessions": {
@@ -384,6 +580,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-continue-at": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-database-space": {
   "params": 0,
   "kind": "channel"
@@ -407,6 +607,14 @@
  "get-factory-work-items": {
   "params": 2,
   "kind": "run"
+ },
+ "get-file-conflicts": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-file-sessions": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-file-timeline": {
   "params": 2,
@@ -537,8 +745,20 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-hand-over-choices": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-harnesses": {
   "params": 0,
+  "kind": "channel"
+ },
+ "get-importable-skills": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-importable-subagents": {
+  "params": 1,
   "kind": "channel"
  },
  "get-installation-parts": {
@@ -552,6 +772,10 @@
  "get-installers": {
   "params": 0,
   "kind": "run"
+ },
+ "get-invalid-references": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-issue": {
   "params": 3,
@@ -603,6 +827,10 @@
  },
  "get-merge-queue-setup": {
   "params": 1,
+  "kind": "channel"
+ },
+ "get-morning-summary": {
+  "params": 0,
   "kind": "channel"
  },
  "get-notifications": {
@@ -809,6 +1037,14 @@
   "params": 2,
   "kind": "local"
  },
+ "get-unattended-settings": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-unattended-state": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-usage": {
   "params": 1,
   "kind": "channel"
@@ -821,8 +1057,20 @@
   "params": 1,
   "kind": "channel"
  },
+ "hand-over-tonight": {
+  "params": 1,
+  "kind": "channel"
+ },
  "ignore-project-git-paths": {
   "params": 5,
+  "kind": "channel"
+ },
+ "import-agent": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "import-agent-skills": {
+  "params": 2,
   "kind": "channel"
  },
  "import-project-icon": {
@@ -835,6 +1083,18 @@
  },
  "init-project-folder-git": {
   "params": 1,
+  "kind": "channel"
+ },
+ "insert-agent-answer": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "insert-agent-request": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "keep-agent-duel": {
+  "params": 2,
   "kind": "channel"
  },
  "kill-owned-process": {
@@ -989,6 +1249,18 @@
   "params": 2,
   "kind": "run"
  },
+ "move-agent-action": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "move-agent-memory": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "move-agent-profile": {
+  "params": 2,
+  "kind": "channel"
+ },
  "move-all-notifications": {
   "params": 4,
   "kind": "local"
@@ -1009,6 +1281,14 @@
   "params": 1,
   "kind": "run"
  },
+ "plan-agent-calibration": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "plan-agent-trials": {
+  "params": 1,
+  "kind": "channel"
+ },
  "plan-continuation": {
   "params": 1,
   "kind": "run"
@@ -1021,6 +1301,14 @@
   "params": 3,
   "kind": "run"
  },
+ "prepare-agent-ask": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "prepare-agent-learn": {
+  "params": 1,
+  "kind": "channel"
+ },
  "prepare-gitlab-download": {
   "params": 3,
   "kind": "run"
@@ -1029,12 +1317,44 @@
   "params": 2,
   "kind": "run"
  },
+ "prepare-red-proof": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "preview-agent-ask": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "preview-agent-export": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "preview-agent-review": {
+  "params": 1,
+  "kind": "channel"
+ },
  "project-env-files": {
   "params": 1,
   "kind": "channel"
  },
+ "propose-agent-instructions": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "propose-agent-note": {
+  "params": 2,
+  "kind": "channel"
+ },
  "pull-project-git-branch": {
   "params": 3,
+  "kind": "run"
+ },
+ "read-agent-import": {
+  "params": 1,
+  "kind": "run"
+ },
+ "read-agent-import-text": {
+  "params": 1,
   "kind": "run"
  },
  "read-download-chunk": {
@@ -1044,6 +1364,10 @@
  "read-factory-job-file": {
   "params": 4,
   "kind": "run"
+ },
+ "read-importable-subagent": {
+  "params": 1,
+  "kind": "channel"
  },
  "read-listed-file": {
   "params": 1,
@@ -1093,6 +1417,22 @@
   "params": 1,
   "kind": "channel"
  },
+ "remove-agent-action": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "remove-agent-memory": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "remove-agent-skill": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "remove-agent-trial": {
+  "params": 1,
+  "kind": "channel"
+ },
  "remove-opened-file": {
   "params": 1,
   "kind": "local"
@@ -1130,6 +1470,10 @@
   "params": 3,
   "kind": "local"
  },
+ "restore-agent-revision": {
+  "params": 2,
+  "kind": "channel"
+ },
  "restore-default-installers": {
   "params": 0,
   "kind": "channel"
@@ -1154,12 +1498,32 @@
   "params": 3,
   "kind": "channel"
  },
+ "run-red-proof": {
+  "params": 3,
+  "kind": "channel"
+ },
  "run-schedule": {
   "params": 1,
   "kind": "local"
  },
  "save-activity-setting": {
   "params": 3,
+  "kind": "channel"
+ },
+ "save-agent-action": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "save-agent-export-to": {
+  "params": 4,
+  "kind": "run"
+ },
+ "save-agent-skill": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "save-agent-trial": {
+  "params": 2,
   "kind": "channel"
  },
  "save-factory-settings": {
@@ -1190,6 +1554,10 @@
   "params": 3,
   "kind": "local"
  },
+ "save-unattended-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
  "search": {
   "params": 3,
   "kind": "channel"
@@ -1214,6 +1582,14 @@
   "params": 2,
   "kind": "channel"
  },
+ "send-agent-learn": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "send-back-pull-request": {
+  "params": 2,
+  "kind": "channel"
+ },
  "send-dictation-piece": {
   "params": 3,
   "kind": "run"
@@ -1221,6 +1597,30 @@
  "send-notification": {
   "params": 1,
   "kind": "local"
+ },
+ "set-agent-default": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "set-agent-landing-rules": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-agent-profile-status": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-agent-project-role": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "set-agent-skill-on": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "set-agent-weekly-limit": {
+  "params": 2,
+  "kind": "channel"
  },
  "set-chosen-remote": {
   "params": 2,
@@ -1316,6 +1716,18 @@
   "params": 6,
   "kind": "channel"
  },
+ "start-agent-calibration": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "start-agent-duel": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "start-agent-trials": {
+  "params": 1,
+  "kind": "channel"
+ },
  "start-dictation": {
   "params": 1,
   "kind": "run"
@@ -1331,6 +1743,10 @@
  "start-task": {
   "params": 2,
   "kind": "local"
+ },
+ "stop-agent-trials": {
+  "params": 0,
+  "kind": "channel"
  },
  "stop-all-tasks": {
   "params": 1,
@@ -1392,6 +1808,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "update-agent-profile": {
+  "params": 2,
+  "kind": "channel"
+ },
  "update-project": {
   "params": 2,
   "kind": "channel"
@@ -1435,6 +1855,10 @@
  "use-speech-engine": {
   "params": 1,
   "kind": "run"
+ },
+ "verify-agent-memory": {
+  "params": 2,
+  "kind": "channel"
  },
  "worktree-attach": {
   "params": 2,

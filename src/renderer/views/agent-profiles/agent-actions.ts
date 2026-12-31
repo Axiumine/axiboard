@@ -3,6 +3,7 @@
 // What can be done with an agent from its page and its row. A session with it starts here; the buttons that need
 // something more (Ask, Schedule) register themselves, so that none is on screen before what it does exists.
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { ADD_PROJECT_FOR_SESSION } from '../../../../shared/src/agents-actions-text';
 import { app } from '../../app/shell/state';
 import { ObservableValue } from '../../state/observable';
 import { showContextMenu } from '../../ui/context-menu';
@@ -84,7 +85,7 @@ export function newSessionWithAgent(agent: Startable, anchor: Element): void {
   }
   const projects = startProjects();
   const [only] = projects;
-  if (!only) alertOnTarget('Add a project first: a session starts in a project.');
+  if (!only) alertOnTarget(ADD_PROJECT_FOR_SESSION);
   else if (projects.length === 1) startOrTell(agent, targetOf(only));
   else showContextMenu([{ head: 'New session in' }, ...projects.map((project) => ({ label: project.name, onClick: () => startOrTell(agent, targetOf(project)) }))], { anchor });
 }

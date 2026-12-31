@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { addSession, createManageApp, createWorld } = require('../testing/manage-app');
 
-const WHERE = ' The user decides what sessions can read in Settings › CLIs & sessions.';
+const WHERE = ' The user decides what sessions can read in Settings › CLIs.';
 const ids = (rows) => rows.map((row) => row.sessionId);
 
 test('list_sessions marks the caller, what the user has not looked at, the track, a star and the archived', async () => {

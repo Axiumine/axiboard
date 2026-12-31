@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useChatAsked } from '@/agents/composer';
 import { SessionBody } from '@/components/session/SessionBody';
 import { SessionHeader } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
@@ -51,6 +52,13 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
     setFinding(false);
     setView(next);
   };
+  // Words put in this session's composer are read in its Chat.
+  const showChat = useCallback(() => {
+    setFinding(false);
+    setView('chat');
+    remember('chat');
+  }, [setView, remember]);
+  useChatAsked(sessionId, showChat);
   const shown = isTerminal ? 'terminal' : view;
   const resume = async () => {
     if (await data.launch('resume')) showView('terminal');

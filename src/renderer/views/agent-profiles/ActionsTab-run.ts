@@ -4,6 +4,7 @@
 // agent with the prompt filled.
 import { fillAgentPrompt, type AgentAction } from '../../../../shared/src/agent-knowledge';
 import type { AgentCli } from '../../../../shared/src/agent-profile';
+import { ADD_PROJECT_FOR_SESSION, selectTextFirst } from '../../../../shared/src/agents-actions-text';
 import { textIn } from '../../../common/unknown-values';
 import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
@@ -46,7 +47,7 @@ function inProject(run: Omit<SessionRun, 'project'>, anchor: Element | null): vo
   const here = projectOf(currentPlace());
   const projects = here ? [here] : startProjects();
   const [only] = projects;
-  if (!only) alertOnTarget('Add a project first: a session starts in a project.');
+  if (!only) alertOnTarget(ADD_PROJECT_FOR_SESSION);
   else if (projects.length === 1) startOrTell({ ...run, project: only });
   else {
     const rows = projects.map((project) => ({ label: project.name, onClick: () => startOrTell({ ...run, project }) }));
@@ -69,6 +70,6 @@ export function runAgentAction(action: AgentAction, { selection = currentSelecti
   const reason = whyNotStartable(agent);
   if (reason) alertOnTarget(reason);
   else if (action.opens === 'ask') ask(action, selection);
-  else if (action.prompt.includes('{{selection}}') && !selection.trim()) alertOnTarget(`Select some text first: “${action.name}” works on a selection.`);
+  else if (action.prompt.includes('{{selection}}') && !selection.trim()) alertOnTarget(selectTextFirst(action.name));
   else inProject({ action, cli: agent.cli, selection }, anchor);
 }

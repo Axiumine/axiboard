@@ -2,13 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What each version of the instructions did, from what the app already keeps of its sessions.
 import type { ReactElement } from 'react';
-import type { VersionResults } from '../../../../shared/src/agent-trials';
+import { costText, RESULT_HEADS, RESULTS_NOTE } from '../../../../shared/src/agents-words-overview';
 import { useResults } from './trials-reads';
-
-function costText({ cost, unpriced }: VersionResults): string {
-  if (cost === null) return 'not known';
-  return `${unpriced ? 'at least ' : ''}$${cost.toFixed(2)}`;
-}
 
 export function ResultsCard({ agentId }: Readonly<{ agentId: string }>): ReactElement | null {
   const { data, isRead } = useResults(agentId);
@@ -22,7 +17,7 @@ export function ResultsCard({ agentId }: Readonly<{ agentId: string }>): ReactEl
       <table className="agp-results-table">
         <thead>
           <tr>
-            {['Version', 'Sessions', 'Files written', 'PRs merged', 'PRs closed', 'Cost'].map((head) => (
+            {RESULT_HEADS.map((head) => (
               <th key={head} scope="col">
                 {head}
               </th>
@@ -42,7 +37,7 @@ export function ResultsCard({ agentId }: Readonly<{ agentId: string }>): ReactEl
           ))}
         </tbody>
       </table>
-      <div className="ws-card-text agp-dim">These are counts, not a mark: a version may have had harder work. Files that a command wrote are not seen.</div>
+      <div className="ws-card-text agp-dim">{RESULTS_NOTE}</div>
     </div>
   );
 }

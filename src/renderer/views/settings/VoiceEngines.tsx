@@ -41,7 +41,7 @@ function sharedText({ state, totalBytes, note }: ShownSpeechEngine, { app, toDow
 }
 
 /** Where a download is, in words. */
-function stateText(engine: ShownSpeechEngine): string {
+export function stateText(engine: ShownSpeechEngine): string {
   const { state, bytes, totalBytes, sharedBy } = engine;
   if (sharedBy) return sharedText(engine, sharedBy);
   switch (state) {
@@ -176,8 +176,13 @@ function License({ license }: Readonly<{ license: ShownSpeechEngine['license'] }
   );
 }
 
+/** What else to know before it is downloaded; one of another app says it in its state. */
+function Note({ engine: { note, sharedBy } }: Readonly<{ engine: ShownSpeechEngine }>): React.ReactElement | null {
+  return note && !sharedBy ? <div className="settings-description">{note}</div> : null;
+}
+
 function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement {
-  const { name, state, bytes, totalBytes, error, files, license, isBest, isUsed, sharedBy } = engine;
+  const { name, state, bytes, totalBytes, error, files, license, isBest, isSuggested, isUsed, sharedBy } = engine;
   const [refused, setRefused] = React.useState<string | null>(null);
   const run: Run = (work) => {
     setRefused(null);
@@ -192,10 +197,12 @@ function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement 
         <div className="voice-engine-name">
           <span>{name}</span>
           {isUsed && state === 'ready' ? <span className="voice-engine-mark used">In use</span> : null}
+          {isSuggested ? <span className="voice-engine-mark">Suggested</span> : null}
           {isBest ? <span className="voice-engine-mark">Best for this computer</span> : null}
         </div>
         <div className="settings-description">{stateText(engine)}</div>
         {state === 'downloading' && !sharedBy ? <progress max={totalBytes} value={bytes} aria-label={`Download of ${name}`} /> : null}
+        <Note engine={engine} />
         <License license={license} />
         <StoredFiles files={files} />
         {problem ? (

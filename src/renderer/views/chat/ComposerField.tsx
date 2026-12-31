@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ClipboardEvent, KeyboardEvent, RefObject } from 'react';
 import { setChatDraft } from './chat-drafts';
 import { takeChatFocus } from './chat-focus';
-import { chatFieldOf } from '../listening/dictate';
+import { chatFieldOf } from '../listening/dictation-target';
 import { CommandSuggestions, SUGGESTIONS_ID, suggestionId } from './CommandSuggestions';
 import { useCommandSuggestions } from './useCommandSuggestions';
 

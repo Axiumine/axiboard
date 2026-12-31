@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// start_session with the user's choice of Settings › CLIs & sessions › Who does the work
+// start_session with the user's choice of Settings › CLIs › Who does the work
 // (src/main/session-starts.ts with start-choice.ts), over testing/manage-app.js:
 // which CLI, model and effort a session starts with when its caller does not say.
 const { test } = require('node:test');

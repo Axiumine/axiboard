@@ -8,7 +8,7 @@ import { partly } from '../../../../testing/stand-in';
 import { Indicator } from './Indicator';
 
 const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
-const nowOf = (state: Partial<ListeningState>): ListeningNow => ({ state: { ...OFF, ...state }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true });
+const nowOf = (state: Partial<ListeningState>): ListeningNow => ({ state: { ...OFF, ...state }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true, toDownload: null, dictation: { hasButton: true, isLive: false } });
 
 /** Until the page listens, or asks. */
 const nobody: (now: ListeningNow) => void = () => {};

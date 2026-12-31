@@ -13,6 +13,7 @@ import { AgentPackages } from '../agents/agent-package-service';
 import type { AgentProfiles } from '../agents/service';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
+import { bindRemoteAgentPackages } from '../remote-agents-package';
 import { defaultCliOf, type AgentsWiringDeps } from './agents-wiring';
 
 export interface AgentPackageWiringDeps {
@@ -65,6 +66,7 @@ export function registerAgentPackages(deps: AgentPackageWiringDeps): void {
     now: () => new Date().toISOString(),
     newId: () => randomUUID(),
   });
+  bindRemoteAgentPackages(packages);
   registerAgentPackageIpc({
     ipcMain: deps.ipcMain,
     packages,

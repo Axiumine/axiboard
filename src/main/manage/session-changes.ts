@@ -40,7 +40,7 @@ export interface SessionChangesDeps {
   app: Pick<ManageSources, 'ask' | 'restoreStar'>;
 }
 
-export const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs & sessions.';
+export const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs.';
 const UNKNOWN = 'There is no session with this id.';
 const TERMINAL = 'That is a terminal, not a session of an agent.';
 const STARTING = 'That session is still starting: try again once it has started.';

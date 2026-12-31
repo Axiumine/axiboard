@@ -14,7 +14,7 @@ import type { AgentTabProps } from './agent-tabs';
 import { openLearnDialog } from './learn-dialog';
 import { SkillEditor } from './SkillsTab-editor';
 import { SkillImport } from './SkillsTab-import';
-import { isNewSkill } from './SkillsTab-model';
+import { isNewSkill, SKILL_WORDS } from '../../../../shared/src/agents-knowledge-skills';
 import { leaveEditors } from './unsaved-editors';
 import { SkillProposal } from './SkillsTab-proposal';
 import { SkillRow } from './SkillsTab-row';
@@ -27,7 +27,7 @@ type Open = { kind: 'edit'; draft: AgentSkillDraft } | { kind: 'import' } | null
 function Toolbar({ profileId, onOpen }: Readonly<{ profileId: string; onOpen: (open: Open) => void }>): ReactElement {
   return (
     <div className="agp-toolbar">
-      <span className="agp-dim">Used only by this agent. The skills of the project and of your home stay available.</span>
+      <span className="agp-dim">{SKILL_WORDS.only}</span>
       <span className="ws-flex" />
       <button type="button" className="ws-btn ws-btn--sm agp-import-open" onClick={() => onOpen({ kind: 'import' })}>
         Import…
@@ -57,7 +57,7 @@ function List({ agent, skills, reload, onOpen }: Readonly<ListProps>): ReactElem
         <span className="ws-card-title">Skills</span>
         <span className="ws-card-meta">{listed.length}</span>
       </div>
-      {listed.length ? null : <div className="ws-card-text">No skill yet. New skill writes one; Import… copies one you have.</div>}
+      {listed.length ? null : <div className="ws-card-text">{SKILL_WORDS.empty}</div>}
       {listed.map((skill) => (
         <SkillRow key={skill.id} skill={skill} command={agent.cli === 'claude' ? `/${agent.slug}:${skill.name}` : ''} reload={reload} onEdit={() => onOpen({ kind: 'edit', draft: { id: skill.id, name: skill.name, description: skill.description, body: skill.body } })} />
       ))}

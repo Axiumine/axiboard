@@ -260,7 +260,7 @@ export class Fixers {
     return cli;
   }
 
-  /** The switch and the limit every started session is held to (Settings › CLIs & sessions). */
+  /** The switch and the limit every started session is held to (Settings › CLIs). */
   #checkRoom(repository: string): void {
     const { sessions, host } = this.#deps;
     const { agentSessions, agentSessionsMaxRunning: most = Infinity } = sessions.settingsFor(repository);

@@ -9,4 +9,4 @@ A project has a folder of its own and attached folders. Its sessions start in th
 - `wait_for_sessions` waits for up to 10 sessions of your squad, 9.5 minutes at most. `stop_session` stops one you started. `wait_until` asks to be woken at a time or when something happens, then you end your turn.
 - If you did not get the answer of `start_session`, call `list_sessions` before you try again.
 
-The user limits how many sessions a session may start, how deep and how many at once, in Settings, CLIs & sessions. Sessions can be turned off for a folder.
+The user limits how many sessions a session may start, how deep and how many at once, in Settings, CLIs. Sessions can be turned off for a folder.

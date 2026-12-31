@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { marksIn, toolName } from '@/chat/chat-find';
+import type { ShortenedTool } from '@/chat/short-paths';
 import { ActionIcon } from '@/components/ActionIcon';
 import { toolKind, type ToolItem, type ToolKind } from '@axiboard/shared/chat/chat-groups';
 import { isFolderPath, toolFilePath } from '@axiboard/shared/chat/file-refs';
@@ -60,7 +61,7 @@ function DiffLines({ toolId, lines, more }: { toolId: string; lines: { sign: str
 }
 
 /** What a tool did, under its row: the command and its output, the lines an edit changed, the lines read, screenshots. */
-function Details({ tool, width }: { tool: ToolItem; width: number }) {
+function Details({ tool, width }: { tool: ShortenedTool; width: number }) {
   const openFile = useOpenFile();
   const file = toolFilePath(tool.name, tool.input);
   const kind = toolKind(tool.name);
@@ -68,6 +69,7 @@ function Details({ tool, width }: { tool: ToolItem; width: number }) {
   const command = kind === 'command' ? commandOf(tool.input) : '';
   return (
     <View style={styles.details}>
+      {tool.wholePath ? <MarkedText markKey={`${tool.id}:path`} text={tool.wholePath} style={styles.mono} selectable /> : null}
       {command ? <MarkedText markKey={`${tool.id}:command`} text={`$ ${command}`} style={[styles.mono, styles.command]} selectable /> : null}
       {diff && diff.lines.length ? <DiffLines toolId={tool.id} lines={diff.lines} more={diff.more} /> : null}
       {kind === 'read' && !tool.error && tool.lines ? (

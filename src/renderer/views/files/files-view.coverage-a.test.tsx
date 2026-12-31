@@ -5,8 +5,11 @@
 // Each test starts from a fresh copy of the module (its state is the module's) over a page it drives by hand.
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
+import { openWhoChanged } from '../checks/who-changed';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { confirmOnTarget, api, page, view, file, OPENED, fresh, rows, paths, rowFor, labels, lastMenu, item, setPlatform, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
+
+vi.mock('../checks/who-changed', async (original) => ({ ...(await original<typeof import('../checks/who-changed')>()), openWhoChanged: vi.fn() }));
 
 setUpFilesView();
 
@@ -219,6 +222,8 @@ describe('the menu of a row', () => {
     api.removeOpenedFile.mockResolvedValue({ opened: [], pinned: [], pinnedProjects: [] });
     await item('Show in folder').onClick?.();
     expect(api.revealFile).toHaveBeenCalledWith('/p/a.md');
+    await item('Who changed it').onClick?.();
+    expect(openWhoChanged).toHaveBeenCalledWith('/p/a.md');
   });
 
   test('the reveal item is named for the platform', async () => {

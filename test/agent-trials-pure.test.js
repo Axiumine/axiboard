@@ -192,3 +192,22 @@ test('a text is not said to be absent from a file that is gone', async () => {
   const check = await checkExpectation({ kind: 'absent', text: 'secret', file: 'deleted.js' }, placed());
   assert.deepEqual(check, { text: '“secret” is not in deleted.js', pass: false, detail: 'File gone.' });
 });
+
+test('a case is taken up to its limits and refused past them', () => {
+  const limits = require('../shared/src/agent-trials.ts');
+  const { TRIAL_NAME_MAX, TRIAL_REQUEST_MAX, TRIAL_TEXT_MAX, TRIAL_EXPECTATIONS_MAX, TRIAL_MINUTES_DEFAULT, TRIAL_MINUTES_MAX } = limits;
+  assert.deepEqual([TRIAL_NAME_MAX, TRIAL_REQUEST_MAX, TRIAL_TEXT_MAX, TRIAL_EXPECTATIONS_MAX, TRIAL_MINUTES_DEFAULT, TRIAL_MINUTES_MAX], [80, 8000, 2000, 5, 5, 20]);
+  const command = (more = {}) => ({ kind: 'command', command: 'c'.repeat(TRIAL_TEXT_MAX), ...more });
+  const draft = (more = {}) => ({ name: 'n'.repeat(TRIAL_NAME_MAX), request: 'r'.repeat(TRIAL_REQUEST_MAX), projectId: 'p', folder: '/f', commit: 'abc', expectations: Array(TRIAL_EXPECTATIONS_MAX).fill(command()), ...more });
+  const read = limits.readTrialCase(draft());
+  assert.equal(read.expectations[0].minutes, TRIAL_MINUTES_DEFAULT);
+  assert.equal(limits.readTrialCase(draft({ expectations: [command({ minutes: TRIAL_MINUTES_MAX })] })).expectations[0].minutes, TRIAL_MINUTES_MAX);
+  for (const [more, why] of [
+    [{ name: 'n'.repeat(TRIAL_NAME_MAX + 1) }, /longer than 80/],
+    [{ request: 'r'.repeat(TRIAL_REQUEST_MAX + 1) }, /longer than 8000/],
+    [{ expectations: [command({ command: 'c'.repeat(TRIAL_TEXT_MAX + 1) })] }, /longer than 2000/],
+    [{ expectations: Array(TRIAL_EXPECTATIONS_MAX + 1).fill(command()) }, /at most 5/],
+    [{ expectations: [command({ minutes: TRIAL_MINUTES_MAX + 1 })] }, /1 to 20 minutes/],
+  ])
+    assert.throws(() => limits.readTrialCase(draft(more)), why);
+});

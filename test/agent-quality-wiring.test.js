@@ -275,3 +275,10 @@ test('the setup command of a new worktree goes with the start, and a CLI that is
   const [{ extra }] = w.seen.launched;
   assert.equal(extra.setup?.command ?? (process.platform === 'win32' ? 'npm ci' : null), 'npm ci');
 });
+
+test('a rule left by a project that is gone lets no folder through', async () => {
+  const w = app();
+  w.store.setRules('zz', [{ pattern: '', profileId: 'a' }]);
+  const request = { projectId: 'zz', folderPath: w.repo.root, commit: head(w.repo.root) };
+  assert.deepEqual(await w.invoke('check-agent-landing', request), { error: 'This folder is not of the project.' });
+});

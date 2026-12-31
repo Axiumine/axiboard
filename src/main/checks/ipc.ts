@@ -5,7 +5,7 @@
 import path from 'node:path';
 import type { FileConflict, FileSession, SessionBranchReport } from '../../common/ipc/agents-checks-api';
 import { findingsText } from '../../common/checks/findings-text';
-import { messageOf } from '../../common/unknown-values';
+import { fieldOf, messageOf } from '../../common/unknown-values';
 import { paste } from '../../../shared/src/chat/answer-keys';
 import { plainText } from '../agents/ask-prompt';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -63,8 +63,9 @@ async function lookAt(deps: ChecksDeps, sessionId: unknown, asked: unknown): Pro
   const asks = (wanted.length ? wanted : repositories).map(async (repository) => ({ repository, read: await deps.check(repository) }));
   const reads = await Promise.allSettled(asks);
   const found = reads.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : [])).sort((a, b) => weight(b.read) - weight(a.read));
-  // With none read, all of them have failed by now: the race throws what went wrong with the first one.
-  const best = found[0] ?? (await Promise.race(asks));
+  const [best] = found;
+  // With none read, all of them have failed: what went wrong with the first one is said.
+  if (!best) throw new Error(messageOf(fieldOf(reads[0], 'reason')));
   return { id, folder, repositories, ...best };
 }
 

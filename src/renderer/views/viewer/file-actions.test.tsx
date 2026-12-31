@@ -17,8 +17,10 @@ vi.mock('../../ui/context-menu', () => ({
     ui.positions.push(position);
   },
 }));
+vi.mock('../checks/who-changed', async (original) => ({ ...(await original<typeof import('../checks/who-changed')>()), openWhoChanged: vi.fn() }));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(ui.prompt) }));
 
+import { openWhoChanged } from '../checks/who-changed';
 import { must, nth } from '../../../../testing/test-dom';
 import { bindFileEntryMenu, fileEntryMenuItems, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative } from './file-actions';
 import type { FileActionChange, FileEntry, FileMenuItem } from './file-actions';
@@ -162,6 +164,12 @@ describe('fileEntryMenuItems', () => {
     expect(win.map((one) => one.label).filter(Boolean)).toContain('Reveal in Explorer');
     expect(win.map((one) => one.label).filter(Boolean)).toContain('Move to Recycle Bin…');
     expect(item(win, 'Open in default application').disabled).toBe(true);
+  });
+
+  test('"Who changed it" asks about the whole path of a file, and is off for a folder', () => {
+    item(fileEntryMenuItems('/repo/', entry()), 'Who changed it').onClick?.();
+    expect(openWhoChanged).toHaveBeenCalledWith('/repo/src/a.ts');
+    expect(item(fileEntryMenuItems('/repo', entry({ type: 'directory' })), 'Who changed it').disabled).toBe(true);
   });
 
   test('offers a folder to open, and copies its paths', () => {

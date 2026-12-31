@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { setup } = require('../testing/projects-fixture');
+const { agentStore, NOW } = require('./helpers/agent-launch-rig');
 
 const projects = require(srcPaths.file('projects'));
 const cacheState = require(srcPaths.file('session-cache-state'));
@@ -64,4 +65,23 @@ test('a plain terminal that its project already lists is not listed twice', () =
       ['t2', 'Terminal'],
     ],
   );
+});
+
+test('a session of an agent carries the agent on its row, and the others do not', () => {
+  const agents = agentStore();
+  agents.add('a');
+  agents.store.links.linkSession({ sessionId: 's1', profileId: 'a', profileName: 'Old name', revision: 1, how: 'started', fromSessionId: null, projectId: 'p1', choices: null, toolLimit: null, startedAt: NOW });
+  const at = '2026-01-01T00:00:00.000Z';
+  const row = (sessionId) => ({ sessionId, projectPath: '/work/app', summary: sessionId, firstPrompt: '', created: at, modified: at, messageCount: 1 });
+  cacheState.setRuntime({ DEFAULT_HARNESS: 'claude' }, () => {});
+  cacheState.setCache({
+    indexer: {},
+    activeSessions: new Map(),
+    db: { database: agents.database, getAllMeta: () => new Map(), getAllCached: () => [row('s1'), row('s2')], getAllFolderMeta: () => new Map(), getSetting: () => null },
+  });
+  const [project] = buildProjectsFromCache();
+  assert.deepEqual(project.sessions.map((s) => [s.sessionId, s.agentId, s.agentName]).sort(), [
+    ['s1', 'a', 'Agent a'],
+    ['s2', undefined, undefined],
+  ]);
 });

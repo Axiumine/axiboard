@@ -13,8 +13,11 @@ jest.mock('@/tabs/useTabNumbers', () => ({ useTabNumbers: () => ({ processes: '1
 jest.mock('@/components/NumberIcon', () => ({ NumberIcon: () => null }));
 jest.mock('../NotificationsBubble', () => ({ NotificationsBubble: () => null }));
 jest.mock('../SideComputer', () => ({ SideComputer: () => null }));
+jest.mock('@/store/connection', () => ({ useCapability: () => true }));
+jest.mock('expo-router', () => ({ router: { push: (href: string) => mockPush(href) } }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 
+const mockPush = jest.fn<(href: string) => void>();
 type Fiber = { memoizedProps?: { onPress?: () => void }; return: Fiber | null };
 const onTab = jest.fn<(name: string) => void>();
 let renderer: ReturnType<typeof createRoot>;
@@ -36,20 +39,21 @@ beforeEach(async () => {
   });
 });
 
-it('has the pages in the upper row and the lists in the lower one, lit while they show', () => {
-  expect(tabs().map((node) => node.props.accessibilityLabel)).toEqual(['processes', 'stats', 'notifications', 'settings', 'projects', 'index', 'plans', 'opened']);
+it('has one row in the desktop order, Terminals first after the divider, lit while it shows', () => {
+  expect(tabs().map((node) => node.props.accessibilityLabel)).toEqual(['projects', 'Agents', 'opened', 'plans', 'index', 'processes', 'stats', 'notifications', 'settings']);
   expect(
     tabs()
       .filter((node) => (node.props.accessibilityState as { selected: boolean }).selected)
       .map((node) => node.props.accessibilityLabel),
-  ).toEqual(['stats', 'projects']);
+  ).toEqual(['projects', 'stats']);
 });
 
-it('writes the number of a page beside its icon, and opens what is pressed', async () => {
-  expect(renderer.container.queryAll((node) => node.type === 'Text').map((node) => node.children.join(''))).toEqual(['19%']);
+it('opens what is pressed, Agents as a screen', async () => {
   await press('processes');
   await press('plans');
   // Off a computer Notifications is a page like the others.
   await press('notifications');
+  await press('Agents');
   expect(onTab.mock.calls).toEqual([['processes'], ['plans'], ['notifications']]);
+  expect(mockPush).toHaveBeenCalledWith('/agents');
 });

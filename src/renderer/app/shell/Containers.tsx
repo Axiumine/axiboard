@@ -19,7 +19,9 @@ function MainPages() {
     <>
       <div id="placeholder">
         {'\n      '}
-        <p>Select a session from the sidebar to begin.</p>
+        <div id="start-page">
+          <p>Select a session from the sidebar to begin.</p>
+        </div>
         {'\n    '}
       </div>
       {'\n    '}

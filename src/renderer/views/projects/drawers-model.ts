@@ -245,6 +245,25 @@ function groupsOfMode(project: PProject, mode: string): SessionGroup[] {
   return mode === 'state' ? stateGroups(all) : timeGroups(all);
 }
 
+/** One group per name of track, in the order of their newest session. */
+function namedGroups(all: PSession[], nameOf: (session: PSession) => string): SessionGroup[] {
+  const names = [...new Set(all.map(nameOf))];
+  return names.map((name) => ({ key: name, title: name, sessions: all.filter((s) => nameOf(s) === name) }));
+}
+
+/**
+ * The groups of the list of all the sessions, by the same choice as the drawers: the pinned first, then those of the mode,
+ * the archived last. A session set aside is not given here: that list has a heading of its own for it.
+ */
+export function groupAllSessions(sessions: PSession[], mode: string, trackName: (session: PSession) => string): SessionGroup[] {
+  const pinned = sessions.filter((s) => !s.archived && s.starred);
+  const all = byEvent(sessions);
+  const byMode: Partial<Record<string, () => SessionGroup[]>> = { track: () => namedGroups(all, trackName), launcher: () => launcherGroups(all), next: () => nextStepGroups(all), state: () => stateGroups(all) };
+  const groups = (byMode[mode] ?? (() => timeGroups(all)))();
+  const archived = sessions.filter((s) => s.archived);
+  return [{ key: 'pinned', title: 'Pinned', sessions: pinned }, ...groups, { key: 'archived', title: 'Archived', sessions: archived }].filter((group) => group.sessions.length);
+}
+
 /**
  * The same rows, grouped five ways. Each group: { key, title, color, sessions,
  * splits, track (Track view), plus (Track view) }. Whatever the grouping, the pinned

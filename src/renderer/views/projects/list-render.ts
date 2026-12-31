@@ -7,6 +7,8 @@
 // focused button and an open drawer; the drawers are refreshed after it (drawers-render.ts).
 import { present } from '../../../common/present';
 import { createElement } from 'react';
+import { EMPTY_HEADING, emptyLast } from '../../../../shared/src/one-list';
+import { emptyProjects, listState, shownView } from '../sidebar/list-view';
 import type { ReactElement } from 'react';
 import { projectDrawerOpen, otherSessionsOpen, sessionsWithoutProject } from './drawers-model';
 import { loadProjectCounts, refreshProjectDrawers } from './drawers-render';
@@ -81,10 +83,24 @@ function appendSections(draft: Draft, projects: PProject[]): void {
     draft.model.entries.push({ kind: 'empty', text: E.searchMatchIds !== null ? 'No project matches.' : 'No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.' });
   }
 
-  appendOpenSection(draft, { id: 'proj-sec-starred', text: 'Starred', ordered: true }, starred);
-  appendOpenSection(draft, { id: 'proj-sec-active', text: 'Active' }, active);
-  appendFoldingSection(draft, { id: 'proj-sec-snoozed', label: 'Snoozed', open: E.projectsUi.snoozedOpen }, snoozed);
-  appendFoldingSection(draft, { id: 'proj-sec-done', label: 'Done', open: E.projectsUi.doneOpen }, done);
+  // A search shows all it found, whatever the choice says.
+  const showsEmpty = draft.found !== null || listState.get().showsEmpty;
+  const inOrder = (part: PProject[]): PProject[] => emptyLast(part, hasSessions, showsEmpty);
+  // Starred keeps the order the user gave it.
+  appendOpenSection(draft, { id: 'proj-sec-starred', text: 'Starred', ordered: true }, showsEmpty ? starred : starred.filter(hasSessions));
+  appendOpenSection(draft, { id: 'proj-sec-active', text: 'Active' }, inOrder(active));
+  appendFoldingSection(draft, { id: 'proj-sec-snoozed', label: 'Snoozed', open: E.projectsUi.snoozedOpen }, inOrder(snoozed));
+  appendFoldingSection(draft, { id: 'proj-sec-done', label: 'Done', open: E.projectsUi.doneOpen }, inOrder(done));
+}
+
+const hasSessions = (project: PProject): boolean => E.projectSessionsAll(project).some((session) => !session.archived);
+
+/** Under all the sessions, the projects that have none: those of Starred and Active. */
+function appendEmptyProjects(draft: Draft, projects: PProject[]): void {
+  if (draft.found || !listState.get().showsEmpty) return;
+  const { starred, active } = projectListGroups(projects, { isSnoozed: E.isProjectSnoozed, sortTime: projectSortTime });
+  const empty = [...starred, ...active].filter((project) => !hasSessions(project));
+  appendOpenSection(draft, { id: 'proj-sec-empty', text: EMPTY_HEADING }, empty);
 }
 
 /** Sessions no project claims, under one row at the foot, by folder. */
@@ -113,20 +129,30 @@ function dropClosedDrawers({ entries, drawers }: ListModel): void {
   for (const key of [...drawers.keys()]) if (!open.has(key)) drawers.delete(key);
 }
 
+/** The entries of the view shown, and the count of the projects that have no session. */
+function appendList(draft: Draft, all: PProject[], projects: PProject[]): void {
+  if (shownView() === 'sessions') appendEmptyProjects(draft, projects);
+  else {
+    draft.model.entries.push({ kind: 'toolbar' });
+    appendSections(draft, projects);
+    appendOtherSessions(draft);
+  }
+  emptyProjects.set(all.filter((project) => !hasSessions(project)).length);
+}
+
 export function renderProjectList(): void {
   const projectsContent = E.projectsContent;
   if (!projectsContent) return;
-  const tree = E.currentProjectTree();
-  let projects: PProject[] = tree?.projects || [];
+  // Every project, not only a search's: the count of the empty ones and a wake outside the filter change too.
+  const all: PProject[] = E.currentProjectTree()?.projects || [];
+  let projects = all;
 
   const found = searchFound(projects);
   if (found) projects = projects.filter((p) => found.has(p.id));
   const before = listModel(projectsContent);
   const model: ListModel = { entries: [], rows: new Map(), drawers: before?.drawers ?? new Map<string, ReactElement>(), searchRows: new Map() };
   const draft: Draft = { model, found, shown: [] };
-  model.entries.push({ kind: 'toolbar' });
-  appendSections(draft, projects);
-  appendOtherSessions(draft);
+  appendList(draft, all, projects);
 
   E.projectsUi.searchShown = draft.shown;
   dropClosedDrawers(model);
@@ -135,8 +161,6 @@ export function renderProjectList(): void {
   refreshProjectDrawers();
   // Every row shows plan and todo counts: read those two files once per project.
   for (const project of projects) loadProjectCounts(project);
-  // Every project, not the search's subset: a wake outside the filter still changes the shelf count.
-  const all = tree?.projects || [];
   E.projectsUi.snoozedKey = E.projectSnoozedKey(all);
   E.armProjectWakeTimer(all);
 }

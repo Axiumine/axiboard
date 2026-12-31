@@ -38,6 +38,7 @@ import { overviewToggle } from '../overview/overview';
 import { projectsTabNavRows } from '../projects/drawers-render';
 import { getJsonlSearch } from '../transcript/viewer';
 import { terminalRegistry } from '../../terminal/registry';
+import { shownView } from '../sidebar/list-view';
 import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { createCard, listenToCard } from './grid-card';
 import type { CardHeaderProps } from './grid-card';
@@ -322,7 +323,7 @@ export function toggleGridView(): unknown {
 // between projects in an order nobody could see. Which list that is, the
 // page's track cards or a drawer in the sidebar, is projects-view.js's call.
 export function sessionNavRows(): ArrayLike<Element | { dataset: { sessionId?: string } }> {
-  if (app.activeTab === 'projects' && !app.gridViewActive) return projectsTabNavRows();
+  if (app.activeTab === 'projects' && shownView() === 'projects' && !app.gridViewActive) return projectsTabNavRows();
   return el('sidebarContent').querySelectorAll<HTMLElement>('.session-item[data-session-id]');
 }
 

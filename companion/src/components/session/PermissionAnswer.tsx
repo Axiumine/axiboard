@@ -23,6 +23,7 @@ function useAskedPermission(sessionId: string) {
 
 export function PermissionAnswer({ sessionId }: { sessionId: string }) {
   const { call, reload } = useAskedPermission(sessionId);
+  const online = useConnection((s) => s.status.state === 'online');
   const [busy, setBusy] = useState('');
   // An answer given to what has just appeared under the finger may be meant for what was there.
   const settled = useSettled(call?.callId ?? '');
@@ -38,7 +39,7 @@ export function PermissionAnswer({ sessionId }: { sessionId: string }) {
     await reload();
     setBusy('');
   };
-  const disabled = !settled || busy === call.callId;
+  const disabled = !online || !settled || busy === call.callId;
   return (
     <View style={styles.box}>
       <NeedCard

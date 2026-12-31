@@ -17,7 +17,7 @@ export function OfflineNote() {
     <View style={styles.note} accessibilityRole="alert">
       <Ionicons name="lock-closed-outline" size={16} color={colors.textDim} />
       <Text style={styles.text}>
-        {`You can write once ${computer} is connected.`}
+        {`You can write and answer once ${computer} is connected. What you had typed is kept.`}
         {at ? ` You see the session as it was at ${at}.` : ''}
       </Text>
     </View>

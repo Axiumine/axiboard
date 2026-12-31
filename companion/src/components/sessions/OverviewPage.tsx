@@ -24,8 +24,8 @@ import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
-import { useStateChips } from './StateChips';
 import { OverviewViewButton } from './OverviewViewButton';
+import { useStateChips } from './StateChips';
 
 type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
 

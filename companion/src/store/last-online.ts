@@ -4,8 +4,8 @@
 import { clock } from '@/computer/connection-words';
 import { useConnection } from './connection';
 
-/** "09:12", of the moment the computer stopped answering; null while it answers, or when it never did. */
+/** "09:12", of the moment the connection went; null while it is there or was never. */
 export function useAsItWasAt(): string | null {
   const since = useConnection((s) => s.offlineSince);
-  return since ? clock(since) : null;
+  return since === null ? null : clock(since);
 }

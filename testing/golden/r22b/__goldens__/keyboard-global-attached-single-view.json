@@ -853,10 +853,6 @@
       },
       "calls": [
         {
-          "method": "getHarnesses",
-          "args": []
-        },
-        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -1021,10 +1017,6 @@
               "force": false
             }
           ]
-        },
-        {
-          "method": "getHarnesses",
-          "args": []
         },
         {
           "method": "seeProject",
@@ -1267,10 +1259,6 @@
               "force": false
             }
           ]
-        },
-        {
-          "method": "getHarnesses",
-          "args": []
         },
         {
           "method": "seeProject",

@@ -26,6 +26,8 @@ import { ICONS } from '../../ui/icons';
 import { projectFlows } from '../../views/project-flows/island';
 import { projectsUi } from '../../views/projects/helpers-island';
 import { searchActionsView } from './search-actions-view';
+import { shownView } from '../../views/sidebar/list-view';
+import { isListTab, paintFilterMark } from './list-switch';
 import { sidebarPage } from './seams';
 import { setAgentQuery } from '../../views/agent-profiles/agents-view-state';
 
@@ -80,9 +82,9 @@ export function leaveOutOfSearch({ sessionId, projectId }: { sessionId?: string;
 /** The sessions the current search shows in the visible tab, once each. */
 export function searchShownSessions(): FlowSession[] {
   if (app.searchMatchIds === null) return [];
-  if (app.activeTab === 'projects') return uniqueSessions<FlowSession>(projectsUi().searchShown || []);
-  if (app.activeTab === 'sessions') return uniqueSessions<FlowSession>(sidebarPage.sessionsRender.getSidebarSearchShown());
-  return [];
+  if (!isListTab(app.activeTab)) return [];
+  const shown = shownView() === 'projects' ? projectsUi().searchShown || [] : sidebarPage.sessionsRender.getSidebarSearchShown();
+  return uniqueSessions<FlowSession>(shown);
 }
 
 /** The bar under the search box: how many show, and Stop for the running ones. */
@@ -133,6 +135,7 @@ export function syncSessionListControls(): void {
   el('groupFoldersToggle').checked = app.sessionListPrefs.groupByFolders;
   el('sessionStatusSelect').classList.toggle('is-on', app.sessionListPrefs.status !== 'all');
   el('sessionPinnedSelect').classList.toggle('is-on', app.sessionListPrefs.pinned !== 'all');
+  paintFilterMark();
 }
 
 /** A choice changed: keep it, and sort again, as the buttons these replace did. */
@@ -202,6 +205,7 @@ function wireArchiveToggle(): void {
   el('archiveToggle').addEventListener('click', () => {
     app.showArchived = !app.showArchived;
     el('archiveToggle').classList.toggle('active', app.showArchived);
+    paintFilterMark();
     refreshSidebar({ resort: true });
   });
 }

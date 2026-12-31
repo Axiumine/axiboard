@@ -14,7 +14,6 @@ export const TAB_BUTTONS = {
   sessions: '.sidebar-tab[data-tab="sessions"]',
   /** The agents that are not archived. */
   agents: '.sidebar-tab[data-tab="agents"]',
-  plans: '.sidebar-tab[data-tab="plans"]',
   /** The open files. */
   files: '.sidebar-tab[data-tab="memory"]',
   /** The Claude accounts. */
@@ -27,10 +26,8 @@ export const TAB_BUTTONS = {
   settings: '#global-settings-btn',
 } as const;
 
-export type TabFigureName = keyof typeof TAB_BUTTONS;
-
-/** The ones of the strip's upper row: their icons are too small for a number in them, so it goes beside. */
-export const BESIDE_ICON: ReadonlySet<TabFigureName> = new Set(['stats', 'tasks', 'notifications', 'settings']);
+/** An icon's number, or that of the Plans, which the switch over their list shows (app/shell/list-switch.ts). */
+export type TabFigureName = keyof typeof TAB_BUTTONS | 'plans';
 
 export type TabFigureTexts = Partial<Record<TabFigureName, string>>;
 

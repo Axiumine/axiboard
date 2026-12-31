@@ -3,6 +3,7 @@
 // What each command of Settings › Shortcuts does. A session's is the row of its
 // menu, so it is done only where the menu offers it; the app's are the buttons
 // of the sidebar, which only the main window has.
+import { setListState } from '../../views/sidebar/list-view';
 import type { CommandId } from '../../../common/shortcuts/commands';
 import type { MenuItem } from '../../ui/menu-model';
 import { showNewAgentMenu } from '../../views/agent-profiles/agent-changes';
@@ -91,6 +92,13 @@ const inMainWindow =
   (run: Run): Run =>
   () =>
     !projectWindow() && !sessionWindow() && run();
+
+/** The Projects tab, on one of the two views of its list. */
+const pressList = (view: 'projects' | 'sessions') => (): boolean => {
+  setListState({ view });
+  return click(queryInPage('.sidebar-tab[data-tab="projects"]'));
+};
+
 const press = (selector: string): Run => inMainWindow(() => click(queryInPage(selector)));
 
 const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains('collapsed');
@@ -166,8 +174,8 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   // In a window of its own it is all there is to see.
   'toggle-sidebar': inMainWindow(() => !sidebarIsAway() && click(byIdInPage(sidebarHidden() ? 'sidebar-expand-btn' : 'sidebar-collapse-btn'))),
   'detach-sidebar': press('#sidebar-detach-btn'),
-  'tab-sessions': press('.sidebar-tab[data-tab="sessions"]'),
-  'tab-projects': press('.sidebar-tab[data-tab="projects"]'),
+  'tab-sessions': inMainWindow(pressList('sessions')),
+  'tab-projects': inMainWindow(pressList('projects')),
   'tab-agents': press('.sidebar-tab[data-tab="agents"]'),
   'new-agent': inMainWindow(newAgent),
   'tab-plans': press('.sidebar-tab[data-tab="plans"]'),

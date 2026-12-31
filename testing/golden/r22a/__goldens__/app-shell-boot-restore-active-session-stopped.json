@@ -19,34 +19,33 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
           "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
-          "task-manager-tab:",
-          "stats:",
-          "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
+          "projects:active",
           "agents:",
-          "plans:",
-          "memory:"
+          "memory:",
+          "sessions:",
+          "task-manager-tab:active",
+          "stats:",
+          "notifications-btn:active",
+          "global-settings-btn:active"
         ],
-        "searchPlaceholder": "Search sessions...",
+        "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\" style=\"display: none\">",
@@ -117,7 +116,7 @@
       "state": {
         "window": "main",
         "activeSessionId": "a2",
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -188,6 +187,7 @@
       "storage": {
         "local": {
           "activeSessionId": "a2",
+          "lastTab": "projects",
           "projects.expanded": {},
           "projects.groupMode": "time",
           "projects.otherOpen": "1",
@@ -205,7 +205,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     }
   ]
 }

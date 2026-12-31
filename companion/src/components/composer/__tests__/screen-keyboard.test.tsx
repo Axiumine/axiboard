@@ -24,6 +24,7 @@ jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ pr
 jest.mock('expo-sharing', () => ({}));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CodeEditor', () => ({ CodeEditor: () => null }));
+jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));

@@ -59,16 +59,6 @@ function Writing({ data, shown, onView, onScreen, onResume, onFork }: { data: Se
   );
 }
 
-/** In place of what writes to the session, while the computer does not answer: why it cannot, and that the draft is safe. */
-function WritingStopped() {
-  return (
-    <View style={styles.stopped}>
-      <Ionicons name="lock-closed-outline" size={16} color={colors.textDim} />
-      <Text style={styles.stoppedText}>Writing starts again with the connection. What you had typed is kept.</Text>
-    </View>
-  );
-}
-
 /**
  * A session on one screen, under its header: the chat or the live terminal,
  * the composer that belongs to it, and resume or fork when it is not running.
@@ -143,7 +133,7 @@ export function SessionBody({
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}
-      {cut ? <WritingStopped /> : <Writing data={data} shown={shown} onView={onView} onScreen={onScreen} onResume={onResume} onFork={onFork} />}
+      {cut ? null : <Writing data={data} shown={shown} onView={onView} onScreen={onScreen} onResume={onResume} onFork={onFork} />}
       <KeyboardSpacer />
     </>
   );
@@ -156,7 +146,5 @@ const styles = StyleSheet.create({
   // The terminal out of sight, behind the chat: drawn nowhere, taking no touches.
   behind: { ...StyleSheet.absoluteFill, opacity: 0 },
   ended: { color: colors.textDim, fontSize: 15, textAlign: 'center', padding: spacing.xl },
-  stopped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, margin: spacing.md, padding: spacing.md, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
-  stoppedText: { flex: 1, color: colors.textDim, fontSize: 13 },
   chatColumn: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
 });

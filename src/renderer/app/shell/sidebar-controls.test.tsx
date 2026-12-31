@@ -3,6 +3,7 @@
 // The sidebar's controls: the one draw, the search results (left out, counted, stopped), the session-list combos and the
 // tab lights (startSidebarControls: sidebar-controls.start.test.tsx). The views it draws through are doubles; state, search-results,
 // the search bar's state and the page lookups are the real ones.
+import { setListState } from '../../views/sidebar/list-view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { byId, instance, must } from '../../../../testing/must';
@@ -101,6 +102,7 @@ beforeEach(() => {
   app.cachedProjects = [];
   app.cachedAllProjects = [];
   app.activeTab = 'sessions';
+  setListState({ view: 'sessions' });
   app.searchTitlesOnly = false;
   app.sessionListPrefs = { status: 'all', pinned: 'all', order: 'recent', groupByFolders: false };
   searchExcluded.query = null;
@@ -177,11 +179,12 @@ describe('the sessions a search shows', () => {
     app.activeTab = 'plans';
     expect(controls.searchShownSessions()).toEqual([]);
     app.activeTab = 'projects';
+    setListState({ view: 'projects' });
     doubles.projectsUi.mockReturnValue({ searchShown: [a, a] });
     expect(controls.searchShownSessions()).toEqual([a]);
     doubles.projectsUi.mockReturnValue({});
     expect(controls.searchShownSessions()).toEqual([]);
-    app.activeTab = 'sessions';
+    setListState({ view: 'sessions' });
     doubles.getSidebarSearchShown.mockReturnValue([a, session('b'), a]);
     expect(controls.searchShownSessions().map((s) => s.sessionId)).toEqual(['a', 'b']);
   });

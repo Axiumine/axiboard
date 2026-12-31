@@ -16,7 +16,8 @@ export function ContextFact({ sessionId }: Readonly<{ sessionId: () => string }>
   return (
     <span className={`session-facts-context${level}`} title={contextText(usage)}>
       {' · '}
-      {share === null ? contextTokens(usage.tokens) : `${share}%`} context
+      {share === null ? contextTokens(usage.tokens) : `${share}%`}
+      <span className="session-facts-word"> context</span>
     </span>
   );
 }

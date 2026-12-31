@@ -1711,6 +1711,7 @@ body { display: flex; flex-direction: column; }
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 #terminal-header-name {
@@ -1736,6 +1737,9 @@ body { display: flex; flex-direction: column; }
 }
 .session-facts-context.is-warn { color: var(--axc-plain-f0a050); }
 .session-facts-context.is-full { color: var(--axc-plain-e36a78); }
+/* Beside a title there is little room for, they are said short, then not at all. */
+@container (max-width: 380px) { .session-facts-word { display: none; } }
+@container (max-width: 240px) { #terminal-header-info > .session-facts { display: none; } }
 
 #terminal-header-pty-title {
   flex: 0 100 auto;

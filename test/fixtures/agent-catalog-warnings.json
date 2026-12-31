@@ -1,0 +1,32 @@
+{
+ "accessibility": [
+  "It has a comment that a formatted view does not show.",
+  "references/A11Y-PATTERNS.md, references/WCAG.md: It has a comment that a formatted view does not show."
+ ],
+ "agent-supply-chain-audit": [
+  "It has a comment that a formatted view does not show.",
+  "It downloads or decodes something and runs it (curl | sh).",
+  "It turns the permissions of a CLI off.",
+  "references/content-checks.md: It has a comment that a formatted view does not show."
+ ],
+ "dependency-audit": [
+  "references/ci-release.md: It downloads or decodes something and runs it (curl | sh)."
+ ],
+ "gha-security-review": [
+  "references/comment-triggered-commands.md, references/expression-injection.md, references/pwn-request.md, references/real-world-attacks.md, references/supply-chain.md: It downloads or decodes something and runs it (curl | sh)."
+ ],
+ "minimax-xlsx": [
+  "It has a comment that a formatted view does not show.",
+  "references/create.md, references/edit.md, references/format.md, references/ooxml-cheatsheet.md: It has a comment that a formatted view does not show."
+ ],
+ "performance": [
+  "It has a comment that a formatted view does not show."
+ ],
+ "secrets-audit": [
+  "It turns a protection off.",
+  "LICENSE.txt: It turns a protection off."
+ ],
+ "threat-hunting": [
+  "It turns the permissions of a CLI off."
+ ]
+}

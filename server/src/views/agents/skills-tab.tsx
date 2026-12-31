@@ -8,10 +8,10 @@ import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { ask, CHANGES } from './data';
-import { Detail } from './detail';
 import { Editor } from './editor';
 import { askWords, changeSkill, decideSkill, importSkill, removeSkill, toggleSkill, type SkillWords } from './skills-actions';
-import { skillRow, skillText } from './skills-model';
+import { skillRow } from './skills-model';
+import { ReadSkill } from './skills-read';
 import type { TabProps } from './tab-props';
 
 type Deps = Parameters<typeof toggleSkill>[0];
@@ -63,7 +63,7 @@ function Skills({ skills, deps, agentId, focused }: Readonly<{ skills: readonly 
     const save = (text: string): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'save-agent-skill', agentId, { ...words, body: text }));
     return <Editor title={words.name} initial={body} focused={focused} save={save} close={close} />;
   }
-  if (read) return <Detail title={read.proposal ? 'Proposed: not used until you accept it' : read.name} text={skillText(read)} focused={focused} close={close} keys={decideKeys(deps, read, close)} />;
+  if (read) return <ReadSkill skill={read} focused={focused} close={close} keys={decideKeys(deps, read, close)} />;
   return <List items={skills} keyOf={(skill) => skill.id} row={skillRow} focused={focused} onSelect={(skill) => setSelected(skill.id)} filterable empty="No skills. n writes one, i imports one." />;
 }
 

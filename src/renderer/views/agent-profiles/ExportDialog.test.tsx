@@ -116,3 +116,21 @@ test('a late preview of the choice left behind is dropped, a refusal or a failur
   expect(dialog).not.toHaveTextContent('the old one');
   expect(dialog).not.toHaveTextContent('old failure');
 });
+
+test('all of it is a choice of its own, with its note, and is saved as that', async () => {
+  must(page.api.previewAgentExport).mockImplementation((_id, scope) => Promise.resolve(preview(scope === 'all' ? 'whole' : 'h1')));
+  const dialog = await open();
+  const group = screen.getByRole('radiogroup', { name: 'What goes in the folder' });
+  expect(group).toHaveTextContent('Paths, addresses, emails and secrets are taken out.');
+  expect(group).toHaveTextContent('Only secrets are taken out: keep it for yourself.');
+  expect(screen.getByRole('radio', { name: /A copy to share/ })).toBeChecked();
+  await press(screen.getByRole('radio', { name: /All of it/ }));
+  expect(page.api.previewAgentExport).toHaveBeenLastCalledWith('a1', 'all');
+  expect(screen.queryByRole('checkbox', { name: 'Include the memory that holds everywhere' })).toBeNull();
+  expect(dialog).toHaveTextContent('No secret was found.');
+  must(page.api.saveAgentExport).mockResolvedValue({ canceled: true });
+  await press(button('Save…'));
+  expect(page.api.saveAgentExport).toHaveBeenLastCalledWith('a1', 'all', 'whole');
+  await press(screen.getByRole('radio', { name: /A copy to share/ }));
+  expect(page.api.previewAgentExport).toHaveBeenLastCalledWith('a1', false);
+});

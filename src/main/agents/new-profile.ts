@@ -3,6 +3,7 @@
 // A profile that does not exist yet: a blank one, one of the ready ones, or a copy.
 
 import { AGENT_CLIS, AGENT_NAME_MAX, slugOf, type AgentCli, type AgentDraft, type AgentProfile } from '../../../shared/src/agent-profile';
+import type { CatalogAgent } from '../../../shared/src/agent-catalog';
 import { AGENT_TEMPLATES, type AgentTemplate } from '../../../shared/src/agent-templates';
 
 const BLANK_NAME = 'New agent';
@@ -68,8 +69,14 @@ export function newProfile(draft: AgentDraft, template: AgentTemplate | null, cl
         others.map((profile) => profile.slug),
       ),
     },
-    ...{ revision: 1, status: 'active', sortOrder: placeAfter(others), origin: template ? 'template' : 'user', approved: true, createdAt: now, updatedAt: now },
+    ...{ revision: 1, status: 'active', sortOrder: placeAfter(others), origin: template ? 'template' : 'user', approved: true, catalogId: null, firstUsedAt: null, createdAt: now, updatedAt: now },
   };
+}
+
+/** The profile an agent of the catalog becomes: as one of the ready ones, and known by the catalog's id. */
+export function profileOfCatalog({ id: catalogId, name, role, instructions, icon, color }: CatalogAgent, clis: CliPick, fresh: NewProfile): AgentProfile {
+  const template: AgentTemplate = { id: catalogId, name, text: '', role, instructions, icon, color, otherCli: false };
+  return { ...newProfile({}, template, clis, fresh), origin: 'catalog', catalogId };
 }
 
 /** A copy of its identity and settings; its memory, skills and actions stay with the first. It is as approved as that one. */
@@ -86,6 +93,6 @@ export function copyOfProfile(source: AgentProfile, { id, now, others }: NewProf
         others.map((profile) => profile.slug),
       ),
     },
-    ...{ revision: 1, status: 'active', sortOrder: placeAfter(others), origin: 'user', createdAt: now, updatedAt: now },
+    ...{ revision: 1, status: 'active', sortOrder: placeAfter(others), origin: 'user', catalogId: null, firstUsedAt: null, createdAt: now, updatedAt: now },
   };
 }

@@ -1,0 +1,43 @@
+ai-seo: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/ai-seo
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed references agent-defaults, linkedin-ai-citations, youtube-ai-citations, okf, fact-consistency, content-types and positioning-and-consensus to cut size; updated routing table and pointers
+- SKILL.md: removed the maintainer's own product (Magister) and the partner listing (Omnia), the tools registry link, related-skills list and pointers to skills the agents do not have
+- SKILL.md: removed the product-marketing context file step; added that outward or paid actions need the user's yes; script called from the SKILL.md folder, only on sites the user may test
+- agent-readiness.md: third-party checkers and npx packages only after the user's yes; removed the Verified Partner mention; shortened the product skill-file section
+- Softened llms.txt claims that contradicted the agents' instructions
+- platform-ranking-factors.md: removed the EEA aggregator section and the OKF note, shortened Where to Start
+- content-patterns.md: shortened domain tactics, removed voice search and an unsupported timing claim, marked examples as illustrative
+- check-ai-crawlers.mjs: neutral User-Agent for the robots.txt request
+- references/agent-readiness.md: restored the blank line lost in a cut
+- SKILL.md: llms.txt and /pricing.md now presented as optional, matching the agents' instructions
+- SKILL.md: Wikipedia action no longer invites editing your own entry (it contradicted references/answer-accuracy.md); request corrections on the talk page
+- references/platform-ranking-factors.md: robots.txt template now warns that named groups drop the * rules, and that blocking training crawlers is the owner's choice
+- references/content-patterns.md: replaced a made-up quote attributed to a real person with placeholders; removed a stray blank line in a code example
+Files changed: references/agent-readiness.md, references/ai-attribution.md, references/answer-accuracy.md, references/citations-vs-recommendations.md, references/content-patterns.md, references/format-volatility.md, references/how-ai-search-works.md, references/platform-ranking-factors.md, scripts/check-ai-crawlers.mjs.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

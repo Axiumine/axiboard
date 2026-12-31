@@ -93,7 +93,7 @@ test('pre-commit checks every staged file for secrets, and lints the JavaScript 
 
 test('pre-commit runs shellcheck on the shell scripts and the hooks, and actionlint on the workflows, when they are installed', async () => {
   const { preCommitTasks } = await load();
-  const files = ['run.sh', '.githooks/pre-commit', 'a.ts', '.github/workflows/ci.yml', '.github/workflows/release.yaml'];
+  const files = ['run.sh', 'templates/agent-catalog/skills/a/run.sh', '.githooks/pre-commit', 'a.ts', '.github/workflows/ci.yml', '.github/workflows/release.yaml'];
   const asked = [];
   const has = (tool) => {
     asked.push(tool);

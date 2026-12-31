@@ -86,6 +86,23 @@ test('a skill says how much it was used and where it came from, and its text car
   assert.equal(skills.deleteSkillTitle('a'), 'Delete the skill "a"?');
 });
 
+test('the files of a skill are counted and each says its size', () => {
+  assert.equal(skills.filesTitle(1), '1 more file');
+  assert.equal(skills.filesTitle(3), '3 more files');
+  assert.equal(skills.fileSize(999), '999 characters');
+  assert.equal(skills.fileSize(1000), '1k characters');
+  assert.equal(skills.fileSize(12_600), '13k characters');
+  const files = [{ path: 'a.md', size: 3 }];
+  assert.equal(skills.foundFilesText({}), '', 'an older computer says nothing of the files');
+  assert.equal(skills.foundFilesText({ files, leftOut: [] }), 'with 1 more file');
+  assert.equal(skills.foundFilesText({ files, leftOut: ['logo.png', 'b', 'c', 'd', 'e'] }), 'with 1 more file · left out: logo.png, b, c and 2 more');
+  const change = { name: 'n', description: 'd', body: 'b', sourceSessionId: null, at: '' };
+  assert.deepEqual(skills.filesTakenAway({ files, proposal: null }), []);
+  assert.deepEqual(skills.filesTakenAway({ files, proposal: change }), [], 'a change of the text leaves the files');
+  assert.deepEqual(skills.filesTakenAway({ files, proposal: { ...change, files: [{ path: 'b.md', size: 1 }] } }), ['a.md']);
+  assert.deepEqual(skills.filesTakenAway({ proposal: { ...change, files } }), []);
+});
+
 test('a skill being written says the first thing that is wrong', () => {
   const good = { name: 'safe-migration', description: 'When a table changes.', body: 'Steps.' };
   const problem = (more, taken = []) => skills.skillProblem({ ...good, ...more }, taken);
@@ -103,6 +120,11 @@ test('the prompt of an action becomes a question that points at the quoted selec
   const prompt = 'Look at {{selection}} of {{project}} on {{branch}}';
   assert.equal(ask.actionQuestion(prompt, 'Fernwood Shop', 'main', true), 'Look at the quoted text of Fernwood Shop on main');
   assert.equal(ask.actionQuestion(prompt, '', '', false), 'Look at {{selection}} of this project on the current branch');
+});
+
+test('an action prompt is filled in one pass, and a place with no value is left empty', () => {
+  const { fillAgentPrompt } = shared('agent-knowledge');
+  assert.equal(fillAgentPrompt('{{selection}} of {{project}} on {{branch}}', { selection: '{{branch}}', project: 'Fernwood Shop' }), '{{branch}} of Fernwood Shop on ');
 });
 
 test('Ask says where the text goes and what was masked', () => {

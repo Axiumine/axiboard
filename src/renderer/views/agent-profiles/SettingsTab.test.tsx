@@ -10,10 +10,11 @@ vi.mock('../unattended/WeeklyLimit', () => ({ WeeklyLimit: () => null }));
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
 vi.mock('./ImportDialog', () => ({ openImportDialog: vi.fn() }));
 
-import { agent, fakeApi, type FakeApi } from '../../../../testing/agent-page-kit';
+import { agent, agentRow, fakeApi, type FakeApi } from '../../../../testing/agent-page-kit';
 import { must } from '../../../../testing/must';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { TOOL_GROUPS } from '../../../common/agent-tool-groups';
+import { drafts, setDraft } from './instructions-draft';
 import { SettingsTab } from './SettingsTab';
 import { partly } from '../../../../testing/stand-in';
 import type { ClaudeAccount } from '../../state/claude-accounts';
@@ -32,8 +33,8 @@ afterEach(() => {
   cleanup();
 });
 
-async function show(over: Parameters<typeof agent>[0] = {}) {
-  const view = render(<SettingsTab profile={agent(over)} row={undefined} reload={vi.fn()} />);
+async function show(over: Parameters<typeof agent>[0] = {}, row?: ReturnType<typeof agentRow>) {
+  const view = render(<SettingsTab profile={agent(over)} row={row} reload={vi.fn()} />);
   await act(async () => {});
   return view;
 }
@@ -231,4 +232,90 @@ test('each part lists the tools it has', async () => {
   must(page.api.getAgentToolSets).mockResolvedValue([{ group: 'plan', tools: [{ name: 'read_plan', what: 'Reads it' }] }]);
   await show();
   expect(document.querySelector('.agp-toolset')).toHaveTextContent(`${TOOL_GROUPS.plan.label} ${TOOL_GROUPS.plan.what}read_plan Reads it`);
+});
+
+const dialog = () => document.querySelector('.gg-dialog');
+const pressIn = (selector: string): Promise<void> => press(must(dialog()?.querySelector(selector)));
+const YES = '.gg-dialog-primary';
+
+test('a reset asks twice, and a no to either changes nothing', async () => {
+  await show({ catalogId: 'debugger' });
+  expect(screen.getByText('It goes back to how the catalog has it, with no memory.')).toBeTruthy();
+  await press(screen.getByText('Reset…'));
+  expect(dialog()?.textContent).toContain('Reset the agent "Reviewer"?');
+  expect(dialog()?.textContent).toContain('every change to its instructions, skills and settings');
+  await pressIn('.gg-dialog-cancel');
+  expect(dialog()).toBeNull();
+  await press(screen.getByText('Reset…'));
+  await pressIn(YES);
+  expect(dialog()?.textContent).toContain('Are you sure?');
+  expect(document.querySelectorAll('.gg-dialog')).toHaveLength(1);
+  await pressIn('.gg-dialog-cancel');
+  expect(page.api.resetAgentProfile).not.toHaveBeenCalled();
+  expect(screen.getByRole('status').textContent).toBe('');
+});
+
+test('a yes to both resets it, gives up the text being written and says so', async () => {
+  must(page.api.resetAgentProfile).mockResolvedValue(agent());
+  setDraft('a1', 'typed', 'saved');
+  await show();
+  expect(screen.getByText('It forgets its memory and its past sessions. Its instructions, skills, actions, trials and settings stay.')).toBeTruthy();
+  await press(screen.getByText('Reset…'));
+  expect(dialog()?.textContent).toContain('stay as they are');
+  await pressIn(YES);
+  await pressIn(YES);
+  expect(must(page.api.resetAgentProfile).mock.calls).toEqual([['a1']]);
+  expect(drafts.get().size).toBe(0);
+  expect(screen.getByRole('status').textContent).toBe('Done: it is as new.');
+});
+
+test('one the catalog has no more is told as the user’s own', async () => {
+  await show({ catalogId: 'gone' }, { ...agentRow(), catalogGone: true });
+  expect(screen.getByText(/^It forgets its memory/)).toBeTruthy();
+  await press(screen.getByText('Reset…'));
+  expect(dialog()?.textContent).toContain('stay as they are');
+  await pressIn('.gg-dialog-cancel');
+});
+
+test('a key held down answers one question, not both', async () => {
+  await show();
+  await press(screen.getByText('Reset…'));
+  const enter = (repeat: boolean) =>
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Enter', metaKey: true, repeat });
+      return Promise.resolve();
+    });
+  await enter(false);
+  expect(dialog()?.textContent).toContain('Are you sure?');
+  await enter(true);
+  expect(dialog()?.textContent).toContain('Are you sure?');
+  expect(page.api.resetAgentProfile).not.toHaveBeenCalled();
+  await pressIn('.gg-dialog-cancel');
+});
+
+test('Enter is no yes: one held down cannot answer both questions', async () => {
+  await show();
+  await press(screen.getByText('Reset…'));
+  await act(() => {
+    fireEvent.keyDown(document, { key: 'Enter' });
+    return Promise.resolve();
+  });
+  expect(dialog()?.textContent).toContain('Reset the agent');
+  expect(document.activeElement?.className).toContain('gg-dialog-cancel');
+  await pressIn('.gg-dialog-cancel');
+});
+
+test('a reset that is refused is told, and one with a session open cannot be asked', async () => {
+  must(page.api.resetAgentProfile).mockResolvedValue({ error: 'It has a session open.' });
+  const view = await show();
+  await press(screen.getByText('Reset…'));
+  await pressIn(YES);
+  await pressIn(YES);
+  expect(alert).toHaveBeenCalledWith('It has a session open.');
+  expect(screen.getByRole('status').textContent).toBe('');
+  view.unmount();
+  const row = agentRow();
+  await show({}, { ...row, figures: { ...row.figures, running: 1 } });
+  expect(screen.getByText<HTMLButtonElement>('Reset…').disabled).toBe(true);
+  expect(screen.getByRole('status').textContent).toBe('Close its open sessions first.');
 });

@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 import type Database from 'better-sqlite3';
-import { diskFs, goneOf, goneText, referencesIn, scriptNames, type RefFs } from './references';
+import { diskFs, goneOf, goneText, referencesIn, referencesOfSkill, scriptNames, type CitingSkill, type Reference, type RefFs } from './references';
 
 const FILES = ['CLAUDE.md', 'AGENTS.md', path.join('.claude', 'CLAUDE.md')];
 const MOST = 200;
@@ -32,7 +32,7 @@ interface Cited {
   where: string;
   profileId: string | null;
   tab: InvalidReference['tab'];
-  body: string;
+  cites: Reference[];
   from?: string;
 }
 
@@ -44,19 +44,24 @@ function instructionFiles(folders: readonly string[], fs: RefFs): Cited[] {
       // One file linked under both names is told once.
       if (body === null || seen.has(`${folder}\0${body}`)) return [];
       seen.add(`${folder}\0${body}`);
-      return [{ where: `${path.basename(folder)}/${name}`, profileId: null, tab: null, body, from: path.dirname(path.join(folder, name)) }];
+      return [{ where: `${path.basename(folder)}/${name}`, profileId: null, tab: null, cites: referencesIn(body), from: path.dirname(path.join(folder, name)) }];
     }),
   );
 }
 
 function skillsOfProject(db: Database.Database, projectId: string): Cited[] {
   return db
-    .prepare<[string], { profileId: string; agent: string; name: string; body: string }>(
-      `SELECT k.profileId, p.name AS agent, k.name, k.body FROM agent_profile_skills k JOIN agent_profiles p ON p.id = k.profileId
+    .prepare<[string], Omit<CitingSkill, 'files'> & { profileId: string; agent: string; name: string; files: string }>(
+      `SELECT k.profileId, p.name AS agent, k.name, k.body, k.source, k.files FROM agent_profile_skills k JOIN agent_profiles p ON p.id = k.profileId
        WHERE k."on" = 1 AND k.body <> '' AND k.profileId IN (SELECT profileId FROM agent_profile_sessions WHERE projectId = ?) ORDER BY p.name, k.name`,
     )
     .all(projectId)
-    .map(({ profileId, agent, name, body }) => ({ where: `${agent}, skill ${name}`, profileId, tab: 'skills', body }));
+    .map(({ profileId, agent, name, files, ...skill }) => ({
+      where: `${agent}, skill ${name}`,
+      profileId,
+      tab: 'skills',
+      cites: referencesOfSkill({ ...skill, files: JSON.parse(files) as CitingSkill['files'] }),
+    }));
 }
 
 /** The entries that are marked stale, of this project and of its repositories. */
@@ -78,9 +83,9 @@ export function invalidReferences(deps: ReportDeps, projectId: string): InvalidR
     if (names === undefined) names = scriptNames(folders, fs);
     return names;
   };
-  const inTexts = [...instructionFiles(folders, fs), ...skillsOfProject(deps.db, projectId)].flatMap(({ where, profileId, tab, body, from }) => {
+  const inTexts = [...instructionFiles(folders, fs), ...skillsOfProject(deps.db, projectId)].flatMap(({ where, profileId, tab, cites, from }) => {
     const place = { folders, ...(from !== undefined && { from }) };
-    return goneOf(referencesIn(body), { evidence: new Set(), place, scripts }, fs).map((one) => ({ where, profileId, tab, text: goneText(one) }));
+    return goneOf(cites, { evidence: new Set(), place, scripts }, fs).map((one) => ({ where, profileId, tab, text: goneText(one) }));
   });
   return [...inTexts, ...staleMemories(deps, projectId)].slice(0, MOST);
 }

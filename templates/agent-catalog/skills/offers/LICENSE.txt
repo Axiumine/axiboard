@@ -1,0 +1,42 @@
+offers: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/offers
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- references/examples.md: 'drawn from real engagements' and all result figures (3x, 4x, 70% renewal etc.) removed; examples labelled invented
+- references/saas-offers.md: offers attributed to AudienceTap, SaberSim, Teachable, Kit turned into anonymous invented examples
+- SKILL.md, references/saas-offers.md: unsourced '2x churn' figure softened; '10-40% lift' benchmark removed
+- references/value-equation.md: invented '3x baseline' result removed
+- references/guarantee-design.md: note on statutory refund and withdrawal rights added
+- references/offer-formats.md: dead link to pricing skill removed, bonus-count contradiction fixed
+- SKILL.md: memory-file request, Related Skills and 'the repo' references removed
+- evals/ left out
+- references/bonus-stacking.md: a bonus gets a price only if it is really sold at that price or has a true comparable
+- references/examples.md: added that promises of earnings or business results need evidence and are regulated in many countries
+- references/guarantee-design.md: 'almost always a lift' softened to something to test
+- references/scarcity-urgency.md: removed the outdated 'Q1 2026' date from an example
+Files changed: references/bonus-stacking.md, references/examples.md, references/guarantee-design.md, references/offer-formats.md, references/saas-offers.md, references/scarcity-urgency.md, references/value-equation.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

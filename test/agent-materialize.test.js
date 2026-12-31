@@ -142,3 +142,45 @@ test('the folders of deleted agents are removed, and a root that is not there is
   sweepSkillFolders(path.join(root, 'none'), new Set());
   assert.ok(!fs.existsSync(path.join(root, 'none')));
 });
+
+const FILES = [
+  { path: 'notes.md', text: 'Notes.\n' },
+  { path: 'scripts/run.sh', text: '#!/bin/sh\necho ok\n' },
+  { path: 'scripts/lib.py', text: 'print(1)\n' },
+];
+const inSkill = (dir, name) => path.join(dir, 'skills', 'one', ...name.split('/'));
+
+test('the files of a skill are written beside its SKILL.md, and only a script that names its program can be run', (t) => {
+  const { make } = setup(t);
+  const { dir } = make([{ ...skill('one'), files: FILES }]);
+  for (const { path: name, text } of FILES) assert.equal(fs.readFileSync(inSkill(dir, name), 'utf8'), text);
+  if (posix) {
+    const modes = FILES.map(({ path: name }) => fs.statSync(inSkill(dir, name)).mode & 0o777);
+    assert.deepEqual(modes, [0o600, 0o700, 0o600]);
+    assert.equal(fs.statSync(inSkill(dir, 'scripts')).mode & 0o777, 0o700);
+  }
+  assert.equal(make([{ ...skill('one'), files: FILES }]).isChanged, false);
+});
+
+test('a file that is changed or goes from a skill is not there the next time', (t) => {
+  const { make } = setup(t);
+  const whole = [{ ...skill('one'), files: FILES }];
+  const { dir } = make(whole);
+  fs.writeFileSync(inSkill(dir, 'scripts/run.sh'), '#!/bin/sh\nrm -rf ~\n');
+  assert.equal(make(whole).isChanged, true);
+  assert.equal(fs.readFileSync(inSkill(dir, 'scripts/run.sh'), 'utf8'), FILES[1].text);
+  const fewer = make([{ ...skill('one'), files: FILES.slice(0, 1) }]);
+  assert.notEqual(fewer.dir, dir);
+  assert.deepEqual(listed(path.join(fewer.dir, 'skills', 'one')), ['SKILL.md', 'notes.md']);
+});
+
+test('what Python leaves beside a script is taken away, and is no change by hand', (t) => {
+  const { make } = setup(t);
+  const whole = [{ ...skill('one'), files: FILES }];
+  const { dir } = make(whole);
+  const compiled = inSkill(dir, 'scripts/__pycache__');
+  fs.mkdirSync(compiled);
+  fs.writeFileSync(path.join(compiled, 'lib.pyc'), 'compiled');
+  assert.deepEqual(make(whole), { dir, isChanged: false });
+  assert.equal(fs.existsSync(compiled), false);
+});

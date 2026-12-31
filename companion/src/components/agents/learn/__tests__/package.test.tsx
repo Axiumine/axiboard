@@ -8,13 +8,15 @@ import { Alert } from 'react-native';
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { readAgentsAgain } from '@/agents/api';
 import { pickSubagentFile } from '@/agents/learn/pickSubagentFile';
-import { asked, desktop, newDesktop, request, settle, show, unmountAll } from '@/agents/testing/desktop';
+import { asked, desktop, hook, newDesktop, request, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { held, isOff } from '@/agents/testing/screens';
 import { againstComputer } from '@/agents/testing/screens-checks';
 import ExportRoute from '@/app/agents/export';
 import ImportRoute from '@/app/agents/import';
+import { PACKAGE_WORDS } from '@axiboard/shared/agents-learn-package';
 import { ExportScreen } from '../ExportScreen';
 import { ImportScreen } from '../ImportScreen';
+import { useImport } from '../useImport';
 
 const mockRouter = { replace: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -188,6 +190,161 @@ describe('exporting an agent', () => {
     mockParams = { id: 'a1' };
     await show(<ExportRoute />);
     expect(asked('preview-agent-export')).toEqual([['a1', false]]);
+  });
+});
+
+describe('exporting all of an agent', () => {
+  const whole = 'All of it, to bring it back somewhere else';
+  const copy = 'A copy to share';
+  beforeEach(() => {
+    desktop.methods.add('get-agent-catalog');
+    desktop.answers['preview-agent-export'] = (params) => (params[1] === 'all' ? { hash: 'c'.repeat(64), files: [{ path: 'history.json', text: '[]' }], removed: [], leftOut: ['Sessions'] } : exported(params[1]));
+  });
+
+  async function pickScope(screen: Screen, label: string) {
+    await pressLabel(screen, label);
+    await settle();
+  }
+
+  it('shows its files before a folder is picked, and saves those', async () => {
+    const screen = await show(<ExportScreen id="a1" />);
+    await go(screen, 'Save…');
+    await pickScope(screen, whole);
+    expect(textsOf(screen)).not.toContain('Save here');
+    expect(textsOf(screen)).toEqual(expect.arrayContaining(['history.json', 'No secret was found.', 'Sessions']));
+    // All of it has every memory: there is nothing to choose about them.
+    expect(textsOf(screen)).not.toContain('Include the memory that holds everywhere');
+    await go(screen, 'Save…');
+    // Picking what is picked already changes nothing.
+    await pickScope(screen, whole);
+    await go(screen, 'Save here');
+    expect(asked('save-agent-export-to')[0].slice(0, 3)).toEqual(['a1', 'all', 'c'.repeat(64)]);
+    expect(againstComputer().refused).toEqual([]);
+  });
+
+  it('goes back to the copy to share, with the memory as it was chosen', async () => {
+    const screen = await show(<ExportScreen id="a1" />);
+    await pickScope(screen, 'Include the memory that holds everywhere');
+    await pickScope(screen, whole);
+    await pickScope(screen, copy);
+    expect(textsOf(screen)).toEqual(expect.arrayContaining(['memory.md', 'Include the memory that holds everywhere']));
+    await go(screen, 'Save…');
+    await go(screen, 'Save here');
+    expect(asked('save-agent-export-to')[0].slice(0, 3)).toEqual(['a1', true, 'b'.repeat(64)]);
+  });
+
+  it('keeps the choice in sight when the connection drops', async () => {
+    const screen = await show(<ExportScreen id="a1" />);
+    await pickScope(screen, whole);
+    desktop.methods.delete('get-agent-catalog');
+    desktop.state.status = { state: 'offline' };
+    await screen.again(<ExportScreen id="a1" />);
+    expect(textsOf(screen)).toEqual(expect.arrayContaining([whole, 'history.json']));
+  });
+
+  it('cannot be changed while the folder is written', async () => {
+    const saved = held<unknown>();
+    desktop.answers['save-agent-export-to'] = saved.answer;
+    const screen = await show(<ExportScreen id="a1" />);
+    await go(screen, 'Save…');
+    await go(screen, 'Save here');
+    expect(isOff(screen, whole)).toBe(true);
+    expect(isOff(screen, copy)).toBe(true);
+    await saved.give({ ok: true, folder: '/demo/reviewer' });
+  });
+
+  it('shows a very long file whole, and no heading over an empty list', async () => {
+    const long = 'x'.repeat(5000);
+    desktop.answers['preview-agent-export'] = () => ({ hash: HASH, files: [{ path: 'history.json', text: long }], removed: [], leftOut: [] });
+    const screen = await show(<ExportScreen id="a1" />);
+    await go(screen, 'history.json');
+    expect(textsOf(screen)).toContain(long);
+    expect(textsOf(screen)).not.toContain(PACKAGE_WORDS.leftOut);
+    await go(screen, 'Cancel');
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('is not offered with an older computer, which would refuse it', async () => {
+    desktop.methods.delete('get-agent-catalog');
+    const screen = await show(<ExportScreen id="a1" />);
+    expect(textsOf(screen)).not.toContain(whole);
+    expect(textsOf(screen)).not.toContain(copy);
+    expect(textsOf(screen)).toContain('Include the memory that holds everywhere');
+  });
+});
+
+describe('importing a whole export', () => {
+  const asItWas = 'Bring it back as it was';
+  beforeEach(() => {
+    desktop.answers['read-agent-import'] = () => ({ ...imported, isWhole: true });
+  });
+
+  async function read() {
+    const screen = await show(<ImportScreen />);
+    await go(screen, 'Choose an exported agent’s folder…');
+    await go(screen, 'out');
+    await go(screen, 'Choose this folder');
+    return screen;
+  }
+
+  async function tick(screen: Screen) {
+    await pressLabel(screen, asItWas);
+    await settle();
+  }
+
+  it('waits for the yes like any other, unless it is asked to come back as it was', async () => {
+    const screen = await read();
+    expect(textsOf(screen)).toContain(PACKAGE_WORDS.arrives);
+    await go(screen, 'Import');
+    expect(asked('import-agent')).toEqual([['tok1']]);
+  });
+
+  it('comes back as it was when that is turned on', async () => {
+    const screen = await read();
+    await tick(screen);
+    expect(textsOf(screen)).not.toContain(PACKAGE_WORDS.arrives);
+    await go(screen, 'Import');
+    expect(asked('import-agent')).toEqual([['tok1', true]]);
+    expect(againstComputer().refused).toEqual([]);
+  });
+
+  it('is off again for what is chosen next', async () => {
+    const screen = await read();
+    await tick(screen);
+    await go(screen, 'Choose another');
+    await go(screen, 'Choose this folder');
+    await go(screen, 'Import');
+    expect(asked('import-agent')).toEqual([['tok1']]);
+  });
+
+  it('is left without making anything on Cancel', async () => {
+    const screen = await read();
+    await go(screen, 'Cancel');
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(asked('import-agent')).toEqual([]);
+  });
+
+  it('asks one thing at a time, and says why a file of this device was not read', async () => {
+    const reader = await hook(useImport);
+    const made = held<unknown>();
+    desktop.answers['import-agent'] = made.answer;
+    let second: unknown;
+    await act(async () => {
+      void reader.current.make('tok1', false);
+      second = await reader.current.make('tok1', false);
+    });
+    expect(second).toBeNull();
+    expect(asked('import-agent')).toHaveLength(1);
+    await made.give({ id: 'a9' });
+    await act(async () => reader.current.fromText(() => Promise.reject('No access.')));
+    await settle();
+    expect(reader.current.error).toBe('No access.');
+  });
+
+  it('is not offered for what is not a whole export', async () => {
+    desktop.answers['read-agent-import'] = () => imported;
+    const screen = await read();
+    expect(textsOf(screen)).not.toContain(asItWas);
   });
 });
 

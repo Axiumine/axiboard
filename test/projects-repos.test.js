@@ -111,6 +111,7 @@ test('templates are seeded once into a missing folder and never overwritten', ()
     projects.init({ db: makeFakeDb(), log: { info() {}, error() {} }, buildProjectsFromCache: () => [], templatesDir: dir });
     const first = projects.listTemplates();
     assert.equal(first.templates.length, 3, 'seeded from the bundle');
+    for (const name of ['agent-guide', 'agent-catalog']) assert.ok(!fs.existsSync(path.join(dir, name)), `${name} is not a template of a project`);
     fs.writeFileSync(path.join(dir, 'feature', 'CLAUDE.md'), '# {{name}}\n\nMine now.\n');
     fs.mkdirSync(path.join(dir, 'mine'));
     fs.writeFileSync(path.join(dir, 'mine', 'template.json'), JSON.stringify({ name: 'Mine', tracks: [{ name: 'Only', cli: 'codex' }] }));

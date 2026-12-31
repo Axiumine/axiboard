@@ -10,9 +10,10 @@ import { isWorkCli, providerLabel, type WorkCli } from '../../../shared/src/sett
 import { withAgentHeader, type Speaker } from '../agents/agent-header';
 import { withAgentOwnTools } from '../agents/agent-own-tools';
 import { withGoalReports } from '../agents/quality/goal-reports';
-import { AgentTools, agentNamed, withAgentTools } from '../agents/agent-tools';
+import { AgentTools, withAgentTools } from '../agents/agent-tools';
 import { toolLimitOf, type ToolLimitSources } from '../agents/agent-toolsets';
 import { AgentUpdates } from '../agents/agent-update-tool';
+import { agentNamed, calledAgent, foundInCatalog, slugOfNamed } from '../agents/called-agent';
 import { Consultations, type Consultation } from '../agents/consult';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
@@ -69,7 +70,8 @@ function pastOf({ agents, projectOf }: SessionAgentsDeps, callerId: string): str
 }
 
 /** The sessions of an agent the caller may name: one it may call, or its own. */
-function sessionsOfSlug({ agents }: SessionAgentsDeps, callerId: string, slug: string): string[] {
+function sessionsOfSlug({ agents }: SessionAgentsDeps, callerId: string, name: string): string[] {
+  const slug = slugOfNamed(agents, name);
   const all = agents.store.list();
   const own = agents.store.links.linkOf(callerId)?.profileId;
   const profile = all.find((one) => one.slug === slug && one.id === own) ?? agentNamed(all, slug);
@@ -90,7 +92,7 @@ export function createSessionAgents(deps: SessionAgentsDeps): SessionAgents {
   const { agents, preflight } = deps;
   return {
     named(slug) {
-      const { id, cli, name } = agentNamed(agents.store.list(), slug);
+      const { id, cli, name } = calledAgent(agents, slug);
       return { id, cli, name };
     },
     refusal: (profileId, start) => preflight.refusal({ profileId, ...start, bySession: true }),
@@ -108,6 +110,26 @@ export function createSessionAgents(deps: SessionAgentsDeps): SessionAgents {
 }
 
 const workCli = (cli: string | null | undefined): WorkCli => (cli && isWorkCli(cli) ? cli : 'claude');
+
+/** The agent was used, and what it would remember waits for the user; what could not be kept is returned. It never fails the answer. */
+function answered({ agents, log }: AgentToolsWiringDeps, { profile, callerId, projectId }: Consultation, learnt: readonly string[]): readonly string[] {
+  // One that was reset while it answered starts with nothing of before.
+  if (!agents.isSame(profile)) return learnt;
+  agents.noteUse(profile.id);
+  // As in a session of its own: what it learns stays in the project of who asked.
+  if (projectId === null) return learnt;
+  const { knowledge } = agents;
+  const from = { profileId: profile.id, projectId, sessionId: callerId };
+  return learnt.filter((text) => {
+    try {
+      knowledge.propose(from, 'memory', () => knowledge.memories.propose(from, { text }));
+      return false;
+    } catch (err) {
+      log.error(`[agents] what ${profile.id} learnt from a question could not be kept`, err);
+      return true;
+    }
+  });
+}
 
 function consultationsOf(deps: AgentToolsWiringDeps): Consultations {
   const { consult, db, confirmations, emit, log, agents, isCliEnabled } = deps;
@@ -129,6 +151,7 @@ function consultationsOf(deps: AgentToolsWiringDeps): Consultations {
     mayGoOut,
     memory: (profileId, projectId) => agents.knowledge.memory(profileId, projectId),
     isCliEnabled,
+    answered: (asked, learnt) => answered(deps, asked, learnt),
   });
 }
 
@@ -183,6 +206,8 @@ export function withAgents<Control extends Core>(control: Control, deps: AgentTo
   const { agents, db, projectOf, runtimeOf, log } = deps;
   const tools = new AgentTools({
     profiles: () => agents.store.list(),
+    named: (slug) => calledAgent(agents, slug),
+    found: (query) => foundInCatalog(agents, query),
     consult: consultationsOf(deps),
     limits: limitsOf(deps),
     updates: updatesOf(deps, control),

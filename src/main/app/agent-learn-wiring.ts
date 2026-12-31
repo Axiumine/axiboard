@@ -142,6 +142,7 @@ export function wireAgentLearn(host: SessionHost, agents: AgentProfiles): void {
   const learning = new AgentLearning({
     agents: {
       profile: (id) => agents.store.get(id),
+      isSame: (profile) => agents.isSame(profile),
       create: (draft) => agents.create(draft),
       waiting: (id) => agents.store.knowledgeCounts().get(id)?.proposals ?? 0,
     },

@@ -19,6 +19,7 @@ type AgentProfileMethods = {
   'get-agent-templates': { params: []; result: AgentTemplate[] };
   'get-agent-tool-sets': { params: []; result: AgentToolSet[] };
   'move-agent-profile': { params: [p1: string, p2: number]; result: AgentDone };
+  'reset-agent-profile': { params: [p1: string]; result: AgentProfile | AgentFailure };
   'restore-agent-revision': { params: [p1: string, p2: number]; result: AgentProfile | AgentFailure };
   'set-agent-default': { params: [p1: AgentDefaultScope, p2: string, p3: string | null]; result: AgentDone };
   'set-agent-profile-status': { params: [p1: string, p2: AgentStatus]; result: AgentProfile | AgentFailure };

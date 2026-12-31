@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const src = (name) => require(paths.file(`src/main/${name}`));
-const { AgentTools, AGENT_TOOLS, callableAgents, agentNamed, withAgentTools, withoutAgentArgument } = src('agents/agent-tools.ts');
+const { AgentTools, AGENT_TOOLS, withAgentTools, withoutAgentArgument } = src('agents/agent-tools.ts');
+const { callableAgents, agentNamed } = src('agents/called-agent.ts');
 const { TOOLS } = src('session-control-tools.ts');
 const { Refusal } = src('session-control-messages.ts');
 
@@ -16,10 +17,12 @@ const tool = (name) => [...TOOLS, ...AGENT_TOOLS].find((one) => one.name === nam
 const namesOf = (tools) => tools.map(({ name }) => name);
 
 /** `links`: the agent's link of each session; `tasks`: the agent of each scheduled task. */
-function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ask, updates } = {}) {
+function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ready = [], ask, updates } = {}) {
   const world = { profiles, asked: [], updated: [], errors: [] };
   world.tools = new AgentTools({
     profiles: () => world.profiles,
+    named: (slug) => agentNamed(world.profiles, slug),
+    found: (query) => ready.filter(({ role }) => role.includes(query)),
     consult: {
       ask: async (asked, signal) => {
         world.asked.push({ asked, signal });
@@ -60,6 +63,17 @@ test('sessions may call the agents that are at work, approved and open to them',
 test('list_agents answers only those, with their slug, name, role and CLI', async () => {
   const world = setup({ profiles: [profile('reviewer'), profile('hidden', { callable: false })] });
   assert.deepEqual(await world.tools.call('s', tool('list_agents'), {}), { ok: true, value: [{ agent: 'reviewer', name: 'Name of reviewer', role: 'a role', cli: 'codex' }] });
+});
+
+test('list_agents with a search adds the ready agents that match, each told apart from the user’s', async () => {
+  const ready = [{ id: 'economist', name: 'Economist', role: 'explains markets', area: 'finance', icon: 'globe', color: 'blue', skills: [] }];
+  const world = setup({ ready });
+  const { value } = await world.tools.call('s', tool('list_agents'), { search: 'markets' });
+  assert.deepEqual(value, [
+    { agent: 'reviewer', name: 'Name of reviewer', role: 'a role', cli: 'codex' },
+    { agent: 'economist', name: 'Economist', role: 'explains markets', area: 'finance', from: 'catalog' },
+  ]);
+  assert.equal((await world.tools.call('s', tool('list_agents'), {})).value.length, 1, 'without a search the catalog stays out');
 });
 
 test('with no agent to call, nothing of them takes room in the list or in the instructions', () => {

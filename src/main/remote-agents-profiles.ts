@@ -14,6 +14,7 @@ allow('approve-agent-profile', [isId]);
 allow('duplicate-agent-profile', [isId]);
 allow('set-agent-profile-status', [isId, isAgentStatus]);
 allow('move-agent-profile', [isId, isCount]);
+allow('reset-agent-profile', [isId]);
 allow('delete-agent-profile', [isId]);
 allow('get-agent-revisions', [isId]);
 allow('restore-agent-revision', [isId, isCount]);

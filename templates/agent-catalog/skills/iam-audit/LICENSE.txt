@@ -1,0 +1,37 @@
+iam-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/iam-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: replaced pointers to skills the agent does not have (container-audit, personal-opsec, cicd-security, owasp-audit, finding-triage) with plain descriptions; removed the 'pre-approved commands' wording
+- SKILL.md: fixed small errors (serviceAccountTokenCreator on itself is persistence, not escalation; '*:Delete*' is not a valid action pattern; 'Azure AD' to Entra ID); validator called from the folder of SKILL.md
+- Removed references/to-sarif.mjs and references/findings.schema.json (optional export and editor schema) and their mentions
+- references: removed Sources and Attribution credit lists, plugin-only finding-verifier text, pointers to absent skills; renamed example fingerprints
+- references/ad-tier0-paths.md: replaced pointer to red-team-engagement
+- references/findings-format.md: fingerprint and JSON examples now use iam-audit instead of owasp-audit/cloud-audit (validated with validate-findings.mjs); validator command uses <skill-dir>; fixed broken grammar in the first paragraph
+- references/verification.md: testing whether a leaked key is live now needs the owner's yes and applies only to the owner's own keys
+Files changed: references/ad-tier0-paths.md, references/findings-format.md, references/severity-calibration.md, references/validate-findings.mjs, references/verification.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

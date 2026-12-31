@@ -1,0 +1,38 @@
+public-relations: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/public-relations
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md and references: removed reads of .agents/.claude context, media-list and listening-sources files; removed pointers to skills the agent does not have
+- SKILL.md: added draft-only rule (no send, publish, submit or spend without explicit yes; no invented facts)
+- press-platforms.md: fixed outdated platforms (Connectively closed, HARO relaunched by Featured; Terkel row removed); softened unsupported response statistics
+- media-outlets.md: removed closed or wound-down outlets (Future a16z, OpenView), Marketing Land renamed to MarTech
+- press-releases.md: removed dead 'registry' API pointer, submission and payment need the user's yes, Accesswire renamed ACCESS Newswire
+- journalist-pitching.md: no guessing email addresses, one follow-up only (matches agent), fixed scoring scale, removed a made-up announcement attributed to a real company
+- newsjacking.md: fixed score example (/80), install only after asking
+- Removed contributor and author's-book credit lines; Knowatoa MIT credit kept without links; evals left out
+Files changed: references/crisis-communications.md, references/journalist-pitching.md, references/media-outlets.md, references/newsjacking.md, references/podcast-guest-prep.md, references/press-platforms.md, references/press-releases.md, references/statement-templates.md, references/story-angles.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -7,7 +7,7 @@ import type Database from 'better-sqlite3';
 import { readAgentDraft, type AgentProfile, type AgentRevision } from '../../../shared/src/agent-profile';
 import { AgentDefaultsStore } from './defaults';
 import { deleteQualityOfAgent } from './quality/schema';
-import { deleteKnowledge, knowledgeCounts, type KnowledgeCounts } from './knowledge-store';
+import { deleteKnowledge, forgetLearnt, knowledgeCounts, type KnowledgeCounts } from './knowledge-store';
 import { AgentLinks } from './links';
 import { createAgentTables } from './schema';
 import { forgetTrials } from './trials/schema';
@@ -17,7 +17,7 @@ export const KEPT_REVISIONS = 50;
 
 type ProfileRow = Omit<AgentProfile, 'permissions' | 'toolGroups' | 'callable' | 'proposes' | 'approved'> & { permissions: string; toolGroups: string | null; callable: number; proposes: number; approved: number };
 
-const COLUMNS = [...['id', 'slug', 'name', 'role', 'instructions', 'revision', 'cli', 'model', 'effort', 'claudeConfigDir', 'permissions', 'toolGroups'], ...['callable', 'proposes', 'icon', 'color', 'status', 'sortOrder', 'origin', 'approved', 'createdAt', 'updatedAt']];
+const COLUMNS = [...['id', 'slug', 'name', 'role', 'instructions', 'revision', 'cli', 'model', 'effort', 'claudeConfigDir', 'permissions', 'toolGroups'], ...['callable', 'proposes', 'icon', 'color', 'status', 'sortOrder', 'origin', 'approved', 'catalogId', 'firstUsedAt', 'createdAt', 'updatedAt']];
 const SELECT = `SELECT ${COLUMNS.join(', ')} FROM agent_profiles`;
 
 /** The JSON columns, read with the checks of a draft. */
@@ -69,12 +69,39 @@ export class AgentStore {
     return row ? profileOf(row) : null;
   }
 
+  /** The profile made from an agent of the catalog. With more than one, as after an import, the one that works: at hand, used, the first. */
+  ofCatalog(catalogId: string): AgentProfile | null {
+    const row = this.#db.prepare<[string], ProfileRow>(`${SELECT} WHERE catalogId = ? ORDER BY status != 'active', firstUsedAt IS NULL, rowid`).get(catalogId);
+    return row ? profileOf(row) : null;
+  }
+
+  /** The agent of the catalog its instructions come from. A copy of it, or an import, has it too, whatever was changed since. */
+  textsFrom(id: string): string | null {
+    return this.#db.prepare<[string], { textsFrom: string | null }>('SELECT textsFrom FROM agent_profiles WHERE id = ?').get(id)?.textsFrom ?? null;
+  }
+
+  keepTextsFrom(id: string, catalogId: string | null): void {
+    this.#db.prepare<[string | null, string]>('UPDATE agent_profiles SET textsFrom = ? WHERE id = ?').run(catalogId, id);
+  }
+
+  /** All that `run` writes, or nothing. */
+  atOnce<T>(run: () => T): T {
+    return this.#db.transaction(run)();
+  }
+
   /** A new profile, with its first revision. */
   insert(profile: AgentProfile, by: string): void {
     this.#db.transaction(() => {
-      const values = COLUMNS.map((column) => `@${column}`).join(', ');
-      this.#db.prepare<[ProfileRow]>(`INSERT INTO agent_profiles (${COLUMNS.join(', ')}) VALUES (${values})`).run(rowOf(profile));
+      this.#add(profile);
       this.#keep(profile, by);
+    })();
+  }
+
+  /** A profile that comes back with the versions its instructions had, the current one among them. */
+  bringBack(profile: AgentProfile, revisions: readonly AgentRevision[]): void {
+    this.#db.transaction(() => {
+      this.#add(profile);
+      for (const { revision, instructions, at, by } of revisions) this.#keep({ id: profile.id, revision, instructions, updatedAt: at }, by);
     })();
   }
 
@@ -118,6 +145,24 @@ export class AgentStore {
     return paused;
   }
 
+  /** The agent without its past: its sessions are of `retired` from now on. Its tasks and its places in the projects stay. */
+  forget(id: string, retired: string): void {
+    this.#db.transaction(() => {
+      this.links.retireSessions(id, retired);
+      forgetLearnt(this.#db, id);
+    })();
+  }
+
+  /** `profile` in the place of the one with its id, of which nothing else is left, not even what the user wrote. */
+  startOver(profile: AgentProfile, by: string): void {
+    this.#db.transaction(() => {
+      deleteKnowledge(this.#db, profile.id);
+      forgetTrials(this.#db, profile.id);
+      for (const table of ['agent_profile_revisions', 'agent_profile_limits']) this.#db.prepare<[string]>(`DELETE FROM ${table} WHERE profileId = ?`).run(profile.id);
+      this.save(profile, by);
+    })();
+  }
+
   knowledgeCounts(): Map<string, KnowledgeCounts> {
     return knowledgeCounts(this.#db);
   }
@@ -128,7 +173,12 @@ export class AgentStore {
     return new Set(rows.map(({ agentProfileId }) => agentProfileId));
   }
 
-  #keep({ id, revision, instructions, updatedAt }: AgentProfile, by: string): void {
+  #add(profile: AgentProfile): void {
+    const values = COLUMNS.map((column) => `@${column}`).join(', ');
+    this.#db.prepare<[ProfileRow]>(`INSERT INTO agent_profiles (${COLUMNS.join(', ')}) VALUES (${values})`).run(rowOf(profile));
+  }
+
+  #keep({ id, revision, instructions, updatedAt }: Pick<AgentProfile, 'id' | 'revision' | 'instructions' | 'updatedAt'>, by: string): void {
     this.#db.prepare<[string, number, string, string, string]>('INSERT INTO agent_profile_revisions (profileId, revision, instructions, at, "by") VALUES (?, ?, ?, ?, ?)').run(id, revision, instructions, updatedAt, by);
     this.#db.prepare<[string, number]>('DELETE FROM agent_profile_revisions WHERE profileId = ? AND revision <= ?').run(id, revision - KEPT_REVISIONS);
   }

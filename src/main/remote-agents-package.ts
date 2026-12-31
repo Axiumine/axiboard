@@ -9,7 +9,8 @@ import path from 'node:path';
 import { messageOf } from '../common/unknown-values';
 import type { AgentPackages } from './agents/agent-package-service';
 import { allow } from './remote-api';
-import { isBool, isHash, isId, isImportPath, isImportText, isPath } from './remote-agents-checks';
+import type { AgentExportScope } from '../../shared/src/remote/dto-agents-package';
+import { isExportScope, isHash, isId, isImportPath, isImportText, isOptionalBool, isPath } from './remote-agents-checks';
 import { folderAnswers } from './remote-folder-probe';
 import { Refusal } from './session-control-messages';
 
@@ -45,17 +46,17 @@ const readPath = (_client: unknown, { kind, path: chosen }: { kind: 'folder' | '
 
 const readText = (_client: unknown, { name, text }: { name: string; text: string }) => answered((packages) => packages.readText(name, text));
 
-const save = (_client: unknown, id: string, ...[includeMemory, hash, folder]: [boolean, string, string]) =>
+const save = (_client: unknown, id: string, ...[scope, hash, folder]: [AgentExportScope, string, string]) =>
   answered(async (packages) => {
     await mustAnswer(folder);
     if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new Refusal('Choose a folder that is there.');
-    return { ok: true, folder: packages.save(folder, packages.shown(id, includeMemory, hash)) };
+    return { ok: true, folder: packages.save(folder, packages.shown(id, scope, hash)) };
   });
 
-allow('preview-agent-export', [isId, isBool]);
-allow('save-agent-export-to', [isId, isBool, isHash, isPath], { run: save });
+allow('preview-agent-export', [isId, isExportScope]);
+allow('save-agent-export-to', [isId, isExportScope, isHash, isPath], { run: save });
 allow('read-agent-import', [isImportPath], { run: readPath });
 allow('read-agent-import-text', [isImportText], { run: readText });
 allow('get-importable-subagents', [isId]);
 allow('read-importable-subagent', [isPath]);
-allow('import-agent', [isId]);
+allow('import-agent', [isId, isOptionalBool]);

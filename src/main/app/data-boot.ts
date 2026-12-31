@@ -23,6 +23,7 @@ import '../remote-genui';
 import '../remote-squad';
 import '../remote-agents';
 import '../remote-agents-profiles';
+import '../remote-agents-catalog';
 import '../remote-agents-knowledge';
 import '../remote-agents-ask';
 import '../remote-agents-learn';

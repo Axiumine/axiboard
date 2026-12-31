@@ -14,7 +14,28 @@ import { openAgentPage } from './agents-page';
 import { ImportSources } from './ImportDialog-sources';
 import { PackageFiles, PackageLines } from './package-parts';
 
-function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; onBack: () => void }>): ReactElement {
+interface PreviewProps {
+  preview: AgentImportPreview;
+  asItWas: boolean;
+  onAsItWas: (asItWas: boolean) => void;
+  onBack: () => void;
+}
+
+/** Only a complete export can come back as it was; ticking it is the yes to all that is shown. */
+function AsItWas({ asItWas, onAsItWas }: Readonly<Pick<PreviewProps, 'asItWas' | 'onAsItWas'>>): ReactElement {
+  return (
+    <label className="agp-package-check">
+      <input type="checkbox" checked={asItWas} onChange={(event) => onAsItWas(event.target.checked)} />
+      <span>
+        {PACKAGE_WORDS.asItWas}
+        <br />
+        <span className="agp-dim">{PACKAGE_WORDS.asItWasNote}</span>
+      </span>
+    </label>
+  );
+}
+
+function Preview({ preview, asItWas, onAsItWas, onBack }: Readonly<PreviewProps>): ReactElement {
   const runsWith = importedRunsWith(CLI_NAMES[preview.cli], preview);
   return (
     <>
@@ -26,7 +47,8 @@ function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; on
       <PackageLines title={PACKAGE_WORDS.warnings} lines={preview.warnings} isWarning />
       <PackageLines title={PACKAGE_WORDS.notes} lines={preview.notes} />
       <PackageFiles files={preview.files} />
-      <div className="agp-dim">{PACKAGE_WORDS.arrives}</div>
+      {preview.isWhole ? <AsItWas asItWas={asItWas} onAsItWas={onAsItWas} /> : null}
+      {asItWas ? null : <div className="agp-dim">{PACKAGE_WORDS.arrives}</div>}
       <button type="button" className="ws-btn ws-btn--sm agp-package-back" onClick={onBack}>
         {PACKAGE_WORDS.another}
       </button>
@@ -36,9 +58,14 @@ function Preview({ preview, onBack }: Readonly<{ preview: AgentImportPreview; on
 
 function ImportDialog({ onClose }: Readonly<{ onClose: () => void }>): ReactElement {
   const [preview, setPreview] = useState<AgentImportPreview | null>(null);
+  const [asItWas, setAsItWas] = useState(false);
+  const back = (): void => {
+    setPreview(null);
+    setAsItWas(false);
+  };
   const make = async (): Promise<void> => {
     // canSubmit: only what is shown is imported.
-    const answer = await window.api.importAgent(present(preview, 'preview').token);
+    const answer = await window.api.importAgent(present(preview, 'preview').token, asItWas);
     if ('error' in answer) throw new Error(answer.error);
     await loadAgents();
     onClose();
@@ -46,7 +73,7 @@ function ImportDialog({ onClose }: Readonly<{ onClose: () => void }>): ReactElem
   };
   return (
     <FormDialog title={PACKAGE_WORDS.importTitle} primaryLabel={PACKAGE_WORDS.importButton} className="agp-package" onSubmit={make} onCancel={onClose} canSubmit={() => !!preview}>
-      {preview ? <Preview preview={preview} onBack={() => setPreview(null)} /> : <ImportSources onRead={setPreview} />}
+      {preview ? <Preview preview={preview} asItWas={asItWas} onAsItWas={setAsItWas} onBack={back} /> : <ImportSources onRead={setPreview} />}
     </FormDialog>
   );
 }

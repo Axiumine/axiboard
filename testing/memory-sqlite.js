@@ -20,13 +20,15 @@ function memoryDatabase() {
     transaction:
       (/** @type {(...args: unknown[]) => unknown} */ fn) =>
       (/** @type {unknown[]} */ ...args) => {
-        db.exec('BEGIN');
+        // One inside another is a savepoint, as better-sqlite3 has it.
+        const [begin, commit, undo] = db.isTransaction ? ['SAVEPOINT inner_one', 'RELEASE inner_one', 'ROLLBACK TO inner_one; RELEASE inner_one'] : ['BEGIN', 'COMMIT', 'ROLLBACK'];
+        db.exec(begin);
         try {
           const result = fn(...args);
-          db.exec('COMMIT');
+          db.exec(commit);
           return result;
         } catch (err) {
-          db.exec('ROLLBACK');
+          db.exec(undo);
           throw err;
         }
       },

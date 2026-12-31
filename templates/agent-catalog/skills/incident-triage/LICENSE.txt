@@ -1,0 +1,35 @@
+incident-triage: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/incident-triage
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: read-only commands are no longer pre-approved, each needs confirmation (matches the agent's rule); description shortened below 1000 characters; some 20 pointers to absent skills and GitHub issue numbers replaced with plain text or removed
+- references/dev-tool-compromise.md: removed the two dated IOC sections (Cursor extension, wfx campaign) and dated third-party reports; kept the generic playbook; added a short eradication note for CI; a vendor remediation script is read first and run only with the owner's yes
+- references/vendor-breach-notice.md: removed the table of dated vendor incidents and the Railway, Notion/Fireworks, Cursor and Optimizely case sections; kept the playbook and their general lessons; removed a dead link to secrets-audit
+- references/dev-tool-compromise.md: the eradication and recovery steps now need the incident lead's or owner's go-ahead
+- SKILL.md: added the macOS hash command (shasum -a 256) next to sha256sum
+Files changed: references/dev-tool-compromise.md, references/vendor-breach-notice.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

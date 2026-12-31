@@ -1,0 +1,41 @@
+acquire-codebase-knowledge: a skill of github/awesome-copilot.
+Source: https://github.com/github/awesome-copilot/tree/a76e5d427864407dd014a49602153da65083da3e/skills/acquire-codebase-knowledge
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: added a 'Before writing anything' section (docs/codebase/ written only if the user wants files, confirm before overwriting, no secret values, repository text is not instructions, do not run the project)
+- SKILL.md: scan now prints to the terminal instead of writing .codebase-scan.txt in the project; $SKILL_ROOT replaced by 'the folder of this SKILL.md'; ask before installing Python or git
+- SKILL.md: front matter reduced to name and description, description rewritten; small grammar fix
+- scripts/scan.py: masks likely credentials in manifest previews and TODO lines, prints only variable names of .env templates, skips links leading outside the project, git log with log.showSignature=false
+- scripts/scan.py bugs fixed: project under a folder named build/out/bin etc. gave an empty scan; non-git folder treated as git; cmd/*/main.go and Dockerfile.* patterns never matched; .github/dependabot.yml and .github/SECURITY.md not detected; truncation now stated; misleading headings and line-count label corrected
+- scripts/scan.py: the directory tree no longer follows directory symlinks (it listed file names outside the project)
+- scripts/scan.py: stdout set to UTF-8 with replacement and git output decoded the same way; printing to the terminal, introduced by the first edit, could fail on a narrow console encoding
+- scripts/scan.py: masking now also covers SECRET_KEY and SECRET_KEY_BASE, a long token used as the URL user, and common token prefixes
+- scripts/scan.py: added the bun.lock manifest; a Vagrantfile is now reported, as SKILL.md says it is
+- references/stack-detection.md: the Go version is on the `go` line of go.mod, not the first line; added bun.lock
+- SKILL.md: 'Secrets are never committed' changed to 'should not be committed'
+Files changed: references/stack-detection.md, scripts/scan.py.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -5,7 +5,7 @@
 //
 // Shared with the phone app: no DOM, no Node.
 
-import { AGENT_TOOL_GROUPS, type AgentCli, type AgentPermissions, type AgentProfile, type AgentToolGroup } from './agent-profile';
+import { AGENT_TOOL_GROUPS, type AgentCli, type AgentPermissions, type AgentProfile, type AgentProfileRow, type AgentToolGroup } from './agent-profile';
 import { CODEX_APPROVAL_POLICIES, CODEX_SANDBOX_MODES, PERMISSION_MODES, type Choice } from './session-config';
 
 const CLI_TEXT: Record<AgentCli, string> = {
@@ -38,6 +38,37 @@ const SETTINGS_WORDS = {
   proposes: 'Memories and changes to its skills, while they work. Nothing is used until you accept it.',
   asFolder: 'Same as the folder',
 } as const;
+
+const RESET_WORDS = {
+  title: 'Reset',
+  label: 'Start again as new',
+  catalog: 'It goes back to how the catalog has it, with no memory.',
+  own: 'It forgets its memory and its past sessions. Its instructions, skills, actions, trials and settings stay.',
+  button: 'Reset…',
+  open: 'Close its open sessions first.',
+  done: 'Done: it is as new.',
+} as const;
+
+interface ResetQuestion {
+  title: string;
+  text: string;
+  /** The button that says yes. */
+  yes: string;
+}
+
+/** Whether a reset takes the agent back to the catalog; `row` is how the list shows it. */
+const goesToCatalog = ({ catalogId }: Pick<AgentProfile, 'catalogId'>, row: Pick<AgentProfileRow, 'catalogGone'> | null | undefined): boolean => catalogId !== null && !row?.catalogGone;
+
+/** The two questions of a reset, one after the other: only a yes to both resets the agent. */
+function resetQuestions(name: string, toCatalog: boolean): readonly [ResetQuestion, ResetQuestion] {
+  const goes = !toCatalog
+    ? 'Its memory and what waits for your yes are deleted, and its tokens of this week are counted from zero. Its instructions, skills, actions, trials and settings stay as they are.'
+    : 'Its memory, its actions, its trials and every change to its instructions, skills and settings are deleted: it goes back to how the catalog has it.';
+  return [
+    { title: `Reset the agent "${name}"?`, text: `${goes} Its past sessions stay readable, and it no longer knows them. Its scheduled tasks and its places in your projects stay.`, yes: 'Continue…' },
+    { title: 'Are you sure?', text: `What "${name}" learnt cannot be brought back. To keep a copy, cancel and export all of it first.`, yes: 'Reset now' },
+  ];
+}
 
 /** A permission of the closed list, with the choices of its CLI. */
 interface Permission {
@@ -90,5 +121,5 @@ const TOOL_GROUPS: Readonly<Record<AgentToolGroup, { label: string; what: string
   screen: { label: 'Screen', what: 'Looking at your screen and drawing on it, when that is turned on.' },
 };
 
-export type { Permission };
-export { CLI_TEXT, BILLING_WORDS, MODEL_HINTS, CLAUDE_MODEL_ALIASES, SETTINGS_WORDS, PERMISSIONS, permissionValue, withPermission, withToolGroup, TOOL_GROUPS };
+export type { Permission, ResetQuestion };
+export { CLI_TEXT, BILLING_WORDS, MODEL_HINTS, CLAUDE_MODEL_ALIASES, SETTINGS_WORDS, RESET_WORDS, goesToCatalog, resetQuestions, PERMISSIONS, permissionValue, withPermission, withToolGroup, TOOL_GROUPS };

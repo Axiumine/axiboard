@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What can be done with an agent from the list and from its page: make, copy, archive, delete, move, set as default.
+// What can be done with an agent from the list and from its page: make, copy, archive, reset, delete, move, set as default.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { goesToCatalog, RESET_WORDS, resetQuestions } from '@axiboard/shared/agents-roster-settings';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { Dialogs, Navigation } from '../../ui/contract';
 import type { Link } from '../../link/link';
@@ -63,6 +64,15 @@ export async function deleteAgent(deps: AgentDeps, agent: Pick<AgentProfileRow, 
   return doChange(deps, async () => {
     const { pausedSchedules } = await ask(deps.link, 'delete-agent-profile', agent.id);
     if (pausedSchedules) deps.dialogs.notice(`Deleted. Scheduled tasks paused: ${pausedSchedules}`);
+  });
+}
+
+/** It starts again as new, after a yes to both questions. */
+export async function resetAgent(deps: AgentDeps, agent: Pick<AgentProfileRow, 'id' | 'name' | 'catalogId' | 'catalogGone'>): Promise<void> {
+  for (const question of resetQuestions(agent.name, goesToCatalog(agent, agent))) if (!(await deps.dialogs.confirm({ ...question, danger: true }))) return;
+  await doChange(deps, async () => {
+    await ask(deps.link, 'reset-agent-profile', agent.id);
+    deps.dialogs.notice(RESET_WORDS.done);
   });
 }
 

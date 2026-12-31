@@ -9,7 +9,8 @@ import type { ClientLevel, ExternalClient } from '../../common/external-apps';
 import { MAX_SENT_FILES } from '../../../shared/src/send-model';
 import { CHANGES, MAKES_OTHERS_ACT, READS, STOPS, choice, schema, text, wholeNumber, yesOrNo, type Tool, type ToolProperty } from '../tool-schema';
 import { TOOLS } from '../session-control-tools';
-import { AGENT_SLUG_MAX, callableAgents, withoutAgentArgument } from '../agents/agent-tools';
+import { AGENT_SLUG_MAX, withoutAgentArgument } from '../agents/agent-tools';
+import { callableAgents } from '../agents/called-agent';
 import { guardedAgents } from './offered-agents';
 
 /** How long one call may take: a tunnel closes one that has not answered after about two minutes. */

@@ -6,7 +6,7 @@
 // (app/session-tools-server.ts), and its dangerous commands are always held
 // back (app/open-terminal-launch.ts). Only those it started are its own.
 
-import { agentNamed } from '../agents/agent-tools';
+import { agentNamed } from '../agents/called-agent';
 import { askedStart, CHANGED, detailsOf, sealOf, titleOf, type AskedStart } from '../manage/asked-start';
 import { createSquadLinks, type LaunchLink } from '../manage/squad-link';
 import { CANCELLED, TURNED_OFF, refuse } from '../session-control-messages';

@@ -120,6 +120,7 @@ function saveAll(deps: LearnDeps, target: Target, values: unknown[]): LearnOutco
   const { profile } = target;
   // Deleted while the question was out: its proposals would belong to nobody.
   if (!deps.agents.profile(profile.id)) throw new Refusal('There is no such agent.');
+  if (!deps.agents.isSame(profile)) throw new Refusal(`${profile.name} was reset meanwhile: nothing of this was kept.`);
   const room = Math.max(0, AGENT_PROPOSALS_MAX - deps.agents.waiting(profile.id));
   const items: AgentLearnProposal[] = [];
   // What is not valid takes no place: the next one gets it.

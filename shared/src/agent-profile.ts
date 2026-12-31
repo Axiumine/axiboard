@@ -24,7 +24,7 @@ interface AgentPermissions {
 type AgentStatus = 'active' | 'archived';
 type AgentHow = 'started' | 'asked' | 'called' | 'scheduled';
 /** Where a profile came from. An imported one, or one a session wrote, does not start until the user approves it. */
-type AgentOrigin = 'user' | 'template' | 'import' | 'session';
+type AgentOrigin = 'user' | 'template' | 'import' | 'session' | 'catalog';
 
 const AGENT_NAME_MAX = 60;
 const AGENT_ROLE_MAX = 200;
@@ -75,6 +75,10 @@ interface AgentProfile {
   sortOrder: number;
   origin: AgentOrigin;
   approved: boolean;
+  /** The agent of the catalog it was made from (agent-catalog.ts), or null. */
+  catalogId: string | null;
+  /** When its first session started, or it first answered another one; null until then. Written once. */
+  firstUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -91,7 +95,7 @@ interface AgentFigures {
   attention: number;
 }
 /** A profile as the lists show it: without its instructions. */
-type AgentProfileRow = Omit<AgentProfile, 'instructions'> & { figures: AgentFigures; scheduled: boolean };
+type AgentProfileRow = Omit<AgentProfile, 'instructions'> & { figures: AgentFigures; scheduled: boolean; /** Its agent of the catalog is not in this app's catalog. */ catalogGone?: boolean };
 
 /** The instructions as they were at one revision. */
 interface AgentRevision {

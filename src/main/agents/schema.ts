@@ -32,6 +32,8 @@ const SCHEMA = `
     sortOrder INTEGER NOT NULL,
     origin TEXT NOT NULL,
     approved INTEGER NOT NULL,
+    catalogId TEXT,
+    firstUsedAt TEXT,
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL
   );
@@ -83,6 +85,7 @@ const SCHEMA = `
     name TEXT NOT NULL,
     description TEXT NOT NULL,
     body TEXT NOT NULL,
+    files TEXT NOT NULL DEFAULT '[]',
     "on" INTEGER NOT NULL DEFAULT 1,
     approvedHash TEXT NOT NULL DEFAULT '',
     proposal TEXT,
@@ -115,11 +118,18 @@ const SCHEMA = `
 /** What a project has in these tables, by its projectId. */
 const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults', 'agent_waits', 'agent_night_items', ...TRIALS_OF_PROJECT];
 
-/** The columns a table got after it was first made. */
-const ADDED: ReadonlyArray<readonly [string, string, string]> = [
+/** The agents that were used before the first use was kept: their first session that is still known. */
+const FIRST_USES = 'UPDATE agent_profiles SET firstUsedAt = (SELECT MIN(startedAt) FROM agent_profile_sessions WHERE profileId = agent_profiles.id)';
+
+/** The columns a table got after it was first made, and what fills one that is new. */
+const ADDED: ReadonlyArray<readonly [string, string, string, string?]> = [
   ['agent_profile_memory', 'repository', 'TEXT'],
   ['agent_profile_memory', 'staleReason', "TEXT NOT NULL DEFAULT ''"],
   ['agent_profile_memory', 'ignored', "TEXT NOT NULL DEFAULT '[]'"],
+  ['agent_profile_skills', 'files', "TEXT NOT NULL DEFAULT '[]'"],
+  ['agent_profiles', 'catalogId', 'TEXT'],
+  ['agent_profiles', 'firstUsedAt', 'TEXT', FIRST_USES],
+  ['agent_profiles', 'textsFrom', 'TEXT'],
 ];
 
 export function createAgentTables(db: Database.Database): void {
@@ -127,9 +137,10 @@ export function createAgentTables(db: Database.Database): void {
   createTrialTables(db);
   createQualityTables(db);
   createUnattendedTables(db);
-  for (const [table, column, type] of ADDED) {
+  for (const [table, column, type, fill = ''] of ADDED) {
     const columns = db.prepare<[], { name: string }>(`PRAGMA table_info(${table})`).all();
-    if (!columns.some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    // Both or neither: a column that is there is never filled again.
+    if (!columns.some(({ name }) => name === column)) db.transaction(() => db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}; ${fill}`))();
   }
 }
 

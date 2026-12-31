@@ -55,7 +55,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Numbers on the sidebar's icons** — The icons on top of the sidebar are in two rows, the pages above and the lists below, each with a number, beside the icon above and in its lower part below: Projects the active projects, Sessions the ones running, Plans the plans, Files the open files (as its "Opened files" lists them), Stats the Claude accounts, the Task Manager the share of the computer's memory Axiboard and its sessions use, the bell the unread notifications, and the gear Axiboard's version. They follow what the app reads anyway, every 15 seconds at most.
 - **Detachable sidebar** — The button beside Hide sidebar moves the sidebar into a floating window of its own, say on a second screen; the same button there, the rail left in the main window, or closing that window puts it back. What you pick in it opens in the main window, its pin keeps it above the others (on at first), and a sidebar left detached opens detached again, where it was.
 - **Prompt improver** — A button next to Commands in a session's terminal (Cmd/Ctrl+Shift+P) reads the prompt you are typing to the CLI, has it rewritten with the commands, skills and MCP servers the session has, and puts the result back in its place (or inserts or copies it); nothing is sent. It runs the CLI you are signed in to (`claude -p`, `codex exec --ephemeral`, `opencode run`) once and out of sight, on your subscription, with no API key, and leaves no session behind. The window says which session the prompt goes into and stays tied to it: Expand it, or open it in a window of its own, and Insert or Replace still go there even after you switch to another session. The rewriting instructions are yours to edit in Settings › Prompt improver; the phone has the same button beside "/".
-- **Agents** — Your own agents, each with instructions, a CLI and a model, memory, skills and actions. Start sessions with them, ask them a question beside the session you work in, let other sessions call them, and hand them work for the night ([details and limits](#agents)).
+- **Agents** — A [catalog of ready agents](#the-catalog) for many kinds of work, and your own, each with instructions, a CLI and a model, memory, skills and actions. Start sessions with them, ask them a question beside the session you work in, let other sessions call them, and hand them work for the night ([details and limits](#agents)).
 - **Voice** — Speak where you would type, or tell Axiboard what to do, in Italian or in English. A speech model you download writes what you say on this computer, and the sound never leaves it. A task can be thought through into a plan, which you read and approve before anything is done. See [Voice](#voice).
 - **Your screen** — Off until you turn it on, at the computer. A session you started can look at a window, after your yes, and [point at something on it](#looking-at-your-screen). On Linux with X11 and on a Mac, Axiboard can also do a step of a plan you approved [with the mouse and the keyboard](#axiboard-at-the-mouse-and-the-keyboard).
 - **Dictation from a phone** — In a session's chat, Axiboard Mobile and Axiboard Remote have a microphone at the end of the message's field: tap it, speak for up to two minutes, tap again. The computer writes what you said with its own engine, and the text goes where the cursor was, beside what was already there. It stays there until you send it, and it is only ever text: no sentence of a dictation is taken for a command. **Cancel** throws it away, and leaving the chat or the app closes the microphone and writes what you had said. The sound goes to your computer over the same encrypted connection as everything else, and neither it nor the text is kept on the disk or in a log. The microphone is there when the computer has an engine for dictation; the system asks for the permission the first time you tap it.
@@ -700,7 +700,17 @@ The checkbox **Start a fixer by itself** (off by default) does the same without 
 
 An **agent** is a role you make once and use in any project: a name and what it is for, instructions, the CLI and model it runs on, permissions, a Claude account, the parts of Axiboard it may use, and a memory, skills and actions of its own. It is not another program: a session of an agent is a session of Claude Code, Codex or OpenCode that is told who it is.
 
-The **Agents** tab, between Sessions and Plans, lists yours. **New agent** makes a blank one or one from a ready model, writes one from your description or from a project, or imports one. An agent's page has **Overview**, **Instructions** (with its earlier versions), **Memory**, **Skills**, **Actions**, **Trials**, **Sessions** and **Settings**.
+The **Agents** tab, between Sessions and Plans, has two lists: **Catalog**, with the ready agents and those of yours that have not worked yet, and **Used**, with those that have. **New agent** makes a blank one or one from a ready model, writes one from your description or from a project, or imports one. An agent's page has **Overview**, **Instructions** (with its earlier versions), **Memory**, **Skills**, **Actions**, **Trials**, **Sessions** and **Settings**.
+
+### The catalog
+
+The catalog has some two hundred ready agents, by area: software engineering, infrastructure, data and AI, security, testing, design, product, projects, marketing, paid media, sales, support, finance, business, people, research, games, XR, maps, healthcare and hardware. They are chosen to be useful wherever you live: where a law, a tax or a standard matters, the agent asks which one applies. The search looks at the name, the role and the area.
+
+- **An agent's page** in the catalog shows its instructions, the skills it comes with and where each text comes from, with its licence. **New session** starts it, **Ask** asks it a question, and **Customize** makes it yours before it works, to change its instructions, skills or settings.
+- **Until it works it has no memory.** The first session it starts, the first question it answers or the first change it reviews moves it to **Used** for good. From then on it has a page like every other agent's, and a memory of its own that no other agent sees. **Delete** takes it back to the catalog, and **Reset** in its Settings does too, without losing its scheduled tasks and its places in your projects.
+- **Its skills are ready**: they are in the app, on, and need no installing. Some use a program of the trade (Docker, Blender, Python), which you install as usual. An agent for which no good skill was found has none, and its page says so.
+- Most agents are adapted from [agency-agents](https://github.com/msitarzewski/agency-agents) (MIT), others are written for Axiboard, and the skills come from public repositories under open licences. Settings › About & licenses lists them all.
+- They give a well-prepared opinion, not a professional's: what they say of money, health, law or safety is for a person to check.
 
 ### Starting a session with an agent
 
@@ -716,14 +726,14 @@ The **Agents** tab, between Sessions and Plans, lists yours. **New agent** makes
 ### Memory, skills and actions
 
 - **Memory** is what an agent remembers, at most 6,000 characters in a session: everywhere, in one project, or for a repository wherever it is used. You write entries, and its sessions propose them: **Accept**, **Edit** or **Discard**, one at a time. An entry can cite files and symbols; when they are gone it is marked and no longer given as a fact until you verify it, edit it or delete it. **Move to the repository…** writes it in `CLAUDE.md` or `AGENTS.md` after you have seen the change.
-- **Skills** are `SKILL.md` skills of this agent only. Write them, or copy those you have; a change a session proposes is shown as a diff and waits for you. Claude Code has them also as `/agent-slug:skill-name`.
+- **Skills** are `SKILL.md` skills of this agent only. Write them, or copy those you have; a change a session proposes is shown as a diff and waits for you. A skill can bring other files, such as references and scripts: they are listed under it, and your yes is for them too. Claude Code has them also as `/agent-slug:skill-name`.
 - **Actions** are named prompts with `{{selection}}`, `{{project}}` and `{{branch}}` that open Ask or a new session, from the agent's page, the command palette or a shortcut of their own (main window only).
 
 A change to the instructions or the memory is for **new conversations**: one already open, or resumed, can go on with what it was told when it began.
 
 ### Ask an agent
 
-From a session's header or pane, from the right-click menu on selected text (terminal, editor, Chat), from the agent's page or the command palette, ask an agent a question. It answers in a session of its own, beside yours. The selected text is quoted with the secrets Axiboard recognises masked (it cannot recognise every one): you can edit it, and you see which provider gets it. The agent reads your session only when **It can read this session** is on, which it is at first when no text is selected. **Start it read-only** is on: it uses the CLI's own mode, which **helps and is not a barrier**. When it has answered, **Insert in …** puts the answer in your prompt without sending it (with OpenCode and shells, Copy).
+From a session's header or pane, from the right-click menu on selected text (terminal, editor, Chat), from the agent's page or the command palette, ask an agent a question. It answers in a session of its own, beside yours. The selected text is quoted with the secrets Axiboard recognises masked (it cannot recognise every one): you can edit it, and you see which provider gets it. The agent reads your session only when **It can read this session** is on, which it is at first when no text is selected. **Start it read-only** is on: it uses the CLI's own mode, which **helps and is not a barrier**. What it learnt from the question can be proposed for its memory, at most two lines, which wait for you in **Memory**. When it has answered, **Insert in …** puts the answer in your prompt without sending it (with OpenCode and shells, Copy).
 
 ### Asking a model to write it for you
 
@@ -749,12 +759,20 @@ The computer must be on, with Axiboard open.
 
 ### Sharing an agent
 
-**⋯ › Export…** makes a folder with its instructions, model, actions and approved skills, and its memory only if you ask. Secrets, addresses and paths of your computer that Axiboard recognises are taken out, and you read every file before it is saved. **Import** takes such a folder, or a Claude Code subagent: it arrives not approved, with no permissions, its skills off and its memories as proposals.
+**Settings › Reset** makes an agent start again as new, after two questions. It forgets its memory and its past sessions, which stay readable. An agent of the catalog goes back to how the catalog has it: your changes to its instructions, skills and settings, its actions and its trials are deleted too. Of an agent of yours, the instructions, skills, actions, trials and settings stay, and its weekly count of tokens starts again. Its scheduled tasks and its places in your projects stay in any case. Close its open sessions and stop its trials first; to keep a copy, export all of it before. In Axiboard Server, Reset is in the menu of the agent's page (`o`).
+
+**⋯ › Export…** makes a folder, and you read every file before it is saved. You choose what goes in it:
+
+- **A copy to share**: its instructions, model, actions and approved skills, and its memory only if you ask. Secrets, addresses and paths of your computer that Axiboard recognises are taken out.
+- **All of it, to bring it back somewhere else**: also its settings, every memory (those of a project and those that wait included), its skills with their files and what waits for them, the shortcuts of its actions and the history of its instructions. Only secrets are taken out, so keep it for yourself. Its Claude account, its sessions, its schedules and its trials stay on this computer, and the window says so.
+
+**Import** takes such a folder, or a Claude Code subagent. It arrives not approved, with no permission it did not have, its skills off and its memories as proposals. For a folder that has all of an agent, **Bring it back as it was** gives it back approved, with its skills on and its memories in use: tick it only for a folder you exported yourself. The memories of a project go to the project with the same name or repository; those of one that is not on this computer are kept, and used once its repository is here or you give them a place.
 
 ### On a phone and in Axiboard Server
 
 Axiboard Mobile and Axiboard Remote have **Agents** too, when the computer runs an Axiboard that offers it; with an older one they only list the approved agents, show their pages and start sessions with them. It is on the **Projects** tab of a phone and in the sidebar of Axiboard Remote. What you do there happens on the computer, after the same confirmations and within the same limits:
 
+- **Pick one from the catalog**: the same two lists, with New session, Ask and Customize on the page of a ready agent. To schedule its work, customize it first.
 - **Make and look after agents**: blank, from a ready model, from a description or a project, or imported; approve, pause, duplicate, export, archive and delete. An agent's page has the same eight tabs, with its instructions and their history, memory, skills, actions, trials, sessions and settings. Instructions you have not saved are kept on the device.
 - **Work with them**: start a session, which you see under **Runs with** before it starts; ask (**Ask** on the agent's page, **Ask an agent…** in a session's menu, or hold a message in Chat); run actions; have a model learn from a session or a phase, after you have seen what is sent; choose the default agents of projects and tracks, the merge queue's fixer and the factory's reviewers.
 - **Check and leave alone**: the branch checks, **Who changed it**, reviews and the pass before landing, **Try with two agents…**, trials, **Hand over tonight**, the quota reserve and the weekly limit, **Continue at …**, **Send back** and the morning summary.
@@ -769,7 +787,7 @@ Where it differs:
 
 On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
 
-Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. Trials, reviews, export and import, the questions to a model and the unattended work are not in it.
+Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. The catalog, trials, reviews, export and import, the questions to a model and the unattended work are not in it; a session finds the agents of the catalog there too, with `list_agents`.
 
 ### What to know
 
@@ -1651,7 +1669,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Of [agents](#on-a-phone-and-in-axiboard-server): trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
+Of [agents](#on-a-phone-and-in-axiboard-server): the catalog, trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
 
 ### New versions
 
@@ -1841,7 +1859,8 @@ src/renderer/      Renderer in React: <page>.html (Vite's inputs), islands/ (eac
                    legacy/ holds only the style sheets and pictures
 out/               Build output (npm run bundle; not in git), what the app runs and packs
 agent-guard.js     Stub the agents' hooks call; it runs out/main/agent-guard.js
-templates/         Built-in project templates (feature, research, customer)
+templates/         Built-in project templates (feature, research, customer), the pages of read_guide
+                   (agent-guide) and the catalog of agents (agent-catalog)
 scripts/           Build and postinstall scripts (build-main.mjs: esbuild, main into out/main;
                    build-renderer.mjs: Vite, pages into out/renderer)
 testing/           Test helpers (run-node-tests.mjs, paths.js)

@@ -120,6 +120,23 @@ export function referencesIn(text: string): Reference[] {
   return unique([...files, ...scripts, ...symbols]);
 }
 
+/** A skill, as far as what it cites is told. */
+export interface CitingSkill {
+  body: string;
+  source: string;
+  files: readonly { path: string }[];
+}
+
+/**
+ * What a skill cites of the projects: not the files it brings, and nothing when it was published for everyone (it comes
+ * from an address), as the paths and scripts of its text are then examples.
+ */
+export function referencesOfSkill({ body, source, files }: CitingSkill): Reference[] {
+  if (/^https?:/.test(source)) return [];
+  const own = new Set(files.map(({ path: file }) => file));
+  return referencesIn(body).filter(({ kind, value }) => kind !== 'file' || !own.has(value.replace(/^\.\//, '')));
+}
+
 export const referenceKey = ({ kind, value }: Reference): string => `${kind}:${value}`;
 
 export const unique = (references: readonly Reference[]): Reference[] => [...new Map(references.map((one) => [referenceKey(one), one])).values()];

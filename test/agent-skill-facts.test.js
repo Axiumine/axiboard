@@ -31,7 +31,8 @@ function setup({ activity = true, folders = {} } = {}) {
   };
   return { ...world, deps, act };
 }
-const skill = (name, more = {}) => ({ name, body: '', used: 0, lastUsedAt: null, ...more });
+const skill = (name, more = {}) => ({ name, body: '', source: '', files: [], used: 0, lastUsedAt: null, ...more });
+const citing = (body, more = {}) => ({ body, source: '', files: [], ...more });
 const facts = (deps, one) => skillsWithFacts(deps, { id: 'a', slug: 'ann' }, [one])[0];
 
 test('the uses of a skill are those of its agent: by its name, or by reading its file, on any system', () => {
@@ -68,7 +69,7 @@ test('an error of the database that is not a missing table is not hidden', () =>
 
 test('a command that only fails, three times over two days, is told', () => {
   const { deps, act } = setup();
-  const invalid = () => invalidSteps(deps, 'a', 'Then `npm run e2e` and `./ship.sh`, not `ls` nor `vim x`.');
+  const invalid = () => invalidSteps(deps, 'a', citing('Then `npm run e2e` and `./ship.sh`, not `ls` nor `vim x`.'));
   act({ command: 'npm run e2e', state: 'error', at: ago(5) });
   act({ command: 'npm run e2e', state: 'error', at: ago(4) });
   assert.deepEqual(invalid(), [], 'two failures are not enough');
@@ -87,7 +88,7 @@ test('only the failures since it last worked count', () => {
   act({ command: 'make all', state: 'ok', at: ago(8) });
   act({ command: 'make all', state: 'error', at: ago(5) });
   act({ command: 'make all', state: 'error', at: ago(4) });
-  assert.deepEqual(invalidSteps(deps, 'a', '`make all`'), []);
+  assert.deepEqual(invalidSteps(deps, 'a', citing('`make all`')), []);
 });
 
 test('a file and a script that are gone from the projects the agent worked in are told', (t) => {
@@ -97,6 +98,9 @@ test('a file and a script that are gone from the projects the agent worked in ar
   fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ scripts: { build: 'x' } }));
   const { deps } = setup({ folders: { shop: [folder] } });
   const body = 'Edit src/gone.ts, then `npm run build` and `npm run deploy`.';
-  assert.deepEqual(invalidSteps(deps, 'a', body), ['file not found: src/gone.ts', 'script not found: npm run deploy']);
-  assert.deepEqual(invalidSteps(deps, 'nobody', body), [], 'an agent that worked nowhere');
+  assert.deepEqual(invalidSteps(deps, 'a', citing(body)), ['file not found: src/gone.ts', 'script not found: npm run deploy']);
+  assert.deepEqual(invalidSteps(deps, 'nobody', citing(body)), [], 'an agent that worked nowhere');
+  const own = { files: [{ path: 'src/gone.ts' }] };
+  assert.deepEqual(invalidSteps(deps, 'a', citing('Read `./src/gone.ts` and `src/other.ts`.', own)), ['file not found: src/other.ts'], 'a file the skill brings is there');
+  assert.deepEqual(invalidSteps(deps, 'a', citing(body, { source: 'https://example.com/skills/ship' })), [], 'the paths of a skill written for everyone are examples');
 });

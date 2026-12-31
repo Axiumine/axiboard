@@ -1,0 +1,45 @@
+cold-email: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/cold-email
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: new description without pointers to other skills and with the approval rule; metadata removed
+- SKILL.md: product-marketing context file replaced by 'use what you already know of the project'
+- SKILL.md: dated 'Gmail Third-Party Send As' section removed; 'spintax every email' softened to 'vary the copy'
+- SKILL.md: legal check now per recipient country (Austria added), marked as not legal advice; added 'send nothing without the user's approval' (upload, campaign, domains, autonomous replies)
+- SKILL.md: tool integrations (registry links, maintainer's Truelist) replaced by a neutral Tools note with no keys in chat; missing-skill pointers removed
+- references/linkedin-outreach.md: advice on evading automation detection (residential IPs, randomized timing, vendor list) removed
+- references/deliverability.md, personalization.md: Truelist, tools-registry and credit lines removed
+- references/reply-handling.md, multichannel-cadence.md, outbound-plays.md, sending-ops.md, benchmarks.md: autonomous replies, ad spend and list uploads need explicit yes; missing-skill pointers removed; small wording fixes
+- Left out: evals/
+- references/deliverability.md: 'spintax on every campaign email' still contradicted the softened SKILL.md; spintax now comes after segment copy and personalization
+- references/deliverability.md: 'real-looking person' for sending mailboxes replaced by a real person with their own name and photo, no invented sender identities
+- references/deliverability.md: restored, in short form and with its check date, the Gmail third-party 'Send as' ending in January 2027 that the first auditor removed as dated (it is imminent)
+- references/experiment-design.md: ledger example had 68 sends for 20 leads in a sequence of at most 3 steps; now 56
+- references/outbound-plays.md: outreach based on product usage data only where the privacy notice and the law allow it, never to someone who opted out; trailing space removed
+- SKILL.md, references/benchmarks.md, references/deliverability.md: the countries that ask for prior consent are the same as in the prospecting skill
+Files changed: references/benchmarks.md, references/deliverability.md, references/experiment-design.md, references/linkedin-outreach.md, references/multichannel-cadence.md, references/outbound-plays.md, references/personalization.md, references/reply-handling.md, references/sending-ops.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -28,6 +28,8 @@ const profile = (id, more = {}) => ({
   sortOrder: 0,
   origin: 'user',
   approved: true,
+  catalogId: null,
+  firstUsedAt: null,
   createdAt: id,
   updatedAt: 'now',
   ...more,

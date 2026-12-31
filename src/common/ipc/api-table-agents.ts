@@ -3,6 +3,8 @@
 // The agent profiles' members of window.api, a part of API_TABLE (api-table.ts).
 // Their handlers are in src/main/agents/ipc*.ts, their types in agents-api.d.ts.
 
+import { AGENTS_CATALOG_TABLE } from './api-table-agents-catalog';
+
 import { AGENTS_LEARN_TABLE } from './api-table-agents-learn';
 import { AGENTS_PACKAGE_TABLE } from './api-table-agents-package';
 
@@ -19,6 +21,7 @@ import { AGENTS_FACTS_TABLE } from './api-table-agents-facts';
 import { AGENTS_REVIEW_TABLE } from './api-table-agents-review';
 
 export const AGENTS_TABLE = {
+  ...AGENTS_CATALOG_TABLE,
   ...AGENTS_REVIEW_TABLE,
   ...AGENT_TRIALS_TABLE,
   ...AGENTS_FACTS_TABLE,
@@ -35,6 +38,7 @@ export const AGENTS_TABLE = {
   duplicateAgentProfile: { kind: 'invoke', channel: 'duplicate-agent-profile', args: ['id'] },
   setAgentProfileStatus: { kind: 'invoke', channel: 'set-agent-profile-status', args: ['id', 'status'] },
   moveAgentProfile: { kind: 'invoke', channel: 'move-agent-profile', args: ['id', 'toIndex'] },
+  resetAgentProfile: { kind: 'invoke', channel: 'reset-agent-profile', args: ['id'] },
   deleteAgentProfile: { kind: 'invoke', channel: 'delete-agent-profile', args: ['id'] },
   getAgentRevisions: { kind: 'invoke', channel: 'get-agent-revisions', args: ['id'] },
   restoreAgentRevision: { kind: 'invoke', channel: 'restore-agent-revision', args: ['id', 'revision'] },

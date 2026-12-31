@@ -1,0 +1,36 @@
+code-review-and-quality: a skill of addyosmani/agent-skills.
+Source: https://github.com/addyosmani/agent-skills/tree/abeb209c43eb9fff62ab078d48c16d8d11d6257c/skills/code-review-and-quality
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed references/shared/agent-first-clis.md (guidance for skill authors) and its link
+- Pointers to security-and-hardening, performance-optimization and constraint-driven-development replaced by local references or plain descriptions, in SKILL.md and both checklists
+- SKILL.md: mutation experiment only with the user's permission, on a copy, never running untrusted code; keep an existing severity scale
+- security-checklist.md: replaced the dated per-version install-script policy table with a pointer to the pinned client's documentation and the need for consent; added authorised-testing line
+- performance-checklist.md: bundlesize replaced by size-limit, ask before npx downloads
+- SKILL.md: the clean-checkout requirement before running tests made reviewing uncommitted work impossible; it now applies to commits and pull requests, and uncommitted work is not stashed or reset
+Files changed: references/shared/performance-checklist.md, references/shared/security-checklist.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

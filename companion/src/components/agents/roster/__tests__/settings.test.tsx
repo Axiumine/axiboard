@@ -6,9 +6,9 @@ import { act } from 'react';
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { useAgentRead } from '@/agents/api';
 import { asked, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
-import { computer, fire, later, profile, propsOf, resetNav, type Screen, tapTwice, type, watchAlerts } from '@/agents/testing/roster-words';
+import { computer, fire, later, profile, propsOf, resetNav, row, type Screen, tapTwice, type, watchAlerts } from '@/agents/testing/roster-words';
 import { SettingsTab } from '@/components/agents/roster/SettingsTab';
-import type { AgentProfile } from '@axiboard/shared/agent-profile';
+import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
 
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -32,9 +32,10 @@ const editable = (over: Partial<AgentProfile> = {}, methods: Record<string, (par
 };
 
 /** The tab as the page shows it: of the profile as it is read. */
+let mockRow: AgentProfileRow | undefined;
 function Page() {
   const { data } = useAgentRead('get-agent-profile', ['a1']);
-  return data ? <SettingsTab profile={data} row={undefined} reload={() => {}} /> : null;
+  return data ? <SettingsTab profile={data} row={mockRow} reload={() => {}} /> : null;
 }
 
 const writes = () => asked('update-agent-profile').map((params) => params[1]);
@@ -48,6 +49,7 @@ const pick = async (screen: Screen, row: string, choice: string) => {
 beforeEach(() => {
   newDesktop();
   resetNav();
+  mockRow = undefined;
 });
 afterEach(async () => {
   await unmountAll();
@@ -253,5 +255,65 @@ describe('the choices of the settings', () => {
     await pressText(screen, 'Codex');
     await settle();
     expect(writes()).toHaveLength(2);
+  });
+});
+
+describe('the reset of an agent', () => {
+  const resets = () => asked('reset-agent-profile');
+
+  it('asks twice, and only a yes to both resets it', async () => {
+    editable({ catalogId: 'debugger' }, { 'reset-agent-profile': () => mockAgent });
+    const alerts = watchAlerts();
+    const screen = await open();
+    expect(textsOf(screen)).toContain('It goes back to how the catalog has it, with no memory.');
+    await pressText(screen, 'Reset…');
+    expect(alerts.last()[0]).toContain('Reset the agent');
+    expect(alerts.last()[1]).toContain('every change to its instructions');
+    await alerts.press('Continue…');
+    expect(alerts.last()[0]).toBe('Are you sure?');
+    expect(resets()).toEqual([]);
+    await alerts.press('Reset now');
+    await settle();
+    expect(resets()).toEqual([['a1']]);
+    expect(alerts.last()[0]).toBe('Done: it is as new.');
+  });
+
+  it('says of the user’s own agent what stays, and tells a refusal', async () => {
+    editable({}, { 'reset-agent-profile': () => ({ error: 'It has a session open.' }) });
+    const alerts = watchAlerts();
+    const screen = await open();
+    expect(textsOf(screen)).toContain('It forgets its memory and its past sessions. Its instructions, skills, actions, trials and settings stay.');
+    await pressText(screen, 'Reset…');
+    await alerts.press('Continue…');
+    await alerts.press('Reset now');
+    await settle();
+    expect(alerts.last()).toEqual(['That did not work', 'It has a session open.']);
+  });
+
+  it('comes after a text still being typed, which is not written over it', async () => {
+    editable({ catalogId: 'debugger' }, { 'reset-agent-profile': () => (mockAgent = profile({ catalogId: 'debugger' })) });
+    const alerts = watchAlerts();
+    const screen = await open();
+    await type(screen, 'Name', 'Half a na');
+    await pressText(screen, 'Reset…');
+    await settle();
+    expect(writes()).toEqual([{ name: 'Half a na' }]);
+    await alerts.press('Continue…');
+    await alerts.press('Reset now');
+    await settle();
+    await act(async () => screen.unmount());
+    await settle();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('is off while a session of it is open, and not there with an older desktop', async () => {
+    editable({}, { 'reset-agent-profile': () => mockAgent });
+    mockRow = row({ figures: { running: 1 } });
+    const screen = await open();
+    expect(textsOf(screen)).toContain('Close its open sessions first.');
+    expect(propsOf(screen, 'Reset…')!.disabled).toBe(true);
+    await unmountAll();
+    editable();
+    expect(textsOf(await open())).not.toContain('Reset…');
   });
 });

@@ -17,8 +17,10 @@ import { claudeAccounts, severalAccounts } from '../../state/claude-accounts';
 import { openNewAccountDialog } from '../claude-account/ClaudeDirPicker';
 import { showNewSessionDialog } from './dialogs';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
 import { CLI_NAMES } from '../agent-profiles/agent-look';
 import { agentMenuIcon } from '../agent-profiles/agent-menu';
+import { openCatalog } from '../agent-profiles/catalog-actions';
 import { defaultFirst, readDefaultAgent, readStartableAgents } from '../agent-profiles/agent-start';
 import type { LaunchProject } from './session-launch';
 import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
@@ -130,7 +132,7 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
 
 /**
  * The agents that can start a session, the default of the track or project first; each opens the dialog with it, and
- * "All agents…" the dialog with none picked, whose list has them all.
+ * "All agents…" the dialog with none picked, whose list has them all. Then the way to the catalog.
  */
 function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[], close: () => void): PopoverOption[] {
   if (!agents.length) return [];
@@ -146,8 +148,17 @@ function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[]
   }));
   const [first] = agents;
   const all = first && agents.length > MOST_AGENTS ? [{ key: 'agents-all', className: 'popover-option-agent', html: 'All agents…', onClick: () => open(first, '') }] : [];
+  const catalog: PopoverOption = {
+    key: 'agents-catalog',
+    className: 'popover-option-agent',
+    html: CATALOG_WORDS.fromCatalog,
+    onClick: () => {
+      close();
+      openCatalog();
+    },
+  };
   const head: PopoverOption = { key: 'agents-head', head: true, className: 'popover-head', html: 'With an agent' };
-  return [head, ...rows, ...all];
+  return [head, ...rows, ...all, catalog];
 }
 
 /** The agents to offer in `project`, its default first. */

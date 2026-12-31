@@ -1,0 +1,37 @@
+citation-verification: a skill of KalarisLabs/research-agent-skills.
+Source: https://github.com/KalarisLabs/research-agent-skills/tree/d46f5132935559eb96c3658af796ab504755be1b/skills/citation-verification
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: front matter reduced to name and description; added needs, what is sent to the services, script path, python3
+- SKILL.md: CROSSREF_MAILTO only if the user asks (removed the export example)
+- SKILL.md: not-found no longer 'treat as fabricated'; removed 'list was likely model-generated'; % UNVERIFIED and fixes on a copy or with the user's agreement
+- SKILL.md: removed pointers to other skills and the Related skills section; said that --doi/--pmid/--arxiv only prove the identifier resolves
+- verify_citations.py: User-Agent no longer carries the author's repository URL
+- verify_citations.py: a failing second OpenAlex retraction check no longer turns the entry into an error (a note is printed); prints the record found when there is no title to compare
+- SKILL.md: 'title, author and year are always compared' now says 'whenever the entry gives them' (it contradicted the --doi/no-title case)
+Files changed: scripts/verify_citations.py.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Kalaris Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

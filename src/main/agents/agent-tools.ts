@@ -4,15 +4,17 @@
 // and the limit of what a session of an agent may use (agent-toolsets.ts). A tool outside the limit is left out of the list, where who asks is
 // known (Claude Code, Codex), and refused when it is called, whatever the CLI.
 
+import type { CatalogAgentRow } from '../../../shared/src/agent-catalog';
 import type { AgentProfile, AgentToolGroup } from '../../../shared/src/agent-profile';
 import type { WorkCli } from '../../../shared/src/settings-work';
 import { fieldsOf } from '../../common/unknown-values';
 import type { Asker } from '../merge-queue/session-bridge';
 import type { CallOutcome, SessionControl } from '../session-control';
-import { FAILED, Refusal, refuse } from '../session-control-messages';
+import { FAILED, Refusal } from '../session-control-messages';
 import { readArguments } from '../session-control-tools';
 import { MAKES_OTHERS_ACT, READS, schema, text, type Tool } from '../tool-schema';
 import type { Speaker } from './agent-header';
+import { callableAgents } from './called-agent';
 import { isToolAllowed, toolLimitOf, toolSetOf, type ToolLimitSources } from './agent-toolsets';
 import { UPDATE_TOOL, type AgentUpdates } from './agent-update-tool';
 import { CONTEXT_MAX, QUESTION_MAX, type Consultations } from './consult';
@@ -22,8 +24,8 @@ export const AGENT_SLUG_MAX = 80;
 
 const LIST: Tool = {
   name: 'list_agents',
-  description: "The user's agents that sessions may call: each with its slug, name, role and CLI.",
-  inputSchema: schema({}),
+  description: "The user's agents that sessions may call: each with its slug, name, role and CLI. With \"search\", the ready agents of Axiboard's catalog that match too: calling one makes it the user's.",
+  inputSchema: schema({ search: text('Words that are all in the name, role or area of an agent of the catalog.', { minLength: 1, maxLength: 100 }) }),
   annotations: READS,
 };
 
@@ -62,16 +64,12 @@ const INSTRUCTION = '- list_agents shows the user\'s agents you may call: ask_ag
 const UNSCHEDULABLE = 'This session\'s use of Axiboard is limited, and a scheduled task keeps the limit only when it runs as an agent: name one with "agent", or ask the user to schedule it.';
 const WIDER = 'That session may use more of Axiboard than this one: use "forkFrom", which keeps your limit, instead of "resume".';
 
-/** The agents a session may see: the ones at work, that the user approved and lets other sessions call. */
-export const callableAgents = (profiles: readonly AgentProfile[]): AgentProfile[] => profiles.filter(({ status, approved, callable }) => status === 'active' && approved && callable);
-
-/** The one of these with this slug, or the call ends. */
-export function agentNamed(profiles: readonly AgentProfile[], slug: string): AgentProfile {
-  return callableAgents(profiles).find((profile) => profile.slug === slug) ?? refuse(`There is no agent "${slug}" that sessions may call. list_agents lists them.`);
-}
-
 export interface AgentToolsDeps {
   profiles: () => readonly AgentProfile[];
+  /** The agent with this slug, of the user or of the catalog; the call ends when there is none to call. */
+  named: (slug: string) => AgentProfile;
+  /** The agents of the catalog that have these words. */
+  found: (query: string) => readonly CatalogAgentRow[];
   consult: Pick<Consultations, 'ask'>;
   limits: ToolLimitSources;
   updates: Pick<AgentUpdates, 'call'>;
@@ -164,15 +162,17 @@ export class AgentTools {
     if (name === ASK.name) return this.#ask(callerId, askArgsOf(values), signal);
     if (name === UPDATE_TOOL.name) return this.#deps.updates.call(callerId, values, signal);
     if (name === GUIDE_TOOL.name) return readGuide(typeof values.page === 'string' ? values.page : undefined);
-    return this.#list();
+    return this.#list(typeof values.search === 'string' ? values.search : null);
   }
 
-  #list() {
-    return callableAgents(this.#deps.profiles()).map(({ slug, name, role, cli }) => ({ agent: slug, name, role, cli }));
+  #list(query: string | null) {
+    const own = callableAgents(this.#deps.profiles()).map(({ slug, name, role, cli }) => ({ agent: slug, name, role, cli }));
+    const ready = query === null ? [] : this.#deps.found(query).map(({ id, name, role, area }) => ({ agent: id, name, role, area, from: 'catalog' }));
+    return [...own, ...ready];
   }
 
   #ask(callerId: string, { agent, question, context = '' }: AskArgs, signal: AbortSignal) {
-    const profile = agentNamed(this.#deps.profiles(), agent);
+    const profile = this.#deps.named(agent);
     const { cli, projectId } = this.#deps.callerOf(callerId);
     return this.#deps.consult.ask({ profile, callerId, speaker: this.#deps.speakerOf(callerId), callerCli: cli, projectId, question, context }, signal);
   }

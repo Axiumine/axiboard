@@ -1,0 +1,37 @@
+investigating-m365-entra: a skill of trilwu/secskills.
+Source: https://github.com/trilwu/secskills/tree/ca53957bcd8e3b83b5d4d190bb3ad008a4f15c84/secskills-defense/skills/investigating-m365-entra
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Added an authorization section with explicit yes before any change
+- Fixed: MailItemsAccessed is no longer E5-only; MFA codes 50074/50076 both mean MFA was demanded, not completed; sign-in log retention on the free tier is 7 days; UAL returns 5,000 per call unless paged; token replay is tracked by session or token id; disabling the account does not revoke issued access tokens at once
+- Containment commands: inbox rules are saved and disabled instead of bulk-deleted, delegates are removed one confirmed at a time, OAuth grant removal uses the grant id
+- Replaced pointers to absent skills
+- SKILL.md: read-only commands also need an explanation and confirmation
+- Legacy auth query: added "Authenticated SMTP" and "Other clients" ("SMTP" alone does not match SMTP AUTH sign-ins)
+- Inbox rule check now includes hidden rules (-IncludeHidden)
+- Containment: forwarding settings, delegates and OAuth grants are saved to files before removal
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Tri Luu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

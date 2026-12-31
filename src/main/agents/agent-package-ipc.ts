@@ -3,6 +3,7 @@
 // What a window asks of the export and import of agents (src/common/ipc/agents-package-api.d.ts). Every argument comes
 // from a page and is checked here; a path to read or write comes from the system's dialog, or from a list made here.
 
+import type { AgentExportScope } from '../../common/ipc/agents-package-api';
 import { messageOf } from '../../common/unknown-values';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { Refusal } from '../session-control-messages';
@@ -27,6 +28,10 @@ function flagOf(value: unknown): boolean {
   return value;
 }
 
+function scopeOf(value: unknown): AgentExportScope {
+  return value === 'all' ? value : flagOf(value);
+}
+
 function handle(ipcMain: PackageIpcDeps['ipcMain'], channel: string, run: Run): void {
   ipcMain.handle(channel, async (event: unknown, ...args: unknown[]) => {
     try {
@@ -38,8 +43,8 @@ function handle(ipcMain: PackageIpcDeps['ipcMain'], channel: string, run: Run): 
 }
 
 /** The files are made again and must be those that were shown. */
-async function save({ packages, choose }: PackageIpcDeps, event: unknown, [id, includeMemory, hash]: unknown[]): Promise<unknown> {
-  const preview = packages.shown(textOf(id), flagOf(includeMemory), textOf(hash));
+async function save({ packages, choose }: PackageIpcDeps, event: unknown, [id, scope, hash]: unknown[]): Promise<unknown> {
+  const preview = packages.shown(textOf(id), scopeOf(scope), textOf(hash));
   const parent = await choose(event, 'destination');
   return parent === null ? { canceled: true } : { ok: true, folder: packages.save(parent, preview) };
 }
@@ -52,10 +57,10 @@ async function pick({ packages, choose }: PackageIpcDeps, event: unknown, kind: 
 
 export function registerAgentPackageIpc(deps: PackageIpcDeps): void {
   const { ipcMain, packages } = deps;
-  handle(ipcMain, 'preview-agent-export', (_event, id, includeMemory) => packages.preview(textOf(id), flagOf(includeMemory)));
+  handle(ipcMain, 'preview-agent-export', (_event, id, scope) => packages.preview(textOf(id), scopeOf(scope)));
   handle(ipcMain, 'save-agent-export', (event, ...args) => save(deps, event, args));
   handle(ipcMain, 'get-importable-subagents', (_event, projectId) => packages.subagents(textOf(projectId)));
   handle(ipcMain, 'pick-agent-import', (event, kind) => pick(deps, event, kind));
   handle(ipcMain, 'read-importable-subagent', (_event, file) => packages.readListed(textOf(file)));
-  handle(ipcMain, 'import-agent', (_event, token) => packages.import(textOf(token)));
+  handle(ipcMain, 'import-agent', (_event, token, asItWas) => packages.import(textOf(token), asItWas === true));
 }

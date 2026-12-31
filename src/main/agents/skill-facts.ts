@@ -7,7 +7,7 @@
 import type Database from 'better-sqlite3';
 import type { AgentSkill } from '../../../shared/src/agent-knowledge';
 import { gistOf } from '../activity/targets';
-import { codeOfText, diskFs, goneOf, goneText, referencesIn, scriptNames, type RefFs } from './references';
+import { codeOfText, diskFs, goneOf, goneText, referencesOfSkill, scriptNames, type CitingSkill, type RefFs } from './references';
 
 /** A command failing this often since it last worked, the first time this long ago, is told. */
 const FAILURES = 3;
@@ -88,11 +88,11 @@ function foldersOfAgent(deps: SkillFactsDeps, profileId: string): string[] {
 }
 
 /** The steps of the skill that are no longer valid; none when the agent has not worked in a project. */
-export function invalidSteps(deps: SkillFactsDeps, profileId: string, body: string): string[] {
+export function invalidSteps(deps: SkillFactsDeps, profileId: string, skill: CitingSkill): string[] {
   const folders = foldersOfAgent(deps, profileId);
   const fs = deps.fs ?? diskFs;
-  const gone = goneOf(referencesIn(body), { evidence: new Set(), place: { folders }, scripts: () => scriptNames(folders, fs) }, fs).map(goneText);
-  const failing = [...new Set(codeOfText(body).filter(isCommand))].filter((command) => isFailing(deps, profileId, command));
+  const gone = goneOf(referencesOfSkill(skill), { evidence: new Set(), place: { folders }, scripts: () => scriptNames(folders, fs) }, fs).map(goneText);
+  const failing = [...new Set(codeOfText(skill.body).filter(isCommand))].filter((command) => isFailing(deps, profileId, command));
   return [...gone, ...failing.map((command) => `command keeps failing: ${command}`)];
 }
 
@@ -100,6 +100,6 @@ export function invalidSteps(deps: SkillFactsDeps, profileId: string, body: stri
 export function skillsWithFacts(deps: SkillFactsDeps, profile: { id: string; slug: string }, skills: readonly AgentSkill[]): AgentSkill[] {
   return skills.map((skill) => {
     const use = usesOf(deps, profile, skill.name);
-    return { ...skill, used: skill.used + use.used, lastUsedAt: latest(skill.lastUsedAt, use.lastUsedAt), invalid: invalidSteps(deps, profile.id, skill.body) };
+    return { ...skill, used: skill.used + use.used, lastUsedAt: latest(skill.lastUsedAt, use.lastUsedAt), invalid: invalidSteps(deps, profile.id, skill) };
   });
 }

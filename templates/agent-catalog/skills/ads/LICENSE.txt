@@ -1,0 +1,41 @@
+ads: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/ads
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed references abm-playbook.md, audience-targeting.md, platform-setup-checklists.md, ad-copy-templates.md, chatgpt-ads.md, creative-research-automation.md (size, outdated items)
+- SKILL.md: removed the claim of direct account access, context-file request, tool integrations with affiliate and author links, Related Skills, broken wiki links, unsupported lift claims and the three-tests rule
+- b2b-paid-playbook.md: fixed kill rules are now review triggers, consistent with audit-guardrails.md
+- rsa-output-spec.md: Brazilian medical rules replaced by a general regulated-subject note; negatives no longer invented without a search-terms report
+- google-ads-audit-checklist.md: removed the suggestion of a supposedly independent review site; advertorials must be identified as ads
+- meta-andromeda-playbook.md: folklore stated as fact rewritten as practitioner observations to test
+- payback-period.md: LTV:CAC claim softened; book credit and side rules removed
+- Removed credit links and pointers to other skills; left out evals/
+- SKILL.md: the scaling example promised more total profit when ROAS halves; added the condition on gross margin (above 22.5% in that example)
+- SKILL.md: the 'no invented negative keywords' rule now applies to running accounts, consistent with the starter negatives for new builds in rsa-output-spec.md
+- SKILL.md: link text updated to the renamed 'identity-trigger keywords' heading
+Files changed: references/audit-guardrails.md, references/b2b-paid-playbook.md, references/google-ads-audit-checklist.md, references/linkedin-b2b-playbook.md, references/meta-andromeda-playbook.md, references/meta-decision-system.md, references/operating-check.md, references/payback-period.md, references/reading-google-ads-data.md, references/rsa-output-spec.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

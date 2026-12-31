@@ -5,6 +5,8 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfile, AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { catalogIdOf } from '../../../../shared/src/agent-catalog';
+import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
 import { AGENT_LIST_WORDS, agentStateOf } from '../../../../shared/src/agents-roster-list';
 import { claudeAccounts, accountLabel } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
@@ -18,6 +20,8 @@ import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentM
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
+import { openCatalog } from './catalog-actions';
+import { CatalogPage } from './CatalogPage';
 import { openExportDialog } from './ExportDialog';
 import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
@@ -189,6 +193,9 @@ function NoAgent(): ReactElement {
       <p>{AGENT_LIST_WORDS.firstText}</p>
       <button type="button" className="ws-btn ws-btn--primary" aria-haspopup="menu" onClick={(event) => void showNewAgentMenu(event.currentTarget)}>
         <Icon svg={PICONS.plus(12)} /> New agent
+      </button>{' '}
+      <button type="button" className="ws-btn agp-browse" onClick={openCatalog}>
+        {CATALOG_WORDS.browse}
       </button>
     </div>
   );
@@ -196,5 +203,9 @@ function NoAgent(): ReactElement {
 
 export function AgentPage(): ReactElement {
   const selected = useValue(selectedAgentId);
-  return selected ? <Picked id={selected} /> : <NoAgent />;
+  if (!selected) return <NoAgent />;
+  const catalogId = catalogIdOf(selected);
+  if (catalogId === null) return <Picked id={selected} />;
+  // With no id it is the catalog itself that was asked for.
+  return catalogId ? <CatalogPage id={catalogId} /> : <NoAgent />;
 }

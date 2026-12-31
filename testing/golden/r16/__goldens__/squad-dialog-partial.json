@@ -9,6 +9,14 @@
       "html": null,
       "calls": [
         {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
           "method": "startSquad",
           "args": [
             {

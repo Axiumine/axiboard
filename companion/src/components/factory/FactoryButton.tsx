@@ -24,7 +24,15 @@ export function FactoryButton({
   small?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, small && styles.small, disabled && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={small ? { top: 8, bottom: 8 } : undefined}
+      style={({ pressed }) => [styles.button, small && styles.small, disabled && styles.off, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+    >
       <Text style={[styles.text, small && styles.smallText, danger && { color: colors.danger }]}>{label}</Text>
     </Pressable>
   );

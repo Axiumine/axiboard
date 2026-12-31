@@ -28,12 +28,12 @@ function titleOf(tool: string): string {
   return ON_COMPUTER ? 'Claude wants to run a command' : 'Claude wants to run';
 }
 
-/** `onOpenTerminal`: the chat is on screen, so the card leads to the terminal too. */
-/** Whether a computer shows the card of this session's permission, which says by itself that the session waits. */
+/** Whether the card of this session's permission is there, which says by itself that the session waits. */
 export function useAskedCard(sessionId: string): boolean {
-  return !!useAskedPermission(sessionId).call && ON_COMPUTER;
+  return !!useAskedPermission(sessionId).call;
 }
 
+/** `onOpenTerminal`: the chat is on screen, so the card leads to the terminal too. */
 export function PermissionAnswer({ sessionId, onOpenTerminal }: { sessionId: string; onOpenTerminal?: (() => void) | undefined }) {
   const { call, reload } = useAskedPermission(sessionId);
   const online = useConnection((s) => s.status.state === 'online');
@@ -58,8 +58,8 @@ export function PermissionAnswer({ sessionId, onOpenTerminal }: { sessionId: str
       <NeedCard
         title={titleOf(call.tool)}
         inSession={ON_COMPUTER}
-        onTerminal={ON_COMPUTER ? onOpenTerminal : undefined}
-        detail={call.why}
+        onTerminal={onOpenTerminal}
+        why={call.why}
         code={call.text}
         buttons={[
           { label: 'Deny', disabled, onPress: () => void answer(false) },

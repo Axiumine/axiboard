@@ -6,6 +6,7 @@ import { useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { QualityButtons } from '@/components/agents/quality/QualityBar';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { BandActions, BandTitle } from '@/components/project/tabs/SessionBand';
 import { SessionBody } from '@/components/session/SessionBody';
@@ -160,7 +161,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
           <BandTitle sessionId={shownId} session={session} state={state} about={subtitle} />
         </SessionsSwitchBar>
       ) : (
-        <SessionSwipe sessionId={shownId} onStep={stepTo}>
+        <SessionSwipe sessionId={shownId} onStep={stepTo} beside={<QualityButtons sessionId={shownId} small />}>
           <SessionsSwitchBar {...bar}>
             <PhoneTitle session={session} state={state} subtitle={subtitle} />
             <ContextMeter usage={context} />
@@ -172,7 +173,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       )}
       {ON_COMPUTER ? null : <RunsAs session={session} />}
       {ON_COMPUTER ? null : <LaunchedBy session={session} />}
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} banded={ON_COMPUTER} />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} banded />
       {splitMenu.sheet}
       {besideMenu.sheet}
       <SessionActions

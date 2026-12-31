@@ -17,6 +17,7 @@ import { ChatSessionContext, GenUiCard } from '@/components/chat/GenUiCard';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
 import { PromptArrows } from '@/components/chat/PromptArrows';
+import { withShortPaths } from '@/chat/short-paths';
 import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
 import { SessionKeysContext, useSessionKeys } from '@/components/chat/SessionKeys';
 import { ThinkingRow, ToolGroup, ToolRow } from '@/components/chat/ToolRows';
@@ -211,7 +212,7 @@ export function ChatView({
   const cards = useQuestionCards();
   const typeAnswer = useSessionKeys(sessionId, cli);
   // Reading order (the find's), and the list's: inverted, the newest row first.
-  const forward = useMemo(() => withSeparators(groupTools(items, cards), now), [items, now, cards]);
+  const forward = useMemo(() => withSeparators(groupTools(withShortPaths(items, cwd), cards), now), [items, cwd, now, cards]);
   const rows = useMemo(() => [...forward].reverse(), [forward]);
   const busy = state === 'busy';
   const active = busy || state === 'attention';

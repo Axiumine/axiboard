@@ -6,11 +6,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { destinationNote } from '../../../../shared/src/agents-ask-model';
 import type { Experience } from '../checks/experience';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { AskDialogRequest } from './ask-dialog';
 import { AboutField, AgentHead, Choices, QuickQuestions, QuotedField } from './ask-fields';
-import { destinationNote } from './ask-model';
 import { useAskForm, type AskForm } from './ask-form';
 
 interface Props {

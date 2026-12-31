@@ -3,6 +3,7 @@
 // The sessions of one agent as main lists them, and the words for each: in the drawer of its row and on its page.
 import { useCallback, useEffect, useState } from 'react';
 import type { AgentSessionRow } from '../../../../shared/src/agent-profile';
+import { howStarted as howStartedText } from '../../../../shared/src/agents-words-overview';
 import { textIn } from '../../../common/unknown-values';
 import { openInApp } from '../../app/shell/open-in-app';
 import { app, sessionMap } from '../../app/shell/state';
@@ -77,12 +78,7 @@ function sessionName(sessionId: string): string {
 }
 
 /** Who started it. */
-export function howStarted({ how, fromSessionId }: Pick<AgentSessionRow, 'how' | 'fromSessionId'>): string {
-  const from = fromSessionId ? `“${sessionName(fromSessionId)}”` : '';
-  if (how === 'asked') return from ? `asked from ${from}` : 'asked by you';
-  if (how === 'called') return from ? `asked by the session ${from}` : 'asked by a session';
-  return how === 'scheduled' ? 'schedule' : 'started by you';
-}
+export const howStarted = (row: Pick<AgentSessionRow, 'how' | 'fromSessionId'>): string => howStartedText(row, sessionName);
 
 export const sessionTitleOf = (row: Pick<AgentSessionRow, 'title'>): string => row.title || 'New session';
 

@@ -7,13 +7,14 @@ import { colors } from '@/theme';
 
 type Beside = { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
 
-/** The sidebar's main action on a computer, across its width as on the desktop: New project, New session. `beside` is a smaller button after it. */
-export function SideAction({ label, onPress, disabled, beside }: { label: string; onPress: () => void; disabled?: boolean; beside?: Beside }) {
+/** The sidebar's main action on a computer, across its width as on the desktop: New project, New session. `beside` is a smaller button after it, `count` a number after the label. */
+export function SideAction({ label, onPress, disabled, beside, count }: { label: string; onPress: () => void; disabled?: boolean; beside?: Beside; count?: number }) {
   return (
     <View style={styles.row}>
-      <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="button" accessibilityLabel={label}>
+      <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="button" accessibilityLabel={count ? `${label}, ${count}` : label}>
         <Ionicons name="add" size={17} color={colors.accent} />
         <Text style={styles.label}>{label}</Text>
+        {count ? <Text style={styles.count}>{count}</Text> : null}
       </Pressable>
       {beside ? (
         <Pressable onPress={beside.onPress} style={({ pressed }) => [styles.beside, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={beside.label}>
@@ -40,6 +41,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(128,136,255,0.12)',
   },
   label: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  count: { color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.7 },
   off: { opacity: 0.4 },
 });

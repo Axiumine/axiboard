@@ -5,7 +5,9 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useHandoff } from '@/agents/handoff';
 import { useNewAgent } from '@/agents/useNewAgent';
+import { NewSessionActions } from '@/components/agents/actions/NewSessionActions';
 import { AgentField } from '@/components/agents/AgentField';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { returnToProject } from '@/projects/open-session';
@@ -112,12 +114,15 @@ export default function NewSessionScreen() {
   const keys = new Set(fieldsFor(runtime).map((f) => f.key));
   const options = Object.fromEntries(Object.entries({ ...(defaults.data || {}), ...(inWorktree ? { worktree: false } : {}), ...edits }).filter(([key]) => keys.has(key)));
   const shared = useSharedForScreen(params.shared);
-  const [prompt, setPrompt] = useState(params.prompt || shared.text);
+  const handed = useHandoff('newSession');
+  const [prompt, setPrompt] = useState(params.prompt || handed || shared.text);
   const [starting, setStarting] = useState(false);
 
   const start = async () => {
     setStarting(true);
     try {
+      // The desktop's question before a start with something to know.
+      if (!resume && runtime !== 'terminal' && !(await agent.confirm())) return setStarting(false);
       const message = resume || runtime === 'terminal' ? '' : firstMessage(prompt, await shared.upload());
       const spec = resume
         ? { mode: 'resume', sessionId: params.sessionId, options }
@@ -184,6 +189,7 @@ export default function NewSessionScreen() {
               },
             }}
           />
+          <NewSessionActions agentId={agent.agent?.id ?? null} projectId={target?.projectId} projectPath={projectPath} setPrompt={setPrompt} />
           <Text style={styles.label}>With</Text>
           <View style={styles.chips}>
             {runtimes.map((r) => (

@@ -3,6 +3,10 @@
 import { router, type Href } from 'expo-router';
 import { useMemo } from 'react';
 
+import { useActionCommands } from '@/agents/actions/useActionCommands';
+import { useAwayCommands } from '@/agents/away/useAwayCommands';
+import { useAgentJumps } from '@/agents/roster/useAgentJumps';
+import { openAsk } from '@/agents/routes';
 import { useAppTabs } from '@/components/AppTabBar';
 import { useSettingsEntries } from '@/components/settings/SettingsSearch';
 import { useCenterDialogs } from '@/notifications/dialogs';
@@ -27,7 +31,9 @@ function useOpenSessions(): PaletteCommand[] {
       sessions.flatMap((session) => {
         const state = facts.live[session.sessionId];
         if (!state || state.exited) return [];
-        return [command(`session:${session.sessionId}`, sessionTitle(session), 'Sessions', () => openSessionFromTabs(undefined, session, null))];
+        // Found by its agent's name too, as on the desktop.
+        const label = session.agentName ? `${sessionTitle(session)} · ${session.agentName}` : sessionTitle(session);
+        return [command(`session:${session.sessionId}`, label, 'Sessions', () => openSessionFromTabs(undefined, session, null))];
       }),
     [sessions, facts.live],
   );
@@ -52,9 +58,15 @@ function useCommands(): PaletteCommand[] {
   const canSend = useCapability('send-notification');
   const hasVoice = useCapability('get-voice');
   const hasAgents = useCapability('get-agents');
+  const canAskAgent = useCapability('prepare-agent-ask');
+  const actions = useActionCommands();
+  const away = useAwayCommands();
   return [
     command('new', 'New session', 'App', () => router.push('/new')),
     ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push('/agents'))] : []),
+    ...(canAskAgent ? [command('app:ask', 'Ask an agent', 'App', () => openAsk())] : []),
+    ...actions,
+    ...away,
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),
@@ -69,11 +81,13 @@ function useJumps(sessions: PaletteCommand[]): PaletteCommand[] {
   const page = usePalette((s) => s.page);
   const projects = useProjectTree().data?.projects ?? [];
   const settings = useSettingJumps();
+  const agents = useAgentJumps();
   return [
     ...(page?.tabs.map((tab) => command(`tab:${tab.key}`, `Go to tab ${tab.label}`, 'Project', () => page.select(tab.key))) ?? []),
     ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`))),
     ...projects.map((project) => command(`project:${project.id}`, `Go to project ${project.name}`, 'Projects', () => router.push({ pathname: '/project/[id]', params: { id: project.id } }))),
     ...projects.map((project) => command(`new:${project.id}`, `New session in ${project.name}`, 'Projects', () => router.push({ pathname: '/new', params: { projectId: project.id } }))),
+    ...agents,
     ...settings,
     ...sessions.map((session) => ({ ...session, label: `Go to session ${session.label}` })),
   ];

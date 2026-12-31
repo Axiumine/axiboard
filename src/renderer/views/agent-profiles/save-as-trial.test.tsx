@@ -15,7 +15,8 @@ import { closeContextMenu } from '../../ui/context-menu';
 import { openAgentPage } from './agents-page';
 import { agentsData } from './agents-view-state';
 import { openTrialDraft, SaveAsTrialButton } from './save-as-trial';
-import { BLANK_CASE, editedCase } from './trials-reads';
+import { BLANK_CASE } from '../../../../shared/src/agents-away-trials';
+import { editedCase } from './trials-reads';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;

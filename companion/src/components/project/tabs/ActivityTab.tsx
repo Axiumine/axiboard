@@ -8,6 +8,7 @@ import { ActivityDownload } from '@/components/activity/ActivityDownload';
 import { ActivityOverviewView } from '@/components/activity/ActivityOverview';
 import { ActivitySearchView } from '@/components/activity/ActivitySearch';
 import { ActivitySessionsView } from '@/components/activity/ActivitySessions';
+import { InvalidReferences } from '@/components/agents/knowledge/InvalidReferences';
 import { ChoiceBar, Empty, Failure, Loading, ProgressLine, activityStyles } from '@/components/activity/ActivityParts';
 import { usePullRefresh } from '@/components/PullRefresh';
 import type { Project } from '@/projects/model';
@@ -61,6 +62,7 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
       {off ? <Text style={styles.off}>{off}</Text> : null}
       {overview && !off ? <ActivityDownload projectId={project.id} settings={overview.settings} /> : null}
       {overview && !off && view === 'overview' ? <ActivityOverviewView project={project} overview={overview} onSignal={pick} /> : null}
+      {view === 'overview' ? <InvalidReferences projectId={project.id} /> : null}
       {overview && !off && view === 'sessions' ? <ActivitySessionsView project={project} overview={overview} openId={openId ?? null} onOpen={open} /> : null}
       {!off && view === 'search' && !(query.isLoading && !overview) ? <ActivitySearchView project={project} period={period} overview={overview} onOpen={open} signal={signal ?? null} onSignal={pick} /> : null}
     </ScrollView>

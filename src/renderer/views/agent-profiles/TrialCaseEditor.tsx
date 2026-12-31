@@ -3,6 +3,7 @@
 // The form of a case, new, changed or filled in from work that was turned down. Saving it approves its commands.
 import { useRef, useState, type ReactElement } from 'react';
 import { TRIAL_NAME_MAX, TRIAL_REQUEST_MAX, type TrialCaseDraft } from '../../../../shared/src/agent-trials';
+import { TRIAL_WORDS } from '../../../../shared/src/agents-away-trials';
 import { present } from '../../../common/present';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
@@ -44,7 +45,7 @@ export function TrialCaseEditor({ agentId, draft, reload }: Readonly<{ agentId: 
     editedCase.set({ ...open, draft: { ...open.draft, ...change } });
   };
   const cancel = (): void => {
-    if (!isCaseUnsaved() || confirmOnTarget('Discard what you wrote of this case?')) editedCase.set(null);
+    if (!isCaseUnsaved() || confirmOnTarget(TRIAL_WORDS.discardWritten)) editedCase.set(null);
   };
   const { isBusy, submit } = useSave(agentId, reload);
   return (
@@ -55,18 +56,18 @@ export function TrialCaseEditor({ agentId, draft, reload }: Readonly<{ agentId: 
         void submit(draft);
       }}
     >
-      <input className="settings-input" aria-label="Name" placeholder="Name" autoFocus maxLength={TRIAL_NAME_MAX} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
-      <textarea className="settings-input agp-area" aria-label="Request" rows={4} maxLength={TRIAL_REQUEST_MAX} placeholder="What the session is asked to do." value={draft.request} onChange={(event) => set({ request: event.target.value })} />
+      <input className="settings-input" aria-label={TRIAL_WORDS.name} placeholder={TRIAL_WORDS.name} autoFocus maxLength={TRIAL_NAME_MAX} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
+      <textarea className="settings-input agp-area" aria-label={TRIAL_WORDS.request} rows={4} maxLength={TRIAL_REQUEST_MAX} placeholder={TRIAL_WORDS.requestPlaceholder} value={draft.request} onChange={(event) => set({ request: event.target.value })} />
       <TrialPlace projectId={draft.projectId} folder={draft.folder} onPick={set} onFolder={(folder) => set({ folder })} />
       <label className="agp-check">
-        Starts from the commit
+        {TRIAL_WORDS.commit}
         <input className="settings-input agp-mono" value={draft.commit} onChange={(event) => set({ commit: event.target.value })} />
       </label>
       <TrialExpectations list={draft.expectations} onChange={(expectations) => set({ expectations })} />
-      <span className="agp-dim">Axiboard runs the commands you save here, in a copy of the repository that is removed after.</span>
+      <span className="agp-dim">{TRIAL_WORDS.commandsNote}</span>
       <div className="agp-buttons">
         <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={isBusy}>
-          Save case
+          {TRIAL_WORDS.saveCase}
         </button>
         <button type="button" className="ws-btn ws-btn--sm" onClick={cancel}>
           Cancel

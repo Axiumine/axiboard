@@ -3,6 +3,7 @@
 // "Schedule" in the header of an agent's page: the dialog of a new scheduled task, with the agent chosen, in the project
 // picked from a menu.
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { ADD_PROJECT_FOR_TASK } from '../../../../shared/src/agents-actions-text';
 import { showContextMenu } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -23,7 +24,7 @@ function schedule(agent: AgentProfile, anchor: Element): void {
   }
   const projects = startProjects();
   const [only] = projects;
-  if (!only) alertOnTarget('Add a project first: a task runs in a project.');
+  if (!only) alertOnTarget(ADD_PROJECT_FOR_TASK);
   else if (projects.length === 1) scheduleIn(agent, only);
   else showContextMenu([{ head: 'Schedule in' }, ...projects.map((project) => ({ label: project.name, onClick: () => scheduleIn(agent, project) }))], { anchor });
 }

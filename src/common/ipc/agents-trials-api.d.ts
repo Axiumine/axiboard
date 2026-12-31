@@ -2,21 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The trials of the agents and the results of their versions (src/main/agents/trials/ipc.ts).
 
+import type { TrialAnswer, TrialDone, TrialDraftRequest } from '../../../shared/src/remote/dto-agents-trials';
+export type { TrialAnswer, TrialDone, TrialDraftRequest } from '../../../shared/src/remote/dto-agents-trials';
+
 import type { TrialCaseDraft, TrialOverview, TrialPlan, VersionResults } from '../../../shared/src/agent-trials';
-
-export type TrialAnswer<T> = T | { error: string };
-export type TrialDone = TrialAnswer<{ ok: true }>;
-
-/** Where a case made from a rejected commit or a closed pull request starts. */
-export interface TrialDraftRequest {
-  projectId: string;
-  folder: string;
-  /** The commit or branch whose work was turned down. */
-  head: string;
-  /** The branch it was meant for; without it the case starts from the parent of `head`. */
-  base?: string;
-  title: string;
-}
 
 export interface AgentTrialsApi {
   getAgentTrials(id: string): Promise<TrialAnswer<TrialOverview>>;

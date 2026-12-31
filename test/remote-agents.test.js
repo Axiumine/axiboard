@@ -78,7 +78,7 @@ test('an agent that is archived, not approved or unknown has no page and no chec
   assert.deepEqual(asked, []);
 });
 
-test('the check is asked with what the device chose, and its words never name an account or its folder', async () => {
+test('the check is asked with what the device chose, and the words of its problems name no account and no folder', async () => {
   const asked = [];
   const codes = ['account-gone', 'chosen-account-gone', 'project-account-gone', 'login-not-seen', 'quota-full', 'cli-missing'];
   const { writer } = world({
@@ -95,7 +95,7 @@ test('the check is asked with what the device chose, and its words never name an
     },
   });
   const answer = await ask('check-agent-start', [{ profileId: writer.id, projectId: 'p1', projectPath: '/p', cli: null, readOnly: false }]);
-  assert.deepEqual(Object.keys(answer).sort(), ['billing', 'cli', 'notes', 'ok', 'problems']);
+  assert.deepEqual(Object.keys(answer).sort(), ['account', 'billing', 'cli', 'notes', 'ok', 'problems']);
   assert.deepEqual(
     answer.problems.map(({ code }) => code),
     codes,
@@ -140,11 +140,12 @@ test('the default agents of a project are given only while they can be used', as
   const second = agents.create({ name: 'Second' });
   agents.setDefault('project', 'p1', writer.id);
   agents.setDefault('track', 't1', second.id);
-  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: writer.id, tracks: { t1: second.id } });
+  const saved = { project: { id: writer.id, name: 'Test writer' }, tracks: { t1: { id: second.id, name: 'Second' } } };
+  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: writer.id, tracks: { t1: second.id }, saved });
   agents.setStatus(writer.id, 'archived');
   agents.store.save({ ...agents.store.get(second.id), approved: false });
-  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: null, tracks: {} });
-  assert.deepEqual(await ask('get-agent-defaults', ['none']), { project: null, tracks: {} });
+  assert.deepEqual(await ask('get-agent-defaults', ['p1']), { project: null, tracks: {}, saved });
+  assert.deepEqual(await ask('get-agent-defaults', ['none']), { project: null, tracks: {}, saved: { project: null, tracks: {} } });
 });
 
 test('a phone hears that the agents changed, and may read them without being able to change them', () => {

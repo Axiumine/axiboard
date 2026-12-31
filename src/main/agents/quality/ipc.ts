@@ -24,7 +24,7 @@ export interface QualityIpcDeps {
 
 type Ipc = Pick<IpcMainLike, 'handle'>;
 
-const ROLE = /^(fixer|factory:(code|security|ux|ui))$/;
+export const ROLE = /^(fixer|factory:(code|security|ux|ui))$/;
 
 function answered(ipcMain: Ipc, channel: string, run: (...args: unknown[]) => unknown): void {
   ipcMain.handle(channel, async (_event: unknown, ...args: unknown[]) => {

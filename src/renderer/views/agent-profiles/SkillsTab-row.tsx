@@ -9,7 +9,7 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
 import { sessionAge } from './agent-sessions';
 import { Toggle } from './settings-fields';
-import { sourceText, usedText } from './SkillsTab-model';
+import { deleteSkillTitle, SKILL_WORDS, sourceText, usedText } from '../../../../shared/src/agents-knowledge-skills';
 import { Warnings } from './SkillsTab-warnings';
 
 interface Props {
@@ -25,7 +25,7 @@ export function SkillRow({ skill, command, reload, onEdit }: Readonly<Props>): R
     void changing(() => window.api.setAgentSkillOn(skill.id, on)).then(reload);
   };
   const remove = (): void => {
-    if (!confirmOnTarget(`Delete the skill "${skill.name}"?\n\nSessions already open keep it.`)) return;
+    if (!confirmOnTarget(`${deleteSkillTitle(skill.name)}\n\n${SKILL_WORDS.deleteNote}`)) return;
     void changing(() => window.api.removeAgentSkill(skill.id)).then(reload);
   };
   return (

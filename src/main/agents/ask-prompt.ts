@@ -5,8 +5,6 @@
 
 import { redactProse } from '../activity/redact';
 
-export const ASK_QUESTION_MAX = 8000;
-export const ASK_SELECTION_MAX = 200_000;
 /** A longer quote goes in a file: a first message is an argument of a command line, which has a limit. */
 export const ASK_INLINE_MAX = 6000;
 

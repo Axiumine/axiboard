@@ -6,12 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { RedProofPlan, RedProofResult } from '../../../common/ipc/agents-checks-api';
 import { textIn } from '../../../common/unknown-values';
-
-const OUTCOMES: Readonly<Record<RedProofResult['outcome'], string>> = {
-  'failed-before': 'Failed before: the test proves something.',
-  'passed-before': 'Passed before: the test proves nothing.',
-  'cannot-check': 'Cannot check.',
-};
+import { RED_PROOF_OUTCOMES, redProofIntro } from '../../../../shared/src/agents-quality-checks';
 
 type Step = { at: 'idle' } | { at: 'reading' } | { at: 'ask'; plan: RedProofPlan } | { at: 'running' } | { at: 'done'; result: RedProofResult };
 
@@ -63,7 +58,7 @@ function Ask({ plan, onRun }: Readonly<{ plan: RedProofPlan; onRun: (command: st
   const [command, setCommand] = useState(plan.commands[0] ?? '');
   return (
     <>
-      <div className="agp-dim">The tests run in a temporary worktree, first with the code of this branch and then with the code of {plan.base}. It borrows the installed packages of your folder. This command runs on your computer, twice:</div>
+      <div className="agp-dim">{redProofIntro(plan.base)}</div>
       {plan.commands.length > 1 ? (
         <select className="settings-select" aria-label="Command" value={command} onChange={(event) => setCommand(event.target.value)}>
           {plan.commands.map((one) => (
@@ -104,7 +99,7 @@ export function RedProof({ sessionId, repository }: Readonly<{ sessionId: string
       ) : null}
       {step.at === 'done' ? (
         <div role="status">
-          <b className={`agp-check-${step.result.outcome}`}>{OUTCOMES[step.result.outcome]}</b>
+          <b className={`agp-check-${step.result.outcome}`}>{RED_PROOF_OUTCOMES[step.result.outcome]}</b>
           <div className="agp-dim">{step.result.reason}</div>
           {step.result.output ? <pre className="agp-check-output">{step.result.output}</pre> : null}
         </div>

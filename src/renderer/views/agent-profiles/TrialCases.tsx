@@ -3,9 +3,10 @@
 // The cases of an agent: five at most.
 import type { ReactElement } from 'react';
 import { TRIAL_CASES_MAX, type TrialCase } from '../../../../shared/src/agent-trials';
+import { BLANK_CASE, TRIAL_WORDS, caseSummary } from '../../../../shared/src/agents-away-trials';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
-import { BLANK_CASE, openCase } from './trials-reads';
+import { openCase } from './trials-reads';
 
 function CaseLine({ agentId, one, reload }: Readonly<{ agentId: string; one: TrialCase; reload: () => void }>): ReactElement {
   const remove = (): void => {
@@ -16,9 +17,7 @@ function CaseLine({ agentId, one, reload }: Readonly<{ agentId: string; one: Tri
     <div className="ws-card-row agp-line" data-trial-case={one.id}>
       <span className="agp-line-text">
         <span className="ws-card-strong">{one.name}</span>
-        <span className="agp-dim">
-          from {one.commit.slice(0, 8)} · {one.expectations.length === 1 ? '1 check' : `${one.expectations.length} checks`}
-        </span>
+        <span className="agp-dim">{caseSummary(one)}</span>
       </span>
       <button type="button" className="ws-btn ws-btn--sm" onClick={() => openCase(agentId, one, one)}>
         Edit
@@ -34,12 +33,12 @@ export function TrialCases({ agentId, cases, reload }: Readonly<{ agentId: strin
   return (
     <div className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">Cases</span>
+        <span className="ws-card-title">{TRIAL_WORDS.cases}</span>
         <span className="ws-card-meta">
           {cases.length} of {TRIAL_CASES_MAX}
         </span>
       </div>
-      {cases.length ? null : <div className="ws-card-text agp-dim">A case is a request, the commit it starts from and what must be true at the end. A few real ones are enough.</div>}
+      {cases.length ? null : <div className="ws-card-text agp-dim">{TRIAL_WORDS.noCases}</div>}
       {cases.map((one) => (
         <CaseLine key={one.id} agentId={agentId} one={one} reload={reload} />
       ))}

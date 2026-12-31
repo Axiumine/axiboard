@@ -5,20 +5,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { SessionBranchReport } from '../../../common/ipc/agents-checks-api';
-import { findingsCount, findingsText } from '../../../common/checks/findings-text';
+import { BRANCH_FILES_SHOWN, BRANCH_PARTIAL, branchComparedText, branchTitle, findingsCount, findingsText } from '../../../../shared/src/agents-quality-checks';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { putInSession } from '../agent-profiles/ask-insert';
 import { sessionMap } from '../../app/shell/state';
 import { readReport } from './branch-report';
 import { RedProof } from './RedProof';
 
-const FILES_SHOWN = 8;
-
 function Files({ files }: Readonly<{ files: readonly string[] }>): ReactElement {
-  const more = files.length - FILES_SHOWN;
+  const more = files.length - BRANCH_FILES_SHOWN;
   return (
     <ul className="agp-check-files">
-      {files.slice(0, FILES_SHOWN).map((file) => (
+      {files.slice(0, BRANCH_FILES_SHOWN).map((file) => (
         <li key={file}>{file}</li>
       ))}
       {more > 0 ? <li className="agp-dim">and {more} more</li> : null}
@@ -56,11 +54,6 @@ function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: Sess
       </div>
     </>
   );
-}
-
-export function titleOf(count: number): string {
-  if (!count) return 'Tests changed';
-  return count === 1 ? '1 thing to look at' : `${count} things to look at`;
 }
 
 /** Which repository the report is of, and the others of the session. */
@@ -116,7 +109,7 @@ interface Props {
 
 export function BranchDialog({ sessionId, report: opened, onClose }: Readonly<Props>): ReactElement {
   const { report, error, pick } = useRepository(sessionId, opened);
-  const title = titleOf(findingsCount(report));
+  const title = branchTitle(findingsCount(report));
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
   });
@@ -130,10 +123,8 @@ export function BranchDialog({ sessionId, report: opened, onClose }: Readonly<Pr
             {error}
           </div>
         ) : null}
-        <div className="agp-dim">
-          Compared with {report.base.ref} ({report.base.commit}), uncommitted changes too. Read with git alone, no model.
-        </div>
-        {report.isPartial ? <div className="agp-warning">The change is too large to read every line of it.</div> : null}
+        <div className="agp-dim">{branchComparedText(report.base)}</div>
+        {report.isPartial ? <div className="agp-warning">{BRANCH_PARTIAL}</div> : null}
         {report.risks.map((one) => (
           <div key={one.text} className="agp-check-item">
             <b>{one.text}</b>

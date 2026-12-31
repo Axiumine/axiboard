@@ -55,7 +55,7 @@ describe('what a scheduled task says of its agent', () => {
 
   it('warns when a session wrote it or the agent may do more now, and says nothing otherwise', () => {
     expect(scheduleAgentNote(task({ agentNote: 'session' }))).toContain('runs with the folder’s permissions');
-    expect(scheduleAgentNote(task({ agentNote: 'wider' }))).toContain('keeps what was approved');
+    expect(scheduleAgentNote(task({ agentNote: 'wider' }))).toContain('keeps what you approved');
     expect(scheduleAgentNote(task({ agentNote: 'other' }))).toBeNull();
     expect(scheduleAgentNote(task({}))).toBeNull();
   });

@@ -3,14 +3,10 @@
 // On an agent's Overview: what it used this week, and what of it goes on with nobody there.
 import type { ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { AWAY_WORDS, awayText, countOf } from '../../../../shared/src/agents-away-unattended';
 import { openHandOver, openUnattended } from './open';
 import { useAgentUsage } from './use-agent-usage';
 import { useUnattended } from './use-unattended';
-
-function count(value: number, one: string): string {
-  const many = value === 1 ? one : `${one}s`;
-  return `${value.toLocaleString('en-US')} ${many}`;
-}
 
 function WeekCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const { usage } = useAgentUsage(agent.id);
@@ -18,17 +14,17 @@ function WeekCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   return (
     <div className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">This week</span>
-        <span className="ws-card-meta">{usage ? count(usage.sessions, 'session') : ''}</span>
+        <span className="ws-card-title">{AWAY_WORDS.week}</span>
+        <span className="ws-card-meta">{usage ? countOf(usage.sessions, 'session') : ''}</span>
       </div>
       <div className="ws-card-text">
-        {usage ? <b>{count(usage.tokens, 'token')}</b> : <span className="agp-dim">Loading…</span>}
+        {usage ? <b>{countOf(usage.tokens, 'token')}</b> : <span className="agp-dim">Loading…</span>}
         {usage?.weeklyTokens ? ` of ${usage.weeklyTokens.toLocaleString('en-US')}` : ''}
         {cost === null ? null : (
           <>
             <br />
             At API prices about ${cost.toFixed(2)}
-            {usage?.isPartial ? ' (some prices are not known)' : ''}
+            {usage?.isPartial ? AWAY_WORDS.unknownPrices : ''}
           </>
         )}
       </div>
@@ -39,20 +35,15 @@ function WeekCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
 function AwayCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const { night } = useUnattended();
   const own = night.filter((item) => item.profileId === agent.id);
-  const queued = own.filter((item) => item.status === 'queued' || item.status === 'running').length;
-  const review = own.filter((item) => item.status === 'review').length;
-  const stopped = own.filter((item) => item.status === 'failed' || item.status === 'missed').length;
   return (
     <div className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">While you are away</span>
+        <span className="ws-card-title">{AWAY_WORDS.away}</span>
       </div>
-      <div className="ws-card-text">
-        {queued} handed over, {review} to review{stopped ? `, ${stopped} stopped` : ''}
-      </div>
+      <div className="ws-card-text">{awayText(own)}</div>
       <div className="agp-buttons agp-un-actions">
         <button type="button" className="ws-btn ws-btn--sm" onClick={() => void openHandOver({ profileId: agent.id })}>
-          Hand over tonight…
+          {AWAY_WORDS.handOver}…
         </button>
         <button type="button" className="ws-btn ws-btn--sm" onClick={openUnattended}>
           Show

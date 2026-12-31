@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
+import { AWAY_WORDS } from '../../../../shared/src/agents-away-unattended';
 import { Field, Group } from '../agent-profiles/settings-fields';
 import { changing } from '../agent-profiles/agent-changes';
 import { openUnattended } from './open';
@@ -38,20 +39,20 @@ function Clock({ label, value, onSave }: Readonly<{ label: string; value: string
 function Reserve({ settings, save }: Readonly<{ settings: UnattendedSettings; save: Save }>): ReactElement {
   return (
     <>
-      <Field label="Stop automatic work by day at" text="Percent of the usage. Scheduled tasks, the factory, the merge queue fixer and the night shift stop there; what you start never does. 0 is off.">
-        <Percent label="By day, percent" value={settings.reserveDay} onSave={(reserveDay) => save({ reserveDay })} />
+      <Field label={AWAY_WORDS.byDay} text={AWAY_WORDS.byDayText}>
+        <Percent label={AWAY_WORDS.byDayLabel} value={settings.reserveDay} onSave={(reserveDay) => save({ reserveDay })} />
       </Field>
-      <Field label="At night at" text="0 is off.">
-        <Percent label="At night, percent" value={settings.reserveNight} onSave={(reserveNight) => save({ reserveNight })} />
+      <Field label={AWAY_WORDS.atNight} text={AWAY_WORDS.atNightText}>
+        <Percent label={AWAY_WORDS.atNightLabel} value={settings.reserveNight} onSave={(reserveNight) => save({ reserveNight })} />
       </Field>
-      <Field label="The night is from, to">
-        <Clock label="Night begins" value={settings.nightFrom} onSave={(nightFrom) => save({ nightFrom })} />
-        <Clock label="Night ends" value={settings.nightTo} onSave={(nightTo) => save({ nightTo })} />
+      <Field label={AWAY_WORDS.nightHours}>
+        <Clock label={AWAY_WORDS.nightBegins} value={settings.nightFrom} onSave={(nightFrom) => save({ nightFrom })} />
+        <Clock label={AWAY_WORDS.nightEnds} value={settings.nightTo} onSave={(nightTo) => save({ nightTo })} />
       </Field>
-      <Field label="When the usage cannot be read">
-        <select className="settings-select" aria-label="When the usage cannot be read" value={settings.unread} onChange={(event) => save({ unread: event.target.value === 'hold' ? 'hold' : 'start' })}>
-          <option value="start">Start anyway, and tell me</option>
-          <option value="hold">Wait</option>
+      <Field label={AWAY_WORDS.unread}>
+        <select className="settings-select" aria-label={AWAY_WORDS.unread} value={settings.unread} onChange={(event) => save({ unread: event.target.value === 'hold' ? 'hold' : 'start' })}>
+          <option value="start">{AWAY_WORDS.unreadStart}</option>
+          <option value="hold">{AWAY_WORDS.unreadHold}</option>
         </select>
       </Field>
     </>
@@ -62,12 +63,12 @@ export function UnattendedSettingsSection(): ReactElement | null {
   const [settings, save] = useSettings();
   if (!settings) return null;
   return (
-    <Group title="While you are away">
+    <Group title={AWAY_WORDS.away}>
       <Reserve settings={settings} save={save} />
-      <Field label="Morning summary" text="One notification with what was done, what stopped and what to review. No model is asked. Empty is off.">
-        <Clock label="Time of the morning summary" value={settings.morningAt} onSave={(morningAt) => save({ morningAt })} />
+      <Field label={AWAY_WORDS.morning} text={AWAY_WORDS.morningText}>
+        <Clock label={AWAY_WORDS.morningLabel} value={settings.morningAt} onSave={(morningAt) => save({ morningAt })} />
       </Field>
-      <Field label="Night queue and waiting sessions">
+      <Field label={AWAY_WORDS.queue}>
         <button type="button" className="add-project-cancel-btn" onClick={openUnattended}>
           Show
         </button>

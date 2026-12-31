@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { LANDING_HELP, LANDING_TITLE } from '../../../../shared/src/agents-quality-words';
 import type { AgentLandingRule } from '../../../common/ipc/agents-review-api';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { readAgentRows, startableAgents, unavailableChoice } from './agent-start';
@@ -88,8 +89,8 @@ export function LandingSettings({ projectId }: Readonly<{ projectId: string }>):
   return (
     <div className="ws-row" id="ws-set-landing">
       <div className="ws-row-k">
-        <b>Before landing: review by</b>
-        <span>The merge queue and the merge buttons of pull and merge requests ask a pass on the last commit, which you can pass over. The software factory leaves such a merge to you. A git push or a merge from a terminal or the Git graph asks nothing.</span>
+        <b>{LANDING_TITLE}</b>
+        <span>{LANDING_HELP}</span>
       </div>
       <div className="ws-row-v">
         <AgentSelect agents={agents} value={always} label="Reviewer of every change" none="Nobody" onPick={setAlways} />

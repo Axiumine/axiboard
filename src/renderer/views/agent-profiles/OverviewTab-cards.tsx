@@ -4,6 +4,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { AgentAction, AgentMemory, AgentSkill } from '../../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { memoryWords } from '../../../../shared/src/agents-words-overview';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { changing } from './agent-changes';
@@ -12,8 +13,8 @@ import { sessionAge } from './agent-sessions';
 import { runAgentAction } from './ActionsTab-run';
 import { pickAgent } from './agents-page';
 import { SpaceBar } from './MemoryTab-parts';
-import { usedPercent } from './MemoryTab-model';
-import { isNewSkill } from './SkillsTab-model';
+import { usedPercent } from '../../../../shared/src/agents-knowledge-memory';
+import { isNewSkill } from '../../../../shared/src/agents-knowledge-skills';
 import { useTrials } from './trials-reads';
 
 function Card({ title, meta, children }: Readonly<{ title: string; meta?: string; children: ReactNode }>): ReactElement {
@@ -95,14 +96,6 @@ export function ActionsCard({ agent }: Readonly<{ agent: AgentProfile }>): React
   return <Card title="Actions">{data.length ? <ActionPills actions={data} /> : <div className="ws-card-text agp-dim">{isRead ? error || 'None yet: the Actions tab makes one.' : 'Loading…'}</div>}</Card>;
 }
 
-function memoryWords(entries: readonly AgentMemory[]): string {
-  const inUse = entries.filter((entry) => entry.state === 'active');
-  const proposed = proposedOf(entries);
-  const last = inUse.map((entry) => entry.updatedAt).sort((a, b) => b.localeCompare(a))[0];
-  const words = [inUse.length === 1 ? '1 memory' : `${inUse.length} memories`, proposed ? `${proposed} to approve` : ''].filter(Boolean).join(', ');
-  return last ? `${words}. Last one ${sessionAge(last)}.` : `${words}.`;
-}
-
 export function MemoryCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const { data, isRead, error } = useAgentMemory(agent.id);
   const known = isRead && !error;
@@ -113,7 +106,7 @@ export function MemoryCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactE
           <div className="agp-pad">
             <SpaceBar used={data.used} budget={data.budget} />
           </div>
-          <div className="ws-card-text">{memoryWords(data.entries)}</div>
+          <div className="ws-card-text">{memoryWords(data.entries, sessionAge)}</div>
         </>
       ) : (
         <div className="ws-card-text agp-dim">{error || 'Loading…'}</div>

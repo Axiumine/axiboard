@@ -11,7 +11,7 @@ import { menuPlace, type MenuPlace } from '@/shell/pointer';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
-export type SheetOption = { label: string; onPress: () => void; destructive?: boolean; hint?: string; disabled?: boolean };
+export type SheetOption = { label: string; onPress: () => void; destructive?: boolean; hint?: string; disabled?: boolean; stay?: boolean };
 
 const MENU_WIDTH = 300;
 const CARD_WIDTH = 480;
@@ -56,7 +56,8 @@ export function Sheet({ visible, title, options, onClose, children, footer, clos
               // Labels can repeat (two sessions with the same title).
               key={`${index}:${option.label}`}
               onPress={() => {
-                onClose();
+                // `stay`: the option changes what the sheet shows, which stays open.
+                if (!option.stay) onClose();
                 option.onPress();
               }}
               disabled={option.disabled}

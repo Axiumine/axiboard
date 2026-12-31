@@ -3,6 +3,7 @@
 // One action in the list: what it asks, where it opens, its shortcut; dragged or moved to sort.
 import type { DragEvent, ReactElement } from 'react';
 import type { AgentAction } from '../../../../shared/src/agent-knowledge';
+import { deleteActionQuestion } from '../../../../shared/src/agents-actions-text';
 import { showKeys } from '../../../common/shortcuts/keys';
 import { platformIsMac } from '../../terminal/platform';
 import { Icon } from '../../ui/Icon';
@@ -53,7 +54,7 @@ function dragOf({ action, index, move }: Readonly<Pick<Props, 'action' | 'index'
 
 export function ActionRow({ action, index, count, move, reload, onEdit }: Readonly<Props>): ReactElement {
   const remove = (): void => {
-    if (!confirmOnTarget(`Delete the action "${action.name}"?`)) return;
+    if (!confirmOnTarget(deleteActionQuestion(action.name))) return;
     void changing(() => window.api.removeAgentAction(action.id)).then(reload);
   };
   return (

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX, type AgentSkillDraft } from '../../../../shared/src/agent-knowledge';
 import { confirmOnTarget } from '../../ui/overlay-target';
-import { skillProblem } from './SkillsTab-model';
+import { SKILL_WORDS, skillProblem } from '../../../../shared/src/agents-knowledge-skills';
 import { useUnsaved } from './unsaved-editors';
 
 interface Props {
@@ -22,9 +22,9 @@ type Change = (change: Partial<AgentSkillDraft>) => void;
 function Fields({ draft, set }: Readonly<{ draft: AgentSkillDraft; set: Change }>): ReactElement {
   return (
     <>
-      <input className="settings-input" aria-label="Name" placeholder="name-in-kebab-case" autoFocus maxLength={AGENT_SKILL_NAME_MAX} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
-      <input className="settings-input" aria-label="Description" placeholder="When to use it, in a line" maxLength={AGENT_SKILL_DESCRIPTION_MAX} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
-      <textarea className="settings-input agp-area agp-area--body" aria-label="Skill text" spellCheck={false} maxLength={AGENT_SKILL_BODY_MAX} placeholder="The steps, in Markdown." value={draft.body} onChange={(event) => set({ body: event.target.value })} />
+      <input className="settings-input" aria-label="Name" placeholder={SKILL_WORDS.namePlaceholder} autoFocus maxLength={AGENT_SKILL_NAME_MAX} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
+      <input className="settings-input" aria-label="Description" placeholder={SKILL_WORDS.descriptionPlaceholder} maxLength={AGENT_SKILL_DESCRIPTION_MAX} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
+      <textarea className="settings-input agp-area agp-area--body" aria-label="Skill text" spellCheck={false} maxLength={AGENT_SKILL_BODY_MAX} placeholder={SKILL_WORDS.bodyPlaceholder} value={draft.body} onChange={(event) => set({ body: event.target.value })} />
     </>
   );
 }
@@ -45,7 +45,7 @@ function useSkillForm({ start, taken, onSave, onClose }: Readonly<Props>) {
     });
   };
   const close = (): void => {
-    if (!isDirty || confirmOnTarget('Discard what you wrote of this skill?')) onClose();
+    if (!isDirty || confirmOnTarget(SKILL_WORDS.discard)) onClose();
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') close();

@@ -17,6 +17,7 @@ import { TextPrompt } from '@/components/TextPrompt';
 import { replaceDraft } from '@/dictation/dictation';
 import { baseName } from '@/files/computer-path';
 import { downloadProjectFile, downloadProjectFiles, downloadSupported, type DownloadItem, type TransferOutcome } from '@/files/download';
+import { useWhoChangedOptions } from '@/agents/quality/useWhoChangedOptions';
 import { appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows, type FileEntry } from '@/files/model';
 import { afterTrash, downloadItems, trashPicked } from '@/files/selection';
 import { downloadQuestion, transferDoneText, transferFailures, uploadClashQuestion } from '@/files/transfer-text';
@@ -98,6 +99,7 @@ export function FilesTab({ project }: { project: Project }) {
   const [chats, setChats] = useState<{ entry: FileEntry; sessions: Session[] } | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
 
+  const whoChanged = useWhoChangedOptions();
   const can = {
     create: useCapability('create-project-entry'),
     duplicate: useCapability('duplicate-project-entry'),
@@ -499,7 +501,7 @@ export function FilesTab({ project }: { project: Project }) {
           : [{ label: 'Upload Files…', hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Uploading files from this ${DEVICE}`) }]),
       );
     }
-    if (entry && !isDir) options.push({ label: 'Open', onPress: () => open(entry) });
+    if (entry && !isDir) options.push({ label: 'Open', onPress: () => open(entry) }, ...whoChanged(joinPath(root, rel)));
     options.push({ label: 'Open in Terminal', hint: 'a terminal session in this folder on the computer', onPress: () => openTerminal(folderRel) });
     if (entry) {
       const kind = isDir ? 'Folder' : 'File';

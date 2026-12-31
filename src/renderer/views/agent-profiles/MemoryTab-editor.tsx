@@ -3,33 +3,13 @@
 // The fields of an entry of the memory, to add one and to change one in place.
 import { useState } from 'react';
 import type { ReactElement, SyntheticEvent } from 'react';
-import { AGENT_EVIDENCE_MAX, AGENT_MEMORY_TEXT_MAX, isEvidenceNote, type AgentMemory, type AgentMemoryDraft, type AgentMemoryKind } from '../../../../shared/src/agent-knowledge';
+import { AGENT_EVIDENCE_MAX, AGENT_MEMORY_TEXT_MAX } from '../../../../shared/src/agent-knowledge';
+import { citedOf, MEMORY_KINDS, MEMORY_WORDS, REPOSITORY, repositoryLabel, type MemoryFields } from '../../../../shared/src/agents-knowledge-memory';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { startProjects } from './agent-actions';
 import { useAgentData } from './agent-knowledge-data';
-import { ALL, EVERYWHERE, REPOSITORY } from './MemoryTab-model';
-import { repositoryLabel, scopeName } from './MemoryTab-parts';
+import { scopeName } from './MemoryTab-parts';
 import { useUnsaved } from './unsaved-editors';
-
-const KINDS: readonly AgentMemoryKind[] = ['fact', 'preference', 'lesson'];
-
-export type MemoryFields = Required<AgentMemoryDraft>;
-
-/** The fields of a new entry, in the scope the list shows. */
-export function newFields(filter: string): MemoryFields {
-  const repository = filter.startsWith(REPOSITORY) ? filter.slice(REPOSITORY.length) : null;
-  const projectId = repository !== null || filter === ALL || filter === EVERYWHERE ? null : filter;
-  return { text: '', kind: 'fact', projectId, repository, pinned: false, evidence: [] };
-}
-
-export const fieldsOfEntry = ({ text, kind, projectId, repository, pinned, evidence }: AgentMemory): MemoryFields => ({ text, kind, projectId, repository, pinned, evidence: evidence.filter((one) => !isEvidenceNote(one)) });
-
-/** What is typed in the field of the files and symbols, one item each. */
-export const citedOf = (typed: string): string[] =>
-  typed
-    .split(',')
-    .map((one) => one.trim())
-    .filter(Boolean);
 
 interface Props {
   start: MemoryFields;
@@ -79,8 +59,8 @@ function ScopeSelect({ fields, set }: Readonly<{ fields: MemoryFields; set: SetF
 function Choices({ fields, set }: Readonly<{ fields: MemoryFields; set: SetFields }>): ReactElement {
   return (
     <>
-      <select className="settings-select" aria-label="Kind" value={fields.kind} onChange={(event) => set({ kind: KINDS.find((kind) => kind === event.target.value) ?? 'fact' })}>
-        {KINDS.map((kind) => (
+      <select className="settings-select" aria-label="Kind" value={fields.kind} onChange={(event) => set({ kind: MEMORY_KINDS.find((kind) => kind === event.target.value) ?? 'fact' })}>
+        {MEMORY_KINDS.map((kind) => (
           <option key={kind} value={kind}>
             {kind}
           </option>
@@ -104,7 +84,7 @@ function useMemoryForm(start: MemoryFields, onSave: Props['onSave'], onClose: ()
   const isDirty = JSON.stringify(fields) !== JSON.stringify(start) || cited !== start.evidence.join(', ');
   useUnsaved(isDirty);
   const close = (): void => {
-    if (!isDirty || confirmOnTarget('Discard what you wrote of this memory?')) onClose();
+    if (!isDirty || confirmOnTarget(MEMORY_WORDS.discard)) onClose();
   };
   const submit = (event?: SyntheticEvent): void => {
     event?.preventDefault();
@@ -130,7 +110,7 @@ export function MemoryEditor({ start, onSave, onClose }: Readonly<Props>): React
       }}
     >
       <textarea className="settings-input agp-area" aria-label="Memory" autoFocus rows={3} maxLength={AGENT_MEMORY_TEXT_MAX} value={fields.text} onChange={(event) => set({ text: event.target.value })} />
-      <input className="settings-input" aria-label="Files and symbols it cites" placeholder="Files and symbols it cites, separated by commas (optional)" value={cited} onChange={(event) => setCited(event.target.value)} />
+      <input className="settings-input" aria-label="Files and symbols it cites" placeholder={MEMORY_WORDS.cites} value={cited} onChange={(event) => setCited(event.target.value)} />
       <div className="agp-form-row">
         <Choices fields={fields} set={set} />
         <span className="agp-dim">

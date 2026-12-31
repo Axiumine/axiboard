@@ -11,6 +11,7 @@ import { SessionBody } from '@/components/session/SessionBody';
 import { RunsAs } from '@/components/agents/RunsAs';
 import { LaunchedBy } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
+import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
@@ -79,6 +80,10 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   }, [view]);
   const follow = useCallback((next: string) => onSessionChange(next, viewRef.current), [onSessionChange]);
   const data = useSessionData(sessionId, follow);
+  useChatAsked(
+    data.sessionId,
+    useCallback(() => showView('chat'), [showView]),
+  );
   const context = useContextUsage(data.sessionId);
   const { session, state, track, working, isTerminal, running } = data;
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;

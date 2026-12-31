@@ -3,13 +3,12 @@
 // The verdicts of a session's folder, the newest first, each saying whether the branch changed since.
 import type { ReactElement } from 'react';
 import type { AgentReview } from '../../../common/ipc/agents-review-api';
+import { trialTitleOf, VERDICT_TEXT } from '../../../../shared/src/agents-quality-words';
 import { SaveAsTrialButton } from './save-as-trial';
-
-export const VERDICT_TEXT: Record<AgentReview['verdict'], string> = { pass: 'pass', issues: 'issues', 'cannot-check': 'cannot check', override: 'passed over by you' };
 
 /** What was found wrong can be a case: it starts before the reviewed commit. */
 function trialOf({ projectId, folder, commit, branch, summary }: AgentReview): Parameters<typeof SaveAsTrialButton>[0]['request'] {
-  return { projectId, folder, head: commit, title: summary.split('\n', 1).join('').slice(0, 200) || `Work on ${branch}` };
+  return { projectId, folder, head: commit, title: trialTitleOf({ summary, branch }) };
 }
 
 function Verdict({ review }: Readonly<{ review: AgentReview }>): ReactElement {

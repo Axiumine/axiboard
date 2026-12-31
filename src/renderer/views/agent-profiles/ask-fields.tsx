@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { ADD_PROJECT_FOR_SESSION } from '../../../../shared/src/agents-actions-text';
+import { maskedNote, QUICK_QUESTIONS } from '../../../../shared/src/agents-ask-model';
 import { present } from '../../../common/present';
 import { accountLabel, claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
@@ -14,7 +16,6 @@ import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { agentMenuRows } from './agent-menu';
 import { Toggle } from './settings-fields';
 import type { AskForm } from './ask-form';
-import { maskedNote, QUICK_QUESTIONS } from './ask-model';
 
 function accountWords({ cli, claudeConfigDir }: AgentProfileRow): string {
   if (cli !== 'claude') return `${CLI_NAMES[cli]} login`;
@@ -116,7 +117,7 @@ export function AboutField({ form }: Readonly<{ form: AskForm }>): ReactElement 
 
 function ProjectField({ form }: Readonly<{ form: AskForm }>): ReactElement {
   const projects = startProjects();
-  if (!projects.length) return <div className="agp-warning">Add a project first: a session starts in a project.</div>;
+  if (!projects.length) return <div className="agp-warning">{ADD_PROJECT_FOR_SESSION}</div>;
   return (
     <>
       <span className="settings-label">Project</span>

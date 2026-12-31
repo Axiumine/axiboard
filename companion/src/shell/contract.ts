@@ -17,7 +17,7 @@ export type MessageBox = { title: string; message?: string; buttons: string[]; c
 export type ShellCommand =
   | { type: 'open-path'; path: string }
   /** A window of its own opened this: a screen of the main window's. */
-  | { type: 'push'; path: string }
+  | { type: 'push'; path: string; carried?: string }
   /** This window is asked to close: it saves what it has, then answers (windows.answerClose). The main one is asked only when something unsaved in it held its closing. */
   | { type: 'close' }
   | { type: 'notification'; data: Record<string, unknown> }
@@ -93,7 +93,7 @@ export interface AxiboardShell {
     /** What this window of its own is called in its title bar. */
     setTitle(title: string): void;
     /** Opens `path` in the main window, and brings it to the front. */
-    openInMain(path: string): void;
+    openInMain(path: string, carried?: string): void;
     /** Closes every window of its own, each after what it has to save; false when the user kept one open. */
     closeAll(): Promise<boolean>;
     /** Whether this window, asked to close, can go. */

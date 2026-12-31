@@ -3,6 +3,7 @@
 // Starts the session of the agent that was asked: in the folder of the session it was asked from, beside it in a split
 // or in its place, as Continue in… does; from elsewhere in the project's folder.
 import { AGENT_CLIS, type AgentCli } from '../../../../shared/src/agent-profile';
+import { askSessionName } from '../../../../shared/src/agents-ask-model';
 import type { AgentAskReady } from '../../../common/ipc/agents-api';
 import { launchNewSession } from '../../app/shell/open-session';
 import { app } from '../../app/shell/state';
@@ -44,7 +45,7 @@ export interface AskStart {
 }
 
 async function start({ ready, place, beside }: AskStart, defaults: Record<string, unknown>): Promise<void> {
-  const name = nameOf(ready.options.initialPrompt);
+  const name = askSessionName(ready.options.initialPrompt);
   const options = { ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !WITHOUT.has(key))), ...ready.options, ...(name && { sessionName: name }) };
   if (!beside) {
     await launchNewSession(place, options);
@@ -52,22 +53,6 @@ async function start({ ready, place, beside }: AskStart, defaults: Record<string
   }
   const newId = await launchNewSession(place, options, { focus: false });
   if (newId) defaultSplitPlace(beside, { direction: 'auto', scope: tileState.scope })(newId);
-}
-
-/** The longest name given to a session. */
-const NAMED = 60;
-
-/** The first line of the question, as main masked it in the first message: the name of the session. */
-function nameOf(prompt: unknown): string {
-  const line =
-    typeof prompt === 'string'
-      ? prompt
-          .split('\n', 1)
-          .join('')
-          .replace(/^Question: /, '')
-          .trim()
-      : '';
-  return line.length > NAMED ? `${line.slice(0, NAMED - 1).trimEnd()}…` : line;
 }
 
 /** Checked first, as every start of an agent is; whether it was started. */

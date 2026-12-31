@@ -4,6 +4,7 @@
 // is a proposal, to accept or edit in Memory.
 import type { ReactElement } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { LEARNINGS_WORDS } from '../../../../shared/src/agents-learn-words';
 import type { AgentLearning } from '../../../common/ipc/agents-facts-api';
 import { changing } from './agent-changes';
 import { useAgentData } from './agent-knowledge-data';
@@ -31,10 +32,10 @@ function Row({ agentId, learning, reload }: Readonly<{ agentId: string; learning
         </span>
       </div>
       {noted ? (
-        <span className="agp-dim">noted</span>
+        <span className="agp-dim">{LEARNINGS_WORDS.noted}</span>
       ) : (
         <button type="button" className="ws-btn ws-btn--sm agp-propose-note" onClick={propose}>
-          Propose a note
+          {LEARNINGS_WORDS.propose}
         </button>
       )}
     </div>
@@ -47,8 +48,8 @@ export function LearningsCard({ agent }: Readonly<{ agent: AgentProfile }>): Rea
   return (
     <div className="ws-card">
       <div className="ws-card-h">
-        <span className="ws-card-title">From its sessions</span>
-        <span className="ws-card-meta">counted, last 30 days</span>
+        <span className="ws-card-title">{LEARNINGS_WORDS.title}</span>
+        <span className="ws-card-meta">{LEARNINGS_WORDS.meta}</span>
       </div>
       {data.map((learning) => (
         <Row key={`${learning.projectId}:${learning.kind}:${learning.subject}`} agentId={agent.id} learning={learning} reload={reload} />

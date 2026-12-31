@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { AGENT_LIST_WORDS, matchingAgents, orderedAgents } from '../../../../shared/src/agents-roster-list';
 import { useValue } from '../../state/useStore';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
@@ -13,20 +14,6 @@ import { showNewAgentMenu } from './agent-changes';
 import { AgentEntry } from './AgentRow';
 import { loadAgents, useAgentsSync } from './agents-store';
 import { agentsData, agentsOrder, agentsQuery, selectedAgentId, type AgentsOrder } from './agents-view-state';
-
-/** The agents the search keeps: by name or by what they are for. */
-function matching(rows: readonly AgentProfileRow[], query: string): readonly AgentProfileRow[] {
-  const wanted = query.trim().toLowerCase();
-  return wanted ? rows.filter((row) => `${row.name}\n${row.role}`.toLowerCase().includes(wanted)) : rows;
-}
-
-/** Recent: the working ones first, then the last changed. */
-function ordered(rows: readonly AgentProfileRow[], order: AgentsOrder): AgentProfileRow[] {
-  const byName = (a: AgentProfileRow, b: AgentProfileRow): number => a.name.localeCompare(b.name);
-  if (order === 'name') return [...rows].sort(byName);
-  const open = (row: AgentProfileRow): number => Number(row.figures.running + row.figures.attention > 0);
-  return [...rows].sort((a, b) => open(b) - open(a) || b.updatedAt.localeCompare(a.updatedAt) || byName(a, b));
-}
 
 /** The first one the sections show: the active ones, those on a schedule after the others. */
 function firstShown(rows: readonly AgentProfileRow[]): string | null {
@@ -39,7 +26,7 @@ function useSelection(rows: readonly AgentProfileRow[], order: AgentsOrder, isRe
   const selected = useValue(selectedAgentId);
   useEffect(() => {
     if (!isReady || rows.some((row) => row.id === selected)) return;
-    selectedAgentId.set(firstShown(ordered(rows, order)));
+    selectedAgentId.set(firstShown(orderedAgents(rows, order)));
   }, [rows, order, isReady, selected]);
   return selected;
 }
@@ -96,7 +83,7 @@ function Archived({ isSearching, ...props }: Readonly<SectionProps & { isSearchi
     <>
       <button type="button" className={`proj-section proj-section--toggle agp-archived${shows ? ' open' : ''}`} aria-expanded={shows} onClick={() => setOpen(!isOpen)}>
         <Icon svg={PICONS.chevronRight(10)} />
-        Archived <span className="pane-sec-count">{props.rows.length}</span>
+        {AGENT_LIST_WORDS.archived} <span className="pane-sec-count">{props.rows.length}</span>
       </button>
       {shows ? <Entries {...props} /> : null}
     </>
@@ -109,8 +96,8 @@ function Sections({ rows, selected, isSearching }: Readonly<{ rows: readonly Age
   const shared = { selected, drawers };
   return (
     <>
-      <Section title="Your agents" rows={active.filter((row) => !row.scheduled)} {...shared} />
-      <Section title="On a schedule" rows={active.filter((row) => row.scheduled)} {...shared} />
+      <Section title={AGENT_LIST_WORDS.yours} rows={active.filter((row) => !row.scheduled)} {...shared} />
+      <Section title={AGENT_LIST_WORDS.scheduled} rows={active.filter((row) => row.scheduled)} {...shared} />
       <Archived rows={rows.filter((row) => row.status === 'archived')} isSearching={isSearching} {...shared} />
     </>
   );
@@ -122,20 +109,20 @@ function ListBody(): ReactElement {
   const query = useValue(agentsQuery);
   const order = useValue(agentsOrder);
   const selected = useSelection(rows, order, status === 'ready');
-  if (status === 'loading') return <div className="plans-empty">Loading agents…</div>;
+  if (status === 'loading') return <div className="plans-empty">{AGENT_LIST_WORDS.loading}</div>;
   if (status === 'error') {
     return (
       <div className="plans-empty" role="alert">
-        The agents could not be read. {error}
+        {AGENT_LIST_WORDS.unread} {error}
         <button type="button" className="ws-btn ws-btn--sm agp-retry" onClick={() => void loadAgents()}>
           Retry
         </button>
       </div>
     );
   }
-  if (!rows.length) return <div className="plans-empty">No agent yet. An agent is a role you give Claude Code, Codex or OpenCode: its instructions, model and permissions.</div>;
-  const found = ordered(matching(rows, query), order);
-  if (!found.length) return <div className="plans-empty">No agent matches your search.</div>;
+  if (!rows.length) return <div className="plans-empty">{AGENT_LIST_WORDS.none}</div>;
+  const found = orderedAgents(matchingAgents(rows, query), order);
+  if (!found.length) return <div className="plans-empty">{AGENT_LIST_WORDS.noMatch}</div>;
   return <Sections rows={found} selected={selected} isSearching={!!query.trim()} />;
 }
 

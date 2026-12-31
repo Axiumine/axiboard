@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { AGENT_INSTRUCTIONS_MAX, AGENT_NAME_MAX, AGENT_ROLE_MAX } from '../../../../shared/src/agent-profile';
+import { LEARN_WORDS } from '../../../../shared/src/agents-learn-words';
 import type { AgentLearnResult } from '../../../common/ipc/agents-learn-api';
 import { changing } from './agent-changes';
 
@@ -29,7 +30,7 @@ function CreateButton({ isDisabled, onClick }: Readonly<{ isDisabled: boolean; o
     <div className="agp-form-row">
       <span className="ws-flex" />
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-create" disabled={isDisabled} onClick={onClick}>
-        Create the agent
+        {LEARN_WORDS.create}
       </button>
     </div>
   );
@@ -95,8 +96,8 @@ export function ProjectResult({ result, onCreate }: Readonly<{ result: Result<'p
     <>
       <IdentityFields value={identity} onChange={setIdentity} />
       <pre className="agp-learn-text">{result.instructions}</pre>
-      <TickList title="Commands, added to its instructions" rows={result.commands.map((one) => ({ text: `${one.command} — ${one.purpose}`, source: one.source }))} ticks={commands} />
-      <TickList title="First memories, of this project" rows={result.memories} ticks={memories} />
+      <TickList title={LEARN_WORDS.commands} rows={result.commands.map((one) => ({ text: `${one.command} — ${one.purpose}`, source: one.source }))} ticks={commands} />
+      <TickList title={LEARN_WORDS.memories} rows={result.memories} ticks={memories} />
       <CreateButton isDisabled={!identity.name.trim()} onClick={() => onCreate({ ...identity, commands: [...commands.picked], memories: [...memories.picked] })} />
     </>
   );

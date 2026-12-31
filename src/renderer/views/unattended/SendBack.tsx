@@ -4,16 +4,13 @@
 // gets the failed checks and the comments; the push stays yours.
 import { useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
-import type { SessionPullRequest } from '../../../../shared/src/session-next-step';
+import { AWAY_WORDS, failedPullRequest } from '../../../../shared/src/agents-away-unattended';
 import { fieldsOf } from '../../../common/unknown-values';
 import { useSessionPullRequests } from '../../state/session-pull-requests';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { changing } from '../agent-profiles/changing';
 
-const FAILED = new Set<unknown>(['FAILURE', 'ERROR']);
-
-/** The open pull request whose checks failed, if any. */
-export const failedPullRequest = (pulls: readonly SessionPullRequest[]): SessionPullRequest | undefined => pulls.find((pr) => FAILED.has(pr.checks) && (pr.state ?? 'OPEN') === 'OPEN');
+export { failedPullRequest };
 
 /** The sessions being sent to: reading the checks takes seconds, and a second press must not send them twice. */
 const sending = new Set<string>();
@@ -35,7 +32,7 @@ export async function sendBack(sessionId: string, url: string): Promise<void> {
   sending.add(sessionId);
   tellWatchers();
   try {
-    if (await changing(() => window.api.sendBackPullRequest(sessionId, url))) alertOnTarget('Sent: the session has the failed checks and the comments.');
+    if (await changing(() => window.api.sendBackPullRequest(sessionId, url))) alertOnTarget(AWAY_WORDS.sent);
   } finally {
     sending.delete(sessionId);
     tellWatchers();

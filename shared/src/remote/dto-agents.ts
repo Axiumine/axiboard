@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The agents as a paired device sees them (the desktop's remote-agents.ts): what a list and a page show, never
-// instructions, memory, permissions or accounts.
+// The agents as a paired device sees them in what it could read first (the desktop's remote-agents.ts): what a list and
+// a page show. The whole profiles, with what changes them, are in the dto-agents-*.ts files.
 
 import type { AgentCli, AgentHow } from '../agent-profile';
 
@@ -37,8 +37,20 @@ export type RemoteAgentCheck = {
   ok: boolean;
   cli: AgentCli;
   billing: 'subscription' | 'usage' | 'unknown';
+  /** The Claude account it would start with; a computer from before the agents could be made on a device sends none. */
+  account?: string | null;
   problems: { level: 'stop' | 'warn'; code: string; text: string }[];
   notes: string[];
 };
 
-export type RemoteAgentDefaults = { project: string | null; tracks: Record<string, string> };
+export type RemoteSavedAgent = { id: string; name: string };
+
+/**
+ * `project` and `tracks` hold only an agent that can start. `saved` says each saved default by its name, one that cannot
+ * start too; a computer from before the agents could be made on a device sends none.
+ */
+export type RemoteAgentDefaults = {
+  project: string | null;
+  tracks: Record<string, string>;
+  saved?: { project: RemoteSavedAgent | null; tracks: Record<string, RemoteSavedAgent> };
+};

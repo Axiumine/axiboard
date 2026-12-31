@@ -24,12 +24,12 @@ export function sentOf(identifier: string): number | null {
 }
 
 /** An alert here; one of what another device sent has all of it, to open with no computer to ask. */
-export type CenterAlert = SessionAlert & { sent?: UserNotification };
+export type CenterAlert = SessionAlert & { sent?: UserNotification; agent?: string };
 
 /** A notification of the center as the computer announces it (session-alert). */
 export function alertOf(item: UserNotification): CenterAlert {
-  const { id, sessionId, title, body, session, lastAt, setup } = item;
-  const alert = { sessionId, kind: 'attention' as const, title, at: lastAt, notificationId: id, ...(setup ? { setup } : {}) };
+  const { id, sessionId, title, body, session, lastAt, setup, agent } = item;
+  const alert = { sessionId, kind: 'attention' as const, title, at: lastAt, notificationId: id, ...(setup ? { setup } : {}), ...(agent ? { agent } : {}) };
   return item.kind === 'sent' ? { ...alert, body: sentSummary(body, item.files ?? []), sent: item } : { ...alert, body: body || session };
 }
 

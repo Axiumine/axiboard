@@ -3,6 +3,7 @@
 // An agent in the list of the Agents tab: the row, drawn as a project's one, and the drawer of its last sessions.
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import type { AgentProfileRow, AgentSessionRow } from '../../../../shared/src/agent-profile';
+import { agentSubLine } from '../../../../shared/src/agents-roster-list';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { useValue } from '../../state/useStore';
@@ -15,16 +16,6 @@ import { whyNotStartable } from './startable';
 
 /** How many of its last sessions the drawer shows. */
 const IN_DRAWER = 3;
-
-export const counted = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
-
-/** Its second line: what it runs on, and what it has learned. */
-function subOf({ model, effort, figures }: AgentProfileRow): string {
-  const parts = [model || 'default model', effort];
-  if (figures.memory) parts.push(counted(figures.memory, 'memory', 'memories'));
-  if (figures.skills) parts.push(counted(figures.skills, 'skill'));
-  return parts.filter(Boolean).join(' · ');
-}
 
 /** The dot of what its open sessions do, with how many. */
 function RowStatus({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElement | null {
@@ -71,7 +62,7 @@ function RowText({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElement 
           </span>
         ) : null}
       </span>
-      <span className="proj-sub">{subOf(agent)}</span>
+      <span className="proj-sub">{agentSubLine(agent)}</span>
     </span>
   );
 }

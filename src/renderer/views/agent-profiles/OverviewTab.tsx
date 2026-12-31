@@ -3,6 +3,7 @@
 // The Overview tab of an agent: what waits for the user, what it runs on, and its sessions of now and before.
 import type { ReactElement, ReactNode } from 'react';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
+import { permissionsText } from '../../../../shared/src/agents-words-overview';
 import { claudeAccounts, accountLabel } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { CLI_NAMES } from './agent-look';
@@ -30,16 +31,6 @@ function Card({ title, meta, children }: Readonly<{ title: string; meta?: string
   );
 }
 
-/** The permissions that differ from the folder's, in words. */
-function permissionsText(agent: AgentProfile): string {
-  const own = PERMISSIONS[agent.cli].flatMap(({ key, label, choices }) => {
-    const choice = choices.find((one) => one.value === agent.permissions[key]);
-    // The line already says Permissions.
-    return choice ? [label === 'Permissions' ? choice.label : `${label}: ${choice.label}`] : [];
-  });
-  return own.join(', ') || 'the ones of the folder';
-}
-
 function RunsWith({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   useValue(claudeAccounts);
   const account = agent.claudeConfigDir ? accountLabel(agent.claudeConfigDir) : 'Automatic';
@@ -50,7 +41,7 @@ function RunsWith({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
         <br />
         Account: <b>{agent.cli === 'claude' ? account : `${CLI_NAMES[agent.cli]} login`}</b>
         <br />
-        Permissions: {permissionsText(agent)}
+        Permissions: {permissionsText(agent, PERMISSIONS[agent.cli])}
       </div>
     </Card>
   );

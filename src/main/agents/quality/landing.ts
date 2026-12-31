@@ -22,8 +22,8 @@ export interface LandingDeps {
 }
 
 const COMMIT = /^[0-9a-f]{40}$/;
-const RULES_MAX = 50;
-const PATTERN_MAX = 300;
+export const RULES_MAX = 50;
+export const PATTERN_MAX = 300;
 
 const globOf = (pattern: string): string => (pattern.endsWith('/') ? `${pattern}**` : pattern);
 

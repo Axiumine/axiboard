@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentInvalidReference } from '../../../common/ipc/agents-facts-api';
+import { INVALID_REFERENCES_HINT } from '../../../../shared/src/agents-knowledge-memory';
 import { times } from '../../../../shared/src/activity-text';
 import { projectWindow } from '../../app/shell/state';
 import { openAgentPage } from '../agent-profiles/agents-page';
@@ -35,7 +36,7 @@ export function ReferencesSection({ projectId }: Readonly<{ projectId: string }>
   return (
     <section className="ac-section" id="ac-references">
       <h3 className="ac-h">{times(found.length, 'reference')} no longer valid</h3>
-      <p className="ac-hint">Cited in the instruction files of the project and by its agents, and not there any more.</p>
+      <p className="ac-hint">{INVALID_REFERENCES_HINT}</p>
       <ul className="ac-card ac-signal-list">
         {found.map(({ where, profileId, tab, text }) => (
           <li key={`${where}:${text}`}>

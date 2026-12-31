@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { firstReviewer, passOverQuestion, reviewSentText } from '../../../../shared/src/agents-quality-words';
 import type { AgentReview, AgentReviewPreview, AgentReviewRequest } from '../../../common/ipc/agents-review-api';
 import { present } from '../../../common/present';
 import { confirmOnTarget } from '../../ui/overlay-target';
@@ -18,11 +19,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** The reviewer's template first, else the first agent: the dialog is opened with one at least. */
-const firstReviewer = (agents: readonly AgentProfileRow[]): string => present(agents.find((agent) => /review/i.test(agent.name)) ?? agents[0], 'agent').id;
-
 function useReview(sessionId: string, agents: readonly AgentProfileRow[]) {
-  const [profileId, setProfile] = useState(() => firstReviewer(agents));
+  const [profileId, setProfile] = useState(() => present(firstReviewer(agents), 'agent').id);
   const [cli, setCli] = useState('');
   const [folder, setFolder] = useState('');
   const [preview, setPreview] = useState<AgentReviewPreview | null>(null);
@@ -59,7 +57,7 @@ function useReview(sessionId: string, agents: readonly AgentProfileRow[]) {
   };
   const passOver = async (): Promise<void> => {
     const landing = preview?.landing;
-    if (!landing || !confirmOnTarget(`${landing.reason}\n\nLet it land without a pass?`)) return;
+    if (!landing || !confirmOnTarget(passOverQuestion(landing.reason))) return;
     const answer = await window.api.allowAgentLanding(landing);
     if ('error' in answer) setError(answer.error);
     else {
@@ -85,12 +83,7 @@ function Repository({ preview, onPick }: Readonly<{ preview: AgentReviewPreview;
 }
 
 function Sent({ preview }: Readonly<{ preview: AgentReviewPreview }>): ReactElement {
-  return (
-    <div className="agp-ask-note">
-      The request, the plan and the diff of {preview.files} files ({Math.ceil(preview.chars / 1000)}k characters{preview.cut ? ', cut' : ''}, {preview.masked} secrets masked) go to {preview.provider}. It has no tool and no file, so it changes nothing.
-      {preview.sameCli ? ' This is the CLI that did the work: not an independent model.' : ''}
-    </div>
-  );
+  return <div className="agp-ask-note">{reviewSentText(preview)}</div>;
 }
 
 export function ReviewDialog({ sessionId, agents, onClose }: Readonly<Props>): ReactElement {

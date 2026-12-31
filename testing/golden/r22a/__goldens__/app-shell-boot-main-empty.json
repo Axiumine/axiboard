@@ -191,7 +191,19 @@
         "        <div class=\"proj-toolbar\">",
         "          <button aria-haspopup=\"menu\" class=\"agp-new-agent proj-new-btn\" type=\"button\">New agent</button>",
         "        </div>",
-        "        <div class=\"agp-list\">",
+        "        <div class=\"agp-lists\">",
+        "          <div aria-label=\"Agents\" class=\"list-seg\" role=\"tablist\">",
+        "            <button aria-controls=\"agents-list-panel\" aria-selected=\"true\" class=\"active agp-list-tab\" data-agents-list=\"catalog\" id=\"agents-list-tab-catalog\" role=\"tab\" type=\"button\">",
+        "              Catalog",
+        "              <span class=\"pane-sec-count\">0</span>",
+        "            </button>",
+        "            <button aria-controls=\"agents-list-panel\" aria-selected=\"false\" class=\"agp-list-tab\" data-agents-list=\"used\" id=\"agents-list-tab-used\" role=\"tab\" type=\"button\">",
+        "              Used",
+        "              <span class=\"pane-sec-count\">0</span>",
+        "            </button>",
+        "          </div>",
+        "        </div>",
+        "        <div aria-labelledby=\"agents-list-tab-catalog\" class=\"agp-list\" id=\"agents-list-panel\" role=\"tabpanel\">",
         "          <div class=\"plans-empty\">No agent yet. An agent is a role you give Claude Code, Codex or OpenCode: its instructions, model and permissions.</div>",
         "        </div>",
         "      </div>",
@@ -264,6 +276,7 @@
         "            <h2>Create your first agent</h2>",
         "            <p>An agent is a profile Axiboard starts a normal Claude Code, Codex or OpenCode session with. The login stays the one of the CLI.</p>",
         "            <button aria-haspopup=\"menu\" class=\"ws-btn ws-btn--primary\" type=\"button\">New agent</button>",
+        "            <button class=\"agp-browse ws-btn\" type=\"button\">Browse the catalog</button>",
         "          </div>",
         "        </div>",
         "      </div>",
@@ -745,6 +758,10 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "getAgentCatalog",
+          "args": []
         },
         {
           "method": "onFileChanged",

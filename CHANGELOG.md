@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-31
+
+This version brings all of 3.0.0 below, which was not published: a check stopped its release.
+
+### Added
+
+- **Refresh** in every terminal of Axiboard Mobile and Axiboard Remote, in the corner of each card of Terminals and in the bar over a terminal: it draws the terminal again.
+
+### Fixed
+
+- A terminal opened on a phone after the computer's Axiboard restarted shows its screen at once: before, it could stay empty or old until **Fit to phone** was turned on and off.
+- A terminal enlarged from its card in Terminals stays above the keyboard while you type in it, and the New session button is no longer over its last lines.
+- The Overview of Axiboard Mobile no longer fails to open on Android and iOS.
+- A phone that lets a terminal go gives it back the size it had, also when no window of the computer has shown it yet.
+
 ## [3.0.0] - 2026-12-31
 
 ### Added

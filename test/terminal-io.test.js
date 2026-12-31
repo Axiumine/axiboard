@@ -7,7 +7,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createRemoteTerminals, createTypeIntoSession } = require(srcPaths.file('src/main/app/terminal-io.ts'));
+const { createRemoteTerminals, createTypeIntoSession, drawForRemote } = require(srcPaths.file('src/main/app/terminal-io.ts'));
 
 /** The app's sessions, and what reaches the phones and the terminals. */
 function load() {
@@ -75,6 +75,78 @@ test("only the phone that fitted a PTY gives it the window's size back, or 120x3
     ['resize', 'unsized', 120, 30],
     ['fanout', 'unsized', 120, 30],
   ]);
+});
+
+test('a session no window has sized gets its own size back from a phone, not 120x30', () => {
+  const { calls, session, io } = load();
+  const phone = { id: 'phone' };
+  const kept = session('kept', { remoteFit: phone });
+  Object.assign(kept.pty, { cols: 180, rows: 50 });
+  io.resizeForRemote(kept, 45, 30);
+  assert.deepEqual({ ...io.releaseRemoteFit(kept, phone) }, { cols: 180, rows: 50 });
+  assert.deepEqual(calls.at(-2), ['resize', 'kept', 180, 50]);
+});
+
+/** A session picked up again, whose PTY keeps the size it is given. */
+function pickedUp({ session, calls }, name, extra = {}) {
+  const kept = session(name, { firstResize: true, ...extra });
+  Object.assign(kept.pty, {
+    cols: 180,
+    rows: 50,
+    resize(cols, rows) {
+      calls.push(['resize', name, cols, rows]);
+      if (extra.resizeFails) throw new Error('exited');
+      Object.assign(kept.pty, { cols, rows });
+    },
+  });
+  return kept;
+}
+
+test('a phone that opens a session no window has shown has its program draw the screen again, once', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const all = load();
+  const kept = pickedUp(all, 'kept');
+  drawForRemote(kept);
+  drawForRemote(kept);
+  assert.deepEqual(all.calls, [], 'after the replay');
+  t.mock.timers.tick(50);
+  t.mock.timers.tick(50);
+  assert.deepEqual(all.calls, [
+    ['resize', 'kept', 181, 50],
+    ['resize', 'kept', 180, 50],
+  ]);
+  assert.equal(kept.firstResize, true, 'the first window that shows it does it too');
+  drawForRemote(kept);
+  t.mock.timers.tick(200);
+  assert.equal(all.calls.length, 2);
+});
+
+test('nothing is drawn again for a shell, a session a window has sized, one of no known size, or one that has ended', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const all = load();
+  const unsized = pickedUp(all, 'unsized');
+  Object.assign(unsized.pty, { cols: 0 });
+  const ended = pickedUp(all, 'ended');
+  const gone = pickedUp(all, 'gone', { resizeFails: true });
+  for (const kept of [pickedUp(all, 'shell', { isPlainTerminal: true }), pickedUp(all, 'shown', { firstResize: false }), unsized, ended, gone]) drawForRemote(kept);
+  ended.exited = true;
+  t.mock.timers.tick(50);
+  t.mock.timers.tick(50);
+  assert.deepEqual(all.calls, [['resize', 'gone', 181, 50]]);
+});
+
+test('a size that comes meanwhile stays', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const all = load();
+  const before = pickedUp(all, 'before');
+  const during = pickedUp(all, 'during');
+  drawForRemote(before);
+  drawForRemote(during);
+  before.pty.cols = 45;
+  t.mock.timers.tick(50);
+  during.pty.cols = 45;
+  t.mock.timers.tick(50);
+  assert.deepEqual(all.calls, [['resize', 'during', 181, 50]]);
 });
 
 test('a line is typed into the first running session with that id, as its key or as its real id', () => {

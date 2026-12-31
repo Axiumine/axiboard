@@ -9,7 +9,7 @@
         "S4: true"
       ],
       "html": [
-        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "<div id=\"sidebar-content\">",
         "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\">",
         "    <span class=\"pane-title\">Row</span>",
         "    <button class=\"pane-btn\" type=\"button\">x</button>",
@@ -70,10 +70,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -90,7 +89,7 @@
         "S4: true"
       ],
       "html": [
-        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "<div id=\"sidebar-content\">",
         "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\" draggable=\"true\">",
         "    <span class=\"pane-title\">Row</span>",
         "    <button class=\"pane-btn\" type=\"button\">x</button>",
@@ -151,10 +150,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -171,7 +169,7 @@
         "S4: true"
       ],
       "html": [
-        "<div id=\"sidebar-content\" style=\"display: none\">",
+        "<div id=\"sidebar-content\">",
         "  <div class=\"pane-session\" data-session-id=\"S1-0000-aaaa-bbbb\" draggable=\"false\">",
         "    <span class=\"pane-title\">Row</span>",
         "    <button class=\"pane-btn\" type=\"button\">x</button>",
@@ -232,10 +230,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -296,10 +293,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -360,10 +356,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -424,10 +419,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -488,10 +482,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -546,10 +539,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -610,10 +602,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {

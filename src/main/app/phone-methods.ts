@@ -13,6 +13,7 @@ import { deviceDownloadsGone } from '../remote-downloads';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import { createRemoteTasks } from '../remote-tasks';
 import { createCodeMethods } from '../remote-code';
+import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
 import type { ClientHandle } from '../remote-server';
 import type { createPhoneFileAccess } from './phone-files';
@@ -50,6 +51,7 @@ function terminalMethods({ activeSessions, terminals, terminalFanout }: PhoneMet
     'attach-terminal': (client: ClientHandle, sessionId: string, sinceSeq?: number | null) => {
       const session = liveSession(sessionId);
       if (!session) throw new Error('This session is not running');
+      drawForRemote(session);
       return terminalFanout.attach(session, sessionId, client, sinceSeq ?? null);
     },
     'detach-terminal': (client: ClientHandle, sessionId: string) => {

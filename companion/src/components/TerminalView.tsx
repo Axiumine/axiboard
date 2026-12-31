@@ -28,6 +28,7 @@ import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNot
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
 import { ON_COMPUTER } from '@/shell/words';
+import { refreshTerminal } from '@/terminal/refresh';
 import { buildSearchRegExp } from '@axiboard/shared/text-search';
 
 // react-native-webview types its class as WebView<P = undefined>, which makes
@@ -67,8 +68,10 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  *
  * In a split (`onPaneKey`) a click says which pane has the keyboard, and Cmd or Ctrl with Alt and an arrow moves it.
  *
- * `card` is a card of the Session Overview page: no toolbar, and the text as
- * large as lets the computer's columns fit the card's width.
+ * `card` is a card of the Session Overview page: no toolbar but Refresh in its
+ * corner, and the text as large as lets the computer's columns fit the card's width.
+ *
+ * Refresh draws the terminal again (terminal/refresh.ts).
  */
 export function TerminalView({
   sessionId,
@@ -102,6 +105,8 @@ export function TerminalView({
   const lastSeq = useRef<number | null>(null);
   const idRef = useRef(sessionId);
   const fitRef = useRef(FIT_BY_DEFAULT);
+  const plain = useRef(false);
+  const sizeRef = useRef({ cols: 0, rows: 0 });
   const online = useConnection((s) => s.status.state === 'online');
   const computer = useConnection((s) => s.desktop?.name);
   const appActive = useAppActive();
@@ -226,6 +231,7 @@ export function TerminalView({
         if (event === 'terminal-reset') {
           const [, data, seq, meta] = args;
           lastSeq.current = seq;
+          plain.current = !!meta?.plain;
           if (fit.sized(meta?.cols, meta?.rows)) takenBack();
           run(`ax.reset(${JSON.stringify(data)}, ${meta?.cols || 0}, ${meta?.rows || 0})`);
         } else if (event === 'terminal-data') {
@@ -304,7 +310,8 @@ export function TerminalView({
         if (message.text) askAbout({ sessionId: idRef.current, selection: message.text });
         else Alert.alert('Select text in the terminal first.');
       } else if (message.type === 'size') {
-        setSize({ cols: message.cols || 0, rows: message.rows || 0, width: message.width || 0 });
+        sizeRef.current = { cols: message.cols || 0, rows: message.rows || 0 };
+        setSize({ ...sizeRef.current, width: message.width || 0 });
       } else if (message.type === 'measure' && fitRef.current && message.cols && message.rows) {
         fit.ask(idRef.current, message.cols, message.rows);
       } else if (message.type === 'file' && typeof message.reference === 'string') {
@@ -339,6 +346,13 @@ export function TerminalView({
     },
     [run, fit],
   );
+
+  const refresh = () => {
+    refreshTerminal({ id: () => idRef.current, size: () => sizeRef.current, plain: () => plain.current, fitted: () => fitRef.current, fit }).then(
+      () => setError(''),
+      (err: Error) => setError(err.message),
+    );
+  };
 
   const changeFont = (delta: number) => {
     const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fontSize + delta));
@@ -376,7 +390,19 @@ export function TerminalView({
   // A phone's toolbar is over the terminal; a computer's is a small one in its corner.
   const tools =
     compact || card ? null : (
-      <TerminalTools roomy={roomy} fitToPhone={fitToPhone} onFit={() => setFit(!fitToPhone)} size={viewWidth < NARROW && canAsk ? '' : sizeLabel(size.cols, size.rows)} onAsk={canAsk ? () => run('ax.ask()') : undefined} finding={finding} onFind={() => setFinding(!finding)} fontSize={fontSize} onFont={changeFont} />
+      <TerminalTools
+        roomy={roomy}
+        fitToPhone={fitToPhone}
+        onFit={() => setFit(!fitToPhone)}
+        narrow={viewWidth > 0 && viewWidth < NARROW}
+        onRefresh={refresh}
+        size={viewWidth < NARROW && canAsk ? '' : sizeLabel(size.cols, size.rows)}
+        onAsk={canAsk ? () => run('ax.ask()') : undefined}
+        finding={finding}
+        onFind={() => setFinding(!finding)}
+        fontSize={fontSize}
+        onFont={changeFont}
+      />
     );
 
   return (
@@ -425,6 +451,11 @@ export function TerminalView({
           </View>
         )}
         {ON_COMPUTER ? tools : null}
+        {card && attached ? (
+          <Pressable onPress={refresh} hitSlop={6} style={({ pressed }) => [styles.refresh, pressed && styles.refreshPressed]} accessibilityRole="button" accessibilityLabel="Refresh the terminal">
+            <Ionicons name="refresh-outline" size={17} color={colors.textDim} />
+          </Pressable>
+        ) : null}
       </View>
       {files.sheet}
     </View>
@@ -440,5 +471,7 @@ const styles = StyleSheet.create({
   error: { color: colors.attention, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   web: { flex: 1 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
+  refresh: { position: 'absolute', top: spacing.xs, right: spacing.xs, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, opacity: 0.85 },
+  refreshPressed: { opacity: 1, backgroundColor: colors.raised },
   loadingText: { color: colors.textDim, fontSize: 15 },
 });

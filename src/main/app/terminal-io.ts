@@ -12,6 +12,11 @@ interface IoSession {
   realSessionId?: string;
   remoteFit?: unknown;
   desktopSize?: { cols: number; rows: number };
+  isPlainTerminal?: boolean;
+  /** No window has sized it since it was started or picked up (terminal-size.ts). */
+  firstResize?: boolean;
+  /** Its program was asked to draw its screen again for a phone. */
+  drawnForRemote?: boolean;
   pty: { resize(cols: number, rows: number): void; write(data: string): void; cols?: number; rows?: number };
 }
 
@@ -19,6 +24,9 @@ export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
   activeSessions: Map<string, S>;
   terminalFanout: { resized(session: S, cols: number, rows: number): void };
 }
+
+/** How long before the program is asked to draw again, and how long its terminal is a column wider: a window's times (terminal-size.ts). */
+const DRAW_AGAIN_MS = 50;
 
 export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerminalsDeps<S>) {
   /** A live session, by the id the caller has for it. */
@@ -35,6 +43,9 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
    */
   function resizeForRemote(session: S, cols: number, rows: number): void {
     const { terminalFanout } = get();
+    // No window has said its size yet: the one it has is what the phone gives back.
+    const { cols: ownCols, rows: ownRows } = session.pty;
+    if (ownCols && ownRows) session.desktopSize ??= { cols: ownCols, rows: ownRows };
     resizePty(session, cols, rows);
     terminalFanout.resized(session, cols, rows);
   }
@@ -49,6 +60,24 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
   }
 
   return { liveSession, resizeForRemote, releaseRemoteFit };
+}
+
+/**
+ * A phone opens a session that no window has shown since it was picked up: what was kept of its screen may be old, or
+ * nothing, and the program draws it whole only when its terminal changes size. The first window that shows it does the
+ * same (terminal-size.ts), and still will.
+ */
+export function drawForRemote(session: IoSession): void {
+  const { cols, rows } = session.pty;
+  if (!session.firstResize || session.isPlainTerminal || session.drawnForRemote || !cols || !rows) return;
+  session.drawnForRemote = true;
+  setTimeout(() => {
+    // Sized meanwhile, by a window or a phone: that draws it.
+    if (session.exited || session.pty.cols !== cols || !resizePty(session, cols + 1, rows)) return;
+    setTimeout(() => {
+      if (session.pty.cols === cols + 1) resizePty(session, cols, rows);
+    }, DRAW_AGAIN_MS);
+  }, DRAW_AGAIN_MS);
 }
 
 export interface TypeIntoSessionDeps {

@@ -4,7 +4,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 
-import { pressText, textsOf } from '@/activity/testing/press';
+import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { TerminalView } from '../TerminalView';
 
 // The terminal's screen: "Fit to phone" as the computer takes its size back, and what it says without a connection.
@@ -121,6 +121,65 @@ describe('Fit to phone', () => {
     // And it can be turned on again.
     expect(await pressText(renderer, 'Fit to phone')).toBe(true);
     expect(fitSwitch(renderer).props.accessibilityState.checked).toBe(true);
+  });
+});
+
+describe('Refresh', () => {
+  const REFRESH = 'Refresh the terminal';
+  const asked = () => mockRequest.mock.calls.map(([method, params]) => [method, ...(params as unknown[])]);
+  const drawn = () => act(async () => void (await new Promise((done) => setTimeout(done, 150))));
+  /** On screen, with the computer's terminal 168 columns wide. */
+  async function sized(props: Parameters<typeof show>[0], meta: object = {}) {
+    const renderer = await show(props);
+    await hear('terminal-reset', 's1', 'text', 4, { cols: 168, rows: 48, ...meta });
+    await message({ type: 'size', cols: 168, rows: 48, width: 900 });
+    mockRequest.mockClear();
+    return renderer;
+  }
+
+  it.each([
+    ['in the tools over a terminal', {}],
+    ['in a card of the overview', { card: true }],
+  ])('starts from a replay and has the program draw its screen again: %s', async (_name, props) => {
+    expect(await pressLabel(await sized(props), REFRESH)).toBe(true);
+    await drawn();
+    expect(asked()).toEqual([
+      ['attach-terminal', 's1'],
+      ['fit-terminal', 's1', 169, 48],
+      ['unfit-terminal', 's1'],
+    ]);
+  });
+
+  it('gives a shell the replay alone', async () => {
+    expect(await pressLabel(await sized({ card: true }, { plain: true }), REFRESH)).toBe(true);
+    await drawn();
+    expect(asked()).toEqual([['attach-terminal', 's1']]);
+  });
+
+  it('keeps the size of the phone while it is fitted to it', async () => {
+    const renderer = await fitted();
+    await message({ type: 'size', cols: 45, rows: 30, width: 360 });
+    expect(await pressLabel(renderer, REFRESH)).toBe(true);
+    await drawn();
+    expect(asked()).toEqual([
+      ['attach-terminal', 's1'],
+      ['fit-terminal', 's1', 46, 30],
+      ['fit-terminal', 's1', 45, 30],
+    ]);
+    expect(fitSwitch(renderer).props.accessibilityState.checked).toBe(true);
+  });
+
+  it('says why when the computer cannot', async () => {
+    const renderer = await sized({});
+    mockRequest.mockImplementationOnce(() => Promise.reject(new Error('This session is not running')));
+    expect(await pressLabel(renderer, REFRESH)).toBe(true);
+    await drawn();
+    expect(textsOf(renderer)).toContain('This session is not running');
+  });
+
+  it('is not in a card without a connection', async () => {
+    mockStatus = { state: 'rejected', message: REMOVED };
+    expect(await pressLabel(await show({ card: true }), REFRESH)).toBe(false);
   });
 });
 

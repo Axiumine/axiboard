@@ -18,6 +18,7 @@ let mockModel: any;
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-router', () => ({ router: {} }));
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@/sessions/useSessionListModel', () => ({ useSessionListModel: () => mockModel }));
 jest.mock('@/session-extras/list', () => ({ useKnowsPullRequests: () => false }));
 jest.mock('../../Sheet', () => ({

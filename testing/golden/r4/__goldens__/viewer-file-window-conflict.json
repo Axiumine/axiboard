@@ -147,6 +147,16 @@
         ]
       },
       {
+        "method": "onListeningChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getListening",
+        "args": []
+      },
+      {
         "method": "setDraft",
         "args": [
           "/home/user/demo-shop/src/cart.js",

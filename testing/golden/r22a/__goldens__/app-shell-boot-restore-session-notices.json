@@ -613,6 +613,10 @@
           ]
         },
         {
+          "method": "getAgentCatalog",
+          "args": []
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"

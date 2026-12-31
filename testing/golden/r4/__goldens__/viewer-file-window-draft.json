@@ -429,7 +429,18 @@
       "  <div class=\"markdown-preview\" style=\"display: none\" tabindex=\"-1\"></div>",
       "</div>"
     ],
-    "calls": [],
+    "calls": [
+      {
+        "method": "onListeningChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "getListening",
+        "args": []
+      }
+    ],
     "title": "todo.txt",
     "storage": {}
   },

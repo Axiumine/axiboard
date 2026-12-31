@@ -38,12 +38,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active",
+          "task-manager-tab:",
           "stats:",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -57,10 +57,10 @@
         "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
         "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Task Manager\" class=\"active sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"active sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"active sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
+        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
@@ -72,7 +72,7 @@
       ],
       "searchBarHtml": [
         "<div class=\"with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
@@ -396,10 +396,10 @@
           "agents:",
           "memory:active",
           "sessions:",
-          "task-manager-tab:active",
+          "task-manager-tab:",
           "stats:",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
         "searchPlaceholder": "Search files...",
         "searchValue": "",
@@ -415,10 +415,10 @@
         "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
         "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Task Manager\" class=\"active sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"active sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"active sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
+        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
@@ -583,7 +583,7 @@
           "notifications-btn:",
           "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -612,7 +612,7 @@
       ],
       "searchBarHtml": [
         "<div class=\"with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
@@ -628,7 +628,12 @@
         "  </select>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "terminal": [],
       "windowCloses": [],
       "dialogs": [],
@@ -758,12 +763,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active",
+          "task-manager-tab:",
           "stats:active",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": ""
       },
@@ -777,10 +782,10 @@
         "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
         "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Task Manager\" class=\"active sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"active sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"active sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
+        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
@@ -926,12 +931,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active.open.selected",
+          "task-manager-tab:open.selected",
           "stats:active",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": ""
       },
@@ -945,10 +950,10 @@
         "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
         "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Task Manager\" class=\"active open selected sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "    <button aria-label=\"Task Manager\" class=\"open selected sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"active sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"active sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
+        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
@@ -1024,12 +1029,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active",
+          "task-manager-tab:",
           "stats:active",
-          "notifications-btn:active",
-          "global-settings-btn:active.open.selected"
+          "notifications-btn:",
+          "global-settings-btn:open.selected"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": ""
       },
@@ -1043,10 +1048,10 @@
         "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
         "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Task Manager\" class=\"active sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"active sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"active sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"active open selected sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
+        "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "    <button aria-label=\"Global settings\" class=\"open selected sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
@@ -1282,7 +1287,7 @@
           "notifications-btn:",
           "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -1309,7 +1314,12 @@
         "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "terminal": [],
       "windowCloses": [],
       "dialogs": [],

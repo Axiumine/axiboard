@@ -87,6 +87,8 @@ export function GitWorkspaceShell({ projectId, view, onPick, onMove }: Readonly<
             </button>
           ))}
         </ScrollingTabs>
+        {/* The History's commands, drawn by the History itself (git-graph/head-commands.tsx); a new element for each view. */}
+        <div key={view} className="git-workspace-commands" />
         {model.unknownHosts ? (
           <NoForge
             hosts={model.unknownHosts}

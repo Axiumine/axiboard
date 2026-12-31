@@ -23,7 +23,7 @@ html,
   margin: 4px;
   padding: 10px 14px 12px;
   border: 2px solid var(--axc-border-8088ff);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--axc-plain-1a1a26);
   color: var(--axc-plain-e0e0f0);
   box-shadow: 0 1px 4px var(--axc-plain-00000059-3);
@@ -112,7 +112,7 @@ html,
 .screen-control-text {
   padding: 5px 8px;
   border: 1px solid var(--axc-border-ffffff1f);
-  border-radius: 8px;
+  border-radius: 10px;
   white-space: pre-wrap;
 }
 
@@ -184,7 +184,7 @@ html,
   flex: 1;
   padding: 5px 0;
   border: 1px solid var(--axc-border-ffffff1f);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--axc-plain-ffffff0f);
   color: inherit;
   font: inherit;

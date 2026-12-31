@@ -218,7 +218,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -789,7 +794,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -1306,7 +1316,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -1873,7 +1888,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",

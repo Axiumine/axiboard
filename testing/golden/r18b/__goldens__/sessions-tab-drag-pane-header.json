@@ -39,7 +39,6 @@
         "  </div>",
         "  <span class=\"ax-spacer\"></span>",
         "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\"></div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\"></button>",
         "</div>"
       ],
       "calls": [],

@@ -83,11 +83,14 @@
   text-overflow: ellipsis;
 }
 .tile-pane.focused .tile-pane-name { color: var(--axc-plain-d0d0e0); }
+/* The id is not shown: the pane's menu copies it. */
+.tile-pane-id { display: none !important; }
+
 .tile-pane-id {
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 10px;
-  color: var(--axc-plain-6a6a80);
+  font-size: 12px;
+  color: var(--axc-plain-9a9ab1);
   font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace);
   white-space: nowrap;
   overflow: hidden;
@@ -99,13 +102,13 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   margin-right: 2px;
 }
 .tile-pane-status.running { color: var(--axc-plain-3ecf5a); }
-.tile-pane-status.stopped { color: var(--axc-plain-7a7a90); }
+.tile-pane-status.stopped { color: var(--axc-plain-9a9ab1); }
 .tile-pane-ide { flex-shrink: 0; white-space: nowrap; margin-right: 2px; }
 .tile-pane-header [hidden] { display: none; }
 
@@ -116,8 +119,8 @@
   border: none;
   padding: 4px;
   line-height: 1;
-  color: var(--axc-plain-7a7a90);
-  border-radius: 4px;
+  color: var(--axc-plain-9a9ab1);
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -176,7 +179,7 @@
   justify-content: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--axc-plain-7a7a90);
+  color: var(--axc-plain-9a9ab1);
 }
 .tile-resume-btn {
   cursor: pointer;
@@ -184,7 +187,7 @@
   color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
   background: rgb(from var(--accent) r g b / 0.1);
   border: 1px solid rgb(from var(--accent) r g b / 0.3);
-  border-radius: 5px;
+  border-radius: 6px;
   padding: 3px 10px;
 }
 .tile-resume-btn:hover { background: rgb(from var(--accent) r g b / 0.18); }
@@ -199,8 +202,8 @@
   border: none;
   padding: 4px;
   line-height: 1;
-  color: var(--axc-plain-7a7a90);
-  border-radius: 5px;
+  color: var(--axc-plain-9a9ab1);
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;

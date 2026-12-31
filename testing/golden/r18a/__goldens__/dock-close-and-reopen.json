@@ -30,6 +30,7 @@
         "        </svg>",
         "      </button>",
         "    </div>",
+        "    <div class=\"ov-filterbar\"></div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
         "        <div class=\"ov-cards-leaf tile-leaf\" style=\"bottom: 0px; left: calc(50% + 3px); right: 0px; top: calc(50% + 3px)\">",
@@ -605,6 +606,7 @@
         "        </svg>",
         "      </button>",
         "    </div>",
+        "    <div class=\"ov-filterbar\"></div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
         "        <div class=\"ov-cards-leaf tile-leaf\" style=\"bottom: 0px; left: calc(50% + 3px); right: 0px; top: calc(50% + 3px)\">",
@@ -1017,6 +1019,7 @@
         "        </svg>",
         "      </button>",
         "    </div>",
+        "    <div class=\"ov-filterbar\"></div>",
         "    <div class=\"ov-body\"></div>",
         "  </div>",
         "</div>"

@@ -41,21 +41,18 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
         "hideAllViewers",
         "enterWorking p1 no session",
-        "runningWorkInProject p1",
         "leaveTaskLogView",
         "fitAndScroll S1",
         "fitAndScroll S3",
         "fitAndScroll S5",
         "fitAndScroll S7",
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -156,9 +153,7 @@
       ],
       "calls": [],
       "log": [
-        "enterWorking p1 no session",
-        "runningWorkInProject p1",
-        "runningWorkInProject p1"
+        "enterWorking p1 no session"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -262,13 +257,10 @@
       "log": [
         "hideAllViewers",
         "enterWorking p2 no session",
-        "runningWorkInProject p2",
-        "runningWorkInProject p2",
         "leaveTaskLogView",
         "fitAndScroll S2",
         "fitAndScroll S6",
-        "updateRunningIndicators",
-        "runningWorkInProject p2"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -474,13 +466,10 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
-      "log": [
-        "runningWorkInProject p2"
-      ],
+      "log": [],
       "activeSessionId": null,
       "activeTab": "sessions",
       "overview": {

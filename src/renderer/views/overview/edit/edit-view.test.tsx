@@ -143,8 +143,8 @@ describe('start from', () => {
 
   test('puts a composition in place of what is there, as one step', async () => {
     await press('Suggested');
-    expect(Object.keys(places())).toHaveLength(18);
-    expect(said()).toBe('The suggested Overview, 18 widgets');
+    expect(Object.keys(places())).toHaveLength(17);
+    expect(said()).toBe('The suggested Overview, 17 widgets');
     await press('Classic');
     expect(places()['tracks']).toBe('0,0 8x10');
     expect(said()).toBe('The classic Overview, 8 widgets');

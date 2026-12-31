@@ -518,12 +518,12 @@
           "agents:",
           "memory:",
           "sessions:",
-          "task-manager-tab:active",
+          "task-manager-tab:",
           "stats:active",
-          "notifications-btn:active",
-          "global-settings-btn:active"
+          "notifications-btn:",
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": ""
       },

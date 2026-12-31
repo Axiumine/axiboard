@@ -44,13 +44,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "enterWorking p1 no session",
-        "runningWorkInProject p1"
+        "enterWorking p1 no session"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -149,7 +147,6 @@
         "  </div>",
         "  <span class=\"ax-spacer\"></span>",
         "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\"></div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
@@ -220,9 +217,7 @@
         "= the html of the step before"
       ],
       "calls": [],
-      "log": [
-        "runningWorkInProject p1"
-      ],
+      "log": [],
       "activeSessionId": null,
       "activeTab": "sessions",
       "overview": {
@@ -368,13 +363,10 @@
         "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\">",
         "    <button id=\"command-catalog-btn\"></button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
-      "log": [
-        "runningWorkInProject p1"
-      ],
+      "log": [],
       "activeSessionId": null,
       "activeTab": "sessions",
       "overview": {
@@ -464,7 +456,6 @@
         "  </div>",
         "  <span class=\"ax-spacer\"></span>",
         "  <div aria-label=\"The session in focus\" class=\"ax-session-tools\"></div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],

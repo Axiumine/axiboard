@@ -4,7 +4,7 @@
       "step": "typed: the clear button shows, the search waits 200 ms",
       "searchBarHtml": [
         "<div class=\"has-query with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"login\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"login\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
@@ -277,7 +277,7 @@
       ],
       "searchBarHtml": [
         "<div class=\"has-query with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"login\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"login\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" class=\"active\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
@@ -701,7 +701,7 @@
       ],
       "searchBarHtml": [
         "<div class=\"with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" class=\"active\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",

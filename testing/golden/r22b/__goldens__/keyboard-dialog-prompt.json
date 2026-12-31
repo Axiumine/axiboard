@@ -382,6 +382,10 @@
       "answered": null,
       "calls": [
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -843,6 +847,10 @@
           ]
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -1086,6 +1094,10 @@
       },
       "answered": null,
       "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
         {
           "method": "seeProject",
           "args": [

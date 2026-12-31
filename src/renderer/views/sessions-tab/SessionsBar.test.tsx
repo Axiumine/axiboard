@@ -23,7 +23,6 @@ function actions(): { [K in keyof SessionsBarActions]: Mock<SessionsBarActions[K
     onDir: vi.fn<SessionsBarActions['onDir']>(),
     onView: vi.fn<SessionsBarActions['onView']>(),
     onResort: vi.fn<SessionsBarActions['onResort']>(),
-    onStop: vi.fn<SessionsBarActions['onStop']>(),
   };
 }
 
@@ -32,11 +31,10 @@ const bar = (state: Partial<SessionsBarState> = {}, handlers = actions()) => {
   return { handlers, ...render(<SessionsBar state={full} actions={handlers} />) };
 };
 
-test('a bar that was not refreshed yet has no pressed state, no sort choices and a hidden Stop', () => {
+test('a bar that was not refreshed yet has no pressed state, no sort choices and no count', () => {
   const { container } = bar({ sortChoices: null });
   expect(container.querySelector('[data-mode="terminal"]')?.getAttribute('aria-pressed')).toBeNull();
   expect(container.querySelectorAll('.ax-sort option')).toHaveLength(0);
-  expect(container.querySelector<HTMLElement>('.ax-stop')?.hidden).toBe(true);
   expect(container.querySelector<HTMLElement>('.ax-badge')?.hidden).toBe(true);
 });
 
@@ -100,12 +98,9 @@ test("the cards' tools when the order is not reversed and the popover is shut", 
   expect(container.querySelector('.ax-view')?.getAttribute('aria-expanded')).toBe('false');
 });
 
-test('Stop N running shows its text and stops', () => {
-  const { handlers } = bar({ stopHidden: false, stopText: 'Stop 2 running' });
-  const stop = screen.getByText('Stop 2 running');
-  expect(stop.hidden).toBe(false);
-  fireEvent.click(stop);
-  expect(handlers.onStop).toHaveBeenCalledTimes(1);
+test("the bar has no Stop: the project's menu stops its sessions", () => {
+  const { container } = bar({ mode: 'terminal' });
+  expect(container.querySelector('.ax-stop')).toBeNull();
 });
 
 test('the popover hosts the panel in one box and hands it to its owner', () => {

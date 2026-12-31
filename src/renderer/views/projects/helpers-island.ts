@@ -50,6 +50,9 @@ export function projectsUi(): ProjectsUi {
   return ui;
 }
 
+/** The same, or null before the island is installed: a list drawn then has its own way. */
+export const projectsUiIfAny = (): ProjectsUi | null => ui ?? null;
+
 /**
  * The page's project helpers (installProjectHelpers made them): what the other modules call
  * (`projectHelpers().findTreeProject(id)`) instead of the globals. Read when called, never at module load.

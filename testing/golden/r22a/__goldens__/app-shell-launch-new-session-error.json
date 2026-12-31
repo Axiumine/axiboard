@@ -3,11 +3,11 @@
     {
       "step": "openTerminal refused: the error in the terminal, the entry closed, and the terminal shown",
       "terminalHeaderHtml": [
-        "<div id=\"terminal-header\" style=\"display: none\">",
+        "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
-        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-name\">New session</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\"></span>",
+        "    <span id=\"terminal-header-id\">00000000-0000-4000-8000-000000000001</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
@@ -15,31 +15,93 @@
         "    <span id=\"terminal-header-ask\">",
         "      <button class=\"agp-ask-btn ws-btn ws-btn--sm\" title=\"Ask an agent\" type=\"button\">Ask an agent</button>",
         "    </span>",
-        "    <span id=\"terminal-header-status\"></span>",
+        "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
         "    <span id=\"dictate-control\"></span>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
         "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
-        "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
-        "    <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
-        "    <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
-        "    <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button id=\"terminal-stop-btn\" style=\"display: none\" title=\"Stop process\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
         "  </div>",
         "</div>"
       ],
       "terminalsHtml": [
-        "<div id=\"terminals\"></div>"
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
       ],
       "placeholderHtml": [
         "<div id=\"placeholder\" style=\"display: none\">",
-        "  <p>Select a session from the sidebar to begin.</p>",
+        "  <div id=\"start-page\">",
+        "    <div class=\"start-page\">",
+        "      <h2 class=\"start-head\">Pick up where you left off</h2>",
+        "      <ul class=\"start-rows\">",
+        "        <li class=\"is-closed start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">New session</span>",
+        "            <span class=\"start-says\">alpha · closed, just now</span>",
+        "          </button>",
+        "          <button aria-label=\"Resume: New session\" class=\"start-action\" type=\"button\">Resume</button>",
+        "        </li>",
+        "        <li class=\"is-closed start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">Fix the login bug</span>",
+        "            <span class=\"start-says\">alpha · closed, 5m ago</span>",
+        "          </button>",
+        "          <button aria-label=\"Resume: Fix the login bug\" class=\"start-action\" type=\"button\">Resume</button>",
+        "        </li>",
+        "      </ul>",
+        "      <h3 class=\"start-sub\">Start something</h3>",
+        "      <div class=\"start-cards\">",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New session</span>",
+        "          <span class=\"start-says\">In a project you have. Claude Code, Codex, OpenCode or a terminal.</span>",
+        "        </button>",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New project</span>",
+        "          <span class=\"start-says\">Attach the folders it works in. They stay where they are.</span>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
         "</div>"
       ],
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Today</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"active session-item\" data-session-id=\"00000000-0000-4000-8000-000000000001\" id=\"si-00000000-0000-4000-8000-000000000001\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -67,6 +129,10 @@
         "          </div>",
         "        </div>",
         "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
@@ -179,6 +245,12 @@
               "attention": []
             }
           ]
+        },
+        {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
         }
       ],
       "terminal": [
@@ -194,7 +266,7 @@
       "state": {
         "window": "main",
         "activeSessionId": "00000000-0000-4000-8000-000000000001",
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -252,6 +324,7 @@
       "storage": {
         "local": {
           "activeSessionId": "00000000-0000-4000-8000-000000000001",
+          "lastTab": "projects",
           "sessionLaunchSpecs.v1": {
             "v": 1,
             "specs": {
@@ -278,7 +351,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     }
   ]
 }

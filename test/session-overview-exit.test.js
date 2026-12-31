@@ -40,7 +40,7 @@ function classes() {
   };
 }
 
-const element = () => ({ style: {}, hidden: false, dataset: {}, classList: classes() });
+const element = () => ({ style: {}, hidden: false, dataset: {}, classList: classes(), addEventListener() {} });
 
 const PROJECT_P = { id: 'p', name: 'Demo', root: '/Users/demo/app', folders: [] };
 const PROJECT_Q = { id: 'q', name: 'Other', root: '/Users/demo/other', folders: [] };
@@ -56,6 +56,7 @@ function harness({ selected = 'p', remembered = 'b', away = false, tab = 'sessio
     return {
       ...element(),
       dataset: { tab: name },
+      closest: () => null,
       addEventListener: (type, fn) => {
         if (type === 'click') listeners.push(fn);
       },

@@ -244,10 +244,11 @@ describe('a click on a sidebar tab', () => {
     tabButton('sessions').click();
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(doubles.showOverviewTab).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('sessions');
+    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('terminals');
     expect(app.projectsChangedWhileAway).toBe(false);
     expect(doubles.loadProjects).toHaveBeenCalledTimes(1);
-    expect(named('donateBar').hidden).toBe(true);
+    // The list stays with the Terminals, and what stands under it with it.
+    expect(named('donateBar').hidden).toBe(false);
 
     app.activeTab = 'plans';
     tabButton('sessions').click();

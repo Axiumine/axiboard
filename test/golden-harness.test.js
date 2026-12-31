@@ -192,6 +192,8 @@ test('loadLegacy: the real pages load in jsdom (index with every classic script)
     // makes one when it loads. A plain one here: Node's would keep the test process alive.
     beforeScripts: (page) => {
       page.window.MessageChannel ??= PageMessageChannel;
+      // The projects list is not among these islands: the start stays on the tab it opens on, with no list to draw.
+      page.window.localStorage.setItem('lastTab', 'terminals');
       page.window.eval(terminals);
       page.window.eval(r16);
       page.window.eval(viewers);

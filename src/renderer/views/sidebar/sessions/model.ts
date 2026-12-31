@@ -14,6 +14,7 @@ import type { RenderItem } from '../session-list';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { present } from '../../../../common/present';
 import { env } from './env';
+import { underHeadings } from './headings';
 import { inSavedOrder, worktreesByParent } from './model-folders';
 import type { Worktree } from './model-folders';
 import type { FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model-types';
@@ -301,14 +302,18 @@ export function sessionStarColor(session: SidebarSession | null | undefined): st
 
 /** The sessions list of a folder, a worktree or the flat list: buildSessionsList as data. */
 export function sessionsList(folderKey: string, kind: SessionsListData['kind'], visible: Item[], older: Item[]): SessionsListData {
-  const olderItems = older.map((item) => hydrate(item.element));
+  const grouping = env.grouping(kind);
+  const grouped = (items: ItemData[]) => (grouping ? underHeadings(items, grouping) : { items, headings: {} });
+  const shown = grouped(visible.map((item) => hydrate(item.element)));
+  const { items: olderItems, headings: olderHeadings } = grouped(older.map((item) => hydrate(item.element)));
   const olderRows = olderItems.flatMap(rowsOf);
   return {
     id: 'sessions-' + folderKey,
     folderKey,
     kind,
-    visible: visible.map((item) => hydrate(item.element)),
+    visible: shown.items,
     older: olderItems,
+    ...(grouping && { headings: { ...olderHeadings, ...shown.headings } }),
     // An older render item can be a slug group containing several sessions. Count the actual unarchived session rows so this label matches the archive confirmation and the work the archive button will perform.
     olderCount: olderRows.filter((row) => !row.session.archived).length,
     olderRows,

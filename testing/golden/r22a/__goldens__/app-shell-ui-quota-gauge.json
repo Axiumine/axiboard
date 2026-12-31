@@ -63,7 +63,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -113,14 +113,16 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "a CLI switched: the gauge and the list reload; Claude failed, Codex only",
@@ -212,7 +214,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "5 min later, nothing to show: the gauge hides",
@@ -463,6 +465,7 @@
       "state": "= the step before",
       "storage": {
         "local": {
+          "lastTab": "projects",
           "starBox": {
             "usageMs": 300000,
             "hiddenUntil": 0,
@@ -475,7 +478,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "a click opens Stats",
@@ -502,7 +505,7 @@
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "display:none",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "hidden",
@@ -511,17 +514,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
-          "task-manager-tab:",
-          "stats:active",
-          "notifications-btn:",
-          "global-settings-btn:",
           "projects:",
-          "sessions:",
           "agents:",
-          "plans:",
-          "memory:"
+          "memory:",
+          "sessions:",
+          "task-manager-tab:active",
+          "stats:active",
+          "notifications-btn:active",
+          "global-settings-btn:active"
         ],
-        "searchPlaceholder": "Search sessions...",
+        "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
         "searchBar": ""
       },
@@ -600,7 +602,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 9
     }
   ]
 }

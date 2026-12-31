@@ -9,7 +9,8 @@ import { queryAllInPage, queryInPage } from '../../views/sidebar/page-lookups';
 import { tabFigures } from '../../views/sidebar/tab-figures';
 import { app, el } from './state';
 
-export const isListTab = (tab: string): boolean => tab === 'projects' || tab === 'sessions';
+/** The tabs with the list of projects and sessions under them: its own, and the pages that leave it there. */
+export const isListTab = (tab: string): boolean => tab === 'projects' || tab === 'sessions' || tab === 'stats';
 const isFileTab = (tab: string): boolean => tab === 'memory' || tab === 'plans';
 
 const show = (selector: string, shown: boolean): void => {

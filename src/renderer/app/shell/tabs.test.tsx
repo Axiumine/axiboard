@@ -214,7 +214,7 @@ describe('a click on a sidebar tab', () => {
     expect(app.searchMatchProjectPaths).toBeNull();
     expect(doubles.resetSearchExclusions).toHaveBeenCalled();
     expect(doubles.updateSearchActions).toHaveBeenCalled();
-    for (const hidden of ['sidebarContent', 'projectsContent', 'plansContent', 'statsContent', 'memoryContent', 'filesFilters', 'plansFilters', 'sessionFilters'] as const) {
+    for (const hidden of ['sidebarContent', 'projectsContent', 'plansContent', 'memoryContent', 'filesFilters', 'plansFilters', 'sessionFilters'] as const) {
       expect(named(hidden).style.display).toBe('none');
     }
     expect(byId('overview-panel').hasAttribute('hidden')).toBe(true);
@@ -297,9 +297,11 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.loadPlans).toHaveBeenCalledTimes(1);
   });
 
-  it('to Stats: shows the numbers in the main area', () => {
+  it('to Stats: shows the numbers in the main area, and leaves the list', () => {
     tabButton('stats').click();
-    expect(named('statsContent').style.display).toBe('');
+    expect(searchInput().placeholder).toBe('Search projects and sessions');
+    expect(named('donateBar').hidden).toBe(false);
+    expect(tabButton('projects').classList.contains('active')).toBe(true);
     expect(named('statsViewer').style.display).toBe('flex');
     expect(doubles.loadStats).toHaveBeenCalledTimes(1);
   });

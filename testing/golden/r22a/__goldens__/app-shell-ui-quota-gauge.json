@@ -499,22 +499,21 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "shown",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
+          "search-bar": "shown",
           "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
-          "projects:",
+          "projects:active",
           "agents:",
           "memory:",
           "sessions:",
@@ -525,7 +524,7 @@
         ],
         "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "calls": [
         {

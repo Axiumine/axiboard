@@ -71,7 +71,7 @@ const shown = (page) => {
   };
   return {
     main: Object.fromEntries(['placeholder', 'terminal-area', 'terminal-header', 'grid-viewer', 'stats-viewer', 'memory-viewer', 'plan-viewer', 'project-viewer', 'settings-viewer', 'process-viewer', 'jsonl-viewer', 'stopped-session'].map((id) => [id, look(id)])),
-    sidebar: Object.fromEntries(['sidebar-content', 'projects-content', 'plans-content', 'stats-content', 'memory-content', 'session-filters', 'search-bar', 'overview-panel', 'files-filters', 'plans-filters', 'donate-bar', 'search-actions'].map((id) => [id, look(id)])),
+    sidebar: Object.fromEntries(['sidebar-content', 'projects-content', 'plans-content', 'memory-content', 'session-filters', 'search-bar', 'overview-panel', 'files-filters', 'plans-filters', 'donate-bar', 'search-actions'].map((id) => [id, look(id)])),
     sidebarClass: byId('sidebar').className,
     sidebarWidth: byId('sidebar').style.width,
     tabs: [...doc.querySelectorAll('#sidebar-tabs .sidebar-tab')].map(

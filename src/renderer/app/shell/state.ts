@@ -245,7 +245,6 @@ export const ELEMENT_IDS = {
   loadingStatus: 'loading-status',
   sessionFilters: 'session-filters',
   searchBar: 'search-bar',
-  statsContent: 'stats-content',
   memoryContent: 'memory-content',
   filesFilters: 'files-filters',
   plansFilters: 'plans-filters',

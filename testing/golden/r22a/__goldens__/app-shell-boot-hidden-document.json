@@ -715,6 +715,10 @@
           "args": []
         },
         {
+          "method": "getFirstSteps",
+          "args": []
+        },
+        {
           "method": "readOverviewSource",
           "args": [
             "*",
@@ -729,6 +733,16 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         }
       ],
       "terminal": [],

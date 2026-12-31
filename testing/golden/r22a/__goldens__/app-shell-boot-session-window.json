@@ -21,7 +21,6 @@
           "sidebar-content": "shown",
           "projects-content": "display:none",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "shown",
           "search-bar": "shown",
@@ -470,9 +469,6 @@
         "        </div>",
         "      </div>",
         "      <div id=\"plans-content\" style=\"display: none\"></div>",
-        "      <div id=\"stats-content\" style=\"display: none\">",
-        "        <div class=\"plans-empty\">Click the Stats tab to view activity heatmap.</div>",
-        "      </div>",
         "      <div id=\"memory-content\" style=\"display: none\"></div>",
         "      <div hidden=\"\" id=\"sidebar-drop-overlay\">",
         "        <div class=\"sidebar-drop-half\" data-drop=\"here\">",
@@ -681,6 +677,7 @@
         "  <div>",
         "    <div aria-live=\"polite\" class=\"confirm-stack\"></div>",
         "  </div>",
+        "  <div></div>",
         "  <div></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
@@ -1327,6 +1324,16 @@
           "args": [
             "a1"
           ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         },
         {
           "method": "onListeningChanged",

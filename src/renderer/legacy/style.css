@@ -3502,13 +3502,6 @@ button.cm-status-item:disabled { cursor: default; }
 #memory-content::-webkit-scrollbar-track { background: transparent; }
 #memory-content::-webkit-scrollbar-thumb { background: var(--axc-plain-ffffff0f); border-radius: 6px; }
 
-/* Stats sidebar content */
-#stats-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 4px 0 16px;
-}
-
 /* Memory sidebar styles */
 .memory-brain-icon {
   flex-shrink: 0;

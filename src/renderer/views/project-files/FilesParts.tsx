@@ -94,8 +94,8 @@ export interface FilesTabViewProps {
   isProject: boolean;
   head: FilesHeadProps;
   /** Whether every row of the folders' tabs shows, and what to do when the user changes it. */
-  rootsOpen?: boolean;
-  onRootsOpen?: (open: boolean) => void;
+  rootsOpen?: boolean | undefined;
+  onRootsOpen?: ((open: boolean) => void) | undefined;
 }
 
 const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and the todos are kept by Axiboard: the Plan and Todos tabs show them. Each attached folder has its own tab above.';

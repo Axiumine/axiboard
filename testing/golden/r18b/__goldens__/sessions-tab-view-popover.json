@@ -78,6 +78,10 @@
         "            <span>Codex</span>",
         "          </label>",
         "          <label class=\"ovp-check ovp-cli\">",
+        "            <input type=\"checkbox\" value=\"opencode\" @checked=\"false\">",
+        "            <span>OpenCode</span>",
+        "          </label>",
+        "          <label class=\"ovp-check ovp-cli\">",
         "            <input type=\"checkbox\" value=\"terminal\" @checked=\"false\">",
         "            <span>Terminal</span>",
         "          </label>",
@@ -301,10 +305,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -429,10 +432,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -560,10 +562,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -653,10 +654,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -746,10 +746,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -873,10 +872,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -1004,10 +1002,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -1132,10 +1129,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -1224,10 +1220,9 @@
         "S8": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {

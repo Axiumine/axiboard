@@ -25,6 +25,8 @@ export default function TerminalsScreen() {
   const windows = useCanOpenWindows();
   const phone = !ON_COMPUTER && !windows;
   const [filtering, setFiltering] = useState(false);
+  // A terminal over the whole page: the button would be on its last lines.
+  const [whole, setWhole] = useState(false);
   // As on the desktop: every open session of the list in a window of its own.
   const { onShown } = useShownSessions();
 
@@ -39,8 +41,8 @@ export default function TerminalsScreen() {
         </PageHeader>
       ) : null}
       <ConnectionBanner />
-      {phone ? <OverviewPage byChips controls={filtering} onShown={onShown} /> : <OverviewPage beside onShown={onShown} />}
-      {phone ? <NewSessionFab /> : null}
+      {phone ? <OverviewPage byChips controls={filtering} onShown={onShown} onWhole={setWhole} /> : <OverviewPage beside onShown={onShown} />}
+      {phone && !whole ? <NewSessionFab /> : null}
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { Section, SectionLink } from '@/components/project/Section';
+import { CreatePreview } from '@/components/projects/CreatePreview';
 import { NewProjectFolder } from '@/components/projects/NewProjectFolder';
 import { Sheet } from '@/components/Sheet';
 import { pickIcon, uploadIcon, type PickedIcon } from '@/projects/icon';
@@ -132,6 +133,7 @@ export default function NewProjectScreen() {
           {icon ? <SectionLink label="No picture" onPress={() => setIcon(null)} /> : null}
         </Section>
       ) : null}
+      {name.trim() ? <CreatePreview name={name} folders={folders} shared={shared} branch={branch} /> : null}
       <View style={styles.footer}>
         {blocked ? <Text style={styles.note}>{blocked}</Text> : null}
         <FactoryButton label={busy ? (worktrees ? 'Creating worktrees…' : 'Creating…') : 'Create project'} disabled={busy || !online || !!blocked} onPress={create} />

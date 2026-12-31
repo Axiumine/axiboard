@@ -110,6 +110,8 @@ export function codeExtension(post: Post): Extension {
   });
   return [
     holding(post),
+    // A text that cannot be edited takes the focus too, or a click and then F12 would reach nothing.
+    EditorView.contentAttributes.of({ tabindex: '0' }),
     Prec.high(keymap.of([key('F12', 'definition'), key('Shift-F12', 'usages'), key('F2', 'rename'), key('Mod-Shift-o', 'symbols'), key('Ctrl-g', 'line')])),
     EditorView.domEventHandlers({
       contextmenu: (event, view) => {

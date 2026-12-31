@@ -4,10 +4,6 @@
       "step": "git not readable yet: the chips show only the folder names",
       "html": [
         "<div class=\"ws-chips\">",
-        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
-        "    <svg data-icon=\"55d92319\"></svg>",
-        "    <span>folder</span>",
-        "  </button>",
         "  <span class=\"mono ws-chip ws-chip--folder\" data-path=\"/demo/alpha-app\" title=\"/demo/alpha-app\">",
         "    <svg data-icon=\"dad2b653\"></svg>",
         "    <span class=\"ws-chip-label\">",
@@ -30,6 +26,10 @@
         "      <svg data-icon=\"df4cfeef\"></svg>",
         "    </button>",
         "  </span>",
+        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
+        "    <svg data-icon=\"55d92319\"></svg>",
+        "    <span>folder</span>",
+        "  </button>",
         "</div>"
       ],
       "calls": [
@@ -170,10 +170,6 @@
       "step": "forced load with a result, then applyGitStatus: chips patched in place",
       "html": [
         "<div class=\"ws-chips\">",
-        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
-        "    <svg data-icon=\"55d92319\"></svg>",
-        "    <span>folder</span>",
-        "  </button>",
         "  <span class=\"mono ws-chip ws-chip--folder\" data-path=\"/demo/alpha-app\" title=\"/demo/alpha-app\">",
         "    <svg data-icon=\"dad2b653\"></svg>",
         "    <span class=\"ws-chip-label\">",
@@ -198,6 +194,10 @@
         "      <svg data-icon=\"df4cfeef\"></svg>",
         "    </button>",
         "  </span>",
+        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
+        "    <svg data-icon=\"55d92319\"></svg>",
+        "    <span>folder</span>",
+        "  </button>",
         "</div>"
       ],
       "calls": [
@@ -268,10 +268,6 @@
       ],
       "chipsHtml": [
         "<div class=\"ws-chips\">",
-        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
-        "    <svg data-icon=\"55d92319\"></svg>",
-        "    <span>folder</span>",
-        "  </button>",
         "  <span class=\"mono ws-chip ws-chip--folder\" data-path=\"/demo/alpha-app\" title=\"/demo/alpha-app\">",
         "    <svg data-icon=\"dad2b653\"></svg>",
         "    <span class=\"ws-chip-label\">",
@@ -294,6 +290,10 @@
         "      <svg data-icon=\"df4cfeef\"></svg>",
         "    </button>",
         "  </span>",
+        "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
+        "    <svg data-icon=\"55d92319\"></svg>",
+        "    <span>folder</span>",
+        "  </button>",
         "</div>"
       ],
       "calls": [

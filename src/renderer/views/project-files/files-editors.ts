@@ -132,8 +132,8 @@ function readTab(tab: EditorTab): Promise<ReadResult | null | undefined> {
   return asked(() => window.api.readFileForPanel(tab.path));
 }
 
-/** Read a tab's file into it. False when it cannot be shown: the tab goes, and says why. */
-export async function loadProjectEditorTab(ed: ProjectEditor, tab: EditorTab): Promise<boolean> {
+/** Read a tab's file into it. False when it cannot be shown: the tab goes, and says why, unless `quiet`. */
+export async function loadProjectEditorTab(ed: ProjectEditor, tab: EditorTab, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> {
   const result = await readTab(tab);
   if (!ed.tabs.tabs.includes(tab)) return false;
   if (tab.loaded) return true;
@@ -143,7 +143,7 @@ export async function loadProjectEditorTab(ed: ProjectEditor, tab: EditorTab): P
     return true;
   }
   ed.tabs.remove(tab);
-  alertOnTarget(result?.error || 'Could not open the file.');
+  if (!quiet) alertOnTarget(result?.error || 'Could not open the file.');
   return false;
 }
 
@@ -157,11 +157,19 @@ function bringForward(ed: ProjectEditor, keepDiff: boolean): void {
   if (host && ed.host.parentElement !== host) host.replaceChildren(ed.host);
 }
 
-/** A tab picked, or brought back with the page: read when needed, then shown. */
-export async function showProjectEditorTab(ed: ProjectEditor, tab: EditorTab, { keepDiff = false }: { keepDiff?: boolean } = {}): Promise<void> {
+/**
+ * A tab picked, or brought back with the page (`restoring`): read when needed, then shown. One
+ * brought back whose file is gone goes without a word, and the one used before it is shown.
+ */
+export async function showProjectEditorTab(ed: ProjectEditor, tab: EditorTab, { keepDiff = false, restoring = false }: { keepDiff?: boolean; restoring?: boolean } = {}): Promise<void> {
   const request = (ed.request = (ed.request || 0) + 1);
-  if (!tab.loaded && !(await loadProjectEditorTab(ed, tab))) return;
+  const shown = tab.loaded || (await loadProjectEditorTab(ed, tab, { quiet: restoring }));
   if (request !== ed.request) return;
+  if (!shown) {
+    const before = restoring ? ed.tabs.lastUsed() : null;
+    if (before) await showProjectEditorTab(ed, before, { keepDiff, restoring });
+    return;
+  }
   bringForward(ed, keepDiff);
   ed.tabs.activate(tab);
 }

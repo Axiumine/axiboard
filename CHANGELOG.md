@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A comparison of commits in the Git tab whose files could not be read says so, instead of staying empty.
 - Searching the messages of a pull request no longer slows down on a very long one.
+- Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
 
 ## [1.40.2] - 2026-12-31
 

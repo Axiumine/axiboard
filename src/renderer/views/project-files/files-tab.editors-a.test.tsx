@@ -223,6 +223,25 @@ describe('showProjectEditorTab', () => {
     expect(ed.tabs.active).toBe(tab);
   });
 
+  test('a tab brought back whose file is gone goes without a word, and the one before it is shown', async () => {
+    const api = installApi({ readProjectFile: { ok: true, content: 'text' } });
+    const { ed, tab } = setup();
+    const gone = ed.tabs.add(`${ROOT}/.env`, { projectId: 'p1', root: ROOT, rel: '.env' });
+    api.readProjectFile.mockResolvedValueOnce({ ok: false, error: 'ENOENT' });
+    await world.tab.showProjectEditorTab(ed, gone, { restoring: true });
+    expect(h.alerts).toEqual([]);
+    expect(ed.tabs.tabs).toEqual([tab]);
+    expect(ed.tabs.active).toBe(tab);
+  });
+
+  test('when no tab brought back can be read, all go without a word', async () => {
+    installApi({ readProjectFile: { ok: false, error: 'ENOENT' } });
+    const { ed, tab } = setup();
+    await world.tab.showProjectEditorTab(ed, tab, { restoring: true });
+    expect(h.alerts).toEqual([]);
+    expect(ed.tabs.tabs).toEqual([]);
+  });
+
   test('a file that cannot be read shows nothing; a newer request wins over an older one', async () => {
     const api = installApi({ readProjectFile: { ok: false, error: 'x' } });
     const { ed, tab } = setup();

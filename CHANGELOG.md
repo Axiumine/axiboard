@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **TinyASR** is one more engine for dictation, in Settings › Voice: a download of 39 MB that uses little memory and answers at once, in English, Spanish, Italian and Portuguese. It gets more English words wrong in an Italian sentence than the other engines.
+
 ## [1.42.0] - 2026-12-31
 
 ### Added

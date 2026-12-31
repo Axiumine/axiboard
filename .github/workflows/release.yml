@@ -394,9 +394,48 @@ jobs:
     steps:
       - run: /usr/local/sbin/winvm-start
 
+  # The program that runs TinyASR's speech models (scripts/after-pack-tinyasr.js), compiled once: it is WebAssembly, the
+  # same file for the three systems, and our Windows machine has no Rust. Nor has this runner, so it gets one for the job,
+  # in the job's own folder.
+  tinyasr:
+    name: TinyASR
+    needs: [tag, mutation]
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 20
+    env:
+      RUSTUP_VERSION: "1.29.4"
+      RUSTUP_SHA256: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+      RUST_VERSION: "1.99.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+
+      - name: Compile it
+        run: |
+          export RUSTUP_HOME="$RUNNER_TEMP/rustup" CARGO_HOME="$RUNNER_TEMP/cargo" TINYASR_CACHE="$RUNNER_TEMP/tinyasr"
+          rm -rf "$RUSTUP_HOME" "$CARGO_HOME" "$TINYASR_CACHE"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init" "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --profile minimal --default-toolchain "$RUST_VERSION" --target wasm32-unknown-unknown
+          PATH="$CARGO_HOME/bin:$PATH" npm run tinyasr
+          rm -rf "$RUSTUP_HOME" "$CARGO_HOME" "$RUNNER_TEMP/rustup-init"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tinyasr
+          path: ${{ runner.temp }}/tinyasr
+          if-no-files-found: error
+
   desktop:
     name: ${{ matrix.name }}
-    needs: [tag, mutation, windows-up]
+    needs: [tag, mutation, windows-up, tinyasr]
     env:
       # The Rust that compiles git-mq (scripts/after-pack-git-mq.js): a version, so that a release does not change with
       # the runner's image.
@@ -518,6 +557,13 @@ jobs:
           AXIBOARD_TEST_SCREEN: limits
         run: node testing/run-node-tests.mjs test/screen-mac-limits.test.js
 
+      # The build takes it from here (TINYASR_CACHE), and compiles nothing.
+      - name: The compiled TinyASR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tinyasr
+          path: ${{ runner.temp }}/tinyasr
+
       # The key that notarizes: after the install and the bundle, so that nothing before it can read it. It is removed
       # by the last step, which runs also when the build fails.
       - name: Put the notarization key in place
@@ -529,6 +575,7 @@ jobs:
       - name: Build
         env:
           ARGS: ${{ matrix.args }}
+          TINYASR_CACHE: ${{ runner.temp }}/tinyasr
           # The Developer ID for the Mac (scripts/sign-mac.mjs), and the key of App Store Connect (APPLE_API_KEY, the file
           # above) that notarizes the apps and the dmg. Without them, on a branch, the apps are signed ad hoc. Windows
           # and Linux are not signed.
@@ -983,7 +1030,7 @@ jobs:
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, server-checks, check, mutation-shared, mutation, desktop, companion-android, companion-remote, server]
+    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, server-checks, check, mutation-shared, mutation, tinyasr, desktop, companion-android, companion-remote, server]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it

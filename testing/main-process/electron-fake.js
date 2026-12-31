@@ -200,6 +200,7 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     userData,
     getVersion: () => '9.9.9',
     getName: () => 'axiboard',
+    getPreferredSystemLanguages: () => ['it-IT', 'en-US'],
     getPath: (/** @type {string} */ name) => paths[name] || path.join(userData, name),
     setPath: (/** @type {string} */ name, /** @type {string} */ value) => {
       paths[name] = value;

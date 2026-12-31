@@ -7,12 +7,14 @@
 // next dictation starts another.
 import { isFromEngine } from './engine-protocol';
 import type { FromEngine, StreamEvent, StreamMode, ToEngine } from './engine-protocol';
+import type { TinyAsrFiles } from './tinyasr';
 
-/** `program`: what runs a Core ML model, whose folder is then `engine`. */
+/** `program`: what runs a Core ML model, whose folder is then `engine`. `tinyAsr`: what a model of TinyASR needs beside it. */
 export interface EngineFiles {
   engine: string;
   detector: string;
   program?: string;
+  tinyAsr?: TinyAsrFiles;
 }
 
 export interface StreamOptions {

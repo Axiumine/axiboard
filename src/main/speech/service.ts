@@ -9,7 +9,7 @@ import { messageOf } from '../../common/unknown-values';
 import { worker } from '../app-paths';
 import { freeBytesOf } from '../disk-free';
 import { ENGINES, engineFor } from './catalog';
-import type { KnownEngine, ModelLicense } from './catalog';
+import type { KnownEngine, ModelLicense, SpeechEngine } from './catalog';
 import type { DownloadDeps } from './download';
 import { EngineProcess } from './engine-process';
 import type { EngineChild, EngineFiles } from './engine-process';
@@ -31,6 +31,8 @@ export interface SpeechDeps {
   coreMlProgram?: string | null;
   /** Where macOS keeps what it made ready for that program. */
   preparedModels?: string;
+  /** What runs TinyASR, or null where there is none: it is then not among the engines. */
+  tinyAsrProgram?: string | null;
   platform: string;
   arch: string;
   /** Electron's. */
@@ -40,6 +42,8 @@ export interface SpeechDeps {
   chosenEngine: () => string | null;
   /** The language the user dictates in ('it'), null to let the engine find it. */
   language: () => string | null;
+  /** The language of the computer ('it'), for an engine that is not sure of what it hears; empty when it is not known. */
+  systemLanguage: () => string;
   projectNames: () => string[];
   /** The list of the engines changed: read `status` again. */
   onChange: () => void;
@@ -100,11 +104,14 @@ class SpeechService implements Speech {
   private readonly deps: SpeechDeps;
   private readonly models: SpeechModels;
   private readonly engine: EngineProcess;
+  /** The engines of the catalog that this app can run. */
+  private readonly catalog: readonly SpeechEngine[];
   /** Other apps' models are of use only where they can be run. */
   private readonly otherApps: readonly OtherApp[];
 
   constructor(deps: SpeechDeps) {
     this.deps = deps;
+    this.catalog = ENGINES.filter(({ tinyAsr }) => !tinyAsr || deps.tinyAsrProgram);
     const isRun = Boolean(deps.coreMlProgram);
     this.otherApps = (deps.otherApps ?? []).map((app) => ({ ...app, coreMl: isRun ? app.coreMl : null }));
     this.models = new SpeechModels({ otherApps: this.otherApps, dir: path.join(deps.dataDir, 'speech-models'), fetchImpl: deps.fetchImpl, freeBytes: freeBytesOf, stallMs: STALL_MS, onChange: deps.onChange });
@@ -126,17 +133,17 @@ class SpeechService implements Speech {
       return { unavailable: messageOf(err), engines: [], detector: null, prepared: null };
     }
     const best = engineFor({ chosen: null, gpu });
-    const found = this.found();
-    const used = engineFor({ chosen: this.deps.chosenEngine(), gpu }, [...ENGINES, ...found]);
+    const all = this.engines();
+    const used = engineFor({ chosen: this.deps.chosenEngine(), gpu }, all);
     return {
       unavailable: null,
-      engines: [...ENGINES, ...found].map((engine) => ({
+      engines: all.map((engine) => ({
         ...this.models.statusOf(engine.id),
         name: engine.name,
         license: engine.license,
         isBest: engine === best,
         isUsed: engine === used,
-        ...('note' in engine && { note: engine.note }),
+        ...(engine.note !== undefined && { note: engine.note }),
       })),
       detector: this.models.detector(),
       prepared: this.prepared(),
@@ -203,7 +210,9 @@ class SpeechService implements Speech {
     const engine = await this.engineToUse();
     const files = this.filesOf(engine);
     if (!files) throw new SpeechError('no-model', `${engine.name} is not on this computer: download it first`);
-    const language = engine.languageCode(this.deps.language());
+    const asked = this.deps.language();
+    if (asked !== null && engine.languages?.includes(asked) === false) throw new SpeechError('other-language', `${engine.name} does not write the language chosen in Settings › Voice: choose another language there, or another engine`);
+    const language = engine.languageCode(asked);
     return this.engine.open(files, { mode, vocabulary: vocabularyOf(this.deps.projectNames()), ...(language ? { language } : {}) }, hear);
   }
 
@@ -226,14 +235,19 @@ class SpeechService implements Speech {
 
   /** Those of the catalog, and those that another app has now. */
   private engines(): KnownEngine[] {
-    return [...ENGINES, ...this.found()];
+    return [...this.catalog, ...this.found()];
   }
 
-  private filesOf({ id }: KnownEngine): EngineFiles | null {
-    const files = this.models.pathsOf(id);
-    const { coreMlProgram: program } = this.deps;
+  private filesOf({ id, languages }: KnownEngine): EngineFiles | null {
+    const paths = this.models.pathsOf(id);
+    if (!paths) return null;
+    const { tinyAsr, ...files } = paths;
+    const { coreMlProgram, tinyAsrProgram: program, systemLanguage } = this.deps;
     const isCoreMl = !ENGINES.some((engine) => engine.id === id);
-    return files && isCoreMl && program ? { ...files, program } : files;
+    if (isCoreMl && coreMlProgram) return { ...files, program: coreMlProgram };
+    if (!tinyAsr || !program) return files;
+    const usual = systemLanguage();
+    return { ...files, tinyAsr: { ...tinyAsr, program, ...(languages?.includes(usual) && { usual }) } };
   }
 
   private checkAvailable(): void {

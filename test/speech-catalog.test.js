@@ -5,22 +5,23 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ENGINES, VOICE_DETECTOR, addressOf, engineFor, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, VOICE_DETECTOR, addressOf, engineFor, ownFilesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
 
 const engine = (id, bestOn) => ({ id, bestOn });
 
 test('every file is fixed to a commit, with its size and its SHA-256', () => {
-  for (const file of [VOICE_DETECTOR, ...ENGINES.map((entry) => entry.file)]) {
+  for (const file of [VOICE_DETECTOR, ...ENGINES.flatMap(ownFilesOf)]) {
     assert.match(file.commit, /^[0-9a-f]{40}$/, file.name);
     assert.match(file.sha256, /^[0-9a-f]{64}$/, file.name);
     assert.ok(Number.isSafeInteger(file.bytes) && file.bytes > 1_000_000, file.name);
-    assert.equal(addressOf(file), `https://huggingface.co/${file.repository}/resolve/${file.commit}/${file.name}`);
+    assert.equal(addressOf(file), ['https://huggingface.co', file.repository, 'resolve', file.commit, ...(file.folder ? [file.folder] : []), file.name].join('/'));
   }
 });
 
 test('no two engines share an id or a file, and each one says its licence and whom to credit', () => {
   assert.equal(new Set(ENGINES.map((entry) => entry.id)).size, ENGINES.length);
-  assert.equal(new Set(ENGINES.map((entry) => entry.file.sha256)).size, ENGINES.length);
+  const files = ENGINES.flatMap(ownFilesOf);
+  assert.equal(new Set(files.map((file) => file.sha256)).size, files.length);
   for (const { license, id } of ENGINES) {
     assert.ok(license.name && license.credit, id);
     assert.match(license.url, /^https:\/\//, id);
@@ -61,4 +62,20 @@ test('each engine is told the language the way it wants it', () => {
   assert.equal(said('qwen3-asr-1.7b', null), undefined);
   assert.equal(said('parakeet-ultra', 'it'), undefined);
   assert.equal(said('nemotron-3.5-asr', 'it'), 'auto');
+});
+
+test('TinyASR brings two files beside its model, and is only ever chosen', () => {
+  const tiny = ENGINES.find((entry) => entry.id === 'tinyasr-en-es-it-pt');
+  assert.deepEqual(
+    ownFilesOf(tiny).map(({ name }) => name),
+    ['en-es-it-pt.tzf.gz', 'silero_vad.onnx.gz', 'tinylid.bin.gz'],
+  );
+  assert.equal(addressOf(tiny.file), `https://huggingface.co/TelegramMessenger/TinyASR/resolve/${tiny.file.commit}/models/en-es-it-pt.tzf.gz`);
+  assert.deepEqual([tiny.bestOn, tiny.languageCode('it'), tiny.languageCode(null)], [null, 'it', undefined]);
+  assert.deepEqual(tiny.languages, ['en', 'es', 'it', 'pt']);
+  assert.match(tiny.note, /English, Spanish, Italian and Portuguese only/);
+});
+
+test('an engine that says which languages it writes says no other, and the rest write any', () => {
+  for (const { id, languages } of ENGINES) assert.equal(languages !== undefined, id.startsWith('tinyasr-'), id);
 });

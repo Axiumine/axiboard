@@ -260,3 +260,17 @@ test('a Core ML model is run by its program, in pieces it can take, and the voic
   assert.deepEqual(await models.detector().probabilities(new Float32Array(3)), [3]);
   assert.equal((await make().load(FILES)).most, undefined);
 });
+
+test('TinyASR writes with its own program, and the voice is found by the library all the same', async () => {
+  const { make, seen } = madeUp();
+  const asked = [];
+  const openTinyAsr = async (files) => {
+    asked.push(files);
+    return { transcribe: async () => 'Ciao.' };
+  };
+  const tinyAsr = { program: '/app/tinyasr.wasm', voice: '/models/voice.gz', languages: '/models/languages.gz', usual: 'it' };
+  const models = await make({ openTinyAsr }).load({ ...FILES, engine: '/models/tiny.gz', tinyAsr });
+  assert.deepEqual([asked, seen.loads], [[{ ...tinyAsr, model: '/models/tiny.gz' }], [['/models/detector.gguf', { backend: 'cpu' }]]]);
+  assert.equal(await models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal }), 'Ciao.');
+  assert.deepEqual(await models.detector().probabilities(new Float32Array(3)), [3]);
+});

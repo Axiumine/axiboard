@@ -66,6 +66,11 @@ test('an engine that is deleted in the settings is no longer the chosen one, and
   assert.deepEqual([saved().voiceEngine, saved().sidebarWidth], ['', 300]);
 });
 
+test('an engine that is not sure of the language it hears is told the one of the computer', async () => {
+  const ctx = await start();
+  assert.deepEqual(ctx.first('createVoice').args[0].systemLanguages(), ['it-IT', 'en-US']);
+});
+
 test('what is dictated goes to the terminal of its session, when no chat takes it', async () => {
   const ctx = await start();
   const main = mainOf(ctx);

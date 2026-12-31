@@ -3,8 +3,8 @@
 // The only module that speaks to transcribe-cpp, the native library that runs
 // the speech models. The rest of dictation knows the interfaces below, and its
 // tests put made-up ones in their place. A Core ML model is run by a program of
-// the app instead (core-ml.ts), and the voice is found by the library all the
-// same. It runs in the engine's own process
+// the app instead (core-ml.ts), and one of TinyASR's by TinyASR (tinyasr.ts):
+// the voice is found by the library all the same. It runs in the engine's own process
 // (src/workers/speech-engine.ts): a native library that fails takes its whole
 // process with it.
 import type * as Transcribe from 'transcribe-cpp';
@@ -14,6 +14,7 @@ import { CoreMlModel, MOST_SAMPLES, startProgram } from './core-ml';
 import type { ProgramChild } from './core-ml';
 import type { EngineFiles } from './engine-process';
 import { nativeIn } from './library-file';
+import { openTinyAsr as openTinyAsrProgram } from './tinyasr';
 
 export interface VoiceDetector {
   /** How likely a voice is in each frame (512 samples) these samples complete; it goes on from the ones before. */
@@ -53,6 +54,8 @@ interface SpeechLibraryDeps {
   cores: number;
   /** Starts the program that runs a Core ML model; replaced in tests. */
   startCoreMl?: (program: string, folder: string) => ProgramChild;
+  /** Opens a model of TinyASR's; replaced in tests. */
+  openTinyAsr?: typeof openTinyAsrProgram;
 }
 
 const USED = ['artifactDir', 'initialize', 'getAvailableBackendsAsync', 'OutputTruncated', 'TranscribeModel'];
@@ -83,7 +86,7 @@ function detectorOf(model: Awaited<ReturnType<Native['TranscribeModel']['load']>
 }
 
 const MOST_THREADS = 4;
-export function speechLibrary({ open, env, platform, cores, startCoreMl = startProgram }: SpeechLibraryDeps): SpeechLibrary {
+export function speechLibrary({ open, env, platform, cores, startCoreMl = startProgram, openTinyAsr = openTinyAsrProgram }: SpeechLibraryDeps): SpeechLibrary {
   let started: Promise<Native> | null = null;
 
   const start = async (): Promise<Native> => {
@@ -116,11 +119,15 @@ export function speechLibrary({ open, env, platform, cores, startCoreMl = startP
 
   return {
     hasGpu,
-    load: async ({ engine, detector, program }) => {
+    load: async ({ engine, detector, program, tinyAsr }) => {
       const native = await library();
       const detecting = await native.TranscribeModel.load(detector, { backend: 'cpu' });
+      const loadWriter = (): Promise<Writer> => {
+        if (tinyAsr) return openTinyAsr({ ...tinyAsr, model: engine });
+        return program === undefined ? loadOwn(native, engine) : loadCoreMl(() => startCoreMl(program, engine));
+      };
       return {
-        ...(await (program === undefined ? loadOwn(native, engine) : loadCoreMl(() => startCoreMl(program, engine)))),
+        ...(await loadWriter()),
         detector: () => detectorOf(detecting),
       };
     },

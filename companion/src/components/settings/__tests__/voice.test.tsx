@@ -158,6 +158,11 @@ describe('the engines of the computer', () => {
     expect(asked('download-speech-engine')).toEqual([['parakeet']]);
   });
 
+  it('say what else to know of one before it is downloaded', async () => {
+    engines = [engine({ note: 'Four languages only.' })];
+    expect((await show()).texts()).toContain('Four languages only.');
+  });
+
   it('show how far a download is, and it can be cancelled', async () => {
     engines = [engine({ state: 'downloading', bytes: 0.37 * GB })];
     const tab = await show();

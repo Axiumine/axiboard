@@ -11,6 +11,7 @@ import { relativeTime } from '@/sessions/model';
 import type { AgentSkill } from '@axiboard/shared/agent-knowledge';
 import { deleteSkillTitle, SKILL_WORDS, sourceText, usedText } from '@axiboard/shared/agents-knowledge-skills';
 import { Actions, styles, Warnings } from './parts';
+import { SkillFiles } from './SkillFiles';
 
 /** `command`: '/slug:name' for Claude Code, '' for the others. */
 export function SkillRow({ skill, command, onEdit }: { skill: AgentSkill; command: string; onEdit: () => void }) {
@@ -34,6 +35,7 @@ export function SkillRow({ skill, command, onEdit }: { skill: AgentSkill; comman
       ) : null}
       <Text style={styles.note}>{about.filter(Boolean).join(' · ')}</Text>
       {command ? <Text style={[styles.name, styles.note]}>{command}</Text> : null}
+      <SkillFiles skillId={skill.id} files={skill.files} filesHash={skill.filesHash} isProposal={false} />
       <SwitchRow label={`Use ${skill.name}`} value={skill.on} disabled={busy} onChange={(on) => void once(() => send('set-agent-skill-on', [skill.id, on]))} />
       <Actions
         items={[

@@ -23,6 +23,9 @@ const BUNDLED_TEMPLATES_DIR = asset('templates');
 const TEMPLATE_META = 'template.json';
 const TEMPLATE_KIND_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+/** Not templates of a project: the pages that sessions read (agents/guide-tool.ts) and the ready agents (agents/catalog.ts). */
+const NOT_TEMPLATES: ReadonlySet<string> = new Set(['agent-guide', 'agent-catalog']);
+
 export function templatesRoot(): string {
   return state.templatesDir || path.join(dataDir(), 'templates');
 }
@@ -32,9 +35,7 @@ function seedTemplates(): void {
   const dir = templatesRoot();
   if (fs.existsSync(dir) || !fs.existsSync(BUNDLED_TEMPLATES_DIR)) return;
   try {
-    copyFromArchive(BUNDLED_TEMPLATES_DIR, dir);
-    // Not a template of a project: the pages that sessions read (agents/guide-tool.ts).
-    fs.rmSync(path.join(dir, 'agent-guide'), { recursive: true, force: true });
+    copyFromArchive(BUNDLED_TEMPLATES_DIR, dir, NOT_TEMPLATES);
   } catch (err) {
     state.log.error?.(`[projects] could not seed templates into ${dir}`, err);
   }

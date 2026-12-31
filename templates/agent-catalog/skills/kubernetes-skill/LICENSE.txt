@@ -1,0 +1,31 @@
+kubernetes-skill: a skill of LukasNiessen/kubernetes-skill.
+Source: https://github.com/LukasNiessen/kubernetes-skill/tree/34f93c1e409156958cc7c410ab1aa88ab512f10f
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed PHILOSOPHY.md, CODE_OF_CONDUCT.md, references/examples-good.md, examples-bad.md, do-dont-patterns.md (repeated material) and their links in SKILL.md
+- Cut Symptoms/Root causes, duplicate GOOD/BAD manifests and repeated sections in the references; removed Grounding Sources link lists in references/conditional/
+- SKILL.md: heading without the KubeShark product name; added explicit yes before any cluster-changing command, context check, no Secret values, ask before installing tools
+- Fixed hostUsers default, readOnlyRootFilesystem wrongly said required by PSS restricted, AppArmor field, ExternalSecret apiVersion, secret env vs describe, PDB v1 selector note, Helm Capabilities check, contradiction on CPU limits
+- Fixed invalid Helm pod securityContext and added missing helpers, deprecated commonLabels, Kyverno initContainers pattern, DaemonSet not-ready toleration, Docker log paths, aescbc recommendation, kubeconform behaviour on missing CRD schemas, polaris flag
+- Added note that ingress-nginx was retired in March 2026; removed the archived Hierarchical Namespaces section
+- CI example: pinned kubeconform with checksum and pinned actions; Grafana annotation call only on request; cluster versions in commands replaced by <cluster-version>
+- references/validation-and-policy.md: the Kyverno policy required CPU limits and would have blocked the skill's own manifests; it now requires a memory limit plus cpu and memory requests
+- references/validation-and-policy.md: kubeconform is not offline by default; corrected the client dry-run description and a leftover '1.29' comment
+- references/api-drift.md: the Helm API check added by the first auditor is false under helm template; replaced with a semverCompare on KubeVersion, checklist aligned
+- references/api-drift.md: a missing Helm value renders empty, it does not fail
+- references/kustomize-patterns.md: without behavior: merge the build fails, it does not create a second ConfigMap
+- references/resource-starvation.md: HPA minReplicas must be greater than PDB minAvailable, with the right consequence
+- references/network-exposure.md: only bare service names fail across namespaces
+- references/insecure-workload-defaults.md: the runAsNonRoot audit query ignored the pod-level setting and flagged compliant pods
+Files changed: references/api-drift.md, references/conditional/aks-patterns.md, references/conditional/eks-patterns.md, references/conditional/gitops-controllers.md, references/conditional/gke-patterns.md, references/conditional/observability-stacks.md, references/conditional/openshift-patterns.md, references/daemonset-operator-patterns.md, references/deployment-patterns.md, references/fragile-rollouts.md, references/helm-patterns.md, references/insecure-workload-defaults.md, references/job-patterns.md, references/kustomize-patterns.md, references/multi-tenancy.md, references/network-exposure.md, references/observability.md, references/privilege-sprawl.md, references/resource-starvation.md, references/security-hardening.md, references/stateful-patterns.md, references/storage-and-state.md, references/validation-and-policy.md.
+
+------------------------------------------------------------------------------
+
+Copyright 2025 Lukas Niessen <lks.niessen@gmail.com> https://lukasniessen.com
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

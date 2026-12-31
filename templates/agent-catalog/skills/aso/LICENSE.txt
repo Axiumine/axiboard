@@ -1,0 +1,39 @@
+aso: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/aso
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed the product-marketing context file step, the GitHub guide link and related-skills list
+- asc: use only if already installed and signed in, read commands only, no install and no keys in chat
+- Screenshot caption indexing marked as vendor-reported, not confirmed by Apple
+- Feature graphic is required to publish, not only for featuring; SKStoreReviewController updated to requestReview
+- Scoring: unavailable data is left out and weights rescaled instead of scoring 0
+- benchmarks.md: marked as unverified vendor figures, removed a dubious autoplay figure and a wrong A/B significance table
+- Removed tool prices
+- references/scoring-criteria.md: the feature graphic is required to publish, not only for featuring (the first correction had missed this line)
+- references/report-template.md: 2-3% keyword density marked as a vendor rule of thumb, as in SKILL.md
+Files changed: references/apple-specs.md, references/benchmarks.md, references/google-play-specs.md, references/report-template.md, references/scoring-criteria.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

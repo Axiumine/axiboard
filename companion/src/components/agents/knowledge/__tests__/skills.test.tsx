@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { textsOf } from '@/activity/testing/press';
 import { asked, desktop, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { alerts, labelled, later, press, shows, tap, type, valueOf } from '@/agents/testing/knowledge-actions';
+import { againstComputer } from '@/agents/testing/screens-checks';
 import { clearHandoffs, putHandoff } from '@/agents/handoff';
 import { InvalidReferences } from '@/components/agents/knowledge/InvalidReferences';
+import { SkillProposal } from '@/components/agents/knowledge/SkillProposal';
 import { SkillsTab } from '@/components/agents/knowledge/SkillsTab';
 import { queryClient } from '@/remote/query';
 
@@ -182,6 +184,10 @@ describe('a change a session proposed to a skill', () => {
     const screen = await open();
     expect(shows(screen, 'A new skill: safe-migration')).toBe(true);
     expect(shows(screen, 'Skills (0)')).toBe(true);
+    // It has no text yet to compare the new one with: every line of it is new.
+    await tap(screen, 'See the change');
+    expect(shows(screen, 'sheet: A new skill: safe-migration')).toBe(true);
+    expect(textsOf(screen).join(' ')).toContain('New steps.');
   });
 
   it('says so when the two texts are too far apart to mark', async () => {
@@ -196,11 +202,115 @@ describe('a change a session proposed to a skill', () => {
   }, 30_000);
 });
 
+describe('what a skill shows of itself', () => {
+  it('counts one step as one, and gives no command where the CLI has none', async () => {
+    skills = [skill('one', { invalid: ['a.sh is gone'] })];
+    const screen = await show(<SkillsTab profile={{ id: 'a1', cli: 'codex', slug: 'reviewer' } as never} row={undefined} reload={() => {}} />);
+    expect(textsOf(screen).join(' ')).toContain('1 step no longer valid:');
+    expect(textsOf(screen).join(' ')).not.toContain('/reviewer:');
+  });
+
+  it('shows the text once when a change leaves it as it is, as one of its files alone does', async () => {
+    skills = [skill('safe-migration', { description: 'New', body: 'New steps.', proposal: change })];
+    const screen = await open();
+    await tap(screen, 'See the change');
+    expect(textsOf(screen)).toContain('---\nname: safe-migration\ndescription: New\n---\n\nNew steps.');
+    expect(textsOf(screen).join(' ')).not.toContain('Too many changes');
+  });
+
+  it('draws nothing for a skill with no change waiting', async () => {
+    const screen = await show(<SkillProposal skill={skill('safe-migration') as never} />);
+    expect(textsOf(screen)).toEqual([]);
+  });
+});
+
+describe('the files a skill brings', () => {
+  const files = [{ path: 'scripts/backup.sh', size: 1200 }];
+  const hash = 'a'.repeat(64);
+  const file = 'scripts/backup.sh · 1k characters';
+  const proposal = { ...change, files, filesHash: 'b'.repeat(64) };
+  beforeEach(() => {
+    desktop.methods.add('get-agent-skill-file');
+    desktop.answers['get-agent-skill-file'] = (params) => ({ text: params[2] ? 'cp -r new' : 'cp -r old' });
+  });
+
+  it('are listed with their size, and one is read only when it is opened', async () => {
+    skills = [skill('safe-migration', { files, filesHash: hash })];
+    const screen = await open();
+    expect(shows(screen, file)).toBe(false);
+    await tap(screen, '1 more file');
+    expect(asked('get-agent-skill-file')).toEqual([]);
+    await tap(screen, file);
+    expect(asked('get-agent-skill-file')).toEqual([['safe-migration', 'scripts/backup.sh', false]]);
+    expect(shows(screen, 'cp -r old')).toBe(true);
+    expect(againstComputer().checked).toContain('get-agent-skill-file');
+    expect(againstComputer().refused).toEqual([]);
+  });
+
+  it('of a change are read as the change has them, and its yes and its no carry their hash', async () => {
+    skills = [skill('safe-migration', { proposal })];
+    const screen = await open();
+    await tap(screen, 'See the change');
+    expect(textsOf(screen).join(' ')).not.toContain('It takes away:');
+    await tap(screen, '1 more file');
+    await tap(screen, file);
+    expect(asked('get-agent-skill-file')).toEqual([['safe-migration', 'scripts/backup.sh', true]]);
+    expect(shows(screen, 'cp -r new')).toBe(true);
+    // The files change on the computer while the review is open: the yes is still over those that were listed.
+    skills = [skill('safe-migration', { proposal: { ...proposal, filesHash: 'c'.repeat(64) } })];
+    await readAgain();
+    await tap(screen, 'Accept');
+    const seen = { name: 'safe-migration', description: 'New', body: 'New steps.', filesHash: proposal.filesHash };
+    expect(asked('decide-agent-skill')).toEqual([['safe-migration', true, seen]]);
+    await tap(screen, 'Discard');
+    expect(asked('decide-agent-skill').at(-1)).toEqual(['safe-migration', false, { ...seen, filesHash: 'c'.repeat(64) }]);
+    expect(againstComputer().refused).toEqual([]);
+  });
+
+  it('that a change takes away are named before the yes', async () => {
+    skills = [skill('safe-migration', { files: [...files, { path: 'old.md', size: 3 }], filesHash: hash, proposal })];
+    const screen = await open();
+    await tap(screen, 'See the change');
+    expect(textsOf(screen).join(' ')).toMatch(/It takes away:\s+old\.md/);
+  });
+
+  it('say why one cannot be read', async () => {
+    desktop.answers['get-agent-skill-file'] = () => ({ error: 'That file is gone.' });
+    skills = [skill('safe-migration', { files, filesHash: hash })];
+    const screen = await open();
+    await tap(screen, '1 more file');
+    await tap(screen, file);
+    expect(shows(screen, 'That file is gone.')).toBe(true);
+  });
+
+  it('are not asked for while the computer is not connected', async () => {
+    skills = [skill('safe-migration', { files, filesHash: hash })];
+    const screen = await open();
+    await tap(screen, '1 more file');
+    desktop.state.status = { state: 'offline' };
+    await tap(screen, file);
+    expect(asked('get-agent-skill-file')).toEqual([]);
+    expect(shows(screen, 'The computer is not connected.')).toBe(true);
+    desktop.state.status = { state: 'online' };
+  });
+
+  it('are not there with an older computer, which is asked for none', async () => {
+    desktop.methods.delete('get-agent-skill-file');
+    skills = [skill('safe-migration', { proposal: change })];
+    const screen = await open();
+    expect(textsOf(screen).join(' ')).not.toContain('more file');
+    await tap(screen, 'See the change');
+    expect(textsOf(screen).join(' ')).not.toContain('more file');
+    expect(asked('get-agent-skill-file')).toEqual([]);
+  });
+});
+
 describe('importing skills', () => {
   const found = [
     { path: '/demo/skills/a', name: 'alpha', description: 'First', source: 'yours', warnings: ['runs a command'] },
-    { path: '/demo/skills/b', name: 'beta', description: 'Second', source: 'yours', warnings: [] },
+    { path: '/demo/skills/b', name: 'beta', description: 'Second', source: 'yours', warnings: [], files: [{ path: 'notes.md', size: 3 }], leftOut: ['logo.png'] },
   ];
+  const beta = 'beta, Second, yours, /demo/skills/b, with 1 more file · left out: logo.png';
 
   it('copies only the ones ticked, after what was noticed in each was heard', async () => {
     desktop.answers['get-importable-skills'] = (params) => (params[0] ? [found[1]] : found);
@@ -211,7 +321,7 @@ describe('importing skills', () => {
     const alpha = 'alpha, runs a command, First, yours, /demo/skills/a';
     expect(labelled(screen, alpha)).toHaveLength(1);
     await tap(screen, alpha);
-    await tap(screen, 'beta, Second, yours, /demo/skills/b');
+    await tap(screen, beta);
     expect(shows(screen, 'Import 2')).toBe(true);
     // A skill the project's list no longer has is not sent.
     await tap(screen, 'Look in the project: Your own skills');
@@ -233,7 +343,6 @@ describe('importing skills', () => {
     desktop.answers['import-agent-skills'] = () => ({ error: 'Too many skills.' });
     screen = await open();
     await tap(screen, 'Import…');
-    const beta = 'beta, Second, yours, /demo/skills/b';
     await tap(screen, beta);
     await tap(screen, beta);
     expect(await press(screen, 'Import')).toBe(false);

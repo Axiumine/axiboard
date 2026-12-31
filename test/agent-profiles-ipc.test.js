@@ -32,6 +32,7 @@ test('a window makes, reads, changes and deletes an agent', () => {
   assert.equal(ask('get-agent-sessions', made.id, 0).total, 0);
   assert.equal(ask('get-agent-profiles').length, 2);
   assert.equal(ask('get-agent-templates').length, 6);
+  assert.equal(ask('reset-agent-profile', made.id).id, made.id);
   assert.deepEqual(ask('delete-agent-profile', made.id), { ok: true, pausedSchedules: 0 });
 });
 
@@ -51,7 +52,7 @@ test('what is no id, no status and no place in a list is refused and changes not
   const { ask, events } = setup();
   const { id } = ask('create-agent-profile', {});
   const told = events.length;
-  const byId = ['update-agent-profile', 'approve-agent-profile', 'duplicate-agent-profile', 'delete-agent-profile', 'move-agent-profile', 'restore-agent-revision', 'get-agent-profile', 'get-agent-revisions', 'get-agent-sessions', 'get-agent-defaults'];
+  const byId = ['update-agent-profile', 'approve-agent-profile', 'duplicate-agent-profile', 'reset-agent-profile', 'delete-agent-profile', 'move-agent-profile', 'restore-agent-revision', 'get-agent-profile', 'get-agent-revisions', 'get-agent-sessions', 'get-agent-defaults'];
   for (const channel of byId) {
     for (const wrong of [undefined, null, '', 3, {}, 'x'.repeat(201)]) assert.match(ask(channel, wrong, 0).error, /not an id/, channel);
   }

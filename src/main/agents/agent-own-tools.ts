@@ -3,7 +3,7 @@
 // The two tools an agent has of its own, agent_memory and agent_skills, told only to its sessions. They read what is
 // in use; what they write is a proposal that waits for the user, offered only where the agent takes them.
 
-import type { AgentMemory } from '../../../shared/src/agent-knowledge';
+import type { AgentMemory, AgentSkill } from '../../../shared/src/agent-knowledge';
 import { AGENT_EVIDENCE_MAX, AGENT_EVIDENCE_TEXT_MAX, AGENT_MEMORY_TEXT_MAX, AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX } from '../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import { runTool } from '../manage/run-tool';
@@ -114,6 +114,9 @@ function memory({ profile, knowledge, sessionId, projectId: projectOfCaller }: C
   return { status: made ? WAITS : NOTHING_NEW };
 }
 
+/** The files a skill brings, by their names, and the folder they are in. */
+const filesOf = (folder: string | null, { name, files }: AgentSkill): object => ({ files: files.map(({ path }) => path), ...(folder && { folder: `${folder}/skills/${name}` }) });
+
 interface SkillArgs {
   action: string;
   name?: string;
@@ -127,7 +130,7 @@ function skills({ profile, knowledge, sessionId }: Caller, { action, name, descr
   if (action === 'read') {
     const skill = inUse.find((one) => one.name === name) ?? refuse('This agent has no skill with this name. list shows those it has.');
     knowledge.skillBook.noteRead(skill.id);
-    return { name: skill.name, description: skill.description, body: skill.body };
+    return { name: skill.name, description: skill.description, body: skill.body, ...(skill.files.length > 0 && filesOf(knowledge.skillFolder(profile), skill)) };
   }
   const made = knowledge.propose({ profileId: profile.id, sessionId }, 'skills', () => knowledge.skillBook.propose(profile.id, sessionId, { name, description, body }));
   return { status: made ? WAITS : NOTHING_NEW };

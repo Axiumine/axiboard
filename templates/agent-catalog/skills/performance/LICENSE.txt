@@ -1,0 +1,37 @@
+performance: a skill of addyosmani/web-quality-skills.
+Source: https://github.com/addyosmani/web-quality-skills/tree/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/performance
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed two links to the core-web-vitals skill
+- SKILL.md: the responsive hero image no longer uses loading=lazy
+- SKILL.md: corrected View Transitions support notes, added caution on prerendering links with side effects, service worker caches only successful fingerprinted assets
+- references/MEASUREMENT.md: added that CrUX, PageSpeed and traces send the address to Google, ask before npx downloads, disable Lighthouse error reporting
+- SKILL.md: CSS was inside a JavaScript code block and content-visibility was presented as virtualization
+- SKILL.md: edge caching of HTML limited to public pages, never logged-in or cart pages (it clashed with the WordPress agent's rule)
+- references/RUM.md: ask before adding the web-vitals package
+Files changed: references/MEASUREMENT.md, references/RUM.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

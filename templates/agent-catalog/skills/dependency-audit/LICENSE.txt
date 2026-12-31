@@ -1,0 +1,42 @@
+dependency-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/dependency-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed allowed-tools and references to skills the agents do not have; added a note on what goes over the network and ask-before-installing; findings.json required only for full audits; script called by the folder of SKILL.md; short verdict rules replace verification.md
+- SKILL.md: fixed 'pip audit' to pip-audit, dropped safety; fixed the Next.js CVE line (CVE-2025-29927 versions, CVE-2024-34351 for Server Actions)
+- Left out: references/undici-nov-2026.md, better-auth-expo.md, runtime-exposure.md (dated, unverifiable or niche), enrich-advisories.mjs (lookups remain as manual steps), to-sarif.mjs, findings.schema.json, verification.md
+- python-startup-hooks.md and source-redirection.md: removed the dated incident and malware-package examples; removal and rotation need the user's yes; never print tokens from config files
+- References: removed source and credit sections, CI upload recipe, coverage and SARIF sections
+- validate-findings.mjs: header comment only
+- references/findings-format.md: 'SKILL.md has the table' pointed to a table that does not exist; now points to the 'Rejections' section
+- SKILL.md: the network note now says docker scout sends the image package list to Docker
+- SKILL.md: added that tokens or passwords in source URLs and config lines must be masked
+- SKILL.md: removed the trailing generic 'References' list to stay under 120,000 characters
+- references/ci-release.md: 'npm pack --dry-run' now has --ignore-scripts, so the audit does not run the project's scripts
+- references/exploitation-signals.md: the enrichment step no longer assumes findings.json exists outside a full audit
+Files changed: references/ci-release.md, references/diff-review.md, references/exploitation-signals.md, references/findings-format.md, references/fixing-safely.md, references/python-startup-hooks.md, references/severity-calibration.md, references/source-redirection.md, references/validate-findings.mjs.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

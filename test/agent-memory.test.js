@@ -219,3 +219,36 @@ test('what is imported waits and holds everywhere; what a model wrote is in use 
   assert.equal(memories.learnt(learnt, { text: 'from a model', kind: 'fact' }).state, 'proposed');
   assert.equal(memories.learnt(learnt, { text: 'From a model', kind: 'fact' }), null);
 });
+
+test('an imported entry waits in the place it is given, also one this computer has not got', () => {
+  const { memories } = world();
+  const here = memories.offer('a', { text: 'of the shop', projectId: 'shop', kind: 'lesson' });
+  const away = memories.offer('a', { text: 'of another repository', repository: 'example.com/fernwood/tidewater' });
+  assert.deepEqual([here.state, here.projectId, here.repository, here.kind], ['proposed', 'shop', null, 'lesson']);
+  assert.deepEqual([away.state, away.projectId, away.repository], ['proposed', null, 'example.com/fernwood/tidewater']);
+});
+
+test('an entry that comes back keeps its state and place and what was passed over, and has no session', () => {
+  const { memories } = world();
+  const made = memories.add('a', { text: 'see a.ts', projectId: 'shop', pinned: true });
+  const { id, createdAt } = made;
+  const entry = Object.fromEntries(Object.entries(made).filter(([key]) => !['id', 'profileId', 'sourceSessionId'].includes(key)));
+  memories.remove(id);
+  const back = memories.bringBack('a', { ...entry, repository: 'example.com/fernwood/tidewater', projectId: null, stale: true, staleReason: 'gone' }, ['file:a.ts']);
+  assert.notEqual(back.id, id);
+  const kept = memories.get(back.id);
+  assert.deepEqual([kept.state, kept.pinned, kept.stale, kept.staleReason, kept.sourceSessionId], ['active', true, true, 'gone', null]);
+  assert.deepEqual([kept.projectId, kept.repository, kept.createdAt], [null, 'example.com/fernwood/tidewater', createdAt]);
+  assert.deepEqual(memories.ignoredOf(back.id), ['file:a.ts']);
+});
+
+test('an entry of a place that is not here is changed without moving it', () => {
+  const { memories } = world();
+  const repository = 'a project that is gone';
+  const { id } = memories.offer('a', { text: 'old', repository });
+  const changed = memories.change(id, { text: 'new', projectId: null, repository, pinned: true });
+  assert.deepEqual([changed.text, changed.repository, changed.pinned], ['new', repository, true]);
+  assert.throws(() => memories.change(id, { repository: 'example.com/elsewhere' }), /no such repository/);
+  const mine = memories.add('a', { text: 'kept', projectId: 'shop' });
+  assert.equal(memories.change(mine.id, { projectId: 'shop' }).projectId, 'shop');
+});

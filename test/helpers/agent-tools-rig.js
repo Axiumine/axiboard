@@ -9,18 +9,23 @@ const path = require('node:path');
 const paths = require('../../testing/paths');
 const { memoryDatabase } = require('../../testing/memory-sqlite');
 const { addSession, createManageApp, createWorld } = require('../../testing/manage-app');
+const { CATALOG } = require('./agent-profiles-world');
 
-// A closed question runs no CLI here: what it was given is kept, and `cli.answer` is what comes back.
-const cli = { runs: [], answer: 'An answer.' };
+// A closed question runs no CLI here: what it was given is kept, with the text of its system prompt in `told` (it is in
+// a file while the CLI runs), and `cli.answer` is what comes back.
+const cli = { runs: [], told: [], answer: 'An answer.' };
 const shellRun = require(paths.file('src/main/shell-run.ts'));
 require.cache[paths.file('src/main/shell-run.ts')].exports = {
   ...shellRun,
   runThroughShell: async (spec) => {
     cli.runs.push(spec);
+    const file = spec.args[spec.args.indexOf('--system-prompt-file') + 1];
+    cli.told.push(spec.args.includes('--system-prompt-file') ? fs.readFileSync(file, 'utf8') : '');
     return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: cli.answer }), stderr: '', timedOut: false, cancelled: false };
   },
 };
 
+const { AgentCatalog } = require(paths.file('src/main/agents/catalog.ts'));
 const { createSessionAgents, withAgents } = require(paths.file('src/main/app/agent-tools-wiring.ts'));
 const { createAgents } = require(paths.file('src/main/app/agents-wiring.ts'));
 const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));
@@ -31,7 +36,7 @@ process.on('exit', () => {
 });
 
 /** `agents` is the service, `database` its tables, `dir` a folder of its own, and `add` makes one the user made. */
-function createAgentWorld() {
+function createAgentWorld(catalog = new AgentCatalog(CATALOG)) {
   const database = memoryDatabase();
   createScheduleTables(database);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-agent-tools-'));
@@ -57,6 +62,7 @@ function createAgentWorld() {
     isCliEnabled: () => true,
     isClaudeAccount: (id) => id === 'default',
     schedulesChanged() {},
+    catalog,
   });
   const add = (input) => agents.create(input);
   /** A session of the agent `profile`, as a launch links it. */

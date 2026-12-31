@@ -1,0 +1,42 @@
+owasp-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/owasp-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Restored the left-out references/frameworks/README.md as references/frameworks/detection.md and updated the links
+- Removed references/to-sarif.mjs, findings.schema.json and coverage.schema.json, the dead link to a semgrep file of scanner-pipeline, and pointers to absent skills
+- Removed Sources/Attribution credit lists and the worked examples of the six playbooks; compressed the Rails upload-processing check
+- SKILL.md: fixed the bcrypt cost statement (OWASP minimum is 10, not 12; wrong timing figure removed); 'pip audit' to pip-audit with ask-before-install; shortened the Better Auth example; race and live tests only on authorised instances
+- Replaced literal U+2028/U+2029 characters with their names
+- electron.md: the npx fuses command asks before downloading; diff-review.md: CI gate only when the user asks, SARIF upload removed
+- SKILL.md (A04): secret values are never printed or copied into evidence, findings or the report
+- references/frameworks/nextjs.md and supabase.md: secret searches now print only variable names or file names
+- references/checklist-details.md: replaced `node -e require(...)`, which runs the code of the package under audit, with npm ls
+- references/diff-review.md: the CI-gate warning was being rendered as part of list item 3
+- references/findings-format.md: validator commands use <skill-dir>; fixed grammar in the first paragraph
+- references/verification.md: testing a leaked key needs the owner's yes
+Files changed: references/checklist-details.md, references/diff-review.md, references/findings-format.md, references/frameworks/detection.md, references/frameworks/django.md, references/frameworks/electron.md, references/frameworks/firebase.md, references/frameworks/nextjs.md, references/frameworks/rails.md, references/frameworks/supabase.md, references/orchestration.md, references/recon-and-coverage.md, references/severity-calibration.md, references/validate-coverage.mjs, references/validate-findings.mjs, references/verification.md, references/webhooks-and-parsers.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

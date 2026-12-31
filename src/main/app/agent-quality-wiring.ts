@@ -99,6 +99,8 @@ function factoryText(agents: AgentProfiles, store: QualityStore, projectId: stri
   const id = store.roles(projectId)[`factory:${role}`];
   const profile = id ? agents.store.get(id) : null;
   if (!profile || profile.status !== 'active' || !profile.approved) return '';
+  // Asked only when a review of the factory starts.
+  agents.noteUse(profile.id);
   const memory = agents.knowledge
     .memory(profile.id, projectId)
     .map(({ text }) => `- ${text}`)
@@ -152,6 +154,9 @@ export function wireAgentQuality(deps: AgentQualityWiringDeps): void {
       planOf: (projectId) => planOf(deps, projectId),
       isCliEnabled: deps.isCliEnabled,
       landingRefusal: (asked) => landingRefusal(shared, asked),
+      used: (profile) => {
+        if (agents.isSame(profile)) agents.noteUse(profile.id);
+      },
       ask: (question, signal) => questions.ask(question, signal),
     },
     duels: {

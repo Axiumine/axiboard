@@ -9,10 +9,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const launched = vi.hoisted(() => vi.fn<(place: unknown, options: Record<string, unknown>) => void>());
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: launched, openSession: vi.fn(), launchOf: vi.fn() }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
+vi.mock('../agent-profiles/agents-page', async (actual) => ({ ...(await actual()), openAgentPage: vi.fn() }));
 vi.mock('../../ui/overlay-target', async (actual) => ({ ...(await actual()), alertOnTarget: vi.fn() }));
 
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { app } from '../../app/shell/state';
+import { openAgentPage } from '../agent-profiles/agents-page';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { showContinueDialog, showNewSessionDialog } from './dialogs';
 import { closeNewSessionPopover, showNewSessionPopover } from './new-session-popover';
@@ -255,7 +257,7 @@ describe('the agents of the new session popover', () => {
   test('lists the agents that can start under a heading, the default of the project first', async () => {
     api.getAgentDefaults.mockResolvedValue({ project: 'a2', tracks: {} });
     await open();
-    expect(rows()).toEqual(['Agent a2 Codex', 'Agent a1 Claude']);
+    expect(rows()).toEqual(['Agent a2 Codex', 'Agent a1 Claude', 'From the catalog…']);
     expect(find('.popover-head').textContent).toBe('With an agent');
     // Under its button the agents come after the CLIs, so no row moves under the pointer.
     expect(labels().indexOf('popover-sep')).toBeLessThan(labels().indexOf('popover-head'));
@@ -269,11 +271,18 @@ describe('the agents of the new session popover', () => {
   test('shows five, and "All agents…" opens the dialog with none picked', async () => {
     api.getAgentProfiles.mockResolvedValue(['1', '2', '3', '4', '5', '6'].map((id) => agent(id)));
     await open();
-    expect(rows()).toHaveLength(6);
-    await run(() => must(all('.popover-option-agent').at(-1)).click());
+    expect(rows()).toHaveLength(7);
+    await run(() => must(all('.popover-option-agent').at(-2)).click());
     expect(document.querySelector('.new-session-popover')).toBeNull();
     expect(select('Agent').value).toBe('');
     expect(select('Agent').options).toHaveLength(7);
+  });
+
+  test('the way to the catalog closes it', async () => {
+    await open();
+    await run(() => must(all('.popover-option-agent').at(-1)).click());
+    expect(document.querySelector('.new-session-popover')).toBeNull();
+    expect(openAgentPage).toHaveBeenCalledWith('catalog:');
   });
 
   test('a row opens the dialog with that agent', async () => {

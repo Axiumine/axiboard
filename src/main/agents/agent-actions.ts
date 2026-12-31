@@ -93,6 +93,16 @@ export class AgentActionBook {
     return action;
   }
 
+  /** Whether an action may have these keys now; '' is no shortcut. */
+  isFree(shortcut: string): boolean {
+    try {
+      this.#shortcutOf(shortcut, null);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** '' for none. One that is kept is not checked again: the app's shortcuts may have changed since. */
   #shortcutOf(value: unknown, before: AgentAction | null): string {
     if (value === '' || value === before?.shortcut) return String(value);

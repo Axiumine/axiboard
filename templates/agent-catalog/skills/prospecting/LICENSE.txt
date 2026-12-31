@@ -1,0 +1,45 @@
+prospecting: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/prospecting
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- references/data-sources.md removed (mostly repeated; vendor promotion, partner section, links to unshipped guides)
+- SKILL.md: Tool Integrations table removed; Truelist (the author's product) no longer the default verifier; yes required before paid lookups or uploads
+- references/saas-prospecting.md: GitHub stargazer email harvesting replaced (against GitHub's acceptable use policies); unshipped CLI removed
+- references/signal-plays.md: podcast and agency credits removed, tool table shortened and made neutral
+- references/signal-testing.md: mostly empty source-cost table removed
+- references/compliance.md: Spain, Denmark, Poland added to prior-consent countries
+- references/local-prospecting.md: Place ID statement aligned with compliance.md
+- references/demand-signals.md, enrichment-playbook.md, account-research.md: pointers to skills and files not shipped removed
+- memory-file requests removed; evals/ left out
+- SKILL.md: the compliance guardrail now says that some countries, Italy and Germany among them, require prior consent for cold email
+- references/compliance.md: the audit checklist now includes Spain, Denmark, Poland and other prior-consent countries (it still named only three)
+- references/compliance.md: corrected the UK statement (direct marketing can be a legitimate interest with the balancing test; it is not a 'recognised legitimate interest')
+- references/list-sizing-and-refill.md: weekly refills and the sending tool's automatic top-up now need the user's approval, since they send to new people
+- SKILL.md: removed the leftover 'port from the local-prospector reference'
+- references/saas-prospecting.md: AngelList renamed to Wellfound
+Files changed: references/account-research.md, references/compliance.md, references/demand-signals.md, references/enrichment-playbook.md, references/list-sizing-and-refill.md, references/local-prospecting.md, references/saas-prospecting.md, references/signal-plays.md, references/signal-testing.md, references/sourcing-and-enrichment.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

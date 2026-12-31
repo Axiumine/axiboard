@@ -23,7 +23,7 @@ function world({ profiles, enabled = ['claude', 'codex', 'opencode'], answer = P
   const repo = branchRepo();
   write(repo.root, changes);
   const asked = [];
-  const state = { answer, request: `Do it with ${TOKEN}`, plan: 'Phase one', landing: null, enabled };
+  const state = { answer, request: `Do it with ${TOKEN}`, plan: 'Phase one', landing: null, enabled, used: [] };
   const session = () => ({ projectId: 'p1', folder: repo.root, cli: worked, repositories: repositories ?? [repo.root] });
   const deps = {
     store: base.store,
@@ -35,6 +35,7 @@ function world({ profiles, enabled = ['claude', 'codex', 'opencode'], answer = P
     planOf: () => state.plan,
     isCliEnabled: (cli) => state.enabled.includes(cli),
     landingRefusal: async () => state.landing,
+    used: ({ id }) => state.used.push(id),
     ask: async (question, signal) => {
       asked.push({ question, signal });
       return state.answer;
@@ -63,6 +64,7 @@ test('the reviewer gets the request, the plan and the diff with secrets masked, 
   assert.ok(signal instanceof AbortSignal);
   assert.deepEqual([review.verdict, review.commit, review.branch, review.stale, review.profileName], ['pass', head(w.repo.root), 'work', false, 'Agent a']);
   assert.match(review.dirty, /^[0-9a-f]{64}$/);
+  assert.deepEqual(w.state.used, ['a'], 'to judge is to work: the agent is a used one');
 });
 
 test('another CLI than the one that did the work reviews it, with the model of the agent only on its own', async () => {

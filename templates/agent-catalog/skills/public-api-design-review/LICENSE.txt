@@ -1,0 +1,35 @@
+public-api-design-review: a skill of samber/developer-platform-skills.
+Source: https://github.com/samber/developer-platform-skills/tree/0c4e206b1b5967619f9dfe47ca1a6b5e3182d0f9/skills/public-api-design-review
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- replaced samber sibling-skill pointers with plain descriptions; removed the developer-platform-context.md memory contract
+- removed references/review-program-benchmarks.md (quotes and figures not verifiable, one study misattributed); a short launch playbook moved into SKILL.md step 6
+- references/review-checklist.md: page-size overflow may be rejected or capped (Google AIP-158), RFC 8288 instead of 5988, boolean prefix no longer mandatory (contradicted AIP-140)
+- evals/ left out
+- SKILL.md: 'boolean prefixes' became 'one boolean naming convention', to match the corrected checklist
+Files changed: references/review-checklist.md, references/worked-review-excerpt.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Samuel Berthe
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

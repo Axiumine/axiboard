@@ -68,9 +68,10 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code, and what is compiled into git-mq and for dictation.
+  // Work copied into the code, what is compiled into git-mq and for dictation, and the skills and texts of the agent catalog.
   copied: [
     ...require('./git-mq-licenses').components(),
+    ...require('./agent-catalog-licenses').components(),
     {
       name: 'TinyASR',
       license: 'Apache-2.0',

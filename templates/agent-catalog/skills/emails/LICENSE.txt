@@ -1,0 +1,38 @@
+emails: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/emails
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: Tool Integrations table (links to unshipped guides, partner-marked product) replaced by a neutral paragraph with the user's yes before any send
+- SKILL.md: 'Gmail third-party Send As' dated vendor section removed (unverifiable, niche)
+- SKILL.md: memory-file request, Related Skills and pointers to cold-email, onboarding, sms, copywriting removed
+- references/email-types.md: removed the advice to ask only NPS promoters for reviews and added a no-review-gating rule
+- evals/ left out
+- SKILL.md: leftover 'product marketing context' pointer replaced by what is already known of the project
+- references/email-types.md: review-request timing no longer picks only happy moments, which contradicted the no-gating rule
+- references/copy-guidelines.md: the 2-5% click figure is no longer presented as a benchmark
+Files changed: references/copy-guidelines.md, references/email-types.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

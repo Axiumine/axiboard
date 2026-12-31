@@ -29,6 +29,8 @@ const PROFILE = {
   sortOrder: 0,
   origin: 'user',
   approved: true,
+  catalogId: null,
+  firstUsedAt: null,
   createdAt: 'c',
   updatedAt: 'c',
 };
@@ -71,6 +73,7 @@ function learnWorld(more = {}) {
   world.deps = {
     agents: {
       profile: (id) => store.get(id),
+      isSame: ({ id, createdAt }) => store.get(id)?.createdAt === createdAt,
       create(draft) {
         world.created.push(draft);
         return world.addAgent(`new${world.created.length}`, { name: draft.name, role: draft.role, instructions: draft.instructions });

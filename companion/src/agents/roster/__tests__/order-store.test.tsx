@@ -5,7 +5,7 @@ import { act } from 'react';
 
 import { hook, newDesktop, settle, unmountAll } from '@/agents/testing/desktop';
 import { later } from '@/agents/testing/roster-words';
-import { setAgentsOrder, useAgentsOrder } from '@/agents/roster/order-store';
+import { setAgentsList, setAgentsOrder, useAgentsList, useAgentsOrder } from '@/agents/roster/order-store';
 
 const mockStore = { get: jest.fn<() => Promise<string | null>>(), set: jest.fn<(key: string, value: string) => Promise<void>>() };
 jest.mock('expo-secure-store', () => ({ getItemAsync: () => mockStore.get(), setItemAsync: (key: string, value: string) => mockStore.set(key, value) }));
@@ -43,5 +43,28 @@ describe('the order of the list', () => {
     await settle();
     expect(order.current).toBe('recent');
     expect(mockStore.set).toHaveBeenCalledWith('agentsOrder', 'recent');
+  });
+});
+
+describe('which of the two lists is on screen', () => {
+  it('is none until one was kept, also when it cannot be read or is not a list', async () => {
+    mockStore.get.mockRejectedValue(new Error('no store'));
+    expect((await hook(useAgentsList)).current).toBeNull();
+    mockStore.get.mockResolvedValue('name');
+    expect((await hook(useAgentsList)).current).toBeNull();
+  });
+
+  it('is the one kept from the last time', async () => {
+    mockStore.get.mockResolvedValue('catalog');
+    expect((await hook(useAgentsList)).current).toBe('catalog');
+  });
+
+  it('keeps what is picked, and a store that fails breaks nothing', async () => {
+    mockStore.set.mockRejectedValue(new Error('no store'));
+    const list = await hook(useAgentsList);
+    await act(async () => setAgentsList('used'));
+    await settle();
+    expect(list.current).toBe('used');
+    expect(mockStore.set).toHaveBeenCalledWith('agentsList', 'used');
   });
 });

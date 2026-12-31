@@ -1,0 +1,43 @@
+supabase-postgres-best-practices: a skill of supabase/agent-skills.
+Source: https://github.com/supabase/agent-skills/tree/c9be0e931b7930f7d02126d04774d904c381e7d7/skills/supabase-postgres-best-practices
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Description rewritten to match the content (it promised triggers, pg_cron, pgmq, pgvector and restore rules that do not exist)
+- Removed contributor files _contributing.md, _template.md, _sections.md; SKILL.md now lists every rule file
+- Added: changes to a real database need the user's yes; EXPLAIN ANALYZE executes the statement
+- Fixed RLS performance example (it revoked EXECUTE from the role the policy needs, and the wrapped function still ran per row)
+- RLS basics: transaction-local tenant setting and distinct policy names
+- Fixed prepared statements under transaction pooling and the driver named for prepare:false
+- Fixed the missing foreign key index query, a wrong DROP TABLE privilege comment, statement_timeout comments and smaller statements (restart for max_connections, uuidv7 on Postgres 18, COPY, VACUUM locking)
+- Password placeholder
+- references/lock-deadlock-prevention.md: removed the false claim that a single UPDATE takes all locks atomically
+- references/security-rls-basics.md: the Supabase policy replaces the previous one, it is not added to it
+- references/monitor-pg-stat-statements.md: the library must be in shared_preload_libraries
+- references/schema-partitioning.md: identity columns on partitioned tables need Postgres 17+
+- SKILL.md: auth.uid() and the anon and authenticated roles are Supabase's
+Files changed: references/conn-idle-timeout.md, references/conn-limits.md, references/conn-pooling.md, references/conn-prepared-statements.md, references/data-batch-inserts.md, references/lock-advisory.md, references/lock-deadlock-prevention.md, references/lock-short-transactions.md, references/monitor-explain-analyze.md, references/monitor-pg-stat-statements.md, references/query-composite-indexes.md, references/query-missing-indexes.md, references/schema-foreign-key-indexes.md, references/schema-partitioning.md, references/schema-primary-keys.md, references/security-privileges.md, references/security-rls-basics.md, references/security-rls-performance.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,38 @@
+api-testing: a skill of petrkindlmann/qa-skills.
+Source: https://github.com/petrkindlmann/qa-skills/tree/8dc687df5fe2507a76600999e46a823b2198fcc7/skills/api-testing
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: project context file replaced by 'what you already know'; added 'only systems you may test, yes before load, fuzzing or writes, ask before installing'
+- SKILL.md: pointers to contract-testing, playwright-automation and Related Skills removed
+- test-patterns.md: toMatchSnapshot now receives a string; gql helper scope noted
+- playwright-setup.md: note that the fixture assumes cookie sessions
+- schema-validation.md: dropped a doubtful claim about z.coerce
+- lost-reply-retry.md: removed an unverifiable issue link and references to the author's repository
+- references/test-patterns.md: stated that the emails and passwords in the auth examples are placeholders and real ones come from the environment
+- references/test-patterns.md: the webhook test server listens on this computer only
+Files changed: references/lost-reply-retry.md, references/playwright-setup.md, references/schema-validation.md, references/test-patterns.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Petr Kindlmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

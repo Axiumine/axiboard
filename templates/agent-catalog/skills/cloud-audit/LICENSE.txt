@@ -1,0 +1,42 @@
+cloud-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/cloud-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed allowed-tools and the 'pre-approved commands' wording; ask before the first command on a live account; never ask for keys in chat
+- SKILL.md: pointers to skills the agent lacks turned into plain descriptions (iam-audit kept, same agent)
+- SKILL.md: `vercel env pull` now needs a yes and uses a private temp file that is always removed; `heroku run` and enabling GitHub alerts need a yes; do not record bypass secrets
+- SKILL.md: dropped an unverified CVE number and a version claim, and the author's fleet statistics
+- SKILL.md, findings-format.md: script paths relative to the skill folder; audit folder kept out of version control
+- references/paas.md: Render key never in chat; do not run `railway variables`
+- references/verification.md, findings-format.md, severity-calibration.md: removed other-skill and plugin mentions, missing coverage validator, source link lists and contributor credit; one-line Cloudflare MIT notice kept
+- references/to-sarif.mjs: removed the author's repository URL and renamed the tool
+- Removed references/findings.schema.json (the validator is authoritative)
+- references/verification.md: removed leftover 'coverage ledger / coverage unit / coverage item' wording (the coverage files are not shipped)
+- references/verification.md: a live probe now also needs the user's yes
+- references/validate-findings.mjs: header comment no longer points to the removed findings.schema.json
+Files changed: references/findings-format.md, references/paas.md, references/severity-calibration.md, references/to-sarif.mjs, references/validate-findings.mjs, references/verification.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

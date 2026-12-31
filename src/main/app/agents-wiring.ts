@@ -16,6 +16,8 @@ import { agentLaunches, type ScheduledAgent } from '../agents/agent-launch';
 import { createAgentPrompts } from '../schedules/agent-prompts';
 import { onScheduleAgent } from '../schedules/agent';
 import { createAgentWatch } from '../agents/agent-watch';
+import { AgentCatalog } from '../agents/catalog';
+import { registerAgentCatalog } from '../agents/catalog-ipc';
 import { registerAgents } from '../agents/ipc';
 import { registerAgentContext } from '../agents/ipc-context';
 import { registerAgentToolSets } from '../agents/ipc-toolsets';
@@ -61,6 +63,8 @@ export interface AgentsWiringDeps {
   /** The lists of the scheduled tasks are read again. */
   schedulesChanged: () => void;
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
+  /** The ready agents; the ones of the app when none is given. */
+  catalog?: AgentCatalog;
 }
 
 /** The CLI the user's sessions start with when the settings name one, else the first that is on. */
@@ -164,6 +168,7 @@ export function createAgents(deps: AgentsWiringDeps): AgentProfiles {
   const { db, activeSessions, emit, isCliEnabled, isClaudeAccount, schedulesChanged } = deps;
   const agents = new AgentProfiles({
     store: new AgentStore(db.database),
+    catalog: deps.catalog ?? new AgentCatalog(),
     defaultCli: () => defaultCliOf(deps),
     isCliEnabled,
     isClaudeAccount,
@@ -177,6 +182,7 @@ export function createAgents(deps: AgentsWiringDeps): AgentProfiles {
     newId: () => randomUUID(),
   });
   registerAgents(deps.ipcMain, agents);
+  registerAgentCatalog(deps.ipcMain, agents);
   registerAgentToolSets(deps.ipcMain);
   onScheduleAgent((id) => agents.store.get(id));
   agents.knowledge = createKnowledge(deps, agents);

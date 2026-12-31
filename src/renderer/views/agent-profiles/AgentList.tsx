@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The list of the Agents tab: New agent, then the agents, those on a schedule apart and the archived ones closed. It
-// is also what keeps the list read (agents-store) and the number on the tab's icon.
+// The lists of the Agents tab: New agent, then Catalog (CatalogList.tsx) or Used, with those on a schedule apart and the
+// archived ones closed. It is also what keeps the list read (agents-store) and the number on the tab's icon.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { catalogIdOf, catalogRef, type AgentCatalogList } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { CATALOG_WORDS, catalogSections, countEntries, listOfAgent, usedAgents, type AgentsListId } from '../../../../shared/src/agents-catalog-list';
 import { AGENT_LIST_WORDS, matchingAgents, orderedAgents } from '../../../../shared/src/agents-roster-list';
 import { useValue } from '../../state/useStore';
 import { Icon } from '../../ui/Icon';
@@ -13,6 +15,9 @@ import { setTabFigure } from '../sidebar/tab-figures';
 import { showNewAgentMenu } from './agent-changes';
 import { AgentEntry } from './AgentRow';
 import { loadAgents, useAgentsSync } from './agents-store';
+import { CatalogList } from './CatalogList';
+import { agentCatalog, agentsList, isPicked, listShown, loadCatalog, showList } from './catalog-state';
+import { useDrawers, type Drawers } from './drawers';
 import { agentsData, agentsOrder, agentsQuery, selectedAgentId, type AgentsOrder } from './agents-view-state';
 
 /** The first one the sections show: the active ones, those on a schedule after the others. */
@@ -21,31 +26,39 @@ function firstShown(rows: readonly AgentProfileRow[]): string | null {
   return (active.find((row) => !row.scheduled) ?? active[0])?.id ?? null;
 }
 
-/** The agent on screen: the first of the list until one is picked, or when the one picked is gone. */
-function useSelection(rows: readonly AgentProfileRow[], order: AgentsOrder, isReady: boolean): string | null {
+/** The list what is picked is in; null for one that is in none. */
+function listOfPicked(picked: string | null, row: AgentProfileRow | undefined): AgentsListId | null {
+  if (row) return listOfAgent(row);
+  return picked !== null && catalogIdOf(picked) !== null ? 'catalog' : null;
+}
+
+/**
+ * The list goes where the agent on screen is: another one was picked somewhere else, or this one worked for the first
+ * time, and from then on its page is its own and no longer the catalog's.
+ */
+function useFollowPicked(rows: readonly AgentProfileRow[]): void {
   const selected = useValue(selectedAgentId);
+  const row = rows.find((one) => isPicked(selected, one));
+  const list = listOfPicked(selected, row);
+  const id = row?.id;
   useEffect(() => {
-    if (!isReady || rows.some((row) => row.id === selected)) return;
-    selectedAgentId.set(firstShown(orderedAgents(rows, order)));
-  }, [rows, order, isReady, selected]);
+    if (list === null) return;
+    showList(list);
+    if (list === 'used' && id !== undefined) selectedAgentId.set(id);
+  }, [selected, list, id]);
+}
+
+/** The agent on screen: the first of the used ones until one is picked, or when the one picked is gone. */
+function useSelection(rows: readonly AgentProfileRow[], order: AgentsOrder, catalog: AgentCatalogList): string | null {
+  const selected = useValue(selectedAgentId);
+  const list = listShown(useValue(agentsList), rows);
+  useFollowPicked(rows);
+  useEffect(() => {
+    const isThere = rows.some((row) => isPicked(selected, row)) || catalog.agents.some(({ id }) => catalogRef(id) === selected);
+    // Read again here: following what is picked may have changed the list a moment ago ("From the catalog…").
+    if (!isThere) selectedAgentId.set(listShown(agentsList.get(), rows) === 'used' ? firstShown(orderedAgents(usedAgents(rows), order)) : null);
+  }, [rows, order, selected, catalog, list]);
   return selected;
-}
-
-interface Drawers {
-  isOpen: (id: string) => boolean;
-  toggle: (id: string) => void;
-}
-
-function useDrawers(): Drawers {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (id: string): void => {
-    setOpen((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  };
-  return { isOpen: (id) => open.has(id), toggle };
 }
 
 interface SectionProps {
@@ -90,8 +103,7 @@ function Archived({ isSearching, ...props }: Readonly<SectionProps & { isSearchi
   );
 }
 
-function Sections({ rows, selected, isSearching }: Readonly<{ rows: readonly AgentProfileRow[]; selected: string | null; isSearching: boolean }>): ReactElement {
-  const drawers = useDrawers();
+function UsedSections({ rows, selected, drawers, isSearching }: Readonly<SectionProps & { isSearching: boolean }>): ReactElement {
   const active = rows.filter((row) => row.status === 'active');
   const shared = { selected, drawers };
   return (
@@ -103,13 +115,51 @@ function Sections({ rows, selected, isSearching }: Readonly<{ rows: readonly Age
   );
 }
 
-/** Reading, not read, none yet, or none that the search finds; else the sections. */
-function ListBody(): ReactElement {
-  const { status, rows, error } = useValue(agentsData);
+function ListTab({ id, list, count }: Readonly<{ id: AgentsListId; list: AgentsListId; count: number }>): ReactElement {
+  return (
+    <button type="button" role="tab" id={`agents-list-tab-${id}`} aria-controls="agents-list-panel" className={`agp-list-tab${id === list ? ' active' : ''}`} aria-selected={id === list} data-agents-list={id} onClick={() => showList(id)}>
+      {CATALOG_WORDS[id]} <span className="pane-sec-count">{count}</span>
+    </button>
+  );
+}
+
+/** What there is to say when the list on screen has nothing to show. */
+function nothingText(list: AgentsListId, isSearching: boolean, catalog: AgentCatalogList): string {
+  if (isSearching) return CATALOG_WORDS.noMatch;
+  if (list === 'used') return CATALOG_WORDS.noneUsed;
+  return catalog.agents.length ? CATALOG_WORDS.allUsed : AGENT_LIST_WORDS.none;
+}
+
+/** The two lists, each with how many of it the search finds, and the one that is picked. */
+function Lists({ rows, catalog }: Readonly<{ rows: readonly AgentProfileRow[]; catalog: AgentCatalogList }>): ReactElement {
   const query = useValue(agentsQuery);
   const order = useValue(agentsOrder);
-  const selected = useSelection(rows, order, status === 'ready');
-  if (status === 'loading') return <div className="plans-empty">{AGENT_LIST_WORDS.loading}</div>;
+  const list = listShown(useValue(agentsList), rows);
+  const drawers = useDrawers();
+  const selected = useSelection(rows, order, catalog);
+  const ordered = orderedAgents(rows, order);
+  const used = usedAgents(matchingAgents(ordered, query));
+  const sections = catalogSections(catalog, ordered, query);
+  const shared = { selected, drawers, isSearching: !!query.trim() };
+  const isEmpty = list === 'used' ? !used.length : !sections.length;
+  return (
+    <>
+      <div className="agp-lists" role="tablist" aria-label="Agents">
+        <ListTab id="catalog" list={list} count={countEntries(sections)} />
+        <ListTab id="used" list={list} count={used.length} />
+      </div>
+      <div className="agp-list" id="agents-list-panel" role="tabpanel" aria-labelledby={`agents-list-tab-${list}`}>
+        {isEmpty ? <div className="plans-empty">{nothingText(list, shared.isSearching, catalog)}</div> : null}
+        {list === 'used' ? <UsedSections rows={used} {...shared} /> : <CatalogList sections={sections} {...shared} />}
+      </div>
+    </>
+  );
+}
+
+/** Reading, or not read; else the lists. */
+function ListBody(): ReactElement {
+  const { status, rows, error } = useValue(agentsData);
+  const catalog = useValue(agentCatalog);
   if (status === 'error') {
     return (
       <div className="plans-empty" role="alert">
@@ -120,14 +170,15 @@ function ListBody(): ReactElement {
       </div>
     );
   }
-  if (!rows.length) return <div className="plans-empty">{AGENT_LIST_WORDS.none}</div>;
-  const found = orderedAgents(matchingAgents(rows, query), order);
-  if (!found.length) return <div className="plans-empty">{AGENT_LIST_WORDS.noMatch}</div>;
-  return <Sections rows={found} selected={selected} isSearching={!!query.trim()} />;
+  if (status === 'loading' || catalog === null) return <div className="plans-empty">{AGENT_LIST_WORDS.loading}</div>;
+  return <Lists rows={rows} catalog={catalog} />;
 }
 
 export function AgentList(): ReactElement {
   useAgentsSync();
+  useEffect(() => {
+    void loadCatalog();
+  }, []);
   const { rows } = useValue(agentsData);
   const active = rows.filter((row) => row.status === 'active').length;
   useEffect(() => setTabFigure('agents', active || ''), [active]);
@@ -138,9 +189,7 @@ export function AgentList(): ReactElement {
           <Icon svg={PICONS.plus(12)} /> New agent
         </button>
       </div>
-      <div className="agp-list">
-        <ListBody />
-      </div>
+      <ListBody />
     </>
   );
 }

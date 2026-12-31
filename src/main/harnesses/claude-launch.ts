@@ -25,10 +25,22 @@ function agentArgs(options: LaunchOptions | null | undefined): string[] {
   return ['--append-system-prompt-file', agent.file, ...(agent.pluginDir ? ['--plugin-dir', agent.pluginDir] : [])];
 }
 
+/** The rule that lets Claude read what is in a folder: two slashes, from the root of the file system (C: is /c). */
+function readRule(folder: string): string {
+  const fromRoot = folder.replaceAll('\\', '/').replace(/^[a-z]:/i, (drive) => `/${drive.slice(0, 1).toLowerCase()}`);
+  return `Read(/${fromRoot}/**)`;
+}
+
+/** What the session does with no question: what the user chose, and to read the files of its agent's skills, which are not in its folder. */
+function allowedArgs(options: LaunchOptions | null | undefined): string[] {
+  const skills = options?.agentStart?.pluginDir;
+  const rules = [...(options?.allowedTools ? [asText(options.allowedTools)] : []), ...(skills ? [readRule(skills)] : [])];
+  return rules.length ? ['--allowedTools', ...rules] : [];
+}
+
 /** The options that accept multiple values. */
 function listArgs(options: LaunchOptions | null | undefined): string[] {
-  const args: string[] = [];
-  if (options?.allowedTools) args.push('--allowedTools', asText(options.allowedTools));
+  const args = allowedArgs(options);
   // An MCP server for this session only (the project's code graph, when the
   // agent has none of its own: knowledge.js sessionLaunch).
   if (options?.mcpConfig) args.push('--mcp-config', asText(options.mcpConfig));

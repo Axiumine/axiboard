@@ -35,7 +35,7 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
   const sessions = new Map([['s1', { sessionId: 's1', projectPath: repo.root, runtime: 'claude' }]]);
   const memories = new Map();
   const transcripts = new Map([['s1', [said('user', 'Please add it.'), said('assistant', 'Added. Shall I go on?')]]]);
-  const seen = { archived: [], changed: 0, launched: [], carried: [], errors: [], asked: [], counts: [] };
+  const seen = { archived: [], changed: 0, launched: [], carried: [], errors: [], asked: [], counts: [], used: [], reset: false };
   const state = { running: [], launch: null, carry: async () => {}, plan: { error: 'none' } };
   let sink;
   const { ipcMain, invoke } = fakeIpc();
@@ -50,7 +50,7 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
       listProjectFolders: (id) => (attached[id] ?? []).map((folder) => ({ path: folder })),
       setArchived: (id, value) => seen.archived.push([id, value]),
     },
-    agents: { store: { get: base.profile }, knowledge: { memory: (profileId) => memories.get(profileId) ?? [] } },
+    agents: { store: { get: base.profile }, isSame: () => !seen.reset, noteUse: (id) => seen.used.push(id), knowledge: { memory: (profileId) => memories.get(profileId) ?? [] } },
     host: {
       running: () => state.running,
       settingsFor: () => ({}),
@@ -106,10 +106,15 @@ test('a review takes the first request, the open phases of the plan and the runn
   w.state.running = [{ sessionId: 's1', folder: w.lib.root }];
   const review = await w.invoke('ask-agent-review', { sessionId: 's1', profileId: 'a' });
   assert.deepEqual([review.verdict, review.folder, review.projectId, review.branch], ['pass', w.lib.root, 'p1', 'lib-work']);
+  assert.deepEqual(w.seen.used, ['a']);
+  // One that was reset while it read is not used by it.
+  w.seen.reset = true;
+  await w.invoke('ask-agent-review', { sessionId: 's1', profileId: 'a' });
+  assert.deepEqual(w.seen.used, ['a']);
   assert.match(answer.last.user, /## What was asked\nPlease add it\.\n\n## The plan\nOpen phase\n {2}\[ \] left\n {2}\[x\] made\n\n## Files changed/);
   assert.doesNotMatch(answer.last.user, /Done phase|Archived phase/);
   assert.ok(w.seen.counts.includes(1000), 'the whole beginning of the transcript is read');
-  assert.equal((await w.invoke('get-agent-reviews', 's1')).length, 1);
+  assert.equal((await w.invoke('get-agent-reviews', 's1')).length, 2);
 });
 
 test('a session started in the project folder is reviewed in the attached repository that changed', async (t) => {
@@ -194,11 +199,13 @@ test('only an agent that can start takes a role, and the factory is told its ins
   w.store.setRole('p1', 'fixer', 'b');
   w.store.setRole('p1', 'factory:code', 'b');
   assert.deepEqual(qualityHooks.projectAgent('p1', 'fixer'), { id: 'b', cli: 'codex' });
+  assert.deepEqual(w.seen.used, [], 'none that could not start was used');
   assert.match(qualityHooks.factoryText('p1', 'code'), /Also judge as the agent "Agent b"\n.*do not change what you may do.*\n\nMind the logs\.$/);
   w.memories.set('b', [{ text: 'first' }, { text: 'x'.repeat(100_000) }]);
   const told = qualityHooks.factoryText('p1', 'code');
   assert.match(told, /What it remembers:\n- first\n- x/);
   assert.ok(told.length < 50_000, 'the memory is kept within its budget');
+  assert.deepEqual(w.seen.used, ['b', 'b']);
 });
 
 test('a session given a condition is reported with what Axiboard saw and what it says', async () => {

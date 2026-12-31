@@ -3,20 +3,29 @@
 // What an import will make, whether it comes from an agent's folder or from a subagent's file: what is shown to the
 // user is made from it, and only it is written. Its texts are checked and cleaned of secrets here. Pure.
 
-import type { AgentActionDraft, AgentMemoryKind } from '../../../shared/src/agent-knowledge';
+import type { AgentActionDraft } from '../../../shared/src/agent-knowledge';
 import { agentEffortFits, readAgentDraft, type AgentCli, type AgentDraft } from '../../../shared/src/agent-profile';
 import type { AgentImportPreview, AgentPackageFile } from '../../common/ipc/agents-package-api';
 import { messageOf } from '../../common/unknown-values';
+import type { WholeAgent, WholeMemory } from './agent-package-whole-parse';
 import { Refusal } from '../session-control-messages';
 import type { SkillWords } from './agent-skills';
 import { maskSecrets } from './ask-prompt';
-import { checkSkill } from './skill-check';
+import { maskShapes } from './secret-shapes';
+import { checkFiles } from './skill-check';
+
+/** An entry that will wait for a yes; with a place, it is not of everywhere. */
+export type PlannedMemory = Pick<WholeMemory, 'text' | 'kind'> & Partial<Pick<WholeMemory, 'project' | 'repository'>>;
 
 export interface ImportPlan {
   draft: AgentDraft & { name: string; role: string; cli: AgentCli; model: string; effort: string; instructions: string };
   actions: Pick<AgentActionDraft, 'name' | 'prompt' | 'opens'>[];
   skills: SkillWords[];
-  memory: { text: string; kind: AgentMemoryKind }[];
+  memory: PlannedMemory[];
+  /** With a complete export: what brings the agent back as it was. */
+  whole: WholeAgent | null;
+  /** The agent of the catalog its instructions come from, for the notice of their licence. */
+  textsFrom: string | null;
   notes: string[];
 }
 
@@ -65,36 +74,52 @@ export function setting<Key extends keyof AgentDraft>(key: Key, value: unknown):
   }
 }
 
-/** A text of the source with its secrets masked, and a note of it. */
-export function cleaned(shown: string, text: string, notes: string[]): string {
-  const masked = maskSecrets(text);
-  if (masked.masked) notes.push(`Secrets masked in ${shown}: ${masked.masked}.`);
-  return masked.text;
+const NONE_SHIPPED: ReadonlySet<string> = new Set();
+
+function noted(shown: string, { text, masked }: { text: string; masked: number }, notes: string[]): string {
+  if (masked) notes.push(`Secrets masked in ${shown}: ${masked}.`);
+  return text;
 }
 
-function manifestShown({ draft, actions }: ImportPlan): AgentPackageFile {
+/** A text of the source with its secrets masked, and a note of it. One of `shipped`, which the app has too, holds none. */
+export function cleaned(shown: string, text: string, notes: string[], shipped = NONE_SHIPPED): string {
+  return shipped.has(text) ? text : noted(shown, maskSecrets(text), notes);
+}
+
+/** The same for a text of a skill, which may be code: only what is a secret by its shape. */
+export const cleanedSkill = (shown: string, text: string, notes: string[]): string => noted(shown, maskShapes(text), notes);
+
+function manifestShown({ draft, actions, whole }: ImportPlan): AgentPackageFile {
   // The instructions have a file of their own.
   const rest: AgentDraft = { ...draft };
   delete rest.instructions;
-  return { path: 'agent.json', text: `${JSON.stringify({ ...rest, actions }, null, 2)}\n` };
+  return { path: 'agent.json', text: `${JSON.stringify({ ...rest, ...whole?.settings, actions }, null, 2)}\n` };
+}
+
+const placeShown = ({ project, repository }: PlannedMemory): string => (project?.name || repository ? ` (${project?.name || repository})` : '');
+
+const skillShown = ({ name, description, body, files = [] }: SkillWords, folder: string): AgentPackageFile[] => [{ path: `${folder}/${name}/SKILL.md`, text: `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}` }, ...files.map((file) => ({ path: `${folder}/${name}/${file.path}`, text: file.text }))];
+
+/** What only a complete export brings: the changes of skills that wait, every memory, and the earlier instructions. */
+function wholeShown({ skills, revisions }: WholeAgent): AgentPackageFile[] {
+  const waiting = skills.flatMap(({ words, waiting: change }) => (words && change ? skillShown(change, 'waiting-skills') : []));
+  return [...waiting, ...(revisions.length ? [{ path: 'history.json', text: `${JSON.stringify(revisions, null, 2)}\n` }] : [])];
 }
 
 function filesOf(plan: ImportPlan): AgentPackageFile[] {
-  const memory = plan.memory.map((entry) => `- [${entry.kind}] ${entry.text}`).join('\n');
-  return [manifestShown(plan), { path: 'INSTRUCTIONS.md', text: plan.draft.instructions }, ...plan.skills.map((skill) => ({ path: `skills/${skill.name}/SKILL.md`, text: `---\nname: ${skill.name}\ndescription: ${skill.description}\n---\n\n${skill.body}` })), ...(memory ? [{ path: 'memory.md', text: memory }] : [])];
+  const memory = (plan.whole?.memory ?? plan.memory).map((entry) => `- [${entry.kind}] ${entry.text}${placeShown(entry)}`).join('\n');
+  return [manifestShown(plan), { path: 'INSTRUCTIONS.md', text: plan.draft.instructions }, ...plan.skills.flatMap((skill) => skillShown(skill, 'skills')), ...(plan.whole ? wholeShown(plan.whole) : []), ...(memory ? [{ path: 'memory.md', text: memory }] : [])];
 }
 
-/** What to look at in the texts before approving the agent, each with its file. */
+/** What to look at in the texts before approving the agent, each thing once with the files it is in. */
 function warningsOf(files: readonly AgentPackageFile[], { actions }: ImportPlan): string[] {
-  return files.flatMap(({ path, text }) => {
-    // In agent.json a prompt is one line with its new lines escaped: each is looked at as it will run too.
-    const prompts = path === 'agent.json' ? actions.map((action) => action.prompt) : [];
-    return checkSkill(text, ...prompts).map((warning) => `${path}: ${warning}`);
-  });
+  // In agent.json a prompt is one line with its new lines escaped: each is looked at as it will run too.
+  const asRun = actions.map((action) => action.prompt).join('\n');
+  return checkFiles(files.map((file) => (file.path === 'agent.json' ? { ...file, text: `${file.text}\n${asRun}` } : file)));
 }
 
 export function previewOf(plan: ImportPlan, token: string): AgentImportPreview {
   const { name, role, cli, model, effort } = plan.draft;
   const files = filesOf(plan);
-  return { token, name, role, cli, model, effort, files, warnings: warningsOf(files, plan), notes: plan.notes };
+  return { token, name, role, cli, model, effort, files, warnings: warningsOf(files, plan), notes: plan.notes, isWhole: plan.whole !== null };
 }

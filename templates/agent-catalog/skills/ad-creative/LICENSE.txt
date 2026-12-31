@@ -1,0 +1,41 @@
+ad-creative: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/ad-creative
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed references/generative-tools.md, imessage-video-ads.md, motion-video-ads.md, creative-review-page.md and assets/creative-review-template.html (size; vendor lists and downloads; fake chat and AI-answer ads; template carried a real company's lab claims)
+- SKILL.md: removed context-file requests, Tool Integrations (author repo links, maintainer's product), Related Skills, external design-skills pointer and an unverifiable claim about Anthropic's team
+- meta-creative-formats.md and short-form-video-specs.md: staged street interviews or reactions must read as dramatizations, never passed off as real
+- short-form-video-specs.md: founder and vlog section condensed
+- All references: pointers to other skills and removed files rewritten; testimonial permission note added
+- Left out: evals/
+- references/short-form-video-specs.md: removed the leftover 'better faked than captured' wording, which contradicted the dramatization rule
+- references/short-form-video-specs.md: music baked into paid ads must be licensed for commercial use
+- references/hook-system.md: the compliance note pointed to SKILL.md, which has none; it now links static-ad-templates.md
+- references/hook-system.md and creative-roadmap.md: 'Common Mistakes' now says it is in SKILL.md
+- references/static-ad-templates.md: Origin Story no longer says it suits warm audiences better than cold, which contradicted its cold-scaler tier
+Files changed: references/awareness-headlines.md, references/creative-roadmap.md, references/hook-system.md, references/meta-creative-formats.md, references/short-form-video-specs.md, references/static-ad-templates.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

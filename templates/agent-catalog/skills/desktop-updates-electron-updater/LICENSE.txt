@@ -1,0 +1,38 @@
+desktop-updates-electron-updater: a skill of agents-inc/skills.
+Source: https://github.com/agents-inc/skills/tree/845a1f2833eedc494bb82e3172710c06cab547a1/src/skills/desktop-updates-electron-updater
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed metadata.yaml
+- examples/testing.md: removed the override that disables Windows signature verification
+- SKILL.md, reference.md, examples/core.md: corrected 'unhandled error events crash the main process', differential download support (NSIS, AppImage, macOS ZIP, GitHub provider), macOS ZIP target and installer UI, Windows signature check for unsigned apps, stagingPercentage 0 and 're-signing latest.yml'
+- SKILL.md, examples/channels-and-rollouts.md: publishing or editing a release feed needs the user's yes; allowDowngrade behaviour corrected
+- examples/core.md: warning not to ship a token in the app; added the missing check-for-updates handler
+- SKILL.md: description now says when to use it
+- examples/core.md: removed a leftover comment saying download-progress fires only for full downloads, which contradicted the corrected tables
+- SKILL.md and examples/core.md: the main examples now catch the rejected promises of checkForUpdates, as the skill's own critical rule requires
+Files changed: examples/channels-and-rollouts.md, examples/core.md, examples/testing.md, reference.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Vincent
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -12,7 +12,7 @@ function load(): Map<string, Check[]> {
   const checks = new Map<string, Check[]>();
   jest.isolateModules(() => {
     jest.doMock('../../../../src/main/remote-api', () => ({ allow: (method: string, own: Check[]) => checks.set(method, own) }));
-    for (const part of ['ask', 'learn', 'package', 'knowledge', 'profiles']) jest.requireActual(`../../../../src/main/remote-agents-${part}`);
+    for (const part of ['ask', 'learn', 'package', 'knowledge', 'profiles', 'catalog']) jest.requireActual(`../../../../src/main/remote-agents-${part}`);
   });
   return checks;
 }

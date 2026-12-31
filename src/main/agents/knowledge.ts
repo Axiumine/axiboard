@@ -122,7 +122,7 @@ export class AgentKnowledgeHub implements AgentKnowledge {
   }
 
   skillFolder({ id, slug }: { id: string; slug: string }): string | null {
-    const skills = this.skills(id);
+    const skills = this.skillBook.written(id);
     if (skills.length === 0) return null;
     try {
       const { dir, isChanged } = materialize(this.#deps.skillsRoot, { id, slug }, skills);

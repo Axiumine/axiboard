@@ -8,11 +8,12 @@ import { changeAgent } from './agent-changes';
 import type { AgentTabProps } from './agent-tabs';
 import { AllowedSettings } from './AllowedSettings';
 import { LookPicker } from './LookPicker';
+import { ResetAgent } from './ResetAgent';
 import { RunsWithSettings } from './RunsWithSettings';
 import { Field, Group, TextSetting } from './settings-fields';
 import { WeeklyLimit } from '../unattended/WeeklyLimit';
 
-export function SettingsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
+export function SettingsTab({ profile, row }: Readonly<AgentTabProps>): ReactElement {
   const save = (change: AgentDraft): Promise<boolean> => changeAgent(profile.id, change).then(Boolean);
   return (
     <div className="agp-settings">
@@ -30,6 +31,7 @@ export function SettingsTab({ profile }: Readonly<AgentTabProps>): ReactElement 
       <RunsWithSettings agent={profile} />
       <AllowedSettings agent={profile} />
       <WeeklyLimit agent={profile} />
+      <ResetAgent key={profile.id} profile={profile} row={row} />
     </div>
   );
 }

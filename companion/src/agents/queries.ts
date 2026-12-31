@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { AgentCli } from '@axiboard/shared/agent-profile';
+import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import { request, useCapability, useConnection } from '@/store/connection';
 
 /** Whether the computer has agents at all: everything about them shows only then. */
@@ -13,17 +14,20 @@ export const useHasAgents = (): boolean => useCapability('get-agents');
 
 const useOnline = (): boolean => useConnection((s) => s.status.state === 'online');
 
-/**
- * Whether agents can be made and changed from here (the computer has create-agent-profile); without it the screens stay
- * read only. While the connection is down the last answer holds, so that a form on screen is not taken away.
- */
-export function useCanEditAgents(): boolean {
-  const can = useCapability('create-agent-profile');
+/** Whether the computer has a method; while the connection is down the last answer holds, so that the screen keeps its shape. */
+function useHeldCapability(method: RemoteMethod): boolean {
+  const can = useCapability(method);
   const online = useOnline();
   const [last, setLast] = useState(can);
   if (online && last !== can) setLast(can);
   return online ? can : last;
 }
+
+/** Whether agents can be made and changed from here (the computer has create-agent-profile); without it the screens stay read only. */
+export const useCanEditAgents = (): boolean => useHeldCapability('create-agent-profile');
+
+/** Whether the computer has a catalog of ready agents: then they are in two lists, Catalog and Used. */
+export const useHasCatalog = (): boolean => useHeldCapability('get-agent-catalog');
 
 export function useAgents() {
   const supported = useHasAgents();

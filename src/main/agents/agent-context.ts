@@ -58,7 +58,8 @@ function skillsOf(skills: readonly AgentSkill[], folder: string | null): string[
   });
   if (!lines.length) return [];
   const how = folder ? 'with the agent_skills tool, or in the file named beside it' : 'with the agent_skills tool';
-  return [`Read a skill before you use it, ${how}.`, ...lines];
+  const beside = folder && skills.some(({ files }) => files.length > 0) ? ' The files a skill names are beside its SKILL.md.' : '';
+  return [`Read a skill before you use it, ${how}.${beside}`, ...lines];
 }
 
 /** The tools the session may use, by part, and where the pages on how to use them are. */

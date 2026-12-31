@@ -19,7 +19,7 @@ type Agent = Pick<AgentProfile, 'id' | 'name' | 'status' | 'approved'>;
 export const startSession = (agentId: string): void => router.push({ pathname: '/new', params: { agent: agentId } });
 
 /** Runs one change at a time. */
-function useOneAtATime() {
+export function useOneAtATime() {
   const busy = useRef(false);
   return (run: () => Promise<unknown>): void => {
     if (busy.current) return;

@@ -154,7 +154,8 @@ function lintTasks(files: readonly string[], root: string): Task[] {
 }
 
 function preCommitTasks(files: readonly string[], root: string = ROOT, has: Context['has'] = onPath): Task[] {
-  const shells = files.filter((file) => file.endsWith('.sh') || file.startsWith('.githooks/'));
+  // Those of templates/ are of the skills of the catalog: others' work, as the linters leave it.
+  const shells = files.filter((file) => (file.endsWith('.sh') && !file.startsWith('templates/')) || file.startsWith('.githooks/'));
   const workflows = files.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
   const own = ownFiles(files, root);
   const tasks: Task[] = [capsTask(own)];

@@ -1,0 +1,38 @@
+solidity-auditor: a skill of pashov/skills.
+Source: https://github.com/pashov/skills/tree/2281485d8c54123b521ef08b5d16de487f7d154c/solidity-auditor
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed the remote VERSION fetch (curl to GitHub), the local VERSION read and the upgrade warning
+- SKILL.md and references/assemble.sh, report-formatting.md: removed the author's banner and the pashov.com consultation link; report copy renamed to {project-name}-ai-audit-report-{stamp}.md
+- SKILL.md: references are resolved from the folder of this SKILL.md instead of a Glob; added a fallback when subagents are not available, a notice that .solidity-auditor/ and .audit-* are written in the project and hold findings, and the cost in the description
+- SKILL.md: fixed the false 'nothing is written' claims for a 1-pass scan; shortened editor notes
+- references/assemble.sh, dedup-and-assembly.md, report-formatting.md: run-file markers changed from HTML comments to @@F / @@/F / @@RUN lines (shell syntax checked, not run); HTML comments removed from the template
+- references/report-formatting.md: removed the section pointing to a golden file that does not exist
+- Left out README.md and VERSION
+- SKILL.md: the front matter no longer parsed as YAML (the sentence added to the description contained ': '); reworded, parses now
+Files changed: references/assemble.sh, references/dedup-and-assembly.md, references/report-formatting.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024 AI Skills Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

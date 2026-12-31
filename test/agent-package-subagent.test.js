@@ -106,3 +106,7 @@ test('a secret in the name of a subagent is masked', () => {
   assert.ok(!plan.draft.name.includes(TOKEN));
   assert.ok(plan.notes.some((note) => note.startsWith('Secrets masked in the name')));
 });
+
+test('a subagent file is never a complete export: it cannot come back as it was', () => {
+  assert.equal(parseSubagent(agent('name: a'), 'a.md', RUNNERS).whole, null);
+});

@@ -268,9 +268,18 @@ const sbomLicense = (license) => (/ (AND|OR) /.test(license) ? { expression: lic
  * @param {{ productName: string, version: string, programs: Program[] }} app
  */
 function renderSbom(components, { productName, version, programs }) {
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  // A work copied under two licences is there twice, and each reference names one component.
+  /** @param {string} ref */
+  const once = (ref) => {
+    const times = (seen.get(ref) ?? 0) + 1;
+    seen.set(ref, times);
+    return times === 1 ? ref : `${ref}#${times}`;
+  };
   const entries = components.map((c) => ({
     type: 'library',
-    'bom-ref': c.path || c.purl || `copied:${c.name}`,
+    'bom-ref': c.path || c.purl || once(`copied:${c.name}`),
     name: c.name,
     ...(c.version ? { version: c.version } : {}),
     licenses: [sbomLicense(String(c.used))],

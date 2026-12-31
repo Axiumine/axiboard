@@ -88,6 +88,8 @@ export const profile = (over: Partial<AgentProfile> = {}): AgentProfile => ({
   sortOrder: 0,
   origin: 'user',
   approved: true,
+  catalogId: null,
+  firstUsedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-02T10:00:00.000Z',
   ...over,

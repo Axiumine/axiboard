@@ -19,6 +19,10 @@
   "params": 3,
   "kind": "local"
  },
+ "adopt-catalog-agent": {
+  "params": 1,
+  "kind": "channel"
+ },
  "adopt-plan": {
   "params": 3,
   "kind": "channel"
@@ -439,6 +443,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-agent-catalog": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-agent-context": {
   "params": 2,
   "kind": "channel"
@@ -516,6 +524,10 @@
   "kind": "channel",
   "channel": "get-agent-setup-changes-device"
  },
+ "get-agent-skill-file": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-agent-skills": {
   "params": 1,
   "kind": "channel"
@@ -549,6 +561,18 @@
   "kind": "channel"
  },
  "get-branch-report": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-catalog-agent": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-catalog-skill": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-catalog-skill-file": {
   "params": 2,
   "kind": "channel"
  },
@@ -1066,7 +1090,7 @@
   "kind": "channel"
  },
  "import-agent": {
-  "params": 1,
+  "params": 2,
   "kind": "channel"
  },
  "import-agent-skills": {
@@ -1469,6 +1493,10 @@
  "restart-task": {
   "params": 3,
   "kind": "local"
+ },
+ "reset-agent-profile": {
+  "params": 1,
+  "kind": "channel"
  },
  "restore-agent-revision": {
   "params": 2,

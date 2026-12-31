@@ -5,7 +5,9 @@
 // project tab, fork, and Attach folder with its repository question. They return item lists for
 // showContextMenu (src/renderer/ui/context-menu.ts); each click does what the legacy row did.
 import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
+import { openCatalog } from '../agent-profiles/catalog-actions';
 import { learnMenuItems } from '../agent-profiles/learn-menu';
+import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { maybe } from '../../../common/maybe';
@@ -62,12 +64,12 @@ function claudeAccountItems(project: PProject, start: (claudeConfigDir?: string)
   ];
 }
 
-/** The agents a session can start with here, each through the dialog; none, no rows. */
+/** The agents a session can start with here, each through the dialog, then the way to the catalog; none, no rows. */
 function agentItems(project: PProject, track: PTrack | null, target: LaunchTarget): MenuItem[] {
   if (needsDefaults(project.id)) void readDefaults(project.id);
   const agents = menuAgents(project.id, track?.id);
   if (!agents.length) return [];
-  return [{ head: 'With an agent' }, ...agentMenuRows(agents, (agent) => E.showNewSessionDialog(target, agent.cli, { agentId: agent.id })), { sep: true }];
+  return [{ head: 'With an agent' }, ...agentMenuRows(agents, (agent) => E.showNewSessionDialog(target, agent.cli, { agentId: agent.id })), { label: CATALOG_WORDS.fromCatalog, icon: PICONS.search(13), onClick: openCatalog }, { sep: true }];
 }
 
 export function newSessionItems(project: PProject, track: PTrack | null): MenuItem[] {

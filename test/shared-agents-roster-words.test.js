@@ -23,6 +23,8 @@ test('the search looks at the name and at what an agent is for', () => {
   assert.equal(list.matchingAgents(rows, '  '), rows);
   assert.deepEqual(names(list.matchingAgents(rows, ' DIFF ')), ['Reviewer']);
   assert.deepEqual(names(list.matchingAgents(rows, 'build')), ['Builder']);
+  assert.deepEqual(names(list.matchingAgents(rows, 'diff  review')), ['Reviewer'], 'every word, in any order');
+  assert.deepEqual(names(list.matchingAgents(rows, 'diff build')), []);
 });
 
 test('the list goes by name, or with the working agents first and then the last changed', () => {

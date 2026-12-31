@@ -22,6 +22,7 @@ import { AgentList } from './AgentList';
 import { agentColor, agentIcon } from './agent-look';
 import { openAgentPage } from './agents-page';
 import { loadAgents, useAgentProfile } from './agents-store';
+import { agentCatalog, agentsList } from './catalog-state';
 import { agentsData, agentsOrder, agentsQuery, hasAgent, loadAgentsOrder, selectedAgentId, setAgentQuery, setAgentsOrder } from './agents-view-state';
 
 wireAgents();
@@ -36,6 +37,8 @@ beforeEach(() => {
   agentsQuery.set('');
   agentsOrder.set('recent');
   selectedAgentId.set(null);
+  agentCatalog.set(null);
+  agentsList.set(null);
   localStorage.clear();
 });
 
@@ -155,7 +158,7 @@ test('the search keeps agents by name or purpose, opens Archived, and says when 
   act(() => setAgentQuery('  CHECKS '));
   expect(names()).toEqual(['Tester']);
   act(() => setAgentQuery('nobody'));
-  expect(screen.getByText('No agent matches your search.')).toBeInTheDocument();
+  expect(screen.getByText('No agent of this list matches your search.')).toBeInTheDocument();
 });
 
 test('Archived is closed until it is opened', async () => {
@@ -272,6 +275,7 @@ test('whether an agent exists is not said before the list is read', () => {
   agentsData.set({ status: 'ready', rows: [agentRow()], error: '' });
   expect(hasAgent('a1')).toBe(true);
   expect(hasAgent('zz')).toBe(false);
+  expect(hasAgent('catalog:economist')).toBe(true);
   return Promise.resolve();
 });
 

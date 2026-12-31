@@ -1,0 +1,40 @@
+social: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/social
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- listening.md: removed browser automation of logged-in LinkedIn/X (against their terms and the agents' rules); user pastes or exports instead
+- reverse-engineering.md: removed scraper tools (Apify, Phantom Buster) and 500+ post scraping; removed advice contradicting the skill's own anti-broetry/fake-vulnerability rules and engagement-bait CTAs
+- Removed maintainer's Magister, contributor's TGScope figures and links, MentionDrop, tools registry and external design-skills library
+- Removed context/brand/listening-source files under .agents/.claude and cp commands; brew/apt installs now ask first
+- short-form-video.md: removed multi-account scaling and 'lean into controversy'; added commercial music licence note
+- Removed pointers to skills the agents lack; platforms.md ranking claims marked as assumptions; X long post limit labelled Premium
+- evals left out
+- references/carousel-frameworks.md: removed the 'comment a keyword' call to action and example (engagement bait, against the skill's own rules and the LinkedIn agent)
+- references/listening.md: the Hacker News comments recipe now sets SINCE itself (empty when run on its own)
+- references/listening.md: removed the '-site:' operator from the Reddit search instruction, which Reddit search does not support
+Files changed: references/carousel-frameworks.md, references/chinese-platforms.md, references/listening-sources-template.md, references/listening.md, references/platform-limits.md, references/platforms.md, references/reverse-engineering.md, references/ship-post.md, references/short-form-video.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

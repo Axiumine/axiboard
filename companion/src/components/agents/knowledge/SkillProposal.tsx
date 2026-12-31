@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A change a session proposed to a skill, or a new skill: its whole diff, and the yes and the no. The yes is given only
-// over the text that is shown, and that text goes with it.
+// over the text and the files that are shown, and that text and the hash of those files go with it.
 
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -13,14 +13,18 @@ import { DiffLines } from '@/components/git/DiffLines';
 import { Sheet } from '@/components/Sheet';
 import { useSessionTitle } from '@/sessions/titles';
 import type { AgentSkill } from '@axiboard/shared/agent-knowledge';
-import { isNewSkill, skillText } from '@axiboard/shared/agents-knowledge-skills';
+import { filesTakenAway, isNewSkill, skillText, SKILL_WORDS } from '@axiboard/shared/agents-knowledge-skills';
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import { Actions, styles, Warnings } from './parts';
+import { SkillFiles } from './SkillFiles';
 
 type Proposal = NonNullable<AgentSkill['proposal']>;
 
-/** The three texts that were seen, and nothing else of the proposal. */
-const seen = ({ name, description, body }: Proposal) => ({ name, description, body });
+/**
+ * The three texts that were seen and, with the hash of them, the files that were listed: nothing else of the proposal. An
+ * older computer gives no hash, and is sent none.
+ */
+const seen = ({ name, description, body, filesHash }: Proposal) => ({ name, description, body, ...(filesHash === undefined ? {} : { filesHash }) });
 
 const titleOf = (skill: AgentSkill, proposal: Proposal): string => (isNewSkill(skill) ? `A new skill: ${proposal.name}` : `A change to ${skill.name}`);
 
@@ -56,6 +60,7 @@ function Origin({ skill, proposal }: { skill: AgentSkill; proposal: Proposal }) 
 function Review({ skill, proposal, onClose }: { skill: AgentSkill; proposal: Proposal; onClose: () => void }) {
   const request = useAgentRequest();
   const [busy, once] = useOnce();
+  const gone = filesTakenAway(skill);
   const decide = (accept: boolean) =>
     once(async () => {
       if (await request.run('decide-agent-skill', [skill.id, accept, seen(proposal)])) onClose();
@@ -66,6 +71,12 @@ function Review({ skill, proposal, onClose }: { skill: AgentSkill; proposal: Pro
         <Origin skill={skill} proposal={proposal} />
         <Warnings warnings={skill.warnings} />
         <Change before={isNewSkill(skill) ? '' : skillText(skill)} after={skillText(proposal)} />
+        <SkillFiles skillId={skill.id} files={proposal.files} filesHash={proposal.filesHash} isProposal />
+        {gone.length ? (
+          <Text style={styles.note}>
+            {SKILL_WORDS.takesAway} {gone.join(', ')}
+          </Text>
+        ) : null}
         <ErrorText>{request.error}</ErrorText>
         <PrimaryButton label="Accept" busy={busy} onPress={() => void decide(true)} />
         <Actions items={[{ label: 'Discard', danger: true, disabled: busy, onPress: () => void decide(false) }]} />

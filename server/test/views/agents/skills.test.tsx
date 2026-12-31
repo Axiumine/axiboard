@@ -3,7 +3,7 @@
 // The skills of an agent: a proposed one is read and decided with the words that were on screen.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { skillRow, skillText } from '../../../src/views/agents/skills-model';
+import { asWritten, skillRow, skillText } from '../../../src/views/agents/skills-model';
 import { answer, notice, titleOfDialog } from '../screen';
 import { agent, engine, open, project, row, skill, store, type Computer } from './fixtures';
 
@@ -22,6 +22,19 @@ test('a skill reads as on or off, used, broken or waiting to be approved', () =>
 test('what is read before approving is the proposal, with its warnings first', () => {
   assert.equal(skillText(proposed), '**Look at these before approving**\n- it runs a command\n\n# release-notes-2\n\nWhen releasing\n\nNew steps.');
   assert.equal(skillText(skill({ invalid: ['npm run gone'] })), '**No longer valid**\n- npm run gone\n\n# release-notes\n\nWhen a release is made\n\nList the changes.');
+});
+
+const files = [{ path: 'scripts/run.sh', size: 1200 }];
+
+test('the files a skill brings, and those a change takes away, are named before its text', () => {
+  assert.match(skillText(skill({ files })), /^\*\*Files it brings: f reads one\*\*\n- scripts\/run\.sh \(1k characters\)\n\n# release-notes/);
+  const change = skillText(skill({ files, proposal: { ...proposal, files: [] } }));
+  assert.match(change, /^\*\*Files it takes away\*\*\n- scripts\/run\.sh\n\n# release-notes-2/);
+});
+
+test('a file is shown as it is written, whatever marks it holds', () => {
+  assert.equal(asWritten('echo ok'), '```\necho ok\n```');
+  assert.equal(asWritten('```sh\necho\n````'), '`````\n```sh\necho\n````\n`````');
 });
 
 async function tab(skills: ReturnType<typeof skill>[], over: Computer = {}) {
@@ -56,6 +69,25 @@ test('accepting a proposal sends the words that were read; rejecting does too', 
   assert.deepEqual(link.callsOf('decide-agent-skill'), [
     ['k2', true, proposal],
     ['k2', false, proposal],
+  ]);
+});
+
+test('a file is picked and read, of the change when it brings its own, and escape goes back to the text', async () => {
+  const waiting = skill({ id: 'k2', files, proposal: { ...proposal, files } });
+  const { screen, link } = await tab([waiting, skill({ files })], { 'get-agent-skill-file': (_id: unknown, _path: unknown, isWaiting: unknown) => ({ text: isWaiting === true ? 'echo new' : 'echo old' }) });
+  await screen.press('return', 'f');
+  await answer(screen, null);
+  await screen.press('f');
+  await answer(screen, 'scripts/run.sh');
+  assert.match(await screen.frame(), /echo new/);
+  await screen.press('escape');
+  assert.match(await screen.frame(), /Proposed: not used until you accept it/);
+  await screen.press('escape', 'down', 'return', 'f');
+  await answer(screen, 'scripts/run.sh');
+  assert.match(await screen.frame(), /echo old/);
+  assert.deepEqual(link.callsOf('get-agent-skill-file'), [
+    ['k2', 'scripts/run.sh', true],
+    ['k1', 'scripts/run.sh', false],
   ]);
 });
 

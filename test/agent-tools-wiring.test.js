@@ -242,6 +242,15 @@ test('with "agent" only that agent’s sessions are searched, within what the ca
   }
 });
 
+test('"agent" takes the id an agent has in the catalog too, once it is the user’s', async () => {
+  const app = setup();
+  const { id } = app.agents.adopt('economist');
+  app.agents.update(id, { name: 'Markets' });
+  app.link('child', app.agents.store.get(id));
+  assert.deepEqual((await searched(app, { agent: 'economist' })).ids, ['child']);
+  assert.match(await app.no('search_sessions', { query: 'parser', agent: 'debugger' }), /There is no agent "debugger"/);
+});
+
 test('"agent" with a project reads only that project’s sessions of it, and an agent not callable only if it is the caller’s', async () => {
   const app = setup({ settings: { agentSessionsRead: 'all' } }, { callable: false });
   app.link('child', app.scout);

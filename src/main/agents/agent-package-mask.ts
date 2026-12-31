@@ -5,6 +5,7 @@
 // reads each file before it is saved. Pure: the folders are given.
 
 import { maskSecrets } from './ask-prompt';
+import { maskShapes } from './secret-shapes';
 
 /** A folder of this computer and what is written in its place. */
 export interface KnownFolder {
@@ -82,6 +83,27 @@ function maskFolders(text: string, folders: readonly KnownFolder[], count: (what
     out = parts.join(folder.as);
   }
   return out;
+}
+
+const TOKEN = RULES.filter(({ what }) => what === 'Axiboard token');
+
+/** The same for the texts of a skill, code as often as not: what is a secret by its shape, and nothing else is touched. */
+export function maskSkillText(text: string): Masked {
+  const { text: out, masked } = maskShapes(text);
+  return { text: out, removed: masked ? [{ what: 'secret or private key', count: masked }] : [] };
+}
+
+/** For a copy that stays the user's: only what gives access to something is taken out. */
+export function maskSecretsOnly(text: string): Masked {
+  const secrets = maskSecrets(text);
+  const removed = secrets.masked ? [{ what: 'secret or private key', count: secrets.masked }] : [];
+  let out = secrets.text;
+  for (const { what, find, put } of TOKEN) {
+    const count = [...out.matchAll(find)].length;
+    if (count) removed.push({ what, count });
+    out = out.replace(find, put);
+  }
+  return { text: out, removed };
 }
 
 export function maskForPackage(text: string, folders: readonly KnownFolder[]): Masked {

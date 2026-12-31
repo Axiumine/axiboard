@@ -37,6 +37,8 @@ export interface ReviewDeps {
   isCliEnabled: (cli: string) => boolean;
   /** Why the commit must not land yet (landing.ts); null when it may. */
   landingRefusal: (asked: { projectId: string; folder: string; commit: string }) => Promise<string | null>;
+  /** The agent answered: it was used, if it is still the one that was asked. */
+  used: (profile: AgentProfile) => void;
   ask: (question: CliQuestion, signal: AbortSignal) => Promise<string>;
   now: () => string;
   newId: () => string;
@@ -169,6 +171,7 @@ export async function askReview(deps: ReviewDeps, request: unknown): Promise<Age
   const { verdict, summary, findings } = judged(readVerdict(maskSecrets(answer).text), material.unread);
   const review = { id: deps.newId(), profileId: profile.id, profileName: profile.name, cli, branch: await branchOf(deps.git, folder), commit, dirty, verdict, summary, findings, at: deps.now() };
   deps.store.addReview({ ...review, projectId, folder });
+  deps.used(profile);
   return { ...review, projectId, folder, stale: false };
 }
 

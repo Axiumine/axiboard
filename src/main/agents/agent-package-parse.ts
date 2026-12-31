@@ -10,15 +10,21 @@ import { fieldsOf, messageOf } from '../../common/unknown-values';
 import { readFrontmatter } from '../claude-local-commands';
 import { Refusal } from '../session-control-messages';
 import { PACKAGE_FORMAT, PACKAGE_VERSION } from './agent-package';
-import { cleaned, runsWith, setting, type ImportPlan, type Runners } from './agent-package-plan';
+import { cleaned, cleanedSkill, runsWith, setting, type ImportPlan, type Runners } from './agent-package-plan';
 import type { PackageFolder } from './agent-package-read';
+import { WHOLE_VERSION } from './agent-package-whole';
+import { catalogTextsIn, parseWhole, type WholeAgent, type WholeMemory } from './agent-package-whole-parse';
 import { readSkillWords, type SkillWords } from './agent-skills';
+import type { AgentCatalog } from './catalog';
 import { manyLines, oneLine, textOf } from './knowledge-text';
 
-const TAKEN = new Set(['format', 'version', 'name', 'role', 'cli', 'model', 'effort', 'icon', 'color', 'actions']);
+/** What a complete export has beside; what it says is checked in agent-package-whole-parse.ts. */
+const TAKEN_WHOLE = ['permissions', 'toolGroups', 'callable', 'proposes', 'status', 'approved', 'catalogId', 'firstUsedAt', 'createdAt', 'revision', 'skills'];
+const TAKEN = new Set(['format', 'version', 'name', 'role', 'cli', 'model', 'effort', 'icon', 'color', 'actions', 'textsFrom']);
 const KINDS: readonly AgentMemoryKind[] = ['fact', 'preference', 'lesson'];
 const ACTION_NAME_MAX = 60;
 const MOST_ACTIONS = 50;
+const CATALOG_ID_MAX = 100;
 
 function manifestOf(text: string): Record<string, unknown> {
   let read: unknown;
@@ -29,8 +35,8 @@ function manifestOf(text: string): Record<string, unknown> {
   }
   if (!isRecord(read) || isList(read) || read.format !== PACKAGE_FORMAT) throw new Refusal('This is not the format of an Axiboard agent.');
   const { version } = read;
-  if (typeof version === 'number' && version > PACKAGE_VERSION) throw new Refusal('This agent was exported by a newer Axiboard. Update Axiboard to import it.');
-  if (version !== PACKAGE_VERSION) throw new Refusal('This version of the format is not known.');
+  if (typeof version === 'number' && version > WHOLE_VERSION) throw new Refusal('This agent was exported by a newer Axiboard. Update Axiboard to import it.');
+  if (version !== PACKAGE_VERSION && version !== WHOLE_VERSION) throw new Refusal('This version of the format is not known.');
   return read;
 }
 
@@ -52,13 +58,14 @@ function actionsOf(value: unknown, notes: string[]): ImportPlan['actions'] {
   return value.map((action: unknown) => actionOf(action, notes));
 }
 
-function skillOf({ name, text }: PackageFolder['skills'][number], notes: string[]): SkillWords {
+function skillOf({ name, text, files }: PackageFolder['skills'][number], notes: string[]): SkillWords {
   const { data, body } = readFrontmatter(text, { lenient: true });
   const file = `skills/${name}/SKILL.md`;
   if (typeof data.name === 'string' && data.name !== name) notes.push(`${file} names itself differently: the name of its folder is used.`);
-  const description = typeof data.description === 'string' ? cleaned(file, data.description, notes) : '';
+  const description = typeof data.description === 'string' ? cleanedSkill(file, data.description, notes) : '';
   try {
-    return readSkillWords({ name, description, body: cleaned(file, body.trim(), notes) });
+    const own = files.map((one) => ({ path: one.path, text: cleanedSkill(`skills/${name}/${one.path}`, one.text, notes) }));
+    return readSkillWords({ name, description, body: cleanedSkill(file, body.trim(), notes), ...(own.length > 0 && { files: own }) });
   } catch (err) {
     throw new Refusal(`${file}: ${messageOf(err)}`);
   }
@@ -88,24 +95,41 @@ function draftOf(manifest: Record<string, unknown>, instructions: string, runner
   return {
     name: setting('name', cleanedText(manifest.name, notes)),
     role: setting('role', cleanedText(manifest.role ?? '', notes)),
-    instructions: setting('instructions', cleaned('INSTRUCTIONS.md', instructions.trimEnd(), notes)),
+    instructions: setting('instructions', instructions),
     ...{ cli: runs.cli, model: runs.model, effort: runs.effort },
     ...(manifest.icon !== undefined && { icon: setting('icon', manifest.icon) }),
     ...(manifest.color !== undefined && { color: setting('color', manifest.color) }),
   };
 }
 
-export function parsePackage(folder: PackageFolder, runners: Runners): ImportPlan {
+/** What waits for a yes when the agent does not come back as it was: what it had in use, and what was new and waited. */
+const isWorthAsking = ({ stale, replaces }: WholeMemory): boolean => !stale && replaces === null;
+
+/** The rest, which only an agent that comes back as it was takes: said, as the files that are shown have it. */
+function onlyAsItWas({ memory, skills }: WholeAgent): string[] {
+  const memories = memory.filter((entry) => !isWorthAsking(entry)).length;
+  const changes = skills.filter(({ words, waiting }) => words && waiting).length;
+  const left = [...(memories ? [`memories out of date, or that wait to change another: ${memories}`] : []), ...(changes ? [`changes of skills that wait: ${changes}`] : [])];
+  return left.length ? [`Only an agent brought back as it was takes these: ${left.join('; ')}.`] : [];
+}
+
+/** `shippedOf`: the texts of an agent and of skills of the catalog, as this app has them (catalog.ts). */
+export function parsePackage(folder: PackageFolder, runners: Runners, shippedOf: AgentCatalog['texts']): ImportPlan {
   const manifest = manifestOf(folder.manifest);
   const notes: string[] = [];
-  const extra = Object.keys(manifest).filter((key) => !TAKEN.has(key));
+  const isWhole = manifest.version === WHOLE_VERSION;
+  const extra = Object.keys(manifest).filter((key) => !TAKEN.has(key) && !(isWhole && TAKEN_WHOLE.includes(key)));
   if (extra.length) notes.push(`Not imported from agent.json: ${extra.map((key) => oneLine(key)).join(', ')}.`);
   if (folder.ignored.length) notes.push(`Files that are not read: ${folder.ignored.join(', ')}.`);
-  return {
-    draft: draftOf(manifest, folder.instructions, runners, notes),
-    actions: actionsOf(manifest.actions, notes),
-    skills: folder.skills.map((skill) => skillOf(skill, notes)),
-    memory: memoryOf(folder.memory, notes),
-    notes,
-  };
+  const textsFrom = typeof manifest.textsFrom === 'string' ? oneLine(manifest.textsFrom).slice(0, CATALOG_ID_MAX) || null : null;
+  const shipped = new Set([...shippedOf(textsFrom, []), ...catalogTextsIn(folder.history)]);
+  const draft = draftOf(manifest, cleaned('INSTRUCTIONS.md', folder.instructions.trimEnd(), notes, shipped), runners, notes);
+  const actions = actionsOf(manifest.actions, notes);
+  const skills = folder.skills.map((skill) => skillOf(skill, notes));
+  if (!isWhole) return { draft, actions, skills, memory: memoryOf(folder.memory, notes), whole: null, textsFrom, notes };
+  const whole = parseWhole(manifest, folder, { skills, notes, shipped });
+  notes.push(...onlyAsItWas(whole));
+  // What it had in use, else what waited.
+  const asked = whole.skills.flatMap(({ words, waiting }) => [words, waiting].filter((one) => one !== null).slice(0, 1));
+  return { draft, actions, skills: asked, memory: whole.memory.filter(isWorthAsking), whole, textsFrom, notes };
 }

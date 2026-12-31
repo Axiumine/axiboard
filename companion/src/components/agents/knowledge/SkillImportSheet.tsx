@@ -12,12 +12,13 @@ import { ErrorText, Hint, PrimaryButton, SelectRow } from '@/components/form';
 import { Sheet } from '@/components/Sheet';
 import { colors } from '@/theme';
 import type { AgentImportableSkill } from '@axiboard/shared/agent-knowledge';
-import { SKILL_WORDS } from '@axiboard/shared/agents-knowledge-skills';
+import { foundFilesText, SKILL_WORDS } from '@axiboard/shared/agents-knowledge-skills';
 import { ReadState, styles, Warnings } from './parts';
 
 function Found({ skill, picked, onPick }: { skill: AgentImportableSkill; picked: boolean; onPick: () => void }) {
   // A screen reader hears what is seen: what was noticed in the text comes before the yes.
-  const heard = [skill.name, ...skill.warnings, skill.description, skill.source, skill.path].join(', ');
+  const beside = foundFilesText(skill);
+  const heard = [skill.name, ...skill.warnings, skill.description, skill.source, skill.path, beside].filter(Boolean).join(', ');
   return (
     <Pressable onPress={onPick} style={[styles.row, styles.item]} accessibilityRole="checkbox" accessibilityLabel={heard} accessibilityState={{ checked: picked }}>
       <Ionicons name={picked ? 'checkbox' : 'square-outline'} size={22} color={picked ? colors.accent : colors.textFaint} />
@@ -28,6 +29,7 @@ function Found({ skill, picked, onPick }: { skill: AgentImportableSkill; picked:
         <Text style={styles.note}>
           {skill.source} · {skill.path}
         </Text>
+        {beside ? <Text style={styles.note}>{beside}</Text> : null}
       </View>
     </Pressable>
   );

@@ -5,17 +5,23 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { AGENT_SKILL_BODY_MAX, isAgentSkillName } from '../../../shared/src/agent-knowledge';
+import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_FILE_MAX, AGENT_SKILL_FILES_MAX, isAgentSkillName } from '../../../shared/src/agent-knowledge';
 import { AGENT_INSTRUCTIONS_MAX } from '../../../shared/src/agent-profile';
 import { SUBAGENT_MOST_BYTES } from '../../../shared/src/agents-learn-package';
 import { Refusal } from '../session-control-messages';
+import { isSkillPath, type SkillText } from './skill-files';
 
 /** The largest files in bytes: a character takes four of them at most. */
 export const MOST_BYTES = {
   'agent.json': 500_000,
   'INSTRUCTIONS.md': AGENT_INSTRUCTIONS_MAX * 4,
-  'memory.md': 100_000,
+  // To read, in a complete export: it says what memory.json does, and must not stop the import of an agent that knows a lot.
+  'memory.md': 10_000_000,
   skill: AGENT_SKILL_BODY_MAX * 4 + 8000,
+  skillFile: AGENT_SKILL_FILE_MAX * 4,
+  'history.json': 6_000_000,
+  'memory.json': 10_000_000,
+  'waiting-skills.json': 20_000_000,
   subagent: SUBAGENT_MOST_BYTES,
 } as const;
 const MOST_SKILLS = 50;
@@ -26,7 +32,11 @@ export interface PackageFolder {
   manifest: string;
   instructions: string;
   memory: string | null;
-  skills: { name: string; text: string }[];
+  skills: { name: string; text: string; files: SkillText[] }[];
+  /** What only a complete export has (agent-package-whole.ts); null when it is not there. */
+  history: string | null;
+  wholeMemory: string | null;
+  waitingSkills: string | null;
   /** What is in the folder and is not read. */
   ignored: string[];
 }
@@ -51,12 +61,38 @@ function entriesOf(dir: string, shown: string): fs.Dirent[] {
   return entries;
 }
 
-function readSkill(root: string, name: string, ignored: string[]): { name: string; text: string } {
+/** The paths of the files under a skill's folder, its SKILL.md left out. */
+function pathsUnder(dir: string, shown: string, under = ''): string[] {
+  const found = entriesOf(path.join(dir, under), under ? `${shown}/${under}` : shown).flatMap((entry) => {
+    const at = under ? `${under}/${entry.name}` : entry.name;
+    return entry.isDirectory() ? pathsUnder(dir, shown, at) : [at];
+  });
+  // Looked at folder by folder: one that never ends is left at once.
+  if (found.length > AGENT_SKILL_FILES_MAX * 2) throw new Refusal(`${shown} has too many files.`);
+  return found.filter((at) => at !== 'SKILL.md');
+}
+
+/** A file's text, or null when it is not one. */
+function textIn(file: string, shown: string): string | null {
+  const text = readPlainFile(file, MOST_BYTES.skillFile, shown);
+  return text.includes('\0') || text.includes('\uFFFD') ? null : text;
+}
+
+/** The files a skill brings; what is no text, or has a name that cannot be used, is not taken and is told. */
+function readFilesOf(dir: string, shown: string, ignored: string[]): SkillText[] {
+  return pathsUnder(dir, shown).flatMap((at) => {
+    const text = isSkillPath(at) ? textIn(path.join(dir, ...at.split('/')), `${shown}/${at}`) : null;
+    if (text === null) ignored.push(`${shown}/${at}`);
+    return text === null ? [] : [{ path: at, text }];
+  });
+}
+
+function readSkill(root: string, name: string, ignored: string[]): PackageFolder['skills'][number] {
   const shown = `skills/${name}`;
   if (!isAgentSkillName(name)) throw new Refusal(`"${shown}" is not the name of a skill: lower case letters, digits and dashes.`);
   const dir = path.join(root, 'skills', name);
-  for (const entry of entriesOf(dir, shown)) if (entry.name !== 'SKILL.md') ignored.push(`${shown}/${entry.name}`);
-  return { name, text: readPlainFile(path.join(dir, 'SKILL.md'), MOST_BYTES.skill, `${shown}/SKILL.md`) };
+  const files = readFilesOf(dir, shown, ignored);
+  return { name, text: readPlainFile(path.join(dir, 'SKILL.md'), MOST_BYTES.skill, `${shown}/SKILL.md`), files };
 }
 
 function readSkills(root: string, ignored: string[]): PackageFolder['skills'] {
@@ -68,19 +104,27 @@ function readSkills(root: string, ignored: string[]): PackageFolder['skills'] {
   return folders.map((entry) => readSkill(root, entry.name, ignored));
 }
 
+/** What a package has in its folder; the notice is for who reads it. */
+const NAMES: readonly string[] = ['agent.json', 'INSTRUCTIONS.md', 'memory.md', 'skills', 'history.json', 'memory.json', 'waiting-skills.json', 'NOTICE.txt'];
+type Read = 'agent.json' | 'INSTRUCTIONS.md' | 'memory.md' | 'history.json' | 'memory.json' | 'waiting-skills.json';
+
 export function readPackageFolder(root: string): PackageFolder {
   const names = new Set<string>();
   const ignored: string[] = [];
   for (const entry of entriesOf(root, 'The chosen folder')) {
-    if (['agent.json', 'INSTRUCTIONS.md', 'memory.md', 'skills'].includes(entry.name)) names.add(entry.name);
+    if (NAMES.includes(entry.name)) names.add(entry.name);
     else ignored.push(entry.name);
   }
   if (!names.has('agent.json')) throw new Refusal('This folder has no agent.json: it is not an exported agent.');
-  const read = (name: 'agent.json' | 'INSTRUCTIONS.md' | 'memory.md'): string => readPlainFile(path.join(root, name), MOST_BYTES[name], name);
+  const read = (name: Read): string => readPlainFile(path.join(root, name), MOST_BYTES[name], name);
+  const readIf = (name: Read): string | null => (names.has(name) ? read(name) : null);
   return {
     manifest: read('agent.json'),
-    instructions: names.has('INSTRUCTIONS.md') ? read('INSTRUCTIONS.md') : '',
-    memory: names.has('memory.md') ? read('memory.md') : null,
+    instructions: readIf('INSTRUCTIONS.md') ?? '',
+    memory: readIf('memory.md'),
+    history: readIf('history.json'),
+    wholeMemory: readIf('memory.json'),
+    waitingSkills: readIf('waiting-skills.json'),
     skills: names.has('skills') ? readSkills(root, ignored) : [],
     ignored,
   };

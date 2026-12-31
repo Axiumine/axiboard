@@ -53,18 +53,34 @@ function linkOfRow({ choices, toolLimit, ...row }: LinkRow): AgentSessionLink {
 
 export class AgentLinks {
   readonly #db: Database.Database;
+  /** The agents that started again as new, when, and the id their sessions of before have. */
+  readonly #retired = new Map<string, { id: string; at: string }>();
 
   constructor(db: Database.Database) {
     this.#db = db;
   }
 
+  /** What a session was started with is of the agent of then: one that has started again as new since does not get it. */
+  #ownerOf({ profileId, startedAt }: AgentSessionLink): string {
+    const retired = this.#retired.get(profileId);
+    return retired && startedAt <= retired.at ? retired.id : profileId;
+  }
+
   /** False when the session has a link already: the first one stays. */
   linkSession(link: AgentSessionLink): boolean {
-    const row: LinkRow = { ...link, choices: textOfJson(link.choices), toolLimit: textOfJson(link.toolLimit) };
+    const profileId = this.#ownerOf(link);
+    const row: LinkRow = { ...link, profileId, choices: textOfJson(link.choices), toolLimit: textOfJson(link.toolLimit) };
     const values = COLUMNS.split(', ')
       .map((column) => `@${column}`)
       .join(', ');
-    return this.#db.prepare<[LinkRow]>(`INSERT OR IGNORE INTO agent_profile_sessions (${COLUMNS}) VALUES (${values})`).run(row).changes > 0;
+    const isNew = this.#db.prepare<[LinkRow]>(`INSERT OR IGNORE INTO agent_profile_sessions (${COLUMNS}) VALUES (${values})`).run(row).changes > 0;
+    if (isNew) this.noteUse(profileId, link.startedAt);
+    return isNew;
+  }
+
+  /** The agent was used: only the first time is kept. Its links do not say it, as they go with their project. */
+  noteUse(profileId: string, at: string): void {
+    this.#db.prepare<[string, string]>('UPDATE agent_profiles SET firstUsedAt = ? WHERE id = ? AND firstUsedAt IS NULL').run(at, profileId);
   }
 
   linkOf(sessionId: string): AgentSessionLink | null {
@@ -121,5 +137,17 @@ export class AgentLinks {
   forgetProfile(profileId: string): void {
     const kept = "CASE WHEN json_extract(choices, '$.permissions') = '{}' THEN NULL ELSE json_set(choices, '$.model', '', '$.effort', '') END";
     this.#db.prepare<[string]>(`UPDATE agent_profile_sessions SET choices = ${kept} WHERE profileId = ?`).run(profileId);
+  }
+
+  /** The agent starts again as new: its sessions are of `retired`, an agent that is no more, and it learns nothing from them. */
+  retireSessions(profileId: string, retired: string): void {
+    this.forgetProfile(profileId);
+    this.#db.prepare<[string, string]>('UPDATE agent_profile_sessions SET profileId = ? WHERE profileId = ?').run(retired, profileId);
+    this.#db.prepare<[string]>('UPDATE agent_profiles SET firstUsedAt = NULL WHERE id = ?').run(profileId);
+  }
+
+  /** Once it is done: a session that was starting meanwhile is of `retired` too. */
+  startedAgain(profileId: string, retired: string, at: string): void {
+    this.#retired.set(profileId, { id: retired, at });
   }
 }

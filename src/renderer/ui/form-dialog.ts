@@ -186,7 +186,8 @@ function dialogKeys(state: DialogState, options: FormDialogOptions, cancel: () =
       // A key handed to the listener by hand may have no preventDefault.
       const event: Optional<Pick<KeyboardEvent, 'preventDefault'>> = e;
       event.preventDefault?.();
-      void submit();
+      // A key still held from the dialog before answers nothing here.
+      if (!e.repeat) void submit();
     }
   };
 }
@@ -230,6 +231,21 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
   if (toFocus) focusAndSelect(toFocus);
 
   return { overlay, dialog, close, cancel, showError: (message) => showDialogError(dialog, message) };
+}
+
+/** Whether the primary button was picked. */
+export function askInDialog(options: FormDialogOptions, act: () => unknown = () => {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dialog = openFormDialog({
+      ...options,
+      onSubmit: async () => {
+        dialog.close();
+        await act();
+        resolve(true);
+      },
+      onCancel: () => resolve(false),
+    });
+  });
 }
 
 /**

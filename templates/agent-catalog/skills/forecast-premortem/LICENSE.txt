@@ -1,0 +1,36 @@
+forecast-premortem: a skill of lyndonkl/claude.
+Source: https://github.com/lyndonkl/claude/tree/28b4be39f437cb618fe57869c6da56cf9f711821/skills/forecast-premortem
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed pointers to skills not present
+- resources/premortem-principles.md: removed unsupported project statistics and a doubtful Kahneman quote, corrected the 30% prospective-hindsight attribution (Mitchell, Russo and Pennington 1989) and the Jacobi maxim, aligned two lines that contradicted SKILL.md
+- resources/backcasting-method.md: replaced an invented 82% figure with a placeholder
+- resources/failure-mode-taxonomy.md: removed the advice to widen confidence intervals, which contradicted SKILL.md
+- resources/failure-mode-taxonomy.md: replaced the example that monitored one engineer (LinkedIn profile, commit frequency, alerts) with conditions of the work; reminders only if the user asks
+- SKILL.md: same individual-monitoring signals replaced in two tables
+Files changed: resources/backcasting-method.md, resources/failure-mode-taxonomy.md, resources/premortem-principles.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025-2026 Kushal D'Souza
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

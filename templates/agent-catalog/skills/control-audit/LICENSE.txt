@@ -1,0 +1,41 @@
+control-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/control-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed allowed-tools; cross-references and hand-off table to absent skills rewritten as plain checks
+- references/soc2.md, iso27001.md, nist-800-53.md: skill names replaced by plain descriptions; removed an unverifiable 2026 AICPA exposure-draft note
+- references/verification.md, findings-format.md, severity-calibration.md: removed other-skill and plugin mentions, coverage and SARIF sections, the code-only rationalizations table, source link lists
+- Removed references/findings.schema.json and references/to-sarif.mjs
+- Script paths relative to the skill folder; audit folder kept out of version control
+- SKILL.md: the change-management search command was wrong inside the table (the escaped pipe matched literally and the unescaped one split the row); rewritten with -e patterns
+- references/verification.md: added that the source-code exclusion rules never drop a control gap located in policies, documents, exports or evidence-requests.md
+- references/verification.md: removed leftover coverage wording; a live probe now also needs the user's yes
+- references/findings-format.md: removed the leftover SARIF export line (to-sarif.mjs is not shipped)
+- references/validate-findings.mjs: header comment no longer points to the removed findings.schema.json
+- references/iso27001.md: fixed a garbled cell in row 8.7
+Files changed: references/findings-format.md, references/iso27001.md, references/nist-800-53.md, references/severity-calibration.md, references/soc2.md, references/validate-findings.mjs, references/verification.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -6,7 +6,7 @@
 import { START_ANYWAY, START_FIXES, START_STOPPED_TITLE, START_WARNED_TITLE, startFixLabel, type StartFix } from '../../../../shared/src/agents-actions-text';
 import type { AgentPreflight, AgentStartRequest } from '../../../common/ipc/agents-api';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
-import { openFormDialog, type FormDialogOptions } from '../../ui/form-dialog';
+import { askInDialog } from '../../ui/form-dialog';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { escapeHtml } from '../../ui/utils';
 import { openAgentPage } from './agents-page';
@@ -32,25 +32,10 @@ function fixOf(problems: AgentPreflight['problems'], profileId: string): Fix | n
 
 const listOf = (texts: readonly string[]): string => texts.map((text) => `<p class="add-project-hint">${escapeHtml(text)}</p>`).join('');
 
-/** Whether the primary button was picked. */
-function ask(options: FormDialogOptions, act: () => unknown = () => {}): Promise<boolean> {
-  return new Promise((resolve) => {
-    const dialog = openFormDialog({
-      ...options,
-      onSubmit: async () => {
-        dialog.close();
-        await act();
-        resolve(true);
-      },
-      onCancel: () => resolve(false),
-    });
-  });
-}
-
 async function tellStopped(check: AgentPreflight, profileId: string): Promise<void> {
   const fix = fixOf(check.problems, profileId);
   const bodyHtml = listOf(check.problems.map((problem) => problem.text));
-  await ask({ title: START_STOPPED_TITLE, bodyHtml, ...(fix ? { primaryLabel: fix.label, cancelLabel: 'Close' } : { singleButton: true }) }, () => fix?.open());
+  await askInDialog({ title: START_STOPPED_TITLE, bodyHtml, ...(fix ? { primaryLabel: fix.label, cancelLabel: 'Close' } : { singleButton: true }) }, () => fix?.open());
 }
 
 /** The Claude account the folder's options name, as the check before a start takes it. */
@@ -73,7 +58,7 @@ export async function startWithChecks(request: AgentStartRequest, start: () => u
     return false;
   }
   const warnings = check.problems.map((problem) => problem.text);
-  if (warnings.length && !(await ask({ title: START_WARNED_TITLE, bodyHtml: listOf([...warnings, ...check.notes]), primaryLabel: START_ANYWAY }))) return false;
+  if (warnings.length && !(await askInDialog({ title: START_WARNED_TITLE, bodyHtml: listOf([...warnings, ...check.notes]), primaryLabel: START_ANYWAY }))) return false;
   await start();
   return true;
 }

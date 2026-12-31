@@ -97,6 +97,15 @@ test('an answer that is not of the shape saves nothing', async () => {
   assert.deepEqual(proposalsOf(world), []);
 });
 
+test('an agent reset while the question was out gets no proposal', async () => {
+  const world = learnWorld();
+  world.said({ proposals: [memory('Of before')] });
+  const { jobId } = await world.learning.prepare(SESSION);
+  world.store.save({ ...world.store.get('a'), createdAt: '2999-01-01T00:00:00.000Z' });
+  await assert.rejects(world.learning.send(jobId), /was reset meanwhile/);
+  assert.deepEqual(world.memories.list('a'), []);
+});
+
 test('an agent deleted while the question was out gets no proposal', async () => {
   const world = learnWorld();
   world.said({ proposals: [memory('Nobody’s')] });

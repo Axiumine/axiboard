@@ -7,6 +7,9 @@
 .ov-w-grid.is-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 28px; }
 .ov-w-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 28px; }
 .ov-w-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+/* A card is as tall as its content, its place in the layout at most (use-fit-rows.ts brings the ones under it up).
+   What draws itself to the height it is given keeps its place whole. */
+.ov-w-grid:is(.is-grid, .is-two) > .ov-w-card:not(:has(.ov-w-columns, .ov-w-strip, .ov-w-tracks, .ov-w-graph, .ov-w-added, .ov-w-skeleton)) { align-self: start; max-height: 100%; }
 
 /* --- The card --- */
 .ov-w-card {

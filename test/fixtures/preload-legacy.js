@@ -683,6 +683,7 @@ contextBridge.exposeInMainWorld('api', {
   closeMicrophone: () => ipcRenderer.invoke('close-microphone'),
   openDictation: (request) => ipcRenderer.invoke('open-dictation', request),
   endDictation: (id) => ipcRenderer.invoke('end-dictation', id),
+  putDictated: (sessionId, text) => ipcRenderer.invoke('put-dictated', sessionId, text),
   onDictationHeard: (callback) => {
     const handler = (_event, event) => callback(event);
     ipcRenderer.on('dictation-heard', handler);

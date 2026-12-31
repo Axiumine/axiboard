@@ -239,3 +239,20 @@ test('an engine that takes short pieces is given no longer ones', async () => {
   assert.ok(asked.length >= 3, String(asked.length));
   assert.ok(asked.every(({ samples }) => samples.length <= 5 * 16_000));
 });
+
+test('TinyASR is loaded with its own files, and a message that lacks one of them is no message', async () => {
+  const loaded = [];
+  const { send, sent } = setUp({
+    loads: async (files) => {
+      loaded.push(files);
+    },
+  });
+  const tinyAsr = { program: '/app/tinyasr.wasm', voice: '/voice.gz', languages: '/languages.gz' };
+  send({ type: 'load', ...FILES, tinyAsr: { ...tinyAsr, voice: undefined } }, { type: 'load', ...FILES, tinyAsr: { ...tinyAsr, usual: 1 } });
+  send({ type: 'load', ...FILES, tinyAsr: { ...tinyAsr, usual: 'it' } });
+  await until(() => sent.length > 0);
+  assert.deepEqual(
+    loaded.map((files) => files.tinyAsr),
+    [{ ...tinyAsr, usual: 'it' }],
+  );
+});

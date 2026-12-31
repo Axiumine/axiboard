@@ -12,6 +12,7 @@
 import { installBridge } from '../state/bridge';
 import { windowPinAtLoad } from '../ui/tool-window';
 import { installPageVendors } from '../app/install-page-vendors';
+import { installFloatingDictation } from '../views/listening/install-floating';
 import { installViewer } from '../views/viewer/install';
 import { startFileWindow } from '../views/viewer/file-window';
 
@@ -21,6 +22,7 @@ installViewer();
 windowPinAtLoad();
 // R24: the page's vendor tags: the editor (codemirror-bundle.js) in the registry the views ask; DOMPurify and the JSONC parser are imported.
 installPageVendors();
+installFloatingDictation();
 const start = () => {
   void startFileWindow();
 };

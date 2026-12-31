@@ -15,10 +15,11 @@ const { createVoice } = require(srcPaths.file('src/main/app/voice-wiring'));
 /** @type {typeof import('../src/main/manage/change-view')} */
 const { createChangeView } = require(srcPaths.file('src/main/manage/change-view'));
 
-/** @typedef {Pick<import('../src/main/app/voice-wiring').VoiceDeps, 'db' | 'net' | 'utilityProcess'>} Dictation */
+/** @typedef {Pick<import('../src/main/app/voice-wiring').VoiceDeps, 'db' | 'net' | 'utilityProcess' | 'systemLanguages'>} Dictation */
 /** The tests of the voice's tools dictate nothing: an engine that starts, or a download, is an error.
  * @type {Dictation} */
 const NO_DICTATION = {
+  systemLanguages: () => ['en-US'],
   db: { DATA_DIR: '/nowhere', listProjects: () => [] },
   net: {
     fetch: () => {

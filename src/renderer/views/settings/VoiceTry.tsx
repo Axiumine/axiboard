@@ -21,6 +21,10 @@ function useTry(): { now: Try | null; start: () => void; stop: () => void } {
   const change = (change: (before: Try) => Partial<Try>): void => {
     setNow((before) => before && { ...before, ...change(before) });
   };
+  const end = (problem: string | null): void => {
+    open.current = null;
+    change(() => ({ isOpen: false, problem }));
+  };
   const start = (): void => {
     setNow({ text: '', isOpen: true, problem: null });
     open.current = openDictation(
@@ -29,9 +33,9 @@ function useTry(): { now: Try | null; start: () => void; stop: () => void } {
         onText: (text) => {
           change(({ text: before }) => ({ text: `${before} ${text}`.trim() }));
         },
-        onEnd: (problem) => {
-          open.current = null;
-          change(() => ({ isOpen: false, problem }));
+        onEnd: end,
+        onNoEngine: () => {
+          end('Download an engine first.');
         },
       },
     );

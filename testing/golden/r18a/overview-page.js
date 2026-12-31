@@ -443,13 +443,14 @@ async function loadOverviewPage(golden, opts = {}) {
       stand.setAttribute('data-icon', svgHash(golden, svg));
       svg.replaceWith(stand);
     }
-    return golden.normalizeHtml(copy, { skip: '' });
+    // The page's own filters are the panel's controls: its goldens and OverviewBar.test.tsx pin those.
+    return golden.normalizeHtml(copy, { skip: '.ov-filterbar' });
   };
 
   /** The sidebar around the page: what shows, and the results bar of the panel (it follows every render). */
   const sidebar = () => {
     const shown = (/** @type {string} */ id) => doc.getElementById(id).style.display || 'shown';
-    const bar = doc.querySelector('#overview-panel .ovp-results');
+    const bar = doc.querySelector('.ov-filterbar .ovp-results') || doc.querySelector('#overview-panel .ovp-results');
     const text = (/** @type {string} */ sel) => {
       const el = bar && bar.querySelector(sel);
       return el && !el.hidden ? el.textContent : null;

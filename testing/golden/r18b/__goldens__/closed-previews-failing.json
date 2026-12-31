@@ -90,6 +90,10 @@
       ],
       "calls": [
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "getSessionPreviews",
           "args": [
             [

@@ -10,8 +10,11 @@ import { CatalogTab } from '@/components/settings/CatalogTab';
 import { ComputerTab } from '@/components/settings/ComputerTab';
 import { KnowledgeSettingsTab } from '@/components/settings/KnowledgeSettingsTab';
 import { PromptImproverTab } from '@/components/settings/PromptImproverTab';
+import { InstallersPage } from '@/components/installers/InstallersPage';
+import { SettingsIndex, useSettingsIndexed } from '@/components/settings/SettingsIndex';
 import { SettingsSearchBar, SettingsSearchResults } from '@/components/settings/SettingsSearch';
 import { FoundSetting } from '@/components/settings/found';
+import { settingsIndex, type IndexKey } from '@/settings/index-groups';
 import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
 import { settingsTabs, type PhoneSettingsTab } from '@/settings/tabs';
@@ -36,7 +39,9 @@ export default function SettingsScreen() {
   const knowledge = useCapability('get-knowledge-config');
   const improver = useCapability('get-prompt-improver-settings');
   const settings = useGlobalSettings().data;
-  const [selected, setSelected] = useState<PhoneSettingsTab>('computer');
+  const [selected, setSelected] = useState<IndexKey>('computer');
+  const installers = useCapability('save-installer');
+  const wide = useSettingsIndexed();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string } | null>(null);
   // The command palette leads to a tab, or to one setting on it: `at` tells one asking from the next.
@@ -73,7 +78,7 @@ export default function SettingsScreen() {
   if (!desktop) return null;
   const tabs = settingsTabs({ global, knowledge, improver }, settings);
   // A tab that is gone (the computer went offline, or is older) leaves Computer, which is always there.
-  const tab = tabs.some((t) => t.key === selected) ? selected : 'computer';
+  const tab: PhoneSettingsTab = tabs.find((t) => t.key === selected)?.key ?? 'computer';
 
   const open = (entry: SettingsEntry) => {
     Keyboard.dismiss();
@@ -82,10 +87,21 @@ export default function SettingsScreen() {
     setFound({ id: entry.id });
   };
   // A tab chosen by hand has no row to go to.
-  const choose = (key: PhoneSettingsTab) => {
+  const choose = (key: IndexKey) => {
     setFound(null);
     setSelected(key);
   };
+
+  if (wide) {
+    // Installers is a page of the index only here; on a phone it opens from the Computer page.
+    const onInstallers = installers && selected === 'installers';
+    const active = searching ? null : onInstallers ? 'installers' : tab;
+    return (
+      <SettingsIndex groups={settingsIndex(tabs, installers)} active={active} onChoose={(key) => (setQuery(''), choose(key))} computer={desktop.name} search={<SettingsSearchBar value={query} onChange={setQuery} bare />}>
+        {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : <FoundSetting.Provider value={found}>{onInstallers ? <InstallersPage /> : body(tab)}</FoundSetting.Provider>}
+      </SettingsIndex>
+    );
+  }
 
   return (
     <View style={styles.screen}>

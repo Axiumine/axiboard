@@ -2,7 +2,7 @@
   "loaded": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -31,7 +31,7 @@
   "opened": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -110,7 +110,7 @@
   "on": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -197,7 +197,7 @@
   "pairing": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -289,7 +289,7 @@
   "countdown": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -376,7 +376,7 @@
   "paired": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -472,7 +472,7 @@
   "revoked": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -563,7 +563,7 @@
   "tunnelForm": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -658,7 +658,7 @@
   "tunnelError": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -766,7 +766,7 @@
   "tunnelDone": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -857,7 +857,7 @@
   "ngrokRemoved": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -948,7 +948,7 @@
   "portRefused": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 1 of 2 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -1038,7 +1038,7 @@
   "portSet": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -1126,7 +1126,7 @@
   "closed": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",
@@ -1149,7 +1149,7 @@
   "later": {
     "buttonsHtml": [
       "<button aria-label=\"Mobile devices\" class=\"on\" id=\"remote-access-devices-btn\" title=\"Mobile app: 0 of 1 devices connected\" type=\"button\">",
-      "  <svg fill=\"none\" height=\"15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"15\">",
+      "  <svg fill=\"none\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"18\">",
       "    <rect height=\"20\" rx=\"2.5\" width=\"12\" x=\"6\" y=\"2\"></rect>",
       "    <path d=\"M11 18h2\"></path>",
       "  </svg>",

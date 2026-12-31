@@ -18,6 +18,8 @@ export interface SpeechEngineDto {
   license: { name: string; url: string; credit: string; page: string };
   /** Made for a computer like this one. */
   isBest: boolean;
+  /** The one for who chose none (an earlier computer does not say so). */
+  isSuggested?: boolean;
   /** The one a dictation takes now. */
   isUsed: boolean;
 }

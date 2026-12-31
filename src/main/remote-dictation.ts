@@ -43,6 +43,7 @@ const NOT_SOUND = 'This is not sound.';
 const FAILURES: Readonly<Record<SpeechFailure, string>> = {
   unavailable: 'This computer cannot write what you say.',
   'no-model': 'Download a dictation engine on the computer first.',
+  'other-language': 'The dictation engine does not write the language chosen on the computer. Change one of them there, in Settings › Voice.',
   'engine-failed': 'Dictation stopped on the computer. Try again.',
   cancelled: 'The dictation was cancelled.',
 };

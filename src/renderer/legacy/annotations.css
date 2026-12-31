@@ -61,7 +61,7 @@ body {
 
 .annotation-text {
   padding: 4px 9px;
-  font: 500 14px/20px var(--ui-font, -apple-system, 'Segoe UI', sans-serif);
+  font: 500 13px/20px var(--ui-font, -apple-system, 'Segoe UI', sans-serif);
 }
 
 .annotations-tag {

@@ -39,7 +39,8 @@ export function useStateChips(groups: ListGroup[], { live, notices, reviewing }:
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 },
+  // The cards under it must not take its height.
+  scroll: { flexGrow: 0, flexShrink: 0 },
   row: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
   on: { borderColor: colors.accent, backgroundColor: 'rgba(128,136,255,0.18)' },

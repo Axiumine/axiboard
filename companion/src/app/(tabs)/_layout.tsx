@@ -92,7 +92,8 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <TabsNavigator.Screen name="settings" options={{ title: 'Settings', ...own }} />
+      {/* On a computer the page of the Settings names itself, beside its index. */}
+      <TabsNavigator.Screen name="settings" options={{ title: 'Settings', ...own, ...(ON_COMPUTER ? { headerShown: false } : {}) }} />
     </TabsNavigator>
   );
 }

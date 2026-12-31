@@ -319,6 +319,10 @@
       "answered": null,
       "calls": [
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",

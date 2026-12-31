@@ -9,10 +9,12 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { PageHeader } from '@/components/page/PageHeader';
 import { PlansList } from '@/components/plans/PlansList';
 import { Segmented } from '@/components/Segmented';
-import { SIDE_BACKGROUND, SIDE_FIELD } from '@/computer/look';
+import { SideNeeds } from '@/components/needs/SideNeeds';
+import { SIDE_BACKGROUND, SIDE_EDGE, SIDE_FIELD } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { useCanOpenWindows } from '@/windows/open';
 import { OpenedFiles } from './OpenedFiles';
 
 export type FilesView = 'files' | 'plans';
@@ -30,12 +32,14 @@ export function FilesPage({ view: first }: { view: FilesView }) {
   const [query, setQuery] = useState('');
   const hasPlans = useCapability('get-plans');
   const counts = useCounts();
+  const sidebar = useCanOpenWindows() || ON_COMPUTER;
   const shown: FilesView = hasPlans ? view : 'files';
   const named = (label: string, count: number | undefined) => (count === undefined ? label : `${label} ${count}`);
   return (
     <View style={styles.screen}>
       {ON_COMPUTER ? null : <PageHeader title="Files" />}
       <ConnectionBanner />
+      {sidebar ? <SideNeeds /> : null}
       <View style={styles.controls}>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search files and plans…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search files and plans" />
         {hasPlans ? (
@@ -56,6 +60,6 @@ export function FilesPage({ view: first }: { view: FilesView }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
-  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  search: { minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
+  controls: { paddingHorizontal: SIDE_EDGE, paddingTop: spacing.sm, gap: spacing.sm },
+  search: { minHeight: ON_COMPUTER ? 36 : 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
 });

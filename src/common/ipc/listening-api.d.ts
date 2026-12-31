@@ -43,11 +43,29 @@ export interface VoiceShortcutState {
   problem: string | null;
 }
 
+/** An engine that is still to be downloaded; `bytes`: all it takes. */
+export interface EngineToDownload {
+  id: string;
+  name: string;
+  bytes: number;
+}
+
+/** The dictation of the pages, as Settings › Voice has it. */
+export interface DictationChoices {
+  /** The pages show its buttons. */
+  hasButton: boolean;
+  /** A sentence is written as soon as it is said, and not with all the others at the stop. */
+  isLive: boolean;
+}
+
 export interface ListeningNow {
   state: ListeningState;
   shortcut: VoiceShortcutState;
   /** A dictation opened now would have its engine. Without one the shortcut and always listening are off. */
   hasEngine: boolean;
+  /** The engine that the first use of the microphone downloads, as the user chose none; null with an engine, and when one has to be chosen. */
+  toDownload: EngineToDownload | null;
+  dictation: DictationChoices;
 }
 
 /** What a dictation brings to the page that opened it. */
@@ -61,10 +79,11 @@ export type DictationEvent = { id: number } &
     | { type: 'end'; problem: string | null }
   );
 
-/** `sessionId`: the words go in that session. `isTest`: the try of the settings. */
+/** `sessionId`: the words go in that session. `isTest`: the try of the settings. `isUntilStop`: no silence ends it. */
 export interface DictationRequest {
   sessionId?: string;
   isTest?: boolean;
+  isUntilStop?: boolean;
 }
 
 /** A speech model, as the settings list it (src/main/speech/service.ts). */
@@ -85,6 +104,8 @@ export interface ShownSpeechEngine {
   license: { name: string; url: string; credit: string; page: string };
   /** Made for a computer like this one. */
   isBest: boolean;
+  /** The one for who chose none. */
+  isSuggested: boolean;
   /** The one a dictation takes now. */
   isUsed: boolean;
 }
@@ -112,6 +133,8 @@ export interface ListeningApi {
   openDictation(request: DictationRequest): Promise<number | null>;
   /** No more audio: the last words still come, then its end. */
   endDictation(id: number): Promise<void>;
+  /** What was dictated, in a session: in its Chat, or at the prompt in its terminal. `error`: why it is not there. */
+  putDictated(sessionId: string, text: string): Promise<{ error: string | null }>;
   onDictationHeard(callback: (event: DictationEvent) => void): () => void;
   getMicrophoneWanted(): Promise<MicrophoneWanted | null>;
   onMicrophoneWanted(callback: (wanted: MicrophoneWanted) => void): () => void;

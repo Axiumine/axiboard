@@ -42,7 +42,6 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
@@ -140,8 +139,7 @@
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -266,13 +264,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -397,13 +393,11 @@
         "    <button id=\"command-catalog-btn\" title=\"Commands\">C</button>",
         "    <button id=\"prompt-improver-btn\" title=\"Improve prompt\">I</button>",
         "  </div>",
-        "  <button class=\"ax-btn ax-stop\" hidden=\"\" title=\"Stop the project's running sessions\" type=\"button\">Stop 0 running</button>",
         "</div>"
       ],
       "calls": [],
       "log": [
-        "updateRunningIndicators",
-        "runningWorkInProject p1"
+        "updateRunningIndicators"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",

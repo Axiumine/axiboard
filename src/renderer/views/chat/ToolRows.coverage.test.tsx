@@ -278,7 +278,7 @@ describe('StateStrip', () => {
 
   test('waiting for an answer: the way to the terminal', () => {
     const onOpenTerminal = vi.fn();
-    render(<StateStrip activity="attention" cli="Codex" stopShown={false} onStop={vi.fn()} onOpenTerminal={onOpenTerminal} />);
+    render(<StateStrip sessionId="s1" activity="attention" cli="Codex" stopShown={false} onStop={vi.fn()} onOpenTerminal={onOpenTerminal} />);
     expect(screen.getByText('Codex is waiting for your answer')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open terminal' }));
     expect(onOpenTerminal).toHaveBeenCalledOnce();
@@ -286,17 +286,17 @@ describe('StateStrip', () => {
 
   test('working: how long, and a Stop button unless the composer shows one', () => {
     const onStop = vi.fn();
-    const { rerender } = render(<StateStrip activity="busy" cli="Claude" working="3m 5s" stopShown={false} onStop={onStop} onOpenTerminal={vi.fn()} />);
+    const { rerender } = render(<StateStrip sessionId="s1" activity="busy" cli="Claude" working="3m 5s" stopShown={false} onStop={onStop} onOpenTerminal={vi.fn()} />);
     expect(screen.getByText('Claude is working · 3m 5s')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(onStop).toHaveBeenCalledOnce();
-    rerender(<StateStrip activity="busy" cli="Claude" stopShown onStop={onStop} onOpenTerminal={vi.fn()} />);
+    rerender(<StateStrip sessionId="s1" activity="busy" cli="Claude" stopShown onStop={onStop} onOpenTerminal={vi.fn()} />);
     expect(screen.getByText('Claude is working')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
   });
 
   test('idle: nothing', () => {
-    const { container } = render(<StateStrip activity="idle" cli="Claude" stopShown={false} onStop={vi.fn()} onOpenTerminal={vi.fn()} />);
+    const { container } = render(<StateStrip sessionId="s1" activity="idle" cli="Claude" stopShown={false} onStop={vi.fn()} onOpenTerminal={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -15,6 +15,7 @@ import { gitlabOffered, type GitlabView } from '@/gitlab/model';
 import type { Project } from '@/projects/model';
 import { gitViewOn, gitViews, parseGitView, type GitView } from '@/projects/tabs';
 import { useProjectUi } from '@/projects/ui-store';
+import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { groupKey } from '@/worktrees/model';
@@ -93,10 +94,14 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
   const showOnly = (path: string) => patchUi({ ...(toggled ? selectionPatch(selectOnlyRepo(path)) : carryRepoPatch(ui, path)), gitView: gitViewOn(view, forges.of(path), canIssues) });
   const shows = (key: GitView) => active && key === view;
 
+  const viewBar = <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} bare={ON_COMPUTER} />;
+  // A computer has the views and the commands of the history in one row, which the history draws.
+  const barInHistory = ON_COMPUTER && view === 'history' && !!selection.primary && !(hg && loading);
+
   const body = (key: GitView): ReactNode => {
     switch (key) {
       case 'history':
-        return hg && loading ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
+        return hg && loading ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} lead={barInHistory ? viewBar : null} />;
       case 'worktrees':
         return <WorktreesTab project={project} active={shows(key)} />;
       case 'pulls':
@@ -115,9 +120,18 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 
   return (
     <View style={styles.screen}>
-      <RepoChips repos={row.repos} selected={row.selection.primary} onSelect={showOnly} checked={row.selection.paths} onToggle={toggled ? (path) => patchUi(selectionPatch(toggled(path))) : undefined} checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined} repoColors={tints} />
+      <RepoChips
+        repos={row.repos}
+        selected={row.selection.primary}
+        onSelect={showOnly}
+        checked={row.selection.paths}
+        onToggle={toggled ? (path) => patchUi(selectionPatch(toggled(path))) : undefined}
+        checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined}
+        repoColors={tints}
+        segments={ON_COMPUTER}
+      />
       {hg ? null : <InitGit projectId={pid} />}
-      <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
+      {barInHistory ? null : <View style={ON_COMPUTER && styles.barRow}>{viewBar}</View>}
       {!hg && on?.path && !on.github && !on.gitlab ? (
         <NoForge
           hosts={on.otherHosts}
@@ -145,7 +159,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
  * The Git Graph of the selected repositories, merged, with its actions. Its Uncommitted Changes row opens the changes of
  * that repository, to stage and commit.
  */
-function HistoryView({ project, repositories, selection, colorOf }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string> }) {
+function HistoryView({ project, repositories, selection, colorOf, lead }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string>; lead: ReactNode }) {
   if (!selection.primary) {
     const none = vcsOf(project.id) === 'hg' ? 'No Mercurial repository in this project.' : 'No folder of this project is attached yet.';
     return (
@@ -156,12 +170,13 @@ function HistoryView({ project, repositories, selection, colorOf }: { project: P
   }
   return (
     // Its own state (open row, selection, pages) belongs to the repositories it shows.
-    <GitGraphView key={selection.paths.join('\n')} projectId={project.id} folders={selection.paths} primary={selection.primary} repoColors={colorOf} repos={repositories} embedded />
+    <GitGraphView key={selection.paths.join('\n')} projectId={project.id} folders={selection.paths} primary={selection.primary} repoColors={colorOf} repos={repositories} embedded lead={lead} />
   );
 }
 
 const styles = StyleSheet.create({
   loading: { marginVertical: spacing.lg },
+  barRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   screen: { flex: 1 },
   body: { flex: 1 },
   hidden: { display: 'none' },

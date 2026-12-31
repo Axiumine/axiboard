@@ -17,11 +17,12 @@ import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { useNow } from '../factory/use-now';
 import type { PProject } from '../projects/types';
-import { cellsOf, type Cell } from './cells';
+import { cellsOf, fittedCells, type Cell } from './cells';
 import type { Shown } from './edit/EditGrid';
 import { EditView } from './edit/EditView';
 import { openEdit, useOpenEdit, whenEditAsked, type OpenEdit } from './edit/open-edits';
 import { useOnScreen, useShape } from './use-area';
+import { useFitRows } from './use-fit-rows';
 import { useLayout } from './use-layout';
 import { useSources } from './use-sources';
 import { Widget } from './Widget';
@@ -59,7 +60,9 @@ type GridProps = Shown &
 const isOfWidget = (cell: Cell): cell is Cell & { id: WidgetId } => isWidgetId(cell.id);
 
 function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps): ReactElement {
-  const cells = useMemo(() => cellsOf(knownWidgets(items), shape).filter(isOfWidget), [items, shape]);
+  const laid = useMemo(() => cellsOf(knownWidgets(items), shape).filter(isOfWidget), [items, shape]);
+  const { grid, rows } = useFitRows();
+  const cells = useMemo(() => fittedCells(laid, rows).filter(isOfWidget), [laid, rows]);
   return (
     <>
       {layout.state === 'error' ? (
@@ -93,7 +96,7 @@ function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps)
           <div>Press Edit overview to choose what it shows.</div>
         </div>
       ) : null}
-      <div className={`ov-w-grid is-${shape}`}>
+      <div className={`ov-w-grid is-${shape}`} ref={grid} data-fitted={rows.size && shape !== 'one' ? true : undefined}>
         {cells.map((cell) => (
           <Widget key={cell.id} id={cell.id} cell={cell} {...shown} />
         ))}

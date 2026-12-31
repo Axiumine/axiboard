@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Needs you**, on top of the sidebar: what waits for you in every project, with **Allow** and **Deny** for a command Claude Code asks to run, without opening its session. The same request can be answered from the Chat, above the message field.
+- The start page: pick up one of the last sessions, or start a new session or project.
+- **Copy Branch Name** in the menu of a record of the History, on the computer, in Axiboard Remote and, with a long press, on the phone.
+- **Stop all sessions** in the menu of a project.
+- Axiboard Mobile has **Needs you**: a page with what waits for you in every project, then the sessions at work and the ones not read yet.
+- Axiboard Remote splits a session's page as the desktop does: Split right, Split down, Add to split, Maximize, Remove from split.
+- **Open beside** shows two sessions together on a Surface Duo and on tablets; on a phone, a swipe on a session's header goes to the next open one.
 - Axiboard Remote shows the computer in use at the top of the sidebar, with its state and network, and changes it from there.
 - The menu of a session on a phone and in Axiboard Remote has **Copy session ID**, and **Fork** for a running session too.
 - The Chat on a phone and in Axiboard Remote goes to the previous and the next prompt.
@@ -21,12 +28,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The command palette of Axiboard Remote shows the keys of its commands.
 - **Show conflicts** of a pull request or merge request works on a phone and in Axiboard Remote too. The computer needs this version.
 - Settings › Installers on a phone and in Axiboard Remote: add and change entries, the install prompt, import and export. The computer needs this version.
+- **TinyASR** is one more engine for dictation, in Settings › Voice: a download of 39 MB that uses little memory and answers at once, in English, Spanish, Italian and Portuguese. It gets more English words wrong in an Italian sentence than the other engines.
+- A microphone on every text field of Axiboard: a click opens it, with a small bar that stays until you stop it, wherever you go meanwhile. The words go in the field that is selected at the stop, or in the clipboard when none is. **Settings › Voice › Dictation** turns it off.
+- **Write while I speak**, in that bar and in Settings › Voice, writes each sentence as soon as it is said.
 
 ### Changed
 
+- Projects and sessions are one list in the sidebar, seen **By project** or as **All sessions**; **Projects without sessions** shows or hides the projects that have none. On the computer, on the phone and in Axiboard Remote.
+- The sidebar's icons are in one row, with their numbers inside: the lists (Projects, Agents, Files), then the pages. **Terminals** opens the Session Overview and leaves the list where it is; Plans are in Files.
+- A session has three rows over it: the project, the tabs and the session, with one title. In the Chat, Commands and Improve prompt are beside the message field.
+- The Session Overview has its filters, the order and a **View** menu on the page; its cards say in words how the session is, and mark the ones that need you.
+- The commands of the Git History are on the row of the views, with Push beside Pull, on the computer and in Axiboard Remote; on a phone Pull and Push are in sight and the rest is in “…”.
+- The pages of Settings are listed in groups on the left; on a phone they are a list in groups.
+- The widgets of a project's Overview are as tall as what they say. The suggested ones no longer have **Waiting for you**, which repeated Needs you: it is still in the catalogue.
+- The bar of Axiboard Mobile has Needs you, Projects, Terminals, Agents, Files and Settings; the Task Manager and Stats open from the computer's name.
+- Fewer text sizes, none under 12 px, larger touch targets and more readable greys.
 - Axiboard Remote has the frame of the desktop app: its icons in one row, Terminals after the divider, and Note, Tasks, Schedules and New session in the project's header.
 - When a phone or Axiboard Remote loses the connection, the last screen stays, with its time, and writing stops until the computer is back.
 - On a phone and in Axiboard Remote, what is done only at the computer is listed, with the reason.
+- Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.
+- The microphone of a Chat and of a terminal no longer closes by itself when you are silent: it listens until you stop it, for ten minutes at most, and writes all of it then.
+
+### Removed
+
+- The **Stop N running** button over a session: **Stop all sessions** is in the project's menu.
 
 ## [1.42.0] - 2026-12-31
 

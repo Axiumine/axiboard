@@ -16,7 +16,7 @@ import { useShown } from '@/layout/shown';
 import { act, useProjectTree } from '@/projects/queries';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { request, useConnection } from '@/store/connection';
-import { SIDE_BACKGROUND } from '@/computer/look';
+import { SIDE_BACKGROUND, SIDE_EDGE } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 import { buildFilesSections, FILES_FILTER_KEY, FILES_FILTERS, validFilesFilter, type FileEntry, type FilesFilter } from '@axiboard/shared/files-sections';
@@ -200,7 +200,7 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
   filters: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  filtersContent: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  filtersContent: { gap: spacing.sm, paddingHorizontal: SIDE_EDGE, paddingVertical: spacing.sm },
   filter: { height: 32, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', backgroundColor: colors.surface },
   filterOn: { borderColor: colors.accent },
   filterText: { color: colors.textDim, fontSize: 13 },

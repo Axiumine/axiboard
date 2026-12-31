@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Voice as the app reads them: what is saved, or what each is before
 // anyone chooses.
+import type { DictationChoices } from './ipc/listening-api';
 import { fieldsOf } from './unknown-values';
 import { VOICE_FIELDS } from '../../shared/src/settings-voice';
 
@@ -28,6 +29,7 @@ export interface VoiceChoices {
   /** The name of the microphone, '' for the system's. */
   microphone: string;
   isAlwaysListening: boolean;
+  dictation: DictationChoices;
   /** The model of Ollama that is given what no command says word by word; '' for none. */
   model: string;
   permissions: VoicePermissions;
@@ -49,6 +51,7 @@ export function voiceChoices(saved: unknown): VoiceChoices {
     shortcut: text('voiceShortcut'),
     microphone: text('voiceMicrophone'),
     isAlwaysListening: isOn('voiceAlwaysListening'),
+    dictation: { hasButton: isOn('voiceDictationButton'), isLive: isOn('voiceWriteWhileSpeaking') },
     model: text('voiceModel').trim(),
     permissions: {
       write: isOn('voiceMayWrite'),

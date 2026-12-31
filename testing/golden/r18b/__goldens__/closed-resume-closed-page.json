@@ -11,7 +11,12 @@
       "html": [
         ""
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "activeSessionId": null,
       "activeTab": "sessions",
       "overview": {

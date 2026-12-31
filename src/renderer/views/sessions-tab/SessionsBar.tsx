@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The children of #sessions-bar, a project's Sessions tab's bar (sessions-tab.ts
 // owns the element and its state): the Chat / Terminal / Cards switch, Add to split, the
-// Cards' search field, Sort, Reverse order, "Filter & view" with its count, Re-sort, the slot
-// the session in focus's buttons move into, and "Stop N running". The markup is
+// Cards' search field, Sort, Reverse order, "Filter & view" with its count, Re-sort and the slot
+// the session in focus's buttons move into. The markup is
 // the legacy SESSIONS_BAR_HTML's; what refreshSessionsBar used to set on it
-// (active, aria-pressed, disabled, the count, Stop's text) comes in as props.
+// (active, aria-pressed, disabled, the count) comes in as props.
 // The Sort's value is not a prop: refreshSessionsBar sets it, as before, only
 // while the list is not in focus.
 import { useLayoutEffect, useRef, type MouseEvent, type ChangeEvent } from 'react';
@@ -27,8 +27,6 @@ export interface SessionsBarState {
   viewOpen: boolean;
   badgeHidden: boolean;
   badgeText: string;
-  stopHidden: boolean;
-  stopText: string;
 }
 
 export const initialSessionsBarState = (sortChoices: SessionsBarState['sortChoices']): SessionsBarState => ({
@@ -40,8 +38,6 @@ export const initialSessionsBarState = (sortChoices: SessionsBarState['sortChoic
   viewOpen: false,
   badgeHidden: true,
   badgeText: '',
-  stopHidden: true,
-  stopText: '',
 });
 
 export interface SessionsBarActions {
@@ -52,7 +48,6 @@ export interface SessionsBarActions {
   onDir: () => void;
   onView: (anchor: HTMLButtonElement) => void;
   onResort: () => void;
-  onStop: () => void;
 }
 
 /** The search of the project's cards: what is searched now, and a new query. */
@@ -136,9 +131,6 @@ export function SessionsBar({ state, actions, search }: Readonly<{ state: Sessio
       <CardsTools state={state} actions={actions} search={search} />
       <span className="ax-spacer"></span>
       <div className="ax-session-tools" aria-label="The session in focus"></div>
-      <button type="button" className="ax-btn ax-stop" title="Stop the project's running sessions" hidden={state.stopHidden} onClick={actions.onStop}>
-        {state.stopText}
-      </button>
     </>
   );
 }

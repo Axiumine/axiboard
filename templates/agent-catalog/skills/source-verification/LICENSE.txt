@@ -1,0 +1,38 @@
+source-verification: a skill of jamditis/claude-skills-journalism.
+Source: https://github.com/jamditis/claude-skills-journalism/tree/d58f2afaa80e81ec468c9ec7c50885f7f22b7190/journalism-core/skills/source-verification
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed the HTML comment and the pointers to sibling skills (fact-check-workflow, social-media-intelligence, web-archiving, and the list in resources.md)
+- Removed references/interviews.md (background checks on people, outside both agents' work)
+- SKILL.md: uploads to outside services, public archiving, installs and paid services need the user's yes; no face search on private people
+- Archiving and detector sections say the same where they apply
+- resources.md: removed a note about a site that was not in the table
+- references/verification-trail-and-archiving.md: the rule to ask before a public archive now comes before the steps that archive, not after them
+- references/verification-trail-and-archiving.md: the record template used a different result scale from SKILL.md; now the same five results
+- references/images.md: 'best for faces' now says never to identify a private person
+Files changed: references/images.md, references/resources.md, references/social-accounts.md, references/synthetic-media.md, references/verification-trail-and-archiving.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Joe Amditis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

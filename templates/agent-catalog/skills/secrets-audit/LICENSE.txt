@@ -1,0 +1,43 @@
+secrets-audit: a skill of briiirussell/cybersecurity-skills.
+Source: https://github.com/briiirussell/cybersecurity-skills/tree/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/secrets-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed allowed-tools pre-approvals and links to skills not present (incident-triage and others)
+- SKILL.md: fixed a Stripe grep that matched nothing (brace pattern in --include), widened GitHub and OpenAI/Anthropic key patterns, added --no-update to trufflehog, removed Doppler from the scanner row, fixed 'gitleaks --all'
+- added: ask before reading files in the home folder, installing scanners, deleting transcripts or rotating; never edit agent settings
+- removed dated incident anecdotes and third-party figures that could not be checked (SKILL.md, references/spend-caps.md)
+- removed references/findings.schema.json, references/to-sarif.mjs, source and credit sections
+- SKILL.md: replaced the Git history commands that printed secrets (git log -p) with a listing of commits and files only
+- SKILL.md: trufflehog output carries raw values, now filtered to locations with jq; removed the --since-commit placeholder
+- SKILL.md: detect-secrets now uses --no-verify, because it can call providers by default
+- SKILL.md: agent-config and exfiltration searches print only the matched key or domain (rg -o), not whole lines with tokens or webhook URLs
+- SKILL.md: fixed the MCP env pipeline that silently dropped paths with spaces and single-file results (tried on a fake file); env grep accepts digits in variable names
+- SKILL.md: if the agent's own rules forbid using a found key, it does not, even with a yes; no report files if the user wants none
+- references/beyond-the-repo.md: replaced the $F variable (empty in a new shell, not split by zsh, so scans could run unredacted or fail) with literal flags; docker history output goes to a file
+- references/verification.md and findings-format.md: removed coverage-ledger pointers, grammar
+Files changed: references/betterleaks.md, references/beyond-the-repo.md, references/findings-format.md, references/severity-calibration.md, references/spend-caps.md, references/validate-findings.mjs, references/verification.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Bri Russell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

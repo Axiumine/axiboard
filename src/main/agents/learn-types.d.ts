@@ -35,6 +35,8 @@ export interface LearnPhase {
 export interface LearnDeps {
   agents: {
     profile(id: string): AgentProfile | null;
+    /** Neither deleted nor reset since it was read. */
+    isSame(profile: AgentProfile): boolean;
     create(draft: unknown): AgentProfile;
     /** How many proposals of the agent wait for the user. */
     waiting(id: string): number;

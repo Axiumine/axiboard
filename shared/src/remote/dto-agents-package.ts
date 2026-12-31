@@ -10,6 +10,12 @@ export interface AgentPackageFile {
   text: string;
 }
 
+/**
+ * What goes in the folder: a copy to share, without or with the memory that holds everywhere, or all of the agent, to
+ * bring it back somewhere else.
+ */
+export type AgentExportScope = boolean | 'all';
+
 export interface AgentExportPreview {
   /** Of the files: the save writes these or nothing. */
   hash: string;
@@ -33,6 +39,8 @@ export interface AgentImportPreview {
   warnings: string[];
   /** What is not taken, and what was changed. */
   notes: string[];
+  /** It is a complete export: the agent can come back as it was. An older desktop does not say it. */
+  isWhole?: boolean;
 }
 
 /** A Claude Code subagent found in a folder of a project. */

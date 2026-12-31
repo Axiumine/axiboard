@@ -3,6 +3,7 @@
 // The agents' channels of the computer. A phone only reads the agents (the remote API): here, on the user's computer,
 // they are made, changed and approved as in the window, through the same handlers (src/main/agents/*ipc*.ts).
 import type { AgentAskApi, AgentKnowledgeApi, AgentStartApi, AgentsApi } from '../../../src/common/ipc/agents-api';
+import type { AgentCatalogApi } from '../../../src/common/ipc/agents-catalog-api';
 
 export interface AgentComputerMethods {
   'get-agent-profiles': AgentsApi['getAgentProfiles'];
@@ -13,6 +14,7 @@ export interface AgentComputerMethods {
   'duplicate-agent-profile': AgentsApi['duplicateAgentProfile'];
   'set-agent-profile-status': AgentsApi['setAgentProfileStatus'];
   'move-agent-profile': AgentsApi['moveAgentProfile'];
+  'reset-agent-profile': AgentsApi['resetAgentProfile'];
   'delete-agent-profile': AgentsApi['deleteAgentProfile'];
   'get-agent-revisions': AgentsApi['getAgentRevisions'];
   'restore-agent-revision': AgentsApi['restoreAgentRevision'];
@@ -33,6 +35,7 @@ export interface AgentComputerMethods {
   'decide-agent-skill': AgentKnowledgeApi['decideAgentSkill'];
   'set-agent-skill-on': AgentKnowledgeApi['setAgentSkillOn'];
   'remove-agent-skill': AgentKnowledgeApi['removeAgentSkill'];
+  'get-agent-skill-file': AgentCatalogApi['getAgentSkillFile'];
   'get-importable-skills': AgentKnowledgeApi['getImportableSkills'];
   'import-agent-skills': AgentKnowledgeApi['importAgentSkills'];
   'get-agent-actions': AgentKnowledgeApi['getAgentActions'];
@@ -53,6 +56,7 @@ export const AGENT_COMPUTER: Record<keyof AgentComputerMethods, true> = {
   'duplicate-agent-profile': true,
   'set-agent-profile-status': true,
   'move-agent-profile': true,
+  'reset-agent-profile': true,
   'delete-agent-profile': true,
   'get-agent-revisions': true,
   'restore-agent-revision': true,
@@ -73,6 +77,7 @@ export const AGENT_COMPUTER: Record<keyof AgentComputerMethods, true> = {
   'decide-agent-skill': true,
   'set-agent-skill-on': true,
   'remove-agent-skill': true,
+  'get-agent-skill-file': true,
   'get-importable-skills': true,
   'import-agent-skills': true,
   'get-agent-actions': true,

@@ -305,7 +305,10 @@ test('the menu of New agent works without the ready ones, and each row does its 
   must(page.api.getAgentTemplates).mockRejectedValueOnce(new Error('unreadable'));
   must(page.api.createAgentProfile).mockResolvedValue(agent({ id: 'n1' }));
   await showNewAgentMenu(null);
-  expect([...document.querySelectorAll('.ctx-label')].map((node) => node.textContent)).toEqual(['Blank agent', 'Describe it, Axiboard writes it…', 'From this project…', 'Import an agent or a subagent…']);
+  expect([...document.querySelectorAll('.ctx-label')].map((node) => node.textContent)).toEqual(['Blank agent', 'From the catalog…', 'Describe it, Axiboard writes it…', 'From this project…', 'Import an agent or a subagent…']);
+  await press(item('From the catalog…'));
+  expect(openAgentPage).toHaveBeenLastCalledWith('catalog:');
+  await showNewAgentMenu(null);
   await press(item('Blank agent'));
   await showNewAgentMenu(null);
   await press(item('Describe it, Axiboard writes it…'));

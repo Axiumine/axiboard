@@ -20,7 +20,7 @@ const asked = (more = {}) => ({ profile: PROFILE, callerId: 's', speaker: { sess
 const live = () => new AbortController().signal;
 
 function setup({ answer = 'Yes.', memory = [], allowed = true, enabled = true, withinMs } = {}) {
-  const world = { questions: [], yes: [], answer };
+  const world = { questions: [], yes: [], learnt: [], lost: [], answer };
   world.consult = new Consultations({
     ask: async (question, signal) => {
       world.questions.push({ question, signal });
@@ -32,6 +32,10 @@ function setup({ answer = 'Yes.', memory = [], allowed = true, enabled = true, w
     },
     memory: (profileId, projectId) => (profileId === 'p1' && projectId === 'app' ? memory.map((text) => ({ text })) : []),
     isCliEnabled: () => enabled,
+    answered: ({ profile, projectId }, learnt) => {
+      world.learnt.push([profile.id, projectId, learnt]);
+      return learnt.filter((text) => world.lost.includes(text));
+    },
     ...(withinMs !== undefined && { withinMs }),
   });
   return world;
@@ -159,4 +163,52 @@ test('an answer that takes too long is stopped, and one the caller cancelled is 
   } finally {
     clearInterval(keep);
   }
+});
+
+test('an agent that proposes is asked for what it learnt, and those last lines leave its answer', async () => {
+  const profile = { ...PROFILE, proposes: true };
+  const world = setup({ answer: 'Do it.\nRemember: in the middle\nThen test.\n\nRemember: one\n\nRemember: two\nRemember: three\n' });
+  const answer = await world.consult.ask(asked({ profile }), live());
+  assert.equal(answer.answer, 'Do it.\nRemember: in the middle\nThen test.\nRemember: three', 'the third is one more than is kept');
+  assert.deepEqual(world.learnt, [['p1', 'app', ['one', 'two']]]);
+  assert.match(world.questions[0].question.system, /end with one line for it, "Remember: "/);
+});
+
+test('what it learnt and nobody can keep stays in the answer, also when it is all there is', async () => {
+  const profile = { ...PROFILE, proposes: true };
+  const world = setup({ answer: 'Do it.\nRemember: one\nRemember: two' });
+  world.lost = ['two'];
+  assert.equal((await world.consult.ask(asked({ profile }), live())).answer, 'Do it.\nRemember: two');
+  world.answer = 'Remember: two';
+  assert.equal((await world.consult.ask(asked({ profile }), live())).answer, 'Remember: two');
+});
+
+test('an empty line to remember is dropped, and an answer with none is told as learning nothing', async () => {
+  const profile = { ...PROFILE, proposes: true };
+  const world = setup({ answer: 'Fine.\nRemember: ' });
+  await world.consult.ask(asked({ profile }), live());
+  world.answer = 'Fine.';
+  await world.consult.ask(asked({ profile }), live());
+  assert.deepEqual(world.learnt, [
+    ['p1', 'app', []],
+    ['p1', 'app', []],
+  ]);
+});
+
+test('an agent that does not propose is not asked to, and its answer is left as it is', async () => {
+  const world = setup({ answer: 'Yes.\nRemember: something' });
+  const answer = await world.consult.ask(asked(), live());
+  assert.equal(answer.answer, 'Yes.\nRemember: something');
+  assert.doesNotMatch(world.questions[0].question.system, /Remember:/);
+  assert.deepEqual(world.learnt, [['p1', 'app', []]]);
+});
+
+test('a question that fails is not a use of the agent', async () => {
+  const world = setup({
+    answer: () => {
+      throw new ReasoningProblem('Claude Code is not signed in.');
+    },
+  });
+  await refusedWith(world.consult.ask(asked(), live()), /not signed in/);
+  assert.deepEqual(world.learnt, []);
 });

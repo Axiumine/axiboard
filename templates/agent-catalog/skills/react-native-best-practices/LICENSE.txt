@@ -1,0 +1,46 @@
+react-native-best-practices: a skill of callstackincubator/agent-skills.
+Source: https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/skills/react-native-best-practices
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed POWER.md (duplicate of SKILL.md), references/js-concurrent-react.md, bundle-code-splitting.md, native-memory-patterns.md, native-platform-setup.md, and every link to them
+- SKILL.md: added a rule to ask before any install or download and before uploading a build or source; dropped the Callstack attribution and book mention
+- React DevTools is now the default profiler; agent-device (the author's tool) is optional only; @callstack/inspector is one option and asks first (SKILL.md, js-profile-react, js-memory-leaks, js-react-compiler, the notes in several references)
+- Removed links to images that are not shipped and text describing them
+- native-android-16kb-alignment: zipalign alone does not check ELF segment alignment; added the llvm-objdump check
+- bundle-hermes-mmap: the compression check after unzip was wrong, now unzip -v
+- date-fns v3 named imports (bundle-analyze-js, bundle-barrel-exports); xcodebuild workspace path (bundle-analyze-app); -keepclassmembers meaning (bundle-r8-android); npm pack grep (bundle-library-size)
+- js-react-compiler: dropped @beta tags, updated the lint plugin advice, caution on removing manual memoization
+- js-bottomsheet: no longer downgrades Reanimated to v3; hook moved inside a component
+- native-measure-tti: iOS foreground check fixed (.inactive at launch); analytics only with the user's agreement
+- js-uncontrolled-components: replaced the unmaintained react-native-masked-text; js-measure-fps: Flashlight compare command corrected to report; Emerge Tools, TestFlight and EAS uploads need a yes
+- references/bundle-tree-shaking.md: the Platform.select example compared a boolean with 'ios', so it was never true; removed the comparison
+- references/js-bottomsheet.md: added that runOnJS is deprecated in Reanimated 4 and scheduleOnRN replaces it (the copy now keeps v4 projects on v4)
+- references/native-profiling.md: 'see memory profiling skills' now links native-memory-leaks.md
+- references/bundle-native-assets.md: the Emerge Tools upload now asks the user first
+- references/bundle-r8-android.md: 'Example from guide' (the removed book) changed to 'Example figures'
+Files changed: references/bundle-analyze-app.md, references/bundle-analyze-js.md, references/bundle-barrel-exports.md, references/bundle-hermes-mmap.md, references/bundle-library-size.md, references/bundle-native-assets.md, references/bundle-r8-android.md, references/bundle-tree-shaking.md, references/js-animations-reanimated.md, references/js-bottomsheet.md, references/js-lists-flatlist-flashlist.md, references/js-measure-fps.md, references/js-memory-leaks.md, references/js-profile-react.md, references/js-react-compiler.md, references/js-uncontrolled-components.md, references/native-android-16kb-alignment.md, references/native-measure-tti.md, references/native-memory-leaks.md, references/native-profiling.md, references/native-turbo-modules.md, references/native-view-flattening.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Callstack Incubator
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

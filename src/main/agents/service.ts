@@ -8,7 +8,9 @@ import { AGENT_TEMPLATES, type AgentTemplate } from '../../../shared/src/agent-t
 import type { AgentDefaults, AgentDefaultScope } from '../../common/ipc/agents-api';
 import { fieldsOf } from '../../common/unknown-values';
 import { profileRows, sessionRows, type OpenSession, type SessionPage } from './figures';
-import { copyOfProfile, newProfile, templateOf, type CliPick, type NewProfile } from './new-profile';
+import type { CatalogAgent } from '../../../shared/src/agent-catalog';
+import type { AgentCatalog } from './catalog';
+import { copyOfProfile, newProfile, profileOfCatalog, templateOf, type CliPick, type NewProfile } from './new-profile';
 import type { AgentKnowledgeHub } from './knowledge';
 import type { AgentStore } from './store';
 import type { AgentTrials } from './trials/service';
@@ -18,6 +20,7 @@ const NO_AGENT = 'There is no such agent.';
 
 export interface AgentProfilesDeps extends CliPick {
   store: AgentStore;
+  catalog: AgentCatalog;
   isClaudeAccount(id: string): boolean;
   openSessions(): readonly OpenSession[];
   /** A session's name; '' when it has none. */
@@ -47,13 +50,19 @@ export class AgentProfiles {
     return this.#deps.store;
   }
 
+  /** The ready agents that come with the app. */
+  get catalog(): AgentCatalog {
+    return this.#deps.catalog;
+  }
+
   /** Something of an agent changed, or of all with null. */
   changed(profileId: string | null): void {
     this.#deps.emit(CHANGED, profileId);
   }
 
   rows(): AgentProfileRow[] {
-    return profileRows(this.store, this.#deps.openSessions());
+    const isGone = ({ catalogId }: AgentProfileRow): boolean => catalogId !== null && !this.catalog.has(catalogId);
+    return profileRows(this.store, this.#deps.openSessions()).map((row) => (isGone(row) ? { ...row, catalogGone: true } : row));
   }
 
   create(input: unknown): AgentProfile {
@@ -63,6 +72,34 @@ export class AgentProfiles {
     this.#check(profile, draft);
     this.store.insert(profile, profile.origin);
     return this.#tell(profile);
+  }
+
+  /**
+   * The profile of an agent of the catalog: the one there is, or one made now with its skills. The app ships both, and
+   * test/agent-catalog-files.test.js holds them to what was read: they come approved. It is not used by being made.
+   */
+  adopt(catalogId: string): AgentProfile {
+    const known = this.store.ofCatalog(catalogId);
+    if (known) return known;
+    const agent = this.catalog.agent(catalogId);
+    const profile = profileOfCatalog(agent, this.#deps, this.#fresh());
+    this.store.atOnce(() => {
+      this.store.insert(profile, 'catalog');
+      this.store.keepTextsFrom(profile.id, catalogId);
+      this.#giveSkills(agent, profile.id);
+    });
+    return this.#tell(profile);
+  }
+
+  /** It answered a question or judged some work: a use as a session of its own is. */
+  noteUse(id: string): void {
+    this.store.links.noteUse(id, this.#deps.now());
+    this.changed(id);
+  }
+
+  /** Whether it is still the one that was read: neither deleted since, nor started again as new, which gives it another beginning. */
+  isSame({ id, createdAt }: Pick<AgentProfile, 'id' | 'createdAt'>): boolean {
+    return this.store.get(id)?.createdAt === createdAt;
   }
 
   /** One a session wrote (update_agent): made only after the user's yes to its whole text, which approves it. */
@@ -97,7 +134,10 @@ export class AgentProfiles {
 
   duplicate(id: string): AgentProfile {
     const copy = copyOfProfile(this.#existing(id), this.#fresh());
-    this.store.insert(copy, 'user');
+    this.store.atOnce(() => {
+      this.store.insert(copy, 'user');
+      this.store.keepTextsFrom(copy.id, this.store.textsFrom(id));
+    });
     return this.#tell(copy);
   }
 
@@ -117,6 +157,26 @@ export class AgentProfiles {
     let next = 0;
     this.store.setOrder(all.map((profile) => (profile.status === status ? String(moved[next++]) : profile.id)));
     this.changed(id);
+  }
+
+  /**
+   * As new, on the user's word: one of the catalog is as the catalog has it, one of the user's keeps its instructions,
+   * skills, actions, trials and settings. The id stays, and with it its tasks and its places in the projects. Its past
+   * sessions, which it reads as a memory, are no longer its own, and neither is what is still on its way from before.
+   */
+  reset(id: string): AgentProfile {
+    const before = this.#existing(id);
+    if (this.#deps.openSessions().some(({ sessionId }) => this.store.links.linkOf(sessionId)?.profileId === id)) throw new Error('It has a session open. Close it, then reset the agent.');
+    if (this.trials.overview(id).busyWith === id) throw new Error('Its trials are running. Stop them, then reset the agent.');
+    const { catalogId } = before;
+    const [retired, now] = [this.#deps.newId(), this.#deps.now()];
+    this.store.atOnce(() => {
+      this.store.forget(id, retired);
+      if (catalogId !== null && this.catalog.has(catalogId)) this.#startOver(before, this.catalog.agent(catalogId), now);
+      else this.store.save({ ...this.#existing(id), createdAt: now, updatedAt: now });
+    });
+    this.store.links.startedAgain(id, retired, now);
+    return this.#tell(this.#existing(id));
   }
 
   /** How many scheduled tasks were paused. */
@@ -171,6 +231,18 @@ export class AgentProfiles {
     const projectId = this.#deps.projectOfTrack(scopeId);
     if (projectId === null) throw new Error('There is no such track.');
     return projectId;
+  }
+
+  /** The revision goes on counting, as a session of before says the one it had; an archived one stays archived. */
+  #startOver({ id, sortOrder, revision, status }: AgentProfile, agent: CatalogAgent, now: string): void {
+    const others = this.store.list().filter((profile) => profile.id !== id);
+    this.store.startOver({ ...profileOfCatalog(agent, this.#deps, { id, now, others }), sortOrder, status, revision: revision + 1 }, 'catalog');
+    this.store.keepTextsFrom(id, agent.id);
+    this.#giveSkills(agent, id);
+  }
+
+  #giveSkills({ skills }: CatalogAgent, id: string): void {
+    for (const { words, source } of skills.map((name) => this.catalog.skill(name))) this.knowledge.skillBook.install(id, words, source);
   }
 
   #existing(id: string): AgentProfile {

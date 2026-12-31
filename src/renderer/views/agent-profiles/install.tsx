@@ -18,6 +18,7 @@ import { ActionsTab } from './ActionsTab';
 import { installActionShortcuts } from './ActionsTab-shortcuts';
 import { agentsData, agentsOrder, loadAgentsOrder, setAgentsOrder } from './agents-view-state';
 import { openAgentPage } from './agents-page';
+import { loadAgentsList } from './catalog-state';
 import { setAgentPageOpener, watchAgents } from './session-agent';
 import { InstructionsTab } from './InstructionsTab';
 import { loadDrafts } from './instructions-draft';
@@ -76,6 +77,7 @@ export function installAgentProfiles(): void {
   for (const tab of TABS) registerAgentTab(tab);
   loadDrafts();
   loadAgentsOrder();
+  loadAgentsList();
   syncAgentActions();
   installActionShortcuts();
   // A notification about an agent was clicked: `<id>/<tab>` of its page.

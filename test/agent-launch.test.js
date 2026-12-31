@@ -54,7 +54,7 @@ test('the memory, the skills and the recent work go in the context, and the skil
       asked.push(['memory', profileId, projectId]);
       return [{ text: 'Tests run with four cores.', pinned: false }];
     },
-    skills: () => [{ name: 'release', description: 'How to release' }],
+    skills: () => [{ name: 'release', description: 'How to release', files: [] }],
     recent: (profileId, projectId, sessionId) => {
       asked.push(['recent', profileId, projectId, sessionId]);
       return ['- yesterday: fixed the login'];

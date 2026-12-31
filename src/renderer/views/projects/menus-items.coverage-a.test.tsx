@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog: vi.fn(), openProjectAccountPicker: vi.fn() }));
+vi.mock('../agent-profiles/agents-page', () => ({ openAgentPage: vi.fn() }));
 vi.mock('./menus-ask', () => ({ askRepoMode: vi.fn() }));
 vi.mock('../sessions-tab/sessions-tab', () => ({ stopProjectSessions: vi.fn() }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn(() => true) }));
 
+import { openAgentPage } from '../agent-profiles/agents-page';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { claudeAccounts } from '../../state/claude-accounts';
 import type { MenuItem } from '../../ui/menu-model';
@@ -113,10 +115,12 @@ describe('the new session menu with agents', () => {
     expect(getAgentDefaults).toHaveBeenCalledWith('p1');
     await new Promise((resolve) => setTimeout(resolve, 0));
     const items = newSessionItems(project(), track);
-    expect(labels(items).slice(0, 5)).toEqual(['With an agent', 'Writer', agentRow().name, '---', 'Claude']);
+    expect(labels(items).slice(0, 6)).toEqual(['With an agent', 'Writer', agentRow().name, 'From the catalog…', '---', 'Claude']);
     at(items, 1).onClick?.();
     expect(m('showNewSessionDialog')).toHaveBeenCalledWith(target, agentRow().cli, { agentId: 'a2' });
     expect(getAgentDefaults).toHaveBeenCalledTimes(1);
+    at(items, 3).onClick?.();
+    expect(openAgentPage).toHaveBeenCalledWith('catalog:');
   });
 });
 

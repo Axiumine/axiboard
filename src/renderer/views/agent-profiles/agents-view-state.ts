@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Agents tab shows now: the list main sent, the agent and the tab of its page, the search and the order of the
 // list. Plain values with no dependency, so that the shell (the search box, the back button) can read and set them.
+import { catalogIdOf } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { ObservableValue } from '../../state/observable';
 
@@ -37,8 +38,9 @@ export function setAgentsOrder(order: string): void {
   localStorage.setItem(AGENTS_ORDER_KEY, agentsOrder.get());
 }
 
-/** Whether there is such an agent. Until the list is read, nothing is said to be gone. */
+/** Whether there is such an agent; one of the catalog always is. Until the list is read, nothing is said to be gone. */
 export function hasAgent(id: string): boolean {
+  if (catalogIdOf(id) !== null) return true;
   const { status, rows } = agentsData.get();
   return status !== 'ready' || rows.some((row) => row.id === id);
 }

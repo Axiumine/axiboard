@@ -226,7 +226,7 @@ test('the notices give each component its version, the licence it is used under 
 test('the SBOM is CycloneDX and lists the components and the programs in the app', () => {
   const component = { name: '@s/c', version: '1.0.0', license: '(MIT AND Zlib)', used: 'MIT AND Zlib', path: 'node_modules/@s/c', texts: [] };
   const programs = [{ name: 'gh', version: '2.0.0', license: 'MIT', purl: 'pkg:github/cli/cli@v2.0.0' }];
-  const sbom = renderSbom([component, { name: 'Icons', used: 'ISC', texts: [] }], { productName: 'App', version: '1.2.3', programs });
+  const sbom = renderSbom([component, { name: 'Icons', used: 'ISC', texts: [] }, { name: 'Twice', used: 'MIT', texts: [] }, { name: 'Twice', used: 'ISC', texts: [] }], { productName: 'App', version: '1.2.3', programs });
   assert.equal(sbom.bomFormat, 'CycloneDX');
   assert.equal(sbom.specVersion, '1.5');
   assert.deepEqual([sbom.metadata.component.name, sbom.metadata.component.version], ['App', '1.2.3']);
@@ -288,7 +288,7 @@ test('every production package of the app has an accepted licence and its text',
   const used = Object.fromEntries(components.map((c) => [c.name, c.used]));
   assert.equal(used.jszip, 'MIT');
   assert.equal(used.dompurify, 'Apache-2.0');
-  for (const name of ['isarray', 'lazy-val', 'qrcode-generator', 'crew', 'Freefall', 'koffi', 'transcribe-cpp', 'Colour themes', 'Lucide', 'Boxicons', 'Material Icons']) {
+  for (const name of ['isarray', 'lazy-val', 'qrcode-generator', 'crew', 'Freefall', 'koffi', 'transcribe-cpp', 'Colour themes', 'Lucide', 'Boxicons', 'Material Icons', 'msitarzewski/agency-agents']) {
     assert.ok(used[name], `${name} is not in the notices`);
   }
   assert.ok(components.every((c) => c.texts.length && c.texts.every((f) => f.text.trim())));

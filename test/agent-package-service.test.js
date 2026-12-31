@@ -5,83 +5,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const paths = require('../testing/paths');
-const { memoryDatabase } = require('../testing/memory-sqlite');
+const { plain, temp, setup, full, seasoned } = require('./helpers/agent-package-world');
 
-const { createAgents } = require(paths.file('src/main/app/agents-wiring.ts'));
-const { registerAgentPackages } = require(paths.file('src/main/app/agent-package-wiring.ts'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api.ts'));
 require(paths.file('src/main/remote-agents-package.ts'));
-const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));
 
-const plain = (value) => JSON.parse(JSON.stringify(value));
-
-function temp(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-export-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  return root;
-}
-
-/** The app with one project, a window whose dialog answers `chosen`, and a home of its own. */
-function setup(t, { catalog } = {}) {
-  const root = temp(t);
-  const [home, project, attached, out] = ['home', 'fernwood-shop', 'lantern-infra', 'out'].map((name) => path.join(root, name));
-  for (const dir of [home, project, attached, out]) fs.mkdirSync(dir);
-  const before = process.env.HOME;
-  process.env.HOME = home;
-  t.after(() => {
-    process.env.HOME = before;
-  });
-  const database = memoryDatabase();
-  createScheduleTables(database);
-  const db = {
-    database,
-    getSetting: () => ({}),
-    getMeta: () => null,
-    getCachedSessionInfo: () => null,
-    getProject: (id) => (id === 'p1' ? { id, root: project } : null),
-    getTrack: () => null,
-    listProjects: () => [{ id: 'p1' }],
-    listProjectFolders: () => [{ path: attached }, { path: project }],
-  };
-  const handlers = new Map();
-  const ipcMain = { handle: (channel, fn) => handlers.set(channel, fn) };
-  const events = [];
-  const isCliEnabled = () => true;
-  const quiet = () => {};
-  const app = { userDataDir: path.join(root, 'data'), log: { info: quiet, warn: quiet, error: quiet }, notifications: { send: quiet }, addSink: quiet };
-  const agents = createAgents({ ipcMain, db, ...app, activeSessions: new Map(), emit: (...args) => events.push(args), isCliEnabled, isClaudeAccount: () => true, schedulesChanged: quiet });
-  const world = { root, home, project, attached, out, agents, events, chosen: out, canceled: false, window: {}, dialogs: [] };
-  registerAgentPackages({
-    ipcMain,
-    agents,
-    db,
-    dialog: {
-      showOpenDialog: async (win, options) => {
-        world.dialogs.push([win, options]);
-        return { canceled: world.canceled, filePaths: world.chosen ? [world.chosen] : [] };
-      },
-    },
-    windowOf: (sender) => (sender === 'gone' ? null : world.window),
-    isCliEnabled,
-    codexHarness: () => catalog,
-  });
-  world.ask = async (channel, ...args) => plain(await handlers.get(channel)({ sender: 'page' }, ...args));
-  world.askFrom = async (event, channel, ...args) => plain(await handlers.get(channel)(event, ...args));
-  return world;
-}
-
-/** An agent with a bit of everything, some of it that must not leave. */
-function full({ agents, home, project, attached }) {
-  const made = agents.create({ name: 'Reviewer', role: 'Reviews', instructions: `Look in ${project} and ${attached} and ${home}/notes.`, permissions: { dangerouslySkipPermissions: true } });
-  const { actions, skillBook, memories } = agents.knowledge;
-  actions.save(made.id, { name: 'Check', prompt: 'check it', opens: 'session' });
-  skillBook.save(made.id, { name: 'ship', description: 'Ships', body: 'Ship it.' });
-  memories.add(made.id, { kind: 'lesson', text: 'Small steps' });
-  return made;
-}
+// Before any app is put together: the engine is not there yet for a device.
+test('a device is told when the agents are not ready', async () => {
+  assert.deepEqual(await device()('read-agent-import-text', { name: 'helper.md', text: 'x' }), { error: 'The agents are not ready on this computer yet.' });
+});
 
 test('an export is written as it was shown, in a folder of its own, and never over another', async (t) => {
   const world = setup(t);
@@ -129,6 +63,22 @@ test('a folder that cannot be written is told as an error', async (t) => {
   const { hash } = await world.ask('preview-agent-export', agent.id, false);
   world.chosen = path.join(world.out, 'gone');
   assert.match((await world.ask('save-agent-export', agent.id, false, hash)).error, /ENOENT/);
+});
+
+test('an export that stops half way leaves no folder, which would be read as a whole agent', async (t) => {
+  const world = setup(t);
+  const agent = full(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, false);
+  world.chosen = world.out;
+  const write = fs.writeFileSync;
+  let written = 0;
+  t.mock.method(fs, 'writeFileSync', (...args) => {
+    if (String(args[0]).startsWith(world.out) && ++written === 2) throw new Error('ENOSPC: no space left');
+    return write(...args);
+  });
+  assert.match((await world.ask('save-agent-export', agent.id, false, hash)).error, /ENOSPC/);
+  assert.equal(written, 2);
+  assert.deepEqual(fs.readdirSync(world.out), []);
 });
 
 test('what a page sends is checked before anything is read', async (t) => {
@@ -298,4 +248,31 @@ test('a folder that does not answer is not read on the main thread', async (t) =
   const asked = [ask('read-agent-import', { kind: 'folder', path: world.out }), ask('read-agent-import', { kind: 'file', path: path.join(world.attached, 'helper.md') }), ask('save-agent-export-to', agent.id, false, hash, world.project)];
   t.mock.timers.tick(5000);
   for (const answer of await Promise.all(asked)) assert.match(answer.error, /This folder is not answering/);
+});
+
+test('a window asks for the complete export by name, and anything else is not a yes or a no', async (t) => {
+  const world = setup(t);
+  const agent = seasoned(world);
+  assert.ok((await world.ask('preview-agent-export', agent.id, 'all')).files.some((file) => file.path === 'history.json'));
+  assert.match((await world.ask('preview-agent-export', agent.id, 'everything')).error, /not a yes or a no/);
+});
+
+test('only a true yes brings an agent back as it was', async (t) => {
+  const world = setup(t);
+  const agent = seasoned(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, 'all');
+  world.chosen = (await world.ask('save-agent-export', agent.id, 'all', hash)).folder;
+  const preview = await world.ask('pick-agent-import', 'folder');
+  const { id } = await world.ask('import-agent', preview.token, 'yes');
+  assert.equal(world.agents.store.get(id).approved, false);
+});
+
+test('a device saves the complete export and reads it back as one', async (t) => {
+  const world = setup(t);
+  const ask = device();
+  const agent = seasoned(world);
+  const { hash } = await world.ask('preview-agent-export', agent.id, 'all');
+  const saved = await ask('save-agent-export-to', agent.id, 'all', hash, world.out);
+  assert.equal(saved.ok, true);
+  assert.equal((await ask('read-agent-import', { kind: 'folder', path: saved.folder })).isWhole, true);
 });

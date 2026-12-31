@@ -1,0 +1,36 @@
+ids-validation: a skill of chuongmep/bim-skills.
+Source: https://github.com/chuongmep/bim-skills/tree/812aa405ef8714cc17eda793acc14ae312b0af58/plugins/coordination/skills/ids-validation
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: front matter reduced; python3 instead of uv run, packages installed only after asking
+- SKILL.md: removed pointers to ids-authoring, qaqc-report, bcf-workflow, clash-detection and other missing skills, the sample model not shipped and the version history
+- ids_validate.py: usage lines and docstring updated
+- sample-requirements.ids: description no longer names a model not shipped
+- ids_validate.py: a missing ifctester/ifcopenshell was reported as 'INVALID IDS' (exit 1) by --check-ids; now it is an error with exit 2 that says to ask before installing
+- ids_validate.py: removed a comment pointing to ids_from_spec.py, which is not shipped, and a 'conventions' reference
+Files changed: assets/sample-requirements.ids, scripts/ids_validate.py.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 bim-skills contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -73,6 +73,17 @@ test('the menu duplicates, archives, restores, and deletes back to the list', as
   assert.deepEqual(restored.screen.place().target, { focusOn: { id: 'copy' } });
 });
 
+test('a reset asks twice, and only a yes to both is sent', async () => {
+  const { screen, link } = await page({ 'reset-agent-profile': {} });
+  for (const answers of [[false], [true, false], [true, true]]) {
+    await screen.press('o');
+    await answer(screen, 'reset');
+    for (const said of answers) await answer(screen, said);
+    assert.equal(link.callsOf('reset-agent-profile').length, Number(answers.every(Boolean) && answers.length === 2));
+  }
+  assert.deepEqual(link.callsOf('reset-agent-profile'), [['a1']]);
+});
+
 test('an agent that is gone says so; one that cannot be read says why', async () => {
   const gone = await page({ 'get-agent-profile': null });
   assert.match(await gone.screen.frame(), /That agent is no longer there/);

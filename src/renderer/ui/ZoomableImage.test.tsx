@@ -73,6 +73,75 @@ describe('ZoomableImage', () => {
     expect(box.scrollLeft).toBe(0);
   });
 
+  const pointer = (target: EventTarget, type: string, init: MouseEventInit = {}): PointerEvent => {
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, buttons: 1, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  /** Whether a click on the image gets to what is around it. */
+  function clicks(box: HTMLElement, image: HTMLElement): boolean {
+    let reached = false;
+    const hear = () => (reached = true);
+    box.addEventListener('click', hear);
+    image.click();
+    box.removeEventListener('click', hear);
+    return reached;
+  }
+
+  const dragStarts = (image: HTMLElement): boolean => image.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+
+  test('a drag of a zoomed image scrolls its box, and its click stays on the image', () => {
+    const { box, image } = draw();
+    wheel(box, -120);
+    expect(image.style.cursor).toBe('grab');
+    expect(dragStarts(image)).toBe(false);
+    expect(pointer(image, 'pointerdown', { clientX: 100, clientY: 100 }).defaultPrevented).toBe(true);
+    expect(image.style.cursor).toBe('grabbing');
+    pointer(window, 'pointermove', { clientX: 90, clientY: 95 });
+    expect(box.scrollLeft).toBe(22.5);
+    expect(box.scrollTop).toBe(15);
+    pointer(window, 'pointerup');
+    expect(image.style.cursor).toBe('grab');
+    expect(clicks(box, image)).toBe(false);
+  });
+
+  test('a press that does not move is still a click', () => {
+    const { box, image } = draw();
+    wheel(box, -120);
+    pointer(image, 'pointerdown');
+    pointer(window, 'pointermove', { clientX: 1 });
+    pointer(window, 'pointerup');
+    expect(clicks(box, image)).toBe(true);
+  });
+
+  test('an image that fits, or another button, drags nothing', () => {
+    const { box, image } = draw();
+    expect(dragStarts(image)).toBe(true);
+    expect(pointer(image, 'pointerdown').defaultPrevented).toBe(false);
+    wheel(box, -120);
+    expect(pointer(image, 'pointerdown', { button: 2 }).defaultPrevented).toBe(false);
+  });
+
+  test('a drag during which the zoom goes back to fit leaves no grab cursor', () => {
+    const { box, image } = draw();
+    wheel(box, -120);
+    pointer(image, 'pointerdown');
+    wheel(box, 120);
+    pointer(window, 'pointerup');
+    expect(image.style.cursor).toBe('');
+  });
+
+  test('a drag ends when the image goes', () => {
+    const { view, box, image } = draw();
+    wheel(box, -120);
+    pointer(image, 'pointerdown');
+    view.unmount();
+    const left = box.scrollLeft;
+    pointer(window, 'pointermove', { clientX: 30 });
+    expect(box.scrollLeft).toBe(left);
+  });
+
   test('stops listening when it goes', () => {
     const { view, box } = draw();
     view.unmount();

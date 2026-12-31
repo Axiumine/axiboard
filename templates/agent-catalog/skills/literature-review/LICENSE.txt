@@ -1,0 +1,39 @@
+literature-review: a skill of KalarisLabs/research-agent-skills.
+Source: https://github.com/KalarisLabs/research-agent-skills/tree/d46f5132935559eb96c3658af796ab504755be1b/skills/literature-review
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed scripts/generate_schematic.py and generate_schematic_ai.py (send text to OpenRouter, read .env files), generate_pdf.py (needs pandoc and .csl files not shipped), verify_citations.py (needs requests; citation-verification covers it)
+- Removed references/core_workflow.md, search_and_citation.md, example_workflow.md (parallel-cli paid tool as default, skills not present, repeated text)
+- database_strategies.md: removed tool and skill pointers and the ranking by citation counts, journal tier, h-index and institution
+- citation_styles.md: examples marked as invented; Nature author rule corrected; pointer to citation-verification
+- review_template.md: removed systematic review and meta-analysis parts
+- SKILL.md: front matter reduced; pointers to other skills made plain; script paths and python3
+- search_databases.py: fixed crash on mixed or missing year, citations, doi; search_log.py: usage paths
+- SKILL.md step 7 and verification gate: doi-not-found and id-not-found now block too; other unresolved entries must be resolved or listed as unverified
+- references/citation_styles.md: the note now says articles, chapters and DOIs in the examples are invented or altered (the books cited are real, one 'chapter' is not)
+Files changed: assets/review_template.md, references/citation_styles.md, references/database_strategies.md, scripts/search_databases.py, scripts/search_log.py.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Kalaris Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

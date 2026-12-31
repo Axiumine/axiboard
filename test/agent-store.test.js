@@ -34,6 +34,8 @@ const profile = (id, more = {}) => ({
   sortOrder: 0,
   origin: 'user',
   approved: true,
+  catalogId: null,
+  firstUsedAt: null,
   createdAt: id,
   updatedAt: 'now',
   ...more,
@@ -206,4 +208,83 @@ test('a deleted project takes its memory, links and defaults, on a database with
   assert.equal(count('agent_profile_sessions'), 1);
   assert.equal(count('agent_profile_defaults'), 0);
   assert.equal(count('agent_profile_memory'), 1);
+});
+
+test('the profile made from an agent of the catalog is found by its id, the first one made', () => {
+  const { store } = setup();
+  store.insert(profile('first', { catalogId: 'debugger', createdAt: '2' }), 'catalog');
+  // One brought back from another computer keeps the date it was made there.
+  store.insert(profile('brought', { catalogId: 'debugger', createdAt: '1' }), 'user');
+  assert.equal(store.ofCatalog('debugger').id, 'first');
+  assert.equal(store.ofCatalog('economist'), null);
+  // One that works is preferred, and one that is put away is the last.
+  store.links.noteUse('brought', '2026-01-02T00:00:00.000Z');
+  assert.equal(store.ofCatalog('debugger').id, 'brought');
+  store.save({ ...store.get('brought'), status: 'archived' });
+  assert.equal(store.ofCatalog('debugger').id, 'first');
+});
+
+test('what is written at once is all there or not at all', () => {
+  const { store, count } = setup();
+  assert.equal(
+    store.atOnce(() => 7),
+    7,
+  );
+  assert.throws(
+    () =>
+      store.atOnce(() => {
+        store.insert(profile('a'), 'user');
+        throw new Error('stop');
+      }),
+    /stop/,
+  );
+  assert.equal(count('agent_profiles'), 0);
+  assert.equal(count('agent_profile_revisions'), 0);
+});
+
+test('a profile that comes back keeps the versions of its instructions', () => {
+  const { store } = setup();
+  store.bringBack(profile('a', { revision: 2, instructions: 'two' }), [
+    { revision: 1, instructions: 'one', at: 'then', by: 'user' },
+    { revision: 2, instructions: 'two', at: 'now', by: 'session' },
+  ]);
+  assert.equal(store.get('a').instructions, 'two');
+  assert.deepEqual(
+    plain(store.revisions('a'))
+      .map(({ revision, instructions, by }) => [revision, instructions, by])
+      .sort(),
+    [
+      [1, 'one', 'user'],
+      [2, 'two', 'session'],
+    ],
+  );
+});
+
+test('the first session of an agent is its first use, kept when later ones come or the project goes', () => {
+  const { db, store } = setup();
+  store.insert(profile('a'), 'user');
+  assert.equal(store.get('a').firstUsedAt, null);
+  store.links.linkSession(link('s2'));
+  store.links.linkSession(link('s2', { startedAt: 'again' }));
+  store.links.linkSession(link('s3'));
+  store.links.noteUse('a', 's1');
+  forgetAgentProject(db, 'p1');
+  assert.equal(store.get('a').firstUsedAt, 's2');
+});
+
+test('a database from before gets the new columns, with the first use of the agents that worked', () => {
+  const { db, store } = setup();
+  store.insert(profile('worked'), 'user');
+  store.insert(profile('idle'), 'user');
+  store.links.linkSession(link('s2', { profileId: 'worked' }));
+  store.links.linkSession(link('s1', { profileId: 'worked' }));
+  for (const column of ['catalogId', 'firstUsedAt', 'textsFrom']) db.exec(`ALTER TABLE agent_profiles DROP COLUMN ${column}`);
+  db.exec('ALTER TABLE agent_profile_skills DROP COLUMN files');
+  const again = new AgentStore(db);
+  assert.deepEqual([again.get('worked').firstUsedAt, again.get('idle').firstUsedAt, again.get('idle').catalogId], ['s1', null, null]);
+  const columns = db.prepare('PRAGMA table_info(agent_profile_skills)').all();
+  assert.ok(columns.some(({ name }) => name === 'files'));
+  // Opened once more, nothing is filled in again.
+  db.exec("UPDATE agent_profiles SET firstUsedAt = NULL WHERE id = 'worked'");
+  assert.equal(new AgentStore(db).get('worked').firstUsedAt, null);
 });

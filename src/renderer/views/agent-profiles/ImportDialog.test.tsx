@@ -101,7 +101,7 @@ test('what would be made is shown with its warnings, can be chosen again, and on
   expect(dialog).toHaveTextContent('The folder changed');
   must(page.api.importAgent).mockResolvedValue({ id: 'a9' });
   await press(button('Import'));
-  expect(page.api.importAgent).toHaveBeenLastCalledWith('t2');
+  expect(page.api.importAgent).toHaveBeenLastCalledWith('t2', false);
   expect(page.api.getAgentProfiles).toHaveBeenCalled();
   expect(openAgentPage).toHaveBeenCalledWith('a9', 'overview');
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -129,4 +129,26 @@ test('a project with no subagent says so', async () => {
     return Promise.resolve();
   });
   expect(dialog).toHaveTextContent('No subagent found in .claude/agents of this project.');
+});
+
+test('only a complete export can come back as it was, which is off until ticked and forgotten with another choice', async () => {
+  const dialog = await open();
+  const back = (): HTMLElement | null => screen.queryByRole('checkbox', { name: /Bring it back as it was/ });
+  must(page.api.pickAgentImport).mockResolvedValueOnce(preview());
+  await press(button(FOLDER));
+  expect(back()).toBeNull();
+  await press(button('Choose another'));
+  must(page.api.pickAgentImport).mockResolvedValue(preview({ isWhole: true }));
+  await press(button(FOLDER));
+  expect(back()).not.toBeChecked();
+  expect(dialog).toHaveTextContent('It comes not approved');
+  await press(must(back()));
+  expect(dialog).not.toHaveTextContent('It comes not approved');
+  await press(button('Choose another'));
+  await press(button(FOLDER));
+  expect(back()).not.toBeChecked();
+  await press(must(back()));
+  must(page.api.importAgent).mockResolvedValue({ id: 'a9' });
+  await press(button('Import'));
+  expect(page.api.importAgent).toHaveBeenLastCalledWith('t1', true);
 });

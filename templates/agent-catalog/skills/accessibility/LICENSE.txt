@@ -1,0 +1,38 @@
+accessibility: a skill of addyosmani/web-quality-skills.
+Source: https://github.com/addyosmani/web-quality-skills/tree/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/accessibility
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: fixed large-text thresholds (24px / 18.66px bold, not 18px / 14px) and two wrong contrast ratios
+- SKILL.md: focus example no longer uses a semi-transparent ring that fails 3:1; completed the 2.5.8 exceptions
+- SKILL.md: removed the web-quality-audit link; no global npm install, ask before downloading tools
+- references/A11Y-PATTERNS.md: fixed the error-handling script (undefined variable, conflicting focus), live-region ids and screen reader commands
+- references/WCAG.md: fixed 1.2.3 and 3.3.4, listed the missing AAA criteria
+- HTML comments remain only inside fenced code examples
+- references/A11Y-PATTERNS.md: the error handling script used an undeclared 'form'
+- SKILL.md and references/A11Y-PATTERNS.md: a native dialog keeps focus only when opened with showModal()
+Files changed: references/A11Y-PATTERNS.md, references/WCAG.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

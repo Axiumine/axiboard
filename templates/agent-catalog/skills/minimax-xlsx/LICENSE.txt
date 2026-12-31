@@ -1,0 +1,50 @@
+minimax-xlsx: a skill of MiniMax-AI/skills.
+Source: https://github.com/MiniMax-AI/skills/tree/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/minimax-xlsx
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- xlsx_unpack.py: no longer deletes an existing output folder (refuses a non-empty one); pretty-printing no longer removes blank lines inside cell text
+- xlsx_shift_rows.py rewritten: shifts one sheet only (was every sheet), leaves strings and function names like LOG10 alone, updates defined names, charts, that sheet's tables and pivot sources; broken delete operation removed
+- New scripts/xlsx_xml.py: helper scripts keep XML namespace declarations (were lost, which makes Excel report a corrupted file)
+- xlsx_add_column.py keeps row and cell order and refuses to overwrite content; xlsx_insert_row.py passes the sheet on; absolute sheet paths handled
+- formula_check.py: absolute sheet paths no longer skipped silently, quoted strings ignored, name warnings alone no longer fail
+- libreoffice_recalc.py: could report success on an unrecalculated copy; now separate output folder and throwaway profile; install commands replaced by ask first
+- xlsx_pack.py adds the root _rels/.rels (the template's dotfile cannot ship); XML comments removed from templates; fullCalcOnLoad added
+- style_audit.py left out; references/validate.md, format.md, edit.md, create.md shortened
+- Fixed errors: openpyxl feature table, alpha channel of colours, green colour code, row style inheritance, XLOOKUP prefix and version, a meaningless EBITDA sum, sheet-name case, pivot cache folder
+- SKILL.md and references: paths relative to the folder of SKILL.md, fresh temporary WORK folder, copy of the template made writable, never overwrite the original
+- scripts/xlsx_shift_rows.py: shared formulas touched by an insert were left wrong (only the first cell shifted); they are now written out cell by cell, with a warning for whole row or column ranges; pivot table position now shifts too; extension-list rules added to the check-by-hand list
+- scripts/xlsx_pack.py: drops the stale xl/calcChain.xml with its references (Excel would report a damaged file) and sets fullCalcOnLoad when calcPr exists, so old cached results are not shown
+- scripts/xlsx_add_column.py: --border-row erased the existing left, right and bottom borders, now only the top changes; header was silently skipped when row 1 did not exist
+- scripts/xlsx_reader.py: GBK was tried first and could silently garble Western CSV files; cp1252 is now tried first unless the bytes look Chinese (references/read-analyze.md updated)
+- scripts/formula_check.py: an unknown --sheet reported PASS; accented unquoted sheet names could give a false missing-sheet error
+- scripts/xlsx_xml.py: the outermost namespace declaration now wins
+- SKILL.md: library allowed for new files when a rerunnable script is wanted (document-generator asks for one); .xlsm keeps its extension; removed the 'produce a file is the #1 priority' wording
+- references/format.md: section 8 still said alpha FF makes colours transparent, which is false
+- references/edit.md: tag name tableParts; wrong claim that sheet names are case-sensitive; renaming also touches defined names and charts; bold removed from the blue input font example; note on what pack now does
+- references/create.md: 'exit code 0 = safe to deliver' corrected
+Files changed: references/create.md, references/edit.md, references/fix.md, references/format.md, references/ooxml-cheatsheet.md, references/read-analyze.md, references/validate.md, scripts/formula_check.py, scripts/libreoffice_recalc.py, scripts/shared_strings_builder.py, scripts/xlsx_add_column.py, scripts/xlsx_insert_row.py, scripts/xlsx_pack.py, scripts/xlsx_reader.py, scripts/xlsx_shift_rows.py, scripts/xlsx_unpack.py, scripts/xlsx_xml.py, templates/minimal_xlsx/xl/_rels/workbook.xml.rels, templates/minimal_xlsx/xl/sharedStrings.xml, templates/minimal_xlsx/xl/styles.xml, templates/minimal_xlsx/xl/workbook.xml, templates/minimal_xlsx/xl/worksheets/sheet1.xml.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 MiniMax
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

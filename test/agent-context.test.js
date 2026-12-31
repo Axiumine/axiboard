@@ -50,11 +50,14 @@ test('memory fills its budget, pinned entries first, each on one line, and what 
 });
 
 test('a skill names its file when its folder is known, and the tool when it is not', () => {
-  const skills = [{ name: 'release', description: 'Make a\nrelease' }];
+  const skills = [{ name: 'release', description: 'Make a\nrelease', files: [] }];
   const withFolder = told({ skills, skillFolder: '/s' }).text;
   assert.match(withFolder, /Read a skill before you use it, with the agent_skills tool, or in the file named beside it\.\n- release: Make a release \(file: \/s\/skills\/release\/SKILL\.md\)/);
   const without = told({ skills }).text;
   assert.match(without, /with the agent_skills tool\.\n- release: Make a release\n/);
+  const withFiles = [{ ...skills[0], files: [{ path: 'notes.md', size: 3 }] }];
+  assert.match(told({ skills: withFiles, skillFolder: '/s' }).text, /named beside it\. The files a skill names are beside its SKILL\.md\.\n/);
+  assert.doesNotMatch(told({ skills: withFiles }).text, /beside its SKILL/);
 });
 
 test('only the parts of Axiboard the session may use are listed, and the guide only with reading', () => {

@@ -9,9 +9,17 @@ const SUBAGENT_MOST_BYTES = AGENT_INSTRUCTIONS_MAX * 4 + 8000;
 
 const PACKAGE_WORDS = {
   includeMemory: 'Include the memory that holds everywhere',
+  scope: 'What goes in the folder',
+  share: 'A copy to share',
+  shareNote: 'Its instructions, skills and actions. Paths, addresses, emails and secrets are taken out.',
+  whole: 'All of it, to bring it back somewhere else',
+  wholeNote: 'Everything it is and has learnt: its settings, skills, every memory, those of a project too, and the history of its instructions. Only secrets are taken out: keep it for yourself.',
+  asItWas: 'Bring it back as it was',
+  asItWasNote: 'Approved, with its skills on and its memories in use, as when it was exported. Tick it only for a folder you exported yourself.',
   reading: 'Reading…',
   takenOut: 'Taken out',
   nothingTaken: 'No secret, path or address was found. Read the files before you share them.',
+  nothingSecret: 'No secret was found.',
   leftOut: 'Not in the folder',
   importTitle: 'Import an agent or a subagent',
   importButton: 'Import',

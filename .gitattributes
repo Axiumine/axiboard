@@ -1,0 +1,3 @@
+# The skills of the agent catalog are approved by the hash of their texts, and some are scripts: the same line ends on
+# every system. They are others' work: not counted in the languages of the repository.
+templates/agent-catalog/** text eol=lf linguist-vendored

@@ -10,6 +10,7 @@ import { changing } from './agent-changes';
 import { sessionAge } from './agent-sessions';
 import { Toggle } from './settings-fields';
 import { deleteSkillTitle, SKILL_WORDS, sourceText, usedText } from '../../../../shared/src/agents-knowledge-skills';
+import { SkillFiles } from './SkillFiles';
 import { Warnings } from './SkillsTab-warnings';
 
 interface Props {
@@ -44,6 +45,7 @@ export function SkillRow({ skill, command, reload, onEdit }: Readonly<Props>): R
           {skill.source ? <span>{sourceText(skill.source)}</span> : null}
           {command ? <code className="agp-mono">{command}</code> : null}
         </span>
+        <SkillFiles key={skill.filesHash} files={skill.files} read={(path) => window.api.getAgentSkillFile(skill.id, path, false)} />
       </div>
       <Toggle label={`Use ${skill.name}`} isOn={skill.on} onSave={setOn} />
       <button type="button" className="ws-btn ws-btn--sm ws-btn--icon agp-edit" aria-label={`Edit ${skill.name}`} title="Edit" onClick={onEdit}>

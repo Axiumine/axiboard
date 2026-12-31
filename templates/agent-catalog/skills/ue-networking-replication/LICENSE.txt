@@ -1,0 +1,35 @@
+ue-networking-replication: a skill of quodsoler/unreal-engine-skills.
+Source: https://github.com/quodsoler/unreal-engine-skills/tree/f3742d7b688690810df369802b90430324e380b9/skills/ue-networking-replication
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- SKILL.md: removed metadata, pointers to other ue-* skills and the .agents context file; added a version check; softened the Iris maturity claim
+- SKILL.md, references/rpc-decision-guide.md: _Validate only for values an honest client cannot send; lag-sensitive distance check moved to _Implementation
+- references/replication-patterns.md: public TeamId no longer COND_InitialOrOwner (others would miss team changes); pickup example hides components instead of the actor, which could stop net relevancy and lose the update
+- references/replication-patterns.md: the pickup example, after the first auditor's change, called GetRootComponent() on a class with no root component (null dereference); added a mesh root component and its include
+- SKILL.md: noted that COND_InitialOnly on TeamId is only for a value that never changes after spawn
+Files changed: references/replication-patterns.md, references/rpc-decision-guide.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 quodsoler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

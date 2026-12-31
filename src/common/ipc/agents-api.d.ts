@@ -18,8 +18,9 @@ import type { AgentFactsApi } from './agents-facts-api';
 import type { AgentTrialsApi } from './agents-trials-api';
 import type { AgentLearnApi } from './agents-learn-api';
 import type { AgentPackageApi } from './agents-package-api';
+import type { AgentCatalogApi } from './agents-catalog-api';
 
-export interface AgentsApi extends AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentTrialsApi {
+export interface AgentsApi extends AgentCatalogApi, AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentTrialsApi {
   /** Active and archived, in the user's order. */
   getAgentProfiles(): Promise<AgentProfileRow[]>;
   getAgentProfile(id: string): Promise<AgentProfile | null>;
@@ -30,6 +31,8 @@ export interface AgentsApi extends AgentGuideApi, AgentLearnApi, AgentPackageApi
   setAgentProfileStatus(id: string, status: AgentStatus): Promise<AgentProfile | AgentFailure>;
   /** `toIndex` is the place among the agents of the same status. */
   moveAgentProfile(id: string, toIndex: number): Promise<AgentDone>;
+  /** As new, its past forgotten: one of the catalog is as the catalog has it. */
+  resetAgentProfile(id: string): Promise<AgentProfile | AgentFailure>;
   deleteAgentProfile(id: string): Promise<{ ok: true; pausedSchedules: number } | AgentFailure>;
   /** The latest first. */
   getAgentRevisions(id: string): Promise<AgentRevision[]>;
@@ -48,7 +51,8 @@ export interface AgentStartApi {
   checkAgentStart(request: AgentStartRequest): Promise<AgentPreflight | AgentFailure>;
 }
 
-type SkillWords = Pick<AgentSkill, 'name' | 'description' | 'body'>;
+/** `filesHash` is of the files the proposal brings; left out or empty when it brings none. */
+type SkillWords = Pick<AgentSkill, 'name' | 'description' | 'body'> & { filesHash?: string };
 
 /** Memory, skills and actions (src/main/agents/knowledge-ipc.ts). */
 export interface AgentKnowledgeApi extends AgentFactsApi {

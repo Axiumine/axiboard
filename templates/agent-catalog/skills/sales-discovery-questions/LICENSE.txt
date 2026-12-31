@@ -1,0 +1,37 @@
+sales-discovery-questions: a skill of mbfinotti/sales-skills.
+Source: https://github.com/mbfinotti/sales-skills/tree/b2ed3628695e523919af440eab77648e16c5eea8/skills/sales-discovery-questions
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Sibling skill pointers removed or replaced in description, SKILL.md and references
+- SKILL.md: memory step reworded
+- Gartner figure worded as 'typical group' instead of 'median'
+- evals/ left out
+- SKILL.md: for a quick request, at most one question and stated assumptions instead of the full one-per-message interview (matches the account-researcher instructions)
+- SKILL.md: workflow step 1 aligned with that
+- references/question-bank.md: fixed a dead anchor in the table of contents
+Files changed: references/call-sheet-template.md, references/frameworks-and-evidence.md, references/question-bank.md, references/worked-examples.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Nativa Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

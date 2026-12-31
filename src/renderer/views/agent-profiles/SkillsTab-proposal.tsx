@@ -6,7 +6,8 @@ import type { AgentSkill } from '../../../../shared/src/agent-knowledge';
 import { MergeView } from '../../editor/MergeView';
 import { changing } from './agent-changes';
 import { sessionNameOf } from './MemoryTab-parts';
-import { isNewSkill, skillText } from '../../../../shared/src/agents-knowledge-skills';
+import { filesTakenAway, isNewSkill, skillText, SKILL_WORDS } from '../../../../shared/src/agents-knowledge-skills';
+import { SkillFiles } from './SkillFiles';
 import { Warnings } from './SkillsTab-warnings';
 import { useOneAtATime } from './useOneAtATime';
 
@@ -17,6 +18,7 @@ export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; r
   const isNew = isNewSkill(skill);
   const before = isNew ? '' : skillText(skill);
   const after = skillText(proposal);
+  const gone = filesTakenAway(skill);
   const decide = (accept: boolean): void => {
     void once(() => changing(() => window.api.decideAgentSkill(skill.id, accept, proposal)).then(reload));
   };
@@ -29,6 +31,12 @@ export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; r
       {proposal.quote ? <div className="ws-card-text agp-dim">From: “{proposal.quote}”</div> : null}
       <Warnings warnings={skill.warnings} />
       <MergeView key={`${before}\u0000${after}`} className="agp-merge" original={before} modified={after} filename="SKILL.md" readOnly mergeControls={false} />
+      {proposal.files ? <SkillFiles key={proposal.filesHash} files={proposal.files} read={(path) => window.api.getAgentSkillFile(skill.id, path, true)} /> : null}
+      {gone.length ? (
+        <div className="ws-card-text agp-dim">
+          {SKILL_WORDS.takesAway} {gone.join(', ')}
+        </div>
+      ) : null}
       <div className="ws-card-row agp-buttons">
         <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-accept" disabled={isBusy} onClick={() => decide(true)}>
           Accept

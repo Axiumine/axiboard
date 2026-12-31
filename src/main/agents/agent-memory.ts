@@ -66,6 +66,9 @@ function kindOf(value: unknown): AgentMemoryKind {
   return kind;
 }
 
+/** Whether another place is asked for. The one an entry has is not checked again: what it names may be on another computer. */
+const isMoved = (before: AgentMemory, projectId: unknown, repository: unknown): boolean => (projectId !== undefined || repository !== undefined) && ((projectId ?? null) !== before.projectId || (repository ?? null) !== before.repository);
+
 export class AgentMemoryBook {
   readonly budget = AGENT_MEMORY_BUDGET;
   readonly #deps: MemoryDeps;
@@ -125,21 +128,27 @@ export class AgentMemoryBook {
     return this.#insert(entry);
   }
 
-  /** An entry that comes with an imported agent: it holds everywhere and waits for the user. */
-  offer(profileId: string, { text, kind }: { text: unknown; kind?: unknown }): AgentMemory {
-    return this.#insert({ ...this.#blank(profileId, null), kind: kindOf(kind), text: cleanText(text) });
+  /** An entry that comes with an imported agent: it waits for the user. Without a place it holds everywhere. */
+  offer(profileId: string, { text, kind, projectId = null, repository = null }: { text: unknown; kind?: unknown } & Partial<Pick<AgentMemory, 'projectId' | 'repository'>>): AgentMemory {
+    return this.#insert({ ...this.#blank(profileId, projectId), repository, kind: kindOf(kind), text: cleanText(text) });
+  }
+
+  /** An entry of an agent that comes back as it was, in the state it had. Its session is not on this computer. */
+  bringBack(profileId: string, entry: Omit<AgentMemory, 'id' | 'profileId' | 'sourceSessionId'>, ignored: readonly string[]): AgentMemory {
+    const back = this.#insert({ ...entry, id: this.#deps.newId(), profileId, sourceSessionId: null });
+    this.setIgnored(back.id, ignored);
+    return back;
   }
 
   /** The user's change of an entry, or of a proposal before accepting it. */
   change(id: string, input: unknown): AgentMemory {
     const before = this.get(id);
     const { text, kind, projectId, repository, pinned, evidence } = fieldsOf(input);
-    const isScoped = projectId !== undefined || repository !== undefined;
     const after: AgentMemory = {
       ...before,
       ...(text !== undefined && { text: cleanText(text) }),
       ...(kind !== undefined && { kind: kindOf(kind) }),
-      ...(isScoped && this.#scope(projectId, repository)),
+      ...(isMoved(before, projectId, repository) && this.#scope(projectId, repository)),
       ...(evidence !== undefined && { evidence: [...evidenceOf(evidence), ...before.evidence.filter(isEvidenceNote)] }),
       ...(typeof pinned === 'boolean' && { pinned }),
       updatedAt: this.#deps.now(),

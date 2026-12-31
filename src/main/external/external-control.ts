@@ -5,7 +5,7 @@
 // that a change in Settings holds from the next one.
 
 import type { ExternalClient } from '../../common/external-apps';
-import { callableAgents } from '../agents/agent-tools';
+import { callableAgents } from '../agents/called-agent';
 import type { CallOutcome } from '../session-control';
 import { refuse } from '../session-control-messages';
 import { runTool, type RunTool } from '../manage/run-tool';

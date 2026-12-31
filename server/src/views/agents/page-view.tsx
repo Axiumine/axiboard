@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An agent's page: who it is, and its sections. "[" and "]" or a digit change section.
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { RESET_WORDS } from '@axiboard/shared/agents-roster-settings';
 import { createElement, useState, type ComponentType, type ReactNode } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
@@ -10,7 +11,7 @@ import { Message, State, Tabs } from '../../ui/kit';
 import { ActionsTab } from './actions-tab';
 import { ask, CHANGES, useAgents } from './data';
 import { InstructionsTab } from './instructions-tab';
-import { approveAgent, archiveAgent, deleteAgent, duplicateAgent, newSessionWith, type AgentDeps } from './list-actions';
+import { approveAgent, archiveAgent, deleteAgent, duplicateAgent, newSessionWith, resetAgent, type AgentDeps } from './list-actions';
 import { MemoryTab } from './memory-tab';
 import { mayStartSessions, runsWith } from './model';
 import { OverviewTab } from './overview-tab';
@@ -29,18 +30,20 @@ const SECTIONS: readonly { id: string; title: string; component: ComponentType<T
   { id: 'settings', title: 'Settings', component: SettingsTab },
 ];
 
-/** Archive, duplicate, delete, approve: the same as in the list, from a menu. */
+/** Duplicate, archive, reset and delete, from a menu. */
 async function menu(deps: AgentDeps, agent: AgentProfile): Promise<void> {
   const picked = await deps.dialogs.pick({
     title: agent.name,
     choices: [
       { id: 'duplicate', title: 'Duplicate' },
       { id: 'archive', title: agent.status === 'archived' ? 'Restore' : 'Archive' },
+      { id: 'reset', title: RESET_WORDS.button },
       { id: 'delete', title: 'Delete…' },
     ],
   });
   if (picked === 'duplicate') await duplicateAgent(deps, agent.id);
   if (picked === 'archive') await archiveAgent(deps, agent);
+  if (picked === 'reset') await resetAgent(deps, agent);
   if (picked === 'delete' && (await deleteAgent(deps, agent))) deps.navigation.open('agents.list', {});
 }
 

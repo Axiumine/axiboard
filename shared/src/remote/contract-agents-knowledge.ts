@@ -12,7 +12,7 @@ type AgentKnowledgeMethods = {
   'change-agent-memory': { params: [p1: string, p2: Partial<AgentMemoryDraft>]; result: AgentMemory | AgentFailure };
   'check-agent-memory': { params: [p1: string]; result: { changed: number } | AgentFailure };
   'decide-agent-memory': { params: [p1: string, p2: boolean]; result: AgentDone };
-  'decide-agent-skill': { params: [p1: string, p2: boolean, p3: Pick<AgentSkill, 'name' | 'description' | 'body'>]; result: AgentDone };
+  'decide-agent-skill': { params: [p1: string, p2: boolean, p3: Pick<AgentSkill, 'name' | 'description' | 'body'> & { filesHash?: string }]; result: AgentDone };
   'get-agent-actions': { params: [p1: string | null]; result: AgentAction[] };
   'get-agent-learnings': { params: [p1: string]; result: AgentLearning[] | AgentFailure };
   'get-agent-memory': { params: [p1: string]; result: { entries: AgentMemory[]; used: number; budget: number } | AgentFailure };

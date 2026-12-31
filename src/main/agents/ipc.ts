@@ -68,6 +68,10 @@ function registerChanges(ipcMain: Ipc, agents: AgentProfiles): void {
     }),
   );
   ipcMain.handle(
+    'reset-agent-profile',
+    answering((id) => agents.reset(idOf(id))),
+  );
+  ipcMain.handle(
     'delete-agent-profile',
     answering((id) => ({ ok: true, pausedSchedules: agents.remove(idOf(id)) })),
   );

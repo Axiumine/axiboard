@@ -9,7 +9,7 @@ import { useConnection } from '@/store/connection';
 import { askedWithText, sentSizeText } from '@axiboard/shared/agents-learn-words';
 import type { AgentLearnPreview } from '@axiboard/shared/remote/dto-agents-learn';
 import { QuietButton } from './LearnPage';
-import { Fold } from './PackageParts';
+import { Fold, TextBlock } from './PackageParts';
 
 export function LearnPreview({ preview, onCli, onBack, onSend }: { preview: AgentLearnPreview; onCli: (cli: AgentLearnPreview['cli']) => void; onBack: () => void; onSend: () => void }) {
   const online = useConnection((s) => s.status.state === 'online');
@@ -28,7 +28,9 @@ export function LearnPreview({ preview, onCli, onBack, onSend }: { preview: Agen
       />
       <Hint>{askedWithText(preview)}</Hint>
       <Hint>{sentSizeText(preview)}</Hint>
-      <Fold title="Show the text that is sent" text={preview.text} />
+      <Fold title="Show the text that is sent">
+        <TextBlock text={preview.text} />
+      </Fold>
       <PrimaryButton label="Send" disabled={!online} onPress={onSend} />
       <QuietButton label="Back" onPress={onBack} />
     </>

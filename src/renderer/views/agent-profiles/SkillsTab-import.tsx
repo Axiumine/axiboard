@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentImportableSkill } from '../../../../shared/src/agent-knowledge';
-import { SKILL_WORDS } from '../../../../shared/src/agents-knowledge-skills';
+import { foundFilesText, SKILL_WORDS } from '../../../../shared/src/agents-knowledge-skills';
 import { startProjects } from './agent-actions';
 import { changing } from './agent-changes';
 import { useAgentData } from './agent-knowledge-data';
@@ -15,6 +15,7 @@ import { useOneAtATime } from './useOneAtATime';
 const NONE: AgentImportableSkill[] = [];
 
 function Found({ skill, isPicked, onPick }: Readonly<{ skill: AgentImportableSkill; isPicked: boolean; onPick: () => void }>): ReactElement {
+  const beside = foundFilesText(skill);
   return (
     <label className="agp-item agp-found">
       <input type="checkbox" checked={isPicked} onChange={onPick} />
@@ -25,6 +26,7 @@ function Found({ skill, isPicked, onPick }: Readonly<{ skill: AgentImportableSki
         <span className="agp-dim">
           {skill.source} · {skill.path}
         </span>
+        {beside ? <span className="agp-dim">{beside}</span> : null}
       </span>
     </label>
   );

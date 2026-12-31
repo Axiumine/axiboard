@@ -5,6 +5,7 @@
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { callable } from './must';
+import type { AgentCatalogList, CatalogAgent, CatalogAgentRow } from '../shared/src/agent-catalog';
 import type { AgentProfile, AgentProfileRow, AgentSessionRow } from '../shared/src/agent-profile';
 
 export type Fake = Mock<(...args: unknown[]) => unknown>;
@@ -12,6 +13,7 @@ export type Fake = Mock<(...args: unknown[]) => unknown>;
 const DEFAULTS: Record<string, unknown> = {
   getAgentProfiles: [],
   getAgentProfile: null,
+  getAgentCatalog: { areas: [], agents: [] },
   getAgentSessions: { rows: [], total: 0 },
   getAgentTemplates: [],
   getAgentMemory: { entries: [], used: 0, budget: 100 },
@@ -91,6 +93,8 @@ export const agent = (over: Partial<AgentProfile> = {}): AgentProfile => ({
   sortOrder: 0,
   origin: 'user',
   approved: true,
+  catalogId: null,
+  firstUsedAt: '2026-01-01T00:00:00.000Z',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-02T00:00:00.000Z',
   ...over,
@@ -120,3 +124,23 @@ export const agentSession = (over: Partial<AgentSessionRow> = {}): AgentSessionR
 });
 
 export const project = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, root: `/work/${id}`, sessions: [], ...over });
+
+export const catalogRow = (over: Partial<CatalogAgentRow> = {}): CatalogAgentRow => ({ id: 'financial-analyst', name: 'Financial Analyst', role: 'Reads the accounts', area: 'finance', icon: 'list', color: 'green', skills: [], ...over });
+
+/** Two areas with one ready agent each. */
+export const catalogList = (): AgentCatalogList => ({
+  areas: [
+    { id: 'finance', name: 'Finance' },
+    { id: 'engineering', name: 'Engineering' },
+  ],
+  agents: [catalogRow(), catalogRow({ id: 'api-tester', name: 'API Tester', role: 'Tries every route', area: 'engineering' })],
+});
+
+export const catalogAgent = (over: Partial<CatalogAgent> = {}): CatalogAgent => ({
+  ...catalogRow(),
+  instructions: 'Check the figures twice.',
+  skillDetails: [],
+  source: 'https://example.com/fernwood/agents/financial-analyst.md',
+  license: 'MIT',
+  ...over,
+});

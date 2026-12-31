@@ -16,6 +16,7 @@ import { AGENT_NAME_MAX, AGENT_ROLE_MAX, type AgentDraft } from '@axiboard/share
 import { SETTINGS_WORDS } from '@axiboard/shared/agents-roster-settings';
 import { AllowedSettings } from './AllowedSettings';
 import { LookPicker } from './LookPicker';
+import { ResetAgent } from './ResetAgent';
 import { RunsWithSettings } from './RunsWithSettings';
 import { PendingTexts, TextSetting } from './TextSetting';
 
@@ -43,7 +44,7 @@ function useChoiceSave(profileId: string, texts: Set<() => void>) {
   return { busy, save };
 }
 
-export function SettingsTab({ profile }: AgentTabProps) {
+export function SettingsTab({ profile, row }: AgentTabProps) {
   const [texts] = useState(() => new Set<() => void>());
   const { busy, save } = useChoiceSave(profile.id, texts);
   return (
@@ -61,6 +62,7 @@ export function SettingsTab({ profile }: AgentTabProps) {
         <RunsWithSettings agent={profile} busy={busy} save={save} />
         <AllowedSettings agent={profile} busy={busy} save={save} />
         <WeeklyLimit profile={profile} />
+        <ResetAgent profile={profile} row={row} />
       </ScrollView>
     </PendingTexts.Provider>
   );

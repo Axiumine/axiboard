@@ -119,7 +119,7 @@ function report(t, files) {
   store.insert(profile('a', { name: 'Ada' }), 'user');
   const folder = folderWith(t, files);
   const link = (sessionId, projectId) => db.prepare('INSERT INTO agent_profile_sessions (sessionId, profileId, profileName, revision, how, projectId, startedAt) VALUES (?, ?, ?, ?, ?, ?, ?)').run(sessionId, 'a', 'Ada', 1, 'started', projectId, 't');
-  const skill = (name, body, on = 1) => db.prepare('INSERT INTO agent_profile_skills (id, profileId, name, description, body, "on", createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(name, 'a', name, 'd', body, on, 't', 't');
+  const skill = (name, body, on = 1, source = '') => db.prepare('INSERT INTO agent_profile_skills (id, profileId, name, description, body, "on", source, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(name, 'a', name, 'd', body, on, source, 't', 't');
   const memory = (id, { projectId = null, repository = null, stale = 1, state = 'active' }) =>
     db.prepare('INSERT INTO agent_profile_memory (id, profileId, projectId, repository, kind, text, state, "by", stale, staleReason, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, 'a', projectId, repository, 'fact', id, state, 'user', stale, `file not found: ${id}.ts`, 't', id);
   const deps = { db, foldersOf: () => [folder], repositoryKeys: () => ['repo-key'] };
@@ -137,6 +137,8 @@ test('the report names the instruction files, the skills and the stale memories 
   link('s1', 'shop');
   skill('deploy', 'run src/old.sh');
   skill('off', 'run src/old-off.sh', 0);
+  // One published for everyone: what its text names is an example.
+  skill('published', 'run src/old-example.sh', 1, 'https://example.com/skills/published');
   memory('mine', { projectId: 'shop' });
   memory('shared', { repository: 'repo-key' });
   memory('elsewhere', { projectId: 'api' });

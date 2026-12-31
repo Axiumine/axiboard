@@ -1,0 +1,38 @@
+playwright-best-practices: a skill of currents-dev/playwright-best-practices-skill.
+Source: https://github.com/currents-dev/playwright-best-practices-skill/tree/0b75b5835a87de1fdd202ba965f3bc5a27738fdf/playwright-best-practices
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed 40 of 59 files: all of architecture/ and frameworks/, most CI/infrastructure files, and testing-patterns, core, advanced, browser-apis and debugging files the agents do not need; 19 files left, about 174,000 characters (from 763,000 bytes)
+- SKILL.md: rewritten with a shorter description, ground rules (ask before installing, local/test targets only, do not weaken tests or update baselines to pass, credentials in env vars, limit workers) and links to the 18 kept files
+- core/configuration.md: removed global setup/teardown section with a force-reset database command and tag filtering; production only with the user's yes; placeholders for secrets; ask before installs
+- advanced/authentication.md: env credentials; OAuth mock echoes state; MFA bypass code removed; test-only endpoint never in production; removed long sections and fixed pointers to them
+- advanced/network-advanced.md, multi-user.md, clock-mocking.md, mobile-testing.md: removed sections not needed; fixed a race-condition assertion, type() replaced by pressSequentially, device name, notes on setOffline and CDP
+- browser-apis/websockets.md, service-workers.md: removed fake real-time, injection, push and background sync sections; reconnection rewritten with routeWebSocket; fixed a wrong matcher and fixed waits
+- testing-patterns/canvas-webgl.md, visual-regression.md, accessibility.md: fixed blank WebGL readPixels check, wrong claim about animations, focus-trap assertion; no baseline updates to pass; ask before installs
+- debugging/*.md, core/fixtures-hooks.md, core/assertions-waiting.md, core/locators.md, core/page-object-model.md: fixed code errors, discouraged networkidle, database rollback caveat, token warning for traces, example passwords replaced by env vars, pinned Docker tag placeholder
+- infrastructure-ci-cd/github-actions.md: removed secrets, scheduled Slack, reusable workflow and kill -9 parts; added note that workflows are the user's change, pin actions by SHA, artifacts may hold tokens
+- SKILL.md: quoted the description; the unquoted ': ' made the front matter invalid YAML
+- testing-patterns/canvas-webgl.md: the draw test passed on a blank canvas (transparent pixels counted as non-white) and now compares before and after; the Three.js test passed with no camera and now compares the camera position
+- browser-apis/service-workers.md: cache wait rewritten with expect.poll; corrected the claim that service workers leak between tests with the default fresh context
+- browser-apis/websockets.md: added the missing WebSocketRoute import in the reconnection test
+- debugging/debugging.md: network listeners were attached after goto; the auth state dump now goes to the test output folder, not the repository; ask before pulling a Docker image; timeouts are not raised to hide failures
+- debugging/flaky-tests.md: reducedMotion is set before the click; cpulimit only if installed
+- testing-patterns/visual-regression.md: removed a shell command from inside a TypeScript block
+- testing-patterns/accessibility.md: added the missing expect import
+- core/page-object-model.md: the remaining literal passwords now come from the environment
+- core/locators.md: corrected the advice to use force: true on hidden elements
+- advanced/network-advanced.md: corrected the row about routes persisting across tests
+- advanced/authentication.md: repaired a garbled sentence
+- core/assertions-waiting.md and advanced/multi-user.md: two links now point to the file that covers the topic (flaky-tests.md, authentication.md)
+Files changed: advanced/authentication.md, advanced/clock-mocking.md, advanced/mobile-testing.md, advanced/multi-user.md, advanced/network-advanced.md, browser-apis/service-workers.md, browser-apis/websockets.md, core/assertions-waiting.md, core/configuration.md, core/fixtures-hooks.md, core/locators.md, core/page-object-model.md, debugging/debugging.md, debugging/flaky-tests.md, infrastructure-ci-cd/github-actions.md, testing-patterns/accessibility.md, testing-patterns/canvas-webgl.md, testing-patterns/visual-regression.md.
+
+------------------------------------------------------------------------------
+
+Copyright © 2026 Currents Software Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

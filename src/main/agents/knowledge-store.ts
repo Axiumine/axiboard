@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the lists of the agents count of their memory, skills and actions, and what goes when an agent is deleted.
+// What the lists of the agents count of their memory, skills and actions, and what goes when an agent is deleted or
+// starts again as new.
 
 import type Database from 'better-sqlite3';
 import type { AgentFigures } from '../../../shared/src/agent-profile';
@@ -36,4 +37,16 @@ export function knowledgeCounts(db: Database.Database): Map<string, KnowledgeCou
 
 export function deleteKnowledge(db: Database.Database, profileId: string): void {
   for (const table of OF_PROFILE) db.prepare<[string]>(`DELETE FROM ${table} WHERE profileId = ?`).run(profileId);
+}
+
+/** What an agent learnt and what waits for the user's yes. Its skills and its actions stay. */
+const LEARNT = [
+  'DELETE FROM agent_profile_memory WHERE profileId = ?',
+  'DELETE FROM agent_instruction_proposals WHERE profileId = ?',
+  "DELETE FROM agent_profile_skills WHERE profileId = ? AND approvedHash = '' AND source = 'session'",
+  "UPDATE agent_profile_skills SET proposal = CASE WHEN approvedHash = '' THEN proposal END, used = 0, lastUsedAt = NULL WHERE profileId = ?",
+];
+
+export function forgetLearnt(db: Database.Database, profileId: string): void {
+  for (const change of LEARNT) db.prepare<[string]>(change).run(profileId);
 }

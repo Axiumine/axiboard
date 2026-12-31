@@ -12,6 +12,8 @@
 //   corrected before they are kept, and no screen of the terminal does that yet. What an agent proposes by itself is
 //   read and decided here.
 // - Unattended work (night shift, morning report): its settings and its reports have no screen here.
+// - The catalog of ready agents: no screen of the terminal shows it yet. The terminal carries it for the phones
+//   connected to it.
 // - Ask an agent is here, but the agent does not get to read the session it is asked from: the terminal starts sessions
 //   with launch-session, which takes no `continueFrom`. Putting the answer back in that session is not here either.
 
@@ -40,6 +42,7 @@ const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull reque
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-agent-page': AGENTS,
+  'adopt-catalog-agent': AGENTS,
   'allow-agent-landing': AGENTS,
   'apply-agent-learn': AGENTS,
   'ask-agent-review': AGENTS,
@@ -57,11 +60,15 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'draft-agent-trial': AGENTS,
   'draft-branch-findings': AGENTS,
   'get-agent-ask-origin': AGENTS,
+  'get-agent-catalog': AGENTS,
   'get-agent-duel': AGENTS,
   'get-agent-duel-repositories': AGENTS,
   'get-agent-experience': AGENTS,
   'get-agent-landing-settings': AGENTS,
   'get-agent-learnings': AGENTS,
+  'get-catalog-agent': AGENTS,
+  'get-catalog-skill': AGENTS,
+  'get-catalog-skill-file': AGENTS,
   'get-agent-memory-move': AGENTS,
   'get-agent-repositories': AGENTS,
   'get-agent-results': AGENTS,

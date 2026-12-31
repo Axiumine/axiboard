@@ -41,7 +41,7 @@ companion/  Axiboard Mobile (Expo) and Axiboard Remote (companion/desktop)
 server/     Axiboard Server: Axiboard in a terminal, for Linux servers
 test/       node:test suite; testing/ has its helpers and the golden harness
 scripts/    build, packaging and maintenance scripts
-templates/  the built-in project templates
+templates/  the built-in project templates and the catalog of agents
 docs/       the guide
 ```
 

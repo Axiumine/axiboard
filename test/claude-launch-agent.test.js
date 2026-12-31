@@ -15,6 +15,13 @@ test('a resume is given the agent’s text again, and its skills when it has som
   assert.deepEqual(withSkills.slice(-2), ['--plugin-dir', '/data/agent-skills/a']);
 });
 
+test('the files of the agent’s skills are read with no question, beside what the user allows, before the session selector', () => {
+  const pluginDir = '/data/agent-skills/a/1f';
+  assert.deepEqual(argsFor({ agentStart: agent({ pluginDir }) }).slice(0, 3), ['--allowedTools', 'Read(//data/agent-skills/a/1f/**)', '--resume']);
+  assert.deepEqual(argsFor({ allowedTools: 'Bash(git log:*)', agentStart: agent({ pluginDir }) }).slice(0, 3), ['--allowedTools', 'Bash(git log:*)', 'Read(//data/agent-skills/a/1f/**)']);
+  assert.equal(argsFor({ agentStart: agent({ pluginDir: 'C:\\Users\\me\\skills' }) })[1], 'Read(//c/Users/me/skills/**)');
+});
+
 test('a read-only session is given no tool that writes, before the session selector, with or without its agent', () => {
   for (const options of [{ agentStart: agent({ readOnly: true }) }, { agentReadOnly: true }]) {
     const args = argsFor(options);

@@ -1,0 +1,39 @@
+seo-audit: a skill of coreyhaines31/marketingskills.
+Source: https://github.com/coreyhaines31/marketingskills/tree/47035bbd89c1b472dc54c011189d234d68e9c234/skills/seo-audit
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Removed the maintainer's product (Magister) and links to the author's tool guides; added 'install nothing, no paid service without yes'
+- technical-seo.md: replaced 'npx -y lighthouse' with install-only-after-asking
+- Fixed: Yoast/RankMath/AIOSEO JSON-LD is not client-side injected
+- international-seo.md: self-canonical rule reconciled with the same-language exception
+- Removed context file reads and pointers to skills the agent lacks (ai-seo, programmatic-seo, link-building, site-architecture, etc.)
+- ai-writing-detection.md: removed commercial source list, marked as heuristics
+- evals left out
+- SKILL.md: the routing row no longer puts Google AI Overviews and AI Mode wholly outside the audit (it contradicted the SEO agent)
+- SKILL.md: fixed a sentence with a repeated clause in the schema detection note
+Files changed: references/ai-writing-detection.md, references/international-seo.md, references/local-seo-pages-and-measurement.md, references/local-seo.md, references/rankings-push.md, references/technical-seo.md.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

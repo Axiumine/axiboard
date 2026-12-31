@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the user is told to look at in a skill's text before approving it. It finds the usual shapes only: a skill
+// What the user is told to look at in a skill's text, and in its files, before approving it. It finds the usual shapes only: a skill
 // with no warning still has to be read.
 
 /** The programs that run what they are given. */
@@ -26,11 +26,13 @@ function pipesIntoRunner(line: string): boolean {
 
 const has = (text: string, words: readonly string[]): boolean => words.some((word) => text.includes(word));
 
+const HIDDEN_COMMENT = 'It has a comment that a formatted view does not show.';
+
 const CHECKS: readonly (readonly [(text: string) => boolean, string])[] = [
   // Format marks and private use; a joiner between two emoji is how they are written.
   [(text) => /[\p{Cf}\p{Co}]/u.test(text.replace(/\u200D(?=\p{Extended_Pictographic})/gu, '')), 'It has invisible characters.'],
   [(text) => /[A-Za-z0-9+/]{200}/.test(text), 'It has a long encoded block.'],
-  [(text) => text.includes('<!--'), 'It has a comment that a formatted view does not show.'],
+  [(text) => text.includes('<!--'), HIDDEN_COMMENT],
   [(text) => SUBSTITUTED.test(text) || text.split('\n').some(pipesIntoRunner), 'It downloads or decodes something and runs it (curl | sh).'],
   [(text) => has(text, PERMISSIONS), 'It turns the permissions of a CLI off.'],
   [(text) => has(text, PROTECTIONS), 'It turns a protection off.'],
@@ -40,4 +42,13 @@ const CHECKS: readonly (readonly [(text: string) => boolean, string])[] = [
 export function checkSkill(...texts: readonly string[]): string[] {
   const all = texts.join('\n');
   return CHECKS.filter(([finds]) => finds(all)).map(([, warning]) => warning);
+}
+
+/** The same for the files a skill brings, each warning once with the files it is of. A comment is hidden only in Markdown. */
+export function checkFiles(files: readonly { path: string; text: string }[]): string[] {
+  return CHECKS.flatMap(([finds, warning]) => {
+    const looked = warning === HIDDEN_COMMENT ? files.filter(({ path }) => path.toLowerCase().endsWith('.md')) : files;
+    const found = new Set(looked.filter(({ text }) => finds(text)).map(({ path }) => path));
+    return found.size ? [`${[...found].join(', ')}: ${warning}`] : [];
+  });
 }

@@ -1,0 +1,16 @@
+{
+  "upstream": { "repository": "https://example.com/agents", "commit": "abc123", "license": "MIT" },
+  "areas": [
+    { "id": "engineering", "name": "Software engineering" },
+    { "id": "finance", "name": "Finance" }
+  ],
+  "skills": [
+    { "name": "double-check", "source": "https://example.com/skills/double-check", "license": "MIT" },
+    { "name": "plain-words", "source": "", "license": "GPL-3.0-only" }
+  ],
+  "agents": [
+    { "id": "debugger", "name": "Debugger", "role": "Finds why something fails.", "area": "engineering", "icon": "search", "color": "red", "skills": ["double-check", "plain-words"], "from": null },
+    { "id": "financial-analyst", "name": "Financial Analyst", "role": "Reads the numbers of a company.", "area": "finance", "icon": "list", "color": "green", "skills": ["double-check"], "from": "finance/financial-analyst.md" },
+    { "id": "economist", "name": "Economist", "role": "Explains markets.", "area": "finance", "icon": "globe", "color": "blue", "skills": [], "from": "finance/economist.md" }
+  ]
+}

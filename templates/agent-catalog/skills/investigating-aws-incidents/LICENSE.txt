@@ -1,0 +1,39 @@
+investigating-aws-incidents: a skill of trilwu/secskills.
+Source: https://github.com/trilwu/secskills/tree/ca53957bcd8e3b83b5d4d190bb3ad008a4f15c84/secskills-defense/skills/investigating-aws-incidents
+License: MIT
+
+Changed for Axiboard: only the name and the description are left in the front matter of SKILL.md, and:
+- Added an authorization section: every changing command needs the user's explicit yes; never use leaked credentials
+- Fixed: instance calls normally come from its public or NAT address, so the IMDS theft test and SQL (which excluded all 172.x and only private ranges) were wrong
+- Fixed: --max-results to --max-items; lookup-events is per region (IAM events in us-east-1); revoke-older-sessions also needed on assumed roles; security group changes may not cut open connections
+- Replaced pointers to absent skills; removed stratus-red-team
+- SKILL.md: read-only commands also need an explanation and confirmation, as the agent's rule requires
+- Fixed: lookup by AccessKeyId does not return the calls of role sessions; follow the ASIA key of each AssumeRole
+- Fixed: EBS snapshots have no resource policy and a tag does not protect them (Snapshot Lock or a forensic account)
+- Persistence list: replaced the service-linked role item with new SAML/OIDC identity providers
+- IMDS query: noted the false positives from AWS service sources and the private addresses of VPC endpoints
+- Replaced the pointer to cloudtrail-partitioner with Athena partition projection
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Tri Luu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

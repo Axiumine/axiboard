@@ -60,10 +60,13 @@ export function useImport() {
       setError('');
       setPreview(null);
     },
-    /** The new agent's id; null when the computer refused, or the page was left. */
-    make: (token: string) =>
+    /**
+     * The new agent's id; null when the computer refused, or the page was left. `asItWas` is sent only when asked: an older
+     * computer takes the token alone.
+     */
+    make: (token: string, asItWas: boolean) =>
       once(async () => {
-        const made = await ask('import-agent', [token]);
+        const made = await ask('import-agent', asItWas ? [token, true] : [token]);
         readAgentsAgain();
         return here.current ? made.id : null;
       }),

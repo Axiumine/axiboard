@@ -82,7 +82,7 @@ const profile = {
   permissions: { dangerouslySkipPermissions: true },
   toolGroups: ['sessions'],
 };
-const skill = (name, extra = {}) => ({ name, description: 'Ship it "now"', body: 'cd /home/jo/x', approvedHash: 'h', ...extra });
+const skill = (name, extra = {}) => ({ name, description: 'Ship it "now"', body: 'cd /home/jo/x', files: [], proposal: null, approvedHash: 'h', ...extra });
 const memory = (text, extra = {}) => ({ kind: 'fact', text, state: 'active', stale: false, projectId: null, repository: null, ...extra });
 const input = (extra = {}) => ({
   profile,
@@ -91,6 +91,8 @@ const input = (extra = {}) => ({
   memory: [memory('mail jo@example.org', { kind: 'lesson' }), memory('of a project', { projectId: 'p1' }), memory('of a repository', { repository: 'r' }), memory('old', { stale: true }), memory('proposed', { state: 'proposed' })],
   includeMemory: false,
   folders: FOLDERS,
+  notice: '',
+  shipped: new Set(),
   ...extra,
 });
 
@@ -145,4 +147,15 @@ test('the folder of an export is named from the masked name', () => {
   assert.equal(folderName(named), 'email-agent');
   assert.match(folderName({ files: [] }), /-agent$/);
   assert.match(folderName({ files: [{ text: '{}' }] }), /-agent$/);
+});
+
+test('a copy to share brings the files of a skill, masked, and the notice its texts ask for', () => {
+  const files = [{ path: 'scripts/run.sh', text: `cd /home/jo/x # ${TOKEN}` }];
+  const preview = buildPackage(input({ skills: [skill('ship', { files })], notice: 'MIT License\n' }));
+  assert.deepEqual(
+    preview.files.map((file) => file.path),
+    ['agent.json', 'INSTRUCTIONS.md', 'skills/ship/SKILL.md', 'skills/ship/scripts/run.sh', 'NOTICE.txt'],
+  );
+  assert.ok(preview.files[3].text.startsWith('cd ~/x # ') && !preview.files[3].text.includes(TOKEN));
+  assert.equal(preview.files[4].text, 'MIT License\n');
 });

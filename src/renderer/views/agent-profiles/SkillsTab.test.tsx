@@ -35,6 +35,8 @@ const skill = (over: Partial<AgentSkill> = {}): AgentSkill => ({
   name: 'safe-migration',
   description: 'Before a migration',
   body: '1. Back up',
+  files: [],
+  filesHash: '',
   on: true,
   approvedHash: 'h',
   proposal: null,
@@ -216,7 +218,7 @@ test('Import lists what was found with its warnings and copies only what is stil
         ? [{ path: '/b', name: 'beta', description: 'B', source: 'Fernwood Shop', warnings: [] }]
         : [
             { path: '/a', name: 'alpha', description: 'A', source: 'yours', warnings: ['Invisible characters'] },
-            { path: '/b', name: 'beta', description: 'B', source: 'yours', warnings: [] },
+            { path: '/b', name: 'beta', description: 'B', source: 'yours', warnings: [], files: [{ path: 'notes.md', size: 3 }], leftOut: ['logo.png'] },
           ],
     ),
   );
@@ -224,6 +226,7 @@ test('Import lists what was found with its warnings and copies only what is stil
   await press(button('Import…'));
   const panel = screen.getByRole('region', { name: 'Import skills' });
   expect(panel).toHaveTextContent('Invisible characters');
+  expect(panel).toHaveTextContent('with 1 more file · left out: logo.png');
   const [alpha, beta] = within(panel).getAllByRole('checkbox');
   await press(must(alpha));
   await press(must(beta));
@@ -284,4 +287,48 @@ test('From a session asks for a skill of this agent', async () => {
   await show([]);
   await press(button('From a session…'));
   expect(learn).toHaveBeenCalledWith({ mode: 'session', what: 'skill', profileId: 'a1' });
+});
+
+const openDetails = async (summary: HTMLElement): Promise<void> => {
+  const details = must(summary.closest('details'));
+  await act(() => {
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    return Promise.resolve();
+  });
+  await flush();
+};
+
+test('a file of a skill in use and one of a change that waits are asked for apart, only when opened', async () => {
+  const proposal = { name: 'safe-migration', description: 'Before any migration', body: '2', files: [{ path: 'new.sh', size: 3 }], filesHash: 'f2', sourceSessionId: null, at: '' };
+  await show([skill({ files: [{ path: 'old.sh', size: 3 }], filesHash: 'f1', proposal })]);
+  expect(page.api.getAgentSkillFile).not.toHaveBeenCalled();
+  must(page.api.getAgentSkillFile).mockImplementation((_id, _path, isWaiting) => Promise.resolve({ text: isWaiting ? 'waiting text' : 'used text' }));
+  await openDetails(screen.getByText('old.sh'));
+  await openDetails(screen.getByText('new.sh'));
+  expect(page.api.getAgentSkillFile?.mock.calls).toEqual([
+    ['k1', 'old.sh', false],
+    ['k1', 'new.sh', true],
+  ]);
+  const card = must(document.querySelector<HTMLElement>('[data-skill-proposal="k1"]'));
+  expect(card).toHaveTextContent('waiting text');
+  expect(card).toHaveTextContent('It takes away: old.sh');
+  must(page.api.decideAgentSkill).mockResolvedValue({ ok: true });
+  await press(button('Accept', card));
+  expect(page.api.decideAgentSkill).toHaveBeenCalledWith('k1', true, expect.objectContaining({ filesHash: 'f2' }));
+});
+
+test('when the change that waits gets other files, the text read of the one before is not shown for them', async () => {
+  const proposal = (filesHash: string) => ({ name: 'safe-migration', description: 'd', body: 'b', files: [{ path: 'run.sh', size: 3 }], filesHash, sourceSessionId: null, at: '' });
+  await show([skill({ proposal: proposal('f1') })]);
+  must(page.api.getAgentSkillFile).mockResolvedValue({ text: 'first version' });
+  await openDetails(screen.getByText('run.sh'));
+  expect(screen.getByText('first version')).toBeInTheDocument();
+  must(page.api.getAgentSkills).mockResolvedValue([skill({ proposal: proposal('f2') })]);
+  await act(() => {
+    page.emit('onAgentProfilesChanged', 'a1');
+    return Promise.resolve();
+  });
+  await flush();
+  expect(screen.queryByText('first version')).toBeNull();
 });

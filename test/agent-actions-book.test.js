@@ -81,3 +81,12 @@ test('an action moves within its agent only, and a removed one is gone', () => {
   assert.deepEqual(names(book.list('p')), ['b', 'c']);
   assert.throws(() => book.move(a.id, 0), /There is no such action/);
 });
+
+test('it says whether an action may have some keys, so an agent that comes back can do without them', () => {
+  const { book } = setup();
+  const [taken] = bindingsFor({}, true).keys();
+  assert.equal(book.isFree(''), true);
+  assert.equal(book.isFree(KEYS), true);
+  book.save('p', input('n', { shortcut: KEYS }));
+  for (const keys of [KEYS, taken, 'KeyA', 'not keys']) assert.equal(book.isFree(keys), false, keys);
+});

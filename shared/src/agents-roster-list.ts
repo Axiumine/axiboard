@@ -12,8 +12,8 @@ type AgentsOrder = 'recent' | 'name';
 
 /** The agents the search keeps: by name or by what they are for. */
 function matchingAgents<A extends Pick<AgentProfileRow, 'name' | 'role'>>(rows: readonly A[], query: string): readonly A[] {
-  const wanted = query.trim().toLowerCase();
-  return wanted ? rows.filter((row) => `${row.name}\n${row.role}`.toLowerCase().includes(wanted)) : rows;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length ? rows.filter((row) => words.every((word) => `${row.name}\n${row.role}`.toLowerCase().includes(word))) : rows;
 }
 
 /** Recent: the working ones first, then the last changed. */

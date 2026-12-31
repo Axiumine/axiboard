@@ -33,6 +33,7 @@ export const isIdOrNull = orNull(isId);
 export const isCount = isInt(0, Number.MAX_SAFE_INTEGER);
 export { isBool, isPath };
 export const isOptionalPath = optional(isPath);
+export const isOptionalBool = optional(isBool);
 const isCli = oneOf(...AGENT_CLIS);
 
 // Profiles
@@ -82,7 +83,7 @@ export const isMemoryDraft = fields(memoryFields, ['text']);
 export const isMemoryChange = fields(memoryFields);
 const skillWords = { name: isText(AGENT_SKILL_NAME_MAX), description: isText(AGENT_SKILL_DESCRIPTION_MAX), body: isText(AGENT_SKILL_BODY_MAX) };
 export const isSkillDraft = fields({ ...skillWords, id: isId }, ['name', 'description', 'body']);
-export const isSkillSeen = fields(skillWords, ['name', 'description', 'body']);
+export const isSkillSeen = fields({ ...skillWords, filesHash: isText(64) }, ['name', 'description', 'body']);
 export const isActionDraft = fields({ id: isId, name: isText(AGENT_ACTION_NAME_MAX), prompt: isText(AGENT_ACTION_PROMPT_MAX), opens: oneOf('ask', 'session'), shortcut: isText(100) }, ['name', 'prompt']);
 export const isSkillPaths = arrayOf(isPath, MOST_IMPORTED);
 export const isFileOrNull = orNull(isPath);
@@ -131,6 +132,7 @@ export const isImportPath = fields({ kind: oneOf('folder', 'file'), path: isPath
 /** A file of the device: its name alone, and no more bytes than a file of the computer may have (the engine counts them). */
 const isFileName: Check = (v) => isString(255)(v) && !/[\\/\0]/.test(String(v));
 export const isImportText = fields({ name: isFileName, text: isText(MOST_BYTES.subagent) }, ['name', 'text']);
+export const isExportScope = oneOf(true, false, 'all');
 export const isHash: Check = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 
 // Reviews, landing, two-agent tries and roles

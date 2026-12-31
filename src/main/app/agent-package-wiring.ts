@@ -63,6 +63,7 @@ export function registerAgentPackages(deps: AgentPackageWiringDeps): void {
     codexModels: () => modelsOf(deps.codexHarness()),
     knownFolders: () => knownFolders(db),
     foldersOf: (projectId) => foldersOf(db, projectId),
+    projects: () => db.listProjects().map(({ id, name }) => ({ id, name })),
     now: () => new Date().toISOString(),
     newId: () => randomUUID(),
   });

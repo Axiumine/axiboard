@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The folder of an agent's approved skills, as Claude Code takes a plugin (--plugin-dir). It holds a manifest with the
-// agent's slug and a SKILL.md for each skill, and nothing else. It is made from the database alone.
+// agent's slug and, for each skill, a SKILL.md with the files it brings, and nothing else. It is made from the database
+// alone.
 //
 // Each content has a folder of its own, <root>/<profileId>/<hash>: a change makes another one, so that a session that
 // is open goes on reading the one it was given. A folder whose content is not the one it is named after was changed by
@@ -11,6 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillWords } from './agent-skills';
+import { COMPILED } from './skill-files';
 
 /** How many folders of one agent are kept, the current one too. */
 const KEPT = 8;
@@ -25,7 +27,10 @@ const skillFile = ({ name, description, body }: SkillWords): string => `---\nnam
 
 function filesOf(slug: string, skills: readonly SkillWords[]): Files {
   const files = new Map([['.claude-plugin/plugin.json', `${JSON.stringify({ name: slug })}\n`]]);
-  for (const skill of skills) files.set(`skills/${skill.name}/SKILL.md`, skillFile(skill));
+  for (const skill of skills) {
+    files.set(`skills/${skill.name}/SKILL.md`, skillFile(skill));
+    for (const { path: name, text } of skill.files ?? []) files.set(`skills/${skill.name}/${name}`, text);
+  }
   return files;
 }
 
@@ -34,10 +39,18 @@ function hashOf(files: Files): string {
   return createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 24);
 }
 
+/** Removes whatever is there; a link goes itself, and what it points to stays. */
+const remove = (target: string): void => fs.rmSync(target, { recursive: true, force: true });
+
 /** What one entry of a folder holds, by the paths in `dir`; null when it is neither a file nor a folder. */
 function readEntry(dir: string, at: string, entry: fs.Dirent): Files | null {
   if (entry.isFile()) return new Map(entry.name === IGNORED ? [] : [[at, fs.readFileSync(path.join(dir, at), 'utf8')]]);
   if (!entry.isDirectory()) return null;
+  if (entry.name === COMPILED) {
+    // A script of the skill was run. It goes: what is in there would run in the place of the script that was approved.
+    remove(path.join(dir, at));
+    return new Map();
+  }
   const inside = read(dir, at);
   // An empty folder is something that was not written.
   return inside?.size === 0 ? new Map([[`${at}/`, '']]) : inside;
@@ -62,16 +75,14 @@ function isWhole(dir: string, hash: string): boolean {
   return files !== null && hashOf(files) === hash;
 }
 
-/** Removes whatever is there; a link goes itself, and what it points to stays. */
-const remove = (target: string): void => fs.rmSync(target, { recursive: true, force: true });
-
 /** Writes the files in a new folder, then puts it at `dir`. */
 function write(dir: string, files: Files): void {
   const fresh = `${dir}.new-${randomBytes(6).toString('hex')}`;
   for (const [name, text] of files) {
     const file = path.join(fresh, name);
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(file, text, { mode: 0o600, flag: 'wx' });
+    // A script that names its program is one to run.
+    fs.writeFileSync(file, text, { mode: text.startsWith('#!') ? 0o700 : 0o600, flag: 'wx' });
   }
   if (fs.lstatSync(dir, { throwIfNoEntry: false })) {
     const old = `${dir}.old-${randomBytes(6).toString('hex')}`;

@@ -177,3 +177,14 @@ test('a failure that is a bug is logged without what the session wrote', async (
   assert.equal(errors[0][0], '[agents] agent_memory failed');
   assert.ok(!errors.flat().map(String).join(' ').includes('private words'));
 });
+
+test('a skill with files is read with their names and the folder they are in', async (t) => {
+  const { call, knowledge } = withAgent(t);
+  const files = [{ path: 'scripts/run.sh', text: '#!/bin/sh\n' }];
+  knowledge.skillBook.install('a', { name: 'release', description: 'How', body: 'Steps', files }, 'catalog');
+  const { value } = await call('agent_skills', { action: 'read', name: 'release' });
+  assert.deepEqual(value.files, ['scripts/run.sh']);
+  assert.equal(fs.readFileSync(path.join(value.folder, 'scripts', 'run.sh'), 'utf8'), '#!/bin/sh\n');
+  knowledge.skillFolder = () => null;
+  assert.deepEqual((await call('agent_skills', { action: 'read', name: 'release' })).value, { name: 'release', description: 'How', body: 'Steps', files: ['scripts/run.sh'] });
+});

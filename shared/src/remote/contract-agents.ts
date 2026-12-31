@@ -5,6 +5,7 @@
 
 import type { AgentCli } from '../agent-profile';
 import type { AgentAskMethods } from './contract-agents-ask';
+import type { AgentCatalogMethods } from './contract-agents-catalog';
 import type { AgentKnowledgeMethods } from './contract-agents-knowledge';
 import type { AgentProfileMethods } from './contract-agents-profiles';
 import type { AgentQualityMethods } from './contract-agents-quality';
@@ -21,6 +22,6 @@ type AgentStartMethods = {
   'get-agents': { params: []; result: { agents: RemoteAgent[] } };
 };
 
-type AgentMethods = AgentStartMethods & AgentProfileMethods & AgentKnowledgeMethods & AgentAskMethods & AgentQualityMethods & AgentUnattendedMethods;
+type AgentMethods = AgentStartMethods & AgentProfileMethods & AgentKnowledgeMethods & AgentAskMethods & AgentCatalogMethods & AgentQualityMethods & AgentUnattendedMethods;
 
 export type { AgentMethods };

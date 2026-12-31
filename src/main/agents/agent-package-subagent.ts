@@ -34,7 +34,7 @@ export function parseSubagent(text: string, fileName: string, runners: Runners):
       instructions: setting('instructions', cleaned('the instructions', body.trim(), notes)),
       ...{ cli: runs.cli, model: runs.model, effort: runs.effort },
     },
-    ...{ actions: [], skills: [], memory: [] },
+    ...{ actions: [], skills: [], memory: [], whole: null, textsFrom: null },
     notes,
   };
 }

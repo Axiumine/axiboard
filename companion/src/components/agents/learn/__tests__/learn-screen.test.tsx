@@ -97,7 +97,8 @@ describe('nothing is sent before it is seen', () => {
     const screen = await show(<LearnScreen mode="tidy" profileId="a1" />);
     await go(screen, 'Continue');
     await pressLabel(screen, 'Asked to: Claude Code');
-    await go(screen, 'Claude Code');
+    // The line of the sheet that says it is the one chosen.
+    await go(screen, 'chosen');
     expect(asked('prepare-agent-learn')).toHaveLength(1);
     await pressLabel(screen, 'Asked to: Claude Code');
     await go(screen, 'Codex');

@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A microphone on every text field of Axiboard: a click opens it, with a small bar that stays until you stop it, wherever you go meanwhile. The words go in the field that is selected at the stop, or in the clipboard when none is. **Settings › Voice › Dictation** turns it off.
 - **Write while I speak**, in that bar and in Settings › Voice, writes each sentence as soon as it is said.
 - **Set up Axiboard**, at the first start: which coding agents are on the computer, the download of dictation with a field to try it in, the notifications, the pairing of a phone and a first project. Each step can be left out. An install from before sees the voice alone, once. Settings › Application opens all of it again.
+- **A catalog of ready agents.** The Agents tab has two lists: **Catalog**, with some two hundred ready agents by area (software, security, design, marketing, finance, research, games, maps and more), and **Used**. A ready agent has its instructions and, where good ones exist, its skills already in it. It has no memory until it works: from its first session, or the first question it answers, it is in **Used** and learns on its own. In Axiboard Mobile and Axiboard Remote too.
+- **A penetration tester among the ready agents**, written for authorized engagements: it works only inside a written scope, proves each finding, and comes with the **artex** skill, which drives a self-hosted ARTEX instance.
+- **Export all of an agent.** Export has two choices: a copy to share, as before, or all of it, with its settings, skills, every memory and the history of its instructions, to bring it back as it was somewhere else.
+- **Reset an agent.** In its Settings, after two questions: it forgets what it learnt, and one of the catalog goes back to how the catalog has it. In Axiboard Mobile and Axiboard Remote too, and in the menu of the agent's page in Axiboard Server.
+- A skill can have files beside its `SKILL.md` (references, scripts). You read them before you approve it, and the session of the agent has them.
+- A question to an agent can leave it something to remember: it waits for your yes in its Memory, as what a session proposes.
+- Sessions find the agents of the catalog with `list_agents` and call them with `ask_agent` and `start_session`.
 
 ### Changed
 
@@ -55,9 +62,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone and in Axiboard Remote, what is done only at the computer is listed, with the reason.
 - Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.
 - The microphone of a Chat and of a terminal no longer closes by itself when you are silent: it listens until you stop it, for ten minutes at most, and writes all of it then.
+- The search of the agents finds every word you type, in any order.
+- An agent's skill is no longer said to name files that are gone when they are the skill's own, or examples of a skill published for everyone.
 
 ### Fixed
 
+- Opening a project's Files tab no longer shows an error for a file that was open and has since been deleted: its tab closes.
+- A zoomed image is moved by dragging it with the mouse.
 - A session that waits for a permission shows its request in the Chat and on its card of the Session Overview also after you looked at it.
 
 ### Removed

@@ -19,7 +19,7 @@ import type { WindowSpec } from '@/windows/window-spec';
 const PopOut = ({ spec, label }: { spec: WindowSpec; label: string }) => <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />;
 const popOut = (spec: WindowSpec, label: string) => ({ headerRight: () => <PopOut spec={spec} label={label} /> });
 
-// A phone opens on Needs you, the first of its bar; a computer on Sessions.
+// A phone opens on Needs you, the first of its bar; a computer goes on from the Terminals to its last list (SideTabs).
 export const unstable_settings = { initialRouteName: ON_COMPUTER ? 'index' : 'needs' };
 
 /** The app starts at `/`, which is the Terminals: a phone goes on to Needs you, once. */
@@ -72,7 +72,7 @@ export default function TabsLayout() {
     >
       <TabsNavigator.Screen name="needs" options={{ title: 'Needs you', ...own }} />
       <TabsNavigator.Screen name="projects" options={{ title: 'Projects', ...own }} />
-      <TabsNavigator.Screen name="index" options={{ title: 'Sessions', ...(ON_COMPUTER || canPopOut ? {} : own) }} />
+      <TabsNavigator.Screen name="index" options={{ title: 'Terminals', headerShown: false }} />
       <TabsNavigator.Screen name="roster" options={{ title: 'Agents', ...own }} />
       <TabsNavigator.Screen name="plans" options={{ title: 'Plans', ...own }} />
       <TabsNavigator.Screen name="opened" options={{ title: 'Files', ...own }} />

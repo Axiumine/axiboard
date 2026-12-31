@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
-import { useAppTabs } from '@/components/AppTabBar';
+import { useAgentRead } from '@/agents/api';
+import { barName, useAppTabs } from '@/components/AppTabBar';
 import { NumberIcon } from '@/components/NumberIcon';
 import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
@@ -18,7 +19,7 @@ import { SideComputer } from './SideComputer';
 const AGENTS = { name: 'agents', label: 'Agents', icon: 'people-outline' } as const;
 
 /** The desktop's one row, in its order: the lists and Agents, then, after the divider, Terminals and the pages. */
-const BEFORE = ['needs', 'projects', 'agents', 'opened', 'plans'];
+const BEFORE = ['projects', 'agents', 'opened'];
 const AFTER = ['index', 'processes', 'stats', 'notifications', 'settings'];
 const ICON = 20;
 
@@ -56,8 +57,11 @@ export function SideStrip({ side, main, onTab, bottomInset }: { side: string; ma
       bell.current?.measureInWindow((bellX, bellY, bellWidth, bellHeight) => setBubble({ strip: around, bell: { x: bellX, y: bellY, width: bellWidth, height: bellHeight } }));
     });
   };
-  const isLit = (name: string) => name === side || name === main;
+  // The plans are in Files.
+  const here = barName(side);
+  const isLit = (name: string) => name === here || (!!main && name === barName(main));
   const agents = useCapability('get-agent-profiles');
+  const active = useAgentRead('get-agent-profiles', agents ? [] : null).data?.filter((agent) => agent.status === 'active').length;
   // Agents is a screen of its own, over the workspace, where the tabs have none for it.
   const all: readonly Tab[] = agents && !tabs.some((tab) => tab.name === 'agents') ? [...tabs, AGENTS] : tabs;
   const inOrder = (names: readonly string[]) => names.flatMap((name) => all.filter((tab) => tab.name === name));
@@ -68,7 +72,7 @@ export function SideStrip({ side, main, onTab, bottomInset }: { side: string; ma
       else if (tab === AGENTS) router.push('/agents');
       else onTab(tab.name);
     };
-    return <StripTab key={tab.name} at={isBell ? bell : undefined} tab={tab} number={numbers[tab.name]} lit={isLit(tab.name) || (isBell && !!bubble)} here={tab.name === side} onPress={press} />;
+    return <StripTab key={tab.name} at={isBell ? bell : undefined} tab={tab} number={tab === AGENTS ? active?.toString() : numbers[tab.name]} lit={isLit(tab.name) || (isBell && !!bubble)} here={tab.name === here} onPress={press} />;
   };
   return (
     <View style={[styles.strip, bottomInset === undefined ? styles.above : [styles.below, { paddingBottom: bottomInset }]]} accessibilityRole="tablist" ref={strip}>

@@ -22,6 +22,7 @@ jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ pr
 
 // What the file view shows, none of which moves for the keyboard.
 jest.mock('expo-sharing', () => ({}));
+jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CodeEditor', () => ({ CodeEditor: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));

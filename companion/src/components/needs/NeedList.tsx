@@ -12,7 +12,7 @@ import type { Project } from '@/projects/model';
 import { cliLabel, type Session } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import type { EveryNeed } from '@axiboard/shared/overview/everywhere';
-import { NeedCard, type NeedButton } from './NeedCard';
+import { NeedCard, TERMINAL, type NeedButton } from './NeedCard';
 import { asksText, kindOf, permissionOf } from './need-words';
 import { openSession, useNeedRun } from './useNeedRun';
 
@@ -21,12 +21,14 @@ type Props = {
   projects: readonly Project[];
   sessions: readonly Session[];
   refresh: () => Promise<unknown>;
+  /** In a sidebar: smaller cards. */
+  compact?: boolean;
 };
 
 /** The session a row of the sessions is about. */
 const sessionIdOf = (need: EveryNeed): string | null => (need.row.open?.op === 'open-session' ? need.row.open.id : null);
 
-export function NeedList({ needs, projects, sessions, refresh }: Props) {
+export function NeedList({ needs, projects, sessions, refresh, compact = false }: Props) {
   const online = useConnection((s) => s.status.state === 'online');
   const computer = useConnection((s) => s.desktop?.name) ?? 'the computer';
   const confirmations = useConfirmations();
@@ -50,7 +52,7 @@ export function NeedList({ needs, projects, sessions, refresh }: Props) {
     if (id && kind === 'question') return [{ label: 'Answer', primary: true, onPress: () => openSession(id, 'chat') }];
     if (id && kind === 'plan') return [{ label: 'Review plan', onPress: () => openSession(id, 'chat') }];
     if (id && kind === 'diff') return [{ label: 'Review change', onPress: () => router.push({ pathname: '/ide-diff', params: { diffId: need.row.key.split(':')[2] } }) }];
-    if (id && kind !== 'other') return [{ label: 'Open terminal', onPress: () => openSession(id, 'terminal') }];
+    if (id && kind !== 'other') return [{ label: TERMINAL, onPress: () => openSession(id, 'terminal') }];
     const project = projects.find((one) => one.id === need.projectId);
     return project ? (need.row.buttons ?? []).map((button) => ({ label: button.label, disabled: !settled, onPress: () => run(project, button.action, button) })) : [];
   };
@@ -67,6 +69,7 @@ export function NeedList({ needs, projects, sessions, refresh }: Props) {
         const project = projects.find((one) => one.id === need.projectId);
         return (
           <NeedCard
+            compact={compact}
             key={`${need.projectId}:${need.from}:${need.row.key}`}
             title={need.row.text}
             under={[need.project, asksText(need, session ? cliLabel(session) : 'Claude', !online)].filter(Boolean).join(' · ')}

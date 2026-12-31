@@ -15,7 +15,7 @@ import { FilterChips } from './ListControls';
 /**
  * The top of the Session Overview page beside the sidebar, as on the desktop:
  * its title, how many sessions, what is filtered, New session and the button
- * that opens those shown in windows. The toolbar and the search are the sidebar's.
+ * that opens those shown in windows. The toolbar and the search are under it (ListControls).
  */
 export function OverviewHeader({ model, shown, view }: { model: ListModel; shown: readonly string[]; view?: ReactNode }) {
   const canOpenWindows = useCanOpenWindows();

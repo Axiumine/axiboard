@@ -17,8 +17,7 @@ type Tab = { name: string; label: string; icon: Icon };
 /** The tabs of the strip on a computer and on DeX (computer/SideStrip), and the pages the palette goes to, Plans, the Task Manager and Notifications only show when the computer has them. */
 export const APP_TABS: readonly Tab[] = [
   { name: 'projects', label: 'Projects', icon: 'briefcase-outline' },
-  { name: 'index', label: 'Sessions', icon: 'terminal-outline' },
-  { name: 'plans', label: 'Plans', icon: 'list-outline' },
+  { name: 'index', label: 'Terminals', icon: 'terminal-outline' },
   { name: 'opened', label: 'Files', icon: 'document-text-outline' },
   { name: 'stats', label: 'Stats', icon: 'bar-chart-outline' },
   { name: 'processes', label: 'Task Manager', icon: 'hardware-chip-outline' },
@@ -29,9 +28,8 @@ export const APP_TABS: readonly Tab[] = [
 /** The tabs the computer in use has. */
 export function useAppTabs() {
   const taskManager = useCapability('get-process-usage');
-  const plans = useCapability('get-plans');
   const notifications = useCapability('get-notifications');
-  const has: Record<string, boolean> = { processes: taskManager, plans, notifications };
+  const has: Record<string, boolean> = { processes: taskManager, notifications };
   return APP_TABS.filter((tab) => has[tab.name] ?? true);
 }
 
@@ -46,7 +44,7 @@ export const PHONE_TABS: readonly Tab[] = [
 ];
 
 /** The item of the bar a tab is under: the plans are in Files. */
-const barName = (tab: string): string => (tab === 'plans' ? 'opened' : tab);
+export const barName = (tab: string): string => (tab === 'plans' ? 'opened' : tab);
 
 /** The number in each icon, and how many wait for the user. */
 function useBarNumbers(): { numbers: ReturnType<typeof useTabNumbers>; waiting: number } {

@@ -27,7 +27,6 @@ export function tabNumbers({ projects, running, counts, accounts, memory, unread
   return {
     projects: projects && String(projects.filter((project) => project.status === 'active').length),
     index: running === undefined ? undefined : String(running),
-    plans: counts && String(counts.plans),
     opened: counts && String(counts.openedFiles.length),
     stats: accounts ? String(accounts) : undefined,
     processes: memory || undefined,

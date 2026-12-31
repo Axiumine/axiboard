@@ -58,7 +58,7 @@ export function OverviewPage({
   onShown,
 }: {
   projectId?: string;
-  /** The page beside the sidebar, which has the toolbar and the search. */
+  /** The page of the workspace beside a sidebar: a title and New session over its toolbar. */
   beside?: boolean;
   /** The phone's Terminals: a chip for each thing a session does, over the cards. */
   byChips?: boolean;
@@ -208,7 +208,8 @@ export function OverviewPage({
   return (
     <View style={styles.fill} onLayout={onLayout}>
       {byChips ? byState.chips : null}
-      {beside ? <OverviewHeader model={model} shown={order} view={wide ? <OverviewViewButton /> : null} /> : controls || search.searching ? <ListControls model={model} /> : null}
+      {beside ? <OverviewHeader model={model} shown={order} view={wide ? <OverviewViewButton /> : null} /> : null}
+      {beside || controls || search.searching ? <ListControls model={model} hideSummary={beside} /> : null}
       {!beside && wide ? (
         <View style={styles.viewRow}>
           <OverviewViewButton />

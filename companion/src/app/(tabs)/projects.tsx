@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { Redirect, router, Tabs, useNavigation } from 'expo-router';
+import { Redirect, router, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { useAgentRead } from '@/agents/api';
 import { ComputersLoading } from '@/components/ComputersLoading';
 import { ComputerSwitcher } from '@/components/ComputerSwitcher';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DonateBox } from '@/components/DonateBox';
-import { HeaderButton } from '@/components/HeaderButton';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { OneListControls } from '@/components/projects/OneListControls';
 import { EmptyProjects } from '@/components/projects/EmptyProjects';
@@ -28,8 +25,7 @@ import { ReorderCell, ReorderItem, ReorderProvider } from '@/components/reorder/
 import { SearchStopBar } from '@/components/SearchStopBar';
 import { SessionActions } from '@/components/SessionActions';
 import { SessionRow } from '@/components/SessionRow';
-import { Sheet } from '@/components/Sheet';
-import { GROUP_MODES, projectListRows, sessionEventTime, sessionsWithoutProject, type DrawerState, type ListRow } from '@/projects/drawer';
+import { projectListRows, sessionEventTime, sessionsWithoutProject, type DrawerState, type ListRow } from '@/projects/drawer';
 import { chooseProjectIcon } from '@/projects/icon';
 import { pinnedGroup, STARRED, type OrderGroup } from '@/projects/order';
 import { saveOrder } from '@/projects/save-order';
@@ -44,9 +40,11 @@ import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-st
 import { useSessionSearch } from '@/sessions/useSessionSearch';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { useDonate, useDonateBoxDue } from '@/store/donate';
-import { SIDE_BACKGROUND, SIDE_FIELD } from '@/computer/look';
+import { SideNeeds } from '@/components/needs/SideNeeds';
+import { SIDE_BACKGROUND } from '@/computer/look';
 import { SideAction } from '@/computer/SideAction';
 import { ON_COMPUTER } from '@/shell/words';
+import { useCanOpenWindows } from '@/windows/open';
 import { chrome, colors, spacing } from '@/theme';
 
 /**
@@ -71,7 +69,6 @@ export default function ProjectsScreen() {
   const tree = useProjectTree();
   const now = useMinute();
   const ui = useListUi();
-  const [grouping, setGrouping] = useState(false);
   const [actionsFor, setActionsFor] = useState<Session | null>(null);
   const [projectActionsFor, setProjectActionsFor] = useState<Project | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -79,10 +76,6 @@ export default function ProjectsScreen() {
   const canOrderStarred = useCapability('set-starred-order');
   const canOrderPinned = useCapability('set-pinned-order');
   const canSetIcon = useCapability('import-project-icon');
-  const hasAgents = useCapability('get-agents');
-  // The desktop's number on its Agents tab: the active ones.
-  const agentRows = useAgentRead('get-agent-profiles', ON_COMPUTER && hasAgents ? [] : null).data;
-  const activeAgents = agentRows?.filter((agent) => agent.status === 'active').length;
   const donateDue = useDonateBoxDue();
   const closeDonate = useDonate((s) => s.close);
 
@@ -102,11 +95,12 @@ export default function ProjectsScreen() {
 
   // A search finds projects by name and sessions by what was said or their title, in projects or not.
   const allSessions = useMemo(() => [...projects.flatMap(projectSessions), ...otherAll.flatMap((f) => f.sessions)], [projects, otherAll]);
-  // On a phone this is one list with all the sessions: one search for both its views.
+  // Projects and sessions are one list: one search for both its views.
   const choice = useOneList();
   const shared = useShared('all', 'query');
-  const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, ON_COMPUTER ? undefined : shared);
-  const allView = !ON_COMPUTER && choice.view === 'sessions';
+  const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, shared);
+  const allView = choice.view === 'sessions';
+  const sidebar = useCanOpenWindows() || ON_COMPUTER;
   const empty = useMemo(() => projects.filter((project) => !projectSessions(project).some((one) => !one.archived)), [projects]);
   const isRunning = useCallback((id: string) => isLive(live[id]), [live]);
   const clearSearchOverrides = useListUi((s) => s.clearSearchOverrides);
@@ -133,7 +127,7 @@ export default function ProjectsScreen() {
             .sort((a, b) => sessionEventTime(b) - sessionEventTime(a))
         : [];
     };
-    return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now, showsEmpty: ON_COMPUTER ? undefined : choice.showsEmpty });
+    return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now, showsEmpty: choice.showsEmpty });
   }, [projects, folders.data, otherAll, treeAll.data, matchIds, search, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf, choice.showsEmpty]);
 
   // Each group ordered by dragging, its ids in the order on screen.
@@ -275,24 +269,10 @@ export default function ProjectsScreen() {
   if (!loaded) return <ComputersLoading />;
   if (!desktop) return <Redirect href="/pair" />;
 
-  const mode = GROUP_MODES.find((m) => m.key === ui.groupMode) ?? GROUP_MODES[0];
   return (
     <View style={styles.screen}>
       {ON_COMPUTER ? (
-        <>
-          <Tabs.Screen
-            options={{
-              headerRight: () => (
-                <View style={styles.headerButtons}>
-                  {hasAgents ? <HeaderButton icon="people-outline" accessibilityLabel="Agents" disabled={!online} onPress={() => router.push('/agents')} /> : null}
-                  <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
-                  <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
-                </View>
-              ),
-            }}
-          />
-          <ComputerSwitcher />
-        </>
+        <ComputerSwitcher />
       ) : (
         <PageHeader title="Projects">
           <PageButton icon="calendar-outline" label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
@@ -300,24 +280,11 @@ export default function ProjectsScreen() {
         </PageHeader>
       )}
       <ConnectionBanner />
-      {ON_COMPUTER ? (
-        <View style={styles.controls}>
-          <View style={styles.searchRow}>
-            <TextInput value={query} onChangeText={setQuery} placeholder="Search projects and sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
-            <Pressable onPress={() => setGrouping(true)} style={({ pressed }) => [styles.group, pressed && styles.groupPressed]} accessibilityRole="button" accessibilityLabel={`Group sessions by ${mode.label}`}>
-              <Text style={styles.groupText}>{mode.label}</Text>
-              <Ionicons name="chevron-down" size={13} color={colors.textDim} />
-            </Pressable>
-          </View>
-          {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
-        </View>
-      ) : (
-        <OneListControls query={query} onQuery={setQuery} empty={empty.length}>
-          {searching && !allView ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
-        </OneListControls>
-      )}
+      {sidebar ? <SideNeeds /> : null}
+      <OneListControls query={query} onQuery={setQuery} empty={empty.length}>
+        {searching && !allView ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
+      </OneListControls>
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
-      {ON_COMPUTER && hasAgents ? <SideAction label="Agents" count={activeAgents} disabled={!online} onPress={() => router.push('/agents')} /> : null}
       {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
       {allView ? <SessionList hideSearch footer={choice.showsEmpty && !searching ? <EmptyProjects projects={empty} now={now} onOpen={openProject} onActions={setProjectActionsFor} onNewSession={(id) => newSession(`p:${id}`)} /> : null} /> : null}
       {allView ? null : (
@@ -349,7 +316,6 @@ export default function ProjectsScreen() {
       )}
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
       {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
-      <Sheet visible={grouping} title="Group each project's sessions by" options={GROUP_MODES.map((m) => ({ label: m.label, hint: m.key === ui.groupMode ? 'current' : undefined, onPress: () => ui.setGroupMode(m.key) }))} onClose={() => setGrouping(false)} />
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
       {ON_COMPUTER ? null : <NewSessionFab />}
@@ -359,14 +325,6 @@ export default function ProjectsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, gap: spacing.sm },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  search: { flex: 1, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: 9, fontSize: 15, ...SIDE_FIELD },
-  // The grouping combo, as the desktop has it beside its search field.
-  group: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, ...SIDE_FIELD },
-  groupPressed: { opacity: 0.6 },
-  groupText: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
   list: { paddingBottom: spacing.xl },
   room: { paddingBottom: FAB_ROOM },
   donate: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },

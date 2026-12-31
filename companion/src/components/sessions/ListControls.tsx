@@ -36,7 +36,7 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: { icon?:
  * (the desktop's panel, as a sheet) and Re-sort, how many sessions and what is
  * filtered. `tools` are more pills for the end of the row.
  */
-export function ListControls({ model, tools, hideSearch = false }: { model: ListModel; tools?: ReactNode; hideSearch?: boolean }) {
+export function ListControls({ model, tools, hideSearch = false, hideSummary = false }: { model: ListModel; tools?: ReactNode; hideSearch?: boolean; hideSummary?: boolean }) {
   const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, resort } = model;
   const { projects } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
@@ -68,12 +68,14 @@ export function ListControls({ model, tools, hideSearch = false }: { model: List
         {tools}
       </ScrollView>
       {/* A search has its own count and Stop, under here. */}
-      <View style={styles.summary}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fillRow} contentContainerStyle={styles.chipRow} keyboardShouldPersistTaps="handled">
-          {search.searching ? null : <Text style={styles.count}>{data.ready ? countLabel(list.total, list.running) : ''}</Text>}
-          <FilterChips model={model} />
-        </ScrollView>
-      </View>
+      {hideSummary ? null : (
+        <View style={styles.summary}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fillRow} contentContainerStyle={styles.chipRow} keyboardShouldPersistTaps="handled">
+            {search.searching ? null : <Text style={styles.count}>{data.ready ? countLabel(list.total, list.running) : ''}</Text>}
+            <FilterChips model={model} />
+          </ScrollView>
+        </View>
+      )}
       {search.searching ? <SearchStopBar results shown={list.total} running={list.runningSessions} leftOut={search.excluded.size} query={search.search} onRestore={search.restore} /> : null}
       <ViewSheet
         visible={viewOpen}

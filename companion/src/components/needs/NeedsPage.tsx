@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The first page of the phone: what waits for the user in all the projects, then who is working and what is unread.
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -13,23 +12,16 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
 import { SessionRow } from '@/components/SessionRow';
 import { useEveryNeeds } from '@/needs/useEveryNeeds';
+import { useEverySession, useProjectNames } from '@/needs/useEverySession';
 import { useShown } from '@/layout/shown';
-import { projectSessions } from '@/projects/model';
 import { useSessionMemory } from '@/processes/session-memory';
 import { rowState, type Session } from '@/sessions/model';
-import { request, useConnection } from '@/store/connection';
+import { useConnection } from '@/store/connection';
 import { useAsItWasAt } from '@/store/last-online';
 import { colors, spacing } from '@/theme';
 import { NeedList } from './NeedList';
 import { OfflineCard } from './OfflineCard';
 import { openSession } from './useNeedRun';
-
-/** Every session the computer lists, in a project or not. */
-function useEverySession(): Session[] {
-  const online = useConnection((s) => s.status.state === 'online');
-  const folders = useQuery({ queryKey: ['projects'], queryFn: () => request('get-projects', [false]), enabled: online });
-  return useMemo(() => (folders.data ?? []).flatMap((folder) => folder.sessions), [folders.data]);
-}
 
 function Sessions({ title, sessions, projectNames }: { title: string; sessions: Session[]; projectNames: ReadonlyMap<string, string> }) {
   const live = useConnection((s) => s.live);
@@ -59,7 +51,7 @@ export function NeedsPage() {
   const at = useAsItWasAt();
   const { needs, known, projects, refresh } = useEveryNeeds(useShown());
   const sessions = useEverySession();
-  const projectNames = useMemo(() => new Map(projects.flatMap((project) => projectSessions(project).map((s) => [s.sessionId, project.name] as const))), [projects]);
+  const projectNames = useProjectNames(projects);
   const inState = (states: readonly string[]) => sessions.filter((session) => states.includes(rowState(session.sessionId, live[session.sessionId], notices)));
   const working = inState(['busy', 'subagent']);
   const unread = inState(['unread']);

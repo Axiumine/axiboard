@@ -20,7 +20,7 @@ import { useCanOpenWindows } from '@/windows/open';
 // tablet), where the sidebar is the left screen. With both screens to themselves (the root of the
 // carousel, AppStack, with nothing open on the right yet) Projects is always
 // on the left, the tab bar under it, and the other tab in use on the right:
-// Needs you at first, then whichever the bar picks. Otherwise (something open
+// Needs you at first (the Terminals beside a strip), then whichever the bar picks. Otherwise (something open
 // on the right, or the Duo folded) the tab in use and the bar, on one screen:
 // the bar changes the left screen and leaves the right one alone. On DeX the
 // bar is the desktop's strip in two rows (SideStrip), on a Duo the phone's.
@@ -70,7 +70,7 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   const sidebar = hasSidebar();
   const asOnComputer = useCanOpenWindows();
   // The tab on the right side by side: the last one in use other than Projects.
-  const [rightTab, setRightTab] = useState(focused.name === 'projects' ? 'needs' : focused.name);
+  const [rightTab, setRightTab] = useState(focused.name === 'projects' ? (asOnComputer ? 'index' : 'needs') : focused.name);
   if (focused.name !== 'projects' && focused.name !== rightTab) setRightTab(focused.name);
   const shownNames = both ? ['projects', rightTab] : [focused.name];
   // A session opened anywhere: on a Duo the left screen shows it in Projects, highlighted.

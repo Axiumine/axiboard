@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DiffLines } from '@/components/git/DiffLines';
+import { DiffBody } from '@/components/git/DiffBody';
 import { mono } from '@/components/git/diff-style';
 import { diffLines } from '@/git/model';
 import { FILE_TOOLS, fileLetter, fileRows, needsTextDiff, noPatchText, type PullRequestFile } from '@/pulls/model';
@@ -256,11 +256,9 @@ function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleV
 function Patch({ patch, filename }: { patch: string; filename: string }) {
   const lines = useMemo(() => diffLines(patch), [patch]);
   return (
-    <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
-      <View>
-        <DiffLines lines={lines} filename={filename} style={styles.line} />
-      </View>
-    </ScrollView>
+    <View style={styles.diff}>
+      <DiffBody lines={lines} filename={filename} style={styles.line} contentStyle={styles.diffContent} />
+    </View>
   );
 }
 

@@ -115,8 +115,6 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
   },
 ];
 
-export type { FieldChoice, AccentPreset, FeatureField };
-
 /** A line of Settings › Notifications: a kind of notification to have, or after how long. */
 interface AlertField {
   key: string;
@@ -139,4 +137,5 @@ const ALERT_FIELDS: readonly AlertField[] = [
   { key: 'notifyAgents', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When an Agent Notifies You', help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
 ];
 
+export type { FieldChoice, AccentPreset, FeatureField, AlertField };
 export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS, ALERT_FIELDS };

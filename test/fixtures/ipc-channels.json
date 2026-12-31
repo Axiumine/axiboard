@@ -656,6 +656,8 @@
   "setupRemoteTunnel": "invoke remote-tunnel-setup",
   "shareFile": "invoke share-file",
   "showLog": "invoke show-log",
+  "getFirstSteps": "invoke get-first-steps",
+  "endFirstSteps": "invoke end-first-steps",
   "stageProjectGitFiles": "invoke stage-project-git-files",
   "stageProjectGitLines": "invoke stage-project-git-lines",
   "startMemoryUpdate": "invoke start-memory-update",

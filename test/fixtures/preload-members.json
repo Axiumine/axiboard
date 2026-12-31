@@ -659,6 +659,8 @@
   "setupRemoteTunnel": "function",
   "shareFile": "function",
   "showLog": "function",
+  "getFirstSteps": "function",
+  "endFirstSteps": "function",
   "stageProjectGitFiles": "function",
   "stageProjectGitLines": "function",
   "startMemoryUpdate": "function",

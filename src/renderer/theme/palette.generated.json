@@ -812,6 +812,22 @@
    "kind": "plain",
    "text": "#f0b060"
   },
+  "--axc-plain-00000024": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.14)"
+  },
+  "--axc-plain-ffffff0f-2": {
+   "kind": "plain",
+   "text": "rgba(255, 255, 255, 0.06)"
+  },
+  "--axc-border-ffffff0f-2": {
+   "kind": "border",
+   "text": "rgba(255, 255, 255, 0.06)"
+  },
+  "--axc-plain-00000038": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.22)"
+  },
   "--axc-plain-00000099": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.6)"
@@ -1980,7 +1996,7 @@
    "kind": "plain",
    "text": "#d8d8ea"
   },
-  "--axc-plain-00000038": {
+  "--axc-plain-00000038-2": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.22)"
   },

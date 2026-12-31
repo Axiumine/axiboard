@@ -16,6 +16,7 @@ type Tab = { name: string; label: string; icon: Icon };
 
 /** The tabs of the strip on a computer and on DeX (computer/SideStrip), and the pages the palette goes to, Plans, the Task Manager and Notifications only show when the computer has them. */
 export const APP_TABS: readonly Tab[] = [
+  { name: 'needs', label: 'Needs you', icon: 'chatbubble-ellipses-outline' },
   { name: 'projects', label: 'Projects', icon: 'briefcase-outline' },
   { name: 'index', label: 'Sessions', icon: 'terminal-outline' },
   { name: 'plans', label: 'Plans', icon: 'list-outline' },
@@ -55,7 +56,7 @@ function useBarNumbers(): { numbers: ReturnType<typeof useTabNumbers>; waiting: 
   const agents = useAgentRead('get-agent-profiles', hasAgents ? [] : null).data;
   const active = agents?.filter((agent) => agent.status === 'active').length;
   const waiting = useEveryNeeds().needs.length;
-  return { numbers: { ...numbers, roster: active === undefined ? undefined : String(active) }, waiting };
+  return { numbers: { ...numbers, needs: undefined, roster: active === undefined ? undefined : String(active) }, waiting };
 }
 
 /** The phone's tab bar. `selected` are the tabs on screen (two on a Surface Duo open across both screens). */

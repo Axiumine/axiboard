@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Remote shows the computer in use at the top of the sidebar, with its state and network, and changes it from there.
+- The menu of a session on a phone and in Axiboard Remote has **Copy session ID**, and **Fork** for a running session too.
+- The Chat on a phone and in Axiboard Remote goes to the previous and the next prompt.
+- New project on a phone and in Axiboard Remote shows what Create will make.
+- The command palette of Axiboard Mobile and Axiboard Remote has the commands of Git, of the files and of the open file.
+- Axiboard Remote, tablets and phones with two screens show a diff side by side.
+- The Session Overview of Axiboard Remote and tablets has a **View** menu: columns, rows on a page, groups as sections or carousels.
+- The editor of Axiboard Mobile and Axiboard Remote goes to a definition, finds the usages, renames a symbol, and shows what a name is, with the language servers of the computer (the computer needs this version), and lists the symbols of the file and goes to a line.
+- PDF and PowerPoint files open in Axiboard Mobile and Axiboard Remote.
+- The command palette of Axiboard Remote shows the keys of its commands.
+- **Show conflicts** of a pull request or merge request works on a phone and in Axiboard Remote too. The computer needs this version.
+- Settings › Installers on a phone and in Axiboard Remote: add and change entries, the install prompt, import and export. The computer needs this version.
+
+### Changed
+
+- Axiboard Remote has the frame of the desktop app: its icons in one row, Terminals after the divider, and Note, Tasks, Schedules and New session in the project's header.
+- When a phone or Axiboard Remote loses the connection, the last screen stays, with its time, and writing stops until the computer is back.
+- On a phone and in Axiboard Remote, what is done only at the computer is listed, with the reason.
+
 ## [1.42.0] - 2026-12-31
 
 ### Added

@@ -12,6 +12,7 @@ import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { PullConflicts } from '@/components/pulls/PullConflicts';
 import { CommitFiles, PullRequestFiles } from '@/components/pulls/PullRequestFiles';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -415,6 +416,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
               <Ionicons name="ellipsis-horizontal" size={20} color={colors.textDim} />
             </Pressable>
           </View>
+          {head?.state === 'OPEN' && head.mergeable === 'CONFLICTING' ? <PullConflicts projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} base={head.base} /> : null}
           {head?.state === 'CLOSED' ? <SaveAsTrialButton request={{ projectId: pullRef.projectId, folder: pullRef.folder, head: head.headOid, base: head.base, title: item?.title || `#${pullRef.number}` }} /> : null}
           {notice ? (
             <Pressable onPress={() => setPullNotice(pullRef.projectId, null)} style={[styles.notice, { borderLeftColor: notice.kind === 'error' ? colors.danger : notice.kind === 'ok' ? colors.running : colors.accent }]} accessibilityRole="alert" accessibilityHint="Dismiss">

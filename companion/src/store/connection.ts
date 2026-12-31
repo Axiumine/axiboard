@@ -34,6 +34,8 @@ type ConnectionStore = {
   /** The computer in use. */
   desktop: SavedDesktop | null;
   status: ConnectionStatus;
+  /** When the computer in use stopped answering, after it had; null while it answers, or when it never did. */
+  offlineSince: number | null;
   live: Record<string, LiveState>;
   /** Unread and needs-you marks, shared with the desktop. */
   notices: Notices;
@@ -78,6 +80,12 @@ const CHECK_TIMEOUT_MS = 15_000;
 
 let client: Client | null = null;
 let foreground = true;
+/** When the computer stopped answering, as `status` comes after `before`. */
+function offlineSince(before: { status: ConnectionStatus; offlineSince: number | null }, status: ConnectionStatus): number | null {
+  if (status.state === 'online') return null;
+  return before.status.state === 'online' ? Date.now() : before.offlineSince;
+}
+
 const noNotices = (): Notices => ({ ready: new Set(), attention: new Set() });
 
 type DesktopEventListener = (event: DesktopEvent, args: any[]) => void;
@@ -226,7 +234,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
     liveRead = false;
     listRefresh.cancel();
     clearHandoffs();
-    set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, live: {}, notices: noNotices(), diffs: {}, viewing: null });
+    set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, offlineSince: null, live: {}, notices: noNotices(), diffs: {}, viewing: null });
     // First: the screens on show ask again at once, and the new computer is the one they ask.
     if (desktop) connect(desktop);
     forgetAnswers();
@@ -243,7 +251,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
       onStatus: (status) => {
         // A connection that was left behind has nothing to say about this one.
         if (client !== own) return;
-        set({ status });
+        set({ status, offlineSince: offlineSince(get(), status) });
         if (status.state === 'online') {
           // Everything may have changed while offline.
           refreshLive();
@@ -397,6 +405,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
     desktops: [],
     desktop: null,
     status: { state: 'closed' },
+    offlineSince: null,
     live: {},
     notices: noNotices(),
     diffs: {},

@@ -1,24 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { DiffBody } from '@/components/git/DiffBody';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { lineDiff } from '@/git/history';
-import type { DiffLine } from '@/git/model';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import type { FileTimelineDiff as Change } from '@axiboard/shared/remote/dto-git';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
-const LINE_STYLES: Record<DiffLine['kind'], object> = {
-  meta: { color: colors.textFaint },
-  hunk: { color: colors.accent },
-  add: { color: '#8fd19e', backgroundColor: 'rgba(76,175,143,0.12)' },
-  del: { color: '#f19aa1', backgroundColor: 'rgba(224,108,117,0.12)' },
-  context: { color: colors.text },
-};
 
 /** What one commit of a file's Timeline changed in it (no hash: the uncommitted changes). */
 export default function FileDiffScreen() {
@@ -43,23 +36,7 @@ export default function FileDiffScreen() {
   if (change.isLoading) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!change.data?.ok) body = <Text style={styles.note}>{change.data?.error || 'Could not read this change.'}</Text>;
   else {
-    body = (
-      <ScrollView style={styles.body}>
-        <ScrollView horizontal contentContainerStyle={styles.content}>
-          <View>
-            {lines.length ? (
-              lines.map((line, i) => (
-                <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
-                  {line.text || ' '}
-                </Text>
-              ))
-            ) : (
-              <Text style={styles.line}>No differences.</Text>
-            )}
-          </View>
-        </ScrollView>
-      </ScrollView>
-    );
+    body = <ScrollView style={styles.body}>{lines.length ? <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} /> : <Text style={styles.line}>No differences.</Text>}</ScrollView>;
   }
 
   return (

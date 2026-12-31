@@ -17,7 +17,8 @@ describe('the numbers of the tabs', () => {
       version: '1.11.0',
     });
     expect(numbers).toEqual({ projects: '2', index: '3', plans: '48', opened: '2', stats: '2', processes: '19%', notifications: '4', settings: '1.11.0' });
-    expect(Object.keys(numbers)).toEqual(APP_TABS.map((tab) => tab.name));
+    // Needs you says how many wait with a badge of its own, not with a number in its icon.
+    expect(Object.keys(numbers)).toEqual(APP_TABS.map((tab) => tab.name).filter((name) => name !== 'needs'));
   });
 
   it('say zero where there is nothing, and nothing where it is not known', () => {

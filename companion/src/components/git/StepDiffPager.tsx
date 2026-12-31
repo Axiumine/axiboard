@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
-import { LINE_STYLES, mono } from '@/components/git/diff-style';
+import { DiffBody } from '@/components/git/DiffBody';
+import { mono } from '@/components/git/diff-style';
 import { compareTarget, UNCOMMITTED_HASH, type CompareStep, type FileChange } from '@/git/compare';
 import { stepTitle } from '@/git/compare-queries';
 import { lineDiff } from '@/git/history';
@@ -109,15 +110,7 @@ function Page({ projectId, folder, path, step, changed }: { projectId: string; f
   if (!lines.length) return <Text style={styles.centered}>No differences.</Text>;
   return (
     <ScrollView>
-      <ScrollView horizontal contentContainerStyle={styles.content}>
-        <View>
-          {lines.map((line, i) => (
-            <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
-              {line.text || ' '}
-            </Text>
-          ))}
-        </View>
-      </ScrollView>
+      <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} />
     </ScrollView>
   );
 }

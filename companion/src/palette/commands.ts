@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router, type Href } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useActionCommands } from '@/agents/actions/useActionCommands';
 import { useAwayCommands } from '@/agents/away/useAwayCommands';
@@ -16,13 +16,13 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsTabs } from '@/settings/tabs';
 import { sessionTitle } from '@/sessions/model';
 import { useListData } from '@/sessions/useListData';
-import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
+import { command, type PaletteCommand } from './command';
+import { gitCommands } from './git-commands';
+import { commandsHere } from './here';
 import { usePalette } from './store';
 
-export type PaletteCommand = { id: string; label: string; group: string; run: () => void };
-
-const command = (id: string, label: string, group: string, run: () => void): PaletteCommand => ({ id, label, group, run });
+export type { PaletteCommand };
 
 /** The open sessions by their names: what `>!` lists. */
 function useOpenSessions(): PaletteCommand[] {
@@ -63,17 +63,16 @@ function useCommands(): PaletteCommand[] {
   const actions = useActionCommands();
   const away = useAwayCommands();
   return [
-    command('new', 'New session', 'App', () => router.push('/new')),
+    command('new', 'New session', 'App', () => router.push('/new'), ['⌘N', 'Ctrl+N']),
     ...(hasAgents ? [command('app:agents', 'Agents', 'App', () => router.push(agentsHref))] : []),
     ...(canAskAgent ? [command('app:ask', 'Ask an agent', 'App', () => openAsk())] : []),
     ...actions,
     ...away,
-    ...(ON_COMPUTER ? [] : [command('app:needs', 'Needs you', 'App', () => router.navigate('/needs' as Href))]),
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),
     ...(canSend ? [command('app:send', 'Send to a device', 'App', () => useCenterDialogs.getState().openSend())] : []),
-    ...(router.canGoBack() ? [command('back', 'Back', 'App', () => router.back())] : []),
+    ...(router.canGoBack() ? [command('back', 'Back', 'App', () => router.back(), ['⌘[', 'Alt+Left'])] : []),
   ];
 }
 
@@ -86,7 +85,7 @@ function useJumps(sessions: PaletteCommand[]): PaletteCommand[] {
   const agents = useAgentJumps();
   return [
     ...(page?.tabs.map((tab) => command(`tab:${tab.key}`, `Go to tab ${tab.label}`, 'Project', () => page.select(tab.key))) ?? []),
-    ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`))),
+    ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`), tab.name === 'settings' ? ['⌘,', 'Ctrl+,'] : undefined)),
     ...projects.map((project) => command(`project:${project.id}`, `Go to project ${project.name}`, 'Projects', () => router.push({ pathname: '/project/[id]', params: { id: project.id } }))),
     ...projects.map((project) => command(`new:${project.id}`, `New session in ${project.name}`, 'Projects', () => router.push({ pathname: '/new', params: { projectId: project.id } }))),
     ...agents,
@@ -95,7 +94,17 @@ function useJumps(sessions: PaletteCommand[]): PaletteCommand[] {
   ];
 }
 
+/** What the project in front and the screen in front do: Git, its files, the open file. */
+function useHere(): PaletteCommand[] {
+  const page = usePalette((s) => s.page);
+  const git = page?.projectId && page.tabs.some((tab) => tab.key === 'git') ? gitCommands({ id: page.projectId, select: page.select }) : [];
+  // Read once, as the palette opens: the box itself does not change what is in front.
+  const [screen] = useState(commandsHere);
+  return [...screen, ...git];
+}
+
 export function usePaletteCommands() {
   const sessions = useOpenSessions();
-  return { commands: useCommands(), jumps: useJumps(sessions), sessions };
+  const here = useHere();
+  return { commands: [...here, ...useCommands()], jumps: useJumps(sessions), sessions };
 }

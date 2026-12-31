@@ -11,7 +11,7 @@ const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { InstallerStore } = require(paths.file('src/main/installers/store'));
-const { installNotice, installerPrompt, installersForDevice, isInstallerCli, registerInstallers } = require(paths.file('src/main/installers/ipc'));
+const { installNotice, installerPrompt, installersForDevice, exportTextForDevice, importTextFromDevice, isInstallerCli, registerInstallers } = require(paths.file('src/main/installers/ipc'));
 const { createRemoteApi } = require(paths.file('remote-api'));
 const { DEFAULT_SETTINGS } = require(paths.file('src/common/installers/prompt'));
 
@@ -213,4 +213,15 @@ test('a paired device reads the list with its names, and the prompt of a listed 
   assert.ok(state.installers[0].name);
   assert.ok(installerPrompt(entry.id, 'claude').prompt.includes(entry.url));
   assert.deepStrictEqual(installerPrompt('another', 'claude'), { ok: false, error: 'This entry is not in the list any more.' });
+});
+
+test("a device takes the user's own entries as a file's text, and gives one back", (t) => {
+  const { ask } = setup(t);
+  assert.deepStrictEqual(exportTextForDevice(), { ok: false, error: 'You have no installers of your own to export.' });
+  ask('save-installer', null, MINE);
+  const { text, count } = exportTextForDevice();
+  assert.strictEqual(count, 1);
+  assert.deepStrictEqual(importTextFromDevice(text), { ok: true, added: 0, duplicates: 1, invalid: 0 });
+  assert.strictEqual(importTextFromDevice('not a list').ok, false);
+  assert.deepStrictEqual(importTextFromDevice('x'.repeat(3_000_000)), { ok: false, error: 'This file is too large for a list of installers.' });
 });

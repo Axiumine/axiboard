@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQuery } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { cleanDisplayName, sessionState, sessionTitle, type Session } from '@/sessions/model';
+import { useOpenSession } from '@/projects/open-session';
+import { canFork, cleanDisplayName, sessionState, sessionTitle, type Session } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { request, useConnection } from '@/store/connection';
 import { useCanOpenWindows } from '@/windows/open';
@@ -12,6 +14,20 @@ import { openSessionWindow } from '@/windows/session-windows';
 import { useSessionExtras } from './session-extras/useSessionExtras';
 import { Sheet, type SheetOption } from './Sheet';
 import { TextPrompt } from './TextPrompt';
+
+/** A new conversation from where `sessionId` is now, which goes on by itself; then it shows. */
+async function fork(sessionId: string, open: (id: string) => void) {
+  try {
+    const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{ mode: 'fork', sessionId }]);
+    if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
+    await useConnection.getState().refreshLive();
+    open(result.sessionId);
+  } catch (err) {
+    Alert.alert('Could not fork', (err as Error).message);
+  } finally {
+    refreshSessionLists();
+  }
+}
 
 async function run(action: Promise<unknown>) {
   try {
@@ -48,6 +64,7 @@ export function SessionActions({
   const [renaming, setRenaming] = useState<Session | null>(null);
   const [moving, setMoving] = useState<Session | null>(null);
   const running = sessionState(live) !== 'idle';
+  const openSession = useOpenSession();
   const extras = useSessionExtras(session, running);
 
   const options: SheetOption[] = [...extra];
@@ -59,7 +76,10 @@ export function SessionActions({
     if (session.type !== 'terminal') options.push({ label: 'Move to project…', onPress: () => setMoving(session) });
     // The desktop answers with its new marks (session-notices-changed).
     if (session.type !== 'terminal') options.push({ label: unread ? 'Mark as read' : 'Mark as unread', onPress: () => run(request(unread ? 'mark-read' : 'mark-unread', [id])) });
+    options.push({ label: 'Copy session ID', onPress: () => void Clipboard.setStringAsync(id).catch(() => {}) });
     options.push(...extras.options);
+    // A session that is not running has Fork on its card; a running one has it here.
+    if (running && session.type !== 'terminal' && canFork(session)) options.push({ label: 'Fork', hint: 'a new session from here', onPress: () => void fork(id, openSession) });
     if (running) {
       options.push({
         label: 'Stop',

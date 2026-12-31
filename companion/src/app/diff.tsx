@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { DiffBody } from '@/components/git/DiffBody';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -119,15 +120,7 @@ export default function DiffScreen() {
         <>
           {empty ? <Text style={styles.empty}>No differences.</Text> : null}
           <ScrollView>
-            <ScrollView horizontal contentContainerStyle={styles.content}>
-              <View>
-                {lines.map((line, i) => (
-                  <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
-                    {line.text || ' '}
-                  </Text>
-                ))}
-              </View>
-            </ScrollView>
+            <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} />
           </ScrollView>
         </>
       )}

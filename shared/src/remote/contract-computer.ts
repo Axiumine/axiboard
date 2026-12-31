@@ -21,6 +21,7 @@ import type { ProjectVcs } from './dto-git';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { GlobalSettingsInfo, KnowledgeBinary, KnowledgeConfig, SavedGlobalSettings } from './dto-review';
 import type { LanguageServersAnswer } from './dto-lsp';
+import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from './dto-code';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
@@ -29,7 +30,10 @@ import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPul
 import type { Maybe } from './maybe';
 
 type ComputerMethods = {
-  // remote-installers.ts: an install names an entry of the computer's list, never a command or a prompt of the device's.
+  // remote-installers.ts: the list of the computer, its prompt and the user's own entries as a file's text.
+  'save-installer': { params: [p1: string | null, p2: { url: string; description: string; category: string }]; result: { ok: true; id: string } | { ok: false; error: string } };
+  'export-installers-text': { params: []; result: { ok: true; text: string; count: number } | { ok: false; error: string } };
+  'import-installers-text': { params: [p1: string]; result: { ok: true; added: number; duplicates: number; invalid: number } | { ok: false; error: string } };
   'get-installers': { params: []; result: DeviceInstallers };
   'get-installer-prompt': { params: [p1: string, p2: 'claude' | 'codex' | 'opencode']; result: { prompt: string } | { ok: false; error: string } };
   'run-installer': { params: [p1: string, p2: { sessionId: string; cli: string }]; result: { ok: boolean; error?: string } };
@@ -60,6 +64,9 @@ type ComputerMethods = {
   'updater-download': { params: []; result: unknown };
   // The device has asked its user before: the computer does not ask again.
   'updater-install': { params: [p1: true]; result: unknown };
+  // What the code of a file says at a place, and the rename of what is there (lsp/device-code.ts).
+  'get-code-symbol': { params: [p1: string, p2: string, p3: CodeSymbolAt]; result: CodeSymbolAnswer };
+  'rename-code-symbol': { params: [p1: string, p2: string, p3: CodeRenameAt]; result: CodeRenameAnswer };
   // A project's language servers (lsp/project-servers.ts), and whether they run at all.
   'get-language-servers': { params: []; result: boolean };
   'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };

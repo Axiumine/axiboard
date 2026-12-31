@@ -20,6 +20,7 @@ import { TerminalView } from '@/components/TerminalView';
 import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
+import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { LimitOffer } from '@/components/session-extras/LimitOffer';
 
@@ -40,6 +41,32 @@ export function DiffBanner({ data }: { data: SessionData }) {
 /** Resume, options, fork: what a session that is not running offers. */
 export function NotRunning({ data, onResume, onFork }: { data: SessionData; onResume: () => void; onFork: () => void }) {
   return <NotRunningCard terminal={data.isTerminal} starting={data.starting} forkable={!data.session || canFork(data.session)} onResume={onResume} onOptions={() => router.push({ pathname: '/new', params: { mode: 'resume', sessionId: data.sessionId } })} onFork={onFork} />;
+}
+
+/** What writes to the session: its composer, or the card to resume it when it is not running. */
+function Writing({ data, shown, onView, onScreen, onResume, onFork }: { data: SessionData; shown: SessionView; onView: (view: SessionView) => void; onScreen: boolean; onResume: () => void; onFork: () => void }) {
+  const { sessionId, session, isTerminal, state, running, working, send } = data;
+  return (
+    <>
+      {running && shown === 'terminal' ? <TerminalComposer sessionId={sessionId} send={send} session={session} state={state} placeholder={isTerminal ? 'Type a command…' : undefined} /> : null}
+      {running && shown === 'chat' ? <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => onView('terminal')} visible={onScreen} /> : null}
+      {!running ? (
+        <View style={shown === 'chat' && styles.chatColumn}>
+          <NotRunning data={data} onResume={onResume} onFork={onFork} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** In place of what writes to the session, while the computer does not answer: why it cannot, and that the draft is safe. */
+function WritingStopped() {
+  return (
+    <View style={styles.stopped}>
+      <Ionicons name="lock-closed-outline" size={16} color={colors.textDim} />
+      <Text style={styles.stoppedText}>Writing starts again with the connection. What you had typed is kept.</Text>
+    </View>
+  );
 }
 
 /**
@@ -73,8 +100,10 @@ export function SessionBody({
   findOpen?: boolean;
   onFindOpen?: (open: boolean) => void;
 }) {
-  const { sessionId, session, isTerminal, state, running, transcript, working, send } = data;
+  const { sessionId, session, isTerminal, state, running, transcript } = data;
   const shown: SessionView = isTerminal ? 'terminal' : view;
+  // Only a computer that had answered: one not reached yet has sent nothing to write about.
+  const cut = useConnection((s) => s.offlineSince !== null);
   const terminalMounted = running && (shown === 'terminal' || terminalOpened);
   return (
     <>
@@ -114,13 +143,7 @@ export function SessionBody({
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}
-      {running && shown === 'terminal' ? <TerminalComposer sessionId={sessionId} send={send} session={session} state={state} placeholder={isTerminal ? 'Type a command…' : undefined} /> : null}
-      {running && shown === 'chat' ? <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => onView('terminal')} visible={onScreen} /> : null}
-      {!running ? (
-        <View style={shown === 'chat' && styles.chatColumn}>
-          <NotRunning data={data} onResume={onResume} onFork={onFork} />
-        </View>
-      ) : null}
+      {cut ? <WritingStopped /> : <Writing data={data} shown={shown} onView={onView} onScreen={onScreen} onResume={onResume} onFork={onFork} />}
       <KeyboardSpacer />
     </>
   );
@@ -133,5 +156,7 @@ const styles = StyleSheet.create({
   // The terminal out of sight, behind the chat: drawn nowhere, taking no touches.
   behind: { ...StyleSheet.absoluteFill, opacity: 0 },
   ended: { color: colors.textDim, fontSize: 15, textAlign: 'center', padding: spacing.xl },
+  stopped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, margin: spacing.md, padding: spacing.md, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
+  stoppedText: { flex: 1, color: colors.textDim, fontSize: 13 },
   chatColumn: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
 });

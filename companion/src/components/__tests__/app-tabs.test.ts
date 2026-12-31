@@ -6,7 +6,7 @@ import { APP_TABS, PHONE_TABS } from '../AppTabBar';
 
 describe('the tab bar', () => {
   it("follows the desktop's sidebar", () => {
-    expect(APP_TABS.map((tab) => tab.name)).toEqual(['projects', 'index', 'plans', 'opened', 'stats', 'processes', 'notifications', 'settings']);
+    expect(APP_TABS.map((tab) => tab.name)).toEqual(['needs', 'projects', 'index', 'plans', 'opened', 'stats', 'processes', 'notifications', 'settings']);
     expect(APP_TABS.find((tab) => tab.name === 'opened')?.label).toBe('Files');
   });
 });

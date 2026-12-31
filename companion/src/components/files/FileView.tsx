@@ -9,14 +9,19 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
 import { WhoChangedButton } from '@/components/agents/quality/WhoChangedButton';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
+import { CodePanels } from '@/components/files/code/CodePanels';
+import { useCodeIntel } from '@/components/files/code/useCodeIntel';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
+import { DocumentView } from '@/components/files/DocumentView';
 import { FindBar } from '@/components/files/FindBar';
 import { FontSizeButtons } from '@/components/files/FontSizeButtons';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
-import type { EditorState, FindResult } from '@/editor/bridge';
+import type { CodeAction, EditorState, FindResult } from '@/editor/bridge';
+import { fileCommands } from '@/palette/file-commands';
+import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
@@ -28,9 +33,15 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 const CLEAN: EditorState = { dirty: false, canUndo: false, canRedo: false, cursors: 1 };
 
+/** Why a file could not be shown, in words; a document past the size that travels says what to do. */
+function failureText(name: string, data: { error?: string; code?: string } | undefined): string {
+  if (data?.code === 'PREVIEW_UNAVAILABLE' && /\.(pdf|pptx)$/i.test(name)) return `This file is too large to show here (over 8 MB). Open it on the computer, or download it to this ${DEVICE}.`;
+  return data?.error || 'Could not open the file.';
+}
+
 /**
- * A file of the computer (`source`: a project's, or one of its Files tab): text and Markdown to read or edit, images to look at, and
- * any file to share. Text is shown in the code editor (CodeEditor), which
+ * A file of the computer (`source`: a project's, or one of its Files tab): text and Markdown to read or edit, images, PDFs and
+ * PowerPoint presentations to look at, and any file to share. Text is shown in the code editor (CodeEditor), which
  * Edit makes editable in place; Markdown is shown formatted, or raw in the
  * editor. `inline` draws its own bar (beside the tree of the Files tab on a
  * wide screen); otherwise its buttons go in the screen's header.
@@ -187,10 +198,30 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     );
   };
 
+  const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version: data?.version, reload: () => void file.refetch() });
+  // The editor shows the text: not the formatted Markdown, nor a picture.
+  const inEditor = isText && (!isMarkdown || raw);
+  const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
+
+  usePaletteHere(() =>
+    fileCommands(name, {
+      definition: onEditor('definition'),
+      usages: onEditor('usages'),
+      rename: onEditor('rename'),
+      symbols: onEditor('symbols'),
+      line: onEditor('line'),
+      find: canFind ? () => setFindOpen(true) : undefined,
+      edit: !editing && isText ? startEditing : undefined,
+      save: editing && edit.dirty ? () => void save() : undefined,
+      undo: editing && edit.canUndo ? () => editor.current?.undo() : undefined,
+      redo: editing && edit.canRedo ? () => editor.current?.redo() : undefined,
+    }),
+  );
+
   let body;
   // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
-  else if (!data?.ok) body = <Text style={styles.error}>{data?.error || 'Could not open the file.'}</Text>;
+  else if (!data?.ok) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
   else if (data.previewType === 'image' && data.base64) {
     body = (
       <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}>
@@ -203,9 +234,11 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     body = (
       <View style={styles.editorBox}>
         {findOpen ? <FindBar target={editor} result={found} canReplace={editing} textLength={(data.content ?? '').length} onClose={closeFind} /> : null}
-        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
+        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} onCode={(action, at) => void code.run(action, at)} />
       </View>
     );
+  } else if ((data.previewType === 'pdf' || data.previewType === 'pptx') && data.base64) {
+    body = <DocumentView key={data.version} kind={data.previewType} base64={data.base64} name={name} />;
   } else {
     body = <Text style={styles.error}>This kind of file opens on the computer only.</Text>;
   }
@@ -240,6 +273,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
       <ScreenKeyboardSpacer />
+      <CodePanels code={code} />
     </KeyboardAvoidingView>
   );
 }

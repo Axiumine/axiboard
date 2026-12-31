@@ -17,6 +17,7 @@ import { useShown } from '@/layout/shown';
 import { projectSessions } from '@/projects/model';
 import { useSessionMemory } from '@/processes/session-memory';
 import { rowState, type Session } from '@/sessions/model';
+import { ON_COMPUTER } from '@/shell/words';
 import { request, useConnection } from '@/store/connection';
 import { useAsItWasAt } from '@/store/last-online';
 import { colors, spacing } from '@/theme';
@@ -68,7 +69,8 @@ export function NeedsPage() {
 
   return (
     <View style={styles.screen}>
-      <PageHeader title="Needs you" />
+      {/* A computer and its sidebar have a frame of their own around the list. */}
+      {ON_COMPUTER ? null : <PageHeader title="Needs you" />}
       {connecting ? <ConnectionBanner /> : null}
       <ScrollView contentContainerStyle={styles.content} refreshControl={pull}>
         <View style={styles.cards}>
@@ -81,7 +83,7 @@ export function NeedsPage() {
         <Sessions title={`Working${since}`} sessions={working} projectNames={projectNames} />
         <Sessions title={`Unread${since}`} sessions={unread} projectNames={projectNames} />
       </ScrollView>
-      <NewSessionFab />
+      {ON_COMPUTER ? null : <NewSessionFab />}
     </View>
   );
 }

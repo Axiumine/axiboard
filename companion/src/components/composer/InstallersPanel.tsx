@@ -172,7 +172,7 @@ function Settings({ data }: { data: DeviceInstallers }) {
       <Chips items={(['session', ...data.clis] as DeviceInstallerSettings['engine'][]).map((key) => ({ key, label: installerCliName(key) }))} selected={settings.engine} onSelect={(engine) => save({ engine })} />
       <Text style={kstyles.help}>Time limit of an install in the background</Text>
       <Chips items={INSTALL_TIMEOUTS.map((m) => ({ key: String(m), label: `${m} min` }))} selected={String(settings.timeoutMin)} onSelect={(m) => save({ timeoutMin: Number(m) })} />
-      <Text style={kstyles.help}>Adding and editing entries, the install prompt and the list&apos;s files are on the computer.</Text>
+      <Text style={kstyles.help}>Entries, the install prompt, import and export are in Settings, Installers.</Text>
       {data.changedDefaults ? (
         <View style={styles.buttons}>
           <KButton label="Restore defaults" onPress={restore} />

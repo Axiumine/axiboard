@@ -97,6 +97,7 @@ function harness(t, { settings = {}, db } = {}) {
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
     transcripts: {
+      pendingCalls: async () => state.pending ?? [],
       openQuestion: async () => ({ stamp: '1', question: { callId: 'q1', text: 'Which one?', more: 0, at: 0 } }),
       recent: async (row) => {
         const text = state.answers[row.summary];

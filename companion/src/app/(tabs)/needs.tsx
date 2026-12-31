@@ -2,14 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Redirect } from 'expo-router';
 
-import { ComputersLoading } from '@/components/ComputersLoading';
 import { NeedsPage } from '@/components/needs/NeedsPage';
-import { useConnection } from '@/store/connection';
+import { ON_COMPUTER } from '@/shell/words';
+import { useCanOpenWindows } from '@/windows/open';
 
+/** A page of the phone's bar. Beside a sidebar what waits is on top of Projects. */
 export default function NeedsScreen() {
-  const loaded = useConnection((s) => s.loaded);
-  const desktop = useConnection((s) => s.desktop);
-  if (!loaded) return <ComputersLoading />;
-  if (!desktop) return <Redirect href="/pair" />;
-  return <NeedsPage />;
+  const sidebar = useCanOpenWindows() || ON_COMPUTER;
+  return sidebar ? <Redirect href="/projects" /> : <NeedsPage />;
 }

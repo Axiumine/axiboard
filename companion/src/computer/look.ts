@@ -10,7 +10,7 @@ import { colors } from '@/theme';
 // drawn smaller as a whole (desktop/src/zoom.ts).
 
 /** The lists of the sidebar; the other tabs (Stats, the Task Manager, Settings) are the workspace's. */
-const SIDE_TABS: readonly string[] = ['needs', 'projects', 'index', 'plans', 'opened'];
+const SIDE_TABS: readonly string[] = ['projects', 'plans', 'opened'];
 export const isSideTab = (name: string): boolean => SIDE_TABS.includes(name);
 
 /** Behind the lists that are in the sidebar on a computer. */

@@ -16,6 +16,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsTabs } from '@/settings/tabs';
 import { sessionTitle } from '@/sessions/model';
 import { useListData } from '@/sessions/useListData';
+import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
 import { command, type PaletteCommand } from './command';
 import { gitCommands } from './git-commands';
@@ -79,12 +80,16 @@ function useCommands(): PaletteCommand[] {
 /** The places it goes to by name: the app's tabs, the tabs of the project in front, projects, settings, open sessions. */
 function useJumps(sessions: PaletteCommand[]): PaletteCommand[] {
   const appTabs = useAppTabs();
+  const hasPlans = useCapability('get-plans');
   const page = usePalette((s) => s.page);
   const projects = useProjectTree().data?.projects ?? [];
   const settings = useSettingJumps();
   const agents = useAgentJumps();
   return [
     ...(page?.tabs.map((tab) => command(`tab:${tab.key}`, `Go to tab ${tab.label}`, 'Project', () => page.select(tab.key))) ?? []),
+    // Two pages with no icon of their own where the strip is, or in the phone's bar.
+    ...(ON_COMPUTER ? [] : [command('page:needs', 'Go to Needs you', 'App', () => router.navigate('/needs' as Href))]),
+    ...(hasPlans ? [command('page:plans', 'Go to Plans', 'App', () => router.navigate('/plans'))] : []),
     ...appTabs.map((tab) => command(`page:${tab.name}`, `Go to ${tab.label}`, 'App', () => router.navigate(tab.name === 'index' ? '/' : `/${tab.name as 'projects'}`), tab.name === 'settings' ? ['⌘,', 'Ctrl+,'] : undefined)),
     ...projects.map((project) => command(`project:${project.id}`, `Go to project ${project.name}`, 'Projects', () => router.push({ pathname: '/project/[id]', params: { id: project.id } }))),
     ...projects.map((project) => command(`new:${project.id}`, `New session in ${project.name}`, 'Projects', () => router.push({ pathname: '/new', params: { projectId: project.id } }))),

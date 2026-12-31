@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Over the one list of a phone: one search, the grouping beside it, By project or All sessions, and the projects
+// Over the one list of projects and sessions: one search, the grouping beside it, By project or All sessions, and the projects
 // without sessions.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
@@ -13,6 +13,7 @@ import { GROUP_MODES } from '@/projects/drawer';
 import { useListUi } from '@/projects/list-ui';
 import { useOneList } from '@/projects/one-list';
 import { useViewPrefs } from '@/sessions/list-prefs';
+import { SIDE_FIELD } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import { EMPTY_LABEL, LIST_VIEWS } from '@axiboard/shared/one-list';
 import { groupChoices } from '@axiboard/shared/session-view-model';
@@ -62,8 +63,8 @@ export function OneListControls({ query, onQuery, empty, children }: { query: st
 const styles = StyleSheet.create({
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  search: { flex: 1, minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15 },
-  group: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface },
+  search: { flex: 1, minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
+  group: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, ...SIDE_FIELD },
   check: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   count: { color: colors.textFaint, fontSize: 13 },

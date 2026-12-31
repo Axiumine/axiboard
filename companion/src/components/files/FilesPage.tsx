@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Files of the phone: the files, and with one tap the plans of all the projects. Each has its own filters.
+// The Files of a phone and of a sidebar: the files, and with one tap the plans of all the projects. Each has its own filters.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -9,6 +9,8 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { PageHeader } from '@/components/page/PageHeader';
 import { PlansList } from '@/components/plans/PlansList';
 import { Segmented } from '@/components/Segmented';
+import { SIDE_BACKGROUND, SIDE_FIELD } from '@/computer/look';
+import { ON_COMPUTER } from '@/shell/words';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { OpenedFiles } from './OpenedFiles';
@@ -32,7 +34,7 @@ export function FilesPage({ view: first }: { view: FilesView }) {
   const named = (label: string, count: number | undefined) => (count === undefined ? label : `${label} ${count}`);
   return (
     <View style={styles.screen}>
-      <PageHeader title="Files" />
+      {ON_COMPUTER ? null : <PageHeader title="Files" />}
       <ConnectionBanner />
       <View style={styles.controls}>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search files and plans…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search files and plans" />
@@ -53,7 +55,7 @@ export function FilesPage({ view: first }: { view: FilesView }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  search: { minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15 },
+  search: { minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, fontSize: 15, ...SIDE_FIELD },
 });

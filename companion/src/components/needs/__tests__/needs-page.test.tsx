@@ -7,6 +7,7 @@ import { asked, desktop, newDesktop, show, unmountAll } from '@/agents/testing/d
 import { useOneList } from '@/projects/one-list';
 import { OneListControls } from '@/components/projects/OneListControls';
 import { NeedsPage } from '../NeedsPage';
+import { SideNeeds } from '../SideNeeds';
 
 // The first page of a phone and the controls of its one list, drawn against a made-up computer.
 
@@ -59,5 +60,12 @@ describe('the controls of the one list', () => {
     expect(textsOf(renderer)).toEqual(expect.arrayContaining(['By project', 'All sessions', 'Projects without sessions']));
     await pressLabel(renderer, 'Projects without sessions');
     expect(useOneList.getState().showsEmpty).toBe(false);
+  });
+});
+
+describe('Needs you beside a sidebar', () => {
+  it('has no block while nothing waits', async () => {
+    const renderer = await show(<SideNeeds />);
+    expect(textsOf(renderer)).toEqual([]);
   });
 });

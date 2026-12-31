@@ -46,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Remote has the frame of the desktop app: its icons in one row, Terminals after the divider, and Note, Tasks, Schedules and New session in the project's header, on one row.
 - Axiboard Remote has one band over a session, with the tools of the terminal in its corner. Its Git tab has the views and the commands in one row and the history in columns, and its Settings have an index of their pages on the left.
 - A permission in a session of Axiboard Mobile and Axiboard Remote says why the command is asked, when Claude Code says it. The computer needs this version.
-- On a phone, the bar stays under a project's page.
+- On a phone, the bar stays under a project's page, whose Overview has what waits on top, as large cards. What there is to look at shares the row of the arrows between sessions.
+- The Chat of Axiboard Mobile and Axiboard Remote names files from the session's folder; an opened tool shows the whole path.
 - When a phone or Axiboard Remote loses the connection, the last screen stays, with its time, and writing stops until the computer is back.
 - On a phone and in Axiboard Remote, what is done only at the computer is listed, with the reason.
 - Who has chosen no dictation engine gets TinyASR: the microphone of a session is there from the start, and its first click downloads it. An engine you chose stays the one in use.

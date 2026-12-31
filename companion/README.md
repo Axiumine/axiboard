@@ -9,7 +9,7 @@ The app talks directly to the Axiboard desktop app running on your computer, ove
 ## What it does today
 
 - **Six places in the bar**: Needs you, Projects, Terminals, Agents, Files and Settings, each with its number. The computer's name on top switches computers and opens the Task Manager and Stats; the search and the notifications are on every page.
-- **Needs you**: what waits for you in every project, on one page. A permission shows the whole command, with **Allow** and **Deny**; under it are the sessions at work and the ones not read yet. In a session the same request is above the message field.
+- **Needs you**: what waits for you in every project, on one page. A permission shows the whole command, with **Allow** and **Deny**; under it are the sessions at work and the ones not read yet. In a session the same request is above the message field, with the way to the terminal, and a project's Overview has it on top.
 - Pairs with a computer by scanning the QR code from Axiboard's **Mobile app access** dialog.
 - **Demo**: **Try the demo**, on the pairing screen of an app with no computer, opens it on made-up sample data: projects, sessions, chat and terminal, plans, files, Git, usage, processes and notifications. A message gets a canned reply. No computer and no network; nothing is saved, and **Leave demo** is on every screen (`src/demo`: the app's calls are answered in memory by `DemoClient`, which stands in for the connection; its hello lists what it answers, so the rest stays hidden).
 - **More than one computer**: Settings › Computer lists the paired ones; the name on top of each page switches from one to another. One is connected at a time, and notifications come from that one. Two Axiboards on one computer count as two, told apart by their port.

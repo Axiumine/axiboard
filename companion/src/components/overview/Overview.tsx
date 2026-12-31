@@ -17,6 +17,7 @@ import { runAction } from '@/overview/actions';
 import { askEdit, useAskedEdit, useEditPage, useOpenEdit } from '@/overview/edit/open-edits';
 import { useFieldInSight } from '@/overview/field-in-sight';
 import { CardScaleContext, cardScaleFor, GAP } from '@/overview/fit';
+import { useFittedFrames } from '@/overview/fitted';
 import { framesOf, heightOfAll } from '@/overview/frames';
 import { useLayout, type LayoutRead } from '@/overview/layout-queries';
 import { useNow } from '@/overview/now';
@@ -148,8 +149,19 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
   const shape = shapeFor(area);
   const items = layout.state === 'ready' ? layout.answer.layout.items : NO_ITEMS;
   const scale = useContext(CardScaleContext);
-  const frames = useMemo(() => framesOf(cellsOf(knownWidgets(items), shape), width, scale.fit), [items, shape, width, scale]);
-  const [onScreen, sight] = useOnScreen(frames, scale.fit);
+  const laid = useMemo(() => framesOf(cellsOf(knownWidgets(items), shape), width, scale.fit), [items, shape, width, scale]);
+  const [frames, tell] = useFittedFrames(laid, ON_COMPUTER && shape === 'grid');
+  const [onScreen, seen] = useOnScreen(frames, scale.fit);
+  const sight = useMemo(
+    () => ({
+      ...seen,
+      measured: (id: string, height: number) => {
+        seen.measured(id, height);
+        tell(id, height);
+      },
+    }),
+    [seen, tell],
+  );
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);
   const sources = useSources(project.id, names, inView);
   const canEdit = useCapability('save-overview-layout');

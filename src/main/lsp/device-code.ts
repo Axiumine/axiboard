@@ -15,7 +15,7 @@ import type { HeadlessLsp, OpenFile } from './headless';
 import type { LspUnavailable } from './manager-context';
 import { findDefinitionInGraph } from './graph-definition';
 import { findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
-import { isRecord } from '../../common/unknown-values';
+import { isList, isRecord } from '../../common/unknown-values';
 import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from '../../../shared/src/remote/dto-code';
 
 /** What the language servers and the code graph give (app/lsp-wiring.ts). */
@@ -123,16 +123,19 @@ async function symbolAt(deps: DeviceCodeDeps, root: string, relativePath: string
   };
 }
 
+/** The edits of a file, as the server sends them. */
+const areEdits = (value: unknown): value is TextEdit[] => isList(value) && value.length > 0;
+
 /** A WorkspaceEdit's text edits by file; null when it also makes, renames or deletes files. */
 function editsByFile(answer: unknown): FileEdits | null {
   const edit = isRecord(answer) ? answer : {};
   const out: FileEdits = {};
   const add = (uri: unknown, edits: unknown) => {
     const file = pathOfUri(uri);
-    if (Array.isArray(edits) && edits.length) out[file] = [...(out[file] ?? []), ...(edits as TextEdit[])];
+    if (areEdits(edits)) out[file] = [...(out[file] ?? []), ...edits];
   };
   if (isRecord(edit.changes)) for (const [uri, edits] of Object.entries(edit.changes)) add(uri, edits);
-  for (const change of Array.isArray(edit.documentChanges) ? (edit.documentChanges as unknown[]) : []) {
+  for (const change of isList(edit.documentChanges) ? edit.documentChanges : []) {
     if (!isRecord(change) || !isRecord(change.textDocument)) return null;
     add(change.textDocument.uri, change.edits);
   }
@@ -152,12 +155,13 @@ function filesOf(roots: string[], edits: FileEdits): CodeRenameAnswer {
   return files.length ? { ok: true, token: tokenOf(edits), files } : { ok: false, error: 'Nothing to rename here' };
 }
 
-async function serverEdits(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<FileEdits | { error: string }> {
+async function serverEdits(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<{ edits: FileEdits } | { error: string }> {
   const got = await deps.lsp.open(target.file, target.disk, async (open) => {
     if (!open.capabilities.renameProvider) return { error: 'This language server cannot rename' };
     const answer = await open.request('textDocument/rename', { ...positionParams(open, at), newName: at.name }).catch(() => undefined);
     if (answer === undefined) return { error: 'The language server cannot rename this' };
-    return editsByFile(answer) ?? { error: 'This rename also moves files: do it on the computer.' };
+    const edits = editsByFile(answer);
+    return edits ? { edits } : { error: 'This rename also moves files: do it on the computer.' };
   });
   return 'unavailable' in got ? { error: noServerNote(got.unavailable) } : got.answer;
 }
@@ -174,9 +178,8 @@ async function planned(deps: DeviceCodeDeps, root: string, relativePath: string,
   if ('error' in target) return target;
   if (/[\r\n]/.test(at.name) || !at.name.trim()) return { error: 'Enter a name on one line' };
   if (sha1Hex(Buffer.from(target.disk)) !== at.version) return { error: 'The file changed on the computer: open it again.' };
-  const edits = await serverEdits(deps, target, at);
-  if ('error' in edits && typeof edits.error === 'string') return { error: edits.error };
-  return { edits: edits as FileEdits, list: filesOf(deps.roots(), edits as FileEdits) };
+  const got = await serverEdits(deps, target, at);
+  return 'error' in got ? got : { edits: got.edits, list: filesOf(deps.roots(), got.edits) };
 }
 
 /** The edits written, when every file can be rewritten without damage. */

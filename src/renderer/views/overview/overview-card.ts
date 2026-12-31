@@ -62,7 +62,7 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
 export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
   const name = part(cardEl, '.grid-card-name');
   name.textContent = sessionTitle(session);
-  paintSessionAgent(name.parentElement as HTMLElement, name, session);
+  paintSessionAgent(present(name.parentElement, 'the line of the name'), name, session);
   outer.paintCardWindowButton(cardEl, session.sessionId);
   const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;

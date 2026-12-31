@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { stubView } from '../../../../testing/in-view';
 import { engine, fakeVoiceApi, OFF } from '../../../../testing/voice-api';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 import type { SpeechEngines } from '../../../common/ipc/listening-api';
 import { present } from '../../../common/present';
 import { FieldState } from './field-state';
@@ -268,7 +268,7 @@ describe('the dictation', () => {
   test('has its button and writes at the stop, until the user says otherwise', async () => {
     await open();
     const [button, live] = ['Dictation button', 'Write while I speak'].map((name) => screen.getByRole('switch', { name }));
-    expect([button, live].map((each) => (each as HTMLInputElement).checked)).toEqual([true, false]);
+    expect([button, live].map((each) => unchecked<HTMLInputElement>(each).checked)).toEqual([true, false]);
     for (const each of [button, live])
       await afterwards(() => {
         fireEvent.click(present(each, 'a switch'));

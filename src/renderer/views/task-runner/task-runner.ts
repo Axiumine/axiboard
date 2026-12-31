@@ -51,6 +51,7 @@ import type { PopoverActions } from './TaskPopover';
 import { runningTaskCount, taskStateText } from './model';
 import { findProject, keepTaskRun, projectLists, tasksByPath } from './task-lists';
 import type { TaskListing, TaskProject, TaskRun } from './model';
+import { present } from '../../../common/present';
 
 export { fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
 export { runningTaskCount, taskStateText } from './model';
@@ -307,7 +308,7 @@ function showLogHeader(projectPath: string, label: string): void {
   el('gridViewer').style.display = 'none';
   el('terminalHeader').style.display = '';
   el('terminalHeaderName').textContent = label;
-  paintSessionFacts(el('terminalHeaderName').parentElement as Element, null, null, () => '');
+  paintSessionFacts(present(el('terminalHeaderName').parentElement, 'the line of the header'), null, null, () => '');
   el('terminalHeaderId').textContent = shortProjectPath(projectPath);
   el('terminalHeaderId').classList.remove('is-session-id');
   el('terminalHeaderShell').textContent = 'Task';

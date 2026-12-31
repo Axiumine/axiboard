@@ -5,6 +5,8 @@
 import * as React from 'react';
 import type { Corner } from './floating-place';
 import { BAR } from './focused-field';
+import { elementOf } from '../../ui/event-target';
+import { present } from '../../../common/present';
 
 /** Where it was dragged to, in the window it is in; null while it is where it opened. style.css keeps it inside. */
 export function useDrag(view: Window): Corner | null {
@@ -13,7 +15,7 @@ export function useDrag(view: Window): Corner | null {
     /** From the corner of the bar to where it is held. */
     let held: Corner | null = null;
     const down = ({ target, clientX, clientY }: PointerEvent): void => {
-      const pressed = target as Element;
+      const pressed = present(elementOf(target), 'pressed element');
       const bar = pressed.closest('button') ? null : pressed.closest(`.${BAR}`);
       if (!bar) return;
       const { left, top } = bar.getBoundingClientRect();

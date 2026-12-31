@@ -21,7 +21,18 @@ const titles = (groups: { title: string; sessions: unknown[] }[]) => groups.map(
 
 beforeEach(() => {
   localStorage.clear();
-  setListEnv(unchecked<ListEnv>({ attentionSessions: new Set(['b']), activePtyIds: new Set(), sessionBusyState: new Map(), sessionSubagentState: new Map(), sessionState: () => 'idle', groupState: () => 'idle', currentLaunchIndex: () => ({}), launchGroupOf: () => ({ key: 'user', label: 'You', last: false }) }));
+  setListEnv(
+    unchecked<ListEnv>({
+      attentionSessions: new Set(['b']),
+      activePtyIds: new Set(),
+      sessionBusyState: new Map<string, boolean>(),
+      sessionSubagentState: new Map<string, boolean>(),
+      sessionState: () => 'idle',
+      groupState: () => 'idle',
+      currentLaunchIndex: () => ({}),
+      launchGroupOf: () => ({ key: 'user', label: 'You', last: false }),
+    }),
+  );
 });
 
 test('a choice is kept, and a store that refuses it changes nothing else', () => {

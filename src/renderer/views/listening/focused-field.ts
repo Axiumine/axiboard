@@ -8,6 +8,8 @@ import { ObservableValue } from '../../state/observable';
 import { activeElementInPage, listenOnBothWindows } from '../sidebar/page-lookups';
 import { hasOwnMicrophone } from './dictation-target';
 import { takesWords } from './write-in-field';
+import { elementOf } from '../../ui/event-target';
+import { present } from '../../../common/present';
 
 /** The classes of the floating microphone and of the bar (FloatingDictate.tsx, DictationBar.tsx). */
 export const FLOAT = 'dictation-float';
@@ -32,7 +34,7 @@ export function lookAtFocus(): void {
 
 /** A press on the microphone or on its bar is theirs alone: the focus stays in the field, and the menu or the dialog that has the field does not take it for a click elsewhere. */
 function keepPress(event: Event): void {
-  if (!(event.target as Element).closest(`.${FLOAT}, .${BAR}`)) return;
+  if (!present(elementOf(event.target), 'pressed element').closest(`.${FLOAT}, .${BAR}`)) return;
   event.stopPropagation();
   if (event.type === 'mousedown') event.preventDefault();
 }

@@ -212,7 +212,7 @@ export async function showTerminalHeader(session: AppSession): Promise<void> {
   name.textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
   const line = present(name.parentElement, 'the line of the header');
   paintSessionAgent(line, name, session);
-  paintSessionFacts(line, name.nextSibling as Element | null, session, () => app.activeSessionId ?? '');
+  paintSessionFacts(line, name.nextElementSibling, session, () => app.activeSessionId ?? '');
   el('terminalHeaderId').textContent = session.sessionId;
   // Not shown (the session's menu copies it): the same element shows the folder of a task's log.
   el('terminalHeaderId').classList.add('is-session-id');

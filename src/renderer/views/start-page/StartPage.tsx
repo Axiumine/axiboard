@@ -13,7 +13,7 @@ import { latestSessions, type Latest } from './latest';
 
 function LatestRow({ latest, filled }: Readonly<{ latest: Latest; filled: boolean }>): ReactElement {
   const { session, action } = latest;
-  const show = (): void => void selectSession(session as never);
+  const show = (): void => void selectSession(session);
   return (
     <li className={`start-row is-${latest.state}`}>
       <span className="start-dot" aria-hidden="true" />
@@ -21,7 +21,7 @@ function LatestRow({ latest, filled }: Readonly<{ latest: Latest; filled: boolea
         <span className="start-title">{latest.title}</span>
         <span className="start-says">{[latest.project, latest.says].filter(Boolean).join(' · ')}</span>
       </button>
-      <button type="button" className={filled ? 'start-action is-filled' : 'start-action'} aria-label={`${action}: ${latest.title}`} onClick={() => (action === 'Resume' ? void openSession(session as never) : show())}>
+      <button type="button" className={filled ? 'start-action is-filled' : 'start-action'} aria-label={`${action}: ${latest.title}`} onClick={() => (action === 'Resume' ? void openSession(session) : show())}>
         {action}
       </button>
     </li>

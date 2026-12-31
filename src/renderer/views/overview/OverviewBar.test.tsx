@@ -6,6 +6,7 @@ import { afterEach, expect, test } from 'vitest';
 import { OverviewBar } from './OverviewBar';
 import { OverviewPanel } from './OverviewPanel';
 import type { OverviewPanelProps } from './OverviewPanel';
+import { must } from '../../../../testing/must';
 
 const props: OverviewPanelProps = {
   statusFilters: [['all', 'All statuses']],
@@ -45,12 +46,12 @@ test('a menu closes on a click elsewhere and on Escape, which goes no further', 
   const note = () => heard.push('escape');
   document.addEventListener('keydown', note);
   menu.open = true;
-  fireEvent.mouseDown(menu.querySelector('.ovp-resort') as Element);
+  fireEvent.mouseDown(must(menu.querySelector('.ovp-resort')));
   expect(menu.open).toBe(true);
   fireEvent.mouseDown(document.body);
   expect(menu.open).toBe(false);
   menu.open = true;
-  fireEvent.keyDown(menu.querySelector('.ovp-resort') as Element, { key: 'Escape' });
+  fireEvent.keyDown(must(menu.querySelector('.ovp-resort')), { key: 'Escape' });
   expect(menu.open).toBe(false);
   expect(heard).toEqual([]);
   fireEvent.keyDown(menu, { key: 'Escape' });

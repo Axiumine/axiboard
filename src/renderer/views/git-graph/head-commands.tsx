@@ -14,6 +14,7 @@ import { useGgDraw, type GgDraw } from './root';
 import { gitGraphShownRepos } from './state';
 import type { GgHeadView, GgProject, GgRepo, GgState, GgView } from './types';
 import { repoColorStyle } from './view-values';
+import { fieldsOf } from '../../../common/unknown-values';
 
 /** The name a repository goes by in the tabs: its label, else its folder's name. */
 export function gitGraphRepoDisplayName(repo: GgRepo): string {
@@ -94,9 +95,8 @@ function pullButton({ state, ctx, multi }: GgHeadChips, repo: GgRepo, view: GgHe
 /** The dialog of "Push Branch…", as the menu of the branch opens it. */
 function openPushDialog(ctx: GgDraw, repo: GgRepo, name: string): void {
   const menu = gitGraphBuildMenuCtx(ctx, repo);
-  const defaults = menu.dialogDefaults as Record<string, unknown> | undefined;
   const { projectId, folderPath, refresh, remotes, defaultRemoteName } = menu;
-  void pageDeps.gitGraphShowPushBranchDialog({ projectId, folderPath, refresh, name, remotes, defaultRemote: defaultRemoteName, defaults: defaults?.pushBranch });
+  void pageDeps.gitGraphShowPushBranchDialog({ projectId, folderPath, refresh, name, remotes, defaultRemote: defaultRemoteName, defaults: fieldsOf(menu.dialogDefaults).pushBranch });
 }
 
 /** Push, after Pull: the checked-out branch, to a remote chosen in the dialog. Nothing without a remote. */

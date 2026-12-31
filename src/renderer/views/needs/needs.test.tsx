@@ -27,7 +27,7 @@ const ASKED = { ...ITEM, kind: 'confirmation', sessionId: 's4', confirmation: { 
 let items: unknown[] = [];
 const api = {
   readOverviewSource: vi.fn((projectId: string, name: string) => Promise.resolve(projectId === '*' && name === 'waiting' ? { state: 'ready', value: { items }, readAt: 1 } : { state: 'off', text: '' })),
-  onOverviewSourceChanged: vi.fn(),
+  onOverviewSourceChanged: vi.fn<(changed: (id: string | null, names: string[]) => void) => void>(),
   answerPermission: vi.fn((): Promise<{ ok: true } | { error: string }> => Promise.resolve({ ok: true })),
   answerConfirmation: vi.fn(() => Promise.resolve({ ok: false })),
 };
@@ -120,7 +120,7 @@ test('a source that changes is read again', async () => {
   await mount();
   await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
   items = [PERMISSION];
-  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0] as (id: string | null, names: string[]) => void;
+  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0];
   await act(async () => {
     changed('p1', ['waiting']);
     await Promise.resolve();

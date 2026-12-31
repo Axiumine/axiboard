@@ -91,6 +91,7 @@ vi.mock('../reveal', () => ({
 
 import { env } from './env';
 import { timeOf } from '../../../ui/utils';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => {
   m.withRevealCalls.length = 0;
@@ -247,7 +248,7 @@ test('the grouping chosen names the track of each session; a list of folders is 
   grouped.mode = 'track';
   m.helpers.projectForSession.mockReturnValueOnce({ project: { tracks: [{ id: 't1', name: 'Checkout' }] } });
   const titles = env
-    .grouping('worktree')?.([{ sessionId: 'a', trackId: 't1' }, { sessionId: 'b' }] as never)
+    .grouping('worktree')?.(unchecked<never>([{ sessionId: 'a', trackId: 't1' }, { sessionId: 'b' }]))
     .map((group) => group.title);
   expect(titles).toEqual(['track: Checkout', 'track: General']);
   grouped.mode = undefined;

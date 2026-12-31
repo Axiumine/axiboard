@@ -188,8 +188,8 @@ function markGridCard(sessionId: string, card: HTMLElement): void {
   const running = app.activePtyIds.has(sessionId);
   const dot = card.querySelector('.grid-card-dot');
   if (dot) dot.className = 'grid-card-dot ' + dotState(sessionId);
-  const footer = card.querySelector('.grid-card-footer');
-  if (footer) markCardState(sessionId, card, present(footer.children[0] as HTMLElement | undefined, 'the status of the card'));
+  const status = card.querySelector<HTMLElement>('.grid-card-footer > *');
+  if (status) markCardState(sessionId, card, status);
   const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
   if (stopBtn) stopBtn.style.display = running ? '' : 'none';
 }

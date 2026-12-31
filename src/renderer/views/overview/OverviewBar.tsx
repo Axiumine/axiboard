@@ -7,16 +7,18 @@ import { useEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { AgentField, CliBoxes, GroupSection, LayoutSection, MessageOptions, PlaceField, ResetFilters, SearchField, SearchResults, SelectField, SessionsSection, SortSection } from './OverviewPanel';
 import type { OverviewPanelProps } from './OverviewPanel';
+import { present } from '../../../common/present';
+import { elementOf } from '../../ui/event-target';
 
 /** Closed by a click elsewhere and by Escape, which goes no further then. */
 function useDismiss() {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     // Set by the time an effect runs: the menu is drawn with its ref.
-    const details = menu.current as HTMLDetailsElement;
+    const details = present(menu.current, 'the menu');
     const page = details.ownerDocument;
     const outside = (event: Event) => {
-      if (!details.contains(event.target as Node)) details.open = false;
+      if (!details.contains(elementOf(event.target))) details.open = false;
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !details.open) return;

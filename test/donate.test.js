@@ -116,7 +116,7 @@ test('the box that asks for a star sits below the projects list, outside it, and
 
   // The tab handlers are src/renderer/app/shell/tabs.ts since R22a (they were in app.js).
   const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/tabs.ts'), 'utf8');
-  assert.match(app, /donateBar\.hidden = tabName !== 'projects'/);
+  assert.match(app, /donateBar\.hidden = !isListTab\(tabName\)/);
 });
 
 test('the global Settings end their Application tab with the donation box', () => {

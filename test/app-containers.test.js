@@ -41,7 +41,7 @@ function withoutComments(root) {
 test('AppContainers renders the markup index.html held in <body>, node by node', () => {
   const reference = setInnerHtml(document.createElement('div'), golden);
   const dropped = withoutComments(reference);
-  assert.equal(dropped, 7, 'the markup holds seven comments');
+  assert.equal(dropped, 6, 'the markup holds six comments');
 
   const container = document.createElement('div');
   document.body.appendChild(container);

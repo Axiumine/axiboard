@@ -76,7 +76,7 @@ const COMMANDS = list([
   { id: 'dictate', group: 'App', label: 'Dictate', help: 'Hold the keys while you speak: the words are written where the cursor is, in a terminal and in a Chat too. They are never sent, and never a command. It needs an engine, from Settings › Voice.', ...both('KeyD') },
   { id: 'toggle-sidebar', group: 'App', label: 'Show or hide the sidebar', ...none },
   { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
-  { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },
+  { id: 'tab-sessions', group: 'App', label: 'Go to All sessions', ...none },
   { id: 'tab-projects', group: 'App', label: 'Go to Projects', ...none },
   { id: 'tab-agents', group: 'App', label: 'Go to Agents', ...none },
   { id: 'new-agent', group: 'App', label: 'New agent', help: 'Opens the Agents tab with the menu of what a new agent starts from.', ...none },

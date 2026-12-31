@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Sessions tab: the panel and the overview share the search and the choices.
+// The Terminals tab: the overview and the panel share the search and the choices; the sidebar keeps its list.
 const { read, panelSource, panelText, searchResults, model } = require('./helpers/session-overview-panel-rig');
 const { withAppContainers } = require('../testing/golden/load-legacy');
 const srcPaths = require('../testing/paths');
@@ -26,6 +26,7 @@ const element = () => {
       attributes.set(name, String(value));
       if (name === 'hidden') this.hidden = true;
     },
+    addEventListener() {},
     removeAttribute(name) {
       attributes.delete(name);
       if (name === 'hidden') this.hidden = false;
@@ -49,6 +50,7 @@ function tabs({ tab = 'projects' } = {}) {
     return {
       ...element(),
       dataset: { tab: name },
+      closest: () => null,
       classList: { toggle() {}, add() {}, remove() {} },
       addEventListener: (type, fn) => {
         if (type === 'click') listeners.push(fn);
@@ -72,6 +74,12 @@ function tabs({ tab = 'projects' } = {}) {
     window: { addEventListener() {} },
     setTimeout: () => 0,
     initGridObservers() {},
+    isListTab: (name) => name === 'projects' || name === 'sessions',
+    paintListSwitch() {},
+    wireListSwitch() {},
+    refreshSidebar() {},
+    closeSessionOverview() {},
+    elementOf: () => null,
     SIDEBAR_MIN_WIDTH: 344,
     localStorage: { getItem: () => null, setItem() {} },
     activeTab: tab,
@@ -100,7 +108,6 @@ function tabs({ tab = 'projects' } = {}) {
     },
     showOverviewTab: () => {
       calls.overviewTab++;
-      overviewPanel.hidden = false;
     },
     renderProjectList() {},
     showProjectHome() {},
@@ -127,25 +134,20 @@ function tabs({ tab = 'projects' } = {}) {
   return { context, calls, click, overviewPanel };
 }
 
-test('the Sessions tab shows the panel and the overview, not the list', () => {
+test('the Terminals tab shows the overview, and the sidebar keeps its list', () => {
   const { context, calls, click, overviewPanel } = tabs();
   context.projectsChangedWhileAway = true;
   click('sessions');
   assert.equal(calls.overviewTab, 1);
   assert.equal(calls.restored, 0);
-  assert.equal(overviewPanel.hidden, false);
-  // The list, its combos and the shared search field stay out of sight.
-  assert.equal(context.sidebarContent.style.display, 'none');
-  assert.equal(context.sessionFilters.style.display, 'none');
-  assert.equal(context.searchBar.style.display, 'none');
+  assert.equal(context.searchBar.style.display, '');
   // Changes seen while away are still caught up.
   assert.equal(calls.loaded, 1);
   assert.equal(context.projectsChangedWhileAway, false);
 
-  // Every other tab hides the panel.
+  // Every other tab hides the panel, wherever it was drawn.
   for (const name of ['projects', 'plans', 'memory', 'stats']) {
-    click('sessions');
-    assert.equal(overviewPanel.hidden, false, name);
+    overviewPanel.hidden = false;
     click(name);
     assert.equal(overviewPanel.hidden, true, name);
   }
@@ -174,8 +176,8 @@ test('the Sessions tab shows the panel and the overview, not the list', () => {
   const html = withAppContainers(read('index.html'));
   const sidebar = html.slice(html.indexOf('<div id="sidebar">'), html.indexOf('<div id="sidebar-resize-handle">'));
   const searchBar = sidebar.indexOf('<div id="search-bar">');
-  const overview = sidebar.indexOf('<div id="overview-panel" hidden></div>');
-  assert.ok(searchBar !== -1 && overview > searchBar, 'the panel comes after #search-bar, in #sidebar');
+  // The panel's controls are not in the sidebar: the list stays there with the Terminals.
+  assert.ok(searchBar !== -1 && !sidebar.includes('overview-panel'));
   assert.ok(sidebar.includes('<div id="session-filters">'), '#session-filters stays: app.js looks it up');
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   // The panel is TypeScript now (R18a, views/overview/panel.ts), installed by the islands bundle.

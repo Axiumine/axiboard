@@ -122,14 +122,16 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "cleared on Plans",
@@ -162,7 +164,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "on Files: memory and opened files searched together",
@@ -292,7 +294,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "cleared on Files",
@@ -325,7 +327,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "on Projects: the session search",
@@ -439,17 +441,10 @@
         "projectsChangedWhileAway": false,
         "activeTaskView": false
       },
-      "storage": {
-        "local": {
-          "lastTab": "projects"
-        },
-        "session": {
-          "sessionWindowLayouts.checked": "1"
-        }
-      },
+      "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 8
     }
   ]
 }

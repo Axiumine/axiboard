@@ -8,6 +8,7 @@
 // Was legacy app.js lines 1-135 (R22a). App state (activeSessionId, openSessions,
 // planViewer, the window's mode) comes from state.ts; the other modules' functions
 // are imported (R23c).
+import { setListState } from '../../views/sidebar/list-view';
 import { sessionInFront } from '../../state/claude-accounts';
 import { maybe } from '../../../common/maybe';
 import type { WindowApi } from '../../../common/ipc/types';
@@ -17,7 +18,7 @@ import { switchPanel } from '../../views/files/file-panel';
 import { taskLogViews } from '../../views/task-runner/task-log-view';
 import { withReveal } from '../../views/sidebar/reveal';
 import { getTerminalTheme, setTerminalTheme, terminalContrast } from '../../terminal/terminal-themes';
-import { ACTIVE_SESSION_KEY, LAST_TAB_KEY, REMEMBERED_TABS, app, el, openSessions, projectWindow, sessionWindow } from './state';
+import { ACTIVE_SESSION_KEY, LAST_TAB_KEY, app, el, openSessions, projectWindow, sessionWindow } from './state';
 import { queryAllInPage } from '../../views/sidebar/page-lookups';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
@@ -86,9 +87,15 @@ export function saveExpandedSlugs(): void {
 export function rememberedTab(): string {
   try {
     const saved = localStorage.getItem(LAST_TAB_KEY);
-    return saved !== null && REMEMBERED_TABS.includes(saved) ? saved : 'sessions';
+    if (saved === 'terminals') return 'sessions';
+    // 'sessions' is what an earlier version saved for its tab of sessions: that list is now all the sessions.
+    if (saved === 'sessions') {
+      setListState({ view: 'sessions' });
+      localStorage.setItem(LAST_TAB_KEY, 'projects');
+    }
+    return saved === 'agents' ? saved : 'projects';
   } catch {
-    return 'sessions';
+    return 'projects';
   }
 }
 

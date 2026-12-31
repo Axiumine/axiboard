@@ -5,6 +5,10 @@
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Now</span>",
+        "      <span class=\"pane-sec-count\">2</span>",
+        "    </div>",
         "    <div class=\"active has-running-pty session-item\" data-session-id=\"a1-fork\" id=\"si-a1-fork\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -429,7 +433,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     }
   ]
 }

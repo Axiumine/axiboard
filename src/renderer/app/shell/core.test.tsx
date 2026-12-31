@@ -3,6 +3,7 @@
 // The shell's core (core.ts): the active session and what its change updates (in the main window, in a project window and in
 // a session window), the slug groups that stay expanded, the remembered tab, and the plan viewer made at the start, with
 // the open terminals that follow a change of the app theme. The panels and views it drives are stand-ins.
+import { listState } from '../../views/sidebar/list-view';
 import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { terminalEntry } from '../../../../testing/apptest-entry';
@@ -125,16 +126,25 @@ describe('what the shell remembers', () => {
     expect(getExpandedSlugs().size).toBe(0);
   });
 
-  test('only the Sessions and Projects tabs are remembered, and a store that cannot be read gives Sessions', () => {
+  test('the tabs remembered: Terminals, Agents and Projects, which is also what a new computer opens on', () => {
+    expect(rememberedTab()).toBe('projects');
+    localStorage.setItem('lastTab', 'terminals');
     expect(rememberedTab()).toBe('sessions');
+    localStorage.setItem('lastTab', 'agents');
+    expect(rememberedTab()).toBe('agents');
+    // The tab of sessions of an earlier version: all the sessions, on the Projects tab.
+    localStorage.setItem('lastTab', 'sessions');
+    expect(rememberedTab()).toBe('projects');
+    expect(localStorage.getItem('lastTab')).toBe('projects');
+    expect(listState.get().view).toBe('sessions');
     localStorage.setItem('lastTab', 'projects');
     expect(rememberedTab()).toBe('projects');
     localStorage.setItem('lastTab', 'stats');
-    expect(rememberedTab()).toBe('sessions');
+    expect(rememberedTab()).toBe('projects');
     const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });
-    expect(rememberedTab()).toBe('sessions');
+    expect(rememberedTab()).toBe('projects');
     get.mockRestore();
     expect(Object.keys(globals)).toEqual(['setActiveSession', 'getExpandedSlugs', 'saveExpandedSlugs', 'rememberedTab']);
   });

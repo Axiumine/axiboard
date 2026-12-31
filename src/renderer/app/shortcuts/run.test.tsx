@@ -354,7 +354,7 @@ test("the app: the sidebar, its tabs and its pages are their buttons'", () => {
   for (const id of ['toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'notifications', 'task-manager', 'settings'] as const) run(id);
   byId('sidebar').className = 'collapsed';
   run('toggle-sidebar');
-  expect(clicked).toEqual(['sidebar-collapse-btn', 'sidebar-detach-btn', 'sessions', 'projects', 'plans', 'memory', 'stats', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'sidebar-expand-btn']);
+  expect(clicked).toEqual(['sidebar-collapse-btn', 'sidebar-detach-btn', 'projects', 'projects', 'plans', 'memory', 'stats', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'sidebar-expand-btn']);
   run('back');
   expect(world.goBack).toHaveBeenCalledTimes(1);
   world.nav = false;

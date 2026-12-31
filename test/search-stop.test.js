@@ -20,6 +20,7 @@ function setup({ tab = 'sessions', shown = [], running = [], busy = [], confirm 
   const context = vm.createContext({
     activeTab: tab,
     searchMatchIds: new Set(),
+    localStorage: { getItem: () => (tab === 'sessions' ? '{"view":"sessions"}' : null), setItem() {} },
     searchExcluded: { query: null, sessions: new Set(), projects: new Set() },
     sidebarSearchShown: tab === 'sessions' ? shown : [],
     projectsUi: { searchShown: tab === 'projects' ? shown : [] },

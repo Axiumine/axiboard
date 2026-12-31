@@ -8,6 +8,7 @@ import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { AgentAskPreview } from '../../../common/ipc/agents-api';
 import { present } from '../../../common/present';
 import { isList, textIn } from '../../../common/unknown-values';
+import { actionBranch } from './action-branch';
 import { startProjects } from './agent-actions';
 import type { AskDialogRequest } from './ask-dialog';
 import { askPlace, canAskInSplit, startAsk, type AskPlace } from './ask-launch';
@@ -22,7 +23,7 @@ interface Quoted {
 
 /** What main says of the agent picked, and the selection masked once. */
 function usePreview(profileId: string, request: AskDialogRequest, onError: (error: string) => void) {
-  const [preview, setPreview] = useState<AgentAskPreview | null>(null);
+  const [read, setRead] = useState<{ profileId: string; answer: AgentAskPreview } | null>(null);
   const [quoted, setQuoted] = useState<Quoted>({ text: '', masked: 0, isReady: !request.selection });
   const isMasked = useRef(!request.selection);
   useEffect(() => {
@@ -36,7 +37,7 @@ function usePreview(profileId: string, request: AskDialogRequest, onError: (erro
         onError(answer.error);
         return;
       }
-      setPreview(answer);
+      setRead({ profileId, answer });
       if (isMasked.current) return;
       isMasked.current = true;
       setQuoted({ text: answer.selection, masked: answer.masked, isReady: true });
@@ -47,7 +48,16 @@ function usePreview(profileId: string, request: AskDialogRequest, onError: (erro
     };
   }, [profileId, request, onError]);
   const edit = (text: string): void => setQuoted((now) => ({ ...now, text }));
-  return { preview, quoted, edit };
+  // 88: what was typed in the box is masked there too, so that what the user reads is what leaves.
+  const remask = async (): Promise<void> => {
+    const { text } = quoted;
+    const answer = await window.api.previewAgentAsk({ profileId, selection: text, fromSessionId: request.fromSessionId ?? null });
+    if ('error' in answer || answer.selection === text) return;
+    setQuoted((now) => (now.text === text ? { ...now, text: answer.selection, masked: now.masked + answer.masked } : now));
+  };
+  // The destination of another agent is not this one's: nothing is said, and nothing sent, until its own is read.
+  const preview = read?.profileId === profileId ? read.answer : null;
+  return { preview, quoted, edit, remask: () => void remask().catch((error: unknown) => onError(textIn(error))) };
 }
 
 /** The actions of the agent that are asked, not started as a session. */
@@ -70,53 +80,49 @@ function useAskActions(profileId: string): readonly AgentAction[] {
 
 /** The branch of the folder the agent will work in, for an action's {{branch}}. */
 function useBranch(place: AskPlace | null): string {
-  const [branch, setBranch] = useState('');
+  const [read, setRead] = useState({ path: '', branch: '' });
   const path = place?.projectPath ?? '';
+  const projectId = place?.projectId;
   useEffect(() => {
-    if (!path) return;
-    void window.api.getFolderGitStatus(path).then(
-      (status) => setBranch(status?.branch ?? ''),
-      () => {},
-    );
-  }, [path]);
-  return branch;
-}
-
-/** The action the dialog was opened with fills the question, once. */
-function useFirstAction(actions: readonly AgentAction[], actionId: string | undefined, pick: (action: AgentAction) => void): void {
-  const isFilled = useRef(false);
-  useEffect(() => {
-    const action = actions.find((one) => one.id === actionId);
-    if (!action || isFilled.current) return;
-    isFilled.current = true;
-    pick(action);
-  }, [actions, actionId, pick]);
+    if (!path) return undefined;
+    let isCurrent = true;
+    void actionBranch(path, projectId).then((branch) => {
+      if (isCurrent) setRead({ path, branch });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [path, projectId]);
+  return read.path === path ? read.branch : '';
 }
 
 function useChoices(agents: readonly AgentProfileRow[], request: AskDialogRequest) {
   const [profileId, pickAgent] = useState(() => present(agents.find((one) => one.id === request.profileId) ?? agents[0], 'agent').id);
-  const [question, setQuestion] = useState(request.question ?? '');
+  // null while the question is the one of the action picked, which follows the project and its branch.
+  const [typed, setQuestion] = useState<string | null>(request.question ?? (request.actionId ? null : ''));
   const [actionId, setActionId] = useState<string | undefined>(request.actionId);
   const [projectId, setProjectId] = useState(() => request.projectId ?? (request.fromSessionId ? null : (startProjects()[0]?.id ?? null)));
-  const [mayRead, setMayRead] = useState(false);
+  // With no selected text the question is about the session itself: the agent reads it unless the user says otherwise.
+  const [mayRead, setMayRead] = useState(!request.selection);
   const [readOnly, setReadOnly] = useState(true);
   const [isSplit, setSplit] = useState(true);
   const agent = present(agents.find((one) => one.id === profileId) ?? agents[0], 'agent');
-  return { agent, pickAgent, question, setQuestion, actionId, setActionId, projectId, setProjectId, mayRead, setMayRead, readOnly, setReadOnly, isSplit, setSplit };
+  return { agent, pickAgent, typed, setQuestion, actionId, setActionId, projectId, setProjectId, mayRead, setMayRead, readOnly, setReadOnly, isSplit, setSplit };
 }
 
 type Choices = ReturnType<typeof useChoices>;
 
 interface Sending {
   choices: Choices;
+  question: string;
   request: AskDialogRequest;
   selection: string;
   canRead: boolean;
 }
 
 /** Main composes the first message, then the session starts; false when the user went back from the checks. */
-async function send({ choices, request, selection, canRead }: Sending): Promise<boolean> {
-  const { agent, question, actionId, mayRead, readOnly, isSplit } = choices;
+async function send({ choices, question, request, selection, canRead }: Sending): Promise<boolean> {
+  const { agent, actionId, mayRead, readOnly, isSplit } = choices;
   const fromSessionId = request.fromSessionId ?? null;
   const place = askPlace(fromSessionId, choices.projectId);
   if (!place) throw new Error('Choose the project the agent works in.');
@@ -146,24 +152,49 @@ function useSubmit(sending: Sending, onClose: () => void, onError: (error: strin
   return { isBusy, submit };
 }
 
+/** Whether a text is quoted. Before it is masked, the selection is the one the dialog was opened with. */
+const hasSelection = (quoted: Quoted, request: AskDialogRequest): boolean => !!(quoted.isReady ? quoted.text : (request.selection ?? '')).trim();
+
+interface Asked {
+  choices: Choices;
+  request: AskDialogRequest;
+  quoted: Quoted;
+  actions: readonly AgentAction[];
+  branch: string;
+  projectId: string | null | undefined;
+}
+
+/** The question as it is now, and the picks that change it. */
+function questionOf({ choices, request, quoted, actions, branch, projectId }: Asked) {
+  const projectName = startProjects().find((one) => one.id === projectId)?.name ?? '';
+  const picked = actions.find((one) => one.id === choices.actionId);
+  const question = choices.typed ?? (picked ? actionQuestion(picked.prompt, projectName, branch, hasSelection(quoted, request)) : '');
+  const pickAction = (action: AgentAction): void => {
+    choices.setActionId(action.id);
+    choices.setQuestion(null);
+  };
+  // Another agent has actions of its own: what the question says stays, as typed.
+  const pickAgent = (id: string): void => {
+    choices.setQuestion(question);
+    choices.setActionId(undefined);
+    choices.pickAgent(id);
+  };
+  return { question, pickAction, pickAgent };
+}
+
 export function useAskForm(agents: readonly AgentProfileRow[], request: AskDialogRequest, onClose: () => void) {
   const choices = useChoices(agents, request);
   const [error, setError] = useState('');
-  const { preview, quoted, edit } = usePreview(choices.agent.id, request, setError);
+  const { preview, quoted, edit, remask } = usePreview(choices.agent.id, request, setError);
   const actions = useAskActions(choices.agent.id);
   const place = askPlace(request.fromSessionId ?? null, choices.projectId);
   const branch = useBranch(place);
-  const projectName = startProjects().find((one) => one.id === place?.projectId)?.name ?? '';
-  const pickAction = (action: AgentAction): void => {
-    choices.setActionId(action.id);
-    choices.setQuestion(actionQuestion(action.prompt, projectName, branch));
-  };
-  useFirstAction(actions, request.actionId, pickAction);
+  const { question, pickAction, pickAgent } = questionOf({ choices, request, quoted, actions, branch, projectId: place?.projectId });
   const canRead = !!preview?.canRead;
-  const { isBusy, submit } = useSubmit({ choices, request, selection: quoted.text, canRead }, onClose, setError);
+  const { isBusy, submit } = useSubmit({ choices, question, request, selection: quoted.text, canRead }, onClose, setError);
   const canSplit = canAskInSplit(request.fromSessionId ?? null);
-  const canAsk = !isBusy && !!preview && quoted.isReady && !!choices.question.trim() && !!place;
-  return { ...choices, request, error, preview, quoted, editQuoted: edit, actions, pickAction, canRead, canSplit, canAsk, isBusy, submit };
+  const canAsk = !isBusy && !!preview && quoted.isReady && !!question.trim() && !!place;
+  return { ...choices, question, pickAgent, request, error, preview, quoted, editQuoted: edit, remaskQuoted: remask, actions, pickAction, canRead, canSplit, canAsk, isBusy, submit };
 }
 
 export type AskForm = ReturnType<typeof useAskForm>;

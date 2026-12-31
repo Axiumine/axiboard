@@ -52,7 +52,7 @@ function Button({ sessionId, className, copies }: Readonly<{ sessionId: string; 
         void run();
       }}
     >
-      {label}
+      <span className="agp-ask-return-label">{label}</span>
     </button>
   );
 }

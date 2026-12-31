@@ -9,6 +9,7 @@ import path from 'node:path';
 import type { AgentCli } from '../../../shared/src/agent-profile';
 import type { AgentProfiles } from '../agents/service';
 import { registerAgentTrials } from '../agents/trials/ipc';
+import { repositoryRootOf } from '../checks/repositories';
 import { AgentTrials } from '../agents/trials/service';
 import type { Place, TrialLaunch, TrialMachine } from '../agents/trials/session';
 import { TrialStore } from '../agents/trials/store';
@@ -65,7 +66,9 @@ export function wireAgentTrials(deps: AgentTrialsWiringDeps): AgentTrials {
     machine: { run: runThroughShell, launchFor: (cli, place) => launchFor(deps, cli, place), newOpencodeId, hideSession, tmpDir, log },
     foldersOf(projectId) {
       const project = db.getProject(projectId);
-      return project ? [...new Set([project.root, ...db.listProjectFolders(projectId).map((folder) => folder.path)])] : [];
+      // Cases and calibrations run in a repository: the project's own folder often is not one.
+      const folders = project ? [...new Set([project.root, ...db.listProjectFolders(projectId).map((folder) => folder.path)])] : [];
+      return folders.filter((folder) => repositoryRootOf(folder) !== null);
     },
     isCliEnabled,
     notify,

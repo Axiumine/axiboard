@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session's name where it is named by itself, outside the lists: in an alert, in what waits for the user.
 
+import { maskTokens } from './activity/redact';
+
 /** What the app knows of a session's name: the user's, the one in its transcript, the one its terminal shows. */
 export interface TitleSources {
   /** The app outside Axiboard whose id this is, which has no session. */
@@ -14,7 +16,8 @@ export interface TitleSources {
 /** The name as the lists show it, on one short line; '' without one. */
 export function sessionTitle({ client, meta, row, live }: TitleSources): string {
   const name = client || meta?.name || row?.aiTitle || row?.summary || live?._cliTitle || '';
-  return name
+  // A first prompt can carry a token, and a title is shown in alerts, on a locked screen too.
+  return maskTokens(name)
     .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

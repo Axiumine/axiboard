@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse } from 'smol-toml';
-import { codeOf, fieldOf, fieldsOf } from '../../common/unknown-values';
+import { codeOf, fieldsOf } from '../../common/unknown-values';
 
 const SYSTEM_CONFIG = '/etc/codex/config.toml';
 const PROFILE_NAME = /^[\w.-]+$/;
@@ -159,7 +159,7 @@ function isTrusted(projects: unknown, candidates: readonly (string | null)[], io
   for (const candidate of candidates) {
     if (!candidate) continue;
     for (const folder of [candidate, realOr(candidate, io)]) {
-      const level = fieldOf(fieldOf(projects, folder), 'trust_level');
+      const level = fieldsOf(fieldsOf(projects)[folder]).trust_level;
       if (level !== undefined) return level === 'trusted';
     }
   }

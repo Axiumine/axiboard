@@ -8,6 +8,7 @@ import type { AgentSkillDraft } from '../../../../shared/src/agent-knowledge';
 import type { AgentLearnResult } from '../../../common/ipc/agents-learn-api';
 import { changing } from './agent-changes';
 import { SkillEditor } from './SkillsTab-editor';
+import { Warnings } from './SkillsTab-warnings';
 
 type Result<Kind> = Extract<AgentLearnResult, { kind: Kind }>;
 
@@ -41,7 +42,12 @@ export function ProposalsResult({ result, onReview }: Readonly<{ result: Result<
 /** The editor closes the dialog once the skill is saved, and on its Cancel after asking about what was written. */
 export function SkillResult({ result, onClose }: Readonly<{ result: Result<'skill'>; onClose: () => void }>): ReactElement {
   const save = async (draft: AgentSkillDraft): Promise<boolean> => !!(await changing(() => window.api.saveAgentSkill(result.profileId, draft)));
-  return <SkillEditor start={result.draft} taken={[]} onSave={save} onClose={onClose} />;
+  return (
+    <>
+      <Warnings warnings={result.warnings} />
+      <SkillEditor start={result.draft} taken={[]} onSave={save} onClose={onClose} />
+    </>
+  );
 }
 
 export function TidyResult({ result, onApply }: Readonly<{ result: Result<'tidy'>; onApply: (index: number) => Promise<boolean> }>): ReactElement {

@@ -188,7 +188,7 @@ type CoreMethods = {
   'get-project-tree': { params: [p1?: boolean | null | undefined]; result: { projects: Project[] } };
   'get-projects': { params: [p1?: boolean | null | undefined]; result: Folder[] };
   'get-projects-root': { params: []; result: unknown };
-  'get-schedule-context': { params: [p1: { projectId?: string | null | undefined; trackId?: string | null | undefined; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
+  'get-schedule-context': { params: [p1: { projectId?: string | null | undefined; trackId?: string | null | undefined; cwd?: string | null | undefined; cli?: string | null | undefined; agentProfileId?: string | undefined }]; result: unknown };
   'get-session-alerts': { params: []; result: SessionAlert[] };
   'get-session-last-message': { params: [p1: string]; result: unknown };
   'get-session-notices': { params: []; result: unknown };

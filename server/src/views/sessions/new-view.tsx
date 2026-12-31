@@ -81,7 +81,7 @@ function useNewForm(target: ViewTarget, sources: Sources) {
   // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
   const { values, keep } = useEdits(askedFor(target));
   const { fields: where, place } = placeFields(sources, target, values);
-  const { field: agentField, agent } = useAgentChoice(sources.agents, { values, focusOn: target.focusOn }, place);
+  const { field: agentField, agent, problem } = useAgentChoice(sources.agents, { values, focusOn: target.focusOn }, place);
   const runtime = runtimeOf(sources, values, agent);
   const given = givenWith(useGiven(place.projectPath, target), agent, runtime);
   const shape = { accounts: sources.accounts };
@@ -98,7 +98,7 @@ function useNewForm(target: ViewTarget, sources: Sources) {
     const options = optionsOf(runtime, unscoped(scope, filled), given, shape);
     return agent ? agentOptions(agent.id, options, unscoped(scope, values)) : options;
   };
-  return { fields, keep, place, runtime, agent, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
+  return { fields, keep, place, runtime, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
 }
 
 function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
@@ -108,6 +108,10 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
   const { place, runtime, agent, prompt } = form;
   const notes = useStartNotes(agent, place, runtime);
   const submit = async (filled: FormValues): Promise<void> => {
+    if (form.problem) {
+      dialogs.notice(form.problem, 'error');
+      return;
+    }
     if (!place.projectPath) {
       dialogs.notice('Choose a folder', 'error');
       return;
@@ -121,6 +125,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
+      {form.problem ? <Message text={form.problem} tone="danger" /> : null}
       {notes.text ? <Message text={notes.text} tone={notes.stopped ? 'danger' : 'muted'} /> : null}
       <Form fields={form.fields} focused={focused} onChange={form.keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
     </box>

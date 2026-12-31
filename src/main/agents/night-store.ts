@@ -10,6 +10,8 @@ export interface NightItem {
   /** The items handed over together, which run `parallel` at a time. */
   batchId: string;
   projectId: string;
+  /** The repository its worktree is made in. */
+  repository: string;
   source: 'todo' | 'item';
   text: string;
   entryId: string;
@@ -27,7 +29,7 @@ export interface NightItem {
 
 export type NightChange = Partial<Pick<NightItem, 'status' | 'sessionId' | 'branch' | 'detail' | 'startedAt' | 'endedAt' | 'profileId' | 'startAt' | 'until'>>;
 
-const COLUMNS = ['id', 'batchId', 'projectId', 'source', 'text', 'entryId', 'profileId', 'startAt', 'until', 'parallel', 'status', 'sessionId', 'branch', 'detail', 'startedAt', 'endedAt'] as const;
+const COLUMNS = ['id', 'batchId', 'projectId', 'repository', 'source', 'text', 'entryId', 'profileId', 'startAt', 'until', 'parallel', 'status', 'sessionId', 'branch', 'detail', 'startedAt', 'endedAt'] as const;
 const CHANGEABLE = new Set<string>(['status', 'sessionId', 'branch', 'detail', 'startedAt', 'endedAt', 'profileId', 'startAt', 'until']);
 /** Those that are over stay a week. */
 const KEPT_MS = 7 * 24 * 60 * 60 * 1000;

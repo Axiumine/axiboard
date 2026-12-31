@@ -16,7 +16,7 @@ export function WeeklyLimit({ agent }: Readonly<{ agent: AgentProfile }>): React
   };
   return (
     <Group title="Weekly limit">
-      <Field label="Tokens a week" text="Input, output and cache writes since Monday. Over it, nothing you did not ask for starts with this agent, and your own starts warn you. Empty is no limit.">
+      <Field label="Tokens a week" text="Input, output and cache writes since Monday. Over it, nothing you did not ask for starts with this agent, and your own starts warn you. What it uses in a project whose activity index is off is not counted. Empty is no limit.">
         <TextSetting label="Tokens a week" value={usage?.weeklyTokens ? String(usage.weeklyTokens) : ''} placeholder="No limit" maxLength={16} onSave={save} />
       </Field>
     </Group>

@@ -351,7 +351,7 @@ allow('delete-schedule', [isId]);
 allow('resolve-schedule-launch', [isId]);
 // Run now, with the schedule's own options (remote-launch.js).
 allow('run-schedule', [isId], { local: true });
-allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)) })]);
+allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)), agentProfileId: optional(isId) })]);
 allow('get-project-git-status', [isId, optional(isPlainObject)]);
 allow('get-project-git-info', [isId]);
 // Which of Git and Mercurial it has: its page offers each of the two screens only then. The Mercurial screen

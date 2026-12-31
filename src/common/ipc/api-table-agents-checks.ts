@@ -4,10 +4,10 @@
 // are in src/main/checks/ipc.ts, their types in agents-checks-api.d.ts.
 
 export const AGENTS_CHECKS_TABLE = {
-  getBranchReport: { kind: 'invoke', channel: 'get-branch-report', args: ['sessionId'] },
-  draftBranchFindings: { kind: 'invoke', channel: 'draft-branch-findings', args: ['sessionId', 'how'] },
-  prepareRedProof: { kind: 'invoke', channel: 'prepare-red-proof', args: ['sessionId'] },
-  runRedProof: { kind: 'invoke', channel: 'run-red-proof', args: ['sessionId', 'command'] },
+  getBranchReport: { kind: 'invoke', channel: 'get-branch-report', args: ['sessionId', 'repository'] },
+  draftBranchFindings: { kind: 'invoke', channel: 'draft-branch-findings', args: ['sessionId', 'how', 'repository'] },
+  prepareRedProof: { kind: 'invoke', channel: 'prepare-red-proof', args: ['sessionId', 'repository'] },
+  runRedProof: { kind: 'invoke', channel: 'run-red-proof', args: ['sessionId', 'command', 'repository'] },
   cancelRedProof: { kind: 'invoke', channel: 'cancel-red-proof', args: [] },
   getFileSessions: { kind: 'invoke', channel: 'get-file-sessions', args: ['filePath'] },
   getAgentExperience: { kind: 'invoke', channel: 'get-agent-experience', args: ['sessionId'] },

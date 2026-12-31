@@ -5,7 +5,7 @@
 
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { Refusal } from '../session-control-messages';
-import { manyLines, maskSecrets, oneLine } from './knowledge-text';
+import { maskSecrets, oneLine, seenText } from './knowledge-text';
 
 const UNREADABLE = 'The answer was not in the expected form. Ask again, or ask another CLI.';
 
@@ -32,9 +32,9 @@ export function lineOf(value: unknown, most: number): string {
   return typeof value === 'string' ? oneLine(maskSecrets(value)).slice(0, most).trim() : '';
 }
 
-/** A text of many lines, the same way. */
+/** A text of many lines, the same way, without what is not seen: it goes to a field the user reads and saves. */
 export function blockOf(value: unknown, most: number): string {
-  return typeof value === 'string' ? manyLines(maskSecrets(value)).slice(0, most).trim() : '';
+  return typeof value === 'string' ? seenText(maskSecrets(value)).slice(0, most).trim() : '';
 }
 
 /** A text the answer must have. */

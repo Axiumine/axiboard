@@ -38,6 +38,8 @@ The app talks directly to the Axiboard desktop app running on your computer, ove
 - **Opens Markdown files from other apps**: Axiboard is among the apps Android's "Open with" and iOS's Files app and share sheet offer for `.md` files. The file opens formatted (or as you last left it), can be edited and saved to the original when the other app allows it, or saved as a copy through the share sheet (a save that finds a change the other app made meanwhile asks whether to reload it or to write over it); it stays under "On this phone" in the Files tab, with a copy of its text for when the original is out of reach. It needs no computer. This takes a development or release build: Expo Go registers neither the intent filter nor the document type (`app.json`, and the local module `modules/axiboard-documents`).
 - **The computer's setup**: folder settings, Claude accounts, language servers, Node Knowledge, installers and Axiboard's own update; downloads of CI logs, artifacts and the activity history; **Continue in…** and **New squad…**; a command palette, the interfaces agents show with `show_ui`, and the merge queue with its live dashboard.
 - Reconnects on its own when the computer comes back, picking each terminal up where it left off, and says why when it cannot.
+- **Agents**: your approved agents, each with its page and its sessions; start a session with one from that page or from **New session**, and from a plan item or a todo. A session shows its agent, and the list filters and groups by it. Agents are made, changed and approved on the computer.
+- **Share to Axiboard** (Android only): a text, a link or an image from another app opens **New session** with it; nothing is sent until you tap **Start**.
 
 ## On a computer
 

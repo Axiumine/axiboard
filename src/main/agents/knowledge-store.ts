@@ -13,7 +13,8 @@ const COUNTED: ReadonlyArray<readonly [keyof KnowledgeCounts, string]> = [
   ['proposals', "agent_profile_memory WHERE state = 'proposed'"],
   ['proposals', 'agent_profile_skills WHERE proposal IS NOT NULL'],
   ['proposals', 'agent_instruction_proposals'],
-  ['skills', 'agent_profile_skills'],
+  // Only the approved ones: one that waits is counted with the proposals.
+  ['skills', "agent_profile_skills WHERE approvedHash <> ''"],
   ['actions', 'agent_profile_actions'],
 ];
 const OF_PROFILE = ['agent_profile_memory', 'agent_profile_skills', 'agent_profile_actions'];

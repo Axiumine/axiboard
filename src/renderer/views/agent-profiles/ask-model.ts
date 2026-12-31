@@ -9,9 +9,12 @@ export const QUICK_QUESTIONS: readonly { name: string; question: string }[] = [
   { name: 'Propose a test', question: 'Propose the test that would catch a mistake here.' },
 ];
 
-/** An action's prompt as the question: the selected text is quoted under it, so the prompt only points at it. */
-export function actionQuestion(prompt: string, project: string, branch: string): string {
-  return fillAgentPrompt(prompt, { selection: 'the quoted text', project: project || 'this project', branch: branch || 'the current branch' });
+/**
+ * An action's prompt as the question: the selected text is quoted under it, so the prompt only points at it. With
+ * nothing selected the placeholder stays, for the user to write what it is about.
+ */
+export function actionQuestion(prompt: string, project: string, branch: string, hasSelection: boolean): string {
+  return fillAgentPrompt(prompt, { selection: hasSelection ? 'the quoted text' : '{{selection}}', project: project || 'this project', branch: branch || 'the current branch' });
 }
 
 export function destinationNote(provider: string, fromProvider: string | null): string {

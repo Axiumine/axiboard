@@ -127,12 +127,15 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
   ];
 }
 
-/** The agents that can start a session, the default of the track or project first; each opens the dialog with it. */
+/**
+ * The agents that can start a session, the default of the track or project first; each opens the dialog with it, and
+ * "All agents…" the dialog with none picked, whose list has them all.
+ */
 function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[], close: () => void): PopoverOption[] {
   if (!agents.length) return [];
-  const open = (agent: AgentProfileRow): void => {
+  const open = (agent: AgentProfileRow, agentId = agent.id): void => {
     close();
-    void showNewSessionDialog(project, agent.cli, { agentId: agent.id });
+    void showNewSessionDialog(project, agent.cli, { agentId });
   };
   const rows = agents.slice(0, MOST_AGENTS).map((agent) => ({
     key: `agent-${agent.id}`,
@@ -141,9 +144,9 @@ function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[]
     onClick: () => open(agent),
   }));
   const [first] = agents;
-  const all = first && agents.length > MOST_AGENTS ? [{ key: 'agents-all', className: 'popover-option-agent', html: 'All agents…', onClick: () => open(first) }] : [];
+  const all = first && agents.length > MOST_AGENTS ? [{ key: 'agents-all', className: 'popover-option-agent', html: 'All agents…', onClick: () => open(first, '') }] : [];
   const head: PopoverOption = { key: 'agents-head', head: true, className: 'popover-head', html: 'With an agent', onClick: () => {} };
-  return [head, ...rows, ...all, { key: 'agents-end', head: true, className: 'popover-sep', html: '', onClick: () => {} }];
+  return [head, ...rows, ...all];
 }
 
 /** The agents to offer in `project`, its default first. */
@@ -171,15 +174,21 @@ function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () 
   return [...harnesses.flatMap((h) => harnessOptions(project, h, close)), terminal];
 }
 
-/** Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was. */
-function position(el: HTMLDivElement, anchorEl: HTMLElement): void {
-  const rect = anchorEl.getBoundingClientRect();
-  const popoverHeight = el.offsetHeight;
+/** Whether it goes above its button: decided at its first drawing, and kept. */
+function isAbove(el: HTMLDivElement, anchorEl: HTMLElement): boolean {
   const view = el.ownerDocument.defaultView || window;
-  if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
-    el.style.top = `${rect.top - popoverHeight - 4}px`;
-  } else {
-    el.style.top = `${rect.bottom + 4}px`;
+  return anchorEl.getBoundingClientRect().bottom + 4 + el.offsetHeight > view.innerHeight;
+}
+
+/** Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was. */
+function position(el: HTMLDivElement, anchorEl: HTMLElement, above: boolean): void {
+  const rect = anchorEl.getBoundingClientRect();
+  const view = el.ownerDocument.defaultView || window;
+  el.style.top = above ? `${rect.top - el.offsetHeight - 4}px` : `${rect.bottom + 4}px`;
+  // What grew past the window's end is scrolled to, and no row moves under the pointer.
+  if (!above && rect.bottom + 4 + el.offsetHeight > view.innerHeight) {
+    el.style.maxHeight = `${view.innerHeight - rect.bottom - 8}px`;
+    el.style.overflowY = 'auto';
   }
   el.style.left = `${Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8))}px`;
 }
@@ -198,6 +207,30 @@ function closeOnOutside(popover: () => HTMLDivElement | null, anchorEl: HTMLElem
   }, 0);
 }
 
+/** The rows with the agents', which are added at the end away from the button: under the others, or over them. */
+function withAgents(own: PopoverOption[], added: PopoverOption[], above: boolean | null): PopoverOption[] {
+  if (!added.length) return own;
+  const rule: PopoverOption = { key: 'agents-end', head: true, className: 'popover-sep', html: '', onClick: () => {} };
+  return above ? [...added, rule, ...own] : [...own, rule, ...added];
+}
+
+/** Where the popover is. `ref` is a new one at each drawing, so that it is placed again with the rows it has then. */
+function placement(anchorEl: HTMLElement) {
+  const at = {
+    popover: null as HTMLDivElement | null,
+    above: null as boolean | null,
+    ref:
+      () =>
+      (el: HTMLDivElement | null): void => {
+        if (!el) return;
+        at.popover = el;
+        at.above ??= isAbove(el, anchorEl);
+        position(el, anchorEl, at.above);
+      },
+  };
+  return at;
+}
+
 export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElement): void {
   // Remove any existing popover
   closeNewSessionPopover();
@@ -206,23 +239,18 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
   openRoot = root;
   // The window it opens in, as the legacy popover's append was routed (a menu goes where the user last pressed).
   const target = overlayTarget('menu');
-  let popover: HTMLDivElement | null = null;
+  const at = placement(anchorEl);
   const close = (): void => {
     if (openRoot === root) closeNewSessionPopover();
   };
 
-  // Claude alone until main answers, so the popover never renders empty; the agents come over it when they are read.
+  // Claude alone until main answers, so the popover never renders empty. The agents are read later (withAgents): no row
+  // moves under the pointer.
   let harnesses: Harness[] = [{ id: 'claude', label: 'Claude' }];
   let agents: AgentProfileRow[] = [];
   function render(): void {
-    const options = [...agentOptions(project, agents, close), ...popoverOptions(project, harnesses, close)];
-    const placed = (el: HTMLDivElement | null): void => {
-      if (el) {
-        popover = el;
-        position(el, anchorEl);
-      }
-    };
-    mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={placed} />, target.body), { sync: true });
+    const options = withAgents(popoverOptions(project, harnesses, close), agentOptions(project, agents, close), at.above);
+    mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={at.ref()} />, target.body), { sync: true });
   }
 
   render();
@@ -245,5 +273,5 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     render();
   });
 
-  closeOnOutside(() => popover, anchorEl, close);
+  closeOnOutside(() => at.popover, anchorEl, close);
 }

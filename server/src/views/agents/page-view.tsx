@@ -11,7 +11,7 @@ import { ask, CHANGES, useAgents } from './data';
 import { InstructionsTab } from './instructions-tab';
 import { approveAgent, archiveAgent, deleteAgent, duplicateAgent, newSessionWith, type AgentDeps } from './list-actions';
 import { MemoryTab } from './memory-tab';
-import { runsWith } from './model';
+import { mayStartSessions, runsWith } from './model';
 import { OverviewTab } from './overview-tab';
 import { SessionsTab } from './sessions-tab';
 import { SettingsTab } from './settings-tab';
@@ -73,7 +73,8 @@ function Page({ agent, row, focused, reload }: Readonly<TabProps>): ReactNode {
   const deps: AgentDeps = { link, dialogs, navigation, reload };
   const { section, go } = useSection(focused);
   const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approveAgent(deps, agent.id) }];
-  useKeys(focused, [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
+  const starts: KeyBinding[] = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
+  useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
   const Section = SECTIONS.find((one) => one.id === section)?.component ?? OverviewTab;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

@@ -50,5 +50,5 @@ function ImportDialog({ onClose }: Readonly<{ onClose: () => void }>): ReactElem
 }
 
 export function openImportDialog(): void {
-  openInBody((close) => <ImportDialog onClose={close} />);
+  openInBody((close) => <ImportDialog onClose={close} />, { holdsFocus: true });
 }

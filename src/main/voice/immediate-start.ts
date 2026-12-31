@@ -21,6 +21,8 @@ const WHY_ASKED = {
   start_more_empty_sessions: 'With the name alone, one is opened every five minutes.',
   start_session: 'A session is started with your words as its task.',
 } as const;
+/** An empty one of an agent that asks less than its folder does, held for that alone. */
+const whyOfEmpty = (makesWorktree: boolean, isHeld: boolean, action: keyof typeof WHY_ASKED): string => (isHeld && !makesWorktree ? 'This agent asks less than the folder does.' : WHY_ASKED[action]);
 
 /** The turns of what was said, as a start changes and reads them. */
 export interface StartTurns {
@@ -58,7 +60,7 @@ export class ImmediateStarts {
     // With the app's name alone, one of an agent that asks less than its folder does is asked about too.
     const isHeld = makesWorktree || (widens === true && by !== 'hand');
     if (!permissions.may(action, { by, hasOthersText: false }) && (isHeld || !atOnce.may('start_empty_session', by))) {
-      const refused = await this.#refusedBy(turn, question, action);
+      const refused = await this.#refusedBy(turn, question, { tool: action, why: whyOfEmpty(makesWorktree, isHeld, action) });
       if (refused) return { state: 'failed', outcome: refused };
       // The yes was for this.
       this.#turns.claim(turn);
@@ -70,7 +72,7 @@ export class ImmediateStarts {
   async #withTask(turn: number, asked: Start & { prompt: string }, by: OpenedBy): Promise<Change> {
     const { start, ...question } = this.#deps.sessions.withTask(asked);
     if (!this.#deps.permissions.may('start_session', { by, hasOthersText: false })) {
-      const refused = await this.#refusedBy(turn, question, 'start_session');
+      const refused = await this.#refusedBy(turn, question, { tool: 'start_session', why: WHY_ASKED.start_session });
       if (refused) return { state: 'failed', outcome: refused };
       this.#turns.claim(turn);
     }
@@ -91,10 +93,10 @@ export class ImmediateStarts {
   }
 
   /** Why it is not to be done, or null after a yes. */
-  async #refusedBy(turn: number, question: Question, tool: keyof typeof WHY_ASKED): Promise<string | null> {
+  async #refusedBy(turn: number, question: Question, { tool, why }: { tool: keyof typeof WHY_ASKED; why: string }): Promise<string | null> {
     const asked = this.#deps.confirmations().request({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool, ...question, answers: answersFor(tool, false) }, { timeoutMs: ANSWER_MS });
     if (!asked) return 'Another question of the voice waits for you: answer that one first.';
-    this.#turns.say(turn, { state: 'asks', outcome: `${WHY_ASKED[tool]} ${this.#deps.byHand('yes')} Allow.` });
+    this.#turns.say(turn, { state: 'asks', outcome: `${why} ${this.#deps.byHand('yes')} Allow.` });
     const answer = await asked.answer;
     if (answer === 'yes') return null;
     return answer === 'no' || answer === 'timeout' ? NO_YES[answer] : 'The question was taken away: nothing was started.';

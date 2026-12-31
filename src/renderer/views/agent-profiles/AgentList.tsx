@@ -28,13 +28,19 @@ function ordered(rows: readonly AgentProfileRow[], order: AgentsOrder): AgentPro
   return [...rows].sort((a, b) => open(b) - open(a) || b.updatedAt.localeCompare(a.updatedAt) || byName(a, b));
 }
 
+/** The first one the sections show: the active ones, those on a schedule after the others. */
+function firstShown(rows: readonly AgentProfileRow[]): string | null {
+  const active = rows.filter((row) => row.status === 'active');
+  return (active.find((row) => !row.scheduled) ?? active[0])?.id ?? null;
+}
+
 /** The agent on screen: the first of the list until one is picked, or when the one picked is gone. */
-function useSelection(rows: readonly AgentProfileRow[], isReady: boolean): string | null {
+function useSelection(rows: readonly AgentProfileRow[], order: AgentsOrder, isReady: boolean): string | null {
   const selected = useValue(selectedAgentId);
   useEffect(() => {
     if (!isReady || rows.some((row) => row.id === selected)) return;
-    selectedAgentId.set(rows.find((row) => row.status === 'active')?.id ?? null);
-  }, [rows, isReady, selected]);
+    selectedAgentId.set(firstShown(ordered(rows, order)));
+  }, [rows, order, isReady, selected]);
   return selected;
 }
 
@@ -115,7 +121,7 @@ function ListBody(): ReactElement {
   const { status, rows, error } = useValue(agentsData);
   const query = useValue(agentsQuery);
   const order = useValue(agentsOrder);
-  const selected = useSelection(rows, status === 'ready');
+  const selected = useSelection(rows, order, status === 'ready');
   if (status === 'loading') return <div className="plans-empty">Loading agents…</div>;
   if (status === 'error') {
     return (

@@ -110,6 +110,13 @@ function fileSessionRow(session: AppSession, project: LaunchProject, options: Re
   }
 }
 
+/** A session started with a name of its own (the question of Ask) keeps it, in place of its first message. */
+export function nameSession(session: AppSession, name: unknown): void {
+  if (typeof name !== 'string' || !name) return;
+  session.name = name;
+  void window.api.renameSession(session.sessionId, name);
+}
+
 async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec | null, { focus = true, onFailed }: LaunchNewSessionOptions = {}): Promise<string | undefined> {
   // A temporary id. Claude is told to use it (--session-id); codex cannot be,
   // so main watches for its transcript and sends session-detected with the real
@@ -144,6 +151,7 @@ async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec 
   }
   // The session started. (The row object, not its id: the real id of a codex session may have re-keyed it.)
   pending.launch = startedLaunch(asked);
+  nameSession(session, options.sessionName);
   setSessionMcpActive(sessionId, !!result.mcpActive);
 
   // A scheduled launch runs in the background: it shows up in the lists like

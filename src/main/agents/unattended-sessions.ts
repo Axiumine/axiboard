@@ -19,7 +19,7 @@ export interface SessionsAccess {
   /** null for a session that neither runs nor has a saved conversation. */
   session: (sessionId: string) => UnattendedSession | null;
   state: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
-  /** Typed when the session waits for input. */
+  /** Typed when the session waits for input, and kept until it is. */
   type: (sessionId: string, line: string) => void;
   resume: (sessionId: string, line: string) => Promise<{ error?: string | undefined }>;
 }

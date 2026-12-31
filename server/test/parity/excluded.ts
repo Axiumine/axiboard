@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The methods a phone has that the terminal interface does not call, each with why (parity.test.ts).
+//
+// Parts of the agents that the window has and the terminal does not. None is a method of a phone, so none is listed
+// below: each has channels of the computer only, which link/agent-methods.ts does not name.
+// - Trials and duels, and the review of a branch with its verdicts and landing: no screen of the terminal shows them or
+//   compares two diffs side by side with them yet.
+// - Export and import of an agent: the computer's import and export are built on the window's file dialogs and on a
+//   preview of each file, and no screen of the terminal does either yet.
+// - Learn from a session, a phase, a project or a description: what goes to a model is shown first and its drafts are
+//   corrected before they are kept, and no screen of the terminal does that yet. What an agent proposes by itself is
+//   read and decided here.
+// - Unattended work (night shift, morning report): its settings and its reports have no screen here.
+// - Ask an agent is here, but the agent does not get to read the session it is asked from: the terminal starts sessions
+//   with launch-session, which takes no `continueFrom`. Putting the answer back in that session is not here either.
 
 const DICTATION = 'the terminal version has no dictation';
 const SPEECH = 'the models of dictation and of the voice, which the terminal version does not have';

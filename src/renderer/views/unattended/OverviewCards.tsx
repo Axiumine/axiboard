@@ -41,19 +41,20 @@ function AwayCard({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const own = night.filter((item) => item.profileId === agent.id);
   const queued = own.filter((item) => item.status === 'queued' || item.status === 'running').length;
   const review = own.filter((item) => item.status === 'review').length;
+  const stopped = own.filter((item) => item.status === 'failed' || item.status === 'missed').length;
   return (
     <div className="ws-card">
       <div className="ws-card-h">
         <span className="ws-card-title">While you are away</span>
       </div>
       <div className="ws-card-text">
-        {queued} handed over, {review} to review
+        {queued} handed over, {review} to review{stopped ? `, ${stopped} stopped` : ''}
       </div>
       <div className="agp-buttons agp-un-actions">
-        <button type="button" className="add-project-cancel-btn" onClick={() => void openHandOver({ profileId: agent.id })}>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={() => void openHandOver({ profileId: agent.id })}>
           Hand over tonight…
         </button>
-        <button type="button" className="add-project-cancel-btn" onClick={openUnattended}>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={openUnattended}>
           Show
         </button>
       </div>

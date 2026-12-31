@@ -66,18 +66,31 @@ export function readNewSessionSignals(filePath: string): NewSessionSignals {
 export interface ClearSignals {
   cleared: boolean;
   launchId: string | null;
+  /** The id of the row of the /clear: a copy of the conversation (--fork-session) has the same. */
+  commandUuid: string | null;
+  /** Its rows are copied from another conversation, which they name (/branch). */
+  copied: boolean;
 }
 
 /** The fields of a row that tell of a /clear. */
 interface ClearEntry {
   commandRun?: { command?: unknown };
   session_id?: unknown;
+  uuid?: unknown;
+  forkedFrom?: unknown;
+}
+
+function takeClearCommand(entry: ClearEntry, signals: ClearSignals): void {
+  if (entry.commandRun?.command !== 'clear') return;
+  signals.cleared = true;
+  if (typeof entry.uuid === 'string') signals.commandUuid ??= entry.uuid;
 }
 
 function takeClear(line: string, signals: ClearSignals): void {
   try {
     const entry = JSON.parse(line) as ClearEntry;
-    if (entry.commandRun?.command === 'clear') signals.cleared = true;
+    takeClearCommand(entry, signals);
+    if (entry.forkedFrom) signals.copied = true;
     if (typeof entry.session_id === 'string') signals.launchId ??= entry.session_id;
   } catch {
     // A line that the read cut, or one still being written.
@@ -85,7 +98,7 @@ function takeClear(line: string, signals: ClearSignals): void {
 }
 
 export function readClearSignals(filePath: string): ClearSignals {
-  const signals: ClearSignals = { cleared: false, launchId: null };
+  const signals: ClearSignals = { cleared: false, launchId: null, commandUuid: null, copied: false };
   try {
     const fd = fs.openSync(filePath, 'r');
     const buf = Buffer.alloc(524288);
@@ -96,6 +109,26 @@ export function readClearSignals(filePath: string): ClearSignals {
     // No transcript to read: nothing of a /clear.
   }
   return signals;
+}
+
+/** The rows of a /clear are at the head of their transcript: this much is read of one that may have them. */
+const CLEAR_HEAD = 65536;
+
+/** Whether one of these transcripts begins with the row of this id. */
+export function holdsRow(filePaths: readonly string[], uuid: string): boolean {
+  const wanted = `"uuid":"${uuid}"`;
+  const buf = Buffer.alloc(CLEAR_HEAD);
+  for (const filePath of filePaths) {
+    try {
+      const fd = fs.openSync(filePath, 'r');
+      const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+      fs.closeSync(fd);
+      if (buf.toString('utf8', 0, bytesRead).includes(wanted)) return true;
+    } catch {
+      // Gone, or unreadable: it holds nothing.
+    }
+  }
+  return false;
 }
 
 /** Read tail of old session file for ExitPlanMode and slug */

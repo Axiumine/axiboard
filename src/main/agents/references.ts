@@ -26,7 +26,9 @@ export const MOST_READ = 512 * 1024;
 
 function readText(file: string): string | null {
   try {
-    return nodeFs.statSync(file).size > MOST_READ ? null : nodeFs.readFileSync(file, 'utf8');
+    const stat = nodeFs.statSync(file);
+    // A link to a device has no size and no end.
+    return !stat.isFile() || stat.size > MOST_READ ? null : nodeFs.readFileSync(file, 'utf8');
   } catch {
     return null;
   }
@@ -144,8 +146,25 @@ function isMeantHere(value: string, parts: readonly string[], bases: readonly st
   return value.startsWith('./') || (parts.length > 1 && first !== '..' && bases.some((base) => fs.exists(path.join(base, first))));
 }
 
+/** A project with more folders than this is not searched whole: nothing in it is then said to be gone. */
+const MOST_SEARCHED = 4000;
+/** Too large to search, and never what a memory is about. */
+const NOT_SEARCHED = new Set(['node_modules', '.git', 'target']);
+
+/** Whether a path may be in a folder under these: it is found, or there are too many folders to tell. */
+function mayBeBelow(value: string, bases: readonly string[], fs: RefFs): boolean {
+  const queue = [...bases];
+  for (let at = 0; at < queue.length; at += 1) {
+    const dir = queue[at] ?? '';
+    if (at >= MOST_SEARCHED || fs.exists(path.join(dir, value))) return true;
+    queue.push(...fs.folders(dir).flatMap((name) => (NOT_SEARCHED.has(name) ? [] : [path.join(dir, name)])));
+  }
+  return false;
+}
+
 /**
- * Whether the file is certainly gone. One cited as evidence only has to be nowhere; one met in a text is told only when
+ * Whether the file is certainly gone. One cited as evidence only has to be nowhere, under any folder, as it is often
+ * named without its folders; one met in a text is told only when
  * its first folder is there, as else it may be read from somewhere else.
  */
 export function isFileGone(value: string, place: Place, { asEvidence }: { asEvidence: boolean }, fs: RefFs = diskFs): boolean {
@@ -154,7 +173,7 @@ export function isFileGone(value: string, place: Place, { asEvidence }: { asEvid
   const parts = value.split('/').filter((part) => part !== '' && part !== '.');
   if (parts.length === 0 || bases.length === 0 || value.startsWith('~') || parts.some((part) => BUILT.has(part))) return false;
   if (bases.some((base) => fs.exists(path.resolve(base, value)))) return false;
-  return asEvidence || isMeantHere(value, parts, bases, fs);
+  return asEvidence ? !mayBeBelow(value, bases, fs) : isMeantHere(value, parts, bases, fs);
 }
 
 /** The scripts of a package.json; empty for one that cannot be read. */

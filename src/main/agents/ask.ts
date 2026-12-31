@@ -116,11 +116,19 @@ function readAsk(deps: AgentAskDeps, request: unknown) {
   return { profile, question: asked, selection: textOf(selection, 'The selected text', ASK_SELECTION_MAX), fromId, from, reads, readOnly: flagOf(readOnly) };
 }
 
+/** A session's title as it is quoted in the first message. */
+const titleInPrompt = (title: string): string => maskSecrets(title).text.replace(/['\n]/g, ' ');
+
+/** The title to tell of a session the agent gets nothing of, neither its reading nor a text; else null. */
+function unreadTitleOf(session: AskSession | null, reading: { sessionId: string } | null, quote: string): string | null {
+  return session && !reading && !quote.trim() ? titleInPrompt(session.title) : null;
+}
+
 /** The session the agent may read, with the copy it can fall back on. */
 async function readableFrom(deps: AgentAskDeps, sessionId: string, title: string) {
   const copy = await deps.writeCopy(sessionId);
   if ('error' in copy) throw new Error(copy.error);
-  return { sessionId, title: maskSecrets(title).text.replace(/['\n]/g, ' '), path: copy.path };
+  return { sessionId, title: titleInPrompt(title), path: copy.path };
 }
 
 async function prepare(deps: AgentAskDeps, request: unknown): Promise<AgentAskReady> {
@@ -135,6 +143,7 @@ async function prepare(deps: AgentAskDeps, request: unknown): Promise<AgentAskRe
     quoteFile: fileUsed ? deps.files.write(deps.randomId(), quoteFileText(quote.text)) : null,
     envelope: envelopeId(quote.text, () => deps.randomId().slice(0, 8)),
     from,
+    unreadTitle: unreadTitleOf(ask.from, from, quote.text),
   });
   return {
     options: {

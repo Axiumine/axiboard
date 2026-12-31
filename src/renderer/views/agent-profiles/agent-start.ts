@@ -14,14 +14,23 @@ type Startable = Pick<AgentProfileRow, 'status' | 'approved'>;
 /** The agents a session can start with: active and approved. */
 export const startableAgents = <A extends Startable>(rows: readonly A[]): A[] => rows.filter((row) => row.status === 'active' && row.approved);
 
-/** The agents as main has them now; none when they cannot be read. */
-export async function readStartableAgents(): Promise<AgentProfileRow[]> {
+/** Every agent main has now; none when they cannot be read. */
+export async function readAgentRows(): Promise<AgentProfileRow[]> {
   try {
     const rows = await window.api.getAgentProfiles();
-    return Array.isArray(rows) ? startableAgents(rows) : [];
+    return Array.isArray(rows) ? rows : [];
   } catch {
     return [];
   }
+}
+
+/** Those a session can start with. */
+export const readStartableAgents = async (): Promise<AgentProfileRow[]> => startableAgents(await readAgentRows());
+
+/** The options of a list of agents for a saved one that is not in it: without it the list would show "none". */
+export function unavailableChoice(agents: readonly AgentProfileRow[], saved: string): { id: string; label: string } | null {
+  const agent = saved ? agents.find((one) => one.id === saved) : undefined;
+  return agent && !startableAgents([agent]).length ? { id: saved, label: `${agent.name} (cannot start)` } : null;
 }
 
 /** The default agent of the track, else of the project; null when there is none or it cannot be read. */

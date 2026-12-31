@@ -10,7 +10,7 @@ import fs from 'fs';
 import { agentLaunches } from './agents/agent-launch';
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
-import { isPlanAccept, isSilent, isStale, matchesFork, readClearSignals, readNewSessionSignals } from './session-transitions-signals';
+import { holdsRow, isPlanAccept, isSilent, isStale, matchesFork, readClearSignals, readNewSessionSignals } from './session-transitions-signals';
 import type { NewSessionSignals } from './session-transitions-signals';
 
 /** What this module reads and changes of an active session. */
@@ -192,13 +192,16 @@ function logNoMatch(sessionId: string, forkFrom: string, { newId, signals }: New
 
 /**
  * A conversation begun by /clear is the one of the process whose launch id its rows carry. They do so from the first
- * turn on: until then it is looked at again. null for a transcript that no /clear began.
+ * turn on: until then it is looked at again. null for a transcript that no /clear began, which a copy of one that did
+ * is too: a /branch names its source, and a --fork-session has the row of the /clear of a conversation already there.
  */
-function judgeClear(sessionId: string, session: TransitionSession, { newId, filePath }: NewTranscript): Verdict | null {
-  const { cleared, launchId } = readClearSignals(filePath);
-  if (!cleared) return null;
+function judgeClear(sessionId: string, session: TransitionSession, { newId, filePath }: NewTranscript, folderPath: string): Verdict | null {
+  const { cleared, launchId, commandUuid, copied } = readClearSignals(filePath);
+  if (!cleared || copied) return null;
   if (launchId === null) return 'recheck';
   if (launchId !== (session.launchedAs ?? sessionId)) return 'passed';
+  const earlier = [...(session.knownJsonlFiles ?? [])].map((file) => path.join(folderPath, file)).filter((file) => file !== filePath);
+  if (commandUuid !== null && holdsRow(earlier, commandUuid)) return null;
   log.info(`[detect] session=${sessionId} was cleared into ${newId}`);
   return 'matched';
 }
@@ -282,7 +285,7 @@ function followNewFiles(sessionId: string, session: TransitionSession, newFiles:
     if (newId === sessionId || belongsToAnotherSession(session, newId)) continue;
     const filePath = path.join(scan.folderPath, newFile);
     const found = { newId, filePath, signals: readNewSessionSignals(filePath) };
-    const verdict = judgeClear(sessionId, session, found) ?? judge(sessionId, session, found, scan.folderPath);
+    const verdict = judgeClear(sessionId, session, found, scan.folderPath) ?? judge(sessionId, session, found, scan.folderPath);
     if (verdict === 'recheck') emptyFiles.add(newFile);
     if (verdict !== 'matched') continue;
     adopt(sessionId, session, found, scan.currentFiles);

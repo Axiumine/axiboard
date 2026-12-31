@@ -8,7 +8,7 @@ import { messageOf } from '../../../common/unknown-values';
 import { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
 import { startProjects } from './agent-actions';
-import { CLI_NAMES } from './agent-look';
+import { CLI_GUIDES, CLI_NAMES } from './agent-look';
 import { agentsData } from './agents-view-state';
 import { pickAgent } from './agents-page';
 import { contextParts } from './context-parts';
@@ -86,11 +86,11 @@ export function ReceivesCard({ agent }: Readonly<{ agent: AgentProfile }>): Reac
   };
   return (
     <section className="ws-card">
-      <div className="ws-card-head">
+      <div className="ws-card-h">
         <span className="ws-card-title">What this agent receives</span>
         <span className="ws-card-meta">{text ? count(text.length) : ''}</span>
       </div>
-      <div className="ws-card-text">{error || `Added to what ${CLI_NAMES[agent.cli]} already reads: CLAUDE.md and the project stay as they are.`}</div>
+      <div className="ws-card-text">{error || `Added to what ${CLI_NAMES[agent.cli]} already reads: ${CLI_GUIDES[agent.cli]} and the project stay as they are.`}</div>
       <Parts text={text} />
       <div className="ws-card-row agp-buttons">
         <ProjectPick />

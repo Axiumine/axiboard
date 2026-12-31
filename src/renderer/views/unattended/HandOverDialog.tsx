@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
-import type { HandOverChoice, UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
+import type { HandOverChoice, HandOverChoices, UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
 import { FormDialog } from '../../ui/FormDialog';
 import { nightWindow } from './night-window';
 
@@ -21,6 +21,8 @@ export interface HandOverOpening {
 
 interface Form {
   projectId: string;
+  /** '' for the first of the project. */
+  repository: string;
   profileId: string;
   from: string;
   to: string;
@@ -30,15 +32,16 @@ interface Form {
 
 interface Choices {
   rows: readonly HandOverChoice[];
+  repositories: HandOverChoices['repositories'];
   error: string;
 }
 
 function useChoices(projectId: string): Choices {
-  const [choices, setChoices] = useState<Choices>({ rows: [], error: '' });
+  const [choices, setChoices] = useState<Choices>({ rows: [], repositories: [], error: '' });
   useEffect(() => {
     let isCurrent = true;
     void window.api.getHandOverChoices(projectId).then((answer) => {
-      if (isCurrent) setChoices('error' in answer ? { rows: [], error: answer.error } : { rows: answer, error: '' });
+      if (isCurrent) setChoices('error' in answer ? { rows: [], repositories: [], error: answer.error } : { rows: answer.entries, repositories: answer.repositories, error: '' });
     });
     return () => {
       isCurrent = false;
@@ -49,8 +52,8 @@ function useChoices(projectId: string): Choices {
 
 async function send(form: Form, close: () => void): Promise<void> {
   if (!form.chosen.size) throw new Error('Choose at least one todo or item.');
-  const { projectId, profileId, parallel } = form;
-  const answer = await window.api.handOverTonight({ projectId, profileId, parallel, entryIds: [...form.chosen], ...nightWindow(form.from, form.to, new Date()) });
+  const { projectId, repository, profileId, parallel } = form;
+  const answer = await window.api.handOverTonight({ projectId, ...(repository && { repository }), profileId, parallel, entryIds: [...form.chosen], ...nightWindow(form.from, form.to, new Date()) });
   if ('error' in answer) throw new Error(answer.error);
   close();
 }
@@ -115,7 +118,7 @@ function Times({ form, change }: Readonly<{ form: Form; change: Change }>): Reac
 
 export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOverOpening; onClose: () => void }>): ReactElement {
   const { projects, agents, settings } = opening;
-  const [form, setForm] = useState<Form>({ projectId: opening.projectId, profileId: opening.profileId, from: settings.nightFrom, to: settings.nightTo, parallel: 2, chosen: new Set() });
+  const [form, setForm] = useState<Form>({ projectId: opening.projectId, repository: '', profileId: opening.profileId, from: settings.nightFrom, to: settings.nightTo, parallel: 2, chosen: new Set() });
   const change: Change = (part) => setForm((before) => ({ ...before, ...part }));
   const choices = useChoices(form.projectId);
   useEffect(() => {
@@ -124,7 +127,8 @@ export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOve
   }, [choices.rows, opening.itemText]);
   return (
     <FormDialog title="Hand over tonight" className="agp-un-dialog" primaryLabel="Hand over" onSubmit={() => send(form, onClose)} onCancel={onClose}>
-      <Pick label="Project" value={form.projectId} options={projects} onPick={(projectId) => change({ projectId, chosen: new Set() })} />
+      <Pick label="Project" value={form.projectId} options={projects} onPick={(projectId) => change({ projectId, repository: '', chosen: new Set() })} />
+      {choices.repositories.length > 1 ? <Pick label="Repository" value={form.repository} options={choices.repositories.map(({ path, name }) => ({ id: path, name }))} onPick={(repository) => change({ repository })} /> : null}
       <Entries choices={choices} chosen={form.chosen} change={change} />
       <Pick label="Agent" value={form.profileId} options={agents} onPick={(profileId) => change({ profileId })} />
       <Times form={form} change={change} />

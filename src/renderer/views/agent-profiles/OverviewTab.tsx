@@ -34,7 +34,8 @@ function Card({ title, meta, children }: Readonly<{ title: string; meta?: string
 function permissionsText(agent: AgentProfile): string {
   const own = PERMISSIONS[agent.cli].flatMap(({ key, label, choices }) => {
     const choice = choices.find((one) => one.value === agent.permissions[key]);
-    return choice ? [`${label}: ${choice.label}`] : [];
+    // The line already says Permissions.
+    return choice ? [label === 'Permissions' ? choice.label : `${label}: ${choice.label}`] : [];
   });
   return own.join(', ') || 'the ones of the folder';
 }
@@ -61,7 +62,7 @@ function Sessions({ sessions }: Readonly<{ sessions: SessionList }>): ReactEleme
   const empty = <div className="ws-card-text agp-dim">{sessions.isRead ? sessions.error || 'Nothing yet.' : 'Loading…'}</div>;
   return (
     <>
-      <Card title="Working now" meta={working.length === 1 ? '1 session' : `${working.length} sessions`}>
+      <Card title="Open now" meta={working.length === 1 ? '1 session' : `${working.length} sessions`}>
         {working.length ? working.map((session) => <SessionLine key={session.sessionId} session={session} />) : empty}
       </Card>
       <Card title="Last answers">{past.length ? past.map((session) => <SessionLine key={session.sessionId} session={session} />) : empty}</Card>

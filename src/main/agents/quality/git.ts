@@ -3,7 +3,9 @@
 // What a review, a landing rule and a two-agent try ask git of a repository or worktree.
 
 import { createHash } from 'node:crypto';
-import { DEFAULT_BASES } from '../../../common/checks/default-bases';
+import { lstat } from 'node:fs/promises';
+import path from 'node:path';
+import { DEFAULT_BASES, measuresFrom } from '../../../common/checks/default-bases';
 import type { RunGit } from '../../merge-queue/worktree-git';
 
 export interface FileChange {
@@ -18,9 +20,21 @@ export interface FileCount {
   removed: number;
 }
 
+/** Names as they are, whatever the user's configuration says, and a name given back as a path, not a pattern. */
+const PLAIN = ['-c', 'core.quotePath=false', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', '--literal-pathspecs'];
+/** What the app reads is git's own diff: no program of the user's configuration writes it or converts a file. */
+const OWN_DIFF = ['--no-ext-diff', '--no-textconv', '--no-color'];
+/** How many files one `hash-object` is given: a command line has a limit. */
+const HASHED_AT_ONCE = 200;
+
 async function out(git: RunGit, folder: string, args: string[]): Promise<string | null> {
-  const { code, stdout } = await git(args, folder);
+  const { code, stdout } = await git([...PLAIN, ...args], folder);
   return code === 0 ? stdout : null;
+}
+
+/** The top of the repository, from where git names every file; `folder` when git cannot say. */
+async function topOf(git: RunGit, folder: string): Promise<string> {
+  return (await out(git, folder, ['rev-parse', '--show-toplevel']))?.trim() || folder;
 }
 
 export async function headOf(git: RunGit, folder: string): Promise<string> {
@@ -33,64 +47,109 @@ export async function branchOf(git: RunGit, folder: string): Promise<string> {
   return (await out(git, folder, ['rev-parse', '--abbrev-ref', 'HEAD']))?.trim() ?? '';
 }
 
-/** The commit the work of `from` starts from: where it left the default branch (or `target`). */
-export async function baseOf(git: RunGit, folder: string, target?: string, from = 'HEAD'): Promise<string> {
-  const refs = [...(target ? [`origin/${target}`, target] : []), ...DEFAULT_BASES];
+/** Of the places these branches say the work left them, the latest one; null when none says. */
+async function latestBase(git: RunGit, folder: string, from: string, refs: readonly string[]): Promise<string | null> {
+  const current = from === 'HEAD' ? await branchOf(git, folder) : '';
+  const commit = from === 'HEAD' ? '' : from;
+  let best: string | null = null;
   for (const ref of refs) {
-    const base = await out(git, folder, ['merge-base', from, ref]);
-    if (base !== null) return base.trim();
+    const base = (await out(git, folder, ['merge-base', from, ref]))?.trim();
+    if (!base || !measuresFrom(ref, base, { current, commit })) continue;
+    if (best === null || (await out(git, folder, ['merge-base', '--is-ancestor', best, base])) !== null) best = base;
   }
-  return headOf(git, folder);
+  return best;
 }
 
-const lines = (text: string | null): string[] => (text ?? '').split('\n').filter(Boolean);
+/** The commit the work of `from` starts from: where it left `target`, else the default branch. */
+export async function baseOf(git: RunGit, folder: string, target?: string, from = 'HEAD'): Promise<string> {
+  const ofTarget = target ? await latestBase(git, folder, from, [`origin/${target}`, target]) : null;
+  return ofTarget ?? (await latestBase(git, folder, from, DEFAULT_BASES)) ?? headOf(git, folder);
+}
+
+/** The records of an output of `-z`. */
+const records = (text: string | null): string[] => (text ?? '').split('\0').filter(Boolean);
 
 export async function untrackedOf(git: RunGit, folder: string): Promise<string[]> {
-  return lines(await out(git, folder, ['ls-files', '--others', '--exclude-standard']));
+  return records(await out(git, await topOf(git, folder), ['ls-files', '--others', '--exclude-standard', '-z']));
+}
+
+/** What changes when a file git cannot hash changes: a link to a folder or to nothing. */
+async function stampOf(file: string): Promise<string> {
+  try {
+    const { size, mtimeMs } = await lstat(file);
+    return `${size} ${mtimeMs}`;
+  } catch {
+    return 'gone';
+  }
+}
+
+/** The contents of the new files, as hashes. A repository inside this one ends with a slash: it is not of the work. */
+async function contentsOf(git: RunGit, top: string, untracked: readonly string[]): Promise<string> {
+  const files = untracked.filter((file) => !file.endsWith('/'));
+  const parts: string[] = [];
+  for (let at = 0; at < files.length; at += HASHED_AT_ONCE) {
+    const some = files.slice(at, at + HASHED_AT_ONCE);
+    const hashes = await out(git, top, ['hash-object', '--', ...some]);
+    if (hashes !== null) parts.push(hashes);
+    else for (const file of some) parts.push((await out(git, top, ['hash-object', '--', file])) ?? (await stampOf(path.join(top, file))));
+  }
+  return parts.join('\n');
 }
 
 /** '' when nothing is uncommitted; else a hash that changes with any change of what is. */
 export async function dirtyOf(git: RunGit, folder: string): Promise<string> {
-  const diff = (await out(git, folder, ['diff', 'HEAD', '--binary'])) ?? '';
-  const untracked = await untrackedOf(git, folder);
+  const top = await topOf(git, folder);
+  const diff = (await out(git, top, ['diff', ...OWN_DIFF, 'HEAD', '--binary'])) ?? '';
+  const untracked = await untrackedOf(git, top);
   if (!diff && !untracked.length) return '';
-  const contents = untracked.length ? await out(git, folder, ['hash-object', '--', ...untracked]) : '';
   return createHash('sha256')
     .update(diff)
-    .update(untracked.join('\n'))
-    .update(contents ?? '')
+    .update(untracked.join('\0'))
+    .update(await contentsOf(git, top, untracked))
     .digest('hex');
+}
+
+/** The records of `diff --name-status -z`: the status, then one path, or two for a rename or a copy. */
+function namedChanges(text: string | null): FileChange[] {
+  const parts = records(text);
+  const changes: FileChange[] = [];
+  let at = 0;
+  while (at + 1 < parts.length) {
+    const status = parts[at] ?? '';
+    const [first = '', second = first] = parts.slice(at + 1, at + 3);
+    const isMoved = status.startsWith('R') || status.startsWith('C');
+    changes.push(isMoved ? { status, path: second, from: first } : { status, path: first });
+    at += isMoved ? 3 : 2;
+  }
+  return changes;
 }
 
 /** The files that differ from `base`, committed or not; `to` stops at that commit. */
 export async function changesOf(git: RunGit, folder: string, base: string, to?: string): Promise<FileChange[]> {
-  const rows = lines(await out(git, folder, ['diff', '--name-status', '-M', base, ...(to ? [to] : [])]));
-  const changes = rows.map((row): FileChange => {
-    const [status = '', first = '', second] = row.split('\t');
-    return second === undefined ? { status, path: first } : { status, path: second, from: first };
-  });
+  const changes = namedChanges(await out(git, folder, ['diff', '--name-status', '-M', '-z', base, ...(to ? [to] : [])]));
   if (to) return changes;
-  return [...changes, ...(await untrackedOf(git, folder)).map((path) => ({ status: 'A', path }))];
+  return [...changes, ...(await untrackedOf(git, folder)).map((file) => ({ status: 'A', path: file }))];
 }
 
 export async function countsOf(git: RunGit, folder: string, base: string): Promise<FileCount[]> {
-  const rows = lines(await out(git, folder, ['diff', '--numstat', base]));
-  const counted = rows.map((row) => {
-    const [added = '', removed = '', ...path] = row.split('\t');
-    return { path: path.join('\t'), added: Number(added) || 0, removed: Number(removed) || 0 };
+  const counted = records(await out(git, folder, ['diff', ...OWN_DIFF, '--numstat', '--no-renames', '-z', base])).map((row) => {
+    const [added = '', removed = '', ...name] = row.split('\t');
+    return { path: name.join('\t'), added: Number(added) || 0, removed: Number(removed) || 0 };
   });
-  return [...counted, ...(await untrackedOf(git, folder)).map((path) => ({ path, added: 0, removed: 0 }))];
+  return [...counted, ...(await untrackedOf(git, folder)).map((file) => ({ path: file, added: 0, removed: 0 }))];
 }
 
 /** The diff from `base` without the files of `without`, with the new files git does not follow yet. */
 export async function diffOf(git: RunGit, folder: string, base: string, without: (path: string) => boolean): Promise<string> {
-  const changed = (await changesOf(git, folder, base)).filter(({ path }) => !without(path));
-  const untracked = new Set(await untrackedOf(git, folder));
-  const followed = changed.filter(({ path }) => !untracked.has(path)).flatMap(({ path, from }) => (from ? [from, path] : [path]));
-  const parts = followed.length ? [(await out(git, folder, ['diff', '-M', base, '--', ...followed])) ?? ''] : [];
-  for (const { path } of changed.filter((change) => untracked.has(change.path))) {
+  const top = await topOf(git, folder);
+  // A file renamed from one that is left out would show what it held.
+  const changed = (await changesOf(git, top, base)).filter((change) => !without(change.path) && !(change.from !== undefined && without(change.from)));
+  const untracked = new Set(await untrackedOf(git, top));
+  const followed = changed.filter((change) => !untracked.has(change.path)).flatMap((change) => (change.from === undefined ? [change.path] : [change.from, change.path]));
+  const parts = followed.length ? [(await out(git, top, ['diff', ...OWN_DIFF, '-M', base, '--', ...followed])) ?? ''] : [];
+  for (const change of changed.filter((one) => untracked.has(one.path) && !one.path.endsWith('/'))) {
     // git ends with 1 when the two differ, as they always do here.
-    parts.push((await git(['diff', '--no-index', '--', '/dev/null', path], folder)).stdout);
+    parts.push((await git([...PLAIN, 'diff', ...OWN_DIFF, '--no-index', '--', '/dev/null', change.path], top)).stdout);
   }
   return parts.join('');
 }

@@ -86,13 +86,13 @@ export function QuickQuestions({ form }: Readonly<{ form: AskForm }>): ReactElem
 }
 
 export function QuotedField({ form }: Readonly<{ form: AskForm }>): ReactElement {
-  const { quoted, editQuoted } = form;
+  const { quoted, editQuoted, remaskQuoted } = form;
   return (
     <>
       <label className="settings-label" htmlFor="agp-ask-quoted">
         Selected text, you can edit it
       </label>
-      <textarea id="agp-ask-quoted" className="settings-input agp-ask-text agp-ask-quoted" rows={5} disabled={!quoted.isReady} placeholder={quoted.isReady ? '' : 'Masking the secrets…'} value={quoted.text} onChange={(event) => editQuoted(event.target.value)} />
+      <textarea id="agp-ask-quoted" className="settings-input agp-ask-text agp-ask-quoted" rows={5} disabled={!quoted.isReady} placeholder={quoted.isReady ? '' : 'Masking the secrets…'} value={quoted.text} onChange={(event) => editQuoted(event.target.value)} onBlur={remaskQuoted} />
       {quoted.isReady ? <div className="agp-dim">{maskedNote(quoted.masked)}</div> : null}
     </>
   );
@@ -101,10 +101,12 @@ export function QuotedField({ form }: Readonly<{ form: AskForm }>): ReactElement
 /** What the question is about without a selected text, and the project when no session says it. */
 export function AboutField({ form }: Readonly<{ form: AskForm }>): ReactElement | null {
   if (form.request.fromSessionId) {
+    const isUnread = !!form.preview && !(form.canRead && form.mayRead);
     return (
       <>
         <span className="settings-label">About</span>
         <div className="agp-ask-about">This session: {form.preview?.fromTitle ?? ''}</div>
+        {isUnread ? <div className="agp-dim">The agent will not read it: it gets only your question.</div> : null}
       </>
     );
   }

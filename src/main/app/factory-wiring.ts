@@ -337,8 +337,17 @@ function runAgentOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): Engin
   };
 }
 
+/** Whether a provider has no usage to read at all: the reserve cannot hold what it cannot measure. */
+const isUnmeasured = (provider: string | undefined): boolean => provider === 'opencode' || (provider === 'codex' && getAuthMode() === 'apikey');
+
 /** The quota reserve holds a stage as a full usage window does (agents/quota-reserve.ts). */
-const reserved = (sources: EngineDeps['quota']): EngineDeps['quota'] => ({ ...sources, check: async (...args) => quotaReserve.heldView(await sources.check(...args)) });
+const reserved = (sources: EngineDeps['quota']): EngineDeps['quota'] => ({
+  ...sources,
+  async check(projectId, provider) {
+    const view = await sources.check(projectId, provider);
+    return isUnmeasured(provider) ? view : quotaReserve.heldView(view);
+  },
+});
 
 /** What reads the world: the plan and the issues, the usage window and the preflight of a folder. */
 function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project: ProjectsOf): Pick<EngineDeps, 'sources' | 'quota' | 'preflight'> {

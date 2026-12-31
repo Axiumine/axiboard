@@ -43,6 +43,19 @@ const ASK: Tool = {
 
 export const AGENT_TOOLS: readonly Tool[] = [LIST, ASK, UPDATE_TOOL, GUIDE_TOOL];
 
+/** The tools that are only of use with an agent to call, and those that take one in "agent" ("agent" of update_agent is the one to change). */
+const NEEDS_AGENT: ReadonlySet<string> = new Set([LIST.name, ASK.name]);
+const TAKES_AGENT: ReadonlySet<string> = new Set(['start_session', 'schedule_task', 'update_schedules', 'search_sessions']);
+
+/** A tool as it is listed to who has no agent: without its "agent" argument. Calls are still checked against the whole schema. */
+export function withoutAgentArgument(tool: Tool): Tool {
+  const { agent, ...properties } = tool.inputSchema.properties;
+  return agent ? { ...tool, inputSchema: { ...tool.inputSchema, properties } } : tool;
+}
+
+/** The list for who has no agent to call: nothing of the agents takes room in the context of its sessions. */
+const withoutAgents = (tools: readonly Tool[]): Tool[] => tools.filter(({ name }) => !NEEDS_AGENT.has(name)).map((tool) => (TAKES_AGENT.has(tool.name) ? withoutAgentArgument(tool) : tool));
+
 const INSTRUCTION = '- list_agents shows the user\'s agents you may call: ask_agent asks one a question (it sees only what you pass), and start_session with "agent" gives one a task.';
 
 /** What a session limited in its tools cannot be let start later, or go on with: it would not keep the limit. */
@@ -115,9 +128,10 @@ export class AgentTools {
     return (op === 'update' || op === 'enable') && typeof id === 'string' && this.#deps.taskAgentOf(id) !== null;
   }
 
-  /** The list as this asker has it: with these tools, and without what its session may not use. */
+  /** The list as this asker has it: with these tools, without what its session may not use, and without the agents' while there is none to call. */
   listFor(sessionId: string | null, tools: readonly Tool[]): Tool[] {
-    const all = [...tools, ...AGENT_TOOLS];
+    const every = [...tools, ...AGENT_TOOLS];
+    const all = callableAgents(this.#deps.profiles()).length ? every : withoutAgents(every);
     if (sessionId === null) return all;
     const limit = toolLimitOf(sessionId, this.#deps.limits);
     const isOfAgent = this.#isOfAgent(sessionId);

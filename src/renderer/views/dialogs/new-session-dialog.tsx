@@ -9,6 +9,7 @@ import { app } from '../../app/shell/state';
 import { shortProjectPath } from '../../ui/utils';
 import { FormModel, type Values } from '../session-config-form/form-model';
 import { nextFormUid, SessionConfigForm } from '../session-config-form/SessionConfigForm';
+import { actionBranch } from '../agent-profiles/action-branch';
 import { ActionChips, actionPrompt, useFormActions } from '../agent-profiles/ActionChips';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { AgentSelect, CliSelect, FieldRow, formDefaultsOf, sessionOptionsOf, type CliChoice } from './agent-fields';
@@ -79,9 +80,9 @@ function ActionsRow({ agentId, project, onPrompt }: Readonly<{ agentId: string; 
   const actions = useFormActions(agentId);
   if (!actions.length) return null;
   const pick = async (action: (typeof actions)[number]): Promise<void> => {
-    const git = action.prompt.includes('{{branch}}') ? await window.api.getFolderGitStatus(project.projectPath).catch(() => null) : null;
+    const branch = action.prompt.includes('{{branch}}') ? await actionBranch(project.projectPath, project.projectId) : '';
     const name = app.cachedProjectTree.projects.find((one) => one.id === project.projectId)?.name ?? shortProjectPath(project.projectPath);
-    onPrompt(actionPrompt(action, { project: name, branch: git?.branch ?? '' }));
+    onPrompt(actionPrompt(action, { project: name, branch }));
   };
   return (
     <FieldRow label="Actions">

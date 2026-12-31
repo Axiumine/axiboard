@@ -18,7 +18,8 @@ export interface DuelDeps {
   db: Database.Database;
   git: RunGit;
   profile: (id: string) => AgentProfile | null;
-  projectRoot: (projectId: string) => string | null;
+  /** The repositories of a project's folders; null when there is no such project. */
+  repositories: (projectId: string) => string[] | null;
   /** A new worktree on `branch`, and a session of the agent in it with the prompt. */
   startRun: (asked: { projectId: string; root: string; profile: AgentProfile; branch: string; prompt: string }) => Promise<{ sessionId: string; worktreePath: string }>;
   isRunning: (sessionId: string) => boolean;
@@ -39,10 +40,17 @@ function profilesOf(deps: DuelDeps, profileIds: unknown): AgentProfile[] {
   return profiles;
 }
 
+function repositoryOf(repositories: readonly string[], asked: unknown): string {
+  const chosen = asked === undefined ? repositories[0] : repositories.find((one) => one === asked);
+  if (!chosen) throw new Error('A try needs a git repository of the project: its two worktrees are made from one.');
+  return chosen;
+}
+
 function requestOf(deps: DuelDeps, request: unknown) {
-  const { projectId, title, prompt, profileIds } = fieldsOf(request);
-  const root = typeof projectId === 'string' ? deps.projectRoot(projectId) : null;
-  if (typeof projectId !== 'string' || !root) throw new Error('There is no such project.');
+  const { projectId, title, prompt, profileIds, folder } = fieldsOf(request);
+  const repositories = typeof projectId === 'string' ? deps.repositories(projectId) : null;
+  if (typeof projectId !== 'string' || !repositories) throw new Error('There is no such project.');
+  const root = repositoryOf(repositories, folder);
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > PROMPT_MAX) throw new Error('There is nothing to do.');
   const named = typeof title === 'string' && title.trim() ? title.trim() : prompt;
   return { projectId, root, prompt, title: named.slice(0, TITLE_MAX), profiles: profilesOf(deps, profileIds) };

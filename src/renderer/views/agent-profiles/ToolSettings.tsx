@@ -47,19 +47,21 @@ export function ToolSettings({ agent }: Readonly<{ agent: AgentProfile }>): Reac
   const sets = useToolSets();
   return (
     <Field label="Axiboard tools" text={EXPLAINED} wide>
-      <span className="agp-groups">
-        {AGENT_TOOL_GROUPS.map((group) => {
-          const isOn = agent.toolGroups === null || agent.toolGroups.includes(group);
-          return (
-            <button key={group} type="button" className={`ws-chip agp-group${isOn ? ' on' : ''}`} aria-pressed={isOn} onClick={() => void changeAgent(agent.id, { toolGroups: withGroup(agent.toolGroups, group) })}>
-              {TOOL_GROUPS[group].label}
-            </button>
-          );
-        })}
-      </span>
-      {sets.map((set) => (
-        <ToolList key={set.group} set={set} />
-      ))}
+      <div className="agp-tools">
+        <span className="agp-groups">
+          {AGENT_TOOL_GROUPS.map((group) => {
+            const isOn = agent.toolGroups === null || agent.toolGroups.includes(group);
+            return (
+              <button key={group} type="button" className={`ws-chip agp-group${isOn ? ' on' : ''}`} aria-pressed={isOn} onClick={() => void changeAgent(agent.id, { toolGroups: withGroup(agent.toolGroups, group) })}>
+                {TOOL_GROUPS[group].label}
+              </button>
+            );
+          })}
+        </span>
+        {sets.map((set) => (
+          <ToolList key={set.group} set={set} />
+        ))}
+      </div>
     </Field>
   );
 }

@@ -12,6 +12,7 @@ export const AGENTS_REVIEW_TABLE = {
   setAgentProjectRole: { kind: 'invoke', channel: 'set-agent-project-role', args: ['projectId', 'role', 'profileId'] },
   checkAgentLanding: { kind: 'invoke', channel: 'check-agent-landing', args: ['request'] },
   allowAgentLanding: { kind: 'invoke', channel: 'allow-agent-landing', args: ['request'] },
+  getAgentDuelRepositories: { kind: 'invoke', channel: 'get-agent-duel-repositories', args: ['projectId'] },
   startAgentDuel: { kind: 'invoke', channel: 'start-agent-duel', args: ['request'] },
   getAgentDuel: { kind: 'invoke', channel: 'get-agent-duel', args: ['sessionId'] },
   keepAgentDuel: { kind: 'invoke', channel: 'keep-agent-duel', args: ['duelId', 'slot'] },

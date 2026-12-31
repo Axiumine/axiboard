@@ -34,7 +34,14 @@ function Source({ entry }: Readonly<{ entry: AgentMemory }>): ReactElement {
 
 export const scopeName = (projectId: string | null): string => (projectId === null ? 'Everywhere' : projectName(projectId) || 'A project that is gone');
 
-export const repositoryLabel = (key: string): string => `Repository ${key.split(/[\\/]/).filter(Boolean).at(-1) ?? key}`;
+const baseOf = (key: string): string => key.split(/[\\/]/).filter(Boolean).at(-1) ?? key;
+
+/** 'Repository <name>', with its whole key when another of the list has the same name. */
+export function repositoryLabel(key: string, among: readonly string[] = []): string {
+  const name = baseOf(key);
+  const isShared = among.some((other) => other !== key && baseOf(other) === name);
+  return isShared ? `Repository ${name} (${key})` : `Repository ${name}`;
+}
 
 export const entryScope = ({ projectId, repository }: Pick<AgentMemory, 'projectId' | 'repository'>): string => (repository === null ? scopeName(projectId) : repositoryLabel(repository));
 
@@ -42,7 +49,7 @@ export const entryScope = ({ projectId, repository }: Pick<AgentMemory, 'project
 export function About({ entry }: Readonly<{ entry: AgentMemory }>): ReactElement {
   return (
     <span className="agp-dim agp-about">
-      <span>{entryScope(entry)}</span>
+      <span title={entry.repository ?? undefined}>{entryScope(entry)}</span>
       <Source entry={entry} />
       <span>{sessionAge(entry.updatedAt)}</span>
       {entry.evidence.map((one) => (

@@ -69,6 +69,7 @@ export function registerAgentQuality(ipcMain: Ipc, deps: QualityIpcDeps): void {
   answered(ipcMain, 'ask-agent-review', (request) => askReview(reviews, request));
   ipcMain.handle('get-agent-reviews', (_event: unknown, sessionId: unknown) => reviewsOf(reviews, sessionId).catch(() => []));
   registerLanding(ipcMain, deps);
+  ipcMain.handle('get-agent-duel-repositories', (_event: unknown, projectId: unknown) => (typeof projectId === 'string' ? (duels.repositories(projectId) ?? []) : []));
   answered(ipcMain, 'start-agent-duel', (request) => startDuel(duels, request));
   answered(ipcMain, 'get-agent-duel', (sessionId) => duelOf(duels, sessionId));
   answered(ipcMain, 'keep-agent-duel', (duelId, slot) => {

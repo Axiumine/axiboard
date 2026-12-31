@@ -22,7 +22,7 @@ const PERMISSION_KEYS: Record<AgentCli, readonly (keyof AgentPermissions)[]> = {
 /** A read-only start, as the permissions of every CLI say it: kept with the session, so that a resume is read-only too. */
 const READ_ONLY: AgentPermissions = { permissionMode: 'plan', codexSandbox: 'read-only', dangerouslySkipPermissions: false };
 
-const isReadOnly = ({ permissionMode, codexSandbox }: AgentPermissions): boolean => permissionMode === READ_ONLY.permissionMode && codexSandbox === READ_ONLY.codexSandbox;
+export const isReadOnly = ({ permissionMode, codexSandbox }: AgentPermissions): boolean => permissionMode === READ_ONLY.permissionMode && codexSandbox === READ_ONLY.codexSandbox;
 
 /** What was saved with a scheduled task that runs as an agent (schedules.agentApproval). */
 export interface ScheduleApproval {
@@ -122,13 +122,23 @@ function isStricter(key: keyof AgentPermissions, value: unknown, folder: unknown
   return strictest({ [key]: folder }, { [key]: value })[key] !== folder;
 }
 
-/** The permissions that go over the folder's options. A session's start takes only the ones that restrict. */
+/** The permissions a phone or Axiboard Server showed the user in its form (remote-launch.ts). */
+function shownInForm({ agentShown }: Options): ReadonlySet<unknown> {
+  return new Set(Array.isArray(agentShown) ? agentShown : []);
+}
+
+/**
+ * The permissions that go over the folder's options. A session's start takes only the ones that restrict, and so does one
+ * a client's form showed: what the user read there is not widened.
+ */
 function permissionPatch(input: PolicyInput): Record<string, unknown> {
   const { options, cli, starter } = input;
   const agreed: Record<string, unknown> = { ...agentPermissions(input) };
   const patch: Record<string, unknown> = {};
+  const shown = shownInForm(options);
   for (const key of PERMISSION_KEYS[cli]) {
-    if (agreed[key] === undefined || (!starter.trusted && !isStricter(key, agreed[key], options[key]))) continue;
+    const onlyRestricts = !starter.trusted || shown.has(key);
+    if (agreed[key] === undefined || (onlyRestricts && !isStricter(key, agreed[key], options[key]))) continue;
     patch[key] = agreed[key];
   }
   // A bypass of the folder's would cancel the mode the agent asks for.

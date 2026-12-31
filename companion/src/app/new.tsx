@@ -127,7 +127,8 @@ export default function NewSessionScreen() {
             projectId: target?.projectId,
             trackId: target?.trackId,
             ...(agent.options && !runtimeChoice ? {} : { runtime }),
-            ...(runtime === 'terminal' ? {} : { options: agent.options ?? options, ...(message ? { initialPrompt: message } : {}) }),
+            // An agent's options do not hide that a worktree already is a checkout of its own.
+            ...(runtime === 'terminal' ? {} : { options: agent.options ? { ...agent.options, ...(inWorktree ? { worktree: false } : {}) } : options, ...(message ? { initialPrompt: message } : {}) }),
           };
       const result = await request<{ sessionId?: string; error?: string }>('launch-session', [spec]);
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');

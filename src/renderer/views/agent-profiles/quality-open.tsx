@@ -27,5 +27,10 @@ export async function openDuelStart(projectId: string, title: string, prompt: st
     alertOnTarget('Two agents are needed. Create them in the Agents tab.');
     return;
   }
-  openQualityDialog((close) => <DuelStartDialog projectId={projectId} title={title} prompt={prompt} agents={agents} onStarted={onStarted} onClose={close} />);
+  const repositories = await window.api.getAgentDuelRepositories(projectId).catch(() => []);
+  if (!repositories.length) {
+    alertOnTarget('A try needs a git repository: attach one to the project.');
+    return;
+  }
+  openQualityDialog((close) => <DuelStartDialog projectId={projectId} repositories={repositories} title={title} prompt={prompt} agents={agents} onStarted={onStarted} onClose={close} />);
 }

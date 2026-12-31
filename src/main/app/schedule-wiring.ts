@@ -3,9 +3,12 @@
 // The scheduled tasks, put together from what main.ts has: the clock that starts
 // them (schedule-clock.ts) and the watch of their conditions (schedules/watch.ts),
 // which reads the repositories and hears what the sessions do.
+import { resolveOptions } from '../../../shared/src/session-config';
+import { agentLaunches } from '../agents/agent-launch';
 import { quotaReserve } from '../agents/quota-reserve';
 import type { ScheduleCheckAnswer } from '../../common/ipc/p3-answers';
 import { fieldsOf } from '../../common/unknown-values';
+import { AGENT_CLIS } from '../../../shared/src/agent-profile';
 import type { Sink } from '../broadcast';
 import { quoted } from '../manage/confirm-text';
 import type { SentNotification } from '../notification-center-types';
@@ -42,8 +45,10 @@ export interface ScheduleWiringDeps {
   };
   projects: ScheduleClockDeps['projects'] & {
     schedulePausedReason: (row: ScheduleRow) => string | null;
-    resolveScheduleContext: (row: PlaceRow) => { error: string; target?: undefined } | { error?: undefined; target: { projectPath: string } };
+    resolveScheduleContext: (row: PlaceRow) => { error: string; target?: undefined } | { error?: undefined; target: { projectPath: string }; runtime?: string };
   };
+  /** The settings that apply in a folder, where its Claude account may be chosen. */
+  effectiveSettings?: (projectPath: string) => unknown;
   emit: ScheduleClockDeps['emit'];
   windowReady: () => boolean;
   log: ScheduleClockDeps['log'];
@@ -114,19 +119,49 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
   });
 }
 
-/** A scheduled start the reserve or the agent's limit holds: the reason goes with the task's skipped starts. */
-function holdOf({ db }: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
-  const checks = createCheckStore(db.database);
+/** The Claude account the task's settings or its folder's name, if any: the start runs on it. */
+function chosenAccount({ effectiveSettings }: ScheduleWiringDeps, projectPath: string, own: Record<string, unknown>): string | undefined {
+  return textOrNull(resolveOptions('claude', fieldsOf(effectiveSettings?.(projectPath)), own)['claudeConfigDir']) ?? undefined;
+}
+
+/** How a scheduled task would start: what its launch uses (project-schedules.ts, the window's schedules-model.ts). */
+function startOf(deps: ScheduleWiringDeps, id: string) {
+  const { db, projects } = deps;
+  const row = db.getSchedule(id);
+  if (!row) return null;
+  const context = projects.resolveScheduleContext(row);
+  if (context.error !== undefined) return null;
+  const { projectPath } = context.target;
+  const cli = context.runtime ?? row.cli ?? 'claude';
+  const agent = row.agentProfileId ? agentLaunches.scheduled(id) : null;
+  const own = fieldsOf(agent?.config[cli] ?? fieldsOf(row.sessionConfig)[cli]);
+  return { cli, projectPath, projectId: row.projectId ?? null, agent, account: cli === 'claude' ? chosenAccount(deps, projectPath, own) : undefined };
+}
+
+type ScheduleStart = NonNullable<ReturnType<typeof startOf>>;
+
+/** The preflight of an agent's task, asked here: nobody is there to read it when the window starts the session. */
+function refusalOf({ cli, projectId, projectPath, agent, account }: ScheduleStart): Promise<string | null> | null {
+  const on = AGENT_CLIS.find((one) => one === cli);
+  if (!agent) return null;
+  return agentLaunches.startRefusal({ profileId: agent.profileId, projectId, projectPath, bySession: agent.bySession, ...(on && { cli: on }), ...(account && { claudeConfigDir: account }) });
+}
+
+/** A scheduled start that must wait (the reserve, the agent's limit, the preflight): the reason goes with the task's skipped starts. */
+function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
+  const checks = createCheckStore(deps.db.database);
   return (id) => {
-    const row = db.getSchedule(id);
-    if (!row) return null;
-    const asked = quotaReserve.holdStart({ cli: row.cli ?? 'claude', projectId: row.projectId ?? null, agentId: row.agentProfileId });
-    return (
-      asked?.then((why) => {
-        if (why) checks.skip(id, new Date().toISOString(), why);
+    const start = startOf(deps, id);
+    if (!start) return null;
+    const { cli, projectId, agent, account } = start;
+    const reserve = quotaReserve.holdStart({ cli, projectId, agentId: agent?.profileId, account, bySession: agent?.bySession });
+    if (!reserve && !agent) return null;
+    return Promise.resolve(reserve)
+      .then((why) => why ?? refusalOf(start))
+      .then((why) => {
+        if (why) checks.skip(id, new Date().toISOString(), why, true);
         return why;
-      }) ?? null
-    );
+      });
   };
 }
 

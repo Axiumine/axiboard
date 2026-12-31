@@ -72,5 +72,5 @@ function ExportDialog({ id, name, onClose }: Readonly<{ id: string; name: string
 }
 
 export function openExportDialog(agent: { id: string; name: string }): void {
-  openInBody((close) => <ExportDialog id={agent.id} name={agent.name} onClose={close} />);
+  openInBody((close) => <ExportDialog id={agent.id} name={agent.name} onClose={close} />, { holdsFocus: true });
 }

@@ -15,6 +15,7 @@ import { seenOf } from '../agents/quality/report';
 import type { ReviewedSession } from '../agents/quality/reviews';
 import { QualityStore } from '../agents/quality/store';
 import type { AgentProfiles } from '../agents/service';
+import { foldersOfProject, projectIdOfSession, repositoriesOf, repositoryRootOf, type ProjectDb } from '../checks/repositories';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
 import type { FixerHost } from '../merge-queue/fixers';
@@ -38,7 +39,7 @@ interface OpenPhase {
 
 export interface AgentQualityWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle'>;
-  db: Pick<DbModule, 'database' | 'getCachedSessionInfo' | 'getMeta' | 'getProject' | 'listProjects' | 'listProjectFolders' | 'setArchived'>;
+  db: ProjectDb & Pick<DbModule, 'database' | 'setArchived'>;
   agents: AgentProfiles;
   /** What starts a session in a new worktree, as a fixer is started. */
   host: FixerHost;
@@ -58,21 +59,12 @@ async function messagesOfSession({ db, transcripts }: AgentQualityWiringDeps, se
 
 const lastAnswerOf = async (deps: AgentQualityWiringDeps, sessionId: string): Promise<string> => (await messagesOfSession(deps, sessionId, RECENT)).findLast((message) => message.role === 'assistant')?.text ?? '';
 
-/** The project a session is in: what was saved of it, else the one that has its folder. */
-function projectIdOf({ db }: AgentQualityWiringDeps, sessionId: string): string | null {
-  const saved = db.getMeta(sessionId)?.projectId;
-  if (saved) return saved;
-  const folder = db.getCachedSessionInfo(sessionId)?.projectPath;
-  const has = ({ id, root }: { id: string; root: string }): boolean => root === folder || db.listProjectFolders(id).some((one) => one.path === folder);
-  return (folder && db.listProjects().find(has)?.id) || null;
-}
-
 function sessionOf(deps: AgentQualityWiringDeps, sessionId: string): ReviewedSession | null {
   const row = deps.db.getCachedSessionInfo(sessionId);
   const folder = deps.host.running().find((one) => one.sessionId === sessionId)?.folder ?? row?.projectPath;
-  const projectId = projectIdOf(deps, sessionId);
+  const projectId = projectIdOfSession(deps.db, sessionId);
   if (!row || !projectId || !folder) return null;
-  return { projectId, folder, cli: row.runtime };
+  return { projectId, folder, cli: row.runtime, repositories: repositoriesOf(folder, foldersOfProject(deps.db, projectId)) };
 }
 
 /** The phases that are open, with what is left of each. */
@@ -126,13 +118,13 @@ function connectHooks(deps: AgentQualityWiringDeps, store: QualityStore, landing
       return profile && profile.status === 'active' && profile.approved ? { id: profile.id, cli: profile.cli } : null;
     },
     factoryText: (projectId, role) => factoryText(agents, store, projectId, role),
-    goalSet: (sessionId, doneWhen) => store.setGoal(sessionId, projectIdOf(deps, sessionId), doneWhen),
+    goalSet: (sessionId, doneWhen) => store.setGoal(sessionId, projectIdOfSession(db, sessionId), doneWhen),
     async goalReport(sessionId) {
       const doneWhen = store.goal(sessionId);
       if (doneWhen === null) return null;
       return { sessionId, doneWhen, seenByAxiboard: seenOf(db.database, sessionId), saidByTheSession: await lastAnswerOf(deps, sessionId) };
     },
-    backFromLater: (sessionId, note) => store.setResumeNote(sessionId, projectIdOf(deps, sessionId), note),
+    backFromLater: (sessionId, note) => store.setResumeNote(sessionId, projectIdOfSession(db, sessionId), note),
   });
 }
 
@@ -142,8 +134,8 @@ export function wireAgentQuality(deps: AgentQualityWiringDeps): void {
   const questions = new CliQuestions({ ...consult, run: runThroughShell, log });
   const shared = { store, git: runGit, profile: (id: string) => agents.store.get(id), now: () => new Date().toISOString(), newId: () => randomUUID() };
   const rootsOf = (projectId: string): string[] => {
-    const project = db.getProject(projectId);
-    return project ? [project.root, ...db.listProjectFolders(projectId).map((folder) => folder.path)] : [];
+    const project = foldersOfProject(db, projectId);
+    return project ? [project.root, ...project.attached] : [];
   };
   connectHooks(deps, store, shared);
   addSink((channel, [oldId, newId]) => {
@@ -165,7 +157,7 @@ export function wireAgentQuality(deps: AgentQualityWiringDeps): void {
     duels: {
       ...shared,
       db: db.database,
-      projectRoot: (id) => db.getProject(id)?.root ?? null,
+      repositories: (id) => (db.getProject(id) ? rootsOf(id).filter((folder) => repositoryRootOf(folder) === folder) : null),
       startRun: (asked) => startRun(deps, asked),
       isRunning: (id) => host.running().some((one) => one.sessionId === id),
       archive: (id) => {

@@ -16,7 +16,7 @@ import { agentStart, type AgentStart } from './agent-start';
 import { clientIdOf } from './client-id';
 import type { ClientRequests } from './client-requests';
 import type { ClientView, ExternalSources } from './client-view';
-import { startableAgents } from './offered-agents';
+import { guardedAgents } from './offered-agents';
 import { LONGEST_WAIT_SECONDS } from './tool-list';
 
 /** How many sessions of one app may run at once. */
@@ -93,7 +93,7 @@ export class ClientSessions {
 
   /** Where it would run and with what, or the call ends. An agent runs on its CLI. */
   private planOf(view: ClientView, { project, model, effort, agent }: StartArgs): Plan {
-    const profile = agent === undefined ? null : agentNamed(startableAgents(), agent);
+    const profile = agent === undefined ? null : agentNamed(guardedAgents(), agent);
     const plan = askedStart(this.sources.host, {
       project: view.project(project),
       model,

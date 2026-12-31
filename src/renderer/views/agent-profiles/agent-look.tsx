@@ -7,6 +7,9 @@ import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
 import { harnessIcon } from '../../ui/utils';
 
+/** The file of instructions each CLI reads by itself. */
+export const CLI_GUIDES: Readonly<Record<AgentCli, string>> = { claude: 'CLAUDE.md', codex: 'AGENTS.md', opencode: 'AGENTS.md' };
+
 export const CLI_NAMES: Record<AgentCli, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 
 type Draw = (size?: number) => string;

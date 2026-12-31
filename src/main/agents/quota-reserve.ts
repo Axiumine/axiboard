@@ -23,13 +23,26 @@ function reached({ sessionPercent, weekPercent }: Pick<UsageReading, 'sessionPer
   return weekPercent !== null && weekPercent >= limit ? `${Math.round(weekPercent)}% of the weekly limit` : null;
 }
 
+/** A reading as the reserve judges it. `unmeasurable`: there is no usage to read at all (a key paid by use, OpenCode). */
+export type ReserveReading = Pick<UsageReading, 'sessionPercent' | 'weekPercent'> & { unmeasurable?: boolean };
+
+/** Whose account a start would use, beside its project's. */
+export interface StartAccount {
+  agentId?: string | undefined;
+  /** The Claude account the task or the folder's settings name. */
+  account?: string | undefined;
+  /** A session asked for the work: the agent's own account is not used. */
+  bySession?: boolean | undefined;
+}
+
+const isUnreadable = (reading: ReserveReading): boolean => reading.sessionPercent === null && reading.weekPercent === null && !reading.unmeasurable;
+
 /** Why the reserve holds automatic work at this usage, or null. */
-export function reserveHold(reading: Pick<UsageReading, 'sessionPercent' | 'weekPercent'>, settings: UnattendedSettings, now: Date): string | null {
+export function reserveHold(reading: ReserveReading, settings: UnattendedSettings, now: Date): string | null {
   const night = isNight(settings, now);
   const limit = night ? settings.reserveNight : settings.reserveDay;
   if (!limit) return null;
-  const isUnread = reading.sessionPercent === null && reading.weekPercent === null;
-  if (isUnread) return settings.unread === 'hold' ? 'Quota reserve: the usage could not be read, so automatic work waits (Settings › CLIs & sessions).' : null;
+  if (isUnreadable(reading)) return settings.unread === 'hold' ? 'Quota reserve: the usage could not be read, so automatic work waits (Settings › CLIs & sessions).' : null;
   const used = reached(reading, limit);
   const when = night ? 'at night' : 'by day';
   return used ? `Quota reserve: ${used} is used, and ${when} automatic work stops at ${limit}%.` : null;
@@ -37,8 +50,8 @@ export function reserveHold(reading: Pick<UsageReading, 'sessionPercent' | 'week
 
 export interface QuotaReserveDeps {
   settings: () => UnattendedSettings;
-  /** The usage of the account a start would use: the project's, else the agent's own. */
-  usage: (cli: string, projectId: string | null, agentId?: string) => Promise<UsageReading>;
+  /** The usage of the account a start would use: the one it names, else the project's, else the agent's own. */
+  usage: (cli: string, projectId: string | null, who: StartAccount) => Promise<UsageReading & ReserveReading>;
   now: () => Date;
   /** Why the agent is over its limit of the week, or null. */
   agentOver: (profileId: string) => string | null;
@@ -82,10 +95,10 @@ class QuotaReserve {
    * Why a start nobody asked for must wait: the agent's limit of the week, then the reserve. null when neither is set,
    * so that there is nothing to wait for.
    */
-  holdStart({ cli, projectId, agentId }: { cli: string; projectId: string | null; agentId?: string | null | undefined }): Promise<string | null> | null {
+  holdStart({ cli, projectId, agentId, account, bySession }: { cli: string; projectId: string | null; agentId?: string | null | undefined } & Omit<StartAccount, 'agentId'>): Promise<string | null> | null {
     const over = this.agentHeld(agentId);
     if (over) return Promise.resolve(over);
-    return this.isOn() ? this.held(cli, projectId, agentId ?? undefined) : null;
+    return this.isOn() ? this.held(cli, projectId, { agentId: agentId ?? undefined, account, bySession }) : null;
   }
 
   /** The reading of the factory's gate, paused when the reserve holds. */
@@ -94,12 +107,12 @@ class QuotaReserve {
   }
 
   /** Why no automatic work starts now on this CLI for this project, or null. */
-  async held(cli: string, projectId: string | null, agentId?: string): Promise<string | null> {
+  async held(cli: string, projectId: string | null, who: StartAccount = {}): Promise<string | null> {
     const deps = this.#deps;
     if (!deps || !this.isOn()) return null;
-    const reading = await deps.usage(cli, projectId, agentId).catch(() => ({ sessionPercent: null, weekPercent: null, resetsAt: null }));
+    const reading = await deps.usage(cli, projectId, who).catch(() => ({ sessionPercent: null, weekPercent: null, resetsAt: null }));
     const why = reserveHold(reading, deps.settings(), deps.now());
-    if (!why && reading.sessionPercent === null && reading.weekPercent === null) this.#warnUnread(deps);
+    if (!why && isUnreadable(reading)) this.#warnUnread(deps);
     return why;
   }
 

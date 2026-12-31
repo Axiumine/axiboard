@@ -8,6 +8,7 @@ import { act } from '../../ui/act';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 import type { FormValues } from '../../ui/kit';
+import { ask as askComputer } from '../agents/data';
 import { conditionOf, confirmCommand, NOTHING_TICKED } from './condition';
 import { scheduleInput } from './draft';
 
@@ -29,17 +30,24 @@ export interface Saving {
   readonly canTest: boolean;
   readonly configs: object;
   readonly place: Place;
+  /** The agent of the task, null for none; undefined leaves it as it is. */
+  readonly agent?: string | null | undefined;
 }
 
 type Fields = Params<'create-schedule'>[0];
 
-async function send({ link }: Host, { existing, place }: Saving, fields: Fields): Promise<void> {
+async function send({ link }: Host, { existing, place, agent }: Saving, fields: Fields): Promise<void> {
   // A task outside a project is on no track.
   const outside = { ...fields };
   delete outside.trackId;
   const where = place.projectId ? fields : outside;
-  if (existing) await act(link, 'update-schedule', existing.id, where);
-  else await act(link, 'create-schedule', { ...where, ...(place.projectId ? { projectId: place.projectId } : { cwd: place.cwd ?? null }) });
+  const made = { ...where, ...(place.projectId ? { projectId: place.projectId } : { cwd: place.cwd ?? null }) };
+  // The agent is set with the computer's own method, as in the window.
+  if (agent !== undefined) {
+    if (existing) await askComputer(link, 'update-schedule', existing.id, { ...where, agentProfileId: agent });
+    else await askComputer(link, 'create-schedule', { ...made, agentProfileId: agent });
+  } else if (existing) await act(link, 'update-schedule', existing.id, where);
+  else await act(link, 'create-schedule', made);
 }
 
 type Read = { readonly fields: Fields; readonly command: string | null; readonly error?: undefined } | { readonly error: string; readonly fields?: undefined };

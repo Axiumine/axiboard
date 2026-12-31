@@ -283,7 +283,7 @@ class Watch {
     const row = off() ? null : store.row(scheduleId);
     if (!row) return null;
     if (this.#spent(row)) {
-      this.#skip(scheduleId, `daily limit of ${MAX_STARTS_PER_DAY} starts reached`);
+      this.#skip(scheduleId, `daily limit of ${MAX_STARTS_PER_DAY} starts reached`, true);
     } else if (this.#held(scheduleId, row)) {
       this.#skip(scheduleId, 'the last run has not finished');
     } else return store.row(scheduleId);
@@ -303,7 +303,7 @@ class Watch {
     // With news nothing is kept: a start that fails does not lose it.
     if (news.length) return news.join(', ');
     this.#deps.store.keep(scheduleId, mergeState(row.state, state));
-    this.#skip(scheduleId, quietText(row, failures));
+    this.#skip(scheduleId, quietText(row, failures), failures.length > 0);
     return null;
   }
 
@@ -339,8 +339,8 @@ class Watch {
   }
 
   /** A check that did not start the task: it is kept in the list of those, and said. */
-  #skip(scheduleId: string, text: string): void {
-    this.#deps.store.skip(scheduleId, this.#deps.now().toISOString(), text);
+  #skip(scheduleId: string, text: string, held = false): void {
+    this.#deps.store.skip(scheduleId, this.#deps.now().toISOString(), text, held);
     this.#say(scheduleId, text);
   }
 

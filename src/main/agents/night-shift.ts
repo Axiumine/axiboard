@@ -18,6 +18,12 @@ export interface NightDeps {
   /** Why this item cannot start now (the reserve, the agent's limit), or null. */
   held: (item: NightItem) => Promise<string | null>;
   start: (item: NightItem) => Promise<Started | { error: string }>;
+  /** Why what was handed over is not to be worked on any more (done, deleted, taken by the factory), or null. */
+  gone: (item: NightItem) => string | null;
+  /** What a session that is over left: the commits of its branch (null when not known) and whether a limit cut it. */
+  outcome: (item: NightItem) => Promise<{ commits: number | null; limitReached: boolean }>;
+  /** Items that failed or were missed in this look, to tell the user. */
+  stopped: (items: readonly NightItem[]) => void;
   sessionState: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
   changed: () => void;
   now: () => number;
@@ -29,10 +35,24 @@ const SETTLE_MS = 2 * 60_000;
 const WAITS_FOR_YOU = 'Waits for you in its session.';
 const MISSED = 'Not started: the time ran out while the computer slept, the app was closed or the queue was full.';
 
+const CUT_SHORT = 'Axiboard was closed while it started.';
+const LIMIT = 'The usage limit was reached: the work may be partial.';
+const NO_COMMIT = 'It stopped with no commit on its branch: open its session.';
+
+/** What an item whose session is over becomes: a branch to review only when there is something on it. */
+async function over(item: NightItem, { outcome, now }: Pick<NightDeps, 'outcome' | 'now'>): Promise<Partial<NightItem>> {
+  const { commits, limitReached } = await outcome(item);
+  const noted = commits === 0 ? NO_COMMIT : '';
+  return { status: commits === 0 ? 'failed' : 'review', detail: limitReached ? LIMIT : noted, endedAt: now() };
+}
+
 /** What a running item becomes, or null while nothing changed. */
-function followed(item: NightItem, { sessionState, now }: Pick<NightDeps, 'sessionState' | 'now'>): Partial<NightItem> | null {
-  const state = item.sessionId ? sessionState(item.sessionId) : 'ended';
-  if (state === 'ended' || (state === 'idle' && now() - (item.startedAt ?? 0) >= SETTLE_MS)) return { status: 'review', detail: '', endedAt: now() };
+async function followed(item: NightItem, deps: Pick<NightDeps, 'sessionState' | 'outcome' | 'now'>): Promise<Partial<NightItem> | null> {
+  const { sessionState, now } = deps;
+  // Looks never overlap: running with no session is a start that never ended.
+  if (!item.sessionId) return { status: 'failed', detail: CUT_SHORT, endedAt: now() };
+  const state = sessionState(item.sessionId);
+  if (state === 'ended' || (state === 'idle' && now() - (item.startedAt ?? 0) >= SETTLE_MS)) return over(item, deps);
   const detail = state === 'waiting' ? WAITS_FOR_YOU : '';
   return detail === item.detail ? null : { detail };
 }
@@ -40,6 +60,8 @@ function followed(item: NightItem, { sessionState, now }: Pick<NightDeps, 'sessi
 export class NightShift {
   readonly #deps: NightDeps;
   #isBusy = false;
+  /** What failed or was missed in the look that goes on. */
+  readonly #stopped: string[] = [];
 
   constructor(deps: NightDeps) {
     this.#deps = deps;
@@ -81,16 +103,22 @@ export class NightShift {
     if (this.#isBusy) return;
     this.#isBusy = true;
     try {
-      this.#follow();
+      await this.#follow();
       await this.#startDue();
+      this.#tellStopped();
     } finally {
       this.#isBusy = false;
     }
   }
 
-  #follow(): void {
+  #tellStopped(): void {
+    const items = this.#stopped.splice(0).flatMap((id) => this.#deps.store.get(id) ?? []);
+    if (items.length) this.#deps.stopped(items);
+  }
+
+  async #follow(): Promise<void> {
     for (const item of this.#deps.store.list().filter((one) => one.status === 'running')) {
-      const change = followed(item, this.#deps);
+      const change = await followed(item, this.#deps);
       if (change) this.#note(item.id, change);
     }
   }
@@ -107,27 +135,40 @@ export class NightShift {
     }
   }
 
-  async #startOne(item: NightItem): Promise<void> {
-    const { held, start, store, now, log } = this.#deps;
+  /** The item as it is now, when it is still to start as it was judged: it may have been changed or taken back. */
+  #stillDue(judged: NightItem): NightItem | null {
+    const { store, now } = this.#deps;
+    const item = store.get(judged.id);
+    const isSame = item?.status === 'queued' && item.profileId === judged.profileId;
+    return isSame && item.startAt <= now() && now() < item.until ? item : null;
+  }
+
+  async #startOne(queued: NightItem): Promise<void> {
+    const { held, gone, now, log } = this.#deps;
     try {
-      const why = await held(item);
-      if (why) {
-        if (why !== item.detail) this.#note(item.id, { detail: why });
-        return;
-      }
-      // Taken back or changed while the usage was read.
-      if (store.get(item.id)?.status !== 'queued') return;
-      this.#note(item.id, { status: 'running', detail: 'Starting…', startedAt: now() });
-      const made = await start(item);
-      if ('error' in made) this.#note(item.id, { status: 'failed', detail: made.error, endedAt: now() });
-      else this.#note(item.id, { sessionId: made.sessionId, branch: made.branch, detail: '' });
+      const why = await held(queued);
+      const item = this.#stillDue(queued);
+      if (!item) return;
+      const dropped = gone(item);
+      if (dropped) this.#note(item.id, { status: 'cancelled', detail: dropped, endedAt: now() });
+      else if (!why) await this.#start(item);
+      else if (why !== item.detail) this.#note(item.id, { detail: why });
     } catch (err) {
-      log.error(`[night] ${item.id} could not be started`, err);
-      this.#note(item.id, { status: 'failed', detail: 'Axiboard could not start it (see the log).', endedAt: now() });
+      log.error(`[night] ${queued.id} could not be started`, err);
+      this.#note(queued.id, { status: 'failed', detail: 'Axiboard could not start it (see the log).', endedAt: now() });
     }
   }
 
+  async #start(item: NightItem): Promise<void> {
+    const { start, now } = this.#deps;
+    this.#note(item.id, { status: 'running', detail: 'Starting…', startedAt: now() });
+    const made = await start(item);
+    if ('error' in made) this.#note(item.id, { status: 'failed', detail: made.error, endedAt: now() });
+    else this.#note(item.id, { sessionId: made.sessionId, branch: made.branch, detail: '' });
+  }
+
   #note(id: string, change: Partial<NightItem>): void {
+    if (change.status === 'failed' || change.status === 'missed') this.#stopped.push(id);
     this.#deps.store.change(id, change);
     this.#deps.changed();
   }

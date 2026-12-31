@@ -210,7 +210,8 @@ export class Fixers {
   async #startByItself(followed: Followed, entry: QueueEntry, projectId: string): Promise<void> {
     // What starts by itself keeps to the user's quota reserve; a fixer the user starts does not.
     const sender = senderOf(this.#sessions(), entry);
-    const held = await quotaReserve.held((sender ? this.#deps.sessions.runtimeOf(sender) : null) ?? 'claude', projectId);
+    const agentId = qualityHooks.projectAgent(projectId, 'fixer')?.id;
+    const held = await quotaReserve.holdStart({ cli: this.#wantedCli(projectId, sender), projectId, agentId });
     if (held) {
       this.#tell(followed, entry, 'A fixer waits for quota', held);
       return;
@@ -246,12 +247,15 @@ export class Fixers {
     return start;
   }
 
-  /** The CLI of the sender, or the first that is on. */
+  /** The CLI a fixer would run on: the fixer agent's (agents/quality/), else the sender's. */
+  #wantedCli(projectId: string, sender: string | null): string {
+    return qualityHooks.projectAgent(projectId, 'fixer')?.cli ?? (sender ? this.#deps.sessions.runtimeOf(sender) : null) ?? 'claude';
+  }
+
+  /** That CLI, or the first that is on. */
   async #cliFor(projectId: string, sender: string | null): Promise<string> {
     const { sessions, quotaFull } = this.#deps;
-    // The project's fixer agent runs on its own CLI (agents/quality/).
-    const wanted = qualityHooks.projectAgent(projectId, 'fixer')?.cli ?? (sender ? sessions.runtimeOf(sender) : null) ?? 'claude';
-    const cli = [wanted, ...CLIS].find((one) => sessions.isCliEnabled(one)) ?? refuse("No agent is turned on in Axiboard's settings.");
+    const cli = [this.#wantedCli(projectId, sender), ...CLIS].find((one) => sessions.isCliEnabled(one)) ?? refuse("No agent is turned on in Axiboard's settings.");
     if (await quotaFull(projectId, cli)) refuse('There is not enough quota left for a new session.');
     return cli;
   }

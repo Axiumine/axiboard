@@ -12,8 +12,8 @@ import { fieldsOf } from '../../../common/unknown-values';
 import { maskSecrets } from '../ask-prompt';
 import type { CliQuestion } from '../../reasoning/cli-question';
 import type { RunGit } from '../../merge-queue/worktree-git';
-import { baseOf, branchOf, changesOf, diffOf, dirtyOf, headOf } from './git';
-import { DIFF_MAX, REVIEW_SCHEMA, readVerdict, reviewQuestion, reviewSystem, type ReviewMaterial } from './review-text';
+import { baseOf, branchOf, changesOf, diffOf, dirtyOf, headOf, type FileChange } from './git';
+import { DIFF_MAX, REVIEW_SCHEMA, readVerdict, reviewQuestion, reviewSystem, type ReviewMaterial, type Verdict } from './review-text';
 import type { QualityStore, StoredReview } from './store';
 
 /** What is read of the session whose work is judged. */
@@ -21,6 +21,8 @@ export interface ReviewedSession {
   projectId: string;
   folder: string;
   cli: string;
+  /** The repositories its work may be in (checks/repositories.ts). */
+  repositories: readonly string[];
 }
 
 export interface ReviewDeps {
@@ -42,6 +44,7 @@ export interface ReviewDeps {
 
 interface Asked {
   sessionId: string;
+  /** With `folder` the repository that is reviewed. */
   session: ReviewedSession;
   profile: AgentProfile;
   cli: AgentCli;
@@ -58,17 +61,45 @@ function cliOf(deps: ReviewDeps, profile: AgentProfile, worked: string, asked: u
   return chosen;
 }
 
-function askedOf(deps: ReviewDeps, request: unknown): Asked {
-  const { sessionId, profileId, cli } = fieldsOf(request);
+async function hasWork(git: RunGit, folder: string): Promise<boolean> {
+  try {
+    return (await changesOf(git, folder, await baseOf(git, folder))).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** The repository asked for; else the first of the session that has work of its own. */
+async function repositoryFor(deps: ReviewDeps, { repositories }: ReviewedSession, asked: unknown): Promise<string> {
+  const chosen = repositories.find((one) => one === asked);
+  if (chosen) return chosen;
+  const [first, ...others] = repositories;
+  if (first === undefined) throw new Error('This session does not work in a git repository.');
+  if (!others.length) return first;
+  for (const folder of repositories) if (await hasWork(deps.git, folder)) return folder;
+  return first;
+}
+
+async function askedOf(deps: ReviewDeps, request: unknown): Promise<Asked> {
+  const { sessionId, profileId, cli, folder } = fieldsOf(request);
   if (typeof sessionId !== 'string' || typeof profileId !== 'string') throw new Error('Choose a session and a reviewer.');
   const session = deps.session(sessionId);
   if (!session) throw new Error('This session is not in a project.');
   const profile = deps.profile(profileId);
   if (!profile || profile.status !== 'active' || !profile.approved) throw new Error('This agent cannot review: it is archived, not approved or gone.');
-  return { sessionId, session, profile, cli: cliOf(deps, profile, session.cli, cli) };
+  const reviewed = { ...session, folder: await repositoryFor(deps, session, folder) };
+  return { sessionId, session: reviewed, profile, cli: cliOf(deps, profile, session.cli, cli) };
 }
 
-async function materialOf(deps: ReviewDeps, { sessionId, session }: Asked): Promise<ReviewMaterial & { masked: number }> {
+/** What of the change the reviewer is not shown; '' when it is shown whole. */
+function unreadOf(changes: readonly FileChange[], length: number): string {
+  const secret = changes.filter((change) => isSecretPath(change.path) || isSecretPath(change.from ?? '')).map((change) => change.path);
+  const cut = length > DIFF_MAX ? [`the diff is too long (${length} characters, ${DIFF_MAX} are read)`] : [];
+  const kept = secret.length ? [`these files may hold secrets and are not sent: ${secret.join(', ')}`] : [];
+  return [...cut, ...kept].join('; ');
+}
+
+async function materialOf(deps: ReviewDeps, { sessionId, session }: Asked): Promise<ReviewMaterial & { masked: number; unread: string }> {
   const { folder, projectId } = session;
   const base = await baseOf(deps.git, folder);
   const changes = await changesOf(deps.git, folder, base);
@@ -79,7 +110,7 @@ async function materialOf(deps: ReviewDeps, { sessionId, session }: Asked): Prom
   const request = maskSecrets(await deps.requestOf(sessionId)).text;
   const plan = maskSecrets(deps.planOf(projectId)).text;
   const files = changes.map(({ status, path }) => `${status} ${path}`);
-  return { request, plan, files, diff: diff.slice(0, DIFF_MAX), cut: diff.length > DIFF_MAX, masked: safe.masked };
+  return { request, plan, files, diff: diff.slice(0, DIFF_MAX), cut: diff.length > DIFF_MAX, masked: safe.masked, unread: unreadOf(changes, diff.length) };
 }
 
 async function landingOf(deps: ReviewDeps, { projectId, folder }: ReviewedSession): Promise<AgentReviewPreview['landing']> {
@@ -89,12 +120,14 @@ async function landingOf(deps: ReviewDeps, { projectId, folder }: ReviewedSessio
 }
 
 export async function previewReview(deps: ReviewDeps, request: unknown): Promise<AgentReviewPreview> {
-  const asked = askedOf(deps, request);
+  const asked = await askedOf(deps, request);
   const material = await materialOf(deps, asked);
   const clis = AGENT_CLIS.filter((cli) => deps.isCliEnabled(cli)).map((id) => ({ id, label: providerLabel(id) }));
   return {
     provider: providerLabel(asked.cli),
     cli: asked.cli,
+    folder: asked.session.folder,
+    folders: [...asked.session.repositories],
     sameCli: asked.cli === asked.session.cli,
     clis,
     files: material.files.length,
@@ -105,8 +138,14 @@ export async function previewReview(deps: ReviewDeps, request: unknown): Promise
   };
 }
 
+/** A pass holds for the whole commit: on a change that was not read whole it says nothing. */
+function judged(verdict: Verdict, unread: string): Verdict {
+  if (verdict.verdict !== 'pass' || !unread) return verdict;
+  return { verdict: 'cannot-check', summary: `Not read whole: ${unread}. The reviewer said of the rest: ${verdict.summary || 'no problem'}`, findings: [] };
+}
+
 export async function askReview(deps: ReviewDeps, request: unknown): Promise<AgentReview> {
-  const asked = askedOf(deps, request);
+  const asked = await askedOf(deps, request);
   const { session, profile, cli, sessionId } = asked;
   const { folder, projectId } = session;
   // Read before the answer: what changes meanwhile makes the verdict outdated.
@@ -127,7 +166,7 @@ export async function askReview(deps: ReviewDeps, request: unknown): Promise<Age
     },
     AbortSignal.timeout(WITHIN_MS),
   );
-  const { verdict, summary, findings } = readVerdict(maskSecrets(answer).text);
+  const { verdict, summary, findings } = judged(readVerdict(maskSecrets(answer).text), material.unread);
   const review = { id: deps.newId(), profileId: profile.id, profileName: profile.name, cli, branch: await branchOf(deps.git, folder), commit, dirty, verdict, summary, findings, at: deps.now() };
   deps.store.addReview({ ...review, projectId, folder });
   return { ...review, projectId, folder, stale: false };
@@ -137,13 +176,19 @@ function shownReview({ id, projectId, folder, profileId, profileName, cli, branc
   return { id, projectId, folder, profileId, profileName, cli, branch, commit, dirty, verdict, summary, findings, at, stale };
 }
 
-/** The verdicts of the folder of a session, each with whether the branch changed since. */
+/** The verdicts kept of one repository, each with whether it changed since. */
+async function verdictsOf(deps: ReviewDeps, folder: string): Promise<AgentReview[]> {
+  const reviews = deps.store.reviewsOfFolder(folder);
+  if (!reviews.length) return [];
+  const commit = await headOf(deps.git, folder);
+  const dirty = await dirtyOf(deps.git, folder);
+  return reviews.map((stored) => shownReview(stored, stored.commit !== commit || (stored.verdict !== 'override' && stored.dirty !== dirty)));
+}
+
+/** The verdicts of the repositories of a session, the newest first. */
 export async function reviewsOf(deps: ReviewDeps, sessionId: unknown): Promise<AgentReview[]> {
   const session = typeof sessionId === 'string' ? deps.session(sessionId) : null;
   if (!session) return [];
-  const reviews = deps.store.reviewsOfFolder(session.folder);
-  if (!reviews.length) return [];
-  const commit = await headOf(deps.git, session.folder);
-  const dirty = await dirtyOf(deps.git, session.folder);
-  return reviews.map((stored) => shownReview(stored, stored.commit !== commit || (stored.verdict !== 'override' && stored.dirty !== dirty)));
+  const found = await Promise.all(session.repositories.map((folder) => verdictsOf(deps, folder)));
+  return found.flat().sort((a, b) => b.at.localeCompare(a.at));
 }

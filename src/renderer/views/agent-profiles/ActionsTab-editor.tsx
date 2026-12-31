@@ -6,10 +6,12 @@ import type { KeyboardEvent, ReactElement, RefObject } from 'react';
 import { AGENT_ACTION_PROMPT_MAX, AGENT_PLACEHOLDERS, type AgentActionDraft } from '../../../../shared/src/agent-knowledge';
 import { shortcutChanges } from '../../app/shortcuts/bindings';
 import { useValue } from '../../state/useStore';
+import { confirmOnTarget } from '../../ui/overlay-target';
 import { platformIsMac } from '../../terminal/platform';
 import { checkKeys, type KeysCheck } from './ActionsTab-model';
 import { ShortcutField } from './ActionsTab-shortcut-field';
 import { allAgentActions } from './actions-store';
+import { useUnsaved } from './unsaved-editors';
 
 export type ActionFields = Required<Omit<AgentActionDraft, 'id'>> & { id?: string };
 
@@ -90,6 +92,11 @@ function useActionForm({ start, onSave, onClose }: Readonly<Props>) {
   const isRefused = !!check.refused && fields.shortcut !== start.shortcut;
   const canSave = !isSaving && !isRefused && !!fields.name.trim() && !!fields.prompt.trim();
   const set: Change = (change) => setFields((now) => ({ ...now, ...change }));
+  const isDirty = fields.name !== start.name || fields.prompt !== start.prompt || fields.opens !== start.opens || fields.shortcut !== start.shortcut;
+  useUnsaved(isDirty);
+  const close = (): void => {
+    if (!isDirty || confirmOnTarget('Discard what you wrote of this action?')) onClose();
+  };
   const save = (): void => {
     if (!canSave) return;
     setSaving(true);
@@ -99,12 +106,12 @@ function useActionForm({ start, onSave, onClose }: Readonly<Props>) {
     });
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') onClose();
+    if (event.key === 'Escape') close();
     if (!(event.metaKey || event.ctrlKey) || (event.key !== 's' && event.key !== 'Enter')) return;
     event.preventDefault();
     save();
   };
-  return { fields, set, check, canSave, save, onKeyDown };
+  return { fields, set, check, canSave, save, close, onKeyDown };
 }
 
 export function ActionEditor(props: Readonly<Props>): ReactElement {
@@ -114,7 +121,7 @@ export function ActionEditor(props: Readonly<Props>): ReactElement {
       <Fields fields={form.fields} set={form.set} check={form.check} />
       <div className="agp-form-row">
         <span className="ws-flex" />
-        <button type="button" className="ws-btn ws-btn--sm" onClick={props.onClose}>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={form.close}>
           Cancel
         </button>
         <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-save" disabled={!form.canSave} onClick={form.save}>

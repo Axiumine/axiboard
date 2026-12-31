@@ -11,9 +11,11 @@ import { showContextMenu } from '../../ui/context-menu';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
-import { agentActions, newSessionWithAgent, startProjects, whyNotStartable } from './agent-actions';
+import { ScrollingTabs } from '../../ui/ScrollingTabs';
+import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects, whyNotStartable } from './agent-actions';
 import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
+import { isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
 import { openExportDialog } from './ExportDialog';
 import { pickAgent } from './agents-page';
@@ -31,7 +33,8 @@ function stateOf({ agent, row }: HeaderProps): { text: string; tone: string } {
   if (agent.status === 'archived') return { text: 'Archived', tone: ' done' };
   if (!agent.approved) return { text: 'Not approved', tone: ' snoozed' };
   if (row?.figures.attention) return { text: 'Needs input', tone: ' snoozed' };
-  return row?.figures.running ? { text: 'Working', tone: ' active' } : { text: 'Ready', tone: '' };
+  if (!row?.figures.running) return { text: 'Ready', tone: '' };
+  return isAgentBusy(agent.id) ? { text: 'Working', tone: ' active' } : { text: 'Idle', tone: '' };
 }
 
 /** The mark, which opens the choice of its icon and color. */
@@ -86,14 +89,15 @@ function showAgentMenu(agent: AgentProfile, anchor: Element): void {
 function Actions({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   const actions = useValue(agentActions);
   const reason = whyNotStartable(agent);
+  const busy = isStarting(useValue(startingSessions), agent.id);
   return (
     <div className="ws-actions">
       {actions.map((action) => (
-        <button key={action.id} type="button" className="ws-btn" data-agent-action={action.id} onClick={(event) => action.run(agent, event.currentTarget)}>
+        <button key={action.id} type="button" className="ws-btn" data-agent-action={action.id} disabled={!!reason} title={reason || undefined} onClick={(event) => action.run(agent, event.currentTarget)}>
           <Icon svg={action.icon} /> {action.label}
         </button>
       ))}
-      <button type="button" className="ws-btn ws-btn--primary agp-new-session" disabled={!!reason} title={reason || undefined} onClick={(event) => newSessionWithAgent(agent, event.currentTarget)}>
+      <button type="button" className="ws-btn ws-btn--primary agp-new-session" disabled={!!reason || busy} title={reason || undefined} onClick={(event) => newSessionWithAgent(agent, event.currentTarget)}>
         <Icon svg={PICONS.plus(12)} /> New session
         {startProjects().length > 1 ? <Icon svg={PICONS.chevronDown(11)} /> : null}
       </button>
@@ -106,7 +110,7 @@ function Actions({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
 
 function TabBar({ tabs, current, row, onPick }: Readonly<{ tabs: readonly AgentTab[]; current: string; row: AgentProfileRow | undefined; onPick: (id: string) => void }>): ReactElement {
   return (
-    <div className="ws-tabs" role="tablist">
+    <ScrollingTabs className="ws-tabs" role="tablist" activeSelector=".ws-tab.active">
       {tabs.map((tab) => {
         const figure = row ? (tab.figure?.(row) ?? 0) : 0;
         return (
@@ -116,11 +120,12 @@ function TabBar({ tabs, current, row, onPick }: Readonly<{ tabs: readonly AgentT
           </button>
         );
       })}
-    </div>
+    </ScrollingTabs>
   );
 }
 
 function Header({ agent, row }: Readonly<HeaderProps>): ReactElement {
+  useBusyChanges();
   const state = stateOf({ agent, row });
   return (
     <div className="ws-title-row">

@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a branch changed that a person should look at: the risky files, the tests that got weaker, with the message for
 // the session as a draft, and the proof that a new test failed before.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { BranchReport } from '../../../common/ipc/agents-checks-api';
-import { findingsText } from '../../../common/checks/findings-text';
+import type { SessionBranchReport } from '../../../common/ipc/agents-checks-api';
+import { findingsCount, findingsText } from '../../../common/checks/findings-text';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { putInSession } from '../agent-profiles/ask-insert';
 import { sessionMap } from '../../app/shell/state';
+import { readReport } from './branch-report';
 import { RedProof } from './RedProof';
 
 const FILES_SHOWN = 8;
@@ -26,7 +27,7 @@ function Files({ files }: Readonly<{ files: readonly string[] }>): ReactElement 
 }
 
 /** The message about the weaker tests: a draft in the session, never sent. OpenCode gets it from the clipboard. */
-function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: BranchReport }>): ReactElement | null {
+function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: SessionBranchReport }>): ReactElement | null {
   const [done, setDone] = useState('');
   const text = findingsText(report);
   if (!text) return null;
@@ -36,7 +37,7 @@ function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: Bran
     setDone('Copied.');
   };
   const put = async (): Promise<void> => {
-    if (await putInSession(sessionId, (how) => window.api.draftBranchFindings(sessionId, how))) setDone('It is in the prompt, not sent.');
+    if (await putInSession(sessionId, (how) => window.api.draftBranchFindings(sessionId, how, report.repository))) setDone('It is in the prompt, not sent.');
   };
   return (
     <>
@@ -58,14 +59,61 @@ function Draft({ sessionId, report }: Readonly<{ sessionId: string; report: Bran
   );
 }
 
+export function titleOf(count: number): string {
+  if (!count) return 'Tests changed';
+  return count === 1 ? '1 thing to look at' : `${count} things to look at`;
+}
+
+/** Which repository the report is of, and the others of the session. */
+function Repository({ report, onPick }: Readonly<{ report: SessionBranchReport; onPick: (repository: string) => void }>): ReactElement {
+  if (report.repositories.length < 2) return <div className="agp-dim">Repository: {report.repository}</div>;
+  return (
+    <select className="settings-select" aria-label="Repository" value={report.repository} onChange={(event) => onPick(event.target.value)}>
+      {report.repositories.map((one) => (
+        <option key={one} value={one}>
+          {one}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * The report the dialog was opened with, until the one of now is read: what was found then may be fixed, and more may
+ * be there. Then that of the repository picked.
+ */
+function useRepository(sessionId: string, opened: SessionBranchReport) {
+  const [report, setReport] = useState(opened);
+  const [error, setError] = useState('');
+  const pick = async (repository: string): Promise<void> => {
+    const read = await readReport(sessionId, repository);
+    setError(read.error);
+    if (read.report) setReport(read.report);
+  };
+  useEffect(() => {
+    let isCurrent = true;
+    void readReport(sessionId, opened.repository).then((read) => {
+      if (!isCurrent) return;
+      setError(read.error);
+      // Not over a repository picked meanwhile.
+      if (read.report) setReport((now) => (now === opened ? (read.report ?? now) : now));
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [sessionId, opened]);
+  return { report, error, pick };
+}
+
 interface Props {
   sessionId: string;
-  report: BranchReport;
-  title: string;
+  report: SessionBranchReport;
   onClose: () => void;
 }
 
-export function BranchDialog({ sessionId, report, title, onClose }: Readonly<Props>): ReactElement {
+export function BranchDialog({ sessionId, report: opened, onClose }: Readonly<Props>): ReactElement {
+  const { report, error, pick } = useRepository(sessionId, opened);
+  const title = titleOf(findingsCount(report));
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
   });
@@ -73,6 +121,12 @@ export function BranchDialog({ sessionId, report, title, onClose }: Readonly<Pro
     <div className="new-session-overlay">
       <div className="new-session-dialog agp-check-dialog" role="dialog" aria-modal="true" aria-label={title}>
         <h3>{title}</h3>
+        <Repository report={report} onPick={(repository) => void pick(repository)} />
+        {error ? (
+          <div className="session-config-error" role="alert">
+            {error}
+          </div>
+        ) : null}
         <div className="agp-dim">
           Compared with {report.base.ref} ({report.base.commit}), uncommitted changes too. Read with git alone, no model.
         </div>
@@ -84,12 +138,12 @@ export function BranchDialog({ sessionId, report, title, onClose }: Readonly<Pro
           </div>
         ))}
         {report.weakened.length || report.removedTests.length ? (
-          <div className="agp-check-item">
+          <div key={report.repository} className="agp-check-item">
             <b>Weaker checks</b>
             <Draft sessionId={sessionId} report={report} />
           </div>
         ) : null}
-        {report.testFiles.length ? <RedProof sessionId={sessionId} /> : null}
+        {report.testFiles.length ? <RedProof key={report.repository} sessionId={sessionId} repository={report.repository} /> : null}
         <div className="new-session-actions">
           <button type="button" className="new-session-cancel-btn" onClick={onClose}>
             Close

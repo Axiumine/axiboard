@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agents' channels of the computer. A phone only reads the agents (the remote API): here, on the user's computer,
 // they are made, changed and approved as in the window, through the same handlers (src/main/agents/*ipc*.ts).
-import type { AgentKnowledgeApi, AgentStartApi, AgentsApi } from '../../../src/common/ipc/agents-api';
+import type { AgentAskApi, AgentKnowledgeApi, AgentStartApi, AgentsApi } from '../../../src/common/ipc/agents-api';
 
 export interface AgentComputerMethods {
   'get-agent-profiles': AgentsApi['getAgentProfiles'];
@@ -39,6 +39,8 @@ export interface AgentComputerMethods {
   'save-agent-action': AgentKnowledgeApi['saveAgentAction'];
   'remove-agent-action': AgentKnowledgeApi['removeAgentAction'];
   'move-agent-action': AgentKnowledgeApi['moveAgentAction'];
+  'preview-agent-ask': AgentAskApi['previewAgentAsk'];
+  'prepare-agent-ask': AgentAskApi['prepareAgentAsk'];
 }
 
 /** The same names, as a list that can be asked while the program runs: the compiler keeps the two in step. */
@@ -77,4 +79,6 @@ export const AGENT_COMPUTER: Record<keyof AgentComputerMethods, true> = {
   'save-agent-action': true,
   'remove-agent-action': true,
   'move-agent-action': true,
+  'preview-agent-ask': true,
+  'prepare-agent-ask': true,
 };

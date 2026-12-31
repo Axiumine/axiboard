@@ -22,6 +22,7 @@ import type { Asker } from '../merge-queue/session-bridge';
 import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
 import { Consent } from '../reasoning/consent';
 import type { SessionControl } from '../session-control';
+import { refuse } from '../session-control-messages';
 import type { SessionAgents } from '../session-starts';
 import { holdScheduleLimit } from '../schedules/agent-limit';
 import { runThroughShell } from '../shell-run';
@@ -76,6 +77,15 @@ function sessionsOfSlug({ agents }: SessionAgentsDeps, callerId: string, slug: s
   return agents.store.links.idsOf(profile.id);
 }
 
+/** A conversation of an agent goes on with its instructions and memory: it is asked as start_session with "agent" is. */
+function checkGoOn({ agents }: SessionAgentsDeps, callerId: string, sessionId: string): void {
+  const { links } = agents.store;
+  const profileId = links.linkOf(sessionId)?.profileId;
+  if (!profileId || profileId === links.linkOf(callerId)?.profileId) return;
+  const profile = agents.store.get(profileId);
+  if (profile && !profile.callable) refuse(`That session is of the agent "${profile.name}", which other sessions may not ask. The user can allow it in its Settings.`);
+}
+
 /** What the starts, the messages and the search of sessions read of the agents. */
 export function createSessionAgents(deps: SessionAgentsDeps): SessionAgents {
   const { agents, preflight } = deps;
@@ -85,6 +95,9 @@ export function createSessionAgents(deps: SessionAgentsDeps): SessionAgents {
       return { id, cli };
     },
     refusal: (profileId, start) => preflight.refusal({ profileId, ...start, bySession: true }),
+    checkGoOn(callerId, sessionId) {
+      checkGoOn(deps, callerId, sessionId);
+    },
     said(from, { agentId, sessionIds = [] }, text) {
       const speaker = speakerOf(deps, from);
       const isAboutAgents = speaker.agent !== null || agentId !== undefined || sessionIds.some((id) => agents.store.links.linkOf(id) !== null);

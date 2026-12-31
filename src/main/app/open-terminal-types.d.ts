@@ -163,6 +163,8 @@ export interface LaunchedSession {
   _startup?: StartupWatch;
   tools: GivenTools['tools'] | null;
   launchedAs: string;
+  /** Of an agent's codex session: what its conversations carry (app/pending-launch.ts). */
+  originTag?: string;
   realSessionId?: string;
   /** The Claude account it was started for, when Axiboard chose it (claude-account-watch.ts). */
   launchAccount?: string | null;

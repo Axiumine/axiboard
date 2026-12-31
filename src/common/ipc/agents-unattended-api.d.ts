@@ -71,8 +71,16 @@ export interface HandOverChoice {
   taken: string;
 }
 
+/** What a project can hand over, and the repositories it can be worked on in. */
+export interface HandOverChoices {
+  entries: HandOverChoice[];
+  repositories: { path: string; name: string }[];
+}
+
 export interface HandOverRequest {
   projectId: string;
+  /** The repository of the worktrees; the first of the project when left out. */
+  repository?: string;
   entryIds: string[];
   profileId: string;
   startAt: number;
@@ -101,7 +109,7 @@ export interface AgentUnattendedApi {
   /** When the usage of the session's account is full and when it resets: null when not known. */
   getContinueAt(sessionId: string): Promise<{ resetsAt: number | null; waitId: string | null }>;
   continueAtReset(sessionId: string): Promise<{ ok: true; at: number } | AgentFailure>;
-  getHandOverChoices(projectId: string): Promise<HandOverChoice[] | AgentFailure>;
+  getHandOverChoices(projectId: string): Promise<HandOverChoices | AgentFailure>;
   handOverTonight(request: HandOverRequest): Promise<{ ok: true; queued: number } | AgentFailure>;
   changeNightItem(id: string, change: { profileId?: string; startAt?: number; until?: number }): Promise<{ ok: true } | AgentFailure>;
   cancelNightItem(id: string): Promise<{ ok: true } | AgentFailure>;

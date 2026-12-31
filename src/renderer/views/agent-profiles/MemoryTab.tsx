@@ -15,6 +15,7 @@ import { openLearnDialog } from './learn-dialog';
 import { MemoryEntry, ProposalEntry } from './MemoryTab-entry';
 import { ALL, EVERYWHERE, memoryProjects, memoryRepositories, memoryShown, REPOSITORY, usedPercent } from './MemoryTab-model';
 import { repositoryLabel, scopeName, SpaceBar } from './MemoryTab-parts';
+import { leaveEditors } from './unsaved-editors';
 
 interface ToolbarProps {
   profileId: string;
@@ -26,7 +27,8 @@ interface ToolbarProps {
 
 function Toolbar({ profileId, memory, filter, onFilter, onAdd }: Readonly<ToolbarProps>): ReactElement {
   const projects = memoryProjects(memory.entries).map((id) => ({ id, label: scopeName(id) }));
-  const repositories = memoryRepositories(memory.entries).map((key) => ({ id: `${REPOSITORY}${key}`, label: repositoryLabel(key) }));
+  const keys = memoryRepositories(memory.entries);
+  const repositories = keys.map((key) => ({ id: `${REPOSITORY}${key}`, label: repositoryLabel(key, keys) }));
   const choices = [{ id: ALL, label: 'All' }, { id: EVERYWHERE, label: 'Everywhere' }, ...projects, ...repositories];
   return (
     <div className="agp-toolbar">
@@ -103,7 +105,7 @@ export function MemoryTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   return (
     <ReadState read={read}>
       <div className="agp-page">
-        <Toolbar profileId={profile.id} memory={read.data} filter={filter} onFilter={setFilter} onAdd={() => setAdding(true)} />
+        <Toolbar profileId={profile.id} memory={read.data} filter={filter} onFilter={(next) => leaveEditors() && setFilter(next)} onAdd={() => setAdding(true)} />
         {isAdding ? (
           <div className="ws-card">
             <MemoryEditor start={newFields(filter)} onSave={add} onClose={() => setAdding(false)} />

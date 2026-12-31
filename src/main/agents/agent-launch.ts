@@ -14,7 +14,7 @@ import { agentContext } from './agent-context';
 import type { AgentContextFiles } from './agent-files';
 import type { AgentKnowledge, AgentStart } from './agent-launch-types';
 import { toolLimitOf } from './agent-toolsets';
-import { agentPolicy, starterOf, type Policy, type ScheduleApproval, type Starter } from './launch-policy';
+import { agentPolicy, isReadOnly, starterOf, type Policy, type ScheduleApproval, type Starter } from './launch-policy';
 import type { AgentLinks } from './links';
 
 /** What a scheduled task says of its agent. */
@@ -80,6 +80,8 @@ interface Bound {
   own: AgentSessionLink | null;
   /** The link of the session it forks, when it has none of its own. */
   source: AgentSessionLink | null;
+  /** The link of the session a new one goes on for (Continue in…), when it is of the same agent. */
+  continued: AgentSessionLink | null;
   scheduled: ScheduledAgent | null;
 }
 
@@ -88,8 +90,17 @@ function boundOf(deps: AgentLaunchDeps, { sessionId }: LaunchRequest, { sessionO
   const forkFrom = sessionOptions?.forkFrom;
   const source = !own && forkFrom ? deps.links.linkOf(forkFrom) : null;
   const scheduled = scheduledOf(deps, sessionOptions);
-  const profileId = (own ?? source)?.profileId ?? askedOf(sessionOptions, startFresh ? scheduled : null);
-  return profileId ? { profileId, own, source, scheduled } : null;
+  const held = own ?? source;
+  const profileId = held?.profileId ?? askedOf(sessionOptions, startFresh ? scheduled : null);
+  if (!profileId) return null;
+  return { profileId, own, source, continued: held ? null : continuedOf(deps, sessionOptions, profileId), scheduled };
+}
+
+/** Ask also names the session it was asked from, and goes on for none. Another agent is the user's change of role. */
+function continuedOf(deps: AgentLaunchDeps, options: StartOptions['sessionOptions'], profileId: string): AgentSessionLink | null {
+  const from = options?.agentHow === 'asked' ? undefined : options?.continueFrom;
+  const link = typeof from === 'string' && from ? deps.links.linkOf(from) : null;
+  return link?.profileId === profileId ? link : null;
 }
 
 function scheduledOf(deps: AgentLaunchDeps, options: StartOptions['sessionOptions']): ScheduledAgent | null {
@@ -129,9 +140,9 @@ interface Starting {
 
 /** The link to write once the session runs: its own stays, a fork takes its source's choices. */
 function linkOfStart(deps: AgentLaunchDeps, { request, options, starter, bound, projectId }: Starting, profile: AgentProfile, policy: Policy): AgentSessionLink {
-  const { own, source } = bound;
+  const { own, source, continued } = bound;
   if (own) return own;
-  const toolLimit = narrowest([profile.toolGroups, limitOfLauncher(deps, starter.from), starter.limit, source?.toolLimit ?? null]);
+  const toolLimit = narrowest([profile.toolGroups, limitOfLauncher(deps, starter.from), starter.limit, source?.toolLimit ?? null, continued?.toolLimit ?? null]);
   return {
     sessionId: request.sessionId,
     profileId: profile.id,
@@ -198,7 +209,9 @@ function withoutAgent(deps: AgentLaunchDeps, starting: Starting, why: string): S
   deps.log.warn(`[agents] ${request.sessionId} goes on without its agent: ${why}`);
   if (request.event) deps.status(`Resumed without its agent. ${why}`);
   if (!link) return start;
-  return { ...start, sessionOptions: agentPolicy({ options: starting.options, cli, profile: null, saved: link.choices, starter }).options };
+  const { options, readOnly } = agentPolicy({ options: starting.options, cli, profile: null, saved: link.choices, starter });
+  // The CLI is held back by its arguments too, which without `agentStart` only this tells them of (harnesses/).
+  return { ...start, sessionOptions: { ...options, ...(readOnly && { agentReadOnly: true }) } };
 }
 
 /** A session that goes on for another one is held to what that one may use. */
@@ -218,11 +231,15 @@ function withTaskChoices(options: LaunchOptions, cli: AgentCli, scheduled: Sched
 /** The conversation's CLI, else the one asked for. */
 const runningCliOf = ({ cachedSession, sessionOptions }: StartOptions, usual: unknown): AgentCli => cliOf(cachedSession?.runtime || sessionOptions?.runtime || usual) ?? 'claude';
 
+/** Going on for a read-only session of the same agent is read-only too. */
+const heldReadOnly = (options: LaunchOptions, continued: AgentSessionLink | null): LaunchOptions => (isReadOnly(continued?.choices?.permissions ?? {}) ? { ...options, agentReadOnly: true } : options);
+
 function startingOf(deps: AgentLaunchDeps, request: LaunchRequest, start: StartOptions, bound: Bound): Starting {
   const asked: LaunchOptions = start.sessionOptions ?? {};
   const main = request.deps;
   const cli = runningCliOf(start, main.DEFAULT_HARNESS);
-  const options = withTaskChoices(asked, cli, bound.scheduled, start.startFresh);
+  const chosen = withTaskChoices(asked, cli, bound.scheduled, start.startFresh);
+  const options = heldReadOnly(chosen, bound.continued);
   const projectId = options.projectId || main.getMeta(request.sessionId)?.projectId || null;
   return { request, start, options, cli, starter: starterOf(options, bound.scheduled?.approval ?? null), bound, projectId };
 }
@@ -294,6 +311,17 @@ class AgentLaunches {
     });
   }
 
+  /** What a scheduled task's start is made with: its agent, whether a session asked for it, and its own settings. */
+  scheduled(scheduleId: string): { profileId: string; bySession: boolean; config: Record<string, unknown> } | null {
+    const found = this.#deps?.scheduleOf(scheduleId);
+    return found?.profileId ? { profileId: found.profileId, bySession: found.approval?.by !== 'user', config: found.config ?? {} } : null;
+  }
+
+  /** The check of a start before anything is made for it: work that waits asks it while it can still wait. */
+  async startRefusal(request: Parameters<StartRefusal>[0]): Promise<string | null> {
+    return this.#refusal ? this.#refusal(request) : null;
+  }
+
   /** The session has started, under `sessionId`. One that has a link keeps it. */
   started(sessionId: string, link: AgentSessionLink): void {
     const deps = this.#deps;
@@ -303,7 +331,11 @@ class AgentLaunches {
   /** The session is known under another id now; the old one is gone. */
   moved(from: string, to: string): void {
     const deps = this.#deps;
-    if (deps) changingLinks(deps, to, () => deps.links.moveLink(from, to));
+    if (!deps) return;
+    changingLinks(deps, to, () => {
+      deps.links.moveLink(from, to);
+      deps.files.moved(from, to);
+    });
   }
 
   /** A new conversation of the same process (a fork, a plan accepted, /clear): the old one keeps its agent. */

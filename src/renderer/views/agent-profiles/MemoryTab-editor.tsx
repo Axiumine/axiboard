@@ -4,10 +4,12 @@
 import { useState } from 'react';
 import type { ReactElement, SyntheticEvent } from 'react';
 import { AGENT_EVIDENCE_MAX, AGENT_MEMORY_TEXT_MAX, isEvidenceNote, type AgentMemory, type AgentMemoryDraft, type AgentMemoryKind } from '../../../../shared/src/agent-knowledge';
+import { confirmOnTarget } from '../../ui/overlay-target';
 import { startProjects } from './agent-actions';
 import { useAgentData } from './agent-knowledge-data';
 import { ALL, EVERYWHERE, REPOSITORY } from './MemoryTab-model';
 import { repositoryLabel, scopeName } from './MemoryTab-parts';
+import { useUnsaved } from './unsaved-editors';
 
 const KINDS: readonly AgentMemoryKind[] = ['fact', 'preference', 'lesson'];
 
@@ -67,7 +69,7 @@ function ScopeSelect({ fields, set }: Readonly<{ fields: MemoryFields; set: SetF
       ))}
       {keys.map((key) => (
         <option key={key} value={`${REPOSITORY}${key}`} title={key}>
-          {repositoryLabel(key)}
+          {repositoryLabel(key, keys)}
         </option>
       ))}
     </select>
@@ -99,6 +101,11 @@ function useMemoryForm(start: MemoryFields, onSave: Props['onSave'], onClose: ()
   const [isSaving, setSaving] = useState(false);
   const set: SetFields = (change) => setFields((now) => ({ ...now, ...change }));
   const canSave = !isSaving && !!fields.text.trim() && citedOf(cited).length <= AGENT_EVIDENCE_MAX;
+  const isDirty = JSON.stringify(fields) !== JSON.stringify(start) || cited !== start.evidence.join(', ');
+  useUnsaved(isDirty);
+  const close = (): void => {
+    if (!isDirty || confirmOnTarget('Discard what you wrote of this memory?')) onClose();
+  };
   const submit = (event?: SyntheticEvent): void => {
     event?.preventDefault();
     if (!canSave) return;
@@ -108,17 +115,17 @@ function useMemoryForm(start: MemoryFields, onSave: Props['onSave'], onClose: ()
       if (isSaved) onClose();
     });
   };
-  return { fields, set, cited, setCited, canSave, submit };
+  return { fields, set, cited, setCited, canSave, submit, close };
 }
 
 export function MemoryEditor({ start, onSave, onClose }: Readonly<Props>): ReactElement {
-  const { fields, set, cited, setCited, canSave, submit } = useMemoryForm(start, onSave, onClose);
+  const { fields, set, cited, setCited, canSave, submit, close } = useMemoryForm(start, onSave, onClose);
   return (
     <form
       className="agp-form"
       onSubmit={submit}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape') close();
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit();
       }}
     >
@@ -130,7 +137,7 @@ export function MemoryEditor({ start, onSave, onClose }: Readonly<Props>): React
           {fields.text.length} of {AGENT_MEMORY_TEXT_MAX}
         </span>
         <span className="ws-flex" />
-        <button type="button" className="ws-btn ws-btn--sm" onClick={onClose}>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={close}>
           Cancel
         </button>
         <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!canSave}>

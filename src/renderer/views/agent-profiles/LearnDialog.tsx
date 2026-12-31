@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The dialog of every question that writes a proposal for an agent: what it is about, then what would be sent and to
 // whom, then the answer. Nothing is sent before Send, and Cancel or Escape stops a question.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
+import { confirmOnTarget } from '../../ui/overlay-target';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { LearnRequest } from './learn-dialog';
-import { useLearnJob, type LearnJob } from './learn-job';
+import { useLearnJob, type LearnJob, type LearnState } from './learn-job';
 import { DraftResult, ProjectResult } from './LearnDrafts';
 import { LearnPreview } from './LearnPreview';
 import { ProposalsResult, SkillResult, TidyResult } from './LearnResults';
@@ -74,20 +75,35 @@ function Asking({ job }: Readonly<{ job: LearnJob }>): ReactElement | null {
   if (state.at === 'sending') return <p role="status">Waiting for the answer…</p>;
   if (state.at !== 'ready') return null;
   const { request, preview } = state;
+  return <LearnPreview preview={preview} onCli={(cli) => job.prepare({ ...request, cli })} />;
+}
+
+/** Back and Send of the text on screen, on the line of Cancel. */
+function SendButtons({ job }: Readonly<{ job: LearnJob }>): ReactElement | null {
+  if (job.state.at !== 'ready') return null;
   return (
     <>
-      <LearnPreview preview={preview} onCli={(cli) => job.prepare({ ...request, cli })} />
-      <div className="agp-form-row">
-        <button type="button" className="ws-btn ws-btn--sm" onClick={job.back}>
-          Back
-        </button>
-        <span className="ws-flex" />
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-send" onClick={job.send}>
-          Send
-        </button>
-      </div>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={job.back}>
+        Back
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-learn-send" onClick={job.send}>
+        Send
+      </button>
     </>
   );
+}
+
+/** Whether the answer on screen was typed in, and the Close that asks before it drops that. */
+function useEditedAnswer(state: LearnState, onClose: () => void): { touch: () => void; close: () => void } {
+  // The answer that was typed in: the next one starts untouched.
+  const edited = useRef<LearnState | null>(null);
+  const touch = (): void => {
+    edited.current = state;
+  };
+  const close = (): void => {
+    if (edited.current !== state || confirmOnTarget('Discard what you changed in this answer?')) onClose();
+  };
+  return { touch, close };
 }
 
 export function LearnDialog(props: Readonly<Props>): ReactElement {
@@ -100,6 +116,9 @@ export function LearnDialog(props: Readonly<Props>): ReactElement {
     if (event.key === 'Escape' && job.state.at !== 'result') props.onClose();
   });
   const step = { job, description, setDescription };
+  const answer = useEditedAnswer(job.state, props.onClose);
+  // A skill to correct is in an editor, which closes by its own Cancel.
+  const hasEditor = job.state.at === 'result' && job.state.result.kind === 'skill';
   return (
     <div className="new-session-overlay">
       <div className="new-session-dialog agp-askdlg agp-learn" role="dialog" aria-modal="true" aria-label={title}>
@@ -107,14 +126,17 @@ export function LearnDialog(props: Readonly<Props>): ReactElement {
         {needsAgent && !props.agents.length ? <p>Create an agent in the Agents tab first.</p> : null}
         {job.state.at === 'setup' && !(needsAgent && !props.agents.length) ? <Setup {...props} {...step} /> : null}
         <Asking job={job} />
-        <Result {...props} {...step} />
+        <div style={{ display: 'contents' }} onChange={answer.touch}>
+          <Result {...props} {...step} />
+        </div>
         <div className="session-config-error" role="alert" hidden={!job.error}>
           {job.error}
         </div>
-        <div className="new-session-actions">
-          <button type="button" className="new-session-cancel-btn" onClick={props.onClose}>
+        <div className="new-session-actions" hidden={hasEditor}>
+          <button type="button" className="new-session-cancel-btn" onClick={answer.close}>
             {job.state.at === 'result' ? 'Close' : 'Cancel'}
           </button>
+          <SendButtons job={job} />
         </div>
       </div>
     </div>

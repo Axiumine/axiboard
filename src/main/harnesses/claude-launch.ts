@@ -15,7 +15,7 @@ const asText = (value: unknown): string => String(value);
 
 /** What a read-only session of an agent is not given: a help, not a barrier. A list, so it goes before the selector. */
 function readOnlyArgs(options: LaunchOptions | null | undefined): string[] {
-  return options?.agentStart?.readOnly ? ['--disallowedTools', 'Write,Edit,NotebookEdit,Bash,PowerShell'] : [];
+  return options?.agentStart?.readOnly || options?.agentReadOnly === true ? ['--disallowedTools', 'Write,Edit,NotebookEdit,Bash,PowerShell'] : [];
 }
 
 /** The text of the session's agent, and its skills. Given at every start: a resume does not keep the flags. */

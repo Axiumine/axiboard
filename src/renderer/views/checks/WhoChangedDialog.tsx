@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { FileSession } from '../../../common/ipc/agents-checks-api';
 import { textIn } from '../../../common/unknown-values';
+import { whyNotStartable } from '../agent-profiles/agent-actions';
+import { agentsData } from '../agent-profiles/agents-view-state';
 import { canAsk, openAskDialog } from '../agent-profiles/ask-dialog';
 import { useGlobalEvent } from '../sidebar/owner-document';
 
@@ -35,7 +37,10 @@ function useFileSessions(filePath: string): Read {
 function Row({ row, name, onClose }: Readonly<{ row: FileSession; name: string; onClose: () => void }>): ReactElement {
   const ask = (): void => {
     onClose();
-    void openAskDialog({ fromSessionId: row.sessionId, question: `Why was ${name} changed this way?`, ...(row.agent ? { profileId: row.agent.id } : {}) });
+    // Its own agent answers when it still can: else the dialog opens on another, as for a session without one.
+    const own = agentsData.get().rows.find((one) => one.id === row.agent?.id);
+    const isGone = !!own && !!whyNotStartable(own);
+    void openAskDialog({ fromSessionId: row.sessionId, question: `Why was ${name} changed this way?`, ...(row.agent && !isGone ? { profileId: row.agent.id } : {}) });
   };
   return (
     <li className="agp-who-row">

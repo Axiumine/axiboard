@@ -6,6 +6,7 @@ import { TEMPLATES } from '@axiboard/shared/schedule-templates';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
+import { agentCli, agentField, agentToSave } from './agent';
 import { draftFields } from './draft';
 import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-data';
 import { saveSchedule, testCheck, type Place } from './save-schedule';
@@ -15,8 +16,9 @@ import { useDraft, type Draft } from './use-draft';
 import { projectOf } from '../../ui/target';
 
 /** The session settings of where the form's task would run: read again when that changes. */
-function useSession({ project, cwd }: EditorData, { values }: Draft) {
-  const place = { ...(project ? { projectId: project.id, trackId: String(values.trackId || '') || null } : { cwd }), cli: String(values.cli || '') || null };
+function useSession(data: EditorData, { values }: Draft) {
+  const { project, cwd } = data;
+  const place = { ...(project ? { projectId: project.id, trackId: String(values.trackId || '') || null } : { cwd }), cli: String(values.cli || '') || agentCli(data, values) };
   const read = useLoaded(JSON.stringify(place), (link) => readSession(link, place));
   return { place, read };
 }
@@ -32,14 +34,15 @@ function useTemplates(focused: boolean, draft: Draft): KeyBinding[] {
 }
 
 /** Save, then back to where the user came from. */
-function useSave({ existing, project, cwd }: EditorData, draft: Draft, session: SessionContext | undefined) {
+function useSave(data: EditorData, draft: Draft, session: SessionContext | undefined) {
+  const { existing, project, cwd } = data;
   const { link, dialogs, navigation } = useShell();
   const saved = useUnsaved(draft.dirty ? 'the scheduled task you are writing' : null);
   return async (values: FormValues): Promise<void> => {
     const all = { ...draft.values, ...values };
     const place: Place = project ? { projectId: project.id } : { cwd };
     const configs = configsOf(session, existing?.sessionConfig ?? {}, all);
-    const done = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest: link.has('test-schedule-check'), configs, place });
+    const done = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest: link.has('test-schedule-check'), configs, place, agent: agentToSave(data, all) });
     if (!done) return;
     saved();
     navigation.close();
@@ -77,7 +80,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
   useKeys(focused, [...templates, ...check.keys]);
   const over = existing ? onceNote(existing) : null;
   const session = sessionFields(read.data, existing?.sessionConfig ?? {}, draft.values);
-  const fields = draftFields(draft.values, { existing, canTest, places: placeChoices(data), clis: cliChoices(data), session });
+  const fields = draftFields(draft.values, { existing, canTest, places: placeChoices(data), clis: cliChoices(data), agent: agentField(data, draft.values), session });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={titleOf(data)} tone="accent" />

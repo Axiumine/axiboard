@@ -35,6 +35,7 @@ export interface LifecycleHost {
   emit: (channel: string, ...args: unknown[]) => void;
   cleanPtyEnv: Record<string, string | undefined>;
   notifyRendererProjectsChanged: (scope?: string) => void;
+  effectiveSettings: NonNullable<ScheduleWiringDeps['effectiveSettings']>;
   userNotifications: ScheduleWiringDeps['notifications'] & FactoryWiringDeps['notifications'];
   sessionTools: MergeQueueWiringDeps['sessions'] & { server: { start: () => Promise<unknown>; stop: () => unknown } };
   claudeAccounts: MergeQueueWiringDeps['claudeAccounts'] & FactoryWiringDeps['claudeAccounts'] & OverviewWiringDeps['claudeAccounts'];

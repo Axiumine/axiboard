@@ -9,8 +9,10 @@ import { List, State, type ListRow } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { runAction } from '../../ui/agent-action';
 import { attempt } from '../../ui/attempt';
+import { unusableAgent } from '../sessions/new-agent';
 import { ask, CHANGES } from './data';
 import type { AgentDeps } from './list-actions';
+import { mayStartSessions } from './model';
 import type { TabProps } from './tab-props';
 
 type Deps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
@@ -67,13 +69,17 @@ function actionKeys(deps: Deps, action: AgentAction, { at, count }: { at: number
   ];
 }
 
-function Actions({ actions, deps, agentId, focused }: Readonly<{ actions: readonly AgentAction[]; deps: Deps; agentId: string; focused: boolean }>): ReactNode {
+function Actions({ actions, deps, agent, focused }: Readonly<{ actions: readonly AgentAction[]; deps: Deps; agent: TabProps['agent']; focused: boolean }>): ReactNode {
   const { dialogs, navigation } = useShell();
   const { projects } = useLiveSessions();
   const [selected, setSelected] = useState<string | null>(null);
   const current = actions.find((one) => one.id === selected) ?? actions[0];
-  useKeys(focused, [{ key: 'n', label: 'new', run: () => void write(deps, agentId) }, ...(current ? actionKeys(deps, current, { at: actions.indexOf(current), count: actions.length }) : [])]);
-  return <List items={actions} keyOf={(action) => action.id} row={actionRow} focused={focused} onSelect={(action) => setSelected(action.id)} onOpen={(action) => void runAction({ dialogs, navigation, projects }, action)} empty="No actions. n makes one." />;
+  useKeys(focused, [{ key: 'n', label: 'new', run: () => void write(deps, agent.id) }, ...(current ? actionKeys(deps, current, { at: actions.indexOf(current), count: actions.length }) : [])]);
+  const open = (action: AgentAction): void => {
+    if (mayStartSessions(agent)) void runAction({ dialogs, navigation, projects }, action);
+    else dialogs.notice(unusableAgent([agent], agent.id), 'error');
+  };
+  return <List items={actions} keyOf={(action) => action.id} row={actionRow} focused={focused} onSelect={(action) => setSelected(action.id)} onOpen={open} empty="No actions. n makes one." />;
 }
 
 export function ActionsTab({ agent, focused, reload }: TabProps): ReactNode {
@@ -87,5 +93,5 @@ export function ActionsTab({ agent, focused, reload }: TabProps): ReactNode {
       reload();
     },
   };
-  return <State of={loaded}>{(actions) => <Actions actions={actions} deps={deps} agentId={agent.id} focused={focused} />}</State>;
+  return <State of={loaded}>{(actions) => <Actions actions={actions} deps={deps} agent={agent} focused={focused} />}</State>;
 }

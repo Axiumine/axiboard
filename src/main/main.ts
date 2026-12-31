@@ -492,7 +492,7 @@ const watching = bootWatching({
 // --- The app's life: what runs in the background, the start and the quit (app/lifecycle-boot.ts) ---
 const { scheduleClock } = bootLifecycle({
   ...{ ipcMain, state, startTerminalEngine, launchHelpers: launch.launchHelpers, log, projects, scanSchedules, knowledge, activeSessions, addSink, dbModule, activity, emit, cleanPtyEnv, notifyRendererProjectsChanged },
-  ...{ userNotifications, sessionTools, claudeAccounts, guarded, guardedEvent, harnessEnabled, sessionLauncher, shellTools: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, isTokenVar, getSetting },
+  ...{ userNotifications, sessionTools, claudeAccounts, guarded, guardedEvent, harnessEnabled, sessionLauncher, shellTools: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, isTokenVar, getSetting, effectiveSettings },
   ...{ setSetting, cbmClient, createMergeQueue, createFactory, SettingsModel, windowTheme, voice, webPage: lifecyclePages, windowOfPage, buildMenu, initializeHiddenProjectTimestamps, startIdeBridge, createWindow, openLaunchFiles },
   ...{ startProjectsWatcher: watching.startProjectsWatcher, startHarnessWatchers: watching.startHarnessWatchers, remoteAccessSettings, startRemoteAccess, searchFtsRecreated, populateCacheViaWorker, appUpdates, maintenance },
   ...{ unsavedClose, freezeOpenWindows, remoteTunnels, remoteServer, installerRunner, lspManager, isKeptRunning, taskManager, stopProjectsWatcher: watching.stopProjectsWatcher, stopSessions, vcs, closeDb, installerStore },

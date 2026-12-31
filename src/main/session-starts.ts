@@ -58,6 +58,8 @@ export interface SessionAgents {
   named(slug: string): { id: string; cli: Cli };
   /** Why its session must not start now, in words; null when it may. */
   refusal(agentId: string, start: { cli: Cli; projectId: string | null; projectPath: string }): Promise<string | null>;
+  /** Ends the call when `sessionId` is of an agent that sessions may not call, and that is not the caller's own. */
+  checkGoOn(callerId: string, sessionId: string): void;
   /** `text` under Axiboard's line of who speaks, when an agent speaks or is spoken to; else as it is. */
   said(from: string, to: { agentId?: string; sessionIds?: string[] }, text: string): string;
   /** The sessions of an agent the caller may name. */

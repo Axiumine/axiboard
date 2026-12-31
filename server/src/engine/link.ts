@@ -35,6 +35,8 @@ const COMPUTER: Record<ComputerMethod, true> = {
   'import-installers': true,
   'license-documents-list': true,
   'license-documents-read': true,
+  'create-schedule': true,
+  'update-schedule': true,
 };
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */

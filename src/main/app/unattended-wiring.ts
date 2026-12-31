@@ -4,23 +4,28 @@
 // start asks, the waits of sessions, the queue of the night, "Send back" and the morning summary, looked at every half a
 // minute once the sessions are picked up. No model is asked here, and nothing is merged or pushed.
 
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import type { App } from 'electron';
 import type { MorningRow } from '../../common/ipc/agents-unattended-api';
-import { fieldsOf, isList, isRecord } from '../../common/unknown-values';
+import { fieldsOf, isList, isRecord, messageOf } from '../../common/unknown-values';
 import { workItemKey } from '../../common/factory/work-item';
 import { narrowed } from '../../common/narrow';
+import { createAgentBilling } from '../agents/billing';
+import { agentLaunches } from '../agents/agent-launch';
 import { overWeeklyLimit, agentUsage } from '../agents/agent-usage';
 import { maskSecrets } from '../agents/knowledge-text';
 import { checksReader } from '../agents/ci-state';
 import { isMorningDue, morningRows, morningWords } from '../agents/morning';
 import { NightShift } from '../agents/night-shift';
-import { NightStore } from '../agents/night-store';
-import { quotaReserve } from '../agents/quota-reserve';
+import { NightStore, type NightItem } from '../agents/night-store';
+import { quotaReserve, type StartAccount } from '../agents/quota-reserve';
 import { registerUnattended } from '../agents/unattended-ipc';
-import { startNightItem, nightViews, type NightAppDeps } from '../agents/unattended-night';
+import { entryGone, startNightItem, nightViews, type NightAppDeps } from '../agents/unattended-night';
 import { runningSession, stateOf, tell, type SessionsAccess, type UnattendedSession } from '../agents/unattended-sessions';
 import { readUnattended } from '../agents/unattended-settings';
 import { unattendedHandlers, type SentBackSource, type UnattendedDeps } from '../agents/unattended';
@@ -30,10 +35,13 @@ import { LEAD } from '../manage/squad-link';
 import { FactoryStore } from '../factory/store';
 import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { createLaunchQuota } from '../launch-quota';
+import { buildPtyEnv } from '../pty-env';
 import * as pullDetail from '../pull-request-detail';
+import { findNestedRepos, hasGitEntry } from '../repo-nested';
 import { createCheckStore } from '../schedules/check-store';
 import { SessionPullRequests } from '../session-pull-requests';
 import { claudeUsage } from '../usage-cache';
+import * as worktrees from '../worktrees';
 import type { createAgents } from './agents-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
 import type { SessionHost } from './session-boot-types';
@@ -75,7 +83,7 @@ function sessionsOf(host: SessionHost, { sessionTools, launcher }: UnattendedWir
     session: (id) => sessionOf(host, id),
     state: (id) => stateOf(runningSession(host.activeSessions, id)),
     type: (id, line) => {
-      sessionTools.delivery.enqueue(id, line);
+      sessionTools.delivery.enqueue(id, line, { keep: true });
     },
     resume: (sessionId, line) => launcher.launch({ mode: 'resume', sessionId, initialPrompt: line }),
   };
@@ -92,15 +100,23 @@ function sendNews({ dbModule }: SessionHost, { sessionTools }: UnattendedWiring,
 
 /** A wait is over: the session is told, or the user when it cannot be. */
 function wakerOf(host: SessionHost, wiring: UnattendedWiring, sessions: SessionsAccess): (wait: Wait, news: string) => Promise<void> {
-  return async ({ sessionId, spec }, news) => {
+  // Only the session of an agent has its permissions kept with it (agents/links.ts).
+  const keepsPermissions = (sessionId: string): boolean => !!wiring.agents.store.links.linkOf(sessionId)?.choices;
+  return async ({ sessionId, spec, expiresAt }, news) => {
     const say = (body: string): unknown => host.userNotifications.send(sessionId, { kind: 'agent', title: 'A wait is over', body });
-    if (spec.kind === 'continue') {
+    if (spec.kind === 'continue' && Date.now() > expiresAt) {
+      // Axiboard was closed, or the computer slept: days later the session is not to go on by itself.
+      say('The usage limit reset while Axiboard was not running: the session was not continued.');
+    } else if (spec.kind === 'continue' && sessions.state(sessionId) === 'ended' && !keepsPermissions(sessionId)) {
+      // A resume would take the folder's permissions, which may be wider than those it was started with.
+      say('The usage limit has reset. Open the session to continue: Axiboard does not resume it by itself, as it would start with the permissions of the folder.');
+    } else if (spec.kind === 'continue') {
       const why = await tell(sessions, sessionId, 'axiboard: the usage limit has reset. Continue where you stopped.');
       if (why) say(`The session could not continue: ${why}`);
     } else if (sessions.state(sessionId) === 'ended') {
       say(`${news} The session that waited is not running any more.`);
     } else {
-      sessions.type(sessionId, sendNews(host, wiring, sessionId, news));
+      wiring.sessionTools.delivery.enqueue(sessionId, sendNews(host, wiring, sessionId, news));
     }
   };
 }
@@ -113,12 +129,49 @@ function factoryKeysOf(host: SessionHost): NightAppDeps['factoryKeys'] {
   };
 }
 
+const hasRepository = (folder: string): boolean => hasGitEntry(folder) || fs.existsSync(path.join(folder, '.hg'));
+
+/** The project folder when it is a repository, and the repositories attached to the project or inside its folders. */
+function repositoriesOf({ dbModule }: SessionHost, projectId: string): { path: string; name: string }[] {
+  const project = dbModule.listProjects().find((one) => one.id === projectId);
+  if (!project) return [];
+  const attached = dbModule
+    .listProjectFolders(projectId)
+    .filter((folder) => folder.mode !== 'worktree')
+    .flatMap((folder) => (hasRepository(folder.path) ? [folder.path] : findNestedRepos(folder.path, hasRepository)));
+  const own = hasRepository(project.root) ? [project.root] : [];
+  return [...new Set([...own, ...attached])].map((folder) => ({ path: folder, name: path.basename(folder) }));
+}
+
+/** A worktree made for a session that did not start, taken away with its branch, which has no commit of its own. */
+async function removeUnused(projectId: string, worktreePath: string): Promise<string | null> {
+  try {
+    const answer = fieldsOf(await worktrees.removeWorktree(projectId, worktreePath, { force: true, deleteBranch: true, forceDeleteBranch: true }));
+    return firstText(answer.error, answer.branchError) || null;
+  } catch (err) {
+    return messageOf(err);
+  }
+}
+
+/** The commits only this branch has; null when git cannot say. */
+async function commitsOf({ repository, branch }: NightItem): Promise<number | null> {
+  if (!branch) return null;
+  try {
+    const { stdout } = await promisify(execFile)('git', ['-C', repository, 'rev-list', '--count', `refs/heads/${branch}`, '--not', `--exclude=${branch}`, '--branches', '--remotes']);
+    return Number(stdout.trim());
+  } catch {
+    return null;
+  }
+}
+
 type Created = Awaited<ReturnType<NightAppDeps['createWorktree']>>;
 const isCreated = (value: unknown): value is Created => isRecord(value) && (!!value.error || isRecord(value.worktree));
 
 function nightAppOf(host: SessionHost, { agents, launcher }: UnattendedWiring): NightAppDeps {
   return {
     projects: () => host.dbModule.listProjects(),
+    repositories: (projectId) => repositoriesOf(host, projectId),
+    removeWorktree: removeUnused,
     plan: (projectId) => host.projects.planTools().read(projectId),
     factoryKeys: factoryKeysOf(host),
     profile: (id) => agents.store.get(id),
@@ -159,7 +212,7 @@ function morningOf(host: SessionHost, nightApp: NightAppDeps, night: NightShift)
     const views = new Map(nightViews(nightApp, night.list()).map((view) => [view.id, view.agent]));
     const listed: unknown = dbModule.listSchedules();
     const schedules = (isList(listed) ? listed : []).map(fieldsOf).map((row) => {
-      const [skipped] = checks.get(String(row.id))?.skips ?? [];
+      const skipped = checks.get(String(row.id))?.skips?.find((skip) => skip.held);
       const ran = Date.parse(text(row.lastRunAt));
       return { name: String(row.name), ranAt: Number.isNaN(ran) ? null : ran, sessionId: typeof row.lastSessionId === 'string' ? row.lastSessionId : null, skipped: skipped ? { at: Date.parse(skipped.at), text: skipped.text } : null };
     });
@@ -186,13 +239,33 @@ function summarySince(host: SessionHost): number {
   return typeof since === 'number' ? since : Date.now() - DAY_MS;
 }
 
-function connectReserve(host: SessionHost, { agents }: UnattendedWiring, usage: UnattendedDeps['usage']): void {
-  const { dbModule, userNotifications, projects } = host;
-  // As a start picks it (open-terminal-plan.ts): the project's account comes before the agent's.
-  const accountOf = (projectId: string | null, agentId: string | undefined): string | undefined => (projectId ? projects.claudeAccountOf(projectId) : null) ?? (agentId ? agents.store.get(agentId)?.claudeConfigDir || undefined : undefined);
+/** The Claude account a start would run on, as a start picks it (open-terminal-plan.ts): its own, the project's, the agent's. */
+function accountOf({ projects }: SessionHost, { agents }: UnattendedWiring, projectId: string | null, { account, agentId, bySession }: StartAccount): string | undefined {
+  const own = agentId && !bySession ? agents.store.get(agentId)?.claudeConfigDir || undefined : undefined;
+  return account ?? (projectId ? projects.claudeAccountOf(projectId) : null) ?? own;
+}
+
+/** Whether there is no usage to read at all, and not merely one that could not be read: OpenCode, a key paid by use. */
+async function unmeasurable({ dbModule, claudeAccounts, projects }: SessionHost, cli: string, { projectId, account }: { projectId: string | null; account: string }): Promise<boolean> {
+  if (cli === 'opencode') return true;
+  if (cli === 'codex') return getAuthMode() === 'apikey';
+  const project = dbModule.listProjects().find((one) => one.id === projectId);
+  const envFiles = project ? await projects.envFilesFor(project.id, project.root).catch(() => []) : [];
+  const billing = createAgentBilling({ env: buildPtyEnv(process.env), accounts: claudeAccounts, codexAuthMode: getAuthMode });
+  return (await billing({ cli: 'claude', account, root: project?.root ?? os.homedir(), envFiles })).billing === 'usage';
+}
+
+function connectReserve(host: SessionHost, wiring: UnattendedWiring, usage: UnattendedDeps['usage']): void {
+  const { dbModule, userNotifications } = host;
+  const { agents } = wiring;
   quotaReserve.connect({
     settings: () => readUnattended(dbModule),
-    usage: (cli, projectId, agentId) => usage(cli, projectId, accountOf(projectId, agentId)),
+    async usage(cli, projectId, who) {
+      const account = accountOf(host, wiring, projectId, who);
+      const reading = await usage(cli, projectId, account);
+      if (reading.sessionPercent !== null || reading.weekPercent !== null) return reading;
+      return { ...reading, unmeasurable: await unmeasurable(host, cli, { projectId, account: account ?? '' }) };
+    },
     now: () => new Date(),
     agentOver: (id) => {
       const profile = agents.store.get(id);
@@ -204,11 +277,12 @@ function connectReserve(host: SessionHost, { agents }: UnattendedWiring, usage: 
   });
 }
 
-function connectWaitTool(host: SessionHost, { agents }: UnattendedWiring, { waits, sessions }: { waits: Waits; sessions: SessionsAccess }): void {
+function connectWaitTool(host: SessionHost, { agents, sessionTools }: UnattendedWiring, { waits, sessions }: { waits: Waits; sessions: SessionsAccess }): void {
   waitTools.deps = {
     waits,
     folderOf: (id) => sessions.session(id)?.folder ?? null,
     projectOf: (id) => sessions.session(id)?.projectId ?? null,
+    currentId: (id) => sessionTools.control.shared.live.currentId(id),
     stampOf(file) {
       const stat = fs.statSync(file, { throwIfNoEntry: false });
       return stat ? `${stat.size}:${stat.mtimeMs}` : '';
@@ -223,6 +297,56 @@ function connectWaitTool(host: SessionHost, { agents }: UnattendedWiring, { wait
   };
 }
 
+/**
+ * Why a handed over item cannot start now, asked before its worktree is made: the agent's limit, the reserve, then what
+ * the preflight stops (the quota used up, no CLI, no account).
+ */
+async function nightHeld(nightApp: NightAppDeps, { projectId, repository, profileId }: NightItem): Promise<string | null> {
+  const profile = nightApp.profile(profileId);
+  const waits = quotaReserve.agentHeld(profileId) ?? (await quotaReserve.held(profile?.cli ?? 'claude', projectId, { agentId: profileId }));
+  return waits ?? (profile ? agentLaunches.startRefusal({ profileId, projectId, projectPath: repository, cli: profile.cli, bySession: false }) : null);
+}
+
+/** One notification for what did not work out in a look. */
+function tellStopped({ userNotifications }: SessionHost, items: readonly NightItem[]): void {
+  const title = items.length === 1 ? 'A handed over task stopped' : `${items.length} handed over tasks stopped`;
+  userNotifications.send('', { kind: 'agent', title, body: items.map(({ text, detail }) => `${text}: ${detail}`).join('\n'), agent: 'unattended/brief' });
+}
+
+/** How long a session that has not begun its first turn is waited for: its post-create command may still run. */
+const FIRST_TURN_MS = 30 * 60_000;
+
+/** As `sessions.state`, but a session that never went to work yet is not one that finished. */
+function nightStateOf({ activeSessions, dbModule }: SessionHost, id: string): ReturnType<SessionsAccess['state']> {
+  const session = runningSession(activeSessions, id);
+  const state = stateOf(session);
+  if (state !== 'idle' || session?._cliBusy !== undefined) return state;
+  const item = new NightStore(dbModule.database).list().find((one) => one.sessionId === id);
+  return Date.now() - (item?.startedAt ?? 0) < FIRST_TURN_MS ? 'working' : state;
+}
+
+type NightParts = Pick<UnattendedDeps, 'nightApp' | 'usage'> & { changed: () => void };
+
+function nightShiftOf(host: SessionHost, wiring: UnattendedWiring, { nightApp, usage, changed }: NightParts): NightShift {
+  return new NightShift({
+    store: new NightStore(host.dbModule.database),
+    held: (item) => nightHeld(nightApp, item),
+    start: (item) => startNightItem(nightApp, item),
+    gone: (item) => entryGone(nightApp, item),
+    async outcome(item) {
+      const cli = nightApp.profile(item.profileId)?.cli ?? 'claude';
+      const account = accountOf(host, wiring, item.projectId, { agentId: item.profileId });
+      const { sessionPercent, weekPercent } = await usage(cli, item.projectId, account).catch(() => ({ sessionPercent: null, weekPercent: null }));
+      return { commits: await commitsOf(item), limitReached: Math.max(sessionPercent ?? 0, weekPercent ?? 0) >= 100 };
+    },
+    stopped: (items) => tellStopped(host, items),
+    sessionState: (id) => nightStateOf(host, id),
+    changed,
+    now: () => Date.now(),
+    log: host.log,
+  });
+}
+
 function madeOf(host: SessionHost, wiring: UnattendedWiring): Pick<UnattendedDeps, 'waits' | 'night' | 'nightApp' | 'sessions' | 'usage'> {
   const { dbModule, emit, log, claudeAccounts, projects } = host;
   const db = dbModule.database;
@@ -232,18 +356,7 @@ function madeOf(host: SessionHost, wiring: UnattendedWiring): Pick<UnattendedDep
   const probes = { sessionState: sessions.state, checks: checksReader(() => Date.now()), stampOf: (file: string) => waitTools.deps?.stampOf(file) ?? '' };
   const waits = new Waits({ db, probes, wake: wakerOf(host, wiring, sessions), changed, now: () => Date.now(), newId: () => randomUUID(), log });
   const nightApp = nightAppOf(host, wiring);
-  const night = new NightShift({
-    store: new NightStore(db),
-    async held(item) {
-      const profile = nightApp.profile(item.profileId);
-      return quotaReserve.agentHeld(item.profileId) ?? (await quotaReserve.held(profile?.cli ?? 'claude', item.projectId, item.profileId));
-    },
-    start: (item) => startNightItem(nightApp, item),
-    sessionState: sessions.state,
-    changed,
-    now: () => Date.now(),
-    log,
-  });
+  const night = nightShiftOf(host, wiring, { nightApp, usage, changed });
   return { waits, night, nightApp, sessions, usage };
 }
 
@@ -254,9 +367,10 @@ export function wireUnattended(host: SessionHost, wiring: UnattendedWiring): voi
   connectReserve(host, wiring, made.usage);
   connectWaitTool(host, wiring, made);
   registerUnattended(ipcMain, unattendedHandlers({ ...made, db: dbModule, sent: sentBackOf(host, wiring), morning: () => morning(summarySince(host)), now: () => Date.now() }), log);
-  // A CLI gives its session the real id once it has a transcript; a fork is another session, and waits stay where they are.
+  // A session goes on under another id when its CLI gives it the real one, and in the same process after /clear, a plan
+  // accepted or a fork: what waits for it, and what it waits for, follow.
   addSink((channel, [from, to]) => {
-    if (channel !== 'session-detected' || typeof from !== 'string' || typeof to !== 'string') return;
+    if ((channel !== 'session-detected' && channel !== 'session-forked') || typeof from !== 'string' || typeof to !== 'string') return;
     made.waits.rekey(from, to);
     made.night.rekey(from, to);
   });

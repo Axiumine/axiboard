@@ -15,7 +15,11 @@ export async function changeSkill(deps: Deps, work: () => Promise<unknown>): Pro
   return done;
 }
 
-export const decideSkill = (deps: Deps, skill: AgentSkill, accept: boolean): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'decide-agent-skill', skill.id, accept));
+/** With the proposal as it was on screen: the computer refuses when another one waits now. */
+export const decideSkill = (deps: Deps, skill: AgentSkill, accept: boolean): Promise<boolean> =>
+  changeSkill(deps, async () => {
+    if (skill.proposal) await ask(deps.link, 'decide-agent-skill', skill.id, accept, skill.proposal);
+  });
 
 export const toggleSkill = (deps: Deps, skill: AgentSkill): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'set-agent-skill-on', skill.id, !skill.on));
 

@@ -53,9 +53,17 @@ export async function landingRefusal(deps: LandingDeps, asked: LandingAsked): Pr
   const reviews = deps.store.reviewsOfCommit(asked.projectId, asked.commit);
   if (reviews.some((review) => review.verdict === 'override')) return null;
   const required = requiredOf(rules, await filesOf(deps.git, asked));
-  const missing = required.filter((id) => !hasPassed(reviews, id)).flatMap((id) => deps.profile(id)?.name ?? []);
+  const missing = required.filter((id) => !hasPassed(reviews, id)).flatMap((id) => deps.profile(id) ?? []);
   if (!missing.length) return null;
-  return `This project asks a review before landing: commit ${asked.commit.slice(0, 12)} has no pass from ${missing.join(' and ')}. Commit everything, then the user can ask the review from the session, or land it anyway from the app.`;
+  const names = missing.map((profile) => profile.name).join(' and ');
+  return `This project asks a review before landing: commit ${asked.commit.slice(0, 12)} has no pass from ${names}. ${nextStep(missing)}`;
+}
+
+/** A rule of an agent that cannot review holds too: a protection is taken away by the user, not by archiving. */
+function nextStep(missing: readonly AgentProfile[]): string {
+  const unable = missing.filter((profile) => profile.status !== 'active' || !profile.approved).map((profile) => profile.name);
+  if (!unable.length) return 'Commit everything, then the user can ask the review from the session, or land it anyway from the app.';
+  return `${unable.join(' and ')} cannot review, being archived or not approved: the user can change the rule in the project's settings, or land it anyway from the app.`;
 }
 
 function askedOf(request: unknown): LandingAsked {

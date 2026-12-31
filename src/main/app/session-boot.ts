@@ -121,7 +121,7 @@ function qualityOf(host: SessionHost, agents: ReturnType<typeof createAgents>, f
 
 /** What is wired over the sessions' tools: Ask an agent, the proposals, the checks, the unattended work. */
 function laterOf(host: SessionHost, { agents, sessionTools, sessionLauncher }: Pick<ReturnType<typeof bootLauncher>, 'agents' | 'sessionLauncher'> & { sessionTools: SessionControlWiring }) {
-  const { dbModule, activeSessions, sessionStates, getHandler, ipcMain, transcripts, contextOf } = host;
+  const { dbModule, activeSessions, sessionStates, getHandler, ipcMain, transcripts, contextOf, log } = host;
   // Ask an agent (app/agent-ask-wiring.ts).
   const writeCopy = async (id: string) => {
     const made = fieldsOf(await present(getHandler('write-handoff'), 'handler of write-handoff').fn(null, id));
@@ -130,7 +130,7 @@ function laterOf(host: SessionHost, { agents, sessionTools, sessionLauncher }: P
   wireAgentAsk({ ipcMain, db: dbModule, agents, activeSessions, states: () => sessionStates(activeSessions), delivery: sessionTools.delivery, transcripts, writeCopy });
   wireAgentLearn(host, agents); // the proposals a model writes when the user asks (app/agent-learn-wiring.ts)
   // The checks without a model (app/checks-wiring.ts).
-  wireChecks({ ipcMain, db: dbModule, agents, activeSessions, states: () => sessionStates(activeSessions), delivery: sessionTools.delivery, contextOf });
+  wireChecks({ ipcMain, db: dbModule, agents, activeSessions, states: () => sessionStates(activeSessions), delivery: sessionTools.delivery, contextOf, log, onQuit: (stop) => app.on('will-quit', stop) });
   // The work that goes on with nobody there (app/unattended-wiring.ts).
   wireUnattended(host, { app, agents, sessionTools, launcher: sessionLauncher });
 }

@@ -7,5 +7,5 @@ import { WhoChangedDialog } from './WhoChangedDialog';
 export const WHO_CHANGED = 'Who changed it';
 
 export function openWhoChanged(filePath: string): void {
-  openInBody((close) => <WhoChangedDialog filePath={filePath} onClose={close} />);
+  openInBody((close) => <WhoChangedDialog filePath={filePath} onClose={close} />, { holdsFocus: true });
 }

@@ -32,7 +32,7 @@ export interface UpdateSchedulesDeps extends Omit<RunScheduleDeps, 'runningSessi
   launchOptions: (cli: Cli, settings: LimitSettings, args: { model?: string; effort?: string }) => Record<string, unknown>;
   askUser: AskUser;
   record: (callerId: string, change: Omit<NewChange, 'sessionId' | 'projectId'>) => number;
-  agents?: Pick<SessionAgents, 'named'> | undefined;
+  agents?: Pick<SessionAgents, 'named' | 'said'> | undefined;
 }
 
 export interface UpdateSchedulesArgs extends PlaceArgs {
@@ -103,6 +103,11 @@ class UpdateSchedules {
     return { cli, columns: { agentProfileId: id }, shown: { agentProfileId: id, agentName: slug } };
   }
 
+  /** A prompt as it is saved: under Axiboard's line when an agent speaks or is spoken to, as start_session sends it. */
+  private saidBy(caller: Caller, agentId: string | undefined, prompt: string): string {
+    return this.deps.agents?.said(caller.id, agentId ? { agentId } : {}, prompt) ?? prompt;
+  }
+
   private timingOf(args: UpdateSchedulesArgs, current: ScheduleInfo | null) {
     const { timing, error } = normalizeScheduleTiming(given(args, TIMING), current);
     return timing ?? this.deps.refuse(error);
@@ -158,9 +163,11 @@ class UpdateSchedules {
 
   async create(caller: Caller, args: UpdateSchedulesArgs, signal?: AbortSignal) {
     const { refuse, app } = this.deps;
-    const { name, prompt } = this.needed(args);
+    const needed = this.needed(args);
+    const { name } = needed;
     const timing = this.timingOf(args, null);
     const agent = this.agentOf(args.agent);
+    const prompt = this.saidBy(caller, agent.columns.agentProfileId, needed.prompt);
     const where = { ...this.placeOfNew(caller, onCliOf(agent, args)), ...agent.columns };
     const place = this.rules.placed(where);
     const options = this.chosen(place.cli, place.folder, args);
@@ -200,11 +207,18 @@ class UpdateSchedules {
   }
 
   /** The columns update changes, and the task as it would be. */
-  private patchOf(schedule: ScheduleInfo, args: UpdateSchedulesArgs, { cli, folder }: Placed) {
+  /** The new prompt of a task, if any. One sent back as it is stays as it is, and keeps the limit saved with it. */
+  private promptPatch(caller: Caller, schedule: ScheduleInfo, args: UpdateSchedulesArgs): { prompt?: string } {
+    if (args.prompt === undefined) return {};
+    const prompt = this.rules.checkPrompt(args.prompt);
+    return { prompt: prompt === schedule.prompt.trim() ? prompt : this.saidBy(caller, this.agentOf(args.agent).columns.agentProfileId ?? schedule.agentProfileId, prompt) };
+  }
+
+  private patchOf(caller: Caller, schedule: ScheduleInfo, args: UpdateSchedulesArgs, { cli, folder }: Placed) {
     const agent = this.agentOf(args.agent);
     const timing = this.timingOf(args, schedule);
     const name = args.name === undefined ? {} : { name: this.plainName(args.name) };
-    const prompt = args.prompt === undefined ? {} : { prompt: this.rules.checkPrompt(args.prompt) };
+    const prompt = this.promptPatch(caller, schedule, args);
     const options = this.chosen(cli, folder, args);
     const config = Object.keys(options).length ? { sessionConfig: { ...schedule.sessionConfig, [cli]: { ...fieldsOf(schedule.sessionConfig[cli]), ...options } } } : {};
     const patch = { ...name, ...prompt, ...given(args, TIMING), ...(args.cli ? { cli: args.cli } : {}), ...config, ...agent.columns };
@@ -223,7 +237,7 @@ class UpdateSchedules {
     const agent = this.agentOf(args.agent);
     // A task with no CLI of its own takes the new agent's.
     const place = this.rules.placed({ ...current, ...agent.columns, cli: args.cli ?? (args.agent === undefined ? now : current.cli) });
-    const { patch, shown } = this.patchOf(current, args, place);
+    const { patch, shown } = this.patchOf(caller, current, args, place);
     const { cli } = place;
     const still = await this.confirmed(caller, args.id, { title: 'Change the scheduled task', shown, cli }, signal);
     const { schedule, project } = still();

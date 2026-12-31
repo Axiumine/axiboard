@@ -15,7 +15,7 @@ export function useSharedForScreen(id: string | undefined) {
   });
   const image = content?.kind === 'image' ? content : null;
   return {
-    text: content?.kind === 'text' ? content.text : '',
+    text: content?.text ?? '',
     image,
     removeImage: () => setContent(null),
     /** Puts the image on the computer, in a folder of its own, and gives its path there; null with no image. */

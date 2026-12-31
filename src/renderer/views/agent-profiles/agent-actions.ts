@@ -42,22 +42,41 @@ export function whyNotStartable(agent: Startable): string {
 
 type LaunchTarget = Parameters<typeof launchNewSession>[0] & { projectPath: string; projectId?: string | null };
 
+/** The starts being checked or made, one for each agent, folder and prompt. */
+export const startingSessions = new ObservableValue<ReadonlySet<string>>(new Set());
+
+export const isStarting = (starting: ReadonlySet<string>, agentId: string): boolean => [...starting].some((key) => key.startsWith(`${agentId}\n`));
+
+/** Runs `start` unless the same one is under way: a double click starts one session. */
+async function startOnce(key: string, start: () => Promise<unknown>): Promise<void> {
+  if (startingSessions.get().has(key)) return;
+  startingSessions.set(new Set([...startingSessions.get(), key]));
+  try {
+    await start();
+  } finally {
+    startingSessions.set(new Set([...startingSessions.get()].filter((other) => other !== key)));
+  }
+}
+
 /**
  * A new session of `agent` at `target`, once checked: the folder's options with `extra` over them. Only the agent is
  * named: main decides what it brings.
  */
 export async function startAgentSession(agent: Pick<AgentProfile, 'id' | 'cli'>, target: LaunchTarget, extra: Record<string, unknown> = {}): Promise<void> {
   const { projectPath, projectId = null } = target;
-  const options = await resolveDefaultSessionOptions({ projectPath });
-  const request = { profileId: agent.id, projectId, projectPath, cli: agent.cli, ...claudeAccountIn(options) };
-  await startWithChecks(request, () => launchNewSession(target, { ...options, ...extra, runtime: agent.cli, agentProfileId: agent.id }));
+  await startOnce(`${agent.id}\n${projectPath}\n${JSON.stringify(extra)}`, async () => {
+    const options = await resolveDefaultSessionOptions({ projectPath });
+    const request = { profileId: agent.id, projectId, projectPath, cli: agent.cli, ...claudeAccountIn(options) };
+    await startWithChecks(request, () => launchNewSession(target, { ...options, ...extra, runtime: agent.cli, agentProfileId: agent.id }));
+  });
 }
 
 export const targetOf = (project: PProject): LaunchTarget => ({ projectPath: project.defaultCwd || project.root, projectId: project.id });
 
-const startOrTell = (agent: Pick<AgentProfile, 'id' | 'cli'>, project: PProject): void => {
-  startAgentSession(agent, targetOf(project)).catch((error: unknown) => alertOnTarget(error instanceof Error ? error.message : String(error)));
-};
+/** A start the user asked for with a click: why it failed is told. */
+export function startOrTell(agent: Pick<AgentProfile, 'id' | 'cli'>, target: LaunchTarget, extra: Record<string, unknown> = {}): void {
+  startAgentSession(agent, target, extra).catch((error: unknown) => alertOnTarget(error instanceof Error ? error.message : String(error)));
+}
 
 /** The projects a session can start in, by name. */
 export function startProjects(): PProject[] {
@@ -74,6 +93,6 @@ export function newSessionWithAgent(agent: Startable, anchor: Element): void {
   const projects = startProjects();
   const [only] = projects;
   if (!only) alertOnTarget('Add a project first: a session starts in a project.');
-  else if (projects.length === 1) startOrTell(agent, only);
-  else showContextMenu([{ head: 'New session in' }, ...projects.map((project) => ({ label: project.name, onClick: () => startOrTell(agent, project) }))], { anchor });
+  else if (projects.length === 1) startOrTell(agent, targetOf(only));
+  else showContextMenu([{ head: 'New session in' }, ...projects.map((project) => ({ label: project.name, onClick: () => startOrTell(agent, targetOf(project)) }))], { anchor });
 }

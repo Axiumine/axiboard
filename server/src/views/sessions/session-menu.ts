@@ -62,6 +62,7 @@ function extraItems(deps: Deps, session: Session, { pulls, changed }: MenuFacts)
   const linking = deps.link.has('link-pull-request');
   return [
     ...(deps.link.has('continue-session') ? [{ id: 'continue', title: 'Continue in…', detail: 'a new session that may read this one', run: () => deps.navigation.open('sessions.handoff', { sessionId: id }) }] : []),
+    ...(deps.link.has('get-agents') ? [{ id: 'ask', title: 'Ask an agent…', detail: 'about this session or a text', run: () => deps.navigation.open('agents.ask', { focusOn: { from: id } }) }] : []),
     ...(changed ? [{ id: 'changes', title: 'Changes it made', run: () => deps.navigation.open('sessions.changes', { sessionId: id }) }] : []),
     ...pulls.map((pull) => ({ id: `open:${pull.url}`, title: `Open ${name(pull)}`, detail: pullRequestText(pull, Date.now()), run: () => deps.dialogs.notice(pull.url) })),
     ...(linking ? [{ id: 'link', title: 'Link pull request…', run: () => linkPull(deps, session) }] : []),

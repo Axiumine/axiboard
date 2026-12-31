@@ -203,6 +203,7 @@
   "setAgentProjectRole": "function",
   "checkAgentLanding": "function",
   "allowAgentLanding": "function",
+  "getAgentDuelRepositories": "function",
   "startAgentDuel": "function",
   "getAgentDuel": "function",
   "keepAgentDuel": "function",

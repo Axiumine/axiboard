@@ -14,6 +14,14 @@ function launchTag(harness: LaunchHarness, launchId: string, sessionId: string):
 }
 
 /**
+ * What the conversations an agent's process begins later carry, of a CLI that can be told (codex): its /new names no
+ * other session (app/pending-launch.ts).
+ */
+export function originTagOf({ harness, sessionId, sessionOptions }: Pick<Launch, 'harness' | 'sessionId' | 'sessionOptions'>): string | undefined {
+  return sessionOptions?.agentStart ? (harness?.originatorTag?.(sessionId) ?? undefined) : undefined;
+}
+
+/**
  * Set for a harness whose real session id only appears once its transcript
  * does; cleared by resolvePendingLaunches when the transcript is matched.
  */
@@ -58,7 +66,9 @@ function filedAs(sessionOptions: Options): Pick<LaunchedSession, 'forkFrom' | 'p
 
 export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }: Made): LaunchedSession {
   const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, isClaudeSession, runtimeId, sessionOptions, launchAccount } = launch;
+  const originTag = originTagOf(launch);
   return {
+    ...(originTag !== undefined && { originTag }),
     pty,
     rendererAttached: true,
     exited: false,

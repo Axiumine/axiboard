@@ -26,9 +26,13 @@ export function ProjectRoleSelect({ projectId, role, label, none }: Readonly<{ p
     };
   }, [projectId, role]);
   const pick = async (id: string): Promise<void> => {
+    const before = chosen;
     setChosen(id);
     const answer = await window.api.setAgentProjectRole(projectId, role, id || null);
-    if ('error' in answer) alertOnTarget(answer.error);
+    if (!('error' in answer)) return;
+    alertOnTarget(answer.error);
+    // Refused: what is saved is shown again.
+    setChosen(before);
   };
   if (!agents.length) return null;
   return (

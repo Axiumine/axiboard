@@ -38,7 +38,7 @@ export function FieldRow({ label, hint, wide, children }: Readonly<{ label: stri
     <div className={wide ? 'settings-field settings-field-wide' : 'settings-field'}>
       <div className="settings-field-info">
         <span className="settings-label">{label}</span>
-        {hint ? <span className="settings-description">{hint}</span> : null}
+        {hint ? <div className="settings-description">{hint}</div> : null}
       </div>
       <div className="settings-field-control">{children}</div>
     </div>

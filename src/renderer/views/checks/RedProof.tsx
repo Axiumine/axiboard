@@ -15,7 +15,7 @@ const OUTCOMES: Readonly<Record<RedProofResult['outcome'], string>> = {
 
 type Step = { at: 'idle' } | { at: 'reading' } | { at: 'ask'; plan: RedProofPlan } | { at: 'running' } | { at: 'done'; result: RedProofResult };
 
-function useRedProof(sessionId: string) {
+function useRedProof(sessionId: string, repository: string) {
   const [step, setStep] = useState<Step>({ at: 'idle' });
   const [error, setError] = useState('');
   const isRunning = useRef(false);
@@ -43,7 +43,7 @@ function useRedProof(sessionId: string) {
   const prepare = (): void => {
     setStep({ at: 'reading' });
     void call(
-      () => window.api.prepareRedProof(sessionId),
+      () => window.api.prepareRedProof(sessionId, repository),
       (plan: RedProofPlan) => ({ at: 'ask', plan }),
     );
   };
@@ -51,7 +51,7 @@ function useRedProof(sessionId: string) {
     setStep({ at: 'running' });
     isRunning.current = true;
     await call(
-      () => window.api.runRedProof(sessionId, command),
+      () => window.api.runRedProof(sessionId, command, repository),
       (result: RedProofResult) => ({ at: 'done', result }),
     );
     isRunning.current = false;
@@ -81,8 +81,8 @@ function Ask({ plan, onRun }: Readonly<{ plan: RedProofPlan; onRun: (command: st
   );
 }
 
-export function RedProof({ sessionId }: Readonly<{ sessionId: string }>): ReactElement {
-  const { step, error, prepare, run } = useRedProof(sessionId);
+export function RedProof({ sessionId, repository }: Readonly<{ sessionId: string; repository: string }>): ReactElement {
+  const { step, error, prepare, run } = useRedProof(sessionId, repository);
   return (
     <div className="agp-check-proof">
       {step.at === 'idle' || step.at === 'done' ? (

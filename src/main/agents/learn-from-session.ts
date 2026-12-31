@@ -9,11 +9,13 @@ import { slugOf, type AgentCli, type AgentProfile } from '../../../shared/src/ag
 import type { AgentLearnProposal } from '../../common/ipc/agents-learn-api';
 import { fieldsOf, messageOf } from '../../common/unknown-values';
 import { Refusal } from '../session-control-messages';
-import { sameWords } from './knowledge-text';
+import { maskSecrets } from './ask-prompt';
+import { oneLine, sameWords } from './knowledge-text';
 import { blockOf, itemsOf, jsonIn, lineOf, unreadable } from './learn-answer';
 import { LESSONS, PROPOSALS, SKILL } from './learn-prompts';
 import { conversationText, envelope, type Masked } from './learn-text';
 import type { LearnDeps, LearnOutcome, LearnPhase, LearnPlan } from './learn-types';
+import { checkSkill } from './skill-check';
 
 const MOST = 5;
 /** With its 'quote: ' it fits in one item of evidence. */
@@ -144,7 +146,7 @@ export async function planSkill(deps: LearnDeps, { sessionId, profileId, cli }: 
   const finish = (answer: string): LearnOutcome => {
     const words = skillWords(jsonIn(answer));
     if (!words) throw unreadable();
-    return { result: { kind: 'skill', profileId: profile.id, draft: words } };
+    return { result: { kind: 'skill', profileId: profile.id, draft: words, warnings: checkSkill(words.description, words.body) } };
   };
   return { ...SKILL, ...runs, user, askedFor: sessionId, projectId: session.projectId, masked: conversation.masked, finish };
 }
@@ -156,8 +158,10 @@ async function phaseSessions(deps: LearnDeps, ids: readonly string[]): Promise<M
   let masked = 0;
   for (const id of latest) {
     const said = conversationText(await deps.messages(id), Math.floor(PHASE_TEXT / latest.length));
-    masked += said.masked;
-    if (said.text) parts.push(`### Session: ${deps.session(id)?.title ?? ''}\n${said.text}`);
+    // A title is often the first message: it is masked as the rest.
+    const title = maskSecrets(deps.session(id)?.title ?? '');
+    masked += said.masked + (said.text ? title.masked : 0);
+    if (said.text) parts.push(`### Session: ${oneLine(title.text)}\n${said.text}`);
   }
   return { text: parts.join('\n\n'), masked };
 }

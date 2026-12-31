@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The text of instructions being written and not saved. It is kept by agent, on disk too, so that nothing typed is lost
-// when the page is left or the window closes; leaving the agent or the tab asks what to do with it.
+// when the page is left or the window closes; leaving the agent asks what to do with it.
 import { textIn } from '../../../common/unknown-values';
 import { ObservableValue } from '../../state/observable';
 import { alertOnTarget } from '../../ui/overlay-target';

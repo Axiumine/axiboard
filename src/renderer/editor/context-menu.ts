@@ -113,7 +113,8 @@ function editingItems(view: EditorView, run: (command: (view: EditorView) => unk
 /** Ask an agent about the selected text. */
 function askItems(view: EditorView, hasSelection: boolean): MenuItem[] {
   if (!hasSelection || !canAsk()) return [];
-  return [{ sep: true }, { label: 'Ask an agent…', run: () => openAskDialog({ selection: selectedText(view) }) }];
+  const filePath = view.state.facet(editorContext).file;
+  return [{ sep: true }, { label: 'Ask an agent…', run: () => openAskDialog({ selection: selectedText(view), ...(filePath && { filePath }) }) }];
 }
 
 function menuItems(view: EditorView): MenuItem[] {

@@ -10,6 +10,8 @@ export interface AskDialogRequest {
   selection?: string;
   fromSessionId?: string;
   projectId?: string;
+  /** The file the selection is of: its project is where the question is asked. */
+  filePath?: string;
   /** The question the dialog starts with. */
   question?: string;
 }

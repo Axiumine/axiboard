@@ -29,6 +29,9 @@ export interface ComputerMethods extends AgentComputerMethods {
   'import-installers': (filePath: string) => unknown;
   'license-documents-list': () => unknown;
   'license-documents-read': (id: string) => unknown;
+  /** As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set. */
+  'create-schedule': (spec: Record<string, unknown>) => unknown;
+  'update-schedule': (id: string, patch: Record<string, unknown>) => unknown;
 }
 
 export type ComputerMethod = keyof ComputerMethods;

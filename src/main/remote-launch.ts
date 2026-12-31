@@ -6,6 +6,7 @@
 // the caller knows it before the PTY writes anything.
 
 import crypto from 'crypto';
+import { fieldsOf } from '../common/unknown-values';
 import { agentCliOf } from './schedules/agent';
 import { findOpenSession } from './session-launch';
 import { withSetup, type WorktreeSetup } from './worktree-setup';
@@ -101,6 +102,7 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
   delete options.renewTrust;
   delete options.agentStart;
   delete options.agentClaudeConfigDir;
+  delete options.agentShown;
   if (options.type === 'terminal') return;
   const { launch, origin, continueFrom, renewTrust } = trusted ?? {};
   if (launch) options.launch = { ...launch };
@@ -116,6 +118,30 @@ function folderDefaults(deps: SessionLauncherDeps, projectPath: string): Session
   const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime).map((field) => field.key)));
   return Object.fromEntries([...keys].filter((key) => sessionConfig.own(effective, key)).map((key) => [key, effective[key]]));
 }
+
+/** An unset choice is said as '', null or nothing. */
+const valueText = (value: unknown): string => JSON.stringify(value === '' || value === undefined ? null : value);
+
+/**
+ * A phone's or Axiboard Server's form sends every option it shows, mostly the folder's. For a session of an agent, what
+ * differs from the folder's is what the user chose, which goes over the agent's (agentOverrides); and the permissions the
+ * form showed are not widened by the agent's (agentShown, read in agents/launch-policy.ts).
+ */
+function markFormChoices(deps: SessionLauncherDeps, options: SessionOptions, projectPath: string, given: SessionOptions | null): void {
+  if (!given || options.type === 'terminal') return;
+  const runtime = typeof options.runtime === 'string' ? options.runtime : 'claude';
+  const folder = folderDefaults(deps, projectPath);
+  const usual = deps.sessionConfig.resolveOptions(runtime, folder, {});
+  const keys = deps.sessionConfig.fieldsFor(runtime).map((field) => field.key);
+  const sent = keys.filter((key) => deps.sessionConfig.own(given, key));
+  const changed = sent.filter((key) => valueText(given[key]) !== valueText(folder[key]) && valueText(given[key]) !== valueText(usual[key]));
+  const chosen = { ...Object.fromEntries(changed.map((key) => [key, given[key]])), ...fieldsOf(given.agentOverrides) };
+  if (Object.keys(chosen).length) options.agentOverrides = chosen;
+  options.agentShown = sent;
+}
+
+/** The options of a client's form, or null: a task's own are its choices, not a form's. */
+const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => ((trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId ? (spec.options ?? null) : null);
 
 function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
   for (const [key, session] of activeSessions) {
@@ -227,6 +253,7 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     if ('result' in plan) return plan.result;
     const { sessionId, projectPath, isNew, options } = plan;
     finishOptions(options, spec, trusted, isNew);
+    markFormChoices(deps, options, projectPath, formOf(spec, trusted));
 
     const openBefore = new Set(activeSessions.values());
     const result = await withSetup(sessionId, trusted?.setup, () => deps.openTerminal(sessionId, projectPath, isNew, options));

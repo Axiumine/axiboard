@@ -108,11 +108,16 @@ export class AgentSkillBook {
     return `${wanted.slice(0, 60)}-${number}`;
   }
 
-  /** The user's answer to what waits. One that is new and accepted is on; refused, it leaves nothing. */
-  decide(id: string, accept: boolean): AgentSkill {
+  /**
+   * The user's answer to what waits. `seen` is the words they read: a session may have put others in their place since.
+   * One that is new and accepted is on; refused, it leaves nothing.
+   */
+  decide(id: string, accept: boolean, seen: unknown): AgentSkill {
     const skill = this.get(id);
     const { proposal } = skill;
     if (!proposal) throw new Refusal('No change of this skill waits.');
+    const read = fieldsOf(seen);
+    if (read.name !== proposal.name || read.description !== proposal.description || read.body !== proposal.body) throw new Refusal('This change is not the one you saw any more. Read it again.');
     if (accept) {
       const words = { name: proposal.name, description: proposal.description, body: proposal.body };
       const on = skill.approvedHash ? skill.on : true;

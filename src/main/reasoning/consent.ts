@@ -4,7 +4,9 @@
 // computer. It is asked once for each CLI, and what was answered with a yes is
 // kept until the user takes it back; a no is for that time only. A yes is for
 // the CLI, with any model and account of it, and the question says so. The
-// voice asks it, and a session that asks an agent of another provider.
+// voice asks it, and a session that asks an agent of another provider: each
+// keeps its own yes, as what leaves the computer is not the same. To take a CLI
+// back takes both.
 
 import { isWorkCli, providerLabel } from '../../../shared/src/settings-work';
 import type { Answers } from '../../common/ipc/confirmations-api';
@@ -26,6 +28,8 @@ export interface ConsentDeps {
 
 /** The CLIs that got a yes. A setting of its own: no patch of the settings, a phone's or a session's, gives one. */
 export const CONSENT_KEY = 'voiceThinkersAllowed';
+/** The same for the questions of sessions to agents. */
+export const AGENT_CONSENT_KEY = 'agentThinkersAllowed';
 
 /** What it can do there (cli-question.ts): Codex is closed in an empty folder, and the others have no tool at all. */
 const limitsOf = (provider: string): string => (provider === 'codex' ? 'It works closed, without the network and without your files.' : 'It gets no tool: it can only answer.');
@@ -60,24 +64,28 @@ export class Consent {
     this.#deps = deps;
   }
 
-  /** The CLIs that have the user's yes. */
+  /** The CLIs that have a yes of the user, of either kind. */
   allowed(): AllowedThinker[] {
-    return this.#allowed()
-      .filter(isWorkCli)
-      .map((provider) => ({ provider, label: providerLabel(provider) }));
+    return [...new Set([...this.#allowed(CONSENT_KEY), ...this.#allowed(AGENT_CONSENT_KEY)])].filter(isWorkCli).map((provider) => ({ provider, label: providerLabel(provider) }));
   }
 
   takeBack(provider: string): void {
-    this.#save(this.#allowed().filter((each) => each !== provider));
+    for (const key of [CONSENT_KEY, AGENT_CONSENT_KEY])
+      this.#deps.setSetting(
+        key,
+        this.#allowed(key).filter((each) => each !== provider),
+      );
+    this.#deps.changed(this.allowed());
   }
 
+  /** Whether the voice has its yes for this CLI. */
   isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
-    return this.#allowed().includes(provider);
+    return this.#allowed(CONSENT_KEY).includes(provider);
   }
 
-  /** The same yes, for a session that asks an agent of this CLI. False for a no, or for no answer. */
+  /** The yes for a session that asks an agent of this CLI. False for a no, or for no answer. */
   async mayAskAgent({ sessionId, from, agent, provider, label, model }: AgentAsker, signal: AbortSignal): Promise<boolean> {
-    if (this.isLetOut({ provider })) return true;
+    if (this.#allowed(AGENT_CONSENT_KEY).includes(provider)) return true;
     const where = model ? `${label} (${model})` : label;
     const asked = this.#deps.confirmations().request(
       {
@@ -89,18 +97,18 @@ export class Consent {
         details: [
           { label: 'What leaves this computer', value: `The question and the text this session passes, with the instructions and the memory of “${agent}”. Secrets of a known shape are masked. ${filesOf(provider)}` },
           { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-          { label: 'After a yes', value: 'Any model and any account of it may answer your agents’ questions and think about what you ask by voice, until you take it back in Settings › CLIs & sessions.' },
+          { label: 'After a yes', value: 'Any model and any account of it may answer the questions your sessions ask your agents, until you take it back in Settings › CLIs & sessions.' },
         ],
       },
       { timeoutMs: AGENT_ANSWER_MS, signal },
     );
     if (!asked) return stopHere('A question of this session waits for the user already: it must be answered first.');
     if ((await asked.answer) !== 'yes') return false;
-    this.#keep(provider);
+    this.#keep(AGENT_CONSENT_KEY, provider);
     return true;
   }
 
-  /** False for a no, or for no answer. */
+  /** The voice's yes. False for a no, or for no answer. */
   async mayGoOut({ provider, label, model }: VoiceThinker, signal: AbortSignal): Promise<boolean> {
     if (this.isLetOut({ provider })) return true;
     const where = model ? `${label} (${model})` : label;
@@ -122,21 +130,17 @@ export class Consent {
     );
     if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');
     if ((await asked.answer) !== 'yes') return false;
-    this.#keep(provider);
+    this.#keep(CONSENT_KEY, provider);
     return true;
   }
 
-  #keep(provider: string): void {
-    this.#save([...new Set([...this.#allowed(), provider])]);
-  }
-
-  #save(providers: string[]): void {
-    this.#deps.setSetting(CONSENT_KEY, providers);
+  #keep(key: string, provider: string): void {
+    this.#deps.setSetting(key, [...new Set([...this.#allowed(key), provider])]);
     this.#deps.changed(this.allowed());
   }
 
-  #allowed(): string[] {
-    const saved = this.#deps.getSetting(CONSENT_KEY);
+  #allowed(key: string): string[] {
+    const saved = this.#deps.getSetting(key);
     return isList(saved) ? saved.filter((each) => typeof each === 'string') : [];
   }
 }

@@ -8,6 +8,8 @@ import { QualityDialog } from './QualityDialog';
 
 interface Props {
   projectId: string;
+  /** The project's repositories: one at least. */
+  repositories: readonly string[];
   title: string;
   prompt: string;
   agents: readonly AgentProfileRow[];
@@ -30,15 +32,32 @@ function Pick({ label, value, agents, onPick }: Readonly<{ label: string; value:
   );
 }
 
-export function DuelStartDialog({ projectId, title, prompt, agents, onStarted, onClose }: Readonly<Props>): ReactElement {
+function Repository({ repositories, value, onPick }: Readonly<{ repositories: readonly string[]; value: string; onPick: (folder: string) => void }>): ReactElement | null {
+  if (repositories.length < 2) return null;
+  return (
+    <label className="settings-label">
+      Repository
+      <select className="settings-select" value={value} onChange={(event) => onPick(event.target.value)}>
+        {repositories.map((folder) => (
+          <option key={folder} value={folder}>
+            {folder}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function DuelStartDialog({ projectId, repositories, title, prompt, agents, onStarted, onClose }: Readonly<Props>): ReactElement {
   // Two different CLIs first, when the agents have them.
   const [first, setFirst] = useState(agents[0]?.id ?? '');
   const [second, setSecond] = useState((agents.find((agent) => agent.cli !== agents[0]?.cli) ?? agents[1])?.id ?? '');
+  const [folder, setFolder] = useState(repositories[0] ?? '');
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false);
   const start = async (): Promise<void> => {
     setBusy(true);
-    const answer = await window.api.startAgentDuel({ projectId, title, prompt, profileIds: [first, second] });
+    const answer = await window.api.startAgentDuel({ projectId, title, prompt, profileIds: [first, second], folder });
     setBusy(false);
     if ('error' in answer) {
       setError(answer.error);
@@ -55,6 +74,7 @@ export function DuelStartDialog({ projectId, title, prompt, agents, onStarted, o
   return (
     <QualityDialog title="Try with two agents" error={error} actions={actions} onClose={onClose}>
       <p>{title}</p>
+      <Repository repositories={repositories} value={folder} onPick={setFolder} />
       <Pick label="First" value={first} agents={agents} onPick={setFirst} />
       <Pick label="Second" value={second} agents={agents} onPick={setSecond} />
       <div className="agp-ask-note">This runs the work twice: about double the use of your quota. Each works in a new worktree. Open either session to compare them.</div>

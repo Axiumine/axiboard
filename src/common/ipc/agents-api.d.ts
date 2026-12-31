@@ -72,6 +72,8 @@ export interface AgentStartApi {
   checkAgentStart(request: AgentStartRequest): Promise<AgentPreflight | AgentFailure>;
 }
 
+type SkillWords = Pick<AgentSkill, 'name' | 'description' | 'body'>;
+
 /** Memory, skills and actions (src/main/agents/knowledge-ipc.ts). */
 export interface AgentKnowledgeApi extends AgentFactsApi {
   getAgentMemory(id: string): Promise<{ entries: AgentMemory[]; used: number; budget: number } | AgentFailure>;
@@ -81,7 +83,8 @@ export interface AgentKnowledgeApi extends AgentFactsApi {
   removeAgentMemory(entryId: string): Promise<AgentDone>;
   getAgentSkills(id: string): Promise<AgentSkill[]>;
   saveAgentSkill(id: string, draft: AgentSkillDraft): Promise<AgentSkill | AgentFailure>;
-  decideAgentSkill(skillId: string, accept: boolean): Promise<AgentDone>;
+  /** `seen` is the proposal as it was read: another one in its place is refused. */
+  decideAgentSkill(skillId: string, accept: boolean, seen: SkillWords): Promise<AgentDone>;
   setAgentSkillOn(skillId: string, on: boolean): Promise<AgentDone>;
   removeAgentSkill(skillId: string): Promise<AgentDone>;
   getImportableSkills(projectId: string | null): Promise<AgentImportableSkill[]>;

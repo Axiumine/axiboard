@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, AGENT_SKILL_NAME_MAX, type AgentSkillDraft } from '../../../../shared/src/agent-knowledge';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { skillProblem } from './SkillsTab-model';
+import { useUnsaved } from './unsaved-editors';
 
 interface Props {
   start: AgentSkillDraft;
@@ -33,6 +34,7 @@ function useSkillForm({ start, taken, onSave, onClose }: Readonly<Props>) {
   const [isSaving, setSaving] = useState(false);
   const isDirty = draft.name !== start.name || draft.description !== start.description || draft.body !== start.body;
   const problem = skillProblem(draft, taken);
+  useUnsaved(isDirty);
   const set: Change = (change) => setDraft((now) => ({ ...now, ...change }));
   const save = (): void => {
     if (problem || isSaving) return;

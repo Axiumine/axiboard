@@ -9,7 +9,7 @@ import { HandOverDialog } from './HandOverDialog';
 import { UnattendedDialog } from './UnattendedDialog';
 
 export function openUnattended(): void {
-  openInBody((close) => <UnattendedDialog onClose={close} />);
+  openInBody((close) => <UnattendedDialog onClose={close} />, { holdsFocus: true });
 }
 
 export interface HandOverAsk {
@@ -25,5 +25,5 @@ export async function openHandOver({ projectId, profileId, itemText = '' }: Hand
   const project = projects.find((one) => one.id === projectId) ?? projects[0];
   if (!agent) alertOnTarget('No agent can start a session yet. Create or approve one in the Agents tab.');
   else if (!project) alertOnTarget('Add a project first: the work is handed over in a project.');
-  else openInBody((close) => <HandOverDialog opening={{ projects, agents, settings, projectId: project.id, profileId: agent.id, itemText }} onClose={close} />);
+  else openInBody((close) => <HandOverDialog opening={{ projects, agents, settings, projectId: project.id, profileId: agent.id, itemText }} onClose={close} />, { holdsFocus: true });
 }

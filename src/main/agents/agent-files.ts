@@ -15,6 +15,8 @@ const NAME = /^[\w-][\w.-]{0,199}$/;
 export interface AgentContextFiles {
   /** Writes the text of a session and says where it is. */
   write(sessionId: string, text: string): string;
+  /** The session goes on under another id: its conversation may name the file of the old one, which stays with it. */
+  moved(from: string, to: string): void;
   /** Removes the files of the sessions `exists` does not know. */
   sweep(exists: (sessionId: string) => boolean): void;
 }
@@ -40,6 +42,26 @@ function namesIn(folder: string): string[] {
   }
 }
 
+/** `<id>.to` holds the id the session of `<id>.md` goes by now. */
+const MOVED = '.to';
+
+function textOfFile(file: string): string | null {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** The ids whose session goes by `sessionId` now. */
+const earlierIds = (folder: string, sessionId: string): string[] =>
+  namesIn(folder)
+    .filter((name) => name.endsWith(MOVED) && textOfFile(path.join(folder, name)) === sessionId)
+    .map((name) => name.slice(0, -MOVED.length));
+
+/** The session a file of the folder is of: `<id>.md`, a `<id>.md.<part>` being written, or `<id>.to`. */
+const idOfName = (name: string): string => (name.endsWith(MOVED) ? name.slice(0, -MOVED.length) : name.slice(0, name.lastIndexOf('.md')));
+
 /** `dir` is asked each time: the data folder of the app is known only once it runs. */
 export function createAgentContextFiles(dir: () => string, now: () => number = Date.now): AgentContextFiles {
   return {
@@ -49,15 +71,21 @@ export function createAgentContextFiles(dir: () => string, now: () => number = D
       const folder = dir();
       const file = path.join(folder, `${sessionId}.md`);
       writePrivate(folder, file, text);
+      for (const earlier of earlierIds(folder, sessionId)) writePrivate(folder, path.join(folder, `${earlier}.md`), text);
       return file;
+    },
+    moved(from, to) {
+      const folder = dir();
+      if (!NAME.test(from) || !NAME.test(to) || !fs.existsSync(path.join(folder, `${from}.md`))) return;
+      writePrivate(folder, path.join(folder, `${from}${MOVED}`), to);
     },
     sweep(exists) {
       const folder = dir();
       for (const name of namesIn(folder)) {
         const file = path.join(folder, name);
-        // A file being written has a second part after '.md'.
-        const sessionId = name.slice(0, name.lastIndexOf('.md'));
-        if (exists(sessionId) || now() - fs.statSync(file).mtimeMs < SETTLING_MS) continue;
+        const sessionId = idOfName(name);
+        const movedTo = textOfFile(path.join(folder, `${sessionId}${MOVED}`));
+        if (exists(sessionId) || (movedTo !== null && exists(movedTo)) || now() - fs.statSync(file).mtimeMs < SETTLING_MS) continue;
         fs.rmSync(file, { force: true });
       }
     },

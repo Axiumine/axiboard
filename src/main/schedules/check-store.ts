@@ -52,6 +52,8 @@ interface Skip {
   text: string;
   /** How many checks in a row said it; `at` is the last one. */
   times: number;
+  /** The task should have started and could not: the quota, a limit, a check that failed. */
+  held?: true;
 }
 
 function savedCheck(row: unknown): SavedCheck {
@@ -68,8 +70,10 @@ const MAX_SKIPS = 20;
 /** The checks that did not start a task, the latest first. */
 function skipStatements(database: CheckDatabase) {
   const last = database.prepare('SELECT rowid AS id, text FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT 1');
-  const list = database.prepare('SELECT at, text, times FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC');
-  const insert = database.prepare('INSERT INTO schedule_skips (scheduleId, at, text) VALUES (?, ?, ?)');
+  // A table made before `held` gets it.
+  if (!database.prepare("SELECT name FROM pragma_table_info('schedule_skips') WHERE name = 'held'").all().length) database.exec('ALTER TABLE schedule_skips ADD COLUMN held INTEGER NOT NULL DEFAULT 0');
+  const list = database.prepare('SELECT at, text, times, held FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC');
+  const insert = database.prepare('INSERT INTO schedule_skips (scheduleId, at, text, held) VALUES (?, ?, ?, ?)');
   const again = database.prepare('UPDATE schedule_skips SET at = ?, times = times + 1 WHERE rowid = ?');
   const trim = database.prepare(`DELETE FROM schedule_skips WHERE scheduleId = ? AND rowid NOT IN
     (SELECT rowid FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT ${MAX_SKIPS})`);
@@ -77,14 +81,14 @@ function skipStatements(database: CheckDatabase) {
   return {
     skips: (scheduleId: string): Skip[] =>
       list.all(scheduleId).map((row) => {
-        const { at, text, times } = fieldsOf(row);
-        return { at: String(at), text: String(text), times: Number(times) };
+        const { at, text, times, held } = fieldsOf(row);
+        return { at: String(at), text: String(text), times: Number(times), ...(held ? { held: true as const } : {}) };
       }),
-    skip: (scheduleId: string, at: string, text: string): void => {
+    skip: (scheduleId: string, at: string, text: string, held = false): void => {
       const latest = last.get(scheduleId);
       const { id, text: said } = fieldsOf(latest);
       if (latest && said === text) again.run(at, String(id));
-      else insert.run(scheduleId, at, text);
+      else insert.run(scheduleId, at, text, held ? '1' : '0');
       trim.run(scheduleId, scheduleId);
     },
     clearSkips: (scheduleId: string): void => {

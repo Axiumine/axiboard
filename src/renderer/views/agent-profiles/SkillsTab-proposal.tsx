@@ -16,7 +16,7 @@ export function SkillProposal({ skill, reload }: Readonly<{ skill: AgentSkill; r
   const before = isNew ? '' : skillText(skill);
   const after = skillText(proposal);
   const decide = (accept: boolean): void => {
-    void changing(() => window.api.decideAgentSkill(skill.id, accept)).then(reload);
+    void changing(() => window.api.decideAgentSkill(skill.id, accept, proposal)).then(reload);
   };
   return (
     <section className="ws-card" data-skill-proposal={skill.id}>

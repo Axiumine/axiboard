@@ -53,6 +53,7 @@ class SessionsLater {
   set(sessionId: unknown, value: unknown): { ok: true } | { error: string } {
     if (typeof sessionId !== 'string' || !sessionId) return { error: 'No session.' };
     if (value === null) {
+      // Taken out by the user, who knows where they were: no note to read on the way back.
       this.#bringBack(sessionId);
       return { ok: true };
     }
@@ -90,15 +91,18 @@ class SessionsLater {
     }
   }
 
+  /** It asks something: it is back by itself, with where it was left. */
   #asked(sessionId: string): void {
-    if (this.#store.isWokenByQuestion(sessionId)) this.#bringBack(sessionId);
+    if (!this.#store.isWokenByQuestion(sessionId)) return;
+    const note = this.#store.all(nowText())[sessionId]?.note ?? '';
+    if (this.#bringBack(sessionId)) qualityHooks.backFromLater(sessionId, note);
   }
 
-  #bringBack(sessionId: string): void {
-    const note = this.#store.all(nowText())[sessionId]?.note ?? '';
-    if (!this.#store.remove(sessionId)) return;
-    qualityHooks.backFromLater(sessionId, note);
+  /** false when it was not set aside. */
+  #bringBack(sessionId: string): boolean {
+    if (!this.#store.remove(sessionId)) return false;
     this.#deps.emit(CHANGED);
+    return true;
   }
 
   /** Whether the lists still have it: one archived since is not told of. */

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { readStartableAgents } from './agent-start';
+import { readAgentRows, startableAgents, unavailableChoice } from './agent-start';
 import { onAgentsChanged } from './agents-store';
 
 export interface DefaultOf {
@@ -29,7 +29,7 @@ export function useDefaultAgent({ scope, projectId, scopeId }: DefaultOf) {
   useEffect(() => {
     let stale = false;
     const read = async (): Promise<void> => {
-      const [rows, id] = await Promise.all([readStartableAgents(), readChosen({ scope, projectId, scopeId })]);
+      const [rows, id] = await Promise.all([readAgentRows(), readChosen({ scope, projectId, scopeId })]);
       if (stale) return;
       setAgents(rows);
       setChosen(id);
@@ -43,7 +43,10 @@ export function useDefaultAgent({ scope, projectId, scopeId }: DefaultOf) {
   const pick = async (id: string): Promise<void> => {
     setChosen(id);
     const answer = await window.api.setAgentDefault(scope, scopeId, id || null);
-    if ('error' in answer) alertOnTarget(answer.error);
+    if (!('error' in answer)) return;
+    alertOnTarget(answer.error);
+    // Refused: what is saved is shown again.
+    setChanges((now) => now + 1);
   };
   return { agents, chosen, pick };
 }
@@ -56,11 +59,14 @@ interface SelectProps {
 }
 
 export function DefaultAgentSelect({ value: { agents, chosen, pick }, className, none }: SelectProps): ReactElement | null {
-  if (!agents.length) return null;
+  const startable = startableAgents(agents);
+  const gone = unavailableChoice(agents, chosen);
+  if (!startable.length && !gone) return null;
   return (
     <select className={className} title="Default agent" aria-label="Default agent" value={chosen} onChange={(e) => void pick(e.currentTarget.value)}>
       <option value="">{none}</option>
-      {agents.map((agent) => (
+      {gone ? <option value={gone.id}>{gone.label}</option> : null}
+      {startable.map((agent) => (
         <option key={agent.id} value={agent.id}>
           {agent.name}
         </option>

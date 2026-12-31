@@ -36,11 +36,16 @@ export interface AgentReviewRequest {
   profileId: string;
   /** Left out: the reviewer's own, or another when that is the one of the session. */
   cli?: string;
+  /** The repository to review, one of the session's; left out, the first that has work of its own. */
+  folder?: string;
 }
 
 export interface AgentReviewPreview {
   provider: string;
   cli: string;
+  /** The repository that would be reviewed, and those of the session. */
+  folder: string;
+  folders: string[];
   /** The session's CLI is the same: the reviewer is not an independent model. */
   sameCli: boolean;
   clis: { id: string; label: string }[];
@@ -78,6 +83,8 @@ export interface AgentDuelRequest {
   title: string;
   prompt: string;
   profileIds: [string, string];
+  /** One of the project's repositories; left out, the first. */
+  folder?: string;
 }
 
 export interface AgentDuelSide {
@@ -123,6 +130,8 @@ export interface AgentReviewApi {
   setAgentProjectRole(projectId: string, role: string, profileId: string | null): Promise<Done>;
   checkAgentLanding(request: AgentLandingRequest): Promise<AgentLandingCheck>;
   allowAgentLanding(request: AgentLandingRequest): Promise<Done>;
+  /** The folders of the project that are git repositories. */
+  getAgentDuelRepositories(projectId: string): Promise<string[]>;
   startAgentDuel(request: AgentDuelRequest): Promise<{ sessionId: string } | Failed>;
   getAgentDuel(sessionId: string): Promise<AgentDuelView | null | Failed>;
   keepAgentDuel(duelId: string, slot: number): Promise<Done>;

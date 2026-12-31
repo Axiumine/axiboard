@@ -29,3 +29,6 @@ export function agentRow(agent: AgentProfileRow): ListRow {
   if (running) return { title, detail, mark: '●', tone: 'ok' };
   return { title, detail, mark: '◇', tone: agent.status === 'archived' ? 'muted' : 'accent' };
 }
+
+/** Whether a session can start with it: active and approved. */
+export const mayStartSessions = ({ status, approved }: Pick<AgentProfileRow, 'status' | 'approved'>): boolean => status === 'active' && approved;

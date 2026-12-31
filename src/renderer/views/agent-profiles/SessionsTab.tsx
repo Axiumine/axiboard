@@ -4,9 +4,16 @@
 import type { ReactElement } from 'react';
 import type { AgentSessionRow } from '../../../../shared/src/agent-profile';
 import { CliIcon } from './agent-look';
+import { isSessionBusy, useBusyChanges } from './busy-agents';
 import { ResultsCard } from './ResultsCard';
 import type { AgentTabProps } from './agent-tabs';
 import { howStarted, openAgentSession, projectName, sessionAge, sessionTitleOf, useAgentSessions } from './agent-sessions';
+
+function OpenDot({ session }: Readonly<{ session: AgentSessionRow }>): ReactElement {
+  useBusyChanges();
+  if (session.attention) return <span className="proj-dot attention" title="Needs input" />;
+  return isSessionBusy(session.sessionId) ? <span className="proj-dot running" title="Working" /> : <span className="proj-dot idle" title="Open" />;
+}
 
 export function SessionLine({ session }: Readonly<{ session: AgentSessionRow }>): ReactElement {
   const about = [projectName(session.projectId), howStarted(session), session.model].filter(Boolean).join(' · ');
@@ -17,7 +24,7 @@ export function SessionLine({ session }: Readonly<{ session: AgentSessionRow }>)
         <span className="ws-card-strong">{sessionTitleOf(session)}</span>
         <span className="agp-dim">{about}</span>
       </span>
-      {session.running ? <span className={`proj-dot ${session.attention ? 'attention' : 'running'}`} title={session.attention ? 'Needs input' : 'Running'} /> : null}
+      {session.running ? <OpenDot session={session} /> : null}
       <span className="agp-dim">{sessionAge(session.startedAt)}</span>
       <button type="button" className="ws-btn ws-btn--sm" onClick={() => openAgentSession(session.sessionId)}>
         Open

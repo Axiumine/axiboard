@@ -111,8 +111,12 @@ export class AgentLinks {
     return new Map(rows.map(({ profileId, n }) => [profileId, n]));
   }
 
-  /** The agent is deleted: its sessions keep its name, and what they may use of Axiboard. */
+  /**
+   * The agent is deleted: its sessions keep its name, what they may use of Axiboard, and the permissions they began
+   * with, so that a resume is no wider than they were. Its model and effort go.
+   */
   forgetProfile(profileId: string): void {
-    this.#db.prepare<[string]>('UPDATE agent_profile_sessions SET choices = NULL WHERE profileId = ?').run(profileId);
+    const kept = "CASE WHEN json_extract(choices, '$.permissions') = '{}' THEN NULL ELSE json_set(choices, '$.model', '', '$.effort', '') END";
+    this.#db.prepare<[string]>(`UPDATE agent_profile_sessions SET choices = ${kept} WHERE profileId = ?`).run(profileId);
   }
 }

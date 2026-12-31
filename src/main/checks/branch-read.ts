@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Reads what a branch changed, from its base to the files on disk, committed or not. It runs in a worker
 // (workers/branch-check.ts): git is run one command after the other.
-import { DEFAULT_BASES } from '../../common/checks/default-bases';
+import { DEFAULT_BASES, measuresFrom } from '../../common/checks/default-bases';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,12 +45,19 @@ function attempt(git: ReadGit, args: string[], cwd: string): string | null {
   }
 }
 
+export const NO_BASE = 'This branch has no main branch to be compared with.';
+
+/** Where the branch left the main line: of the places each main branch says, the latest one. */
 function baseOf(git: ReadGit, root: string): { ref: string; commit: string } {
+  const current = attempt(git, ['rev-parse', '--abbrev-ref', 'HEAD'], root)?.trim() ?? '';
+  let best: { ref: string; commit: string } | null = null;
   for (const ref of DEFAULT_BASES) {
     const commit = attempt(git, ['merge-base', 'HEAD', ref], root)?.trim();
-    if (commit) return { ref, commit };
+    if (!commit || !measuresFrom(ref, commit, { current, commit: '' })) continue;
+    if (!best || attempt(git, ['merge-base', '--is-ancestor', best.commit, commit], root) !== null) best = { ref, commit };
   }
-  throw new Error('This branch has no main branch to be compared with.');
+  if (!best) throw new Error(NO_BASE);
+  return best;
 }
 
 /** One record of `git diff --raw -z`: the modes and the status, then one path, or two for a rename. */
@@ -77,17 +84,19 @@ function trackedChanges(raw: string): { changes: BranchChange[]; modes: string[]
   return { changes, modes };
 }
 
-/** A new file git does not know yet, as a patch would tell it. */
-function untrackedFile(root: string, file: string): PatchedFile {
+/** A new file git does not know yet, as a patch would tell it; `isSkipped` when it is too large to read. */
+function untrackedFile(root: string, file: string): PatchedFile & { isSkipped: boolean } {
   let added: string[] = [];
+  let isSkipped = false;
   try {
     const full = path.join(root, file);
     const stat = fs.lstatSync(full);
-    if (stat.isFile() && stat.size <= MOST_UNTRACKED_BYTES) added = fs.readFileSync(full, 'utf8').split('\n');
+    isSkipped = stat.isFile() && stat.size > MOST_UNTRACKED_BYTES;
+    if (stat.isFile() && !isSkipped) added = fs.readFileSync(full, 'utf8').split('\n');
   } catch {
     // Gone since it was listed: it has no lines.
   }
-  return { path: file, added, removed: [] };
+  return { path: file, added, removed: [], isSkipped };
 }
 
 function parsed(text: string | null): Record<string, unknown> {
@@ -137,14 +146,15 @@ export function readBranch(folder: string, git: ReadGit = readGit): BranchRead {
   const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], root).split('\0').filter(Boolean);
   const changes = [...tracked.changes, ...untracked.map((file) => ({ status: 'A', path: file }))];
   const lines = patched(git, root, base.commit, tracked.changes);
-  const fresh = untracked.filter(isRead).slice(0, MOST_PATHS);
+  const readable = untracked.filter(isRead);
+  const fresh = readable.slice(0, MOST_PATHS).map((file) => untrackedFile(root, file));
   const report: BranchReport = {
     base: { ref: base.ref, commit: base.commit.slice(0, 8) },
     risks: branchRisks(changes, { ...packageFacts(git, root, base.commit, changes), modes: tracked.modes }),
-    weakened: weakenings([...lines.files, ...fresh.map((file) => untrackedFile(root, file))]),
+    weakened: weakenings([...lines.files, ...fresh]),
     removedTests: removedTestsOf(changes),
     testFiles: changes.filter((change) => change.status !== 'D' && isTestFile(change.path)).map((change) => change.path),
-    isPartial: lines.isPartial,
+    isPartial: lines.isPartial || readable.length > MOST_PATHS || fresh.some((file) => file.isSkipped),
   };
   return { root, report, changes };
 }

@@ -41,6 +41,8 @@ export interface WaitToolDeps {
   folderOf: (sessionId: string) => string | null;
   projectOf: (sessionId: string) => string | null;
   stampOf: (file: string) => string;
+  /** The id a session has now: one started a moment ago may have been given its own since. */
+  currentId: (sessionId: string) => string;
   /** What the agent of a session used this week, or null for a session with no agent. */
   usageOf: (sessionId: string) => Record<string, unknown> | null;
   now: () => number;
@@ -66,8 +68,8 @@ const SPECS: Record<string, Making> = {
     const at = timeAsked(string(args.at), now());
     return at === null || at <= now() ? { error: '"at" must be a time to come.' } : { spec: { kind: 'time', at } };
   },
-  session(args, callerId, { projectOf }) {
-    const sessionId = string(args.sessionId);
+  session(args, callerId, { projectOf, currentId }) {
+    const sessionId = currentId(string(args.sessionId));
     const project = projectOf(callerId);
     if (!sessionId || sessionId === callerId || !project || projectOf(sessionId) !== project) return { error: '"sessionId" must be another session of your project.' };
     return { spec: { kind: 'session', sessionId } };

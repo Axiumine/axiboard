@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { TRIAL_CASES_MAX, type TrialCase } from '../../../../shared/src/agent-trials';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { changing } from './agent-changes';
-import { BLANK_CASE, editedCase } from './trials-reads';
+import { BLANK_CASE, openCase } from './trials-reads';
 
 function CaseLine({ agentId, one, reload }: Readonly<{ agentId: string; one: TrialCase; reload: () => void }>): ReactElement {
   const remove = (): void => {
@@ -20,7 +20,7 @@ function CaseLine({ agentId, one, reload }: Readonly<{ agentId: string; one: Tri
           from {one.commit.slice(0, 8)} · {one.expectations.length === 1 ? '1 check' : `${one.expectations.length} checks`}
         </span>
       </span>
-      <button type="button" className="ws-btn ws-btn--sm" onClick={() => editedCase.set({ agentId, draft: one })}>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={() => openCase(agentId, one, one)}>
         Edit
       </button>
       <button type="button" className="ws-btn ws-btn--sm" onClick={remove}>
@@ -45,7 +45,7 @@ export function TrialCases({ agentId, cases, reload }: Readonly<{ agentId: strin
       ))}
       {cases.length < TRIAL_CASES_MAX ? (
         <div className="ws-card-row agp-buttons">
-          <button type="button" className="ws-btn ws-btn--sm" onClick={() => editedCase.set({ agentId, draft: BLANK_CASE })}>
+          <button type="button" className="ws-btn ws-btn--sm" onClick={() => openCase(agentId, BLANK_CASE, BLANK_CASE)}>
             New case
           </button>
         </div>

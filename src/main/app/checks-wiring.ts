@@ -12,7 +12,8 @@ import { createBranchCheck } from '../checks/branch-check';
 import { fileConflicts, type RunningSession } from '../checks/conflicts';
 import { fileSessions } from '../checks/file-sessions';
 import { registerChecks } from '../checks/ipc';
-import type { ProofContext } from '../checks/red-proof';
+import { sweepRedProofs, type ProofContext } from '../checks/red-proof';
+import { foldersOfProject, projectIdOfSession, repositoriesOf, type ProjectDb } from '../checks/repositories';
 import { agentExperience, writesOf } from '../checks/write-history';
 import type { SessionState } from '../session-states';
 import { sessionTitle } from '../session-title';
@@ -24,12 +25,14 @@ const LATELY_MS = 12 * 60 * 60 * 1000;
 
 export interface ChecksWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle'>;
-  db: Pick<DbModule, 'DATA_DIR' | 'database' | 'getMeta' | 'getCachedSessionInfo'>;
+  db: ProjectDb & Pick<DbModule, 'DATA_DIR' | 'database'>;
   agents: Pick<AgentProfiles, 'store'>;
   activeSessions: TypeIntoSessionDeps['activeSessions'];
   states: () => SessionState[];
   delivery: { canSendNow(sessionId: string): string | null; onUserInput(sessionId: string, data: string): void };
   contextOf: (sessionId: string, cli: string) => Promise<ProofContext>;
+  onQuit: (stop: () => void) => void;
+  log: { error(...args: unknown[]): void };
 }
 
 function titleOf({ db }: ChecksWiringDeps, sessionId: string): string {
@@ -64,9 +67,10 @@ export function wireChecks(deps: ChecksWiringDeps): void {
   const { ipcMain, db, activeSessions, delivery, contextOf } = deps;
   const { typeIntoSession } = createTypeIntoSession(() => ({ activeSessions }));
   const squads = createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
-  registerChecks(ipcMain, {
+  const stop = registerChecks(ipcMain, {
     check: createBranchCheck(),
     folderOf: (id) => folderOf(deps, id),
+    repositoriesOf: (id, folder) => repositoriesOf(folder, foldersOfProject(db, projectIdOfSession(db, id))),
     proof: { git: runGit, run: runAtLowPriority, context: (id) => contextOf(id, deps.db.getCachedSessionInfo(id)?.runtime ?? 'claude') },
     isReady: (id) => delivery.canSendNow(id) !== 'not-ready',
     type: (id, data) => {
@@ -89,4 +93,7 @@ export function wireChecks(deps: ChecksWiringDeps): void {
     experience: (id) => agentExperience(db.database, id),
     conflicts: () => fileConflicts(running(deps, squads)),
   });
+  // The tests of a proof run in a shell of their own, which would outlive the app.
+  deps.onQuit(stop);
+  void sweepRedProofs(runGit).catch((err: unknown) => deps.log.error('[checks] what the last proof left could not be removed', err));
 }

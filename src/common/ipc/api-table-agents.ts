@@ -57,7 +57,7 @@ export const AGENTS_TABLE = {
   removeAgentMemory: { kind: 'invoke', channel: 'remove-agent-memory', args: ['entryId'] },
   getAgentSkills: { kind: 'invoke', channel: 'get-agent-skills', args: ['id'] },
   saveAgentSkill: { kind: 'invoke', channel: 'save-agent-skill', args: ['id', 'draft'] },
-  decideAgentSkill: { kind: 'invoke', channel: 'decide-agent-skill', args: ['skillId', 'accept'] },
+  decideAgentSkill: { kind: 'invoke', channel: 'decide-agent-skill', args: ['skillId', 'accept', 'seen'] },
   setAgentSkillOn: { kind: 'invoke', channel: 'set-agent-skill-on', args: ['skillId', 'on'] },
   removeAgentSkill: { kind: 'invoke', channel: 'remove-agent-skill', args: ['skillId'] },
   getImportableSkills: { kind: 'invoke', channel: 'get-importable-skills', args: ['projectId'] },

@@ -6,6 +6,7 @@ import { ExactText, exactTextOf } from './ContextPreview';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { AGENT_INSTRUCTIONS_MAX, type AgentProfile } from '../../../../shared/src/agent-profile';
 import { useValue } from '../../state/useStore';
+import { CLI_GUIDES } from './agent-look';
 import type { AgentTabProps } from './agent-tabs';
 import { dropDraft, drafts, saveDraft, setDraft } from './instructions-draft';
 import { InstructionsHistory } from './InstructionsHistory';
@@ -91,7 +92,7 @@ export function InstructionsTab({ profile, reload }: Readonly<AgentTabProps>): R
           aria-label="Instructions"
           spellCheck={false}
           maxLength={AGENT_INSTRUCTIONS_MAX}
-          placeholder="Who this agent is, how it works, what it never does. It is added to what the CLI already reads: CLAUDE.md and the project stay as they are."
+          placeholder={`Who this agent is, how it works, what it never does. It is added to what the CLI already reads: ${CLI_GUIDES[profile.cli]} and the project stay as they are.`}
           value={text}
           onChange={(event) => setDraft(profile.id, event.target.value, profile.instructions)}
           onKeyDown={onKeyDown}

@@ -4,6 +4,7 @@
 // An action that works on selected text is not there: nothing is selected in a form.
 import { useEffect, useState, type ReactElement } from 'react';
 import { fillAgentPrompt, type AgentAction } from '../../../../shared/src/agent-knowledge';
+import { branchWords } from './action-branch';
 
 async function readActions(agentId: string): Promise<AgentAction[]> {
   const answer = agentId ? await window.api.getAgentActions(agentId) : [];
@@ -32,7 +33,7 @@ export interface ActionPlace {
   branch?: string;
 }
 
-export const actionPrompt = (action: AgentAction, place: ActionPlace): string => fillAgentPrompt(action.prompt, { project: place.project, branch: place.branch ?? '' });
+export const actionPrompt = (action: AgentAction, place: ActionPlace): string => fillAgentPrompt(action.prompt, { project: place.project, branch: branchWords(place.branch ?? '') });
 
 export function ActionChips({ actions, onPick }: Readonly<{ actions: readonly AgentAction[]; onPick: (action: AgentAction) => void }>): ReactElement | null {
   if (!actions.length) return null;

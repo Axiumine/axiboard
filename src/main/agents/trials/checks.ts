@@ -50,6 +50,8 @@ async function fileText(worktree: string, file: string): Promise<string> {
 
 async function command({ command: text, minutes }: Extract<TrialExpectation, { kind: 'command' }>, place: CheckPlace): Promise<TrialCheck> {
   const { code, output, timedOut } = await place.run(text, minutes);
+  // The shell did not find the command, or could not run it: that says nothing of the work.
+  if (!timedOut && (code === 126 || code === 127)) throw new Error(`“${text}” cannot run in the worktree of a trial (exit code ${code}): ${output.slice(-TAIL)}`);
   const why = timedOut ? `Stopped after ${minutes} minutes.` : `Exit code ${code}.`;
   return { text: `${text} passes`, pass: code === 0 && !timedOut, detail: `${why}\n${output.slice(-TAIL)}`.trim() };
 }

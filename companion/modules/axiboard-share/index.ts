@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { requireOptionalNativeModule } from 'expo';
 
-// What other apps share with Axiboard (Android's share sheet): a text, a link or one image. The native side takes
+// What other apps share with Axiboard (Android's share sheet): a text, a link or one image, with its caption if any. The native side takes
 // content:// images alone, copies one into the app's cache up to a size, and reads a text up to a length. Without the
 // module (iOS, a computer, Expo Go, an app built before it) nothing comes.
 
-export type NativeShare = { kind: 'text'; text: string } | { kind: 'image'; uri: string; mimeType: string; width: number; height: number; size: number };
+export type NativeShare = { kind: 'text'; text: string } | { kind: 'image'; uri: string; mimeType: string; width: number; height: number; size: number; text?: string };
 
 type Native = {
   take(maxBytes: number, maxChars: number): Promise<NativeShare | null>;

@@ -59,14 +59,32 @@ class AxiboardShareModule : Module() {
   private fun read(intent: Intent, maxBytes: Int, maxChars: Int): Map<String, Any> {
     val stream = streamOf(intent)
     val type = intent.type ?: ""
-    if (stream != null && type.startsWith("image/")) return image(stream, maxBytes)
+    if (stream != null && type.startsWith("image/")) {
+      // A caption or a link that comes with the image goes with it.
+      val caption = textOf(intent, maxChars) ?: subjectOf(intent, maxChars)
+      return image(stream, maxBytes) + (if (caption == null) emptyMap() else mapOf("text" to caption))
+    }
+    val text = textOf(intent, maxChars) ?: throw CodedException("UNSUPPORTED", "Axiboard takes a text, a link or an image", null)
+    return mapOf("kind" to "text", "text" to text)
+  }
+
+  /** The shared text, with the subject over a link; null when there is none. */
+  private fun textOf(intent: Intent, maxChars: Int): String? {
     val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
-    if (text.isNullOrEmpty()) throw CodedException("UNSUPPORTED", "Axiboard takes a text, a link or an image", null)
+    if (text.isNullOrEmpty()) return null
     val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
     val isLink = android.util.Patterns.WEB_URL.matcher(text).matches()
-    val whole = if (isLink && !subject.isNullOrEmpty()) "$subject\n$text" else text
-    if (whole.length > maxChars) throw CodedException("TOO_LARGE", "The shared text is too long", null)
-    return mapOf("kind" to "text", "text" to whole)
+    return within(if (isLink && !subject.isNullOrEmpty()) "$subject\n$text" else text, maxChars)
+  }
+
+  private fun subjectOf(intent: Intent, maxChars: Int): String? {
+    val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
+    return if (subject.isNullOrEmpty()) null else within(subject, maxChars)
+  }
+
+  private fun within(text: String, maxChars: Int): String {
+    if (text.length > maxChars) throw CodedException("TOO_LARGE", "The shared text is too long", null)
+    return text
   }
 
   private fun streamOf(intent: Intent): Uri? =

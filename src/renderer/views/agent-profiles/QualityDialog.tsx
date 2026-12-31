@@ -38,5 +38,5 @@ export function QualityDialog({ title, error, wide = false, actions, onClose, ch
 }
 
 export function openQualityDialog(render: (close: () => void) => ReactElement): void {
-  openInBody(render);
+  openInBody(render, { holdsFocus: true });
 }

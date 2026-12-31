@@ -9,11 +9,12 @@ import { List, Message, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { useAgents } from './data';
 import { archiveAgent, createAgent, deleteAgent, duplicateAgent, moveAgent, newSessionWith, openAgent, setDefault, type AgentDeps } from './list-actions';
-import { agentRow, plural } from './model';
+import { agentRow, mayStartSessions, plural } from './model';
 
 function itemKeys(deps: AgentDeps, agent: AgentProfileRow, agents: readonly AgentProfileRow[]): KeyBinding[] {
+  const starts = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
   return [
-    { key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) },
+    ...starts,
     { key: 'd', label: 'duplicate', run: () => void duplicateAgent(deps, agent.id) },
     { key: 'a', label: agent.status === 'archived' ? 'restore' : 'archive', run: () => void archiveAgent(deps, agent) },
     { key: 'delete', label: 'delete', run: () => void deleteAgent(deps, agent) },

@@ -26,4 +26,7 @@ const isStartable = ({ status, approved }: AgentProfile): boolean => status === 
 /** Those a session can be started with, in the user's order. */
 export const startableAgents = (): AgentProfile[] => offered?.agents.store.list().filter(isStartable) ?? [];
 
+/** Those an app outside Axiboard may start: its sessions always have the command guard, which only Claude Code takes. */
+export const guardedAgents = (): AgentProfile[] => startableAgents().filter(({ cli }) => cli === 'claude');
+
 export const startableAgent = (id: string): AgentProfile | null => startableAgents().find((profile) => profile.id === id) ?? null;

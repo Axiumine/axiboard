@@ -13,6 +13,7 @@ import type { AgentTabProps } from './agent-tabs';
 import { ActionEditor, BLANK_ACTION, type ActionFields } from './ActionsTab-editor';
 import { ActionRow } from './ActionsTab-row';
 import { loadAllActions } from './actions-store';
+import { leaveEditors } from './unsaved-editors';
 
 interface ListProps {
   actions: readonly AgentAction[];
@@ -41,6 +42,9 @@ function List({ actions, reload, onEdit }: Readonly<ListProps>): ReactElement {
 export function ActionsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   const read = useAgentActions(profile.id);
   const [editing, setEditing] = useState<ActionFields | null>(null);
+  const edit = (fields: ActionFields): void => {
+    if (leaveEditors()) setEditing(fields);
+  };
   const reload = (): void => {
     read.reload();
     // The palette and the shortcuts follow too.
@@ -57,12 +61,12 @@ export function ActionsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
         <div className="agp-toolbar">
           <span className="agp-dim">A prompt with a name and a place to run: from this page, a shortcut or the palette.</span>
           <span className="ws-flex" />
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-new-action" onClick={() => setEditing(BLANK_ACTION)}>
+          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary agp-new-action" onClick={() => edit(BLANK_ACTION)}>
             <Icon svg={PICONS.plus(11)} /> New action
           </button>
         </div>
         {editing ? <ActionEditor key={editing.id ?? ''} start={editing} onSave={save} onClose={() => setEditing(null)} /> : null}
-        <List actions={read.data} reload={reload} onEdit={setEditing} />
+        <List actions={read.data} reload={reload} onEdit={edit} />
       </div>
     </ReadState>
   );

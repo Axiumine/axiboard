@@ -16,7 +16,7 @@ export interface BranchRisk {
   files: string[];
 }
 
-export type WeakeningKind = 'asserts' | 'skips' | 'suppressions' | 'threshold';
+export type WeakeningKind = 'asserts' | 'trivial' | 'skips' | 'suppressions' | 'threshold';
 
 export interface Weakening {
   file: string;
@@ -35,6 +35,12 @@ export interface BranchReport {
   testFiles: string[];
   /** The change was too large to read whole. */
   isPartial: boolean;
+}
+
+/** The report of a session: which of its repositories it is of, and which it may be asked of. */
+export interface SessionBranchReport extends BranchReport {
+  repository: string;
+  repositories: string[];
 }
 
 export type ChecksFailure = { error: string };
@@ -76,11 +82,11 @@ export interface FileConflict {
 }
 
 export interface AgentChecksApi {
-  getBranchReport(sessionId: string): Promise<BranchReport | ChecksFailure>;
+  getBranchReport(sessionId: string, repository?: string): Promise<SessionBranchReport | ChecksFailure>;
   /** The findings as a draft: typed in the session's terminal with no Enter, or given back for its Chat or the clipboard. */
-  draftBranchFindings(sessionId: string, how: 'type' | 'draft' | 'copy'): Promise<{ ok: true; text: string } | ChecksFailure>;
-  prepareRedProof(sessionId: string): Promise<RedProofPlan | ChecksFailure>;
-  runRedProof(sessionId: string, command: string): Promise<RedProofResult | ChecksFailure>;
+  draftBranchFindings(sessionId: string, how: 'type' | 'draft' | 'copy', repository?: string): Promise<{ ok: true; text: string } | ChecksFailure>;
+  prepareRedProof(sessionId: string, repository?: string): Promise<RedProofPlan | ChecksFailure>;
+  runRedProof(sessionId: string, command: string, repository?: string): Promise<RedProofResult | ChecksFailure>;
   cancelRedProof(): Promise<{ ok: true }>;
   getFileSessions(filePath: string): Promise<FileSession[] | ChecksFailure>;
   /** For each agent, how many of its sessions changed a file this session changed. */

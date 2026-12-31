@@ -35,8 +35,9 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
   if ('error' in plan) return plan;
   const written = await deps.write(sessionId);
   if ('error' in written) return written;
-  // In the old session's folder: a new worktree would not have its uncommitted changes.
-  const own = Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'worktree' && key !== 'worktreeName'));
+  // In the old session's folder: a new worktree would not have its uncommitted changes. Said outright, as an agent's
+  // start takes the folder's defaults under these options.
+  const own = { ...options, worktree: false, worktreeName: '' };
   // The agent of the old session goes on with it, unless the phone named one.
   const withItsAgent = plan.agentProfileId ? { agentProfileId: plan.agentProfileId, ...own } : own;
   return deps.launch(

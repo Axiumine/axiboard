@@ -54,7 +54,9 @@ export const waitView = (deps: Pick<UnattendedDeps, 'sessions'>, { id, sessionId
 async function resetOf(deps: UnattendedDeps, sessionId: string): Promise<number | null> {
   const session = deps.sessions.session(sessionId);
   if (!session) return null;
-  const { sessionPercent, resetsAt } = await deps.usage(session.cli, session.projectId, session.account);
+  const { sessionPercent, weekPercent, resetsAt } = await deps.usage(session.cli, session.projectId, session.account);
+  // With the week full too, the reset of the 5 hours opens nothing.
+  if (weekPercent !== null && weekPercent >= FULL) return null;
   const at = resetsAt === null ? Number.NaN : Date.parse(resetsAt);
   return sessionPercent !== null && sessionPercent >= FULL && at > deps.now() ? at : null;
 }
@@ -99,7 +101,7 @@ function nightHandlers({ night, nightApp }: UnattendedDeps): Pick<UnattendedHand
   return {
     getHandOverChoices: (projectId) => {
       const found = choicesOf(nightApp, night, string(projectId));
-      return 'error' in found ? found : found.choices;
+      return found;
     },
     handOverTonight: (request) => handOver(nightApp, night, request),
     changeNightItem: (id, change) => {

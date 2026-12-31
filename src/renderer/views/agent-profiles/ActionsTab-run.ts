@@ -13,20 +13,13 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import type { PProject } from '../projects/types';
 import { startAgentSession, startProjects, targetOf, whyNotStartable } from './agent-actions';
 import { agentsData } from './agents-view-state';
+import { actionBranch, branchWords } from './action-branch';
 import { openAskDialog } from './ask-dialog';
 
 /** The text selected now: the terminal in front's, else the page's (the Chat, an editor). */
 export function currentSelection(): string {
   const terminal = openSessions.get(app.activeSessionId ?? '')?.terminal;
   return terminal?.getSelection() || window.getSelection()?.toString() || '';
-}
-
-async function branchOf(projectPath: string): Promise<string> {
-  try {
-    return (await window.api.getFolderGitStatus(projectPath))?.branch ?? '';
-  } catch {
-    return '';
-  }
 }
 
 interface SessionRun {
@@ -38,8 +31,8 @@ interface SessionRun {
 
 async function startWith({ action, cli, project, selection }: SessionRun): Promise<void> {
   const target = targetOf(project);
-  const branch = action.prompt.includes('{{branch}}') ? await branchOf(target.projectPath) : '';
-  const initialPrompt = fillAgentPrompt(action.prompt, { selection, project: project.name, branch });
+  const branch = action.prompt.includes('{{branch}}') ? await actionBranch(target.projectPath, project.id) : '';
+  const initialPrompt = fillAgentPrompt(action.prompt, { selection, project: project.name, branch: branchWords(branch) });
   await startAgentSession({ id: action.profileId, cli }, target, { initialPrompt });
 }
 

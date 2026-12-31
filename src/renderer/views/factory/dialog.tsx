@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
+import { FIELDS, keepTab } from '../../ui/modal-focus';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { present } from '../../../common/present';
@@ -22,27 +23,10 @@ export function openDialog(render: (close: () => void) => ReactElement): void {
   mountIsland(container, render(close), { sync: true });
 }
 
-const FIELDS = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
-const FOCUSABLE = `${FIELDS}, button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])`;
-
 /** An event of 'keydown', read as the keyboard event it is. */
 type HeardKey = Event & Partial<KeyboardEvent>;
 
 const canFocus = (element: Element | null): element is HTMLElement => element !== null && 'focus' in element;
-
-/** Tab at the last control goes to the first, and Shift+Tab at the first to the last; from outside the dialog it comes in. */
-function keepTab(dialog: HTMLElement, event: HeardKey): void {
-  // A dialog always has its Cancel button, so there is a first and a last.
-  const controls = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const first = present(controls.at(0), 'control of the dialog');
-  const last = present(controls.at(-1), 'control of the dialog');
-  const active = dialog.ownerDocument.activeElement;
-  if (!dialog.contains(active)) first.focus();
-  else if (event.shiftKey && active === first) last.focus();
-  else if (!event.shiftKey && active === last) first.focus();
-  else return;
-  event.preventDefault();
-}
 
 export function DialogFrame({
   title,

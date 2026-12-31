@@ -4,11 +4,13 @@
 // back button and from the other views.
 import { el } from '../../app/shell/state';
 import { noteScreen } from '../../app/nav/note-screen';
+import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { hideAllViewers } from '../plans/controller';
 import { queryInPage } from '../sidebar/page-lookups';
 import { withReveal } from '../sidebar/reveal';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { leaveDraft } from './instructions-draft';
+import { leaveEditors } from './unsaved-editors';
 
 /** The agent's page alone in the main area. */
 export function showAgentPage(): void {
@@ -24,11 +26,21 @@ export function showAgentsList(): void {
   showAgentPage();
 }
 
-/** Picks the agent and the tab of its page, once what was typed for another one is saved or given up. */
+/**
+ * Picks the agent and the tab of its page, once what was typed and would be lost is saved or given up. The instructions
+ * are kept from tab to tab, so only another agent asks about them; the other editors close with their tab.
+ */
+/** false when the user keeps what an open editor would lose with this pick. */
+function leavesEditors(isOtherAgent: boolean, tabId: string | undefined): boolean {
+  const isOtherTab = tabId !== undefined && tabId !== agentTabId.get();
+  return (!isOtherAgent && !isOtherTab) || leaveEditors();
+}
+
 export async function pickAgent(id: string | null, tabId?: string): Promise<boolean> {
   const before = selectedAgentId.get();
-  const leaves = before !== null && (before !== id || (tabId !== undefined && tabId !== agentTabId.get()));
-  if (leaves) {
+  const isOtherAgent = before !== null && before !== id;
+  if (!leavesEditors(isOtherAgent, tabId)) return false;
+  if (isOtherAgent) {
     const name = agentsData.get().rows.find((row) => row.id === before)?.name ?? 'this agent';
     if (!(await leaveDraft(before, name))) return false;
   }
@@ -47,7 +59,11 @@ function openNow(id: string | null, tabId?: string): void {
   });
 }
 
-/** An agent's page, from anywhere in the window: the Agents tab and, on it, the agent. */
+/**
+ * An agent's page, from anywhere in the window: the Agents tab and, on it, the agent. Only the main window has the page:
+ * a project's window asks it there, and a session's window opens nothing.
+ */
 export function openAgentPage(id: string | null, tabId?: string): void {
-  withReveal('openAgentPage', openNow)(id, tabId);
+  if (projectWindow()) void window.api.runInMainWindow('openAgentPage', [id, tabId]);
+  else if (!sessionWindow()) withReveal('openAgentPage', openNow)(id, tabId);
 }

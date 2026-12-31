@@ -5,10 +5,12 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import type { AgentProfileRow, AgentSessionRow } from '../../../../shared/src/agent-profile';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
-import { newSessionWithAgent, whyNotStartable } from './agent-actions';
+import { useValue } from '../../state/useStore';
+import { isStarting, newSessionWithAgent, startingSessions, whyNotStartable } from './agent-actions';
 import { AgentMark, CliIcon } from './agent-look';
 import { openAgentSession, projectName, sessionAge, sessionTitleOf, useAgentSessions } from './agent-sessions';
 import { openAgentPage } from './agents-page';
+import { isAgentBusy, useBusyChanges } from './busy-agents';
 
 /** How many of its last sessions the drawer shows. */
 const IN_DRAWER = 3;
@@ -24,12 +26,14 @@ function subOf({ model, effort, figures }: AgentProfileRow): string {
 }
 
 /** The dot of what its open sessions do, with how many. */
-function RowStatus({ figures }: Readonly<{ figures: AgentProfileRow['figures'] }>): ReactElement | null {
-  const { attention, running } = figures;
+function RowStatus({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElement | null {
+  const { attention, running } = agent.figures;
+  useBusyChanges();
   if (!attention && !running) return null;
+  const [open, word] = isAgentBusy(agent.id) ? ['running', 'Working'] : ['idle', 'Open'];
   return (
     <span className="proj-status">
-      <span className={`proj-dot ${attention ? 'attention' : 'running'}`} title={attention ? 'Needs input' : 'Working'} />
+      <span className={`proj-dot ${attention ? 'attention' : open}`} title={attention ? 'Needs input' : word} />
       <span className="proj-count">{attention || running}</span>
     </span>
   );
@@ -74,6 +78,7 @@ function RowText({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElement 
 function AgentRow({ agent, isSelected, isOpen, onToggle }: Readonly<RowProps>): ReactElement {
   const open = (): void => openAgentPage(agent.id);
   const canStart = !whyNotStartable(agent);
+  const busy = isStarting(useValue(startingSessions), agent.id);
   return (
     <div className={`proj-row agp-row${isSelected ? ' selected' : ''}${isOpen ? ' expanded' : ''}`} data-agent-id={agent.id} role="button" tabIndex={0} onClick={open} onKeyDown={onEnter(open)}>
       <button type="button" className="proj-expand" aria-expanded={isOpen} aria-label={`Sessions of ${agent.name}`} onClick={alone(onToggle)}>
@@ -83,11 +88,11 @@ function AgentRow({ agent, isSelected, isOpen, onToggle }: Readonly<RowProps>): 
       <RowText agent={agent} />
       <span className="proj-side agp-side">
         {canStart ? (
-          <button type="button" className="agp-new" title={`New session with ${agent.name}`} aria-label={`New session with ${agent.name}`} onClick={alone((anchor) => newSessionWithAgent(agent, anchor))}>
+          <button type="button" className="agp-new" disabled={busy} title={`New session with ${agent.name}`} aria-label={`New session with ${agent.name}`} onClick={alone((anchor) => newSessionWithAgent(agent, anchor))}>
             <Icon svg={PICONS.plus(12)} />
           </button>
         ) : null}
-        <RowStatus figures={agent.figures} />
+        <RowStatus agent={agent} />
       </span>
     </div>
   );

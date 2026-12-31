@@ -4,6 +4,7 @@
 // after. The hooks of the repository are not run to make it.
 
 import { rm } from 'node:fs/promises';
+import { isSecretPath } from '../../../common/factory/escalation';
 
 /** git as the app runs it (git-exec.ts): its trimmed answer, or an error with git's own words. */
 export type Git = (args: string[], cwd: string) => Promise<string>;
@@ -29,7 +30,11 @@ export async function addWorktree(git: Git, folder: string, commit: string, dir:
 /** What the session changed: every file, new ones too. */
 export async function changesOf(git: Git, dir: string, commit: string): Promise<string> {
   await git([...NO_HOOKS, 'add', '-A'], dir);
-  const diff = await git(['diff', '--cached', ...PLAIN_DIFF, commit], dir);
+  const names = (await git(['diff', '--cached', '--no-renames', '--name-only', '-z', commit], dir)).split('\0').filter(Boolean);
+  // A file that may hold secrets is neither searched nor shown to a judge.
+  const shown = names.filter((name) => !isSecretPath(name)).map((name) => `:(top,literal)${name}`);
+  if (!shown.length) return '';
+  const diff = await git(['-c', 'core.quotePath=false', 'diff', '--cached', ...PLAIN_DIFF, commit, '--', ...shown], dir);
   return diff.slice(0, DIFF_MAX);
 }
 

@@ -9,7 +9,7 @@ import { minutesOf } from './unattended-settings';
 
 export interface MorningSources {
   night: readonly (NightItem & { agent: string })[];
-  /** Scheduled tasks that started, and those that were held back. */
+  /** Scheduled tasks that started, and those that should have and could not (a check with no news is not one). */
   schedules: readonly { name: string; ranAt: number | null; sessionId: string | null; skipped: { at: number; text: string } | null }[];
   jobs: readonly { title: string; stage: string; updatedAt: number }[];
 }
@@ -17,7 +17,8 @@ export interface MorningSources {
 const STAGE_KINDS: Readonly<Partial<Record<string, MorningRow['kind']>>> = { merged: 'done', 'pr-ready': 'review', 'needs-info': 'stopped', 'needs-human': 'stopped', stopped: 'stopped', rejected: 'stopped' };
 
 function nightRow({ text, status, detail, branch, agent, sessionId }: NightItem & { agent: string }): MorningRow | null {
-  if (status === 'review') return { kind: 'review', text: `${agent}: ${text} (${branch ?? 'no branch'})`, sessionId };
+  const note = detail ? ` ${detail}` : '';
+  if (status === 'review') return { kind: 'review', text: `${agent}: ${text} (${branch ?? 'no branch'})${note}`, sessionId };
   if (status === 'failed' || status === 'missed') return { kind: 'stopped', text: `${text}: ${detail}`, sessionId };
   return status === 'running' && detail ? { kind: 'stopped', text: `${text}: ${detail}`, sessionId } : null;
 }

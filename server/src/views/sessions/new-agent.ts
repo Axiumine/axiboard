@@ -9,7 +9,7 @@ import type { Dialogs } from '../../ui/contract';
 import { useLoaded } from '../../ui/hooks';
 import type { Field, FormValues } from '../../ui/kit';
 import { ask, CHANGES } from '../agents/data';
-import { cliName } from '../agents/model';
+import { cliName, mayStartSessions } from '../agents/model';
 import type { Place } from './new-model';
 
 /** The default agent of the track, else of the project, of the place. */
@@ -29,6 +29,17 @@ function useDefaultAgent({ projectId, trackId }: Place): string {
 export interface AgentChoice {
   readonly field: Field | null;
   readonly agent: AgentProfileRow | undefined;
+  /** Why the agent meant cannot be used: the session does not start without it unless the user picks another, or none. */
+  readonly problem: string;
+}
+
+/** Said of an agent that was asked for and cannot start a session; '' when none was. */
+export function unusableAgent(agents: readonly Pick<AgentProfileRow, 'id' | 'name' | 'status' | 'approved'>[], id: string): string {
+  if (!id) return '';
+  const found = agents.find((one) => one.id === id);
+  if (!found) return 'That agent was deleted. Choose another one.';
+  if (found.status === 'archived') return `The agent ${found.name} is archived. Restore it, or choose another one.`;
+  return found.approved ? '' : `The agent ${found.name} waits for your approval. Read it and approve it on its page first.`;
 }
 
 function pickedAgent({ values, focusOn }: { values: FormValues; focusOn: Readonly<Record<string, string>> | undefined }, byDefault: string): string {
@@ -43,12 +54,13 @@ function pickedAgent({ values, focusOn }: { values: FormValues; focusOn: Readonl
  */
 export function useAgentChoice(agents: readonly AgentProfileRow[], picked: { values: FormValues; focusOn: Readonly<Record<string, string>> | undefined }, place: Place): AgentChoice {
   const byDefault = useDefaultAgent(place);
-  const usable = agents.filter((agent) => agent.status === 'active' && agent.approved);
+  const usable = agents.filter(mayStartSessions);
   const id = pickedAgent(picked, byDefault);
   const agent = usable.find((one) => one.id === id);
-  if (!usable.length) return { field: null, agent };
+  const problem = unusableAgent(agents, id);
+  if (!usable.length) return { field: null, agent, problem };
   const choices = [{ id: '', title: 'No agent' }, ...usable.map((one) => ({ id: one.id, title: one.id === byDefault ? `${one.name} (default agent)` : one.name }))];
-  return { field: { kind: 'choice', id: 'agent', label: 'Agent', value: agent?.id ?? '', choices, help: agent?.role || undefined }, agent };
+  return { field: { kind: 'choice', id: 'agent', label: 'Agent', value: agent?.id ?? '', choices, help: agent?.role || undefined }, agent, problem };
 }
 
 /** The folder's defaults with the agent's choices over them, so that the form shows what the session gets. */
@@ -67,11 +79,13 @@ interface Start {
   readonly place: Place;
   readonly runtime: string;
   readonly account?: unknown;
+  /** It is asked to change nothing (Ask an agent). */
+  readonly readOnly?: boolean;
 }
 
-function check(link: Link, { agent, place, runtime, account }: Start): Promise<AgentPreflight> {
+function check(link: Link, { agent, place, runtime, account, readOnly }: Start): Promise<AgentPreflight> {
   const claudeConfigDir = typeof account === 'string' && account ? account : undefined;
-  return ask(link, 'check-agent-start', { profileId: agent.id, projectId: place.projectId ?? null, projectPath: place.projectPath, cli: runtimeCli(runtime, agent), ...(claudeConfigDir ? { claudeConfigDir } : {}) });
+  return ask(link, 'check-agent-start', { profileId: agent.id, projectId: place.projectId ?? null, projectPath: place.projectPath, cli: runtimeCli(runtime, agent), ...(claudeConfigDir ? { claudeConfigDir } : {}), ...(readOnly ? { readOnly } : {}) });
 }
 
 const BILLING: Readonly<Record<string, string>> = { subscription: 'uses your subscription', usage: 'billed by use', unknown: '' };

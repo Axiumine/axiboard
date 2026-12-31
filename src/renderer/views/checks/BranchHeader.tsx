@@ -7,13 +7,8 @@ import { sessionMap } from '../../app/shell/state';
 import { sessionInFront } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { openInBody } from '../dialogs/open-in-body';
-import { BranchDialog } from './BranchDialog';
+import { BranchDialog, titleOf } from './BranchDialog';
 import { useBranchReport } from './branch-report';
-
-function titleOf(count: number): string {
-  if (!count) return 'Tests changed';
-  return count === 1 ? '1 thing to look at' : `${count} things to look at`;
-}
 
 export function BranchHeader(): ReactElement | null {
   const inFront = useValue(sessionInFront);
@@ -25,7 +20,7 @@ export function BranchHeader(): ReactElement | null {
   const title = titleOf(count);
   const open = (): void => {
     reload();
-    openInBody((close) => <BranchDialog sessionId={sessionId} report={report} title={title} onClose={close} />);
+    openInBody((close) => <BranchDialog sessionId={sessionId} report={report} onClose={close} />, { holdsFocus: true });
   };
   return (
     <button type="button" className={`ws-btn ws-btn--sm agp-check-btn${count ? ' has-findings' : ''}`} title="What this branch changed" onClick={open}>

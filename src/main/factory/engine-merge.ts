@@ -10,6 +10,7 @@ import type { FactoryJob } from '../../common/factory/types';
 import { branchOf, offBranch } from './engine-build';
 import { failedChecks } from './engine-checks';
 import type { Problem } from './engine-checks';
+import { qualityHooks } from '../agents/quality/hooks';
 import { heldBack } from './engine-cap';
 import type { EngineCtx, Run } from './engine-core';
 import { Abandoned, baseRefFor, commit, currentJob, jobKey, killOpts, messageOf, moveTo, outcomeMove, stackedParent, tellRunning, treeOf } from './engine-core';
@@ -224,6 +225,11 @@ async function lastStep(run: Run, job: FactoryJob, target: Target, synced: Synce
   return refusal === null ? handOver(run, job, target, synced) : { held: refusal };
 }
 
+/** A review the project asks before landing holds a merge of the factory too, through the queue or not. */
+function unreviewed(job: FactoryJob, synced: Synced): Promise<string | null> {
+  return qualityHooks.landingRefusal({ projectId: job.projectId, folder: treeOf(job), commit: synced.head, target: job.baseBranch });
+}
+
 /** The commit goes to the remote, the pull request is made ready and, once GitHub shows it, its checks ended well and it is still allowed, merged or sent to the queue; the merge commit, a wait, or what went wrong. */
 async function mergeOnGithub(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
   const { ctx } = run;
@@ -239,7 +245,7 @@ async function mergeOnGithub(run: Run, job: FactoryJob, target: Target, synced: 
   const checks = await checksHold(run, job, target, synced);
   if (checks !== null) return checks;
   // The checks and the polling took minutes: the level and the consent are read again, right before the merge.
-  const held = await heldBack(ctx, job);
+  const held = (await heldBack(ctx, job)) ?? (await unreviewed(job, synced));
   if (held !== null) return { held };
   alive(run);
   return lastStep(run, job, target, synced);

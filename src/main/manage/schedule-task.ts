@@ -36,7 +36,7 @@ export interface ScheduleTaskDeps {
   destination: (callerId: string, callerFolder: string, args: PlaceArgs) => { project: Project | null | undefined; trackId: string | null; folder: string };
   checkedPrompt: (prompt: string) => string;
   /** None where there are no agent profiles. */
-  agents?: Pick<SessionAgents, 'named'> | undefined;
+  agents?: Pick<SessionAgents, 'named' | 'said'> | undefined;
   /** The task's prompt is a session's: it is sent as text when the task starts. A limited session's limit goes with it. */
   written: (scheduleId: string, prompt: string, callerId: string) => void;
 }
@@ -54,6 +54,11 @@ function instantOf(text: string, refuse: ScheduleTaskDeps['refuse']): number {
   if (!Number.isFinite(at)) refuse('"at" is not a date that exists.');
   if (at > Date.now() + MAX_AHEAD_MS) refuse('"at" is more than a year away.');
   return at;
+}
+
+/** The prompt as it is saved: under Axiboard's line when an agent speaks or is spoken to, as start_session sends it. */
+function saidBy(agents: ScheduleTaskDeps['agents'], callerId: string, agent: { id: string } | null, prompt: string): string {
+  return agents?.said(callerId, agent ? { agentId: agent.id } : {}, prompt) ?? prompt;
 }
 
 export function createScheduleTask({ projects, refuse, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt, written, agents }: ScheduleTaskDeps) {
@@ -98,10 +103,11 @@ export function createScheduleTask({ projects, refuse, runningSession, settingsF
     const agent = agentOf(args.agent);
     const cli = cliOf(args.cli ?? agent?.cli, session);
     const place = project ? { projectId: project.id, trackId } : { cwd: folder };
+    const said = saidBy(agents, caller.id, agent, prompt);
     // catchUp: a task for a time must not be lost because Axiboard was closed then.
-    const made = projects.createSchedule({ name: args.name, prompt, every: 'once', runAt: new Date(at).toISOString(), cli, catchUp: true, ...(agent && { agentProfileId: agent.id }), ...place });
+    const made = projects.createSchedule({ name: args.name, prompt: said, every: 'once', runAt: new Date(at).toISOString(), cli, catchUp: true, ...(agent && { agentProfileId: agent.id }), ...place });
     const schedule = made.schedule ?? refuse(made.error ?? 'Axiboard could not schedule this task.');
-    written(schedule.id, prompt, caller.id);
+    written(schedule.id, said, caller.id);
     return { scheduleId: schedule.id, runsAt: schedule.runAt, project: project?.name ?? null, folder, cli };
   };
 }

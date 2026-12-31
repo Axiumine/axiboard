@@ -13,6 +13,7 @@
 // updateProjectStatusDots are the project helpers' (projectHelpers()).
 import type { AppSession } from './state';
 import { queryAllInPage } from '../../views/sidebar/page-lookups';
+import { tellBusyChange } from './busy-changes';
 import { SESSION_NOTICES_KEY, app, attentionSessions, projectWindow, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState, sessionWindow } from './state';
 import { activityPage } from './seams';
 import { projectHelpers } from '../../views/projects/helpers-island';
@@ -145,6 +146,7 @@ export function setActivity(sessionId: string, active: boolean): void {
   }
 
   sessionBusyState.set(sessionId, active);
+  tellBusyChange();
   if (active) projectHelpers().hideSessionHoverPreview(sessionId);
   // After the state is set: the time pinned is that of a session at work.
   if (starts) pinRow(sessionId);

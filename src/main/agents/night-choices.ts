@@ -36,23 +36,26 @@ const FARTHEST_MS = 8 * 24 * 60 * 60 * 1000;
 
 const whole = (value: unknown, least: number, most: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
 
+/** The repository a request names, when it names one. */
+const named = (repository: unknown): { repository?: string } => (typeof repository === 'string' && repository ? { repository } : {});
+
 /** The request as a window sent it, checked; null when it cannot be one. */
 export function readHandOver(value: unknown, now: number): HandOverRequest | null {
-  const { projectId, entryIds, profileId, startAt, until, parallel } = fieldsOf(value);
+  const { projectId, repository, entryIds, profileId, startAt, until, parallel } = fieldsOf(value);
   if (typeof projectId !== 'string' || typeof profileId !== 'string' || !isList(entryIds)) return null;
   const ids = entryIds.filter((id) => typeof id === 'string');
   if (!ids.length || ids.length > MOST_ITEMS) return null;
   if (!whole(startAt, 0, now + FARTHEST_MS) || !whole(until, now + 1, now + FARTHEST_MS) || until <= startAt || !whole(parallel, 1, MOST_PARALLEL)) return null;
-  return { projectId, entryIds: ids, profileId, startAt, until, parallel };
+  return { projectId, entryIds: ids, profileId, startAt, until, parallel, ...named(repository) };
 }
 
 /** The rows of the queue for what was chosen. */
-export function nightItems(request: HandOverRequest, choices: readonly HandOverChoice[], newId: () => string): NightItem[] {
+export function nightItems(request: HandOverRequest & { repository: string }, choices: readonly HandOverChoice[], newId: () => string): NightItem[] {
   const batchId = newId();
-  const { projectId, profileId, startAt, until, parallel } = request;
+  const { projectId, repository, profileId, startAt, until, parallel } = request;
   return choices
     .filter((choice) => !choice.taken && request.entryIds.includes(choice.id))
-    .map(({ kind, id, text }) => ({ id: newId(), batchId, projectId, source: kind, text, entryId: id, profileId, startAt, until, parallel, status: 'queued', sessionId: null, branch: null, detail: '', startedAt: null, endedAt: null }));
+    .map(({ kind, id, text }) => ({ id: newId(), batchId, projectId, repository, source: kind, text, entryId: id, profileId, startAt, until, parallel, status: 'queued', sessionId: null, branch: null, detail: '', startedAt: null, endedAt: null }));
 }
 
 /** The branch of an item: its words and the start of its id. */

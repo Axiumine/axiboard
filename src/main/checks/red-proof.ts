@@ -14,14 +14,31 @@ import { runOwnOutput } from '../factory/gate';
 import type { GitOutput } from '../factory/git-run';
 import type { Launch, ShellResult, ShellRun } from '../shell-run';
 import { quoteArgvForShell } from '../shell-profiles';
+import { borrowPackages, CannotBorrow, removeLinks } from './borrow';
 import type { BranchRead } from './branch-read';
 
 const RUN_MS = 10 * 60_000;
 const OUTPUT_LINES = 40;
-/** The folders of installed packages a fresh worktree lacks: it borrows those of the checkout. */
-const BORROWED = ['node_modules', '.venv', 'venv', 'vendor'];
+/** The folders a proof makes in the temporary folder: `axiboard-red-<pid of the app>-…`. */
+const PREFIX = 'axiboard-red-';
+const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 /** The exit codes of a shell that did not find the command, or could not run it. */
 const NOT_RUN = new Set([126, 127]);
+/** Lines a runner prints when it ran nothing: node:test, mocha, Jest and Vitest, pytest. */
+const NONE_RAN: readonly RegExp[] = [/^[#ℹ] pass 0$/, /^0 passing\b/, /^no tests? (?:files )?found\b/i, /\bno tests ran\b/];
+/** A summary that counts skipped tests, in words that start it: Jest's and Vitest's `Tests`, pytest's line. */
+const SKIPPED_SUMMARY = /^(?:tests:? |=+ )\d+ (?:skipped|todo)\b/i;
+const SOME_RAN: readonly RegExp[] = [/^[#ℹ] (?:pass|fail) [1-9]/m, /\b[1-9]\d* (?:passed|passing|failed|failing)\b/];
+
+/** Whether the output says that no test was run: every one skipped, or none found. */
+export function ranNoTest(output: string): boolean {
+  const text = stripVTControlCharacters(output);
+  if (SOME_RAN.some((pattern) => pattern.test(text))) return false;
+  return text.split('\n').some((line) => {
+    const said = line.trim().split(/\s+/).join(' ');
+    return SKIPPED_SUMMARY.test(said) || NONE_RAN.some((pattern) => pattern.test(said));
+  });
+}
 
 export interface ProofContext {
   launch: Launch;
@@ -77,26 +94,7 @@ async function rewind(deps: RedProofDeps, tree: string, commit: string, changes:
   const added = code.filter((change) => change.status === 'A' || change.status === 'R' || change.status === 'C');
   for (const { path: file } of added) await fs.promises.rm(path.join(tree, file), { force: true });
   const back = code.flatMap(({ status, path: file, from }) => (status === 'A' ? [] : [from ?? file]));
-  if (back.length) await must(deps, ['--literal-pathspecs', 'checkout', commit, '--', ...back], tree);
-}
-
-/** Links the installed packages of the checkout into the worktree; answers the links, to take away before it goes. */
-async function borrow(root: string, tree: string, tests: readonly string[]): Promise<string[]> {
-  const folders = new Set(['.']);
-  for (const test of tests) {
-    for (let folder = path.dirname(test); folder !== '.'; folder = path.dirname(folder)) folders.add(folder);
-  }
-  const links: string[] = [];
-  for (const folder of folders) {
-    for (const name of BORROWED) {
-      const source = path.join(root, folder, name);
-      const link = path.join(tree, folder, name);
-      if (!fs.existsSync(source) || fs.existsSync(link) || !fs.existsSync(path.dirname(link))) continue;
-      await fs.promises.symlink(source, link, 'junction');
-      links.push(link);
-    }
-  }
-  return links;
+  if (back.length) await must(deps, [...NO_HOOKS, '--literal-pathspecs', 'checkout', commit, '--', ...back], tree);
 }
 
 interface Proof {
@@ -128,24 +126,62 @@ async function compare(deps: RedProofDeps, tree: string, proof: Proof): Promise<
   const before = await runOn(deps, tree, proof);
   const why = unusable(before);
   if (why) return cannot(why, before.output);
-  if (before.code === 0) return { outcome: 'passed-before', reason: 'The tests pass on the code of before: they prove nothing about this change.', output: before.output };
-  return { outcome: 'failed-before', reason: 'The tests pass now and fail on the code of before. Read the end of the output: a missing import counts as a failure too.', output: before.output };
+  if (before.code !== 0) return { outcome: 'failed-before', reason: 'The tests pass now and fail on the code of before. Read the end of the output: a missing import counts as a failure too.', output: before.output };
+  if (ranNoTest(`${before.stdout}\n${before.stderr}`)) return cannot('No test was run on the code of before: they are all skipped, or none was found.', before.output);
+  return { outcome: 'passed-before', reason: 'The tests pass on the code of before: they prove nothing about this change.', output: before.output };
 }
 
 export async function proveRed(deps: RedProofDeps, proof: Proof): Promise<RedProofResult> {
   const { root, report, changes } = proof.read;
-  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'axiboard-red-'));
+  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), `${PREFIX}${process.pid}-`));
   const tree = path.join(folder, 'tree');
   let links: string[] = [];
   try {
-    await must(deps, ['-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', tree, report.base.commit], root);
+    await must(deps, [...NO_HOOKS, 'worktree', 'add', '--detach', tree, report.base.commit], root);
     await overlay(root, tree, changes);
-    links = await borrow(root, tree, report.testFiles);
+    links = await borrowPackages(root, tree, report.testFiles, proof.context.env.VIRTUAL_ENV);
     return await compare(deps, tree, proof);
+  } catch (err) {
+    if (err instanceof CannotBorrow) return cannot(err.message);
+    throw err;
   } finally {
     // The links first: removing the worktree must never reach what they point at.
-    for (const link of links) await fs.promises.rm(link, { force: true });
+    await removeLinks(links);
     await deps.git(['worktree', 'remove', '--force', tree], root);
+    await fs.promises.rm(folder, { recursive: true, force: true });
+  }
+}
+
+/** The links under `folder`, none of them followed. */
+async function linksUnder(folder: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const entry of await fs.promises.readdir(folder, { withFileTypes: true }).catch(() => [])) {
+    const at = path.join(folder, entry.name);
+    if (entry.isSymbolicLink()) found.push(at);
+    else if (entry.isDirectory()) found.push(...(await linksUnder(at)));
+  }
+  return found;
+}
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes the worktrees of the proofs of an app that quit before they ended. */
+export async function sweepRedProofs(git: RedProofDeps['git'], tmp = os.tmpdir(), isAlive: (pid: number) => boolean = isRunning): Promise<void> {
+  for (const name of await fs.promises.readdir(tmp)) {
+    const pid = name.startsWith(PREFIX) ? Number(name.slice(PREFIX.length).split('-')[0]) : 0;
+    if (!Number.isInteger(pid) || pid <= 0 || isAlive(pid)) continue;
+    const folder = path.join(tmp, name);
+    const tree = path.join(folder, 'tree');
+    await removeLinks(await linksUnder(folder));
+    // Run from inside it: which repository it is of is not known otherwise.
+    if (fs.existsSync(tree)) await git(['worktree', 'remove', '--force', tree], tree);
     await fs.promises.rm(folder, { recursive: true, force: true });
   }
 }

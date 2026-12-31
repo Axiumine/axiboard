@@ -44,13 +44,23 @@ export interface AskStart {
 }
 
 async function start({ ready, place, beside }: AskStart, defaults: Record<string, unknown>): Promise<void> {
-  const options = { ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !WITHOUT.has(key))), ...ready.options };
+  const name = nameOf(ready.options.initialPrompt);
+  const options = { ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !WITHOUT.has(key))), ...ready.options, ...(name && { sessionName: name }) };
   if (!beside) {
     await launchNewSession(place, options);
     return;
   }
   const newId = await launchNewSession(place, options, { focus: false });
   if (newId) defaultSplitPlace(beside, { direction: 'auto', scope: tileState.scope })(newId);
+}
+
+/** The longest name given to a session. */
+const NAMED = 60;
+
+/** The first line of the question, as main masked it in the first message: the name of the session. */
+function nameOf(prompt: unknown): string {
+  const line = typeof prompt === 'string' ? (prompt.split('\n')[0] ?? '').replace(/^Question: /, '').trim() : '';
+  return line.length > NAMED ? `${line.slice(0, NAMED - 1).trimEnd()}…` : line;
 }
 
 /** Checked first, as every start of an agent is; whether it was started. */

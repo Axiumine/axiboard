@@ -11,24 +11,31 @@ import { colors, spacing } from '@/theme';
 export function AgentField({ state }: { state: NewAgent }) {
   const { agents, agent, gone, failed, choose } = state;
   if (!agents.length && !gone && !failed) return null;
-  const chips = [{ id: null, name: 'None', icon: null, color: '' }, ...agents.map((a) => ({ id: a.id as string | null, name: a.name, icon: a.icon as string | null, color: a.color }))];
   return (
     <>
       <Text style={styles.label}>Agent</Text>
-      <View style={styles.chips}>
-        {chips.map((chip) => {
-          const on = (agent?.id ?? null) === chip.id;
-          return (
-            <Pressable key={String(chip.id)} onPress={() => choose(chip.id)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-              {chip.icon ? <AgentBadge icon={chip.icon} color={chip.color} size={18} /> : null}
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{chip.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <AgentChips agents={agents} selected={agent?.id ?? null} onPick={choose} />
       {gone ? <Text style={styles.warn}>That agent cannot be used any more. Choose another one.</Text> : null}
       {agent ? <AgentChecks state={state} /> : failed ? <Text style={styles.stop}>{failed}</Text> : null}
     </>
+  );
+}
+
+/** None, or one of the agents. */
+export function AgentChips({ agents, selected, onPick }: { agents: NewAgent['agents']; selected: string | null; onPick: (id: string | null) => void }) {
+  const chips = [{ id: null, name: 'None', icon: null, color: '' }, ...agents.map((a) => ({ id: a.id as string | null, name: a.name, icon: a.icon as string | null, color: a.color }))];
+  return (
+    <View style={styles.chips}>
+      {chips.map((chip) => {
+        const on = selected === chip.id;
+        return (
+          <Pressable key={String(chip.id)} onPress={() => onPick(chip.id)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+            {chip.icon ? <AgentBadge icon={chip.icon} color={chip.color} size={18} /> : null}
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{chip.name}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

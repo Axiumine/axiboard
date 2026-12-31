@@ -8,7 +8,10 @@ import path from 'node:path';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
 import type { TrialCase, TrialCheck, TrialResult, TrialVersion } from '../../../../shared/src/agent-trials';
+import { lender } from '../../checks/borrow';
+import { repositoryRootOf } from '../../checks/repositories';
 import { agentContext } from '../agent-context';
+import { maskSecrets } from '../ask-prompt';
 import { checkExpectation, type CheckPlace } from './checks';
 import { judgeQuestion, verdictOf } from './questions';
 import { ask, runCommand, runSession, type Place, type TrialMachine } from './session';
@@ -51,25 +54,38 @@ function judgeOf(deps: RunDeps, agent: AgentProfile, reviewerId: string): Pick<A
   return reviewer;
 }
 
+/** The paths a diff of git names. */
+const pathsIn = (diff: string): string[] => diff.split('\n').flatMap((line) => (line.startsWith('+++ b/') ? [line.slice(6).trimEnd()] : []));
+
 async function checked(deps: RunDeps, job: RunJob, done: Done, signal: AbortSignal): Promise<TrialCheck[]> {
   const { one, worktree, answer, place } = done;
   const diff = await changesOf(deps.git, worktree, one.commit);
+  // The installed packages of the folder, borrowed once the session ended so that it cannot write in them.
+  const packages = lender(repositoryRootOf(one.folder) ?? one.folder, worktree, pathsIn(diff));
   const checkPlace: CheckPlace = {
     worktree,
     diff,
     answer,
-    run: (command, minutes) => runCommand(deps.machine, { command, minutes, worktree }, place, signal),
+    async run(command, minutes) {
+      await packages.borrow();
+      return runCommand(deps.machine, { command, minutes, worktree }, place, signal);
+    },
     async judge(criteria, reviewerId) {
       const { cli, model, effort, instructions } = judgeOf(deps, job.agent, reviewerId);
-      const question = judgeQuestion(instructions, { criteria, request: one.request, diff, answer });
+      const question = judgeQuestion(instructions, { criteria, request: one.request, diff: maskSecrets(diff).text, answer: maskSecrets(answer).text });
       return verdictOf(await ask(deps.machine, { cli, model, effort, ...question, systemInFile: true }, place, signal));
     },
   };
   const checks: TrialCheck[] = [];
   // Those that only read come first: a command may write in the worktree.
   const ordered = [...one.expectations].sort((a, b) => Number(a.kind === 'command') - Number(b.kind === 'command'));
-  for (const expected of ordered) checks.push(await checkExpectation(expected, checkPlace));
-  return checks;
+  try {
+    for (const expected of ordered) checks.push(await checkExpectation(expected, checkPlace));
+    return checks;
+  } finally {
+    // Before the worktree goes: removing it must never reach what the links point at.
+    await packages.giveBack();
+  }
 }
 
 interface Turn {

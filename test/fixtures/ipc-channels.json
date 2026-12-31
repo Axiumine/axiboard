@@ -203,6 +203,7 @@
   "setAgentProjectRole": "invoke set-agent-project-role",
   "checkAgentLanding": "invoke check-agent-landing",
   "allowAgentLanding": "invoke allow-agent-landing",
+  "getAgentDuelRepositories": "invoke get-agent-duel-repositories",
   "startAgentDuel": "invoke start-agent-duel",
   "getAgentDuel": "invoke get-agent-duel",
   "keepAgentDuel": "invoke keep-agent-duel",

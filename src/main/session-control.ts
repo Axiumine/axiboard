@@ -180,7 +180,7 @@ type Views = ReturnType<typeof createViews>;
 function createStarting(deps: SessionControlDeps, { live, limits, squadLinks, runningSession }: Core, views: Views) {
   const { launcher, db, projects, liveState, liveStates, settingsFor, isCliEnabled, newId, log, createWorktree, carryClaudeAnswers = async () => {}, plans, app } = deps;
   const { projectByFolder, placeOf, hasFolder, destination, settingsOf, scope, reads } = views;
-  const resumed = new ResumeSession<FolderSettings>({ launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled, cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse });
+  const resumed = new ResumeSession<FolderSettings>({ launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled, cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse, agents: deps.agents });
   const starts = new SessionStarts({ launcher, db, live, limits, squadLinks, resumed, runningSession, destination, settingsFor, isCliEnabled, createWorktree, carryClaudeAnswers, newId, log, agents: deps.agents });
   const { inTurn } = starts;
   const linkedStart = { launcher, db, live, limits, squadLinks, launchOptions, newId, inTurn, destination, refuse };

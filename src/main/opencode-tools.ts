@@ -87,6 +87,8 @@ interface ChoiceOptions {
   customArgs?: string;
   /** The agent of the session, and the text of it to write (agents/agent-channel.ts). */
   agentStart?: { readOnly: boolean };
+  /** A read-only session whose agent cannot be used any more. */
+  agentReadOnly?: boolean;
   agentInstructions?: string;
 }
 
@@ -189,7 +191,8 @@ const withoutScript = (decided: Decided): Decided | { error: string } => (decide
 function agentEntry(ctx: ToolsContext, { launchId, isNew, options }: PlanRequest): AgentEntry | undefined {
   const start = options?.agentStart;
   if (start) return { text: options.agentInstructions ?? null, readOnly: start.readOnly };
-  return !isNew && ctx.hadAgent(launchId) ? { text: null, readOnly: false } : undefined;
+  const readOnly = options?.agentReadOnly === true;
+  return readOnly || (!isNew && ctx.hadAgent(launchId)) ? { text: null, readOnly } : undefined;
 }
 
 /** A session with an agent to give, or with a model or effort, does not start without them. */

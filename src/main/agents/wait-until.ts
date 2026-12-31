@@ -64,9 +64,11 @@ export class Waits {
     return changes > 0;
   }
 
-  /** The session is known under another id now. */
+  /** A session is known under another id now: the one that waits, or the one waited for. */
   rekey(from: string, to: string): void {
-    this.#deps.db.prepare<[string, string]>('UPDATE agent_waits SET sessionId = ? WHERE sessionId = ?').run(to, from);
+    const { db } = this.#deps;
+    db.prepare<[string, string]>('UPDATE agent_waits SET sessionId = ? WHERE sessionId = ?').run(to, from);
+    db.prepare<[string, string]>("UPDATE agent_waits SET spec = json_set(spec, '$.sessionId', ?) WHERE json_extract(spec, '$.sessionId') = ?").run(to, from);
   }
 
   /** Looks at each wait once; a look that is still going is not doubled. */
@@ -83,6 +85,11 @@ export class Waits {
   async #look(wait: Wait): Promise<void> {
     const { probes, now, wake, log } = this.#deps;
     try {
+      // The user went on by hand: there is nothing left to continue. A request the limit refuses is over too soon to be seen.
+      if (wait.spec.kind === 'continue' && probes.sessionState(wait.sessionId) === 'working' && now() - wait.createdAt >= TICK_MS * 2) {
+        this.cancel(wait.id);
+        return;
+      }
       const news = await waitNews(wait.spec, probes, { createdAt: wait.createdAt, now: now() });
       const said = news ?? (now() >= wait.expiresAt ? `The time limit is reached; you were waiting ${describeWait(wait.spec)}.` : null);
       // Cancelled while it was looked at: nothing is said.

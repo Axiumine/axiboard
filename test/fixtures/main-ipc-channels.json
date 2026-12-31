@@ -336,6 +336,7 @@
   "handle set-agent-project-role",
   "handle check-agent-landing",
   "handle allow-agent-landing",
+  "handle get-agent-duel-repositories",
   "handle start-agent-duel",
   "handle get-agent-duel",
   "handle keep-agent-duel",

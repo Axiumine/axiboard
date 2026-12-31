@@ -32,6 +32,8 @@ interface PendingSession {
   exited?: boolean;
   pendingLaunch?: PendingLaunchInfo | null;
   realSessionId?: string;
+  /** Of an agent's session: what the conversations of its process carry. */
+  originTag?: string;
   projectId?: string | null;
   pty?: { relabel?(labels: Record<string, string>): void } | null;
 }
@@ -165,6 +167,42 @@ function resolveLaunches(get: GetDeps, candidatePaths: readonly string[], harnes
     const signals = transcriptOf(deps, harness, session.pendingLaunch, candidatePaths);
     if (signals) adopt(deps, tempId, session, signals);
   }
+  followConversations(deps, candidatePaths, harnessId);
+}
+
+const ROLLOUT = /[\\/]rollout-[^\\/]*\.jsonl$/;
+
+/** An agent's session that has its id, and whose process may begin another conversation (Codex's /new). */
+const isFollowed = (session: PendingSession): boolean => !session.exited && !!session.originTag && !session.pendingLaunch;
+
+/** A fork of the conversation may be a launch of the app's that still waits for it. */
+function awaitsForkOf({ activeSessions }: PendingLaunchDeps, source: unknown): boolean {
+  return !!source && [...activeSessions.values()].some((session) => isWaiting(session) && session.pendingLaunch.forkFrom === source);
+}
+
+function isBegunBy(deps: PendingLaunchDeps, session: PendingSession, signals: unknown): signals is LaunchSignals {
+  if (!isLaunchSignals(signals) || signals.originator !== session.originTag || signals.isSubagent) return false;
+  const { sessionId, forkedFrom } = signals;
+  return !deps.activeSessions.has(sessionId) && !deps.isSessionIdClaimed(sessionId) && !awaitsForkOf(deps, forkedFrom);
+}
+
+/**
+ * A /new in an agent's session begins a conversation that names no other, only the tag of the process: it is of the
+ * same agent, with the same limits. The session keeps the id it has.
+ */
+function followConversations(deps: PendingLaunchDeps, candidatePaths: readonly string[], harnessId: string | null): void {
+  for (const [key, session] of deps.activeSessions) {
+    if (!isFollowed(session)) continue;
+    const harness = deps.getHarness(session.runtime);
+    if (harnessId && harness.id !== harnessId) continue;
+    const current = session.realSessionId || key;
+    for (const filePath of candidatePaths.filter((file) => ROLLOUT.test(file))) {
+      const signals = harness.readLaunchSignals(filePath);
+      if (!isBegunBy(deps, session, signals) || signals.sessionId === current) continue;
+      deps.claimSessionId(signals.sessionId);
+      agentLaunches.inherited(current, signals.sessionId);
+    }
+  }
 }
 
 /** Each CLI a session still waits for, with the earliest spawn time of them. */
@@ -226,11 +264,11 @@ function sweepLaunches(get: GetDeps): void {
   }
 }
 
-/** Is any session still waiting for its transcript to appear? */
+/** Is any session still waiting for its transcript to appear, or followed for the ones it may begin? */
 function anyWaiting(get: GetDeps): boolean {
   const { activeSessions } = get();
   for (const session of activeSessions.values()) {
-    if (isWaiting(session)) return true;
+    if (isWaiting(session) || isFollowed(session)) return true;
   }
   return false;
 }

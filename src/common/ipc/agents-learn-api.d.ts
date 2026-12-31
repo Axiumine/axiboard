@@ -70,7 +70,7 @@ export interface AgentLearnProposal {
 export type AgentLearnResult =
   /** Saved as proposals of the agent. `skipped`: what it has already, or what had no quote of the text that was sent. */
   | { kind: 'proposals'; profileId: string; items: AgentLearnProposal[]; skipped: number }
-  | { kind: 'skill'; profileId: string; draft: AgentSkillDraft }
+  | { kind: 'skill'; profileId: string; draft: AgentSkillDraft; warnings: string[] }
   | { kind: 'questions'; questions: string[] }
   | { kind: 'draft'; name: string; role: string; instructions: string }
   | { kind: 'project'; name: string; role: string; instructions: string; commands: AgentLearnCommand[]; memories: AgentLearnSeed[] }

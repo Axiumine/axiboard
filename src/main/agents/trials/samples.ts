@@ -4,6 +4,8 @@
 // error, each asked about twice, as it is and with the error put in (mutate.ts).
 
 import { CALIBRATION_DIFFS } from '../../../../shared/src/agent-trials';
+import { isSecretPath } from '../../../common/factory/escalation';
+import { maskSecrets } from '../ask-prompt';
 import { plant, type Planted } from './mutate';
 import type { Git } from './worktree';
 
@@ -23,7 +25,12 @@ interface Candidate {
 }
 
 async function sampleOf(git: Git, folder: string, { commit, subject }: Candidate, seed: number): Promise<Sample | null> {
-  const diff = await git(['show', '--format=', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=8', commit], folder);
+  const named = await git(['show', '--format=', '--no-renames', '--name-only', '-z', commit], folder);
+  // A file that may hold secrets goes to no provider, and what looks like one in the others is masked.
+  const paths = named.split('\0').filter((name) => name.trim() && !isSecretPath(name.trim()));
+  if (!paths.length) return null;
+  const shown = await git(['-c', 'core.quotePath=false', 'show', '--format=', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=8', commit, '--', ...paths.map((name) => `:(top,literal)${name.trim()}`)], folder);
+  const diff = maskSecrets(shown).text;
   if (diff.split('\n').length > MOST_LINES) return null;
   const planted = plant(diff, seed);
   return planted && { commit, subject, diff, planted };

@@ -12,10 +12,13 @@ let closeOpen: (() => void) | null = null;
 async function open(request: LearnRequest, openPage: ((id: string, tab: string) => void) | null): Promise<void> {
   const agents = (await window.api.getAgentProfiles()).filter((agent) => agent.status === 'active');
   closeOpen?.();
-  openInBody((close) => {
-    closeOpen = close;
-    return <LearnDialog request={request} agents={agents} openPage={openPage} onClose={close} />;
-  });
+  openInBody(
+    (close) => {
+      closeOpen = close;
+      return <LearnDialog request={request} agents={agents} openPage={openPage} onClose={close} />;
+    },
+    { holdsFocus: true },
+  );
 }
 
 /** `openPage` is how this window shows an agent's page; a window with no Agents tab gives none. */

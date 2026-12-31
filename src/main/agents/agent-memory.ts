@@ -21,7 +21,7 @@ export interface MemoryDeps {
   db: Database.Database;
   projectExists(projectId: string): boolean;
   /** The repositories of a project, and whether a key is one of a project's (repository-key.ts). */
-  repositories: { keysOf(projectId: string): string[]; all(): readonly { key: string }[] };
+  repositories: { keysOf(projectId: string): string[]; all(): readonly { key: string; projectIds: readonly string[] }[] };
   now(): string;
   newId(): string;
 }
@@ -101,11 +101,18 @@ export class AgentMemoryBook {
       const key = scopeKey(projectId, repository);
       sizes.set(key, sizeOf(key) + text.length);
     }
-    const scopes = [...sizes.keys()].map((key) => {
-      if (!key.startsWith('p:')) return key === '' ? 0 : sizeOf(key);
-      return this.#deps.repositories.keysOf(key.slice(2)).reduce((sum, repository) => sum + sizeOf(`r:${repository}`), sizeOf(key));
-    });
-    return sizeOf('') + Math.max(0, ...scopes);
+    // A project counts with its repositories, also when none of its own entries is there.
+    const alone = [...sizes.keys()].filter((key) => key.startsWith('r:')).map(sizeOf);
+    const inProjects = this.#projectsOf([...sizes.keys()]).map((id) => this.#deps.repositories.keysOf(id).reduce((sum, repository) => sum + sizeOf(`r:${repository}`), sizeOf(`p:${id}`)));
+    return sizeOf('') + Math.max(0, ...alone, ...inProjects);
+  }
+
+  /** The projects that get one of these scopes: its own, or that of one of their repositories. */
+  #projectsOf(scopes: readonly string[]): string[] {
+    const own = scopes.filter((key) => key.startsWith('p:')).map((key) => key.slice(2));
+    if (!scopes.some((key) => key.startsWith('r:'))) return own;
+    const linked = this.#deps.repositories.all().flatMap(({ key, projectIds }) => (scopes.includes(`r:${key}`) ? projectIds : []));
+    return [...new Set([...own, ...linked])];
   }
 
   /** An entry the user writes: used at once. */

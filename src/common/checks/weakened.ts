@@ -17,7 +17,7 @@ const IMPORTS: readonly RegExp[] = [/^\s*(?:import|from|use)\b/, /\brequire\(/];
 const SKIPS: readonly RegExp[] = [
   /\b(?:it|test|describe|context|suite)\.(?:skip|only|todo|fixme)\b/,
   /\.(?:concurrent|serial|sequential)\.(?:skip|only)\b/,
-  /\b(?:xit|xdescribe|xtest|fit|fdescribe)\(/,
+  /(?<![.\w$])(?:xit|xdescribe|xtest|fit|fdescribe)\(\s*(?:['"`]|$)/,
   /\bskip:\s*(?:true\b|['"`])/,
   /@pytest\.mark\.(?:skip|skipif|xfail)\b/,
   /\bpytest\.skip\(/,
@@ -26,6 +26,15 @@ const SKIPS: readonly RegExp[] = [
   /@(?:Disabled|Ignore)\b/,
 ];
 const SUPPRESSIONS: readonly RegExp[] = [/eslint-disable/, /@ts-(?:ignore|nocheck|expect-error)\b/, /#\s*noqa\b/, /#\s*type:\s*ignore\b/, /#!?\[allow\(/, /@SuppressWarnings\b/, /\/\/\s*nolint\b/, /swiftlint:disable/];
+/** Asserts that hold whatever the code does. */
+const ALWAYS_TRUE: readonly RegExp[] = [
+  /\bassert(?:\.ok|True)?\(\s*(?:true|True|1)\s*[,)]/,
+  /\bassert!\(\s*true\s*[,)]/,
+  /\bexpect\(\s*(true|false|\d+)\s*\)\.(?:toBe|toEqual|toStrictEqual)\(\s*\1\s*\)/,
+  /\bexpect\(\s*true\s*\)\.toBeTruthy\(/,
+  /\bassert\.(?:equal|strictEqual|deepEqual|deepStrictEqual)\(\s*(true|false|\d+)\s*,\s*\1\s*[,)]/,
+  /^\s*assert\s+True\s*(?:,|#|$)/,
+];
 const THRESHOLD_KEYS = ['lines', 'branches', 'functions', 'statements', 'fail_under', 'fail-under', 'threshold', 'atLeast'];
 /** What stands between a setting and its number. */
 const BETWEEN = /[\s"':=,{}()[\]]+/;
@@ -39,7 +48,8 @@ const matching =
     patterns.some((pattern) => pattern.test(line));
 const isImport = matching(IMPORTS);
 const hasAssert = matching(ASSERTS);
-const isAssert = (line: string): boolean => !isImport(line) && hasAssert(line);
+const isAlwaysTrue = matching(ALWAYS_TRUE);
+const isAssert = (line: string): boolean => !isImport(line) && !isAlwaysTrue(line) && hasAssert(line);
 const isSkip = matching(SKIPS);
 const isSuppression = matching(SUPPRESSIONS);
 const plural = (n: number, word: string): string => (n === 1 ? `${n} ${word}` : `${n} ${word}s`);
@@ -48,7 +58,8 @@ function testFindings({ path, added, removed }: PatchedFile): Weakening[] {
   if (!isTestFile(path)) return [];
   const asserts = count(removed, isAssert) - count(added, isAssert);
   const skips = count(added, isSkip) - count(removed, isSkip);
-  return [...found(path, 'asserts', asserts, `removed ${plural(asserts, 'assert')}`), ...found(path, 'skips', skips, `added ${plural(skips, 'skip or only')}`)];
+  const empty = count(added, isAlwaysTrue) - count(removed, isAlwaysTrue);
+  return [...found(path, 'asserts', asserts, `removed ${plural(asserts, 'assert')}`), ...found(path, 'trivial', empty, `added ${plural(empty, 'assert')} that cannot fail`), ...found(path, 'skips', skips, `added ${plural(skips, 'skip or only')}`)];
 }
 
 function found(file: string, kind: WeakeningKind, n: number, what: string): Weakening[] {

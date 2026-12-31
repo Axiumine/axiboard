@@ -15,6 +15,7 @@ import { openLearnDialog } from './learn-dialog';
 import { SkillEditor } from './SkillsTab-editor';
 import { SkillImport } from './SkillsTab-import';
 import { isNewSkill } from './SkillsTab-model';
+import { leaveEditors } from './unsaved-editors';
 import { SkillProposal } from './SkillsTab-proposal';
 import { SkillRow } from './SkillsTab-row';
 
@@ -68,6 +69,10 @@ export function SkillsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   const read = useAgentSkills(profile.id);
   const [open, setOpen] = useState<Open>(null);
   const close = (): void => setOpen(null);
+  // What is being written goes with the editor another choice replaces.
+  const show = (next: Open): void => {
+    if (leaveEditors()) setOpen(next);
+  };
   const save = async (draft: AgentSkillDraft): Promise<boolean> => {
     const saved = await changing(() => window.api.saveAgentSkill(profile.id, draft));
     if (saved) read.reload();
@@ -76,13 +81,13 @@ export function SkillsTab({ profile }: Readonly<AgentTabProps>): ReactElement {
   return (
     <ReadState read={read}>
       <div className="agp-page">
-        <Toolbar profileId={profile.id} onOpen={setOpen} />
+        <Toolbar profileId={profile.id} onOpen={show} />
         {open?.kind === 'edit' ? <SkillEditor key={open.draft.id ?? ''} start={open.draft} taken={read.data.filter((skill) => skill.id !== open.draft.id).map((skill) => skill.name)} onSave={save} onClose={close} /> : null}
         {open?.kind === 'import' ? <SkillImport agentId={profile.id} onClose={close} onImported={read.reload} /> : null}
         {read.data.map((skill) => (
           <SkillProposal key={skill.id} skill={skill} reload={read.reload} />
         ))}
-        <List agent={profile} skills={read.data} reload={read.reload} onOpen={setOpen} />
+        <List agent={profile} skills={read.data} reload={read.reload} onOpen={show} />
       </div>
     </ReadState>
   );

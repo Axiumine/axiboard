@@ -18,6 +18,7 @@ const SCHEMA = `
     id TEXT PRIMARY KEY,
     batchId TEXT NOT NULL,
     projectId TEXT NOT NULL,
+    repository TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL,
     text TEXT NOT NULL,
     entryId TEXT NOT NULL,
@@ -44,4 +45,6 @@ const SCHEMA = `
 
 export function createUnattendedTables(db: Database.Database): void {
   db.exec(SCHEMA);
+  // A queue made before it had a repository.
+  if (!db.prepare("SELECT name FROM pragma_table_info('agent_night_items') WHERE name = 'repository'").all().length) db.exec("ALTER TABLE agent_night_items ADD COLUMN repository TEXT NOT NULL DEFAULT ''");
 }

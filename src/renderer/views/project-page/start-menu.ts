@@ -5,7 +5,7 @@
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import { ICONS, PICONS } from '../../ui/icons';
 import { agentMenuIcon, agentMenuRows, defaultMenuAgent, menuAgents, needsDefaults, readDefaults } from '../agent-profiles/agent-menu';
-import { startAgentSession } from '../agent-profiles/agent-actions';
+import { startOrTell } from '../agent-profiles/agent-actions';
 import { openDuelStart } from '../agent-profiles/quality-open';
 import { cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { call } from './shell-page';
@@ -75,7 +75,7 @@ export function showStartItemMenu(project: ShellProject, item: StartItem, anchor
 
 function openStartMenu(project: ShellProject, { kind, itemText, prompt }: StartItem, anchor: Element): void {
   const planItem = { file: kind, itemText };
-  const agents = agentRows(project, (agent) => void startAgentSession(agent, more.launchTargetFor(project, null), { initialPrompt: prompt, planItem }));
+  const agents = agentRows(project, (agent) => startOrTell(agent, more.launchTargetFor(project, null), { initialPrompt: prompt, planItem }));
   const items: Array<Record<string, unknown>> = [...factoryRows(project, kind, anchor), { head: 'Start a session on this' }, ...agents.first, ...own.startItemRows(project, null, prompt, planItem), ...agents.all];
   const tracks = (project.tracks || []).filter((t) => t.status !== 'done');
   if (tracks.length) {

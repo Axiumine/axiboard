@@ -9,7 +9,7 @@ import { attempt } from '../../ui/attempt';
 import { ask, CHANGES } from './data';
 import { Detail } from './detail';
 import { newSessionWith } from './list-actions';
-import { cliName, plural, runsWith } from './model';
+import { cliName, mayStartSessions, plural, runsWith } from './model';
 import type { TabProps } from './tab-props';
 
 /** "See the exact text": asks where, then shows what a new session would be told there. */
@@ -70,10 +70,7 @@ function Facts({ agent, row }: Readonly<Pick<TabProps, 'agent' | 'row'>>): React
 export function OverviewTab({ agent, row, focused }: TabProps): ReactNode {
   const { navigation } = useShell();
   const context = useContextText(agent.id);
-  useKeys(focused && !context.shown, [
-    { key: 'x', label: 'see the exact text', run: context.see },
-    { key: 'return', label: 'new session', run: () => newSessionWith({ navigation }, agent.id) },
-  ]);
+  useKeys(focused && !context.shown, [{ key: 'x', label: 'see the exact text', run: context.see }, ...(mayStartSessions(agent) ? [{ key: 'return', label: 'new session', run: () => newSessionWith({ navigation }, agent.id) }] : [])]);
   if (context.shown) return <Detail title={context.shown.title} text={context.shown.text} focused={focused} close={context.close} />;
   return (
     <Scroll focused={focused}>

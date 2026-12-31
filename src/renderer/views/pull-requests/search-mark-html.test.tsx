@@ -34,6 +34,12 @@ for (const query of ['login', 'log login', '*.sql', '', '<b>', 'amp']) {
   });
 }
 
+test('an entity named as a member of every object is one that is not known', () => {
+  const marked = '<mark class="pr-hit">login</mark>';
+  expect(prMarkInHtml('&constructor;login &toString; login', prParseSearch('login'))).toBe(`&constructor;${marked} &toString; ${marked}`);
+  expect(prMarkInHtml('&constructor;', prParseSearch('function'))).toBe('&constructor;');
+});
+
 test('a "<" that opens no tag, and a tag or a comment that never ends, are text', () => {
   const search = prParseSearch('login');
   const marked = '<mark class="pr-hit">login</mark>';

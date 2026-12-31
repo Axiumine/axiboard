@@ -18,6 +18,7 @@ import { pageDeps } from './page-deps';
 import { gitGraphApi } from './api-call';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
+import { fieldsIn } from '../../../common/unknown-values';
 
 export { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphApi };
 
@@ -160,11 +161,10 @@ export function gitGraphUiKey(projectId: string): string {
   return `gitGraph.ui.${projectId}`;
 }
 
-/** The saved text, taken as gitGraphSaveUiPrefs wrote it: nothing else writes the key. */
+/** The saved text, taken as gitGraphSaveUiPrefs wrote it; one that holds no object says nothing. */
 function savedPrefs(text: string): GgUiPrefs;
 function savedPrefs(text: string): unknown {
-  const saved: unknown = JSON.parse(text);
-  return saved;
+  return fieldsIn(JSON.parse(text));
 }
 
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {

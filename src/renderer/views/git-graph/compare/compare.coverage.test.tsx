@@ -138,6 +138,17 @@ test('a comparison with no file changed says so, and one that failed to load say
   expect(one.host.querySelector('#gg-cmp-summary')?.textContent).toBe('1 file changed across 1 step');
 });
 
+test('a step that gets no answer is said, and the comparison is asked for again when it is opened again', async () => {
+  setApi({ detail: undefined });
+  const same = spec();
+  const { host, view } = await drawn(same);
+  expect(view.error).toBe('Could not compare these commits.');
+  expect(host.querySelector('.gg-error-state')?.textContent).toBe('Could not compare these commits.');
+  setApi();
+  const again = await drawn(same);
+  expect(again.host.querySelector('.gg-cmp-row')).not.toBeNull();
+});
+
 test('the table is drawn again, keeping the view, when the comparison was already loaded', async () => {
   const same = spec();
   const first = await drawn(same);

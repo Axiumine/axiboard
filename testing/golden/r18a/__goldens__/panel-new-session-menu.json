@@ -216,7 +216,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a recent folder",
@@ -416,7 +416,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "popover kept inside the window",
@@ -430,7 +430,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "Choose folder…",
@@ -630,7 +630,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a known folder added",
@@ -830,7 +830,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a new folder added",
@@ -1030,7 +1030,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

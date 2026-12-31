@@ -215,7 +215,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "refreshed",
@@ -415,12 +415,12 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "refreshed out of sight",
       "html": [
-        "<div hidden=\"\" id=\"overview-panel\">",
+        "<div id=\"overview-panel\">",
         "  <div class=\"ovp-actions\">",
         "    <div class=\"ovp-row\">",
         "      <button class=\"ovp-btn ovp-new\" title=\"Start a session\" type=\"button\">+ New session</button>",
@@ -615,7 +615,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

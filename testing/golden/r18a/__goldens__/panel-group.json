@@ -215,7 +215,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "by folder",
@@ -449,7 +449,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "carousels",
@@ -683,7 +683,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "carousels down",
@@ -917,7 +917,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "fit",
@@ -1151,7 +1151,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "scroll",
@@ -1385,7 +1385,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "sections",
@@ -1619,7 +1619,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "a click between the buttons",
@@ -1851,7 +1851,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "by project",
@@ -2085,7 +2085,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "no groups again",
@@ -2319,7 +2319,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

@@ -52,7 +52,7 @@ export const overviewLeftOut = new Set<string>();
 export const overviewSearchKept = new Set<string>();
 
 export interface PanelState {
-  /** #overview-panel once built (or the project popover it is drawn in). */
+  /** The bar the panel was built in. */
   el: HTMLElement | null;
   /** The search field's debounce. */
   timer: ReturnType<typeof setTimeout> | 0;

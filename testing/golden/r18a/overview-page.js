@@ -450,7 +450,7 @@ async function loadOverviewPage(golden, opts = {}) {
   /** The sidebar around the page: what shows, and the results bar of the panel (it follows every render). */
   const sidebar = () => {
     const shown = (/** @type {string} */ id) => doc.getElementById(id).style.display || 'shown';
-    const bar = doc.querySelector('.ov-filterbar .ovp-results') || doc.querySelector('#overview-panel .ovp-results');
+    const bar = doc.querySelector('.ov-filterbar .ovp-results');
     const text = (/** @type {string} */ sel) => {
       const el = bar && bar.querySelector(sel);
       return el && !el.hidden ? el.textContent : null;
@@ -459,7 +459,6 @@ async function loadOverviewPage(golden, opts = {}) {
       filters: shown('session-filters'),
       search: shown('search-bar'),
       content: shown('sidebar-content'),
-      panel: doc.getElementById('overview-panel').hidden ? 'hidden' : 'shown',
       results: bar && !bar.hidden ? { count: text('.ovp-results-count'), restore: text('.ovp-restore'), stop: text('.ovp-stop') } : null,
     };
   };

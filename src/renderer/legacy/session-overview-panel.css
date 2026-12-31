@@ -1,20 +1,7 @@
-/* The Sessions tab's controls of the Session Overview
-   (session-overview-panel.js): a column of sections in the sidebar, in place of
-   the session list. The combos reuse .session-filter-select (style.css). */
+/* The controls of the Session Overview (session-overview-panel.js), in the
+   page's bar or a project's "Filter & view" popover. The combos reuse
+   .session-filter-select (style.css). */
 
-#overview-panel {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 2px 20px 16px;
-  font-size: 12px;
-  color: var(--axc-plain-a0a0b4);
-}
-#overview-panel[hidden],
-#overview-panel [hidden],
 .ov-filterbar [hidden] { display: none !important; }
 
 /* The same controls on the page (OverviewBar.tsx): one row that wraps, and two menus. */

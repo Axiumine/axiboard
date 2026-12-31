@@ -4,7 +4,7 @@
       "host": null,
       "shown": false
     },
-    "sidebar": {
+    "bar": {
       "host": "overview-panel",
       "shown": true
     },
@@ -13,10 +13,6 @@
       "shown": true
     },
     "popoverGone": {
-      "host": "overview-panel",
-      "shown": true
-    },
-    "hidden": {
       "host": null,
       "shown": false
     }
@@ -25,7 +21,7 @@
     {
       "step": "showOverviewPanelIn(null) does nothing",
       "html": [
-        "<div hidden=\"\" id=\"overview-panel\">",
+        "<div id=\"overview-panel\">",
         "  <div class=\"ovp-actions\">",
         "    <div class=\"ovp-row\">",
         "      <button class=\"ovp-btn ovp-new\" title=\"Start a session\" type=\"button\">+ New session</button>",
@@ -241,7 +237,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

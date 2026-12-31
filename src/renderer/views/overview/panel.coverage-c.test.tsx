@@ -27,7 +27,7 @@ vi.mock('../project-flows/island', async () => (await import('../../../../testin
 vi.mock('../projects/menus-items', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.menusItems());
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
-import { getOverviewSearch, overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewTab } from './panel';
+import { getOverviewSearch, overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewPanelIn } from './panel';
 
 const state = ovPanelOf(overviewPanelPage.globals());
 const api = { getHarnesses: vi.fn(), searchSessions: vi.fn() };
@@ -39,12 +39,12 @@ const select = (selector: string): HTMLSelectElement => queryOf(root(), selector
 const button = (selector: string): HTMLButtonElement => queryOf(root(), selector, HTMLButtonElement);
 const lastPatch = (): unknown => must(fns.setOverviewPrefs.mock.calls.at(-1))[0];
 const build = (): void => {
-  showOverviewTab();
+  showOverviewPanelIn(root());
 };
 
 beforeEach(() => {
   resetWorld();
-  setHtml(document.body, '<div id="main"></div><div id="overview-panel" hidden></div>');
+  setHtml(document.body, '<div id="main"></div><div id="overview-panel"></div>');
   Object.assign(state, { el: null, timer: 0, seq: 0, clis: null, listsKey: '', frame: 0, sliders: {}, popover: null });
   setOverviewSearch(null);
   overviewLeftOut.clear();

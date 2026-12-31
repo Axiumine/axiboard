@@ -26,7 +26,7 @@ vi.mock('../project-flows/island', async () => (await import('../../../../testin
 vi.mock('../projects/menus-items', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.menusItems());
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
-import { overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewTab } from './panel';
+import { overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewPanelIn } from './panel';
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());
@@ -48,12 +48,12 @@ const prefs = (patch: Record<string, Record<string, unknown> | boolean> = {}): P
 };
 const draw = (patch?: Record<string, Record<string, unknown> | boolean>): void => {
   world.prefs = prefs(patch);
-  showOverviewTab();
+  showOverviewPanelIn(root());
 };
 
 beforeEach(() => {
   resetWorld();
-  setHtml(document.body, '<div id="main"></div><div id="overview-panel" hidden></div>');
+  setHtml(document.body, '<div id="main"></div><div id="overview-panel"></div>');
   Object.assign(state, { el: null, timer: 0, seq: 0, clis: null, listsKey: '', frame: 0, sliders: {}, popover: null });
   setOverviewSearch(null);
   overviewLeftOut.clear();

@@ -74,7 +74,7 @@
     {
       "step": "no popover made: nothing to keep inside",
       "html": [
-        "<div hidden=\"\" id=\"overview-panel\"></div>"
+        "<div id=\"overview-panel\"></div>"
       ],
       "log": [],
       "calls": [],

@@ -13,6 +13,7 @@ import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
+import { ON_COMPUTER } from '@/shell/words';
 import { onTouch } from '@/shell/touch';
 
 /** One of two sessions side by side: its header, Chat or Terminal, and what writes to it, all its own. */
@@ -80,7 +81,7 @@ export function SessionColumn({
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} />
+      <SessionBody banded={ON_COMPUTER} data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} />
       <SessionActions session={actions && session ? session : null} onClose={() => setActions(false)} extra={options} />
     </View>
   );

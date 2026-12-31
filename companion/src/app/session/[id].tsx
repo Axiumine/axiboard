@@ -34,6 +34,7 @@ import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { SideBySide } from '@/components/session/SideBySide';
 import { useBeside, useFitsBeside } from '@/split/useBeside';
 import { useSplitMenu } from '@/split/useSplitMenu';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
@@ -139,7 +140,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
             <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <ContinueAt sessionId={sessionId} />
-            <QualityBar sessionId={sessionId} />
+            <QualityBar sessionId={sessionId} noteOnly={ON_COMPUTER} />
             <View style={styles.body}>
               <ChatView
                 sessionId={sessionId}
@@ -201,7 +202,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
           session={session}
         />
       </SessionSwipe>
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
+      <SessionBody banded={ON_COMPUTER} data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
       <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />
       {besideMenu.sheet}

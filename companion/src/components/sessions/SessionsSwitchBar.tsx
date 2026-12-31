@@ -9,6 +9,7 @@ import { useAreaWidth } from '@/layout/size';
 import { projectSessions } from '@/projects/model';
 import { useProject } from '@/projects/queries';
 import { isLive } from '@/sessions/search-stop';
+import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { Tool } from './ListControls';
@@ -29,6 +30,7 @@ export function SessionsSwitchBar({
   only,
   onChange,
   children,
+  trailing,
 }: {
   projectId: string;
   value: SessionsSegment;
@@ -39,14 +41,27 @@ export function SessionsSwitchBar({
   waiting?: boolean;
   onChange: (next: SessionsSegment) => void;
   children?: ReactNode;
+  /** A computer's: what follows the views, which stand on the right there. */
+  trailing?: ReactNode;
 }) {
   const width = useAreaWidth();
   const { project } = useProject(projectId);
   const live = useConnection((s) => s.live);
   const running = project ? projectSessions(project).filter((s) => isLive(live[s.sessionId])) : [];
+  const views = <SegmentedControl<SessionsSegment> tab={value} onChange={onChange} waiting={waiting} keys={only ? ['cards'] : plain ? ['terminal', 'cards'] : ['chat', 'terminal', 'cards']} compact iconsOnly={width < ROOM_FOR_LABELS} />;
+  // On a computer one band: what the view names, then the views and their buttons. Stop all is in the project's menu.
+  if (ON_COMPUTER) {
+    return (
+      <View style={[styles.bar, styles.band]}>
+        <View style={styles.rest}>{children}</View>
+        {views}
+        {trailing}
+      </View>
+    );
+  }
   return (
     <View style={styles.bar}>
-      <SegmentedControl<SessionsSegment> tab={value} onChange={onChange} waiting={waiting} keys={only ? ['cards'] : plain ? ['terminal', 'cards'] : ['chat', 'terminal', 'cards']} compact iconsOnly={width < ROOM_FOR_LABELS} />
+      {views}
       <View style={styles.rest}>{children}</View>
       {running.length ? <Tool icon="stop-circle-outline" label={width < ROOM_FOR_LABELS ? String(running.length) : `Stop ${running.length} running`} a11y={`Stop ${running.length} running`} danger onPress={() => askToStop(running, '', `in ${project?.name}`)} /> : null}
     </View>
@@ -54,6 +69,7 @@ export function SessionsSwitchBar({
 }
 
 const styles = StyleSheet.create({
+  band: { minHeight: 40, paddingVertical: 2, paddingEnd: spacing.sm },
   rest: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bar: {
     minHeight: 52,

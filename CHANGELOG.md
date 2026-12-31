@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.40.2] - 2026-12-31
+
+### Changed
+
+- This version brings all of 1.39.2, 1.40.0 and 1.40.1 below, which were not published: a check stopped each release.
+
+### Security
+
+- `ws` 8.23.4 and 7.5.16 in Axiboard Mobile, without two weaknesses made public on 31 December (GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w).
+
 ## [1.40.1] - 2026-12-31
 
 ### Changed
 
-- The first version published after 1.39.1: it brings all of 1.39.2 and 1.40.0 below, whose releases stopped at the code inspection.
+- Nothing a user would notice: the corrections that the code inspection asked for.
 
 ## [1.40.0] - 2026-12-30
 

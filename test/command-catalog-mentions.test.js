@@ -73,12 +73,21 @@ test('picking one completes what was typed, with a space, and nothing of the com
 
 test('a message that names agents tells the CLI what they are and how each works, each once', () => {
   const how = 'start_session with "agent" for work on files, agent_brief for short work of a subagent, ask_agent for a question. Pass all that is needed.)';
-  assert.equal(M.withAgentRequests('@Reviewer and (@qa, then @reviewer.', ['reviewer', 'qa']), `@Reviewer and (@qa, then @reviewer.\n(Axiboard agents "reviewer" and "qa": ${how}`);
-  assert.equal(M.withAgentRequests('@qa look', ['reviewer', 'qa']), `@qa look\n(Axiboard agent "qa": ${how}`);
+  assert.equal(M.withAgentRequests('@Reviewer and (@qa, then @reviewer.', agents), `@Reviewer and (@qa, then @reviewer.\n(Axiboard agents "reviewer" and "qa": ${how}`);
+  assert.equal(M.withAgentRequests('@qa look', agents), `@qa look\n(Axiboard agent "qa": ${how}`);
+});
+
+test('a squad is offered in a group of its own, and a message that names one says that who reads it leads it', () => {
+  const squad = { slug: 'interface-squad', name: 'Interface squad', role: 'Builds screens', isSquad: true };
+  assert.deepEqual(M.mentionSuggestions([squad], '@squ', 'claude'), [entry('interface-squad', 'Builds screens', 'Squads')]);
+  const lead = '\n(Axiboard squad "interface-squad": call list_agents with "squad" to get its members and how they work, then lead it yourself.)';
+  assert.equal(M.withAgentRequests('@interface-squad redo it', [squad]), `@interface-squad redo it${lead}`);
+  const both = M.withAgentRequests('@interface-squad with @qa', [...agents, squad]);
+  assert.match(both, /\n\(Axiboard agent "qa": .*\)\n\(Axiboard squad "interface-squad": /);
 });
 
 test('a path, an address, another name or an unknown agent asks for nobody', () => {
-  for (const text of ['@reviewer/file', 'a@reviewer', '@reviewer.md', '@reviewer_x', 'x/@reviewer', '"@reviewer', '@stranger', '', undefined]) assert.equal(M.withAgentRequests(text, ['reviewer']), text, String(text));
+  for (const text of ['@reviewer/file', 'a@reviewer', '@reviewer.md', '@reviewer_x', 'x/@reviewer', '"@reviewer', '@stranger', '', undefined]) assert.equal(M.withAgentRequests(text, agents), text, String(text));
 });
 
 test("the line of a user's own skill says how often it was used and when last", () => {

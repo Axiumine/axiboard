@@ -159,6 +159,26 @@ export class AgentSkillBook {
     return this.#insert({ ...this.#blank(profileId), name, description: words.description, proposal, source });
   }
 
+  /** Words that come from a file: a new skill, or a change of the agent's own of that name. Either waits for the user. */
+  offer(profileId: string, words: SkillWords, source: string): AgentSkill {
+    const before = this.#named(profileId, words.name);
+    return before ? this.#update({ ...before, proposal: { at: this.#deps.now(), ...words, sourceSessionId: null } }) : this.importOne(profileId, words, source);
+  }
+
+  /** A skill of the catalog as the catalog has it, in the place of the agent's own of that name. A change that waits goes on waiting. */
+  restore(profileId: string, words: SkillWords, source: string): AgentSkill {
+    const before = this.#named(profileId, words.name);
+    if (!before) return this.install(profileId, words, source);
+    const own = { files: [], ...words };
+    return this.#update({ ...before, ...own, on: true, approvedHash: skillHash(own), updatedAt: this.#deps.now() });
+  }
+
+  /** Whether the agent has it in use with these very words. */
+  isInUse(profileId: string, words: SkillWords): boolean {
+    const skill = this.#named(profileId, words.name);
+    return skill !== null && skill.on && skill.approvedHash === skillHash(words);
+  }
+
   #freeName(profileId: string, wanted: string): string {
     const taken = new Set(this.list(profileId).map((skill) => skill.name));
     if (!taken.has(wanted)) return wanted;

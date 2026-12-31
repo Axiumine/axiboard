@@ -231,5 +231,5 @@ test('the text the app wrote for an OpenCode session is looked for in its row, a
 test('an OpenCode session is told of the agents too, as the others are', async () => {
   assert.equal(await startApp(createStore()).given.moreInstructions('lead'), '', 'nothing when there is none');
   const ready = { areas: [{ id: 'design', name: 'Design' }], agents: [{ id: 'ui-designer', name: 'UI designer', role: 'draws screens', area: 'design', icon: 'globe', color: 'blue', skills: [] }] };
-  assert.match(await startApp(createStore(), ready).given.moreInstructions('lead'), /^- The user has agents in Axiboard\./);
+  assert.match(await startApp(createStore(), ready).given.moreInstructions('lead'), /^- The user has agents in Axiboard, and squads of them\./);
 });

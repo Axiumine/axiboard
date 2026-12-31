@@ -209,6 +209,7 @@ export function withAgents<Control extends Core>(control: Control, deps: AgentTo
     profiles: () => agents.store.list(),
     named: (slug) => calledAgent(agents, slug),
     ready: () => offeredByCatalog(agents),
+    squads: () => agents.squads.callable(),
     consult: consultationsOf(deps),
     brief: (profile, projectId) => briefOf(agents, profile, projectId),
     limits: limitsOf(deps),

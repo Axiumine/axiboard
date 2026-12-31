@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "squads": [
+    {
+      "id": "interface-squad",
+      "name": "Interface squad",
+      "purpose": "Designs, builds and checks a screen or a whole interface, up to the last review before it ships",
+      "how": "1. The designer first: give it the request, the screens there are and the project's components. It decides layout, states and texts, and writes no code.\n2. The developer builds that design.\n3. Then the accessibility auditor and the finish reviewer check what was built, at the same time. They change no file.\n4. Send what they find to the developer, and have the same two look again, until the finish reviewer says PASS or the user decides.\nOne session at a time edits the files.",
+      "members": [
+        { "agent": "ui-designer", "part": "Decides layout, components, states and texts before anything is built" },
+        { "agent": "frontend-developer", "part": "Builds the design, and fixes what the reviews find" },
+        { "agent": "accessibility-auditor", "part": "Checks keyboard, contrast, names and reading order of what was built" },
+        { "agent": "ui-finish-gate-reviewer", "part": "Looks at the finished screens and says PASS or HOLD" }
+      ]
+    },
+    {
+      "id": "feature-squad",
+      "name": "Feature squad",
+      "purpose": "Builds a feature end to end: the design, the server side, the interface and the review",
+      "how": "1. The architect first: how the feature fits the code there is, what each side does and the contract between them.\n2. With that contract, the backend and the frontend can work at the same time, each on its own files. If they would edit the same ones, one after the other.\n3. The reviewer reads the whole change, tests included. Send what it finds to who wrote that part, then have it look again.\nLeave out who has nothing to do: a change with no interface needs no frontend developer.",
+      "members": [
+        { "agent": "software-architect", "part": "Decides how it fits the code there is, and the contract between the parts" },
+        { "agent": "backend-architect", "part": "Builds the data, the services and the API, with their tests" },
+        { "agent": "frontend-developer", "part": "Builds the interface on that contract, with its tests" },
+        { "agent": "code-reviewer", "part": "Reviews the whole change and edits nothing" }
+      ]
+    },
+    {
+      "id": "bug-squad",
+      "name": "Bug squad",
+      "purpose": "Finds the cause of a bug, fixes it with the smallest change and makes sure it does not come back",
+      "how": "1. The debugger reproduces the failure and proves its cause. It fixes nothing yet.\n2. With the cause proven, the test engineer writes a test that fails because of it.\n3. The minimal change engineer fixes the cause, until that test and the others pass.\n4. The reviewer checks that the fix is of the cause, and that nothing else changed.\nIf the cause is not proven, stop at step 1 and tell the user what is missing.",
+      "members": [
+        { "agent": "debugger", "part": "Reproduces the failure and proves its cause, without fixing it" },
+        { "agent": "test-engineer", "part": "Writes the test that fails for that cause" },
+        { "agent": "minimal-change-engineer", "part": "Fixes the cause with the smallest correct change" },
+        { "agent": "code-reviewer", "part": "Checks the fix and what it may break, and edits nothing" }
+      ]
+    },
+    {
+      "id": "security-squad",
+      "name": "Security squad",
+      "purpose": "Checks the security of an application: its design, its code, its secrets and what it depends on",
+      "how": "1. The architect first: what is to be protected, from whom, and where the boundaries are.\n2. With that, the other three work at the same time, each on its own part. They read and report: none of them changes a file or uses a credential it finds.\n3. Put the findings together, without repeating them, the most serious first, each with its proof and its fix.\n4. Fix only what the user chooses, one finding at a time, and have who found it check it again.\nNever write the value of a secret in a message or in a report.",
+      "members": [
+        { "agent": "security-architect", "part": "Says what is to be protected, from whom, and where the boundaries are" },
+        { "agent": "application-security-engineer", "part": "Looks for flaws in the code and proves each one" },
+        { "agent": "secrets-credential-engineer", "part": "Looks for secrets in the code, the history and the settings" },
+        { "agent": "supply-chain-security-engineer", "part": "Checks dependencies, build and release" }
+      ]
+    },
+    {
+      "id": "performance-squad",
+      "name": "Performance squad",
+      "purpose": "Measures what is slow, fixes the real bottleneck and proves the gain with numbers",
+      "how": "1. The benchmarker measures first, in conditions it writes down, and says where the time goes.\n2. The performance engineer fixes the first bottleneck, one change at a time.\n3. The benchmarker measures again in the same conditions. A change with no gain is taken back.\n4. The reviewer checks that the behaviour is the same.\nNo measure runs while another session builds or tests: it would be wrong.",
+      "members": [
+        { "agent": "performance-benchmarker", "part": "Measures before and after, in the same conditions" },
+        { "agent": "performance-engineer", "part": "Finds the cause of the bottleneck and fixes it" },
+        { "agent": "code-reviewer", "part": "Checks that the behaviour did not change, and edits nothing" }
+      ]
+    },
+    {
+      "id": "legacy-squad",
+      "name": "Legacy squad",
+      "purpose": "Brings old code up to date in small safe steps, without changing what it does",
+      "how": "1. The archaeologist first: what the code really does, what is duplicated, what nothing uses. It changes nothing.\n2. The test engineer writes tests that pin what the code does today, its oddities too, where it will be touched.\n3. The modernization engineer changes one small thing at a time, with those tests passing at each step.\n4. The reviewer reads each step.\nWhat looks like a bug is told to the user, not fixed on the way.",
+      "members": [
+        { "agent": "codebase-archaeologist", "part": "Says what the code really does and where it disagrees with itself" },
+        { "agent": "test-engineer", "part": "Pins today's behaviour with tests before anything changes" },
+        { "agent": "legacy-modernization-engineer", "part": "Changes the code in small steps that can be taken back" },
+        { "agent": "code-reviewer", "part": "Reviews each step and edits nothing" }
+      ]
+    },
+    {
+      "id": "release-squad",
+      "name": "Release squad",
+      "purpose": "Gets a project ready to be released: dependencies, tests, pipeline and documentation",
+      "how": "1. The upgrade engineer first: only the updates the release needs, in small steps.\n2. The test automation engineer covers the main paths and says what fails.\n3. The devops automator checks the build, the pipeline and how to go back.\n4. The technical writer updates the documentation and the notes of the release, from what really changed.\nNobody publishes, tags or deploys: say what is ready and what is not, and leave that to the user.",
+      "members": [
+        { "agent": "dependency-upgrade-engineer", "part": "Updates only what the release needs" },
+        { "agent": "test-automation-engineer", "part": "Covers the main paths and makes the unstable tests stable" },
+        { "agent": "devops-automator", "part": "Checks the build, the pipeline and the way back" },
+        { "agent": "technical-writer", "part": "Writes the documentation and the notes of the release" }
+      ]
+    },
+    {
+      "id": "docs-squad",
+      "name": "Documentation squad",
+      "purpose": "Writes or corrects the documentation of a project, each statement checked against the code",
+      "how": "1. The onboarding engineer first: how the project works, with the file behind each statement.\n2. The writer writes from that, for the readers the user names, and tries every command it writes.\n3. The fact checker checks each statement, command and link against the code. What it cannot confirm goes back to the writer.\nWhere the old documentation and the code disagree, the code is right: tell the user.",
+      "members": [
+        { "agent": "codebase-onboarding-engineer", "part": "Explains how the project works, with the file behind each statement" },
+        { "agent": "technical-writer", "part": "Writes the pages for the readers they are for" },
+        { "agent": "fact-checker", "part": "Checks each statement, command and link, and edits nothing" }
+      ]
+    },
+    {
+      "id": "product-squad",
+      "name": "Product squad",
+      "purpose": "Turns an idea into something that can be built: for whom, why, what it must do and how to tell it works",
+      "how": "1. The product manager first: the problem, for whom, what is in and what is out, how success is measured.\n2. The researcher says what is known of those people and what is only supposed, and how to find out.\n3. The analyst writes the requirements, the edge cases and the acceptance criteria.\n4. The product manager reads all of it and closes the open points.\nQuestions only the user can answer are gathered and asked once. No code is written.",
+      "members": [
+        { "agent": "product-manager", "part": "Decides the problem, the scope and the measure, and closes the open points" },
+        { "agent": "ux-researcher", "part": "Says what is known of the people it is for, and what is only supposed" },
+        { "agent": "business-analyst", "part": "Writes requirements, edge cases and acceptance criteria that can be tested" }
+      ]
+    },
+    {
+      "id": "launch-squad",
+      "name": "Launch squad",
+      "purpose": "Prepares the launch of a product: positioning, texts, search and social channels",
+      "how": "1. The product marketing manager first: for whom, against what, and the message. The others start from it.\n2. The copywriter writes the texts.\n3. The SEO specialist and the social media strategist then work at the same time, on the same texts.\n4. The product marketing manager reads everything: one message, and no claim the product does not keep.\nNothing is published or sent: the user does that.",
+      "members": [
+        { "agent": "product-marketing-manager", "part": "Decides for whom it is and the message, and reads everything at the end" },
+        { "agent": "copywriter-content-editor", "part": "Writes the pages and the announcements" },
+        { "agent": "seo-specialist", "part": "Makes the pages easy to find" },
+        { "agent": "social-media-strategist", "part": "Plans the channels and the calendar" }
+      ]
+    },
+    {
+      "id": "delivery-squad",
+      "name": "Delivery squad",
+      "purpose": "Takes an idea to a release, one squad after the other: product, interface, feature and release",
+      "how": "One squad at a time, each starting from what the one before has written:\n1. The product squad says what to build and how to tell it works.\n2. The interface squad designs and builds the screens. With no interface, leave it out.\n3. The feature squad builds the rest and joins the parts.\n4. The release squad gets it ready.\nAfter each squad, tell the user in a few lines what it did and what comes next, and wait for a yes before the next one.",
+      "members": [
+        { "squad": "product-squad", "part": "Turns the idea into requirements that can be built and tested" },
+        { "squad": "interface-squad", "part": "Designs, builds and checks the screens" },
+        { "squad": "feature-squad", "part": "Builds the rest and joins it to the screens" },
+        { "squad": "release-squad", "part": "Gets everything ready to be released" }
+      ]
+    },
+    {
+      "id": "checkup-squad",
+      "name": "Checkup squad",
+      "purpose": "Examines a whole project, its security, its speed and its old code, and says what to do first",
+      "how": "One squad at a time: security, then performance, then legacy. Tell each that this is an examination: it reads and measures, and changes nothing.\nAt the end put the results together in one list, the most serious first, each with its proof, its cost and the squad that can do it. The user chooses what to do.",
+      "members": [
+        { "squad": "security-squad", "part": "Examines design, code, secrets and dependencies" },
+        { "squad": "performance-squad", "part": "Measures what is slow and why" },
+        { "squad": "legacy-squad", "part": "Finds what is old, duplicated or unused" }
+      ]
+    }
+  ]
+}

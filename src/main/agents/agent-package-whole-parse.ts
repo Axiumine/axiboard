@@ -68,11 +68,11 @@ function listIn(text: string | null, { file, most }: { file: string; most: numbe
 }
 
 /** Never looser than a session with no agent: a folder is not the user, who can loosen them again. */
-function permissionsOf(value: unknown, notes: string[]): AgentProfile['permissions'] {
+export function permissionsOf(value: unknown, notes: string[]): AgentProfile['permissions'] {
   const asked = setting('permissions', value ?? {});
   const kept = strictest(asked, {});
   const left = Object.keys(asked).filter((key) => !(key in kept));
-  if (left.length) notes.push(`Permissions that are looser than a session's own are not taken from a folder: ${left.join(', ')}. Give them again in Settings.`);
+  if (left.length) notes.push(`Permissions that are looser than a session's own are not taken from an import: ${left.join(', ')}. Give them again in Settings.`);
   return kept;
 }
 

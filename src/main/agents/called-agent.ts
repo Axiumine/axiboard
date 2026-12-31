@@ -9,6 +9,7 @@ import { refuse } from '../session-control-messages';
 import type { AgentProfiles } from './service';
 
 type Agents = Pick<AgentProfiles, 'store' | 'catalog' | 'adopt'>;
+type WithSquads = Agents & Pick<AgentProfiles, 'squads'>;
 
 /** The agents a session may see: the ones at work, that the user approved and lets other sessions call. */
 export const callableAgents = (profiles: readonly AgentProfile[]): AgentProfile[] => profiles.filter(({ status, approved, callable }) => status === 'active' && approved && callable);
@@ -19,8 +20,9 @@ export function agentNamed(profiles: readonly AgentProfile[], slug: string): Age
 }
 
 /** With the catalog too. An agent the user has under that slug is never passed over for one of the catalog. */
-export function calledAgent(agents: Agents, slug: string): AgentProfile {
+export function calledAgent(agents: WithSquads, slug: string): AgentProfile {
   const profiles = agents.store.list();
+  if (agents.squads.callable().some(({ id }) => id === slug)) refuse(`"${slug}" is a squad, not an agent. Call list_agents with "squad": "${slug}": it says who is in it and how to start them.`);
   if (profiles.some((profile) => profile.slug === slug) || !agents.catalog.has(slug)) return agentNamed(profiles, slug);
   const adopted = agents.adopt(slug);
   return callableAgents([adopted])[0] ?? refuse(`The user does not let sessions call ${adopted.name}.`);

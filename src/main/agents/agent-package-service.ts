@@ -32,7 +32,6 @@ export interface PackageDeps extends Runners {
   /** A project's own folder and its attached ones; none when there is no such project. */
   foldersOf(projectId: string): readonly string[];
   projects(): { id: string; name: string }[];
-  now(): string;
   newId(): string;
 }
 
@@ -143,7 +142,7 @@ export class AgentPackages {
     if (asItWas && !plan.whole) throw new Refusal('This folder does not have all of the agent: it cannot come back as it was.');
     this.#plans.delete(token);
     const { agents } = this.#deps;
-    const fresh = newProfile(plan.draft, null, this.#deps, { id: this.#deps.newId(), now: this.#deps.now(), others: agents.store.list() });
+    const fresh = newProfile(plan.draft, null, this.#deps, agents.fresh());
     agents.store.atOnce(() => {
       if (asItWas && plan.whole) bringBack(agents, { plan, whole: plan.whole, fresh, places: this.#places() });
       else {

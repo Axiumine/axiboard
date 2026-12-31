@@ -7,6 +7,7 @@
 import type { AgentCatalogList } from '../../../shared/src/agent-catalog';
 import type { MentionAgent } from '../../../shared/src/agent-mentions';
 import type { AgentProfile, AgentToolGroup } from '../../../shared/src/agent-profile';
+import type { SquadRow } from '../../../shared/src/agent-squads';
 import type { WorkCli } from '../../../shared/src/settings-work';
 import { fieldsOf } from '../../common/unknown-values';
 import type { Asker } from '../merge-queue/session-bridge';
@@ -58,8 +59,9 @@ const withoutAgents = (tools: readonly Tool[]): Tool[] => tools.filter(({ name }
 
 /** What the server's instructions say of the agents. A CLI may show the tools by their names alone, so this says when to look at them. */
 const INSTRUCTION = [
-  '- The user has agents in Axiboard. Call list_agents when the user asks which agents there are, asks for an agent to do something, or writes @name; tell the user what each one is for, not only its name.',
+  '- The user has agents in Axiboard, and squads of them. Call list_agents when the user asks which agents there are, asks for an agent to do something, or writes @name; tell the user what each one is for, not only its name.',
   '- An agent the user names, also as @name, is used at once. When the user asks for an agent and names none, propose the two or three that fit best, each with what it is for, and wait for the choice. Use no agent that neither the user nor your own instructions ask for.',
+  '- When the user or your prompt names a squad, also as @name, call list_agents with "squad": you lead it, and it says how. Propose a squad only for work that needs several agents, and say how many sessions it may start.',
   '- start_session with "agent" gives it work, on files too, in a session of its own; ask_agent asks it one question, and it sees only what you pass; agent_brief gives you its text for a subagent of yours, for short work.',
 ].join('\n');
 
@@ -73,6 +75,8 @@ export interface AgentToolsDeps {
   named: (slug: string) => AgentProfile;
   /** The agents of the catalog that are not the user's yet. */
   ready: () => AgentCatalogList;
+  /** The squads that sessions can name. */
+  squads: () => readonly SquadRow[];
   consult: Pick<Consultations, 'ask'>;
   /** What the agent is told, for a subagent of a session in this project; it may refuse. */
   brief: (profile: AgentProfile, projectId: string | null) => AgentBrief;
@@ -91,7 +95,7 @@ interface AskArgs {
   context?: string;
 }
 
-const listQueryOf = ({ area, search }: Record<string, unknown>): ListQuery => ({ ...(typeof area === 'string' && { area }), ...(typeof search === 'string' && { search }) });
+const listQueryOf = ({ area, search, squad }: Record<string, unknown>): ListQuery => ({ ...(typeof area === 'string' && { area }), ...(typeof search === 'string' && { search }), ...(typeof squad === 'string' && { squad }) });
 
 const askArgsOf = ({ agent, question, context }: Record<string, unknown>): AskArgs => ({ agent: String(agent), question: String(question), ...(typeof context === 'string' && { context }) });
 
@@ -103,7 +107,11 @@ export class AgentTools {
   }
 
   #toList(): AgentsToList {
-    return { profiles: this.#deps.profiles(), ready: this.#deps.ready() };
+    return { profiles: this.#deps.profiles(), ready: this.#deps.ready(), squads: this.#deps.squads() };
+  }
+
+  #hasAgent(): boolean {
+    return hasAgentToCall({ profiles: this.#deps.profiles(), ready: this.#deps.ready() });
   }
 
   #isOfAgent(sessionId: string): boolean {
@@ -142,7 +150,7 @@ export class AgentTools {
   /** The list as this asker has it: with these tools, without what its session may not use, and without the agents' while there is none to call. */
   listFor(sessionId: string | null, tools: readonly Tool[]): Tool[] {
     const every = [...tools, ...AGENT_TOOLS];
-    const all = hasAgentToCall(this.#toList()) ? every : withoutAgents(every);
+    const all = this.#hasAgent() ? every : withoutAgents(every);
     if (sessionId === null) return all;
     const limit = toolLimitOf(sessionId, this.#deps.limits);
     const isOfAgent = this.#isOfAgent(sessionId);
@@ -151,7 +159,7 @@ export class AgentTools {
 
   /** What the server's instructions say of the agents, '' for nothing. */
   instructionFor(sessionId: string | null): string {
-    if (!hasAgentToCall(this.#toList())) return '';
+    if (!this.#hasAgent()) return '';
     return sessionId === null || this.refusalOf(sessionId, ASK.name, {}) === null ? INSTRUCTION : '';
   }
 

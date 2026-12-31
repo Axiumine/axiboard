@@ -62,10 +62,7 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
     }
     setHeld('');
     // A message that names an agent with @ also asks the CLI to call it.
-    const line = withAgentRequests(
-      text.trimEnd(),
-      agents.map(({ slug }) => slug),
-    );
+    const line = withAgentRequests(text.trimEnd(), agents);
     setChatDraft(sessionId, '');
     if (files.on) files.clear();
     void sendLine(sessionId, line, ...files.paths);

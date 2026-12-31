@@ -36,7 +36,7 @@ process.on('exit', () => {
 });
 
 /** `agents` is the service, `database` its tables, `dir` a folder of its own, and `add` makes one the user made. */
-function createAgentWorld(catalog = new AgentCatalog(CATALOG)) {
+function createAgentWorld(catalog = new AgentCatalog(CATALOG), squads = []) {
   const database = memoryDatabase();
   createScheduleTables(database);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-agent-tools-'));
@@ -63,6 +63,7 @@ function createAgentWorld(catalog = new AgentCatalog(CATALOG)) {
     isClaudeAccount: (id) => id === 'default',
     schedulesChanged() {},
     catalog,
+    squads,
   });
   const add = (input) => agents.create(input);
   /** A session of the agent `profile`, as a launch links it. */
@@ -87,8 +88,8 @@ function createAgentWorld(catalog = new AgentCatalog(CATALOG)) {
  * The control core of testing/manage-app.js with the agents over it, as app/session-control-wiring.ts puts them. The
  * CLI of a closed question is `world.cli`, and no program is run.
  */
-function createAgentApp({ settings, refusal = null, given = {} } = {}) {
-  const made = createAgentWorld();
+function createAgentApp({ settings, refusal = null, given = {}, squads = [] } = {}) {
+  const made = createAgentWorld(undefined, squads);
   const world = createWorld(settings);
   const launches = [];
   const checked = [];

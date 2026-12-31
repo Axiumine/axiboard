@@ -40,6 +40,12 @@ test('the one that is picked says who it is and how to have it work, never its i
   assert.match(contents[0].text, /^"UI designer" is an agent of the user in Axiboard.*draws screens\n.*start_session with "agent": "ui-designer".*ask_agent/);
 });
 
+test('a squad that is picked says that the session leads it', async () => {
+  const squad = { slug: 'pair-squad', name: 'Pair squad', role: 'works in two', isSquad: true };
+  const { contents } = await answered('resources/read', { uri: 'agent://pair-squad' }, async () => [squad]);
+  assert.match(contents[0].text, /^"Pair squad" is a squad of agents.*works in two\nYou lead it: call list_agents .* "squad": "pair-squad"/);
+});
+
 test('an agent that is not there, or that this session may not call, is not found', async () => {
   for (const params of [{ uri: 'agent://nobody' }, { uri: 'reviewer' }, {}, undefined]) assert.equal((await answered('resources/read', params)).code, -32002);
   assert.equal((await answered('resources/read', { uri: 'agent://reviewer' }, async () => [])).code, -32002);
@@ -54,8 +60,10 @@ test('the user’s come first, and a ready one has the name of its area', () => 
   const profile = { slug: 'mine', name: 'Mine', role: 'a role', status: 'active', approved: true, callable: true };
   const ready = (area) => ({ id: 'economist', name: 'Economist', role: 'explains', area, icon: '', color: '', skills: [] });
   const offered = { profiles: [profile, { ...profile, slug: 'closed', callable: false }], ready: { areas: [{ id: 'finance', name: 'Finance' }], agents: [ready('finance'), ready('gone')] } };
-  assert.deepEqual(mentionAgents(offered), [
+  const squads = [{ id: 'pair-squad', name: 'Pair squad', purpose: 'works in two' }];
+  assert.deepEqual(mentionAgents({ ...offered, squads }), [
     { slug: 'mine', name: 'Mine', role: 'a role' },
+    { slug: 'pair-squad', name: 'Pair squad', role: 'works in two', isSquad: true },
     { slug: 'economist', name: 'Economist', role: 'explains', area: 'Finance' },
     { slug: 'economist', name: 'Economist', role: 'explains', area: 'gone' },
   ]);

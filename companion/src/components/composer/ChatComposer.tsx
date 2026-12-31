@@ -101,8 +101,7 @@ export function ChatComposer({
     setSending(true);
     try {
       // A message that names an agent with @ also tells the CLI what it is.
-      const slugs = agents.map(({ slug }) => slug);
-      await sendDraft(sessionId, write, { attach: canAttach, sentAs: (text) => withAgentRequests(text, slugs) });
+      await sendDraft(sessionId, write, { attach: canAttach, sentAs: (text) => withAgentRequests(text, agents) });
     } catch (err: any) {
       Alert.alert('Could not send', err?.message || String(err));
     } finally {

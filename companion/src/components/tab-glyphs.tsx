@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The desktop's drawings for the strip's Agents, Files and Terminals (renderer/app/shell/SidebarStrip.tsx), which the icon font lacks.
+// The desktop's drawings for the icons the icon font lacks (renderer/app/shell/SidebarStrip.tsx), for the strip and the phone's bar.
 import Svg, { Path } from 'react-native-svg';
 
+const AGENTS = ['M12 8V4H8', 'M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M2 14h2', 'M20 14h2', 'M15 13v2', 'M9 13v2'];
+
 const PATHS: Readonly<Record<string, readonly string[]>> = {
-  agents: ['M12 8V4H8', 'M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M2 14h2', 'M20 14h2', 'M15 13v2', 'M9 13v2'],
+  // A question in a bubble.
+  needs: ['M7.9 20A9 9 0 1 0 4 16.1L2 22Z', 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
+  // Agents in the strip, and on the phone's bar.
+  roster: AGENTS,
+  agents: AGENTS,
   opened: ['M20 7h-3a2 2 0 0 1-2-2V2', 'M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z', 'M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8'],
   index: ['M8 3H5a2 2 0 0 0-2 2v3', 'M16 3h3a2 2 0 0 1 2 2v3', 'M8 21H5a2 2 0 0 1-2-2v-3', 'M16 21h3a2 2 0 0 0 2-2v-3', 'm8 10 2 2-2 2', 'M13 14h3'],
 };
 
-/** How the strip draws `tab`; undefined for one that keeps its icon of the font. */
-export function stripGlyph(tab: string): ((size: number, color: string) => React.ReactElement) | undefined {
+/** How `tab` is drawn; undefined for one that keeps its icon of the font. */
+export function tabGlyph(tab: string): ((size: number, color: string) => React.ReactElement) | undefined {
   const paths = PATHS[tab];
   if (!paths) return undefined;
   return function glyph(size, color) {

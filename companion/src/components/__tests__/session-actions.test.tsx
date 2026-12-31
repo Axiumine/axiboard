@@ -16,7 +16,7 @@ const mockCopy = jest.fn<(text: string) => Promise<boolean>>(async () => true);
 
 jest.mock('../Sheet', () => ({
   Sheet: ({ options }: { options: Option[] }) => {
-    mockOptions = options;
+    if (options.length) mockOptions = options;
     return null;
   },
 }));

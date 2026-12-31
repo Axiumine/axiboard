@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On the phone, the line with the computer's name and the figures of the **Task Manager** and **Stats** is on every page: in a project, over its chat, its terminal and every other tab, in a session, and on the pages inside, such as a file or a diff. It is closer to the title.
+
 ## [3.0.3] - 2027-01-01
 
 This version brings all of 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
@@ -855,7 +859,7 @@ Not published: its release stopped at its code checks. The app is the same as 1.
 
 - On a Mac, this version takes as its next one also a version signed with an Apple Developer ID, which the next ones will be: from this version the update goes by itself, from an older one it has to be installed by hand once.
 - Merging alone (L3 With merge) is open from the first day, for a project and for a single run, on the computer and on a phone: the wait for ten merged jobs, with its lock and its hint, is gone. The other rules stay: the project's name typed, a base branch that requires pull requests (checked when the merge starts and again right before it), the checks run twice, the approver, the mandatory escalations, the protected paths, the daily cap, and never Axiboard's own repository.
-- Going to L3, and the consent *Allow merging alone*, explain **The risks** in plain words: nobody reads a change before it is merged, the reviewers are agents that can miss the same mistake, the checks are only as good as the project's tests, other jobs build on what was merged, a merge that deploys goes live, and a merge is undone with `git revert`.
+- Going to L3, and the consent _Allow merging alone_, explain **The risks** in plain words: nobody reads a change before it is merged, the reviewers are agents that can miss the same mistake, the checks are only as good as the project's tests, other jobs build on what was merged, a merge that deploys goes live, and a merge is undone with `git revert`.
 - Marking work at the level that merges alone is no longer refused from a phone: it works as it does on the computer. The factory keeps its own rules whoever asks: the project's name typed, a protected base branch, and never Axiboard's own repository.
 - A merge that is held back, or fails, says in its notice why and what to do: merge it yourself, or open the job and send it back. A refusal of git or GitHub is told the same way, with no path of the computer, and a job that cannot merge alone (no GitHub remote, a base branch that does not require pull requests) says why in the notice of its ready pull request.
 - The notice of a merge made alone and the one of turning L3 on reach you even when you turned off notifications from agents.

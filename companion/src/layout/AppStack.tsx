@@ -6,6 +6,7 @@ import { useNavigationState } from 'expo-router/react-navigation';
 import { Children, createElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { UnderHeader } from '@/components/page/ComputerLine';
 import { backFromLeft, cardFrame, opensSplit, trimForLeftTouch } from '@/layout/carousel';
 import { hasSidebar, splitNow, useHinge, useTwoPanes } from '@/layout/hinge';
 import { ScreenShown } from '@/layout/shown';
@@ -84,6 +85,13 @@ function DuoCard({ route, children }: { route: StackRoute; children: ReactNode }
   );
 }
 
+/** These have the line of the computer in a header of their own, or belong to no computer yet. */
+const OWN_LINE = new Set(['(tabs)', 'session/[id]', 'project/[id]/index', 'pair', 'pulls/web']);
+
+function Lined({ route, children }: { route: StackRoute; children: ReactNode }) {
+  return OWN_LINE.has(route.name) ? children : <UnderHeader>{children}</UnderHeader>;
+}
+
 type StackProps = ComponentProps<typeof Stack>;
 
 function DuoStack({ screenOptions, children }: StackProps) {
@@ -108,7 +116,11 @@ function DuoStack({ screenOptions, children }: StackProps) {
         gestureEnabled: false,
         cardStyleInterpolator: wantsBoth(route as StackRoute) ? CAROUSEL_BOTH : CAROUSEL,
       })}
-      screenLayout={({ route, children: screen }) => <DuoCard route={route as StackRoute}>{screen}</DuoCard>}
+      screenLayout={({ route, children: screen }) => (
+        <DuoCard route={route as StackRoute}>
+          <Lined route={route as StackRoute}>{screen}</Lined>
+        </DuoCard>
+      )}
       UNSTABLE_router={(original) => ({
         getStateForAction(state, action, options) {
           type Result = ReturnType<typeof original.getStateForAction>;
@@ -139,7 +151,11 @@ function AppStackSwitch({ children, ...props }: StackProps) {
   const twoPanes = useTwoPanes();
   if (twoPanes) return <DuoStack {...props}>{children}</DuoStack>;
   const screens = Children.map(children, (child) => (isValidElement(child) && child.type === JSStack.Screen ? createElement(Stack.Screen, { ...(child.props as ComponentProps<typeof Stack.Screen>), key: child.key ?? undefined }) : child));
-  return <Stack {...props}>{screens}</Stack>;
+  return (
+    <Stack {...props} screenLayout={({ route, children: screen }) => <Lined route={route as StackRoute}>{screen}</Lined>}>
+      {screens}
+    </Stack>
+  );
 }
 AppStackSwitch.Screen = JSStack.Screen;
 AppStackSwitch.Protected = JSStack.Protected;

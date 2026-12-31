@@ -45,7 +45,7 @@ type Group = { icon: ComponentProps<typeof Ionicons>['name']; name: string; spok
 /** The figures of a page, which open it; the page's icon until there is a figure. */
 function FigureGroup({ icon, name, spoken, onPress, children }: Group) {
   return (
-    <Pressable onPress={onPress} hitSlop={{ bottom: 12 }} style={({ pressed }) => [styles.group, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={[name, ...spoken].join('. ')}>
+    <Pressable onPress={onPress} hitSlop={{ bottom: 14 }} style={({ pressed }) => [styles.group, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={[name, ...spoken].join('. ')}>
       {spoken.length ? children : <Ionicons name={icon} size={15} color={colors.textDim} />}
     </Pressable>
   );
@@ -101,9 +101,9 @@ export function HeaderFigures() {
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', alignItems: 'center', minHeight: 32, gap: 8 },
+  group: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: 8 },
   figure: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  number: { color: chrome.header.text, fontSize: 12, fontVariant: ['tabular-nums'] },
-  sign: { color: colors.textDim, fontSize: 12 },
+  number: { color: chrome.header.text, fontSize: 12, lineHeight: 16, includeFontPadding: false, fontVariant: ['tabular-nums'] },
+  sign: { color: colors.textDim, fontSize: 12, lineHeight: 16, includeFontPadding: false },
   pressed: { opacity: 0.5 },
 });

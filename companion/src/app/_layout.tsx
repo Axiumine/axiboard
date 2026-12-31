@@ -78,6 +78,8 @@ export default function RootLayout() {
             screenOptions={{
               // The line under a header drawn in JavaScript (a computer's) is light unless told.
               headerStyle: { backgroundColor: chrome.header.background, ...(ON_COMPUTER ? { borderBottomColor: colors.border } : {}) },
+              // On a phone the line of the computer comes under it, with an edge of its own.
+              ...(ON_COMPUTER ? {} : { headerShadowVisible: false }),
               headerTintColor: chrome.header.text,
               headerTitleStyle: { color: chrome.header.text },
               contentStyle: { backgroundColor: colors.background },

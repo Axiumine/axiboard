@@ -35,6 +35,7 @@ import {
   type OwnedProcess,
   type ProcessUsage,
 } from '@/processes/model';
+import { UnderHeader } from '@/components/page/ComputerLine';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { DisksCard } from '@/components/processes/DisksCard';
 import { GraphsCard } from '@/components/processes/GraphsCard';
@@ -72,7 +73,7 @@ type ActionResult = { ok?: boolean; error?: string } | null;
  * ends the session and anything it left running. Reads again every few seconds
  * while on screen.
  */
-export default function ProcessesScreen() {
+function ProcessesPage() {
   // What is open and asked belongs to one computer: another one starts over.
   const computer = useConnection((s) => s.desktop?.deviceId);
   return <TaskManager key={computer} />;
@@ -480,6 +481,14 @@ function Empty({ title, text }: { title: string; text: string }) {
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyText}>{text}</Text>
     </View>
+  );
+}
+
+export default function ProcessesScreen() {
+  return (
+    <UnderHeader>
+      <ProcessesPage />
+    </UnderHeader>
   );
 }
 

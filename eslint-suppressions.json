@@ -4503,9 +4503,6 @@
     }
   },
   "src/renderer/views/git-graph/dialogs/dialogs.scenarios.ts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
     },
@@ -8713,11 +8710,6 @@
   "testing/worktrees-vm.js": {
     "max-params": {
       "count": 1
-    }
-  },
-  "vite.config.mts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 2
     }
   },
   "vitest.config.mts": {

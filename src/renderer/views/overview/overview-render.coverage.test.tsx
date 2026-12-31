@@ -117,8 +117,8 @@ describe('the header', () => {
     demoSessions(4);
     ov.setOverviewPrefs({ filters: { status: 'running', pinned: 'unpinned', clis: ['claude', 'codex'], period: '30d', place: { kind: 'folder', path: '/demo/alpha' } } });
     ov.openSessionOverview();
-    expect(chips()).toEqual(['Running', 'Not pinned', 'Claude Code', 'Codex', 'Last month', 'demo/alpha']);
-    for (const label of ['Running', 'Not pinned']) {
+    expect(chips()).toEqual(['Open', 'Not pinned', 'Claude Code', 'Codex', 'Last month', 'demo/alpha']);
+    for (const label of ['Open', 'Not pinned']) {
       first(document, `.ov-filter-chip-clear[aria-label="Remove the filter ${label}"]`).click();
     }
     expect(ov.ensureOverviewPrefs().filters.status).toBe('all');

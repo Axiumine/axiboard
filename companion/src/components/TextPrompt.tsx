@@ -98,20 +98,20 @@ export function TextPrompt({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
   // A card of its own width on a wide window (a tablet, Axiboard Remote), not a bar across it.
-  dialog: { backgroundColor: colors.raised, borderRadius: 14, padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  dialog: { backgroundColor: colors.raised, borderRadius: 10, padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
   backdropTight: { padding: spacing.sm },
   dialogTight: { padding: spacing.sm, gap: spacing.xs, maxWidth: 640 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   stack: { gap: spacing.md },
   grow: { flex: 1 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   message: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   input: {
     color: colors.text,
     fontSize: 15,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     backgroundColor: colors.surface,

@@ -17,7 +17,7 @@ type Answer = (params: any[]) => unknown;
 export const desktop = {
   methods: new Set<string>(),
   answers: {} as Record<string, Answer>,
-  state: { status: { state: 'online' }, desktop: { deviceId: 'd' } as object | null, loaded: true, live: {}, refreshLive: jest.fn(async () => {}) },
+  state: { status: { state: 'online' }, desktop: { deviceId: 'd' } as object | null, loaded: true, live: {}, offlineSince: null as number | null, refreshLive: jest.fn(async () => {}) },
 };
 
 export const request = jest.fn(async (method: string, params: unknown[] = []) => {
@@ -47,6 +47,7 @@ export function newDesktop(): void {
   desktop.state.status = { state: 'online' };
   desktop.state.desktop = { deviceId: 'd' };
   desktop.state.loaded = true;
+  desktop.state.offlineSince = null;
   desktop.state.refreshLive.mockClear();
   request.mockClear();
   queryClient.setDefaultOptions({ queries: { staleTime: Infinity, retry: false, gcTime: Infinity } });

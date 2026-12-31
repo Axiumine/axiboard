@@ -4,6 +4,7 @@
 // live-sessions.ts and session-lists.ts.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { PermissionCall } from '../../permission-call';
 import type { Confirmation } from '../../remote/dto';
 import { CATALOG } from '../catalog';
 import { baseName } from '../paths';
@@ -67,6 +68,15 @@ function confirmationButtons(confirmation: Confirmation, open: Action | null): R
   return [no, yes(`${aboutText(confirmation, partOf)}\n\nThis is not all of it. The whole question is the one Axiboard shows by itself: read it there first.`)];
 }
 
+/** All that is asked is in the row, so its yes does not ask again. */
+function permissionButtons(sessionId: string, { callId }: PermissionCall): RowButton[] {
+  const answer = (yes: boolean): Action => ({ op: 'answer-permission', sessionId, callId, yes });
+  return [
+    { label: 'Deny', action: answer(false) },
+    { label: 'Allow', action: answer(true) },
+  ];
+}
+
 function waitingRow(item: WaitingItem, now: number): Row {
   const open: Action = { op: 'open-session', id: item.sessionId };
   const when = agoText(item.askedAt, now);
@@ -77,6 +87,10 @@ function waitingRow(item: WaitingItem, now: number): Row {
     // An app outside Axiboard has no session to open.
     if (confirmation.client) return { ...asked, text: confirmation.client, buttons: confirmationButtons(confirmation, null) };
     return { ...asked, open, buttons: confirmationButtons(confirmation, open) };
+  }
+  if (item.kind === 'permission' && item.call) {
+    const { call } = item;
+    return { ...common, open, key: `permission:${item.sessionId}:${call.callId}`, icon: 'shield', detail: `${call.tool}: ${call.text}`, lines: 6, buttons: permissionButtons(item.sessionId, call) };
   }
   const { id, icon, detail, button } = askedBy(item);
   return { ...common, open, key: `${item.kind}:${item.sessionId}:${id}`, icon, detail, buttons: [{ label: button, action: open }] };

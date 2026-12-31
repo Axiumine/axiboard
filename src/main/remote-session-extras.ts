@@ -10,7 +10,7 @@ import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
-import { fields, isInt, isString, isText, optional, type Check } from './remote-checks';
+import { type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
 
 const isId = isString(200);
 /** The reason is optional, and a form that has none sends it empty. */
@@ -38,6 +38,15 @@ async function getOpenQuestions(): Promise<unknown> {
 
 allow('get-open-questions', [], { run: getOpenQuestions });
 allow('dismiss-open-question', [isId]);
+
+/** What a session asks a permission for (asked-permissions.ts), told as its question would be. */
+async function getAskedPermission(_client: unknown, sessionId: string): Promise<unknown> {
+  return (await agentWordsStayHere()) ? null : ((await getHandler('get-asked-permission')?.fn(null, sessionId)) ?? null);
+}
+
+allow('get-asked-permission', [isId], { run: getAskedPermission });
+// The handler reads the request again, and types nothing when it is not the one the device shows.
+allow('answer-permission', [isId, isId, isBool]);
 
 // What a session changed with its tools, and its undo (ipc/session-changes.ts): the handler refuses what cannot be undone.
 allow('get-changed-sessions');

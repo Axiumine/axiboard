@@ -23,9 +23,10 @@ export function useDebounced<T>(value: T, ms: number): T {
  * said, plus every session whose title matches), and what was left out of
  * this search with its X. A new query starts with nothing left out.
  */
-export function useSessionSearch(scope: string, sessions: Session[]) {
+export function useSessionSearch(scope: string, sessions: Session[], shared?: [string, Dispatch<SetStateAction<string>>]) {
   const online = useConnection((s) => s.status.state === 'online');
-  const [query, setQuery] = useState('');
+  const own = useState('');
+  const [query, setQuery] = shared ?? own;
   const search = useDebounced(query.trim(), 300);
   const searching = search.length > 1;
   const ids = useMemo(() => sessions.map((s) => s.sessionId), [sessions]);
@@ -43,7 +44,7 @@ export function useSessionSearch(scope: string, sessions: Session[]) {
       setQuery(text);
       queryChanged(text);
     },
-    [queryChanged],
+    [setQuery, queryChanged],
   );
 
   return {

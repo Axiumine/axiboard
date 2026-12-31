@@ -124,10 +124,10 @@ const styles = StyleSheet.create({
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   labelMissing: { color: colors.textDim },
   detail: { color: colors.textFaint, fontSize: 12, lineHeight: 16, marginTop: 2 },
-  add: { width: 40, height: 40, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  add: { width: 40, height: 40, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   warn: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginLeft: 30, marginBottom: spacing.sm },
   warnText: { color: colors.attention, fontSize: 12 },
   warnButton: { borderWidth: 1, borderColor: 'rgba(224,160,80,0.45)', borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
-  warnButtonText: { color: colors.attention, fontSize: 12.5, fontWeight: '600' },
+  warnButtonText: { color: colors.attention, fontSize: 13, fontWeight: '600' },
   pressed: { opacity: 0.7 },
 });

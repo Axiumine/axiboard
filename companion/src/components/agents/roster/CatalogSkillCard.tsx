@@ -84,7 +84,7 @@ export function CatalogSkillCard({ skill }: { skill: CatalogSkill }) {
 
 const styles = StyleSheet.create({
   card: { padding: spacing.md, gap: spacing.xs, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  name: { color: colors.text, fontSize: 14, fontFamily: mono },
+  name: { color: colors.text, fontSize: 15, fontFamily: mono },
   text: { color: colors.textDim, fontSize: 13 },
   dim: { color: colors.textFaint, fontSize: 12 },
   link: { color: colors.accent, fontSize: 12 },

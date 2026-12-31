@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// --- Session Overview controls: the Sessions tab ---
-// The Sessions tab lists no sessions any more. Selecting it opens the Session
-// Overview (session-overview.js), a click on it again brings the page back over
-// whatever covers it (app/shell/tabs.ts), and its sidebar holds the page's controls in
-// #overview-panel, top to bottom: the buttons, the search, which sessions, the
+// --- Session Overview controls ---
+// The controls of the page: the buttons, the search, which sessions, the
 // filters, the sort, the groups and the layout. Every choice goes through
 // setOverviewPrefs, which normalizes it, saves it in overview.prefs.v1 and
-// draws the page. The Projects tab keeps its list.
+// draws the page.
 //
 // The search finds sessions by title and folder name from the first character,
 // and with "Search in messages" by what their messages say, from 3 characters
@@ -20,20 +17,21 @@
 // changes id (session-detected, session-forked).
 //
 // The rest of the page reaches it through imports: the tab handler (app/shell/tabs.ts)
-// calls showOverviewTab for the Sessions tab and hides #overview-panel for the
-// others, refreshSidebar (app/shell/sidebar-controls.ts) ends with
-// refreshOverviewTab, and showAddProjectDialog (views/dialogs) takes { onAdded }.
-// Never in a project window or a session window.
+// calls showOverviewTab for the Sessions tab, refreshSidebar
+// (app/shell/sidebar-controls.ts) ends with refreshOverviewTab, and
+// showAddProjectDialog (views/dialogs) takes { onAdded }. Never in a project
+// window or a session window.
 //
-// The same panel shows in a project's Sessions tab, in the bar's "Filter &
-// view" popover (sessions-tab.js): showOverviewPanelIn(el) draws it there for
-// the project's Cards, without the buttons on top and without Place, and every
-// choice goes to the project's prefs (setOverviewPrefs follows the page's
-// scope). hideOverviewPanelIn(el) gives the panel back to the sidebar.
+// The panel shows in a bar of its own: the Session Overview page's, or the
+// "Filter & view" popover of a project's Sessions tab (sessions-tab.js).
+// showOverviewPanelIn(el) draws it there; in a project it is without the
+// buttons on top and without Place, and every choice goes to the project's
+// prefs (setOverviewPrefs follows the page's scope). hideOverviewPanelIn(el)
+// takes it away.
 //
 // Formerly the classic script session-overview-panel.js: installOverviewPanel
 // registers what it did when the page was loaded (at DOMContentLoaded, as it did). The markup
-// is OverviewPanel.tsx, rendered into the sidebar's element or the popover
+// is OverviewPanel.tsx, rendered into that element
 // (the lists its selects and CLI boxes offer are its props); the controller
 // below sets what each control shows and listens to them, as it did on the
 // elements its template made. What it used as page globals it imports (R23d,
@@ -49,7 +47,7 @@ import type { Harness } from '../../../../shared/src/remote/dto-files';
 import { unmountIsland } from '../../app/mount';
 import { sessionEventTime } from '../../app/shell/activity';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
-import { app, el, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
+import { app, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { restoreTerminalArea } from '../../app/shell/terminal-area';
 import { showContextMenu } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
@@ -59,7 +57,7 @@ import { showNewSessionPopover } from '../dialogs/new-session-popover';
 import { projectFlows } from '../project-flows/island';
 import { newSessionItems } from '../projects/menus-items';
 import { projectListGroups, projectSortTime } from '../projects/list-rows';
-import { byIdInPage, queryInPage } from '../sidebar/owner-document';
+import { queryInPage } from '../sidebar/owner-document';
 import { sessionTitleMatches } from '../sidebar/search-results';
 import { ensureOverviewPrefs, isSessionOverviewReady, openSessionOverview, overviewAppliedPrefs, overviewFolderLabel, overviewFolderOf, overviewLastResults, overviewProjectOf, overviewProjectScope, overviewSessions, ovState, refreshSessionOverview, sessionOverviewUnavailable, setOverviewPrefs } from './overview';
 import { overviewCliChoices, overviewPlaceChoices, overviewPlaceFromValue, overviewPlaceValue, paintOverviewPanel } from './panel-choices';
@@ -189,6 +187,7 @@ export function overviewPanel(): {
   refreshOverviewPanel: typeof refreshOverviewPanel;
   showOverviewNewSession: typeof showOverviewNewSession;
   showOverviewPanelIn: typeof showOverviewPanelIn;
+  hideOverviewPanelIn: typeof hideOverviewPanelIn;
 } {
   return {
     overviewLeftOut,
@@ -198,45 +197,31 @@ export function overviewPanel(): {
     refreshOverviewPanel,
     showOverviewNewSession,
     showOverviewPanelIn,
+    hideOverviewPanelIn,
   };
 }
 
 // ---- The tab ----
 
-/** The Sessions tab: the controls in the sidebar, and the page, once the app is restored after a start. */
+/** The Sessions tab: the page, once the app is restored after a start. */
 export function showOverviewTab(): void {
   if (sessionOverviewUnavailable()) return;
-  own.showOverviewSidebar();
   // During a start the tab shows what it always did: onAppRestored opens the
   // page once the terminals are back.
   if (isSessionOverviewReady()) openSessionOverview();
   else restoreTerminalArea();
 }
 
-/** The panel in place of the list, its combos and the search field the other tabs share. */
-function showOverviewSidebar(): void {
-  const panel = byIdInPage('overview-panel');
-  if (!panel) return;
-  el('sessionFilters').style.display = 'none';
-  el('searchBar').style.display = 'none';
-  el('sidebarContent').style.display = 'none';
-  panel.hidden = false;
-  own.renderOverviewPanel();
-  own.loadOverviewClis();
-}
-
-/** Where the panel is in sight: a project's "Filter & view" popover, or the Sessions tab's sidebar; null when nowhere. */
+/** Where the panel is in sight: the bar it was given, while that is on the page. */
 function overviewPanelHost(): HTMLElement | null {
-  if (ovPanel.popover?.isConnected) return ovPanel.popover;
-  const el = byIdInPage('overview-panel');
-  return el && !el.hidden ? el : null;
+  return ovPanel.popover?.isConnected ? ovPanel.popover : null;
 }
 
 function overviewPanelShown(): boolean {
   return !!own.overviewPanelHost();
 }
 
-/** The panel in a project's "Filter & view" popover (sessions-tab.js). */
+/** The panel in a bar: the page's, or a project's "Filter & view" popover (sessions-tab.js). */
 export function showOverviewPanelIn(el: HTMLElement | null): void {
   if (!el) return;
   ovPanel.popover = el;
@@ -247,7 +232,7 @@ export function showOverviewPanelIn(el: HTMLElement | null): void {
 export function hideOverviewPanelIn(el: HTMLElement | null): void {
   if (ovPanel.popover !== el) return;
   ovPanel.popover = null;
-  // Drawn again in the sidebar the next time it is in sight.
+  // Drawn anew in the next bar.
   if (ovPanel.el === el) ovPanel.el = null;
 }
 
@@ -286,7 +271,7 @@ function loadOverviewClis(): void {
 
 /** Draw the panel: built the first time, then each control set from the prefs, the CLIs and places known, and the results bar. */
 function renderOverviewPanel(): void {
-  const el = own.overviewPanelHost() || byIdInPage('overview-panel');
+  const el = own.overviewPanelHost();
   if (!el) return;
   if (ovPanel.el !== el) own.buildOverviewPanel(el);
   own.syncOverviewPanel();
@@ -390,7 +375,6 @@ export function showOverviewNewSession(anchor: HTMLElement): void {
 // Every function the page calls by its name, and the ones this module calls through `own`.
 const functions = {
   showOverviewTab,
-  showOverviewSidebar,
   overviewPanelHost,
   overviewPanelShown,
   showOverviewPanelIn,
@@ -446,8 +430,6 @@ function onPageReady(): void {
   const api = panelApi();
   api?.onSessionDetected?.((oldId, newId) => own.followOverviewSearchRekey(oldId, newId));
   api?.onSessionForked?.((oldId, newId) => own.followOverviewSearchRekey(oldId, newId));
-  // A start opens on the Sessions tab until the shell clicks the remembered one.
-  if (app.activeTab === 'sessions') own.showOverviewSidebar();
 }
 
 /** Every name session-overview-panel.js declared as a page global (the tests' worlds: testing/page-names/views/overview/panel.ts). */

@@ -7,6 +7,7 @@
 // its rows when an answer arrives, a typed name moves the preview but not the
 // rows' detail lines, Create stays enabled after a failed attempt...
 // NewProjectDialog.tsx draws it; this file has no DOM.
+import { projectSlug } from '../../../../shared/src/project-slug';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { escapeAttr, escapeHtml, shortProjectPath } from '../../ui/utils';
 import { queryInPage } from '../sidebar/owner-document';
@@ -79,13 +80,7 @@ export const NP_REPO_KINDS: Record<string, string> = { submodule: 'submodule', c
 
 /** The branch and folder name a project name makes (legacy slugifyClient). */
 export function slugifyClient(name: unknown): string {
-  // The first replacement leaves no two hyphens together: one at most to take from each end.
-  let slug = textOr(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-  if (slug.length > 60) slug = slug.slice(0, 60).replace(/-$/, '');
-  return slug || 'project';
+  return projectSlug(textOr(name));
 }
 
 /** The last segment of a path, on either separator (legacy pathBasename). */

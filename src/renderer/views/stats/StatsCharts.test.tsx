@@ -59,6 +59,13 @@ describe('Heatmap', () => {
     expect(container.querySelectorAll('.heatmap-legend-cell')).toHaveLength(5);
   });
 
+  test('a month with one week in sight has no name, which would lie over the next one', () => {
+    const names = () => [...render(<Heatmap counts={{}} />).container.querySelectorAll('.heatmap-month-label')].map((label) => label.textContent);
+    expect(names().slice(0, 2)).toEqual(['Jan', 'Feb']);
+    vi.setSystemTime(Date.UTC(2026, 5, 15, 12));
+    expect(names().slice(0, 2)).toEqual(['Jun', 'Jul']);
+  });
+
   test('the days are coloured by quartile of the days with activity', () => {
     const counts: Record<string, number> = {};
     [1, 2, 3, 4, 5, 6, 7, 8].forEach((count, i) => {

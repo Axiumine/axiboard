@@ -20,7 +20,8 @@ import { forkSession } from '../../dialogs/session-launch';
 import { settingsMain } from '../../settings/SettingsPanel';
 import { selectSession } from '../../stopped-session/stopped-session';
 import { showMovePopover } from '../../project-page/move-popover';
-import { projectHelpers } from '../../projects/helpers-island';
+import { projectHelpers, projectsUiIfAny } from '../../projects/helpers-island';
+import { groupAllSessions } from '../../projects/drawers-model';
 import { showFolderScheduleMenu } from '../../schedules/schedule-menus';
 import { decorateScheduleButton, scheduleChipHtml, schedulesForFolder } from '../../schedules/schedules-model';
 import { createProjectTaskButton, showTaskPopover } from '../../task-runner/task-runner';
@@ -45,6 +46,16 @@ interface MenuItem {
 /** The project helpers this list hands on as they are: none of them uses `this`. */
 type DetachedHelpers = Record<'projectRootLabel' | 'projectFolderMode' | 'projectForSession' | 'launchMenuItems', (...args: never[]) => unknown>;
 const helpers = (): DetachedHelpers => projectHelpers();
+
+/** The groups of sessions, in the order of their headings. */
+export type SessionGrouping = (sessions: SidebarSession[]) => { title: string; sessions: { sessionId: string }[] }[];
+
+/** The name of the track a session is in, “General” for none. */
+function trackName(session: SidebarSession): string {
+  const found = as<{ project?: { tracks?: { id: string; name: string }[] } } | null | undefined>(helpers().projectForSession(as(session)));
+  const id = as<{ trackId?: string | null }>(session).trackId;
+  return found?.project?.tracks?.find((track) => track.id === id)?.name ?? 'General';
+}
 
 /** What the list asks of the page. */
 export const env = {
@@ -109,6 +120,12 @@ export const env = {
   },
 
   // ---- The app shell (app/shell/): slug state, the sidebar's refresh, unread marks, polling ----
+  /** The grouping chosen beside the search field. In a list of folders, the time is what they show by themselves. */
+  grouping: (kind: 'folder' | 'worktree' | 'flat'): SessionGrouping | null => {
+    const mode = projectsUiIfAny()?.groupMode;
+    if (!mode || (kind !== 'flat' && mode === 'time')) return null;
+    return (sessions) => groupAllSessions(as(sessions), mode, as(trackName));
+  },
   getExpandedSlugs: (): Set<string> => getExpandedSlugs(),
   saveExpandedSlugs: (): void => saveExpandedSlugs(),
   refreshSidebar: (options?: { resort?: boolean; reason?: string }): void => refreshSidebar(options),

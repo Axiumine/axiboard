@@ -216,6 +216,12 @@
           "args": []
         },
         {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -225,22 +231,6 @@
         {
           "method": "listDrafts",
           "args": []
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "b1",
-            100,
-            30
-          ]
         },
         {
           "method": "resizeTerminal",
@@ -400,7 +390,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     },
     {
       "step": "detached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -559,7 +549,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 15
     },
     {
       "step": "detached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -590,7 +580,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 12
+      "pendingTimers": 15
     },
     {
       "step": "detached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -863,7 +853,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 22
     },
     {
       "step": "detached: Escape with nothing maximized",
@@ -1048,7 +1038,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 12
     },
     {
       "step": "detached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -1221,7 +1211,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     },
     {
       "step": "detached: Escape from a text field, a terminal's textarea, a terminal and the sidebar search box does not restore the card",
@@ -1252,7 +1242,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     },
     {
       "step": "detached: Escape from the body restores the card",
@@ -1305,7 +1295,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 11
+      "pendingTimers": 14
     },
     {
       "step": "detached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -1464,7 +1454,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 13
+      "pendingTimers": 16
     },
     {
       "step": "detached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -1495,7 +1485,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 13
+      "pendingTimers": 16
     },
     {
       "step": "detached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -1768,7 +1758,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 20
+      "pendingTimers": 23
     },
     {
       "step": "detached: Escape with nothing maximized",
@@ -1952,7 +1942,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 12
     },
     {
       "step": "detached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -2010,7 +2000,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     },
     {
       "step": "detached: Escape from a text field, a terminal's textarea and the sidebar search box does not restore the card",
@@ -2040,7 +2030,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     },
     {
       "step": "detached: Escape from the body restores the card",
@@ -2068,7 +2058,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 13
     }
   ]
 }

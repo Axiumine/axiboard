@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  name: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+  name: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
   place: { flex: 1, minWidth: 0, color: colors.textFaint, fontSize: 12 },
 });

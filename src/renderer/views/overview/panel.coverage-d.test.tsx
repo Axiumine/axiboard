@@ -26,7 +26,7 @@ vi.mock('../project-flows/island', async () => (await import('../../../../testin
 vi.mock('../projects/menus-items', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.menusItems());
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
-import { overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewTab } from './panel';
+import { overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewPanelIn } from './panel';
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());
@@ -48,12 +48,12 @@ const prefs = (patch: Record<string, Record<string, unknown> | boolean> = {}): P
 };
 const draw = (patch?: Record<string, Record<string, unknown> | boolean>): void => {
   world.prefs = prefs(patch);
-  showOverviewTab();
+  showOverviewPanelIn(root());
 };
 
 beforeEach(() => {
   resetWorld();
-  setHtml(document.body, '<div id="main"></div><div id="overview-panel" hidden></div>');
+  setHtml(document.body, '<div id="main"></div><div id="overview-panel"></div>');
   Object.assign(state, { el: null, timer: 0, seq: 0, clis: null, listsKey: '', frame: 0, sliders: {}, popover: null });
   setOverviewSearch(null);
   overviewLeftOut.clear();
@@ -82,7 +82,7 @@ describe('search and sessions', () => {
     expect(input('.ovp-n').hidden).toBe(true);
   });
 
-  test('Show archived waits for closed sessions, and Not running includes them', () => {
+  test('Show archived waits for closed sessions, and Closed includes them', () => {
     draw();
     expect(input('.ovp-include-closed').checked).toBe(false);
     expect(input('.ovp-show-archived').disabled).toBe(true);
@@ -95,7 +95,7 @@ describe('search and sessions', () => {
     draw({ filters: { status: 'stopped' } });
     expect(input('.ovp-include-closed').checked).toBe(true);
     expect(input('.ovp-include-closed').disabled).toBe(true);
-    expect(input('.ovp-include-closed').title).toBe('The "Not running" status lists closed sessions');
+    expect(input('.ovp-include-closed').title).toBe('The "Closed" status lists closed sessions');
   });
 
   test('a field being typed in keeps what it holds', () => {
@@ -118,6 +118,13 @@ describe('the Agent filter', () => {
     world.sessions = [session('s1')];
     draw();
     expect(root().querySelector('.ovp-agent')).toBeNull();
+  });
+
+  test('Reset filters takes off the agent chosen too', () => {
+    world.sessions = [session('s1', { agentId: 'a1' })];
+    draw({ filters: { agent: 'a1' } });
+    element('.ovp-reset-filters').click();
+    expect(must(fns.setOverviewPrefs.mock.calls.at(-1))[0]).toMatchObject({ filters: { agent: '' } });
   });
 
   test('offers the agents by name, shows the one chosen, and a choice filters by it', () => {

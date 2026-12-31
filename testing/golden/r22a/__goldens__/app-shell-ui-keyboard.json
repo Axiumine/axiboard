@@ -19,41 +19,40 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:active",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
         "    <span id=\"terminal-header-name\">Codex session</span>",
+        "    <span class=\"session-facts\">Codex</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\">b1</span>",
+        "    <span class=\"is-session-id\" id=\"terminal-header-id\">b1</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
@@ -223,6 +222,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "terminal": [
@@ -314,7 +319,7 @@
       "storage": {
         "local": {
           "activeSessionId": "b1",
-          "lastTab": "sessions",
+          "lastTab": "terminals",
           "sessionNotices": {
             "ready": [],
             "attention": []
@@ -327,7 +332,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "again: back",
@@ -350,11 +355,10 @@
           "sidebar-content": "display:none",
           "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -363,17 +367,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -513,7 +516,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Shift+]: the next session",
@@ -531,7 +534,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Shift+[: the previous one",
@@ -549,7 +552,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "Cmd+Down in the search box moves its cursor, not the session",
@@ -567,7 +570,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     },
     {
       "step": "a key a terminal already handled is left alone",
@@ -590,11 +593,10 @@
           "sidebar-content": "display:none",
           "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -603,17 +605,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -631,7 +632,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 20
+      "pendingTimers": 21
     }
   ]
 }

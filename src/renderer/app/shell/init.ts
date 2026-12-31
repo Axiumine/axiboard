@@ -21,6 +21,7 @@ import { app, el, openSessions, pageElement, projectWindow, sessionMap, sessionW
 import { startAnswerIn } from './answer-of-start';
 import { showProjectWindow } from '../../views/project-page/project-window';
 import { startSessionWindow } from '../../views/session-window/session-window';
+import { showSidebarList } from './tabs';
 import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
 import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/task-runner';
 import { showGridView } from '../../views/grid/grid-view';
@@ -113,7 +114,9 @@ async function restoreWorkspace(): Promise<void> {
   }
   step('last tab', () => {
     const lastTab = rememberedTab();
-    if (lastTab !== app.activeTab) queryInPage(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
+    // The tab of the start is the Terminals: with them, the list is shown here.
+    if (lastTab === app.activeTab) showSidebarList();
+    else queryInPage(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
   });
   if (loaded) await stepAsync('task view', restoreActiveTaskView);
   // A main window loaded again: what is in a window of its own is not taken back.

@@ -8,6 +8,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation, LiveState, Session } from '../remote/dto';
+import type { PermissionCall } from '../permission-call';
 import type { SessionPullRequest } from '../session-next-step';
 
 /** A session with a terminal. */
@@ -35,10 +36,15 @@ type WaitingFor =
   | { kind: 'question'; callId: string; text: string | null; more: number }
   /** A change to a file the agent wants reviewed; `file` is null when it did not say which. */
   | { kind: 'diff'; diffId: string; file: string | null }
-  | { kind: 'permission' | 'plan' | 'attention' };
+  /** `call` is what for, where it is certain and can be shown: it is answered without the terminal then. */
+  | { kind: 'permission'; call?: PermissionCall }
+  | { kind: 'plan' | 'attention' };
 
-/** `session` is the title of the session, empty when it has none; `askedAt` is left out while it is not known. */
-type WaitingItem = { sessionId: string; session: string; askedAt?: number } & WaitingFor;
+/**
+ * `session` is the title of the session, empty when it has none; `askedAt` is left out while it is not known. `projectId` is told
+ * when those of all the projects are asked for (everywhere.ts), null for a session in none.
+ */
+type WaitingItem = { sessionId: string; session: string; askedAt?: number; projectId?: string | null } & WaitingFor;
 
 /** What the sessions of the project wait for the user to answer. */
 type WaitingSource = { items: WaitingItem[] };

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { marksIn, toolName } from '@/chat/chat-find';
+import type { ShortenedTool } from '@/chat/short-paths';
 import { ActionIcon } from '@/components/ActionIcon';
 import { toolKind, type ToolItem, type ToolKind } from '@axiboard/shared/chat/chat-groups';
 import { isFolderPath, toolFilePath } from '@axiboard/shared/chat/file-refs';
@@ -60,7 +61,7 @@ function DiffLines({ toolId, lines, more }: { toolId: string; lines: { sign: str
 }
 
 /** What a tool did, under its row: the command and its output, the lines an edit changed, the lines read, screenshots. */
-function Details({ tool, width }: { tool: ToolItem; width: number }) {
+function Details({ tool, width }: { tool: ShortenedTool; width: number }) {
   const openFile = useOpenFile();
   const file = toolFilePath(tool.name, tool.input);
   const kind = toolKind(tool.name);
@@ -68,6 +69,7 @@ function Details({ tool, width }: { tool: ToolItem; width: number }) {
   const command = kind === 'command' ? commandOf(tool.input) : '';
   return (
     <View style={styles.details}>
+      {tool.wholePath ? <MarkedText markKey={`${tool.id}:path`} text={tool.wholePath} style={styles.mono} selectable /> : null}
       {command ? <MarkedText markKey={`${tool.id}:command`} text={`$ ${command}`} style={[styles.mono, styles.command]} selectable /> : null}
       {diff && diff.lines.length ? <DiffLines toolId={tool.id} lines={diff.lines} more={diff.more} /> : null}
       {kind === 'read' && !tool.error && tool.lines ? (
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
   insetDetails: { paddingHorizontal: spacing.md },
   pressed: { opacity: 0.7 },
   bullet: { width: 8, height: 8, borderRadius: 4 },
-  name: { fontSize: 12.5, fontWeight: '700' },
+  name: { fontSize: 13, fontWeight: '700' },
   summary: { flex: 1, color: colors.textDim, fontFamily: mono, fontSize: 12 },
   details: { marginStart: 3, marginBottom: spacing.sm, paddingStart: spacing.md, borderLeftWidth: 1.5, borderLeftColor: 'rgba(255,255,255,0.14)', gap: spacing.xs },
   mono: { color: colors.textDim, fontFamily: mono, fontSize: 12, lineHeight: 18 },
@@ -213,8 +215,8 @@ const styles = StyleSheet.create({
   openText: { color: colors.accent, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   thinking: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   thinkingLabel: { color: colors.textFaint, fontSize: 13 },
-  thinkingText: { color: colors.textFaint, fontSize: 13.5, lineHeight: 20, fontStyle: 'italic', marginStart: 3, paddingStart: spacing.md, borderLeftWidth: 1.5, borderLeftColor: 'rgba(255,255,255,0.14)', marginBottom: spacing.sm },
-  group: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: colors.surface, overflow: 'hidden' },
+  thinkingText: { color: colors.textFaint, fontSize: 13, lineHeight: 20, fontStyle: 'italic', marginStart: 3, paddingStart: spacing.md, borderLeftWidth: 1.5, borderLeftColor: 'rgba(255,255,255,0.14)', marginBottom: spacing.sm },
+  group: { borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: colors.surface, overflow: 'hidden' },
   groupHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   groupSummary: { flex: 1, color: colors.textDim, fontSize: 13 },
   groupItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

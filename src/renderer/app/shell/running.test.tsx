@@ -54,6 +54,7 @@ import * as stoppedSessions from '../../views/stopped-session/stopped-session';
 import * as taskRunner from '../../views/task-runner/task-runner';
 import * as sidebar from './sidebar-controls';
 import { setRunningPage } from './seams';
+import { unchecked } from '../../../../testing/stand-in';
 
 setRunningPage({ grid, stoppedSessions, taskRunner, sidebar });
 
@@ -464,5 +465,36 @@ describe('startRunning', () => {
     expect(time.textContent).not.toBe('');
     expect(time.textContent).not.toContain('msgs');
     app.hideSidebarMessageCount = false;
+  });
+
+  it('an Overview card says Needs you while its session waits, looked at or not', async () => {
+    const waiting = { state: 'ready' as const, value: { items: [{ sessionId: 'asks', session: '', kind: 'permission' }] }, readAt: 1 };
+    setApi({ ...api, readOverviewSource: () => Promise.resolve(unchecked<never>(waiting)), onOverviewSourceChanged: () => () => {} });
+    const card = child('div', 'ov-card', child('div', 'grid-card-footer', document.createElement('span')));
+    doubles.gridCards.mockReturnValue(new Map([['asks', card]]));
+    app.activePtyIds = new Set(['asks']);
+    running.updateRunningIndicators();
+    await vi.waitFor(() => expect(first(card, '.grid-card-footer > *').textContent).toBe('Needs you'));
+  });
+});
+
+describe('a card of the Overview', () => {
+  it('names the state its session is in, where a grid card only says whether it runs', () => {
+    const cards = new Map<string, HTMLElement>();
+    for (const id of ['asks', 'works', 'ready', 'idle', 'gone']) {
+      const card = document.createElement('div');
+      card.className = 'ov-card';
+      card.append(child('div', 'grid-card-footer', document.createElement('span')));
+      cards.set(id, card);
+    }
+    doubles.gridCards.mockReturnValue(cards);
+    app.activePtyIds = new Set(['asks', 'works', 'ready', 'idle']);
+    attentionSessions.add('asks');
+    sessionBusyState.set('works', true);
+    responseReadySessions.add('ready');
+    running.updateRunningIndicators();
+    const said = [...cards.values()].map((card) => card.querySelector('span')?.dataset.state);
+    expect(new Set(said).size).toBe(5);
+    for (const card of cards.values()) expect(card.textContent).not.toBe('');
   });
 });

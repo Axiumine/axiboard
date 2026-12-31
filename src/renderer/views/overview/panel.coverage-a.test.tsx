@@ -36,7 +36,7 @@ const panelEl = (): HTMLElement => must(document.getElementById('overview-panel'
 
 beforeEach(() => {
   resetWorld();
-  setHtml(document.body, '<div id="main"></div><div id="overview-panel" hidden></div>');
+  setHtml(document.body, '<div id="main"></div><div id="overview-panel"></div>');
   Object.assign(state, { el: null, timer: 0, seq: 0, clis: null, listsKey: '', frame: 0, sliders: {}, popover: null });
   setOverviewSearch(null);
   overviewLeftOut.clear();
@@ -66,39 +66,21 @@ describe('the Sessions tab', () => {
     expect(fns.openSessionOverview).toHaveBeenCalledTimes(1);
     expect(fns.restoreTerminalArea).toHaveBeenCalledTimes(1);
   });
-
-  test('the sidebar gives its list to the panel, which is drawn and asks main for the CLIs', async () => {
-    showOverviewTab();
-    expect(world.els.sessionFilters.style.display).toBe('none');
-    expect(world.els.searchBar.style.display).toBe('none');
-    expect(world.els.sidebarContent.style.display).toBe('none');
-    expect(panelEl().hidden).toBe(false);
-    expect(panelEl().querySelector('.ovp-search-input')).not.toBeNull();
-    await vi.waitFor(() => expect(state.clis).toEqual(['claude']));
-  });
-
-  test('without the panel element the sidebar is left alone', () => {
-    panelEl().remove();
-    own.showOverviewSidebar();
-    expect(world.els.sessionFilters.style.display).toBe('');
-  });
 });
 
 describe('where the panel is in sight', () => {
-  test('a project popover that is on the page wins, the sidebar panel counts when shown, else nowhere', () => {
+  test('the bar it was given, while that is on the page, else nowhere', () => {
     expect(own.overviewPanelHost()).toBeNull();
     expect(own.overviewPanelShown()).toBe(false);
-    panelEl().hidden = false;
-    expect(own.overviewPanelHost()).toBe(panelEl());
     const popover = document.createElement('div');
     state.popover = popover;
-    expect(own.overviewPanelHost()).toBe(panelEl());
+    expect(own.overviewPanelHost()).toBeNull();
     document.body.append(popover);
     expect(own.overviewPanelHost()).toBe(popover);
     expect(own.overviewPanelShown()).toBe(true);
   });
 
-  test('showOverviewPanelIn draws the panel in the popover, and hideOverviewPanelIn gives it back to the sidebar', () => {
+  test('showOverviewPanelIn draws the panel in the popover, and hideOverviewPanelIn takes it away, asking main for the CLIs', () => {
     showOverviewPanelIn(null);
     expect(state.popover).toBeNull();
     const popover = document.createElement('div');
@@ -126,7 +108,7 @@ describe('where the panel is in sight', () => {
     refreshOverviewPanel();
     expect(state.el).toBeNull();
     refreshOverviewResults();
-    panelEl().hidden = false;
+    state.popover = panelEl();
     refreshOverviewPanel();
     expect(state.el).toBe(panelEl());
     setOverviewSearch({ query: 'q', ids: new Set() });

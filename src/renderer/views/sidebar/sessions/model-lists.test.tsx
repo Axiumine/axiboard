@@ -9,6 +9,7 @@ vi.mock('./env', async () => ({ env: (await import('./sessions-fixtures.scenario
 
 import { flatModel, projectsModel, WORKTREE_PATTERN } from './model';
 import type { FolderData } from './model';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const WT = '/work/demo/.claude/worktrees/feat';
 
@@ -208,4 +209,10 @@ describe('flatModel', () => {
   test('no folders, no list', () => {
     expect(flatModel([], true).flat?.visible).toEqual([]);
   });
+});
+
+test('with a grouping chosen the list has a heading over each group, older rows too', () => {
+  fakeEnv.grouping.mockReturnValue(unchecked<never>((sessions: { sessionId: string }[]) => [{ title: 'All', sessions }]));
+  const list = flatModel([folderData('/work/demo', [sessionData('a'), sessionData('old', { modified: '2025-01-01T00:00:00.000Z' })])], true).flat;
+  expect(Object.values(list?.headings ?? {}).map((heading) => heading.title)).toEqual(['All', 'All']);
 });

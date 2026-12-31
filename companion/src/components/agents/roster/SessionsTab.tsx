@@ -60,7 +60,7 @@ function Lines({ rows }: { rows: readonly AgentSessionRow[] }) {
   const projects = useProjectTree().data?.projects ?? [];
   const { isBusy, nameOf } = useSessionFacts();
   return rows.map((session) => {
-    const state = !session.running ? null : session.attention ? 'Needs input' : isBusy(session.sessionId) ? 'Working' : 'Open';
+    const state = !session.running ? null : session.attention ? 'Needs you' : isBusy(session.sessionId) ? 'Working' : 'Open';
     const project = projects.find((one) => one.id === session.projectId)?.name;
     const meta = [state, session.cli ? AGENT_CLI_LABELS[session.cli] : null, project, howStarted(session, nameOf), session.model, relativeTime(session.startedAt)];
     return <InfoRow key={session.sessionId} title={session.title || 'New session'} meta={meta.filter(Boolean).join(' · ')} dim={!session.running} onPress={() => router.push({ pathname: '/session/[id]', params: { id: session.sessionId } })} />;

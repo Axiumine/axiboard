@@ -55,6 +55,19 @@ test('a Stop of one session holds no Stop of another, and a session without the 
   for (const data of [ESC, ESC + ESC, 'y\r']) assert.equal(type('s1', data), null);
 });
 
+test('of a permission only the no passes, as the Escape it is', () => {
+  const { open, clock, holdBack, type } = setup();
+  const answer = (yes) => holdBack('answer-permission', ['s1', 'c1', yes]);
+  assert.match(answer(true), /nothing is sent to it from another device/);
+  assert.equal(answer(false), null);
+  assert.match(type('s1', ESC), A_MOMENT_AGO);
+  clock.at = 1000;
+  assert.equal(type('s1', ESC), null);
+  assert.match(answer(false), A_MOMENT_AGO);
+  open.delete('s1');
+  assert.equal(answer(true), null);
+});
+
 test('a change edited on the phone does not reach it, and a yes or a no to the change as it is does', () => {
   const { open, holdBack } = setup();
   assert.match(holdBack('mcp-diff-accept-edited', ['s1', 'd1', 'what the phone wrote']), /Accept or reject it as it is/);

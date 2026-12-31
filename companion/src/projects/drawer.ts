@@ -7,6 +7,7 @@
 // the screen only draws the rows they return.
 
 import type { Folder, Session } from '@/sessions/model';
+import { EMPTY_HEADING } from '@axiboard/shared/one-list';
 import { compareByRank } from '@axiboard/shared/pinned-order';
 import { projectSessions, type Project, type Track } from './model';
 
@@ -112,8 +113,8 @@ function unpinnedGroups(project: Project, mode: GroupMode, stateOf: (sessionId: 
   const all = shown(projectSessions(project));
   if (mode === 'state') {
     const groups: DrawerGroup[] = [
-      { key: 'attention', title: 'Needs input', tone: 'attention', sessions: all.filter((s) => stateOf(s.sessionId) === 'attention') },
-      { key: 'running', title: 'Running', tone: 'running', sessions: all.filter((s) => stateOf(s.sessionId) === 'running') },
+      { key: 'attention', title: 'Needs you', tone: 'attention', sessions: all.filter((s) => stateOf(s.sessionId) === 'attention') },
+      { key: 'running', title: 'Open', tone: 'running', sessions: all.filter((s) => stateOf(s.sessionId) === 'running') },
       { key: 'idle', title: 'Idle', sessions: all.filter((s) => !stateOf(s.sessionId)) },
     ];
     return groups.filter((g) => g.sessions.length);
@@ -251,7 +252,12 @@ export type ListInput = {
   /** A project's archived sessions, newest first ([] until they are known). */
   archivedOf: (projectId: string) => Session[];
   now: number;
+  /** Given on a phone: the projects without sessions stand at the foot, or are left out. */
+  showsEmpty?: boolean | undefined;
 };
+
+/** Whether a project has a session that is not archived. */
+const hasSessions = (project: Project): boolean => projectSessions(project).some((session) => !session.archived);
 
 /** Whether a project's drawer is open: its chevron decides; while searching, only a chevron touched during it. */
 export function drawerOpen(ui: ListUi, projectId: string, searching: boolean): boolean {
@@ -303,7 +309,11 @@ function drawerRows(project: Project, { ui, stateOf, archivedOf, now }: ListInpu
 export function projectListRows(input: ListInput): ListRow[] {
   const { found, ui, other } = input;
   const searching = found !== null;
-  const keep = (list: Project[]) => (found ? list.filter((p) => found.has(p.id)) : list);
+  // A search finds a project by its name whether it has sessions or not.
+  const apart = input.showsEmpty !== undefined && !searching;
+  const keep = (list: Project[]) => (found ? list.filter((p) => found.has(p.id)) : apart ? list.filter(hasSessions) : list);
+  const { starred: pinned = [], active: going, snoozed: resting, done: over } = input.groups;
+  const bare = apart && input.showsEmpty ? [...pinned, ...going, ...resting, ...over].filter((p) => !hasSessions(p)) : [];
   const starred = keep(input.groups.starred || []);
   const active = keep(input.groups.active);
   const snoozed = keep(input.groups.snoozed);
@@ -317,7 +327,7 @@ export function projectListRows(input: ListInput): ListRow[] {
     for (const session of found?.get(p.id) || []) rows.push({ kind: 'found', key: `f:${p.id}:${session.sessionId}`, project: p, session });
   };
 
-  if (!starred.length && !active.length && !snoozed.length && !done.length) {
+  if (!starred.length && !active.length && !snoozed.length && !done.length && !bare.length) {
     rows.push({ kind: 'empty', key: 'empty', text: searching ? 'No project matches.' : 'No projects yet.' });
   }
   if (starred.length) {
@@ -358,6 +368,10 @@ export function projectListRows(input: ListInput): ListRow[] {
       }
       rows.push({ kind: 'end', key: 'o:end' });
     }
+  }
+  if (bare.length) {
+    rows.push({ kind: 'section', key: 's:empty', title: EMPTY_HEADING });
+    bare.forEach((p) => project(p));
   }
   return rows;
 }

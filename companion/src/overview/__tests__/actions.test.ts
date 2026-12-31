@@ -55,6 +55,7 @@ describe('what each action changes on the computer', () => {
     [{ op: 'task', do: 'restart', ...TASK, startedAt: 5 }, [['restart-task', '/work/shop', 'dev', 5]], []],
     [{ op: 'answer-confirmation', id: 'c1', yes: true }, [['answer-confirmation', 'c1', true]], ['waiting']],
     [{ op: 'answer-confirmation', id: 'c1', yes: false }, [['answer-confirmation', 'c1', false]], ['waiting']],
+    [{ op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: false }, [['answer-permission', 's1', 'c1', false]], ['waiting']],
     [{ op: 'queue', do: 'retry', entryId: 'q1' }, [['merge-queue-action', 'p', { op: 'retry', entryId: 'q1' }]], ['waiting']],
     [{ op: 'queue', do: 'start-fixer', entryId: 'q1' }, [['merge-queue-action', 'p', { op: 'start-fixer', entryId: 'q1' }]], ['waiting']],
     [{ op: 'factory', do: 'approve-spec', jobId: 'j1' }, [['factory-action', 'p', { op: 'job', jobId: 'j1', action: { op: 'approve-spec' } }]], ['waiting']],
@@ -117,6 +118,7 @@ describe('what is not there any more', () => {
   it('is said, and the widget is read again', async () => {
     const cases: [Action, string, () => unknown, string][] = [
       [{ op: 'answer-confirmation', id: 'c1', yes: true }, 'answer-confirmation', () => ({ ok: false }), 'This question is no longer open.'],
+      [{ op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: true }, 'answer-permission', () => ({ error: 'It does not ask this any more.' }), 'It does not ask this any more.'],
       [{ op: 'task', do: 'stop', ...TASK, startedAt: 5 }, 'stop-task', () => ({ error: 'Another run', code: 'other-run' }), 'This run has already ended.'],
       [{ op: 'task', do: 'restart', ...TASK, startedAt: 5 }, 'restart-task', () => ({ error: 'Another run', code: 'other-run' }), 'This run has already ended.'],
       [{ op: 'queue', do: 'retry', entryId: 'q1' }, 'merge-queue-action', () => ({ error: 'This branch is not blocked any more.' }), 'This branch is not blocked any more.'],

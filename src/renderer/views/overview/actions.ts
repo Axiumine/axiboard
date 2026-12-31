@@ -76,6 +76,11 @@ const CHANGES = {
     if (!ok) throw new Gone('This question is no longer open.');
     await readSourcesAgain(project.id, sources);
   },
+  'answer-permission': async ({ sessionId, callId, yes }, { sources, project }) => {
+    const answer = await window.api.answerPermission(sessionId, callId, yes);
+    if ('error' in answer) throw new Gone(answer.error);
+    await readSourcesAgain(project.id, sources);
+  },
   queue: changeQueue,
   factory: async ({ do: what, jobId }, { project, sources }) => {
     if (what !== 'approve-spec') done(await window.api.factoryAction(project.id, { op: 'pause', on: what === 'pause' }));

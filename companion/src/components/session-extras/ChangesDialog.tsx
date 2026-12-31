@@ -74,7 +74,7 @@ export function ChangesDialog({ sessionId, title, onClose }: { sessionId: string
 const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.md },
   change: { gap: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
-  what: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  what: { color: colors.text, fontSize: 15, fontWeight: '600' },
   line: { fontFamily: MONO, fontSize: 12, lineHeight: 17 },
   removed: { color: colors.danger },
   added: { color: colors.running },

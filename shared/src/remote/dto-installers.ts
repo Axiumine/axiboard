@@ -28,6 +28,8 @@ export interface DeviceInstallerSettings {
   scope: 'recommended' | 'user' | 'project';
   engine: 'session' | 'claude' | 'codex' | 'opencode';
   timeoutMin: number;
+  /** The user's install prompt; null is the default. Absent from an older computer. */
+  template?: string | null;
 }
 
 export interface DeviceInstallers {
@@ -37,6 +39,7 @@ export interface DeviceInstallers {
   settings: DeviceInstallerSettings;
   changedDefaults: number;
   clis: string[];
+  defaultTemplate?: string;
 }
 
 /** By entry id of the command catalog: the use of a skill or command (absent: not tracked). */

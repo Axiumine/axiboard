@@ -44,22 +44,20 @@ function sundays(startDate: Date, endDate: Date): Date[] {
   return weekStarts;
 }
 
+/** The weeks a month's name takes: one that ends sooner, as the first of the year in sight may, stays without. */
+const LABEL_WEEKS = 2;
+
 /** A month's name over the first week that starts in it. */
 function monthLabelsOf(weekStarts: Date[]): React.ReactElement[] {
-  const monthLabels: React.ReactElement[] = [];
-  let lastMonth = -1;
-  for (const [w, start] of weekStarts.entries()) {
-    const m = start.getMonth();
-    if (m !== lastMonth) {
-      monthLabels.push(
-        <span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: `${w * COL_WIDTH}px` }}>
-          {MONTHS[m]}
-        </span>,
-      );
-      lastMonth = m;
-    }
-  }
-  return monthLabels;
+  const weeks = weekStarts.map((start, week) => ({ week, month: start.getMonth() }));
+  const firsts = weeks.filter(({ month }, week) => month !== weeks[week - 1]?.month);
+  return firsts
+    .filter(({ week }, at) => (firsts[at + 1]?.week ?? weeks.length) - week >= LABEL_WEEKS)
+    .map(({ week, month }) => (
+      <span key={week} className="heatmap-month-label" style={{ position: 'absolute', left: `${week * COL_WIDTH}px` }}>
+        {MONTHS[month]}
+      </span>
+    ));
 }
 
 type Quartiles = { q1: number; q2: number; q3: number };

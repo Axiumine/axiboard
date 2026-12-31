@@ -51,9 +51,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -219,7 +219,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "every cli: opencode chosen",
@@ -272,9 +272,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -459,7 +459,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ],
   "claude only": [
@@ -514,9 +514,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -674,7 +674,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "claude only: opencode chosen",
@@ -727,9 +727,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -910,7 +910,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ],
   "none known": [
@@ -965,9 +965,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -1121,7 +1121,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     },
     {
       "step": "none known: opencode chosen",
@@ -1174,9 +1174,9 @@
         "      <span>Status</span>",
         "      <select class=\"ovp-status session-filter-select\" @value=\"all\">",
         "        <option value=\"all\">All statuses</option>",
-        "        <option value=\"running\">Running</option>",
-        "        <option value=\"attention\">Needs input</option>",
-        "        <option value=\"stopped\">Not running</option>",
+        "        <option value=\"running\">Open</option>",
+        "        <option value=\"attention\">Needs you</option>",
+        "        <option value=\"stopped\">Closed</option>",
         "      </select>",
         "    </label>",
         "    <label class=\"ovp-field\">",
@@ -1353,7 +1353,7 @@
       "search": null,
       "leftOut": [],
       "kept": [],
-      "sidebar": "session-filters:none search-bar:none sidebar-content:none"
+      "sidebar": "session-filters: search-bar: sidebar-content:"
     }
   ]
 }

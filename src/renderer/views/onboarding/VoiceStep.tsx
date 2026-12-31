@@ -11,6 +11,7 @@ import { voiceChoices } from '../../../common/voice-choices';
 import { useListening } from '../listening/use-listening';
 import { stateText, useEngines } from '../settings/VoiceEngines';
 import { VoiceSwitch } from '../settings/VoiceField';
+import { listenOnBothWindows } from '../sidebar/page-lookups';
 import type { StepSettings } from './step-settings';
 import { MarkedRow, StepPage, mayTakeFocus } from './StepPage';
 import type { StepState } from './StepPage';
@@ -40,10 +41,7 @@ function useBlockedMicrophone(isReady: boolean): string | null {
       void look();
     };
     again();
-    window.addEventListener('focus', again);
-    return () => {
-      window.removeEventListener('focus', again);
-    };
+    return listenOnBothWindows('window', 'focus', again);
   }, [isReady]);
   return isReady ? blocked : null;
 }

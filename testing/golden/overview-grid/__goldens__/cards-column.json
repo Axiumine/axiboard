@@ -98,20 +98,6 @@
       "</section>"
     ]
   },
-  "empty at an earlier visit": {
-    "html": [
-      "<section aria-labelledby=\"title-id\" class=\"is-line ov-w-card\" data-widget=\"pulls\">",
-      "  <header class=\"ov-w-head\">",
-      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
-      "    <span class=\"ov-w-count\" title=\"No open pull requests · as of 14:05\">",
-      "      No open pull requests",
-      "      <span class=\"ov-w-time\">· as of 14:05</span>",
-      "    </span>",
-      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
-      "  </header>",
-      "</section>"
-    ]
-  },
   "failed over the last": {
     "html": [
       "<section aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\" style=\"max-height: 188px\">",
@@ -164,6 +150,20 @@
       "      <p class=\"ov-w-why\">GitHub can be read again from 14:52: its limit of requests is used up.</p>",
       "    </div>",
       "  </div>",
+      "</section>"
+    ]
+  },
+  "empty at an earlier visit": {
+    "html": [
+      "<section aria-labelledby=\"title-id\" class=\"is-line ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\" title=\"No open pull requests · as of 14:05\">",
+      "      No open pull requests",
+      "      <span class=\"ov-w-time\">· as of 14:05</span>",
+      "    </span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
       "</section>"
     ]
   },

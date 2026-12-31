@@ -16,7 +16,7 @@ export interface Corner {
 }
 
 /** The side of the button. */
-export const BUTTON = 22;
+export const BUTTON = 24;
 /** The widest and the tallest the bar gets (style.css). */
 const BAR = { width: 324, height: 132 };
 /** A field narrower than this has no room for the button. */

@@ -129,22 +129,22 @@ export const formStyles = StyleSheet.create({
   empty: { color: colors.textFaint, textAlign: 'center' },
   title: { color: colors.text, fontSize: 17, fontWeight: '600' },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
-  link: { color: colors.accent, fontSize: 14, paddingVertical: spacing.xs },
+  link: { color: colors.accent, fontSize: 15, paddingVertical: spacing.xs },
 });
 
 const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: 13, fontWeight: '600', marginTop: spacing.md },
   hint: { color: colors.textFaint, fontSize: 12, lineHeight: 17 },
-  mono: { fontFamily: MONO, fontSize: 12.5 },
+  mono: { fontFamily: MONO, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
-  input: { color: chrome.input.text, backgroundColor: chrome.input.background, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, ...chrome.input.frame },
+  input: { color: chrome.input.text, backgroundColor: chrome.input.background, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, ...chrome.input.frame },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   chipOn: { borderColor: colors.accent, backgroundColor: 'rgba(128,136,255,0.15)' },
   chipText: { color: colors.textDim, fontSize: 13 },
   chipTextOn: { color: colors.text },
-  select: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, backgroundColor: chrome.input.background, borderRadius: 8, paddingHorizontal: spacing.md, ...chrome.input.frame },
+  select: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, backgroundColor: chrome.input.background, borderRadius: 6, paddingHorizontal: spacing.md, ...chrome.input.frame },
   selectText: { flex: 1, color: chrome.input.text, fontSize: 15 },
   pressed: { opacity: 0.7 },
   flex: { flex: 1 },
@@ -155,6 +155,6 @@ const styles = StyleSheet.create({
   // Beside a field, in a dialog packed for little room: no gap above, a line less tall.
   primaryCompact: { marginTop: 0, paddingVertical: 10 },
   primaryDanger: { backgroundColor: colors.danger },
-  primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
   dangerText: { color: colors.onDanger },
 });

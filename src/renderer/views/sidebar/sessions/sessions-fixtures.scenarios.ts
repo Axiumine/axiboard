@@ -31,6 +31,7 @@ export interface FakeEnv {
   isDismissibleSession: ((sessionId: string) => boolean) | undefined;
   scheduleChipHtml: ((session: SidebarSession, options?: { compact?: boolean }) => string) | undefined;
   launchChipHtml: Launch | undefined;
+  grouping: ReturnType<typeof vi.fn<() => null>>;
   getExpandedSlugs: ReturnType<typeof vi.fn<() => Set<string>>>;
   saveExpandedSlugs: ReturnType<typeof vi.fn>;
   leaveOutOfSearch: ReturnType<typeof vi.fn>;
@@ -75,6 +76,7 @@ export const fakeEnv: FakeEnv = {
   isDismissibleSession: undefined,
   scheduleChipHtml: undefined,
   launchChipHtml: undefined,
+  grouping: vi.fn(),
   getExpandedSlugs: vi.fn(),
   saveExpandedSlugs: vi.fn(),
   leaveOutOfSearch: vi.fn(),

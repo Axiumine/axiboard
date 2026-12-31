@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
@@ -39,6 +38,12 @@ jest.mock('../../Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/ComputersLoading', () => ({ ComputersLoading: () => null }));
 jest.mock('@/components/ComputerSwitcher', () => ({ ComputerSwitcher: () => null }));
 jest.mock('@/components/ConnectionBanner', () => ({ ConnectionBanner: () => null }));
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
+jest.mock('@/components/page/NewSessionFab', () => ({ NewSessionFab: () => null, FAB_ROOM: 0 }));
+jest.mock('@/components/projects/OneListControls', () => ({ OneListControls: () => null }));
+jest.mock('@/components/sessions/SessionList', () => ({ SessionList: () => null }));
+jest.mock('@/components/needs/SideNeeds', () => ({ SideNeeds: () => null }));
+jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => false }));
 jest.mock('@/components/DonateBox', () => ({ DonateBox: () => null }));
 jest.mock('@/components/project/ProjectActions', () => ({ ProjectActions: () => null }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
@@ -79,22 +84,12 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe('the Projects tab', () => {
-  it('opens the agents from its header', async () => {
+  it('leaves them to the bar on a phone', async () => {
     const renderer = await show(<ProjectsScreen />);
-    expect(await pressLabel(renderer, 'Agents')).toBe(true);
-    expect(mockPush).toHaveBeenCalledWith('/agents');
+    expect(await pressLabel(renderer, 'Agents')).toBe(false);
   });
 
-  it('also has them at the side on a computer', async () => {
-    mockOnComputer = true;
-    const renderer = await show(<ProjectsScreen />);
-    const side = renderer.container.queryAll((node) => node.props.accessibilityLabel === 'side Agents')[0];
-    await act(async () => (side.props.onPress as () => void)());
-    expect(mockPush).toHaveBeenCalledWith('/agents');
-  });
-
-  it('has no way to them on a computer without agents', async () => {
-    desktop.methods.clear();
+  it('leaves them to the strip on a computer', async () => {
     mockOnComputer = true;
     const renderer = await show(<ProjectsScreen />);
     expect(renderer.container.queryAll((node) => /Agents/.test(String(node.props.accessibilityLabel)))).toEqual([]);
@@ -105,7 +100,7 @@ describe('the command palette', () => {
   it('goes to the agents, only when the computer has them', async () => {
     const palette = await hook(usePaletteCommands);
     palette.current.commands.find((command) => command.id === 'app:agents')!.run();
-    expect(mockPush).toHaveBeenCalledWith('/agents');
+    expect(mockPush).toHaveBeenCalledWith('/roster');
     desktop.methods.clear();
     await palette.again();
     expect(palette.current.commands.map((command) => command.id)).not.toContain('app:agents');

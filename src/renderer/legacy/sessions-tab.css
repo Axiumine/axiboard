@@ -17,6 +17,19 @@
   color: var(--axc-plain-a0a0b4);
   min-width: 0;
 }
+/* One band over the session: with its header on screen (shown alone or in the Chat, not in Cards or a split) the bar is a
+   cell of that header's row, between what runs there and its buttons. */
+#main.project-working #terminal-area:not(.sessions-cards):is(.sessions-chat, :not(:has(#terminals > .tile-root .terminal-container.visible))):has(> #terminal-header:not([style*='display: none'])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  > * { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+  > #terminal-header { grid-row: 1; display: grid; grid-template-columns: subgrid; column-gap: 12px; }
+  > #terminal-header > #terminal-header-info { grid-column: 1; }
+  > #terminal-header > #terminal-header-controls { grid-column: 3; }
+  > #sessions-bar { grid-area: 1 / 2; align-self: center; z-index: 1; min-height: 0; padding: 0; border: 0; background: transparent; flex-wrap: nowrap; }
+  > #sessions-bar .ax-spacer { display: none; }
+}
 /* Only while the project's page is around its sessions; a session's own window has none. */
 #main.project-working #sessions-bar { display: flex; }
 body.session-window #sessions-bar { display: none !important; }
@@ -110,8 +123,8 @@ body.session-window #sessions-bar { display: none !important; }
   height: 16px;
   padding: 0 4px;
   box-sizing: border-box;
-  border-radius: 8px;
-  font-size: 10px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   text-align: center;
@@ -123,9 +136,6 @@ body.session-window #sessions-bar { display: none !important; }
 .ax-session-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .ax-session-tools:empty { display: none; }
 
-.ax-stop { color: var(--axc-plain-d07088); border-color: var(--axc-border-e0507040); }
-.ax-stop:hover:not(:disabled) { color: var(--axc-plain-f0889c); background: var(--axc-plain-e050701a); border-color: var(--axc-border-e0507066); }
-
 /* ---- Filter & view: the Session Overview's panel in a popover ---- */
 .ax-view-popover {
   position: fixed;
@@ -134,7 +144,7 @@ body.session-window #sessions-bar { display: none !important; }
   overflow-y: auto;
   background: var(--axc-plain-1c1c24);
   border: 1px solid var(--axc-border-ffffff1a-2);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: 0 12px 32px var(--axc-plain-00000073);
 }
 .ovp-in-bar {

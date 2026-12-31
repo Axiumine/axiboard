@@ -34,7 +34,7 @@ export const OV_WORKTREE_PATH = /^(.+?)\/\.claude\/worktrees\/([^/]+)\/?$/;
 // `ready` is set by onAppRestored: until then the Sessions tab does not open the page, so a
 // start does not draw cards before the terminals are back.
 // The lifecycle is made at the first open, like the prefs (the model comes after this file).
-export const vars: OverviewVariables = { prefs: null, scope: null, ready: false, lifecycle: null, header: null, stopKeys: null };
+export const vars: OverviewVariables = { prefs: null, scope: null, ready: false, lifecycle: null, header: null, filters: null, stopKeys: null };
 
 export const ovScopes: { key: string; saved: Partial<Record<string, SavedScope>>; projectId: string | null } = {
   key: 'all', // the scope overviewPrefs and the search belong to now: 'all' or 'project'

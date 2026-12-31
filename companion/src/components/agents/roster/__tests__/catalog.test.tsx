@@ -22,6 +22,7 @@ jest.mock('expo-router', () => jest.requireActual<typeof import('@/agents/testin
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
 jest.mock('@/components/ConnectionBanner', () => ({ ConnectionBanner: () => null }));
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
 jest.mock('@/components/agents/roster/AgentPage', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { AgentPage: ({ id }: { id: string }) => <Text>{`page of ${id}`}</Text> };

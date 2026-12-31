@@ -33,7 +33,7 @@ export function NotRunningCard({
   }
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Not running</Text>
+      <Text style={styles.title}>Closed</Text>
       <Text style={styles.text}>{forkable ? 'Resume it to continue, or fork it into a new session.' : 'Resume it to continue.'}</Text>
       {starting ? (
         <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -57,7 +57,7 @@ export function NotRunningCard({
 }
 
 const styles = StyleSheet.create({
-  card: { margin: spacing.lg, padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.surface, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
+  card: { margin: spacing.lg, padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.surface, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   text: { color: colors.textFaint, fontSize: 13, lineHeight: 18 },
   spinner: { marginTop: spacing.md, alignSelf: 'flex-start' },

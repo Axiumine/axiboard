@@ -13,6 +13,8 @@ export const SESSIONS_TABLE = {
   // The questions of sessions that wait for the user's yes (src/main/ipc/confirmations.ts, src/common/ipc/confirmations-api.d.ts).
   getConfirmations: { kind: 'invoke', channel: 'get-confirmations', args: [] },
   answerConfirmation: { kind: 'invoke', channel: 'answer-confirmation', args: ['id', 'yes'] },
+  getAskedPermission: { kind: 'invoke', channel: 'get-asked-permission', args: ['sessionId'] },
+  answerPermission: { kind: 'invoke', channel: 'answer-permission', args: ['sessionId', 'callId', 'yes'] },
   confirmationInSight: { kind: 'invoke', channel: 'confirmation-in-sight', args: ['id', 'isInSight'] },
   onConfirmationsChanged: { kind: 'on', channel: 'confirmations-changed', args: ['open'] },
   // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).

@@ -21,11 +21,10 @@
           "sidebar-content": "display:none",
           "projects-content": "display:none",
           "plans-content": "shown",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "shown",
           "donate-bar": "hidden",
@@ -34,15 +33,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:",
+          "agents:",
+          "memory:active",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:",
-          "agents:",
-          "plans:active",
-          "memory:"
+          "global-settings-btn:"
         ],
         "searchPlaceholder": "Search plans...",
         "searchValue": "",
@@ -50,35 +48,34 @@
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
+        "  <div class=\"sidebar-lists\">",
+        "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
+        "    <button aria-label=\"Files\" class=\"active sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  </div>",
+        "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
+        "    <button aria-label=\"Terminals\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\">",
-        "      <span aria-hidden=\"true\" class=\"tab-number\">1.11.0</span>",
-        "    </button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
         "    <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
         "    <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
         "  </div>",
-        "  <div class=\"sidebar-lists\">",
-        "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Sessions\" class=\"sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
-        "    <button aria-label=\"Plans\" class=\"active sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
-        "    <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
-        "  </div>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "</div>"
       ],
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
         "    <span id=\"terminal-header-name\">Fix the login bug</span>",
+        "    <span class=\"session-facts\">Claude</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\">a1</span>",
+        "    <span class=\"is-session-id\" id=\"terminal-header-id\">a1</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
@@ -338,7 +335,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 14
+      "pendingTimers": 15
     },
     {
       "step": "back on Sessions: the session area comes back",
@@ -359,58 +356,54 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:active",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search plans...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "sidebarTabsHtml": [
         "<div id=\"sidebar-tabs\">",
+        "  <div class=\"sidebar-lists\">",
+        "    <button aria-label=\"Projects\" class=\"active sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
+        "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "  </div>",
+        "  <span aria-hidden=\"true\" class=\"sidebar-divider\"></span>",
         "  <div class=\"sidebar-pages\">",
+        "    <button aria-label=\"Terminals\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Terminals\" style=\"--figure-side: 31.4%\"></button>",
         "    <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
         "    <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
         "    <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\">",
-        "      <span aria-hidden=\"true\" class=\"tab-number\">1.11.0</span>",
-        "    </button>",
+        "    <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
         "    <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
         "      <span class=\"none-connected remote-access-count\"></span>",
         "    </button>",
         "    <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
         "    <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
         "  </div>",
-        "  <div class=\"sidebar-lists\">",
-        "    <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Agents\" class=\"sidebar-tab\" data-tab=\"agents\" data-tip=\"Agents\"></button>",
-        "    <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\" style=\"--figure-side: 31.4%\"></button>",
-        "    <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
-        "    <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
-        "  </div>",
+        "  <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "</div>"
       ],
       "terminalHeaderHtml": [
@@ -420,6 +413,12 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "terminal": [],
@@ -508,7 +507,7 @@
       "storage": {
         "local": {
           "activeSessionId": "a1",
-          "lastTab": "sessions",
+          "lastTab": "terminals",
           "projects.expanded": {},
           "projects.groupMode": "time",
           "sessionNotices": {
@@ -528,7 +527,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 19
     }
   ]
 }

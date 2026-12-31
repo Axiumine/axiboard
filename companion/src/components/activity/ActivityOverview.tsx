@@ -122,7 +122,7 @@ export function ActivityOverviewView({ project, overview, onSignal }: { project:
 
 const styles = StyleSheet.create({
   more: { paddingVertical: spacing.sm },
-  moreText: { color: colors.accent, fontSize: 14 },
+  moreText: { color: colors.accent, fontSize: 15 },
   weeks: { marginTop: spacing.md, gap: spacing.xs },
   sub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 });

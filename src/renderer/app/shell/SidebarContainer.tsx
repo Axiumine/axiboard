@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sidebar of the main page's containers (Containers.tsx, which says how the markup is kept).
+import { ListSwitch } from './ListSwitch';
 import { SearchActions } from './SearchActions';
 import { SidebarStrip } from './SidebarStrip';
 
@@ -24,11 +25,11 @@ function SessionCombos() {
         {'\n            '}
         <option value="all">All statuses</option>
         {'\n            '}
-        <option value="running">Running</option>
+        <option value="running">Open</option>
         {'\n            '}
-        <option value="attention">Needs input</option>
+        <option value="attention">Needs you</option>
         {'\n            '}
-        <option value="stopped">Not running</option>
+        <option value="stopped">Closed</option>
         {'\n          '}
       </select>
       {'\n          '}
@@ -91,14 +92,12 @@ function SessionFilters() {
   );
 }
 
-/** The tab strip and the filters under it. */
+/** The tab strip. */
 function SidebarHeader() {
   return (
     <div id="sidebar-header">
       {'\n      '}
       <SidebarStrip />
-      {'\n      '}
-      <SessionFilters />
       {'\n    '}
     </div>
   );
@@ -196,12 +195,6 @@ function SidebarContents() {
       {'\n    '}
       <div id="plans-content" style={{ display: 'none' }} />
       {'\n    '}
-      <div id="stats-content" style={{ display: 'none' }}>
-        {'\n      '}
-        <div className="plans-empty">Click the Stats tab to view activity heatmap.</div>
-        {'\n    '}
-      </div>
-      {'\n    '}
       <div id="memory-content" style={{ display: 'none' }} />
     </>
   );
@@ -216,10 +209,13 @@ export function Sidebar() {
       {'\n    '}
       <SidebarHeader />
       {'\n    '}
+      <div id="needs-you" />
+      {'\n    '}
       <SearchBar />
       {'\n    '}
+      <ListSwitch />
       {'\n    '}
-      <div id="overview-panel" hidden />
+      <SessionFilters />
       {'\n    '}
       {'\n    '}
       <FilterBars />

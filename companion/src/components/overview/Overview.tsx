@@ -17,6 +17,7 @@ import { runAction } from '@/overview/actions';
 import { askEdit, useAskedEdit, useEditPage, useOpenEdit } from '@/overview/edit/open-edits';
 import { useFieldInSight } from '@/overview/field-in-sight';
 import { CardScaleContext, cardScaleFor, GAP } from '@/overview/fit';
+import { useFittedFrames } from '@/overview/fitted';
 import { framesOf, heightOfAll } from '@/overview/frames';
 import { useLayout, type LayoutRead } from '@/overview/layout-queries';
 import { useNow } from '@/overview/now';
@@ -38,6 +39,7 @@ import { ActionButton } from './bodies/parts';
 import { EditButton } from './edit/EditButton';
 import { EditView } from './edit/EditView';
 import { Later } from './Later';
+import { usePhoneNeeds } from './PhoneNeeds';
 import { Widget, type RunOf } from './Widget';
 
 // A project's Overview: its widgets, where its layout puts them, or in two columns or one where there is no room for the
@@ -148,8 +150,21 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
   const shape = shapeFor(area);
   const items = layout.state === 'ready' ? layout.answer.layout.items : NO_ITEMS;
   const scale = useContext(CardScaleContext);
-  const frames = useMemo(() => framesOf(cellsOf(knownWidgets(items), shape), width, scale.fit), [items, shape, width, scale]);
-  const [onScreen, sight] = useOnScreen(frames, scale.fit);
+  const cells = useMemo(() => cellsOf(knownWidgets(items), shape), [items, shape]);
+  const needs = usePhoneNeeds(project.id, cells, { phone: !ON_COMPUTER && shape === 'one', inView });
+  const laid = useMemo(() => framesOf(needs.cells, width, scale.fit), [needs.cells, width, scale]);
+  const [frames, tell] = useFittedFrames(laid, ON_COMPUTER && shape === 'grid');
+  const [onScreen, seen] = useOnScreen(frames, scale.fit);
+  const sight = useMemo(
+    () => ({
+      ...seen,
+      measured: (id: string, height: number) => {
+        seen.measured(id, height);
+        tell(id, height);
+      },
+    }),
+    [seen, tell],
+  );
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);
   const sources = useSources(project.id, names, inView);
   const canEdit = useCapability('save-overview-layout');
@@ -182,6 +197,7 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       >
         {canEdit && shape === 'grid' && layout.state === 'ready' ? <EditButton onPress={() => askEdit(project.id)} /> : null}
+        {needs.top}
         <Instead layout={layout} isEmpty={layout.state === 'ready' && !frames.length} howToFill={canEdit ? HOW_TO_FILL[shape === 'grid' ? 'button' : 'menu'] : null} onAgain={layout.readAgain} />
         <View
           style={[styles.cards, { height: heightOfAll(frames) }]}

@@ -83,6 +83,17 @@ describe('its layout', () => {
     expect(cards()).toHaveLength(4);
   });
 
+  test('a card that fills less than its place makes the grid fit its cards, told once per size', async () => {
+    await show(newProject(), layoutOf(ITEMS));
+    expect(query(document, '.ov-w-grid').dataset.fitted).toBeUndefined();
+    Object.defineProperty(card('needs'), 'offsetHeight', { configurable: true, value: 40 });
+    resize(page.width);
+    expect(query(document, '.ov-w-grid').dataset.fitted).toBe('true');
+    const rows = card('needs').style.gridRow;
+    resize(page.width);
+    expect(card('needs').style.gridRow).toBe(rows);
+  });
+
   test('one with nothing in it says how to fill it', async () => {
     await show(newProject(), layoutOf([]));
     expect(screen.getByText('This Overview has no widgets')).toBeVisible();

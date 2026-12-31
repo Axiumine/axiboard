@@ -33,7 +33,7 @@ describe('the Sessions tab', () => {
     const texts = textsOf(screen);
     expect(texts).toEqual(expect.arrayContaining(['Results', 'Version 2', 'Sessions of this agent (5)', 'New session']));
     expect(texts.join('\n')).toContain('$1.50');
-    for (const start of ['Needs input · Claude Code · Tidewater API · started by you', 'Working · ', 'Open · Claude Code · Tidewater API · schedule', 'Tidewater API · asked from “another session”']) expect(texts.some((text) => text.startsWith(start))).toBe(true);
+    for (const start of ['Needs you · Claude Code · Tidewater API · started by you', 'Working · ', 'Open · Claude Code · Tidewater API · schedule', 'Tidewater API · asked from “another session”']) expect(texts.some((text) => text.startsWith(start))).toBe(true);
     await pressText(screen, 's1');
     expect(nav.push).toHaveBeenLastCalledWith({ pathname: '/session/[id]', params: { id: 's1' } });
     await pressText(screen, 'Show more');

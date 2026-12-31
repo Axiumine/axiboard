@@ -19,34 +19,32 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\" style=\"display: none\">",
@@ -83,7 +81,7 @@
         "      <span aria-live=\"polite\" id=\"load-earlier-label\"></span>",
         "    </button>",
         "  </div>",
-        "  <span id=\"stopped-state\">Not running</span>",
+        "  <span id=\"stopped-state\">Closed</span>",
         "  <span id=\"stopped-error\" role=\"alert\"></span>",
         "  <button class=\"ws-btn ws-btn--primary\" id=\"stopped-resume\" type=\"button\">Resume</button>",
         "  <button class=\"ws-btn\" id=\"stopped-options\" type=\"button\">Resume with options…</button>",
@@ -117,7 +115,7 @@
       "state": {
         "window": "main",
         "activeSessionId": "a2",
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -188,6 +186,7 @@
       "storage": {
         "local": {
           "activeSessionId": "a2",
+          "lastTab": "projects",
           "projects.expanded": {},
           "projects.groupMode": "time",
           "projects.otherOpen": "1",
@@ -205,7 +204,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 12
     }
   ]
 }

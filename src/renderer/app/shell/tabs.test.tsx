@@ -203,7 +203,6 @@ describe('a click on a sidebar tab', () => {
     named('searchInput').setAttribute('value', 'x');
     searchInput().value = 'query';
     named('searchBar').classList.add('has-query', 'with-group');
-    byId('overview-panel').removeAttribute('hidden');
     tabButton('other').click();
     expect(app.activeTab).toBe('other');
     expect(searchInput().value).toBe('');
@@ -214,10 +213,9 @@ describe('a click on a sidebar tab', () => {
     expect(app.searchMatchProjectPaths).toBeNull();
     expect(doubles.resetSearchExclusions).toHaveBeenCalled();
     expect(doubles.updateSearchActions).toHaveBeenCalled();
-    for (const hidden of ['sidebarContent', 'projectsContent', 'plansContent', 'statsContent', 'memoryContent', 'filesFilters', 'plansFilters', 'sessionFilters'] as const) {
+    for (const hidden of ['sidebarContent', 'projectsContent', 'plansContent', 'memoryContent', 'filesFilters', 'plansFilters', 'sessionFilters'] as const) {
       expect(named(hidden).style.display).toBe('none');
     }
-    expect(byId('overview-panel').hasAttribute('hidden')).toBe(true);
     expect(named('donateBar').hidden).toBe(true);
     expect(tabButton('other').classList.contains('active')).toBe(true);
     expect(tabButton('plans').classList.contains('active')).toBe(false);
@@ -225,9 +223,16 @@ describe('a click on a sidebar tab', () => {
     expect(localStorage.getItem(LAST_TAB_KEY)).toBeNull();
   });
 
-  it('copes with a page that has no filters, no overview panel and no donation box', () => {
+  it('lights the tab picked, never the buttons of the pages, which name no tab', () => {
+    byId('sidebar-tabs').insertAdjacentHTML('beforeend', '<button class="sidebar-tab" id="a-page"></button>');
+    app.activeTab = 'projects';
+    tabButton('stats').click();
+    expect(tabButton('stats').classList.contains('active')).toBe(true);
+    expect(byId('a-page').classList.contains('active')).toBe(false);
+  });
+
+  it('copes with a page that has no filters and no donation box', () => {
     for (const name of ['filesFilters', 'plansFilters', 'donateBar'] as const) named(name).remove();
-    byId('overview-panel').remove();
     tabButton('plans').click();
     app.activeTab = 'stats';
     tabButton('plans').click();
@@ -244,10 +249,11 @@ describe('a click on a sidebar tab', () => {
     tabButton('sessions').click();
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(doubles.showOverviewTab).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('sessions');
+    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('terminals');
     expect(app.projectsChangedWhileAway).toBe(false);
     expect(doubles.loadProjects).toHaveBeenCalledTimes(1);
-    expect(named('donateBar').hidden).toBe(true);
+    // The list stays with the Terminals, and what stands under it with it.
+    expect(named('donateBar').hidden).toBe(false);
 
     app.activeTab = 'plans';
     tabButton('sessions').click();
@@ -260,7 +266,7 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(named('searchBar').style.display).toBe('');
     expect(named('searchBar').classList.contains('with-group')).toBe(true);
-    expect(searchInput().placeholder).toBe('Search projects and sessions...');
+    expect(searchInput().placeholder).toBe('Search projects and sessions');
     expect(named('projectsContent').style.display).toBe('');
     expect(doubles.renderProjectList).toHaveBeenCalledTimes(1);
     expect(doubles.showProjectHome).toHaveBeenCalledTimes(1);
@@ -288,9 +294,11 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.loadPlans).toHaveBeenCalledTimes(1);
   });
 
-  it('to Stats: shows the numbers in the main area', () => {
+  it('to Stats: shows the numbers in the main area, and leaves the list', () => {
     tabButton('stats').click();
-    expect(named('statsContent').style.display).toBe('');
+    expect(searchInput().placeholder).toBe('Search projects and sessions');
+    expect(named('donateBar').hidden).toBe(false);
+    expect(tabButton('projects').classList.contains('active')).toBe(true);
     expect(named('statsViewer').style.display).toBe('flex');
     expect(doubles.loadStats).toHaveBeenCalledTimes(1);
   });

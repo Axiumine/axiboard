@@ -6,18 +6,26 @@ import { useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { QualityButtons } from '@/components/agents/quality/QualityBar';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { BandActions, BandTitle } from '@/components/project/tabs/SessionBand';
 import { SessionBody } from '@/components/session/SessionBody';
 import { RunsAs } from '@/components/agents/RunsAs';
 import { LaunchedBy } from '@/components/session/SessionHeader';
+import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
 import { useChatAsked } from '@/agents/composer';
 import { SessionActions } from '@/components/SessionActions';
 import { STATE_COLORS } from '@/components/SessionRow';
+import type { SessionsSegment } from '@/components/session/SessionHeader';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
+import { useBeside } from '@/split/useBeside';
+import { useSplit } from '@/split/useSplit';
+import { useSplitMenu } from '@/split/useSplitMenu';
 import { isDuoModel, useHinge } from '@/layout/hinge';
+import { ON_COMPUTER } from '@/shell/words';
 import type { SessionView } from '@/projects/tabs';
-import { sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
+import { sessionSubtitle, sessionTitle, type Session, type SessionState } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
@@ -58,8 +66,10 @@ export function SessionTab(props: Props) {
     const at = s.routes.findIndex((r) => r.key === route.key);
     return s.routes.slice(at + 1).some((r) => r.name === 'session/[id]' && (r.params as { id?: string } | undefined)?.id === props.sessionId);
   });
+  // The panes of a split are one page: moving between them does not build it again.
+  const { layout } = useSplit(props.sessionId);
   if (split) return <Text style={styles.away}>Open on both screens.</Text>;
-  return <EmbeddedSession key={props.sessionId} {...props} />;
+  return <EmbeddedSession key={layout?.id ?? props.sessionId} {...props} />;
 }
 
 function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, active, actionsOpen, onCloseActions, onProjectActions, onSessionChange, onShowCards, onOpenActions }: Props) {
@@ -100,8 +110,30 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   const hinge = useHinge();
   const canSplit = isDuoModel() && !!hinge && !isTerminal;
   const extra = canSplit ? [{ label: 'Split screen', hint: 'chat on the left, terminal on the right', onPress: () => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', from: 'project' } }) }] : [];
+  const showPane = useCallback(
+    (id: string) => {
+      setFinding(false);
+      onSessionChange(id, 'terminal');
+      setView('terminal');
+    },
+    [onSessionChange, setView],
+  );
+  const splitMenu = useSplitMenu({ sessionId: shownId, onShow: showPane, inPalette: active && focused });
+  const besideMenu = useBeside(shownId, (beside) => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', beside, from: 'project' } }));
+  // A swipe on the header: another open session, on its own project's page.
+  const stepTo = useCallback(
+    (to: Session) => {
+      if (to.projectId === projectId) onSessionChange(to.sessionId);
+      else if (to.projectId) router.replace({ pathname: '/project/[id]', params: { id: to.projectId, tab: 'session', session: to.sessionId } });
+      else router.push({ pathname: '/session/[id]', params: { id: to.sessionId } });
+    },
+    [projectId, onSessionChange],
+  );
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
-  const sheetSession: Session | null = actionsOpen ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
+  // A computer's band opens the session's menu itself, where the page's header has the project's.
+  const [menu, setMenu] = useState(false);
+  const findInChat = ON_COMPUTER && view === 'chat' && canFind ? [{ label: finding ? 'Close find' : 'Find in chat', onPress: () => setFinding(!finding) }] : [];
+  const sheetSession: Session | null = actionsOpen || menu ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
   const resume = async () => {
     if (await data.launch('resume')) showView('terminal');
@@ -111,54 +143,78 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     if (id) onSessionChange(id, 'terminal');
   };
 
-  const title = session ? sessionTitle(session) : 'Session';
   const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
-  const dot = STATE_COLORS[state];
+  const choose = (next: SessionsSegment) => {
+    if (next === 'cards') {
+      onShowCards();
+      return;
+    }
+    if (!isTerminal) remember(next);
+    onChooseView();
+    showView(next);
+  };
+  const bar = { projectId, value: isTerminal ? ('terminal' as const) : view, plain: isTerminal, waiting: state === 'attention', onChange: choose };
   return (
     <View style={styles.fill} {...onTouch(touched)}>
-      <SessionsSwitchBar
-        projectId={projectId}
-        value={isTerminal ? 'terminal' : view}
-        plain={isTerminal}
-        waiting={state === 'attention'}
-        onChange={(next) => {
-          if (next === 'cards') {
-            onShowCards();
-            return;
-          }
-          if (!isTerminal) remember(next);
-          onChooseView();
-          showView(next);
+      {ON_COMPUTER ? (
+        <SessionsSwitchBar {...bar} trailing={<BandActions session={session} running={running} onAdd={splitMenu.add} onMore={() => setMenu(true)} />}>
+          <BandTitle sessionId={shownId} session={session} state={state} about={subtitle} />
+        </SessionsSwitchBar>
+      ) : (
+        <SessionSwipe sessionId={shownId} onStep={stepTo} beside={<QualityButtons sessionId={shownId} small />}>
+          <SessionsSwitchBar {...bar}>
+            <PhoneTitle session={session} state={state} subtitle={subtitle} />
+            <ContextMeter usage={context} />
+            {splitMenu.add && view === 'terminal' ? <BarButton icon="albums-outline" label="Add to split" onPress={splitMenu.add} /> : null}
+            {canFind ? <BarButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={() => setFinding(!finding)} /> : null}
+            {onOpenActions ? <BarButton icon="ellipsis-horizontal" label="Session actions" onPress={onOpenActions} /> : null}
+          </SessionsSwitchBar>
+        </SessionSwipe>
+      )}
+      {ON_COMPUTER ? null : <RunsAs session={session} />}
+      {ON_COMPUTER ? null : <LaunchedBy session={session} />}
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} banded />
+      {splitMenu.sheet}
+      {besideMenu.sheet}
+      <SessionActions
+        session={sheetSession}
+        onClose={() => {
+          setMenu(false);
+          onCloseActions();
         }}
-      >
-        <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
-        <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        <ContextMeter usage={context} />
-        {canFind ? (
-          <Pressable onPress={() => setFinding(!finding)} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find'}>
-            <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
-          </Pressable>
-        ) : null}
-        {onOpenActions ? (
-          <Pressable onPress={onOpenActions} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Session actions">
-            <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
-          </Pressable>
-        ) : null}
-      </SessionsSwitchBar>
-      <RunsAs session={session} />
-      <LaunchedBy session={session} />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} />
-      <SessionActions session={sheetSession} onClose={onCloseActions} extra={extra} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
+        extra={[...findInChat, ...extra, ...besideMenu.options, ...splitMenu.options]}
+        trailing={[{ label: 'Project actions…', onPress: onProjectActions }]}
+      />
     </View>
+  );
+}
+
+/** A phone's bar: the state, and the title over what the session does. */
+function PhoneTitle({ session, state, subtitle }: { session: Session | undefined; state: SessionState; subtitle: string }) {
+  const title = session ? sessionTitle(session) : 'Session';
+  const dot = STATE_COLORS[state];
+  return (
+    <>
+      <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
+      <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+function BarButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label}>
+      <Ionicons name={icon} size={18} color={colors.textDim} />
+    </Pressable>
   );
 }
 
@@ -170,5 +226,5 @@ const styles = StyleSheet.create({
   titles: { flex: 1, minWidth: 0 },
   title: { color: colors.text, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   subtitle: { color: colors.textFaint, fontSize: 12, lineHeight: 16 },
-  away: { color: colors.textFaint, fontSize: 14, textAlign: 'center', padding: spacing.xl },
+  away: { color: colors.textFaint, fontSize: 15, textAlign: 'center', padding: spacing.xl },
 });

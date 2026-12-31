@@ -10,6 +10,8 @@ import { create } from 'zustand';
 
 import { FileIcon } from '@/components/files/FileIcon';
 import { SearchPanel } from '@/components/files/SearchPanel';
+import { fileCommands } from '@/palette/file-commands';
+import { usePaletteHere } from '@/palette/here';
 import { FileView } from '@/components/files/FileView';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -214,6 +216,19 @@ export function FilesTab({ project }: { project: Project }) {
         });
       },
     });
+
+  usePaletteHere(() =>
+    fileCommands(null, {
+      newFile: can.create ? () => newEntry('', 'file') : undefined,
+      newFolder: can.create ? () => newEntry('', 'folder') : undefined,
+      search: can.search
+        ? () => {
+            setSearchOpened(true);
+            setSearching(true);
+          }
+        : undefined,
+    }),
+  );
 
   const rename = (entry: FileEntry) =>
     setPrompt({
@@ -695,14 +710,14 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   roots: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rootsContent: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  rootTab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: 220 },
+  rootTab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: 220 },
   rootTabActive: { borderColor: 'rgba(128,136,255,0.5)', backgroundColor: 'rgba(128,136,255,0.16)' },
-  rootLabel: { color: colors.textDim, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
+  rootLabel: { color: colors.textDim, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   rootLabelActive: { color: '#e4e4fa' },
   rootBranch: { fontWeight: '700' },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: spacing.lg, paddingRight: spacing.sm, height: 44 },
-  toolbarTitle: { flex: 1, color: colors.textDim, fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  tool: { width: 40, height: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  toolbarTitle: { flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  tool: { width: 40, height: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingRight: spacing.lg },
   rowSelected: { backgroundColor: chrome.list.selected ?? 'rgba(120,130,255,0.14)' },
   rowPicked: { backgroundColor: 'rgba(128,136,255,0.08)' },
@@ -711,7 +726,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: chrome.list.pressed ?? colors.surface },
   chevron: { width: 13, alignItems: 'center' },
   dimIcon: { opacity: 0.5 },
-  name: { color: colors.text, fontSize: 14.5, flex: 1 },
+  name: { color: colors.text, fontSize: 15, flex: 1 },
   folderName: { fontWeight: '500' },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
   hint: { color: colors.textFaint, fontSize: 12, lineHeight: 17, padding: spacing.lg },

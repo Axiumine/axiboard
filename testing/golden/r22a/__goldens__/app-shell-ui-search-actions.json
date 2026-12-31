@@ -5,6 +5,10 @@
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Pinned</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -35,6 +39,10 @@
         "        </div>",
         "      </div>",
         "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Now</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"has-running-pty session-item\" data-session-id=\"a2\" id=\"si-a2\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -64,6 +72,10 @@
         "          </div>",
         "        </div>",
         "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"collapsed slug-group\" id=\"slug-refactor-parser\">",
         "      <div class=\"slug-group-header\">",
@@ -151,31 +163,15 @@
       ],
       "searchActionsHtml": [
         "<div id=\"search-actions\">",
-        "  <span id=\"search-actions-count\">4 sessions</span>",
+        "  <span id=\"search-actions-count\">1 session</span>",
         "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
-        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 2 running</button>",
+        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 1 running</button>",
         "</div>"
       ],
       "calls": [
         {
           "method": "listDrafts",
           "args": []
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "a1",
-            100,
-            30
-          ]
-        },
-        {
-          "method": "resizeTerminal",
-          "args": [
-            "a2",
-            100,
-            30
-          ]
         },
         {
           "method": "search",
@@ -199,7 +195,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": [
@@ -277,20 +273,26 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "one result left out",
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Pinned</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -320,6 +322,10 @@
         "          </div>",
         "        </div>",
         "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"collapsed slug-group\" id=\"slug-refactor-parser\">",
         "      <div class=\"slug-group-header\">",
@@ -407,9 +413,9 @@
       ],
       "searchActionsHtml": [
         "<div id=\"search-actions\">",
-        "  <span id=\"search-actions-count\">3 sessions</span>",
+        "  <span id=\"search-actions-count\">0 sessions</span>",
         "  <button id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">1 left out</button>",
-        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 1 running</button>",
+        "  <button disabled=\"\" id=\"search-stop-btn\" title=\"No session shown is running\" type=\"button\">None running</button>",
         "</div>"
       ],
       "calls": [],
@@ -422,7 +428,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": [
@@ -503,42 +509,16 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Restore brings it back",
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
-        "    <div class=\"has-running-pty session-item\" data-session-id=\"a2\" id=\"si-a2\">",
-        "      <div class=\"session-row\">",
-        "        <div class=\"session-header\">",
-        "          <div class=\"session-summary\">Summary of a2</div>",
-        "          <button aria-label=\"Leave out of this search\" class=\"session-exclude-btn\" title=\"Leave out of this search\" type=\"button\"></button>",
-        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
-        "        </div>",
-        "        <div class=\"session-middle\">",
-        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
-        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "          <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
-        "        </div>",
-        "        <div class=\"session-footer\">",
-        "          <div class=\"session-meta\">",
-        "            <span class=\"session-mark\" title=\"Claude session\">",
-        "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"running session-status-dot\"></span>",
-        "            </span>",
-        "            <span class=\"session-time\" title=\"a2\">15m ago · 4 msgs</span>",
-        "          </div>",
-        "          <div class=\"session-actions\">",
-        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
-        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
-        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
-        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
-        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
-        "          </div>",
-        "        </div>",
-        "      </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Pinned</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"has-running-pty session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
@@ -569,6 +549,44 @@
         "          </div>",
         "        </div>",
         "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Now</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
+        "    <div class=\"has-running-pty session-item\" data-session-id=\"a2\" id=\"si-a2\">",
+        "      <div class=\"session-row\">",
+        "        <div class=\"session-header\">",
+        "          <div class=\"session-summary\">Summary of a2</div>",
+        "          <button aria-label=\"Leave out of this search\" class=\"session-exclude-btn\" title=\"Leave out of this search\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
+        "        </div>",
+        "        <div class=\"session-middle\">",
+        "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
+        "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
+        "          <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
+        "        </div>",
+        "        <div class=\"session-footer\">",
+        "          <div class=\"session-meta\">",
+        "            <span class=\"session-mark\" title=\"Claude session\">",
+        "              <span class=\"session-mark-icon\"></span>",
+        "              <span class=\"running session-status-dot\"></span>",
+        "            </span>",
+        "            <span class=\"session-time\" title=\"a2\">15m ago · 4 msgs</span>",
+        "          </div>",
+        "          <div class=\"session-actions\">",
+        "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
+        "            <button aria-label=\"Fork session\" class=\"session-fork-btn\" title=\"Fork session\" type=\"button\"></button>",
+        "            <button aria-label=\"Mark as unread\" class=\"session-unread-btn\" title=\"Mark as unread\" type=\"button\"></button>",
+        "            <button aria-label=\"Stop session\" class=\"session-stop-btn\" title=\"Stop session\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"menu\" aria-label=\"More session actions\" class=\"session-more-btn\" title=\"More session actions\" type=\"button\"></button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"collapsed slug-group\" id=\"slug-refactor-parser\">",
         "      <div class=\"slug-group-header\">",
@@ -656,9 +674,9 @@
       ],
       "searchActionsHtml": [
         "<div id=\"search-actions\">",
-        "  <span id=\"search-actions-count\">4 sessions</span>",
+        "  <span id=\"search-actions-count\">1 session</span>",
         "  <button hidden=\"\" id=\"search-restore-btn\" title=\"Bring back what was left out of this search\" type=\"button\">0 left out</button>",
-        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 2 running</button>",
+        "  <button id=\"search-stop-btn\" title=\"Stop the running sessions shown\" type=\"button\">Stop 1 running</button>",
         "</div>"
       ],
       "calls": [],
@@ -671,7 +689,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": [
@@ -751,7 +769,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "Stop the running results (confirmed)",
@@ -772,7 +790,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 10
     }
   ]
 }

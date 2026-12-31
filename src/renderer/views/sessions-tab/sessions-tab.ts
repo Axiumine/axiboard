@@ -21,8 +21,8 @@
 // split; Chat: nothing; Cards: Sort and "Filter & view", the overview's own panel in a
 // popover, and Re-sort), the Commands and Improve prompt buttons of the session
 // in focus (the very ones of #terminal-header, moved here while the bar shows
-// and put back after), and "Stop N running" for the project's sessions, after a
-// confirmation.
+// and put back after). "Stop N running" for the project's sessions is in the
+// project's menu (stopProjectSessions, after a confirmation).
 //
 // An open session of the project can be dragged into the split, from its row in
 // the project's drawer or from a pane's header (session-drag.ts).
@@ -216,17 +216,13 @@ const barActions: SessionsBarActions = {
   onDir: () => setOverviewPrefs({ sort: { dir: ensureOverviewPrefs().sort.dir === 'asc' ? 'desc' : 'asc' } }),
   onView: (anchor) => own.toggleSessionsViewPopover(anchor),
   onResort: () => refreshSessionOverview({ resort: true }),
-  onStop: () => {
-    void own.stopProjectSessions(own.sessionsBarProject());
-  },
 };
 
 const barSearch = { read: () => getOverviewSearch()?.query || '', type: typeOverviewSearch };
 /** The bar drawn as `barState` says (sync: callers read it right after). */
 function renderSessionsBar(patch: Partial<SessionsBarState> = {}): void {
   barState = { ...barState, ...patch };
-  const bar = sessionsTab.bar;
-  if (bar) mountIsland(bar, createElement(SessionsBar, { state: barState, actions: barActions, search: barSearch }), { sync: true });
+  mountIsland(present(sessionsTab.bar, 'the sessions bar'), createElement(SessionsBar, { state: barState, actions: barActions, search: barSearch }), { sync: true });
 }
 
 export function buildSessionsBar(): void {
@@ -318,9 +314,6 @@ export function refreshSessionsBar(): void {
   } else {
     own.closeSessionsViewPopover();
   }
-  const running = own.projectRunningSessions(project);
-  patch.stopHidden = running.sessions.length === 0;
-  patch.stopText = `Stop ${running.sessions.length} running`;
   renderSessionsBar(patch);
   if (sortValue !== null) present(bar.querySelector<HTMLSelectElement>('.ax-sort'), '.ax-sort').value = sortValue;
 }
@@ -353,7 +346,7 @@ export function showAddToSplitMenu(anchor: Element): void {
   showContextMenu(items, { anchor });
 }
 
-// ---- Stop N running ----
+// ---- Stop N running (the project's menu) ----
 
 /** The project's running sessions, mid-turn ones marked; never its tasks (the header's Tasks has those). */
 export function projectRunningSessions(project: TabProject | null | undefined): RunningWork {

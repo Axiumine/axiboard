@@ -92,6 +92,8 @@ type Action =
   | { op: 'task'; do: 'start' | 'log'; folder: string; name: string }
   | { op: 'task'; do: 'stop' | 'restart'; folder: string; name: string; startedAt: number }
   | { op: 'answer-confirmation'; id: string; yes: boolean }
+  /** Of a session of Claude Code, for the call that is on screen and no other. */
+  | { op: 'answer-permission'; sessionId: string; callId: string; yes: boolean }
   | { op: 'queue'; do: 'retry' | 'start-fixer'; entryId: string }
   | { op: 'factory'; do: 'approve-spec' | 'pause' | 'resume'; jobId?: string }
   | { op: 'restart-session'; id: string; busy: boolean }

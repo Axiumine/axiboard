@@ -33,7 +33,7 @@ export function AgentFilter({ agents, value, onChange }: { agents: readonly Acti
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingVertical: spacing.sm },
-  choice: { maxWidth: '100%', justifyContent: 'center', minHeight: ON_COMPUTER ? 32 : 38, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  choice: { maxWidth: '100%', justifyContent: 'center', minHeight: ON_COMPUTER ? 32 : 38, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   choiceOn: { backgroundColor: 'rgba(122,132,255,0.16)' },
   text: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   textOn: { color: '#e4e4fa' },

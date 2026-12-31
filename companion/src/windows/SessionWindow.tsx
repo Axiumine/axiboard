@@ -16,6 +16,7 @@ import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { ON_COMPUTER } from '@/shell/words';
 import { onTouch } from '@/shell/touch';
+import { useSplitMenu } from '@/split/useSplitMenu';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
 import { useSessionInWindow } from './session-windows';
@@ -36,7 +37,9 @@ function useOwnForeground() {
  * window opens.
  */
 export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
-  const data = useSessionData(opened);
+  // The pane of the window's split that has the keyboard: the window's own session while it is not split.
+  const [pane, setPane] = useState(opened);
+  const data = useSessionData(pane);
   const { sessionId, session, isTerminal, state, running, track, working } = data;
   const { opening, remember } = useOpeningView(opened, undefined);
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
@@ -67,6 +70,11 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
     const id = await data.launch('fork');
     if (id) openSession(id, 'terminal');
   };
+  const showPane = (id: string) => {
+    setPane(id);
+    showView('terminal');
+  };
+  const splitMenu = useSplitMenu({ sessionId, onShow: showPane, window: opened, inPalette: true });
   return (
     <View style={styles.fill} {...onTouch(touched)}>
       <SessionHeader
@@ -85,8 +93,9 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} />
-      <SessionActions session={actions && session ? session : null} onClose={() => setActions(false)} inWindow />
+      <SessionBody banded={ON_COMPUTER} data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} splitWindow={opened} />
+      {splitMenu.sheet}
+      <SessionActions session={actions && session ? session : null} onClose={() => setActions(false)} extra={splitMenu.options} inWindow />
     </View>
   );
 }

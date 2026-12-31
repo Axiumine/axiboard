@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Session Overview's panel, as markup: the Sessions tab's controls (the
-// buttons, the search, which sessions, the filters, the sort, the groups and
-// the layout), in the order and with the classes session-overview-panel.css
+// The Session Overview's controls, as markup (the buttons, the search, which
+// sessions, the filters, the sort, the groups and the layout), in the order and with the classes session-overview-panel.css
 // styles. Formerly the OVP_TEMPLATE string session-overview-panel.js wrote with
 // innerHTML. The lists the controls offer come in as props; what each control
 // shows (its value, what is hidden or off) and what it does are the
@@ -119,31 +118,49 @@ function CardSizes({ limits }: Readonly<Pick<OverviewPanelProps, 'limits'>>): Re
   );
 }
 
+function SearchField(): ReactElement {
+  return (
+    <div className="ovp-search-field">
+      <input type="text" className="ovp-search-input" placeholder="Search sessions..." aria-label="Search sessions" spellCheck={false} autoComplete="off" />
+      <button type="button" className="ovp-search-clear" aria-label="Clear search" title="Clear search" hidden>
+        {'×'}
+      </button>
+    </div>
+  );
+}
+
+function MessageOptions({ limits }: Readonly<Pick<OverviewPanelProps, 'limits'>>): ReactElement {
+  return (
+    <div className="ovp-row ovp-messages-row">
+      <label className="ovp-check">
+        <input type="checkbox" className="ovp-in-messages" />
+        <span>Search in messages</span>
+      </label>
+      <select className="session-filter-select ovp-which" aria-label="Which messages" title="Which messages to search">
+        <Options list={WHICH} />
+      </select>
+      <input type="number" className="ovp-number ovp-n" aria-label="How many messages" title="How many messages" min={limits.n[0]} max={limits.n[1]} />
+    </div>
+  );
+}
+
+function SearchResults(): ReactElement {
+  return (
+    <div className="ovp-results" hidden>
+      <span className="ovp-results-count"></span>
+      <button type="button" className="ovp-small-btn ovp-restore" title="Bring back what was left out of this search" hidden></button>
+      <button type="button" className="ovp-small-btn ovp-stop" title="Stop the running sessions the search shows" hidden></button>
+    </div>
+  );
+}
+
 function SearchSection({ limits }: Readonly<Pick<OverviewPanelProps, 'limits'>>): ReactElement {
   return (
     <section className="ovp-section">
       <div className="ovp-title">Search</div>
-      <div className="ovp-search-field">
-        <input type="text" className="ovp-search-input" placeholder="Search sessions..." aria-label="Search sessions" spellCheck={false} autoComplete="off" />
-        <button type="button" className="ovp-search-clear" aria-label="Clear search" title="Clear search" hidden>
-          {'×'}
-        </button>
-      </div>
-      <div className="ovp-row ovp-messages-row">
-        <label className="ovp-check">
-          <input type="checkbox" className="ovp-in-messages" />
-          <span>Search in messages</span>
-        </label>
-        <select className="session-filter-select ovp-which" aria-label="Which messages" title="Which messages to search">
-          <Options list={WHICH} />
-        </select>
-        <input type="number" className="ovp-number ovp-n" aria-label="How many messages" title="How many messages" min={limits.n[0]} max={limits.n[1]} />
-      </div>
-      <div className="ovp-results" hidden>
-        <span className="ovp-results-count"></span>
-        <button type="button" className="ovp-small-btn ovp-restore" title="Bring back what was left out of this search" hidden></button>
-        <button type="button" className="ovp-small-btn ovp-stop" title="Stop the running sessions the search shows" hidden></button>
-      </div>
+      <SearchField />
+      <MessageOptions limits={limits} />
+      <SearchResults />
     </section>
   );
 }
@@ -178,34 +195,38 @@ function AgentField({ agents }: Readonly<{ agents: readonly Choice[] }>): ReactE
   );
 }
 
+type SelectFieldProps = Readonly<{ label: string; name: string; list: readonly Choice[] }>;
+
+function SelectField({ label, name, list }: SelectFieldProps): ReactElement {
+  return (
+    <label className="ovp-field">
+      <span>{label}</span>
+      <select className={`session-filter-select ${name}`}>
+        <Options list={list} />
+      </select>
+    </label>
+  );
+}
+
+function ResetFilters(): ReactElement {
+  return (
+    <button type="button" className="ovp-link ovp-reset-filters">
+      Reset filters
+    </button>
+  );
+}
+
 function FilterSection({ statusFilters, pinFilters, periods, clis, place, agents }: FilterProps): ReactElement {
   return (
     <section className="ovp-section">
       <div className="ovp-title">Filter</div>
-      <label className="ovp-field">
-        <span>Status</span>
-        <select className="session-filter-select ovp-status">
-          <Options list={statusFilters} />
-        </select>
-      </label>
-      <label className="ovp-field">
-        <span>Pinned</span>
-        <select className="session-filter-select ovp-pinned">
-          <Options list={pinFilters} />
-        </select>
-      </label>
+      <SelectField label="Status" name="ovp-status" list={statusFilters} />
+      <SelectField label="Pinned" name="ovp-pinned" list={pinFilters} />
       <CliBoxes clis={clis} />
-      <label className="ovp-field">
-        <span>Period</span>
-        <select className="session-filter-select ovp-period">
-          <Options list={periods} />
-        </select>
-      </label>
+      <SelectField label="Period" name="ovp-period" list={periods} />
       <PlaceField place={place} />
       {agents?.length ? <AgentField agents={agents} /> : null}
-      <button type="button" className="ovp-link ovp-reset-filters">
-        Reset filters
-      </button>
+      <ResetFilters />
     </section>
   );
 }
@@ -307,3 +328,5 @@ export function OverviewPanel(props: Readonly<OverviewPanelProps>): ReactElement
     </>
   );
 }
+
+export { AgentField, CliBoxes, GroupSection, LayoutSection, MessageOptions, PlaceField, ResetFilters, SearchField, SearchResults, SelectField, SessionsSection, SortSection };

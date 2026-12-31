@@ -151,7 +151,7 @@ export default function PullRequestEditScreen() {
 
 const styles = StyleSheet.create({
   input: { minHeight: 220, fontSize: 15, lineHeight: 21 },
-  preview: { minHeight: 220, backgroundColor: colors.surface, borderRadius: 8, padding: spacing.md },
+  preview: { minHeight: 220, backgroundColor: colors.surface, borderRadius: 6, padding: spacing.md },
   secondary: { alignItems: 'center', paddingVertical: 13, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginTop: spacing.sm },
   secondaryText: { color: colors.text, fontSize: 15, fontWeight: '600' },
 });

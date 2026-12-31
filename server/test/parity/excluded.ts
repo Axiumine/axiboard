@@ -35,6 +35,10 @@ const AGENTS = 'the terminal is the computer: it reads the agents with the compu
 
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
+const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
+const ASKED = "a permission is answered in the session's own terminal, which is here, and from the Overview";
+const CODE = 'no screen of the terminal goes from a name to where it is defined yet: a file is read and edited as text';
+const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-agent-page': AGENTS,
@@ -117,6 +121,12 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'verify-agent-memory': AGENTS,
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
+  'export-installers-text': INSTALLERS,
+  'import-installers-text': INSTALLERS,
+  'get-asked-permission': ASKED,
+  'get-code-symbol': CODE,
+  'rename-code-symbol': CODE,
+  'get-pull-conflicts': CONFLICTS,
   'start-dictation': DICTATION,
   'send-dictation-piece': DICTATION,
   'finish-dictation': DICTATION,

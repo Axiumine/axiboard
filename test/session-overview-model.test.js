@@ -42,7 +42,7 @@ test('the choices and defaults are the agreed ones', () => {
     constant('OVERVIEW_PERIOD_BUCKETS').map(([v]) => v),
     ['today', 'yesterday', '3d', '7d', '30d', 'older'],
   );
-  assert.deepEqual(labels('OVERVIEW_STATUS_BUCKETS'), ['Needs input', 'Working', 'Response ready', 'Idle', 'Not running']);
+  assert.deepEqual(labels('OVERVIEW_STATUS_BUCKETS'), ['Needs you', 'Working', 'Unread', 'Idle', 'Closed']);
   assert.deepEqual(
     constant('OVERVIEW_STATUS_BUCKETS').map(([v]) => v),
     ['attention', 'working', 'ready', 'idle', 'stopped'],
@@ -256,7 +256,7 @@ test('each grouping gives the agreed groups in the agreed order', () => {
 
   const statuses = by('status');
   assert.deepEqual(keys(statuses), ['attention', 'idle', 'stopped']);
-  assert.deepEqual(labels(statuses), ['Needs input', 'Idle', 'Not running']);
+  assert.deepEqual(labels(statuses), ['Needs you', 'Idle', 'Closed']);
 
   const periods = by('period');
   assert.deepEqual(keys(periods), ['today', 'yesterday', 'older']);

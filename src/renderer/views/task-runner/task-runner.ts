@@ -19,6 +19,7 @@
 // The task log's xterm is the task's own terminal, not a session's (task-log-view.ts):
 // it is made when the log is first shown, kept in taskLogViews while it is on screen,
 // and taken down when the log is left; main keeps the output it shows again.
+import { paintSessionFacts } from '../session-header/session-facts';
 import { createElement } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
@@ -50,6 +51,7 @@ import type { PopoverActions } from './TaskPopover';
 import { runningTaskCount, taskStateText } from './model';
 import { findProject, keepTaskRun, projectLists, tasksByPath } from './task-lists';
 import type { TaskListing, TaskProject, TaskRun } from './model';
+import { present } from '../../../common/present';
 
 export { fitTaskLog, taskLogViews, taskViewKey } from './task-log-view';
 export { runningTaskCount, taskStateText } from './model';
@@ -306,7 +308,9 @@ function showLogHeader(projectPath: string, label: string): void {
   el('gridViewer').style.display = 'none';
   el('terminalHeader').style.display = '';
   el('terminalHeaderName').textContent = label;
+  paintSessionFacts(present(el('terminalHeaderName').parentElement, 'the line of the header'), null, null, () => '');
   el('terminalHeaderId').textContent = shortProjectPath(projectPath);
+  el('terminalHeaderId').classList.remove('is-session-id');
   el('terminalHeaderShell').textContent = 'Task';
   el('terminalHeaderShell').style.display = '';
   const ptyTitle = document.getElementById('terminal-header-pty-title');

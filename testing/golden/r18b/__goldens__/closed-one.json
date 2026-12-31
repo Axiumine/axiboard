@@ -32,6 +32,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",
@@ -53,7 +56,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -106,10 +114,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -171,10 +178,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -236,10 +242,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -278,6 +283,9 @@
         "          <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "          <span class=\"ov-chip ov-chip-cli\">Claude Code</span>",
         "          <span class=\"ov-card-spacer\"></span>",
+        "          <span class=\"ov-card-line\">",
+        "            <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "          </span>",
         "          <button class=\"ov-resume-btn\" title=\"Resume this session here\" type=\"button\">",
         "            <svg data-icon=\"db41fc1d\"></svg>",
         "            <span>Resume</span>",
@@ -357,10 +365,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -427,10 +434,9 @@
       "keys": "body",
       "terminals": {},
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {

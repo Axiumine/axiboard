@@ -78,7 +78,7 @@ test('moving, sizing and ordering lose no widget, one of a newer version include
 test('a widget dragged away and back leaves the grid as it was', () => {
   const away = moveWidget(START, 'needs', 8, 6);
   assertSound(away, 'moved');
-  assert.equal(away.find(({ id }) => id === 'needs').x, 8);
+  assert.equal(away.find(({ id }) => id === 'needs').x, 4);
   assert.deepEqual(moveWidget(away, 'needs', 0, 6), START);
 });
 
@@ -209,7 +209,7 @@ test('stacking what is stacked changes nothing', () => {
 
 test('put first in the list of the phone, "Needs you" is first on the computer too', () => {
   const items = moveInOrder(START, 'needs', 0);
-  assert.deepEqual(items[0], { id: 'needs', x: 0, y: 0, w: 4, h: 8 });
+  assert.deepEqual(items[0], { id: 'needs', x: 0, y: 0, w: 8, h: 8 });
   assertSound(items, 'needs first');
 });
 

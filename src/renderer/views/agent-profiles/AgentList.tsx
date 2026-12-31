@@ -144,9 +144,11 @@ function Lists({ rows, catalog }: Readonly<{ rows: readonly AgentProfileRow[]; c
   const isEmpty = list === 'used' ? !used.length : !sections.length;
   return (
     <>
-      <div className="agp-lists" role="tablist" aria-label="Agents">
-        <ListTab id="catalog" list={list} count={countEntries(sections)} />
-        <ListTab id="used" list={list} count={used.length} />
+      <div className="agp-lists">
+        <div className="list-seg" role="tablist" aria-label="Agents">
+          <ListTab id="catalog" list={list} count={countEntries(sections)} />
+          <ListTab id="used" list={list} count={used.length} />
+        </div>
       </div>
       <div className="agp-list" id="agents-list-panel" role="tabpanel" aria-labelledby={`agents-list-tab-${list}`}>
         {isEmpty ? <div className="plans-empty">{nothingText(list, shared.isSearching, catalog)}</div> : null}

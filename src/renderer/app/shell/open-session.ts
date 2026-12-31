@@ -40,6 +40,7 @@ import { throttled } from '../throttle';
 import { present } from '../../../common/present';
 import { agentsData } from '../../views/agent-profiles/agents-view-state';
 import { paintSessionAgent } from '../../views/agent-profiles/session-agent';
+import { paintSessionFacts } from '../../views/session-header/session-facts';
 
 type Rec = Record<string, unknown>;
 
@@ -209,8 +210,12 @@ function shellProfiles(): Promise<ShellProfileName[]> {
 export async function showTerminalHeader(session: AppSession): Promise<void> {
   const name = el('terminalHeaderName');
   name.textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
-  paintSessionAgent(present(name.parentElement, 'the line of the header'), name, session);
+  const line = present(name.parentElement, 'the line of the header');
+  paintSessionAgent(line, name, session);
+  paintSessionFacts(line, name.nextElementSibling, session, () => app.activeSessionId ?? '');
   el('terminalHeaderId').textContent = session.sessionId;
+  // Not shown (the session's menu copies it): the same element shows the folder of a task's log.
+  el('terminalHeaderId').classList.add('is-session-id');
   el('terminalHeader').style.display = '';
   updateTerminalHeader();
 

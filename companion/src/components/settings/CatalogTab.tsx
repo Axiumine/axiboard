@@ -9,6 +9,7 @@ import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
+import { OnlyOn } from '@/components/settings/AtTheComputer';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
 import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
@@ -252,7 +253,7 @@ function ReadOnlyControl({ field, info }: ControlProps) {
       <Label>{field.label}</Label>
       <Hint>{field.help}</Hint>
       <Text style={styles.readOnly}>{readOnlyText(field, info)}</Text>
-      <Hint>Changed only on the computer.</Hint>
+      <OnlyOn />
     </>
   );
 }
@@ -502,7 +503,7 @@ const styles = StyleSheet.create({
   swatchOn: { borderColor: colors.text },
   custom: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   customText: { color: colors.textDim, fontSize: 12 },
-  path: { color: colors.textDim, fontFamily: MONO, fontSize: 12.5, marginTop: spacing.sm, marginBottom: spacing.sm },
+  path: { color: colors.textDim, fontFamily: MONO, fontSize: 13, marginTop: spacing.sm, marginBottom: spacing.sm },
   saved: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.xs },
   savedText: { color: colors.running, fontSize: 12 },
 });

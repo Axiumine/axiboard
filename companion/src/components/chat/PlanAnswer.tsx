@@ -56,6 +56,6 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: chrome.button.background, borderColor: chrome.button.frame.borderColor ?? chrome.button.background },
   pressed: { opacity: 0.6 },
-  buttonText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  buttonText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   primaryText: { color: chrome.button.text },
 });

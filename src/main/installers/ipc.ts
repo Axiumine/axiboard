@@ -11,7 +11,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises';
 import { installersFile, readInstallersFile } from '../../common/installers/list-file';
 import { nameOf } from '../../common/installers/model';
 import type { Installer } from '../../common/installers/model';
-import { changeSettings, installPrompt, settingsFrom } from '../../common/installers/prompt';
+import { changeSettings, DEFAULT_TEMPLATE, installPrompt, settingsFrom } from '../../common/installers/prompt';
 import type { InstallerCli, InstallerSettings } from '../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../common/installers/state';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -51,6 +51,9 @@ const TITLES: Partial<Record<InstallerRun['status'], (name: string) => string>> 
   already: (name) => `${name} was already installed`,
 };
 
+type Added = { ok: true; added: number; duplicates: number; invalid: number };
+const TOO_LARGE = 'This file is too large for a list of installers.';
+
 /** How an install in the background ended, for whoever started it and went on with something else. */
 function installNotice(installer: Installer, { status, summary }: InstallerRun): SentNotification {
   const { name } = nameOf(installer.url);
@@ -71,23 +74,27 @@ async function exportTo(deps: InstallersDeps, page: WebContents): Promise<Failed
   }
 }
 
+/** The entries of a file's text, those the list does not have yet. */
+function addFromText(deps: InstallersDeps, text: string): Failed | Added {
+  const read = readInstallersFile(text, deps.store.list());
+  if (!read.ok) return read;
+  const { fields, duplicates, invalid } = read;
+  if (fields.length > 0) {
+    deps.store.addAll(fields);
+    tellInstallers(deps);
+  }
+  return { ok: true, added: fields.length, duplicates, invalid };
+}
+
 /** The entries of a file the user chooses, those the list does not have yet. */
-async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Failed | { canceled: true } | { ok: true; added: number; duplicates: number; invalid: number }> {
-  const { store } = deps;
+async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Failed | { canceled: true } | Added> {
   const {
     filePaths: [file],
   } = await deps.dialog.showOpenDialog(windowOf(deps, page), { title: 'Import installers', properties: ['openFile'], filters: FILTERS });
   if (!file) return { canceled: true };
   try {
-    if ((await stat(file)).size > MAX_FILE) return { ok: false, error: 'This file is too large for a list of installers.' };
-    const read = readInstallersFile(await readFile(file, 'utf8'), store.list());
-    if (!read.ok) return read;
-    const { fields, duplicates, invalid } = read;
-    if (fields.length > 0) {
-      store.addAll(fields);
-      tellInstallers(deps);
-    }
-    return { ok: true, added: fields.length, duplicates, invalid };
+    if ((await stat(file)).size > MAX_FILE) return { ok: false, error: TOO_LARGE };
+    return addFromText(deps, await readFile(file, 'utf8'));
   } catch (err) {
     return failed(err);
   }
@@ -96,10 +103,22 @@ async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Fail
 /** What registerInstallers was given, for the devices' calls below. */
 let registered: () => InstallersDeps;
 
+/** The user's own entries as a file's text, for a device to save where it is. */
+function exportTextForDevice(): Failed | { ok: true; text: string; count: number } {
+  const own = registered().store.own();
+  if (own.length === 0) return { ok: false, error: 'You have no installers of your own to export.' };
+  return { ok: true, text: installersFile(own), count: own.length };
+}
+
+/** A file picked on a device. */
+function importTextFromDevice(text: string): Failed | Added {
+  return text.length > MAX_FILE ? { ok: false, error: TOO_LARGE } : addFromText(registered(), text);
+}
+
 /** The state a paired device reads, each entry with its name and owner, as the desktop's list shows them. */
 function installersForDevice(): unknown {
   const state = stateOf(registered());
-  return { ...state, installers: state.installers.map((entry) => ({ ...entry, ...nameOf(entry.url) })) };
+  return { ...state, installers: state.installers.map((entry) => ({ ...entry, ...nameOf(entry.url) })), defaultTemplate: DEFAULT_TEMPLATE };
 }
 
 /** What Insert and Run type in a session, for a listed entry only: a device never writes the prompt itself. */
@@ -149,4 +168,4 @@ function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => Ins
   ipcMain.handle('cancel-installer', (_event: unknown, id: unknown) => ({ ok: get().runner.cancel(String(id)) }));
 }
 
-Object.assign(module, { exports: { installersForDevice, installerPrompt, registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } }); // module.exports itself would be untyped (`any`)
+Object.assign(module, { exports: { installersForDevice, installerPrompt, exportTextForDevice, importTextFromDevice, registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } }); // module.exports itself would be untyped (`any`)

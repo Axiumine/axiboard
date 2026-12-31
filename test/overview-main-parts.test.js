@@ -66,6 +66,8 @@ test('the words of the agents are left out for a device they are turned off on, 
     { kind: 'question', text: null },
     { kind: 'diff', file: 'a.ts' },
   ]);
+  const permission = { state: 'ready', value: { items: [{ kind: 'permission', sessionId: 's', call: { callId: 'c', tool: 'Bash', text: 'ls' } }] } };
+  assert.deepEqual(withoutWords('phone', 'waiting', permission).value.items, [{ kind: 'permission', sessionId: 's' }]);
   assert.equal(withoutWords('computer', 'waiting', waiting), waiting, 'here a question comes without them already');
   assert.equal(withoutWords('phone', 'plan', marks), marks);
   assert.deepEqual(withoutWords('phone', 'marks', { state: 'ready', value: { other: 1 } }), { state: 'ready', value: { other: 1 } });

@@ -57,6 +57,6 @@ export function LearningsCard({ profile }: { profile: AgentProfile }) {
 const styles = StyleSheet.create({
   body: { gap: spacing.md },
   row: { gap: spacing.xs },
-  subject: { color: colors.text, fontFamily: MONO, fontSize: 12.5 },
+  subject: { color: colors.text, fontFamily: MONO, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
 });

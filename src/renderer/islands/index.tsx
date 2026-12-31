@@ -67,6 +67,8 @@ import { installNotifications } from '../views/notifications/install';
 import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
 import { installConfirmations } from '../views/confirmations/install';
+import { installNeeds } from '../views/needs/install';
+import { installStartPage } from '../views/start-page/install';
 import { installDictation } from '../views/listening/install';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
@@ -284,7 +286,7 @@ step('installProjectFilesTab', () => {
 step('installProjectFilesSearch', () => {
   installProjectFilesSearch();
 });
-// R18a: the Session Overview's panel (session-overview-panel.js: the Sessions tab's controls, showOverviewTab, refreshOverviewTab, the search and what it leaves out, showOverviewNewSession...); it listens at DOMContentLoaded, as it did.
+// R18a: the Session Overview's panel (session-overview-panel.js: the page's controls, showOverviewTab, refreshOverviewTab, the search and what it leaves out, showOverviewNewSession...); it listens at DOMContentLoaded, as it did.
 step('installOverviewPanel', () => {
   installOverviewPanel();
 });
@@ -363,6 +365,13 @@ step('installSessionChanges', () => {
 // The questions of sessions that wait for the user's yes or no.
 step('installConfirmations', () => {
   installConfirmations();
+});
+// “Needs you”, first in the sidebar, and the start page of the main area with no session.
+step('installNeeds', () => {
+  installNeeds();
+});
+step('installStartPage', () => {
+  installStartPage();
 });
 // Dictation: the microphone in the terminal's header, and the words that could not go where they were meant to.
 step('installDictation', () => {

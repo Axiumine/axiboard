@@ -73,6 +73,6 @@ export function FactorySettingsModels({ draft, settings, providers, onChange }: 
 
 const styles = StyleSheet.create({
   stage: { gap: spacing.xs, marginBottom: spacing.md },
-  pick: { minHeight: 44, justifyContent: 'center', borderRadius: 8, paddingHorizontal: spacing.md, backgroundColor: colors.raised },
+  pick: { minHeight: 44, justifyContent: 'center', borderRadius: 6, paddingHorizontal: spacing.md, backgroundColor: colors.raised },
   pickText: { color: colors.text, fontSize: 15 },
 });

@@ -7,7 +7,7 @@ import { useAgentRead } from '@/agents/api';
 import { agentColor, agentIcon } from '@/agents/model';
 import { useHasAgents } from '@/agents/queries';
 import { openAgentPage } from '@/agents/routes';
-import { colors } from '@/theme';
+import { rowColors as colors } from '@/theme';
 
 /** An agent's icon in its colour. */
 export function AgentBadge({ icon, color, size = 32 }: { icon: string; color: string; size?: number }) {

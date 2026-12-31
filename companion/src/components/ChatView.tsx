@@ -16,6 +16,8 @@ import { genUiOf } from '@axiboard/shared/chat/genui';
 import { ChatSessionContext, GenUiCard } from '@/components/chat/GenUiCard';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
+import { PromptArrows } from '@/components/chat/PromptArrows';
+import { withShortPaths } from '@/chat/short-paths';
 import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
 import { SessionKeysContext, useSessionKeys } from '@/components/chat/SessionKeys';
 import { ThinkingRow, ToolGroup, ToolRow } from '@/components/chat/ToolRows';
@@ -210,7 +212,7 @@ export function ChatView({
   const cards = useQuestionCards();
   const typeAnswer = useSessionKeys(sessionId, cli);
   // Reading order (the find's), and the list's: inverted, the newest row first.
-  const forward = useMemo(() => withSeparators(groupTools(items, cards), now), [items, now, cards]);
+  const forward = useMemo(() => withSeparators(groupTools(withShortPaths(items, cwd), cards), now), [items, cwd, now, cards]);
   const rows = useMemo(() => [...forward].reverse(), [forward]);
   const busy = state === 'busy';
   const active = busy || state === 'attention';
@@ -386,6 +388,7 @@ export function ChatView({
                     <Text style={styles.jumpText}>Jump to latest</Text>
                   </Pressable>
                 ) : null}
+                <PromptArrows list={list} rows={rows} shown={shownRows} />
                 <ImageViewer />
                 <Sheet
                   visible={menu !== null}
@@ -436,7 +439,7 @@ const styles = StyleSheet.create({
   timeRow: { paddingTop: spacing.md, paddingBottom: spacing.xs },
   error: { color: colors.attention, fontSize: 13, padding: spacing.md },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  loadingText: { color: colors.textDim, fontSize: 14 },
+  loadingText: { color: colors.textDim, fontSize: 15 },
   // No transform: an inverted list already turns its empty component back the right
   // way (scaleY on iOS, both axes on Android). One of our own replaced it, and on
   // Android the text came out mirrored.
@@ -457,7 +460,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.14)',
   },
-  jumpText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  jumpText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   selectBox: { maxHeight: 420, paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   selectText: { color: colors.text, fontSize: 15, lineHeight: 22 },
 });
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
 export const markdownStyles = StyleSheet.create({
   body: { color: colors.text, fontSize: 15, lineHeight: 22 },
   // The body's line height would clip larger headings.
-  heading1: { fontSize: 24, lineHeight: 30, fontWeight: '700', marginTop: 8, marginBottom: 4 },
+  heading1: { fontSize: 20, lineHeight: 30, fontWeight: '700', marginTop: 8, marginBottom: 4 },
   heading2: { fontSize: 20, lineHeight: 26, fontWeight: '700', marginTop: 8, marginBottom: 4 },
   heading3: { fontSize: 17, lineHeight: 24, fontWeight: '600', marginTop: 6, marginBottom: 2 },
   code_inline: { fontFamily: mono, backgroundColor: colors.surface, color: colors.text, borderRadius: 4 },

@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   inset: { paddingHorizontal: spacing.lg },
   loading: { marginVertical: spacing.md },
-  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.text, fontSize: 15, lineHeight: 20 },
   note: { color: colors.textDim, fontSize: 13, lineHeight: 19, paddingTop: spacing.xs },
   error: { color: colors.danger, fontSize: 13, paddingVertical: spacing.sm },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingTop: spacing.sm },

@@ -289,7 +289,7 @@ test('groupOf describes the group of a card under each grouping', () => {
   assert.deepEqual(M.groupOf('kind', c(), ctx), { key: 'agent', label: 'Agent', kind: 'other' });
   assert.deepEqual(M.groupOf('pinned', c({ pinned: true }), ctx), { key: 'pinned', label: 'Pinned', kind: 'other' });
   assert.deepEqual(M.groupOf('pinned', c(), ctx), { key: 'others', label: 'Others', kind: 'other' });
-  assert.deepEqual(M.groupOf('status', c({ state: 'ready' }), ctx), { key: 'ready', label: 'Response ready', kind: 'other' });
+  assert.deepEqual(M.groupOf('status', c({ state: 'ready' }), ctx), { key: 'ready', label: 'Unread', kind: 'other' });
   assert.deepEqual(M.groupOf('period', c({ sortTime: NOW }), ctx), { key: 'today', label: 'Today', kind: 'other' });
   assert.deepEqual(M.groupOf('launcher', c({}, { last: true }), ctx), { key: 'L', label: 'Launcher', last: true, kind: 'other' });
   assert.deepEqual(M.groupOf('none', c(), ctx), { key: M.ALL_KEY, label: '', kind: 'none' });

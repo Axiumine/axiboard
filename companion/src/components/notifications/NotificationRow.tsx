@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
   unread: { color: colors.text, fontWeight: '600' },
   body: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   meta: { color: colors.textFaint, fontSize: 12 },
-  action: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  action: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   pressed: { opacity: 0.6 },
 });

@@ -73,10 +73,9 @@
         "S3": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -153,6 +152,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "                    </span>",
         "                    <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\" type=\"button\">",
         "                      <svg data-icon=\"8503dd8e\"></svg>",
         "                    </button>",
@@ -191,6 +193,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Beta site</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/beta\">Beta site</span>",
+        "                    </span>",
         "                    <button aria-label=\"Improve prompt\" class=\"grid-card-improve-btn\" data-session-id=\"S2-0000-aaaa-bbbb\" title=\"Improve prompt\" type=\"button\">",
         "                      <svg data-icon=\"42d1f06d\"></svg>",
         "                    </button>",
@@ -226,6 +231,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/alpha/.claude/worktrees/spike\">Alpha app · Codex</span>",
+        "                    </span>",
         "                    <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\" type=\"button\">",
         "                      <svg data-icon=\"8503dd8e\"></svg>",
         "                    </button>",
@@ -265,7 +273,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "leaveTaskLogView",
         "hideAllViewers",
@@ -337,10 +350,9 @@
         "S3": "card S3 [ov-mode]"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -435,10 +447,9 @@
         "S3": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -515,6 +526,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/alpha\">Alpha app</span>",
+        "                    </span>",
         "                    <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\" type=\"button\">",
         "                      <svg data-icon=\"8503dd8e\"></svg>",
         "                    </button>",
@@ -553,6 +567,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Beta site</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/beta\">Beta site</span>",
+        "                    </span>",
         "                    <button aria-label=\"Improve prompt\" class=\"grid-card-improve-btn\" data-session-id=\"S2-0000-aaaa-bbbb\" title=\"Improve prompt\" type=\"button\">",
         "                      <svg data-icon=\"42d1f06d\"></svg>",
         "                    </button>",
@@ -588,6 +605,9 @@
         "                    <span class=\"ov-chip ov-chip-project\">Alpha app</span>",
         "                    <span class=\"ov-chip ov-chip-launch\" hidden=\"\" title=\"\"></span>",
         "                    <span class=\"ov-card-spacer\"></span>",
+        "                    <span class=\"ov-card-line\">",
+        "                      <span class=\"ov-card-place\" title=\"/demo/alpha/.claude/worktrees/spike\">Alpha app · Codex</span>",
+        "                    </span>",
         "                    <button aria-label=\"Commands\" class=\"grid-card-commands-btn\" title=\"Commands\" type=\"button\">",
         "                      <svg data-icon=\"8503dd8e\"></svg>",
         "                    </button>",
@@ -627,7 +647,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getHarnesses",
+          "args": []
+        }
+      ],
       "log": [
         "tab sessions",
         "leaveTaskLogView",
@@ -700,10 +725,9 @@
         "S3": "card S3 [ov-mode]"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -794,10 +818,9 @@
         "S3": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -855,10 +878,9 @@
         "S3": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {
@@ -917,10 +939,9 @@
         "S3": "terminals []"
       },
       "sidebar": {
-        "filters": "none",
-        "search": "none",
-        "content": "none",
-        "panel": "shown",
+        "filters": "shown",
+        "search": "shown",
+        "content": "shown",
         "results": null
       },
       "storage": {

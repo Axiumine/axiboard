@@ -41,7 +41,7 @@ export function CursorBar({ cursors, onAction }: { cursors: number; onAction: (a
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 6, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  button: { flex: 1, minWidth: 0, height: 40, borderRadius: 8, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
+  button: { flex: 1, minWidth: 0, height: 40, borderRadius: 6, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: colors.border },
   label: { color: colors.text, fontSize: 13, fontFamily: mono },
   off: { opacity: 0.35 },

@@ -18,7 +18,7 @@ SCENARIOS['states'] = (golden) =>
           sess(ALPHA, 'r1', { modified: iso(1), name: 'Running' }),
           sess(ALPHA, 'r2', { modified: iso(2), name: 'Busy' }),
           sess(ALPHA, 'r3', { modified: iso(3), name: 'Needs you' }),
-          sess(ALPHA, 'r4', { modified: iso(4), name: 'Response ready' }),
+          sess(ALPHA, 'r4', { modified: iso(4), name: 'Unread' }),
           sess(ALPHA, 'r5', { modified: iso(5), name: 'Pending' }),
           sess(ALPHA, 'r6', { modified: iso(6), name: 'Pending, exited' }),
           sess(ALPHA, 'r7', { modified: iso(7), name: 'Stopped, needs you' }),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { homeHref } from '@/needs/home';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -73,7 +74,7 @@ export default function PairScreen() {
       await pair(payload, name.trim() || DEFAULT_NAME, route);
       // Not only this screen: the ones under it show the computer used until now.
       leaveScreens();
-      router.replace('/');
+      router.replace(homeHref);
     } catch (err: any) {
       setError(err.message);
       setPayload(null);
@@ -158,20 +159,20 @@ const styles = StyleSheet.create({
   screenScroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
   heading: { color: colors.text, fontSize: 20, fontWeight: '600' },
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, marginTop: spacing.sm },
   input: {
     color: colors.text,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     fontSize: 15,
   },
-  cameraFrame: { height: 300, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' },
+  cameraFrame: { height: 300, borderRadius: 10, overflow: 'hidden', backgroundColor: '#000' },
   primary: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', ...chrome.button.frame },
-  primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
   secondary: { paddingVertical: 11, alignItems: 'center' },
   secondaryText: { color: colors.accent, fontSize: 15 },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { color: colors.danger, fontSize: 15 },
 });

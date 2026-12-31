@@ -33,7 +33,7 @@ export function AgentDrawer({ agentId }: { agentId: string }) {
       {!read.data && !read.online ? <Text style={styles.note}>The computer is not connected.</Text> : null}
       {read.data && !total ? <Text style={styles.note}>No session yet.</Text> : null}
       {rows.slice(0, IN_DRAWER).map((session) => {
-        const state = session.attention ? 'Needs input' : session.running ? 'running' : null;
+        const state = session.attention ? 'Needs you' : session.running ? 'running' : null;
         const project = projects.find((one) => one.id === session.projectId)?.name;
         return (
           <InfoRow key={session.sessionId} title={session.title || 'New session'} meta={[state, project, session.cli ? AGENT_CLI_LABELS[session.cli] : null, relativeTime(session.startedAt)].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/session/[id]', params: { id: session.sessionId } })} />

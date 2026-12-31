@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Switch, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
@@ -13,6 +13,7 @@ import { paint, terminalLook } from '@/app-theme/active';
 import { useFileOpener } from '@/components/chat/OpenFile';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FindBar } from '@/components/files/FindBar';
+import { TerminalTools } from '@/components/TerminalTools';
 import type { FindOptions, FindResult } from '@/editor/bridge';
 import type { FindTarget } from '@/files/find';
 import { useLayoutClass } from '@/layout/size';
@@ -26,15 +27,13 @@ import { typeIn } from '@/sessions/type-in';
 import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
-import { ON_COMPUTER, SCREEN } from '@/shell/words';
+import { ON_COMPUTER } from '@/shell/words';
 import { buildSearchRegExp } from '@axiboard/shared/text-search';
 
 // react-native-webview types its class as WebView<P = undefined>, which makes
 // every prop `never`; give it the shape it actually has.
 type WebViewHandle = { injectJavaScript(script: string): void };
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewHandle> }>;
-
-const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 /** A toolbar narrower than this leaves out the terminal's size. */
 const NARROW = 440;
@@ -66,6 +65,8 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * Without a connection the terminal stays as it was, so a line above it says
  * what the connection is doing; `underBanner`: the screen around it says it.
  *
+ * In a split (`onPaneKey`) a click says which pane has the keyboard, and Cmd or Ctrl with Alt and an arrow moves it.
+ *
  * `card` is a card of the Session Overview page: no toolbar, and the text as
  * large as lets the computer's columns fit the card's width.
  */
@@ -78,6 +79,9 @@ export function TerminalView({
   onFindOpen,
   card = false,
   underBanner = false,
+  focused = false,
+  onFocused,
+  onPaneKey,
 }: {
   sessionId: string;
   onInput?: (send: (data: string) => void) => void;
@@ -87,6 +91,10 @@ export function TerminalView({
   onFindOpen?: (open: boolean) => void;
   card?: boolean;
   underBanner?: boolean;
+  /** In a split: the pane with the keyboard, what hears a click in it and the keys that move to another. */
+  focused?: boolean;
+  onFocused?: () => void;
+  onPaneKey?: (key: string) => void;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -284,6 +292,10 @@ export function TerminalView({
         setFound({ count: message.count || 0, current: message.current || 0, limited: !!message.limited });
       } else if (message.type === 'loaded') {
         setLoaded(true);
+      } else if (message.type === 'focus') {
+        onFocused?.();
+      } else if (message.type === 'pane') {
+        onPaneKey?.(message.key);
       } else if (message.type === 'input') {
         send(message.data);
       } else if (message.type === 'copy') {
@@ -305,7 +317,7 @@ export function TerminalView({
           }, focus);
       }
     },
-    [send, openFile, fit],
+    [send, openFile, fit, onFocused, onPaneKey],
   );
 
   const setFit = useCallback(
@@ -343,6 +355,15 @@ export function TerminalView({
     setFit(false);
   }, [visible, run, setFit]);
 
+  // A pane of a split takes the keyboard when it is chosen, and keeps the pane keys from the program.
+  const inSplit = !!onPaneKey;
+  useEffect(() => {
+    if (inSplit) run('ax.paneKeys(true)');
+  }, [inSplit, run]);
+  useEffect(() => {
+    if (focused && visible && loaded) run('ax.focus()');
+  }, [focused, visible, loaded, run]);
+
   // A card draws the computer's columns across its own width.
   useEffect(() => {
     if (card) run(`ax.fontSize(${cardFontSize(viewWidth, size.cols, DEFAULT_FONT_SIZE)})`);
@@ -352,44 +373,17 @@ export function TerminalView({
   // A tablet wide enough for the computer's terminal has nothing to fit.
   const roomy = layout === 'expanded' && !fitToPhone && size.width > 0 && viewWidth > 0 && size.width <= viewWidth;
 
+  // A phone's toolbar is over the terminal; a computer's is a small one in its corner.
+  const tools =
+    compact || card ? null : (
+      <TerminalTools roomy={roomy} fitToPhone={fitToPhone} onFit={() => setFit(!fitToPhone)} size={viewWidth < NARROW && canAsk ? '' : sizeLabel(size.cols, size.rows)} onAsk={canAsk ? () => run('ax.ask()') : undefined} finding={finding} onFind={() => setFinding(!finding)} fontSize={fontSize} onFont={changeFont} />
+    );
+
   return (
     <View style={styles.container}>
       {/* A computer's windows say it themselves: the status bar, and the banner of a window of its own. */}
       {card || underBanner || ON_COMPUTER ? null : <ConnectionBanner />}
-      {compact || card ? null : (
-        <View style={styles.toolbar}>
-          {roomy ? (
-            <Text style={styles.caption} numberOfLines={1}>
-              Shows the computer&apos;s terminal at its own size
-            </Text>
-          ) : (
-            <Pressable onPress={() => setFit(!fitToPhone)} style={styles.fit} accessibilityRole="switch" accessibilityState={{ checked: fitToPhone }} accessibilityLabel="Fit to phone">
-              {/* The row takes the tap (44pt high); the switch only shows the state. */}
-              <View pointerEvents="none">
-                <Switch value={fitToPhone} trackColor={{ false: colors.raised, true: colors.accent }} thumbColor={Platform.OS === 'android' ? colors.text : undefined} ios_backgroundColor={colors.raised} style={styles.switch} importantForAccessibility="no" />
-              </View>
-              <Text style={styles.fitText}>Fit to {SCREEN}</Text>
-            </Pressable>
-          )}
-          <View style={styles.flex} />
-          {/* A narrow screen has no room for both the size and Ask. */}
-          {canAsk && viewWidth < NARROW ? null : <Text style={styles.size}>{sizeLabel(size.cols, size.rows)}</Text>}
-          {canAsk ? (
-            <Pressable onPress={() => run('ax.ask()')} style={({ pressed }) => [styles.tool, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Ask an agent about the selection">
-              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.textDim} />
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => setFinding(!finding)} style={({ pressed }) => [styles.tool, (pressed || finding) && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find in terminal'} accessibilityState={{ expanded: finding }}>
-            <Ionicons name="search-outline" size={18} color={finding ? colors.accent : colors.textDim} />
-          </Pressable>
-          <Pressable onPress={() => changeFont(-1)} disabled={fontSize <= MIN_FONT_SIZE} style={({ pressed }) => [styles.tool, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Smaller text, size ${fontSize}`}>
-            <Text style={[styles.toolText, fontSize <= MIN_FONT_SIZE && styles.off]}>A−</Text>
-          </Pressable>
-          <Pressable onPress={() => changeFont(1)} disabled={fontSize >= MAX_FONT_SIZE} style={({ pressed }) => [styles.tool, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Larger text, size ${fontSize}`}>
-            <Text style={[styles.toolText, fontSize >= MAX_FONT_SIZE && styles.off]}>A+</Text>
-          </Pressable>
-        </View>
-      )}
+      {ON_COMPUTER ? null : tools}
       {fitToPhone && !compact ? (
         <View style={styles.note}>
           <Ionicons name="resize-outline" size={16} color={colors.attention} />
@@ -430,6 +424,7 @@ export function TerminalView({
             <Text style={styles.loadingText}>Loading the terminal…</Text>
           </View>
         )}
+        {ON_COMPUTER ? tools : null}
       </View>
       {files.sheet}
     </View>
@@ -438,23 +433,12 @@ export function TerminalView({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  toolbar: { height: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  flex: { flex: 1 },
-  fit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
-  switch: Platform.OS === 'ios' ? { transform: [{ scale: 0.8 }] } : {},
-  fitText: { color: colors.text, fontSize: 14 },
-  caption: { flexShrink: 1, color: colors.textFaint, fontSize: 13, paddingHorizontal: spacing.sm },
-  size: { color: colors.textFaint, fontFamily: mono, fontSize: 12, marginRight: spacing.xs },
-  tool: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  pressed: { backgroundColor: colors.raised },
-  toolText: { color: colors.textDim, fontSize: 15, fontWeight: '600' },
-  off: { opacity: 0.35 },
   note: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: 'rgba(224,160,80,0.12)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(224,160,80,0.3)' },
   noteText: { flex: 1, color: colors.attention, fontSize: 13 },
   noteAction: { minHeight: 44, justifyContent: 'center' },
-  noteActionText: { color: colors.attention, fontSize: 14, fontWeight: '700' },
+  noteActionText: { color: colors.attention, fontSize: 15, fontWeight: '700' },
   error: { color: colors.attention, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   web: { flex: 1 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
-  loadingText: { color: colors.textDim, fontSize: 14 },
+  loadingText: { color: colors.textDim, fontSize: 15 },
 });

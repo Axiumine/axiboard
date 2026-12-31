@@ -130,7 +130,7 @@ describe('the other cards of the Overview', () => {
     const texts = textsOf(screen);
     expect(texts).toEqual(expect.arrayContaining(['3 sessions', 's1', 'p5', 'New session']));
     expect(texts).not.toContain('p6');
-    for (const start of ['Working · Claude Code · Fernwood Shop', 'Needs input · Claude Code', 'Open · Fernwood Shop', 'Claude Code · Fernwood Shop · asked from “another session”']) expect(texts.some((text) => text.startsWith(start))).toBe(true);
+    for (const start of ['Working · Claude Code · Fernwood Shop', 'Needs you · Claude Code', 'Open · Fernwood Shop', 'Claude Code · Fernwood Shop · asked from “another session”']) expect(texts.some((text) => text.startsWith(start))).toBe(true);
     await pressText(screen, 's2');
     expect(nav.push).toHaveBeenLastCalledWith({ pathname: '/session/[id]', params: { id: 's2' } });
     desktop.state.live = {};

@@ -33,5 +33,5 @@ export function BodyField({ value, onChange, placeholder }: { value: string; onC
 
 const styles = StyleSheet.create({
   input: { minHeight: 140 },
-  preview: { minHeight: 140, backgroundColor: colors.surface, borderRadius: 8, padding: spacing.md },
+  preview: { minHeight: 140, backgroundColor: colors.surface, borderRadius: 6, padding: spacing.md },
 });

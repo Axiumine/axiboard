@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 15 },
   isPlaced: { color: colors.textDim },
   about: { color: colors.textDim, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  none: { color: colors.textDim, fontSize: 14, textAlign: 'center', paddingVertical: spacing.xl },
+  none: { color: colors.textDim, fontSize: 15, textAlign: 'center', paddingVertical: spacing.xl },
 });

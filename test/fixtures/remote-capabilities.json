@@ -35,6 +35,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "answer-permission": {
+  "params": 3,
+  "kind": "channel"
+ },
  "append-plan-item": {
   "params": 3,
   "kind": "channel"
@@ -331,6 +335,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "export-installers-text": {
+  "params": 0,
+  "kind": "run"
+ },
  "factory-action": {
   "params": 2,
   "kind": "run"
@@ -560,6 +568,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-asked-permission": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-branch-report": {
   "params": 2,
   "kind": "channel"
@@ -583,6 +595,10 @@
  "get-claude-accounts": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-code-symbol": {
+  "params": 3,
+  "kind": "local"
  },
  "get-codex-models": {
   "params": 0,
@@ -945,6 +961,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-pull-conflicts": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-pull-request-branches": {
   "params": 3,
   "kind": "channel"
@@ -1096,6 +1116,10 @@
  "import-agent-skills": {
   "params": 2,
   "kind": "channel"
+ },
+ "import-installers-text": {
+  "params": 1,
+  "kind": "run"
  },
  "import-project-icon": {
   "params": 3,
@@ -1466,6 +1490,10 @@
   "kind": "channel",
   "channel": "set-project-icon"
  },
+ "rename-code-symbol": {
+  "params": 3,
+  "kind": "local"
+ },
  "rename-session": {
   "params": 2,
   "kind": "channel"
@@ -1557,6 +1585,10 @@
  "save-factory-settings": {
   "params": 2,
   "kind": "run"
+ },
+ "save-installer": {
+  "params": 2,
+  "kind": "channel"
  },
  "save-listed-file": {
   "params": 3,

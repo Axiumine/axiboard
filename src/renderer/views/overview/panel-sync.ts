@@ -30,13 +30,13 @@ function syncSearch(el: HTMLElement, prefs: OverviewPrefs): void {
 }
 
 // Sessions: archived ones are closed ones, so Show archived waits for closed
-// ones. "Not running" is made of closed ones: they are included then.
+// ones. "Closed" is made of closed ones: they are included then.
 function syncSessions(el: HTMLElement, prefs: OverviewPrefs): void {
   const closed = SessionViewModel.includesClosed(prefs);
   const include = inputPart(el, '.ovp-include-closed');
   include.checked = closed;
   include.disabled = prefs.filters.status === 'stopped';
-  include.title = include.disabled ? 'The "Not running" status lists closed sessions' : '';
+  include.title = include.disabled ? 'The "Closed" status lists closed sessions' : '';
   inputPart(el, '.ovp-show-archived').checked = prefs.showArchived;
   inputPart(el, '.ovp-show-archived').disabled = !closed;
   part(el, '.ovp-archived-check').classList.toggle('disabled', !closed);

@@ -113,15 +113,12 @@ SCENARIOS['new-session-popover'] = (golden) =>
 SCENARIOS['project-popover'] = (golden) =>
   steps(golden, async (page, step) => {
     await page.showTab();
-    step('the sidebar panel');
+    step('the bar');
     await page.env.run((win) => {
       win.setOverviewScope({ projectId: 'p1' });
       win.showOverviewPanelIn(win.document.getElementById('bar-popover'));
     });
     step('in a project: its popover', '#bar-popover');
-    await page.env.run((win) => {
-      win.document.getElementById('overview-panel').hidden = false;
-    });
     await page.pick('#bar-popover .ovp-sort', 'name');
     step('a choice goes to the project prefs', '#bar-popover');
     await page.pick('#bar-popover .ovp-place', 'folder:/demo/alpha/.claude/worktrees/spike');
@@ -131,13 +128,13 @@ SCENARIOS['project-popover'] = (golden) =>
     });
     step('refreshed', '#bar-popover');
     await page.env.run((win) => win.hideOverviewPanelIn(win.document.getElementById('bar-popover')));
-    step('given back to the sidebar');
+    step('the popover gives the panel up');
     await page.env.run((win) => {
       win.setOverviewScope(null);
-      win.refreshOverviewPanel();
+      win.showOverviewPanelIn(win.document.getElementById('overview-panel'));
     });
-    step('the sidebar again, drawn anew');
-    await page.env.run((win) => win.hideOverviewPanelIn(win.document.getElementById('overview-panel')));
+    step('the first bar again, drawn anew');
+    await page.env.run((win) => win.hideOverviewPanelIn(win.document.getElementById('bar-popover')));
     step('hide with another element: nothing');
   });
 
@@ -165,15 +162,11 @@ SCENARIOS['panel-host'] = (golden) =>
       }));
     const /** @type {Record<string, unknown>} */ out = { before: await host() };
     await page.showTab();
-    out.sidebar = await host();
+    out.bar = await host();
     await page.env.run((win) => win.showOverviewPanelIn(win.document.getElementById('bar-popover')));
     out.popover = await host();
     await page.env.run((win) => win.document.getElementById('bar-popover').remove());
     out.popoverGone = await host();
-    await page.env.run((win) => {
-      win.document.getElementById('overview-panel').hidden = true;
-    });
-    out.hidden = await host();
     await page.env.run((win) => win.showOverviewPanelIn(null));
     step('showOverviewPanelIn(null) does nothing');
     return { out };
@@ -218,13 +211,12 @@ SCENARIOS['redraw'] = (golden) =>
     const second = await page.env.run((win) => win.document.querySelector('.ovp-sort'));
     step('drawn again: the same controls');
     await page.env.run((win) => {
-      win.document.getElementById('overview-panel').hidden = true;
+      win.hideOverviewPanelIn(win.document.getElementById('overview-panel'));
       win.refreshOverviewPanel();
     });
     step('out of sight: not drawn');
     await page.env.run((win) => {
-      win.document.getElementById('overview-panel').hidden = false;
-      win.renderOverviewPanel();
+      win.showOverviewPanelIn(win.document.getElementById('overview-panel'));
     });
     const third = await page.env.run((win) => win.document.querySelector('.ovp-sort'));
     step('back');

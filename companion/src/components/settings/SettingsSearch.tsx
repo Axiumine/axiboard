@@ -13,19 +13,20 @@ import { useGlobalSettings } from '@/settings/queries';
 import { settingsEntries, type SettingsEntry } from '@/settings/search';
 import type { PhoneSettingsTab } from '@/settings/tabs';
 import { SEARCH_GROUPS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
+import { ON_COMPUTER } from '@/shell/words';
 import { useCapability, useConnection } from '@/store/connection';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
 import { colors, spacing } from '@/theme';
 
 import { keepAliveAvailable } from '../../../modules/axiboard-keepalive';
 
-/** The search box above Settings' tabs. */
-export function SettingsSearchBar({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+/** The search box above Settings' tabs; `bare`, the one at the top right of a computer's page. */
+export function SettingsSearchBar({ value, onChange, bare = false }: { value: string; onChange: (value: string) => void; bare?: boolean }) {
   return (
-    <View style={styles.bar}>
-      <View style={styles.field}>
+    <View style={!bare && styles.bar}>
+      <View style={[styles.field, bare && styles.low]}>
         <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput value={value} onChangeText={onChange} placeholder="Search settings" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
+        <TextInput value={value} onChangeText={onChange} placeholder={bare || !ON_COMPUTER ? 'Search all settings' : 'Search settings'} placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
         {value ? (
           <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear the search">
             <Ionicons name="close-circle" size={18} color={colors.textDim} />
@@ -135,19 +136,20 @@ function Marked({ text, query, style }: { text: string; query: string; style: ob
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface },
-  field: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  bar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: ON_COMPUTER ? colors.surface : colors.background },
+  field: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  low: { minHeight: 30 },
   input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, paddingVertical: 6 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: 48 },
   status: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  statusText: { flexShrink: 1, color: colors.textDim, fontSize: 12.5 },
+  statusText: { flexShrink: 1, color: colors.textDim, fontSize: 13 },
   group: { gap: spacing.sm, marginTop: spacing.sm },
   heading: { color: colors.textDim, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   result: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.md, gap: 3 },
   pressed: { opacity: 0.7 },
-  where: { color: colors.textDim, fontSize: 11.5 },
+  where: { color: colors.textDim, fontSize: 12 },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  description: { color: colors.textDim, fontSize: 12.5, lineHeight: 17 },
+  description: { color: colors.textDim, fontSize: 13, lineHeight: 17 },
   match: { color: '#ffffff', backgroundColor: 'rgba(128,136,255,0.35)' },
 });

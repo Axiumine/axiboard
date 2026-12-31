@@ -11,7 +11,7 @@ import { howStarted, openAgentSession, projectName, sessionAge, sessionTitleOf, 
 
 function OpenDot({ session }: Readonly<{ session: AgentSessionRow }>): ReactElement {
   useBusyChanges();
-  if (session.attention) return <span className="proj-dot attention" title="Needs input" />;
+  if (session.attention) return <span className="proj-dot attention" title="Needs you" />;
   return isSessionBusy(session.sessionId) ? <span className="proj-dot running" title="Working" /> : <span className="proj-dot idle" title="Open" />;
 }
 

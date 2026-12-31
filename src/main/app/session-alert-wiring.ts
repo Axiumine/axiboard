@@ -6,6 +6,7 @@
 // there are and what they show, the sessions' names and projects, the settings.
 // main.ts's state is read through the functions of `deps` when it is needed.
 
+import { AskedPermissions, registerAskedPermissions } from '../asked-permissions';
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
 import { clientName, isClientId } from '../external/client-id';
 import type { NotificationCenterLike } from '../notification-center-types';
@@ -16,6 +17,7 @@ import { sessionTitle } from '../session-title';
 import { createTurnText } from '../turn-text';
 import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
+import { writePty } from './pty-guard';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 import { wireSessionsLater } from './session-later-wiring';
 // A paired phone's part of the sessions set aside.
@@ -85,6 +87,23 @@ function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store, em
     bringSession(sessionId);
     return true;
   });
+}
+
+/** What Claude Code asks a permission for, and the answer given outside its terminal. */
+function wirePermissions({ ipcMain, addSink, sessions, transcripts, settings }: AlertWiringDeps): void {
+  const permissions = new AskedPermissions({
+    sessions,
+    transcripts,
+    type: (sessionId, key) => {
+      const session = sessions.live(sessionId);
+      return !!session && !session.exited && writePty(session, key);
+    },
+    mayQuote: () => settings().agentTextComputer,
+  });
+  addSink((channel, args) => {
+    permissions.hear(channel, args);
+  });
+  registerAskedPermissions(ipcMain, permissions);
 }
 
 /** The sessions at work that have gone quiet: shown, and told of after a while. */
@@ -167,6 +186,7 @@ function createAlertCentre(deps: AlertWiringDeps) {
   watchQuiet(deps, sessionAlerts);
   wireSessionsLater(deps, sessionAlerts);
   wireOpenQuestions(deps, about, bringSession);
+  wirePermissions(deps);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
   setInterval(() => {

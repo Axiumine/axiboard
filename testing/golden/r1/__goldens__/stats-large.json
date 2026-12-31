@@ -4,7 +4,6 @@
       "<div id=\"stats-viewer-body\">",
       "  <div class=\"heatmap-container\">",
       "    <div class=\"heatmap-month-labels\" style=\"height: 16px; position: relative\">",
-      "      <span class=\"heatmap-month-label\" style=\"left: 0px; position: absolute\">Dec</span>",
       "      <span class=\"heatmap-month-label\" style=\"left: 16px; position: absolute\">Jan</span>",
       "      <span class=\"heatmap-month-label\" style=\"left: 80px; position: absolute\">Feb</span>",
       "      <span class=\"heatmap-month-label\" style=\"left: 144px; position: absolute\">Mar</span>",

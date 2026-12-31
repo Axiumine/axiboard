@@ -137,7 +137,7 @@ describe('groups', () => {
     expect(labels(by('cli'))).toEqual(['Codex', 'Claude Code', 'Terminal']);
     expect(labels(by('kind'))).toEqual(['Agent', 'Terminal']);
     expect(labels(by('pinned'))).toEqual(['Pinned', 'Others']);
-    expect(labels(by('status'))).toEqual(['Needs input', 'Idle', 'Not running']);
+    expect(labels(by('status'))).toEqual(['Needs you', 'Idle', 'Closed']);
     expect(labels(by('period'))).toEqual(['Today', 'Yesterday', 'Older']);
     expect(build([]).groups).toEqual([]);
   });

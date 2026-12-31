@@ -7,6 +7,7 @@ import { asked, desktop, newDesktop, settle, show, unmountAll } from '@/agents/t
 import { computer, fire, nav, propsOf, resetNav, row, type, watchAlerts } from '@/agents/testing/roster-words';
 import AgentsScreen from '@/app/agents/index';
 
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => jest.requireActual<typeof import('@/agents/testing/roster-words')>('@/agents/testing/roster-words').expoRouter);
@@ -106,7 +107,7 @@ describe('the list with a computer that lets agents be made', () => {
     const texts = textsOf(screen);
     expect(texts).toEqual(expect.arrayContaining(['Sessions 4', 'Check the basket', 'All 4 sessions']));
     expect(texts.filter((text) => text === 'New session')).toHaveLength(2);
-    expect(texts.find((text) => text.startsWith('Needs input · Fernwood Shop · Claude Code'))).toBeDefined();
+    expect(texts.find((text) => text.startsWith('Needs you · Fernwood Shop · Claude Code'))).toBeDefined();
     expect(texts.find((text) => text.startsWith('Fernwood Shop · Codex'))).toBeDefined();
     expect(texts.find((text) => text.startsWith('running · Fernwood Shop'))).toBeDefined();
     expect(asked('get-agent-sessions')).toEqual([['a1', 0]]);

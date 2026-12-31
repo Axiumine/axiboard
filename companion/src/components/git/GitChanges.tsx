@@ -83,6 +83,6 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  headerButton: { color: colors.accent, fontSize: 16, paddingHorizontal: spacing.sm },
+  headerButton: { color: colors.accent, fontSize: 17, paddingHorizontal: spacing.sm },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
 });

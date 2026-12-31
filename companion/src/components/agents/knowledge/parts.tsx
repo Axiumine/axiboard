@@ -88,7 +88,7 @@ export const styles = StyleSheet.create({
   fill: { height: 6, backgroundColor: colors.accent },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   button: { minHeight: 44, minWidth: 64, paddingHorizontal: spacing.md, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  buttonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   selected: { borderColor: colors.accent },
   danger: { color: colors.danger },
   pressed: { opacity: 0.6 },

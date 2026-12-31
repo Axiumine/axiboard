@@ -77,7 +77,7 @@ describe('drawerGroups', () => {
   it('by state: needs input, running, idle, only those with sessions', () => {
     const groups = drawerGroups(p, 'state', (id) => (id === 'b' ? 'attention' : ''), NOW);
     expect(groups.map((g) => [g.title, g.tone, g.sessions.length])).toEqual([
-      ['Needs input', 'attention', 1],
+      ['Needs you', 'attention', 1],
       ['Idle', undefined, 3],
     ]);
   });
@@ -129,6 +129,17 @@ describe('projectListRows', () => {
     ...patch,
   });
   const kinds = (rows: ListRow[]) => rows.map((r) => (r.kind === 'project' ? `project:${r.project.id}` : r.kind === 'toggle' ? `toggle:${r.section}:${r.open}` : r.kind));
+
+  it('puts the projects without sessions at the foot on a phone, or leaves them out', () => {
+    const bare = project('bare');
+    const groups = { active: [bare, app], snoozed: [], done: [] };
+    expect(kinds(projectListRows(input({ groups, showsEmpty: true })))).toEqual(['section', 'project:app', 'section', 'project:bare']);
+    expect(kinds(projectListRows(input({ groups, showsEmpty: false })))).toEqual(['section', 'project:app']);
+    expect(kinds(projectListRows(input({ groups })))).toEqual(['section', 'project:bare', 'project:app']);
+    // A search finds a project by its name, with sessions or without.
+    const found = new Map([['bare', []]]);
+    expect(kinds(projectListRows(input({ groups, showsEmpty: false, found })))).toEqual(['section', 'project:bare']);
+  });
 
   it('starts with every drawer, Snoozed and Done closed', () => {
     expect(kinds(projectListRows(input()))).toEqual(['section', 'project:app', 'toggle:snoozed:false', 'toggle:done:false']);

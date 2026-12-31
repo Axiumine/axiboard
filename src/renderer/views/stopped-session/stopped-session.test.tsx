@@ -180,12 +180,12 @@ describe('showStoppedSession', () => {
     await showStoppedSession(stopped());
     m.app.activePtyIds = new Set(['s1']);
     syncStoppedSession();
-    expect(text('stopped-state')).toBe('Running');
+    expect(text('stopped-state')).toBe('Open');
     expect(text('stopped-resume')).toBe('Open');
     expect(byId('stopped-options').hidden).toBe(true);
     m.app.activePtyIds = new Set();
     syncStoppedSession();
-    expect(text('stopped-state')).toBe('Not running');
+    expect(text('stopped-state')).toBe('Closed');
     expect(text('stopped-resume')).toBe('Resume');
     expect(byId('stopped-options').hidden).toBe(false);
     hideStoppedSession();

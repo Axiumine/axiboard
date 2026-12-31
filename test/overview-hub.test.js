@@ -39,6 +39,19 @@ test('a source this app does not know, and a project that is gone, are answers i
   assert.deepEqual(await hub.read('p1', 'a'), ready(2), 'nothing was kept of the one that was gone');
 });
 
+test('a source that is told of all the projects is read once for them, and hears of each', async () => {
+  const reader = counter({ kind: 'now', events: ['plan-changed'], isOfAll: true });
+  const { hub, projects, heard } = startHub({ a: reader, b: counter() });
+  assert.deepEqual(await hub.read('*', 'a'), ready(1));
+  assert.deepEqual(await hub.read('*', 'b'), { state: 'error', message: 'There is no such project.' });
+  assert.deepEqual(await hub.read('*', 'a'), ready(2));
+  hub.hear('plan-changed', ['p2']);
+  assert.deepEqual(await heard(), [[CHANGED, '*', ['a']]]);
+  projects.delete('p1');
+  hub.hear('projects-changed', []);
+  assert.deepEqual(await hub.read('*', 'a'), ready(3));
+});
+
 test('a hub whose projects cannot be read answers with the error', async () => {
   const { hub } = startHub(
     { a: counter() },

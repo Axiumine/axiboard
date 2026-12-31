@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { mountIsland } from '../../app/mount';
+import { OverviewBar } from './OverviewBar';
 import { OverviewPanel } from './OverviewPanel';
 import type { Choice, OverviewPanelProps } from './OverviewPanel';
 import { cliLabel } from './panel-parts';
@@ -105,5 +106,6 @@ export function paintOverviewPanel(el: HTMLElement, force = false): void {
   const key = JSON.stringify(props);
   if (!force && key === ovPanel.listsKey) return;
   ovPanel.listsKey = key;
-  mountIsland(el, createElement(OverviewPanel, props), { sync: true });
+  // The page's own host has the filters in a row; a project's popover, a column.
+  mountIsland(el, createElement(el.classList.contains('ov-filterbar') ? OverviewBar : OverviewPanel, props), { sync: true });
 }

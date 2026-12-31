@@ -413,6 +413,12 @@
           "args": []
         },
         {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "seeProject",
           "args": [
             "p1",
@@ -632,7 +638,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 30
     },
     {
       "step": "attached: a key that is not a shortcut, and Enter with the field empty",
@@ -664,7 +670,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 30
     },
     {
       "step": "attached: Escape in the main window closes what Enter left open",
@@ -693,7 +699,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 29
+      "pendingTimers": 30
     },
     {
       "step": "the sidebar is in its own window",
@@ -723,7 +729,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 32
     },
     {
       "step": "detached: the dialog is open",
@@ -766,7 +772,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 32
     },
     {
       "step": "detached: Escape in the main window",
@@ -795,7 +801,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 32
     },
     {
       "step": "detached: opened again",
@@ -838,7 +844,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 32
     },
     {
       "step": "detached: Escape in the sidebar window",
@@ -867,7 +873,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 31
+      "pendingTimers": 32
     },
     {
       "step": "detached: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]",
@@ -1129,7 +1135,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 42
+      "pendingTimers": 43
     },
     {
       "step": "detached: Cmd+Shift+G twice in the sidebar window, and Cmd+Shift+]",
@@ -1377,7 +1383,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 54
     },
     {
       "step": "detached: a key that is not a shortcut, and Enter with the field empty",
@@ -1409,7 +1415,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 54
     },
     {
       "step": "detached: Escape in the main window closes what Enter left open",
@@ -1438,7 +1444,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 54
     },
     {
       "step": "detached: opened right after a key in the sidebar window",
@@ -1481,7 +1487,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 54
     },
     {
       "step": "detached: Escape in the main window closes it",
@@ -1510,7 +1516,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 53
+      "pendingTimers": 54
     }
   ]
 }

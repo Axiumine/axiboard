@@ -110,7 +110,7 @@ export function QuestionCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(128,136,255,0.35)',
     backgroundColor: 'rgba(128,136,255,0.07)',
@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  kind: { color: colors.accent, fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  status: { marginStart: 'auto', borderRadius: 8, paddingHorizontal: spacing.sm, paddingVertical: 3, flexShrink: 1 },
+  kind: { color: colors.accent, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  status: { marginStart: 'auto', borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 3, flexShrink: 1 },
   statusText: { fontSize: 12, fontWeight: '600' },
   question: { gap: 6 },
   header: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
@@ -129,15 +129,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     padding: spacing.sm,
-    borderRadius: 8,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.14)',
   },
   chosen: { borderColor: colors.running, backgroundColor: 'rgba(76,175,143,0.14)' },
-  number: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  number: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   choice: { flex: 1 },
-  label: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  description: { color: colors.textDim, fontSize: 12.5, lineHeight: 17 },
+  label: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  description: { color: colors.textDim, fontSize: 13, lineHeight: 17 },
   mark: { color: colors.running, fontSize: 12, fontWeight: '600' },
   button: {
     alignSelf: 'flex-start',
@@ -152,5 +152,5 @@ const styles = StyleSheet.create({
     borderColor: chrome.button.frame.borderColor ?? chrome.button.background,
   },
   pressed: { opacity: 0.7 },
-  buttonText: { color: chrome.button.text, fontSize: 14, fontWeight: '600' },
+  buttonText: { color: chrome.button.text, fontSize: 15, fontWeight: '600' },
 });

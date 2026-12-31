@@ -75,7 +75,7 @@ const ipcMain = { handle() {}, on() {} };
 registry.install(ipcMain);
 const answers = {};
 const heard = [];
-for (const channel of ['get-merge-queue', 'list-env-files', 'list-schedules', 'get-open-questions', 'get-setting']) {
+for (const channel of ['get-merge-queue', 'list-env-files', 'list-schedules', 'get-open-questions', 'get-asked-permission', 'get-setting']) {
   ipcMain.handle(channel, (_event, ...args) => {
     heard.push([channel, ...args]);
     return answers[channel];
@@ -265,6 +265,19 @@ test("the questions that wait: the agent's words are left out where the user kee
   assert.ok(held.text && !held.text.includes('key'));
   answers['get-open-questions'] = undefined;
   assert.deepEqual(await ask('get-open-questions'), []);
+});
+
+test('what a session asks a permission for is told, but where the agents’ words stay on the computer', async () => {
+  const call = { callId: 'c1', tool: 'Bash', text: 'npm test' };
+  answers['get-setting'] = {};
+  answers['get-asked-permission'] = call;
+  assert.deepEqual(await ask('get-asked-permission', ['s1']), call);
+  answers['get-setting'] = { agentTextPhone: false };
+  assert.equal(await ask('get-asked-permission', ['s1']), null);
+  answers['get-setting'] = {};
+  answers['get-asked-permission'] = undefined;
+  assert.equal(await ask('get-asked-permission', ['s1']), null);
+  await refused('answer-permission', ['s1', 'c1', 'yes']);
 });
 
 test('a session is set aside until a date, or brought back', async () => {

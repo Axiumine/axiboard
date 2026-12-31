@@ -29,6 +29,7 @@ import type { LaunchTarget, PProject, PSession, PTrack } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { laterMenuItems } from '../sidebar/later-menu';
 import { pullRequestMenuItems } from '../sidebar/pull-request-menu';
+import { stopProjectSessions } from '../sessions-tab/sessions-tab';
 
 /**
  * Every folder a terminal can open in from a project launch menu. Keep the
@@ -142,22 +143,27 @@ export async function attachFolderAsk(project: PProject): Promise<void> {
   for (const folder of folders) await E.attachFolderFlow(project, folder.info?.git ? repoMode : 'in-place', folder.path);
 }
 
-/** "Stop all", with what it would stop, shown only when something is running. */
+/** "3 sessions", "1 task". */
+const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+/**
+ * "Stop all sessions" when some run, with today's question. "Stop all", tasks and
+ * sessions together, only when a task runs too: it would say the same otherwise.
+ */
 export function stopAllMenuItems(project: PProject): MenuItem[] {
   const running = E.runningWorkInProject(project);
   if (!E.anyRunningWork(running)) return [];
+  const sessions = running.sessions.length;
+  const tasks = running.tasks.length;
+  const items: MenuItem[] = [];
+  if (sessions) items.push({ label: 'Stop all sessions', icon: STOP_ICON, hint: counted(sessions, 'session'), onClick: () => void stopProjectSessions(project) });
+  if (!tasks && sessions) return items;
   const parts: string[] = [];
-  if (running.sessions.length) parts.push(`${running.sessions.length} session${running.sessions.length === 1 ? '' : 's'}`);
-  if (running.tasks.length) parts.push(`${running.tasks.length} task${running.tasks.length === 1 ? '' : 's'}`);
+  if (sessions) parts.push(counted(sessions, 'session'));
+  if (tasks) parts.push(counted(tasks, 'task'));
   if (running.busy?.length) parts.push(`${running.busy.length} working`);
-  return [
-    {
-      label: 'Stop all',
-      icon: STOP_ICON,
-      hint: parts.join(', '),
-      onClick: () => E.stopAllInProject(project),
-    },
-  ];
+  items.push({ label: 'Stop all', icon: STOP_ICON, hint: parts.join(', '), onClick: () => E.stopAllInProject(project) });
+  return items;
 }
 
 /**

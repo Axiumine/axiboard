@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme';
+import { SIDE_EDGE } from './look';
 
 type Beside = { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
 
@@ -26,7 +27,7 @@ export function SideAction({ label, onPress, disabled, beside, count }: { label:
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8, marginHorizontal: 12, marginTop: 10, marginBottom: 4 },
+  row: { flexDirection: 'row', gap: 8, marginHorizontal: SIDE_EDGE, marginTop: 10, marginBottom: 4 },
   beside: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: colors.border },
   action: {
     flex: 1,

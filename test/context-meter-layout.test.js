@@ -14,9 +14,8 @@ test('the meter is never cut: its neighbours in a session row end in an ellipsis
   assert.deepEqual([others['min-width'], others.overflow, others['text-overflow']], ['0', 'hidden', 'ellipsis']);
 });
 
-test('the bar has a width of its own, a longer one above the chat', () => {
+test('the bar has a width of its own', () => {
   assert.deepEqual([rule('.context-meter-track').flex, rule('.context-meter-track').width], ['none', '24px']);
-  assert.equal(rule('.context-meter.chat-context .context-meter-track').width, '80px');
 });
 
 test("a project's session row, the narrowest, has no bar: it would leave no room for the date and the messages", () => {

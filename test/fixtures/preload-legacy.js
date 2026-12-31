@@ -455,6 +455,8 @@ contextBridge.exposeInMainWorld('api', {
   openNotification: (id) => ipcRenderer.invoke('open-notification', id),
   getOpenQuestions: () => ipcRenderer.invoke('get-open-questions'),
   dismissOpenQuestion: (callId) => ipcRenderer.invoke('dismiss-open-question', callId),
+  getAskedPermission: (sessionId) => ipcRenderer.invoke('get-asked-permission', sessionId),
+  answerPermission: (sessionId, callId, yes) => ipcRenderer.invoke('answer-permission', sessionId, callId, yes),
   openQuestionSession: (sessionId) => ipcRenderer.invoke('open-question-session', sessionId),
   getSendTargets: () => ipcRenderer.invoke('get-send-targets'),
   chooseFilesToSend: () => ipcRenderer.invoke('choose-files-to-send'),

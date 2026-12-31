@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     color: chrome.input.text,
     backgroundColor: chrome.input.composer,
     ...chrome.input.frame,
-    borderRadius: 22,
+    borderRadius: 16,
     paddingHorizontal: spacing.lg,
     paddingTop: PADDING,
     paddingBottom: PADDING,

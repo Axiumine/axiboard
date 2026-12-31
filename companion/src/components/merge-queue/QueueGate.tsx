@@ -71,9 +71,9 @@ export function QueueGate({ project, state, onTurnedOn }: { project: Project; st
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   stopped: { color: colors.text, marginTop: spacing.sm },
   wait: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
-  code: { fontFamily: MONO, fontSize: 12.5, lineHeight: 18, color: colors.text, backgroundColor: colors.raised, borderRadius: 8, padding: spacing.md, marginTop: spacing.sm },
+  code: { fontFamily: MONO, fontSize: 13, lineHeight: 18, color: colors.text, backgroundColor: colors.raised, borderRadius: 6, padding: spacing.md, marginTop: spacing.sm },
   actions: { flexDirection: 'row', marginTop: spacing.sm },
 });

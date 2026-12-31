@@ -9,6 +9,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { FolderChips } from '@/components/project/FolderChips';
 import type { Rename } from '@/components/project/actions';
 import { ProjectActions } from '@/components/project/ProjectActions';
+import { ProjectBar } from '@/components/project/ProjectBar';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
@@ -53,6 +54,7 @@ import { rowState } from '@/sessions/model';
 import { isLive } from '@/sessions/search-stop';
 import { ProjectHeader } from '@/computer/ProjectHeader';
 import { ON_COMPUTER } from '@/shell/words';
+import { useHinge } from '@/layout/hinge';
 import { usePaletteTabs } from '@/palette/store';
 import { useConnection } from '@/store/connection';
 import { useOpeningView } from '@/sessions/session-view';
@@ -76,6 +78,8 @@ export default function ProjectScreen() {
   const running = useConnection((s) => !!project && projectSessions(project).some((x) => isLive(s.live[x.sessionId])));
   const nav = useProjectTab(id, running);
   const canPopOut = useCanOpenWindows();
+  // Beside a sidebar, or a Duo's other screen, the bar is there already.
+  const alone = !useHinge() && !ON_COMPUTER;
   const { selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
   const cardsPage = useCardsPage();
@@ -104,7 +108,7 @@ export default function ProjectScreen() {
   const tab = shownTab(tabs, nav.tab);
   const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
   useProjectVisit(project ? id : null);
-  usePaletteTabs(tabs, selectTab);
+  usePaletteTabs(tabs, selectTab, project ? id : undefined);
   useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
@@ -252,6 +256,8 @@ export default function ProjectScreen() {
             ))}
         </SwipeTabs>
       </ProjectSessionContext.Provider>
+      {/* A session has the whole height, as its own screen. */}
+      {alone && !(tab === 'session' && sessionId && !cards) ? <ProjectBar /> : null}
 
       <ProjectActions
         project={actions ? project : null}
@@ -284,7 +290,7 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   title: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
-  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
+  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   foldersPressed: { opacity: 0.6 },
   foldersCount: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   pane: { flex: 1 },

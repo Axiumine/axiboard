@@ -7,6 +7,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { terminalRegistry } from '../../terminal/registry';
 import { elementOf } from '../../ui/event-target';
 import { paintSessionAgent } from '../agent-profiles/session-agent';
+import { cliLabel } from '../chat/session-source';
 import { OverviewCardFooter, OverviewCardHeader } from './OverviewParts';
 import type { OverviewCardHeaderProps } from './OverviewParts';
 import { OV_ICONS, currentLaunchIndex, knownSessions, openTerminals, outer, own, ovState, part, sessionTitle, vars } from './overview-state';
@@ -61,13 +62,22 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
 export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
   const name = part(cardEl, '.grid-card-name');
   name.textContent = sessionTitle(session);
-  if (name.parentElement) paintSessionAgent(name.parentElement, name, session);
+  paintSessionAgent(present(name.parentElement, 'the line of the name'), name, session);
   outer.paintCardWindowButton(cardEl, session.sessionId);
   const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;
   folder.title = session.projectPath || '';
   fillProjectChip(part(cardEl, '.ov-chip-project'), session, { folder: folder.textContent, byProject: prefs.group.by === 'project' });
   fillLaunchChip(part(cardEl, '.ov-chip-launch'), session);
+  fillPlace(part(cardEl, '.ov-card-place'), session, folder.textContent);
+}
+
+/** The line under the title: the project (the folder on a project's own page, or for a session of none), and the CLI when not Claude. */
+function fillPlace(place: HTMLElement, session: OverviewSession, folder: string): void {
+  const project = vars.scope ? null : own.overviewProjectOf(session);
+  const cli = session.runtime && session.runtime !== 'claude' ? ` · ${cliLabel(session)}` : '';
+  place.textContent = `${project?.name || folder}${cli}`;
+  place.title = session.projectPath || '';
 }
 
 function fillProjectChip(chip: HTMLElement, session: OverviewSession, { folder, byProject }: { folder: string; byProject: boolean }): void {

@@ -26,6 +26,7 @@ const ANSWERS = {
   'stop-task': OK,
   'restart-task': OK,
   'answer-confirmation': OK,
+  'answer-permission': OK,
   'merge-queue-action': OK,
   'factory-action': OK,
   'stop-session': null,
@@ -122,6 +123,7 @@ const CHANGED: [Action, RemoteMethod, unknown[]][] = [
   [{ op: 'task', do: 'stop', folder: '/r', name: 'build', startedAt: 7 }, 'stop-task', ['/r', 'build', 7]],
   [{ op: 'task', do: 'restart', folder: '/r', name: 'build', startedAt: 7 }, 'restart-task', ['/r', 'build', 7]],
   [{ op: 'answer-confirmation', id: 'c', yes: true }, 'answer-confirmation', ['c', true]],
+  [{ op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: true }, 'answer-permission', ['s1', 'c1', true]],
   [{ op: 'queue', do: 'retry', entryId: 'e' }, 'merge-queue-action', ['p1', { op: 'retry', entryId: 'e' }]],
   [{ op: 'factory', do: 'pause' }, 'factory-action', ['p1', { op: 'pause', on: true }]],
   [{ op: 'factory', do: 'resume' }, 'factory-action', ['p1', { op: 'pause', on: false }]],
@@ -195,6 +197,9 @@ test('what cannot be done is told, not thrown', async () => {
   const closed = setup([], { ...ANSWERS, 'answer-confirmation': { ok: false } });
   await runAction(closed.context, { op: 'answer-confirmation', id: 'c', yes: true }, { sources: [] });
   assert.match(closed.shell.noticed[0] ?? '', /no longer open/);
+  const answered = setup([], { ...ANSWERS, 'answer-permission': { error: 'It does not ask this any more.' } });
+  await runAction(answered.context, { op: 'answer-permission', sessionId: 's1', callId: 'c1', yes: true }, { sources: [] });
+  assert.match(answered.shell.noticed[0] ?? '', /does not ask this/);
   const gone = await run({ op: 'factory', do: 'approve-spec' });
   assert.match(gone.shell.noticed[0] ?? '', /job is no longer there/);
 });

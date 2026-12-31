@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DiffLines } from '@/components/git/DiffLines';
+import { DiffBody } from '@/components/git/DiffBody';
 import { mono } from '@/components/git/diff-style';
 import { diffLines } from '@/git/model';
 import { FILE_TOOLS, fileLetter, fileRows, needsTextDiff, noPatchText, type PullRequestFile } from '@/pulls/model';
@@ -256,11 +256,9 @@ function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleV
 function Patch({ patch, filename }: { patch: string; filename: string }) {
   const lines = useMemo(() => diffLines(patch), [patch]);
   return (
-    <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
-      <View>
-        <DiffLines lines={lines} filename={filename} style={styles.line} />
-      </View>
-    </ScrollView>
+    <View style={styles.diff}>
+      <DiffBody lines={lines} filename={filename} style={styles.line} contentStyle={styles.diffContent} />
+    </View>
   );
 }
 
@@ -295,8 +293,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   add: { color: colors.running },
   del: { color: colors.danger },
-  link: { color: colors.accent, fontSize: 14, paddingVertical: spacing.sm },
-  footerText: { color: colors.textFaint, fontSize: 12.5, flexShrink: 1 },
+  link: { color: colors.accent, fontSize: 15, paddingVertical: spacing.sm },
+  footerText: { color: colors.textFaint, fontSize: 13, flexShrink: 1 },
   files: { backgroundColor: 'rgba(0,0,0,0.15)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   filesNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: 'rgba(0,0,0,0.15)' },
   filesWarn: { color: colors.attention, fontSize: 12, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
@@ -310,26 +308,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  filesSummary: { flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12.5 },
+  filesSummary: { flex: 1, minWidth: 0, color: colors.textDim, fontSize: 13 },
   filesHint: { color: colors.text, fontWeight: '600' },
-  toolGroup: { flexDirection: 'row', borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
+  toolGroup: { flexDirection: 'row', borderRadius: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
   tool: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
   toolOn: { backgroundColor: 'rgba(128,136,255,0.16)' },
   folder: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.md, paddingVertical: spacing.sm, minHeight: 40 },
   folderName: { flexShrink: 1, color: colors.textDim, fontSize: 13, fontFamily: mono },
-  folderCount: { color: colors.textFaint, fontSize: 11.5 },
+  folderCount: { color: colors.textFaint, fontSize: 12 },
   fileLine: { flexDirection: 'row', alignItems: 'center' },
   file: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.md, paddingVertical: spacing.sm, minHeight: 44 },
   fileOpen: { backgroundColor: 'rgba(128,136,255,0.07)' },
   fileLetter: { width: 14, fontFamily: mono, fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  fileName: { color: colors.text, fontSize: 13.5, fontFamily: mono },
-  fileDir: { color: colors.textFaint, fontSize: 11 },
-  fileStats: { fontSize: 11.5, fontFamily: mono },
+  fileName: { color: colors.text, fontSize: 13, fontFamily: mono },
+  fileDir: { color: colors.textFaint, fontSize: 12 },
+  fileStats: { fontSize: 12, fontFamily: mono },
   viewed: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   viewedDismissed: { opacity: 0.9 },
   diff: { backgroundColor: '#14141a' },
   diffContent: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
-  line: { fontFamily: mono, fontSize: 11.5, lineHeight: 16, paddingHorizontal: 4 },
-  noPatch: { color: colors.textFaint, fontSize: 12.5, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  line: { fontFamily: mono, fontSize: 12, lineHeight: 16, paddingHorizontal: 4 },
+  noPatch: { color: colors.textFaint, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   pressed: { backgroundColor: colors.surface },
 });

@@ -39,7 +39,7 @@ const lastMenu = (): MenuItem[] => menuRows(must(vi.mocked(showContextMenu).mock
 
 beforeEach(() => {
   resetWorld();
-  setHtml(document.body, '<div id="main"></div><div id="overview-panel" hidden></div>');
+  setHtml(document.body, '<div id="main"></div><div id="overview-panel"></div>');
   Object.assign(state, { el: null, timer: 0, seq: 0, clis: null, listsKey: '', frame: 0, sliders: {}, popover: null });
   setOverviewSearch(null);
   overviewLeftOut.clear();
@@ -327,10 +327,9 @@ describe("the page's start", () => {
     window.api = partly<typeof window.api>(api);
   });
 
-  test('waits for the document, then draws the sidebar panel on the Sessions tab and follows ids that change', () => {
+  test('waits for the document, then follows the ids that change', () => {
     installOverviewPanel();
     document.dispatchEvent(new Event('DOMContentLoaded'));
-    expect(state.el).toBe(document.getElementById('overview-panel'));
     const detected = must(api.onSessionDetected.mock.calls.at(0))[0];
     const forked = must(api.onSessionForked.mock.calls.at(0))[0];
     setOverviewSearch({ query: 'q', ids: new Set(['a']) });
@@ -342,8 +341,7 @@ describe("the page's start", () => {
   test('draws the panel again when the page mounts or unmounts in #main', async () => {
     installOverviewPanel();
     document.dispatchEvent(new Event('DOMContentLoaded'));
-    must(document.getElementById('overview-panel')).hidden = false;
-    state.el = null;
+    state.popover = panelEl();
     must(document.getElementById('main')).append(document.createElement('div'));
     await vi.waitFor(() => expect(state.el).not.toBeNull());
   });
@@ -396,11 +394,10 @@ describe('outside a page', () => {
     expect(state.clis).toBeNull();
   });
 
-  test('a panel drawn with no element to draw in does nothing, and one in a hidden sidebar element is drawn there', () => {
-    panelEl().remove();
+  test('a panel with no bar to draw in does nothing, and one given a bar is drawn there', () => {
     own.renderOverviewPanel();
     expect(state.el).toBeNull();
-    setHtml(document.body, '<div id="overview-panel" hidden></div>');
+    state.popover = panelEl();
     own.renderOverviewPanel();
     expect(state.el).toBe(panelEl());
   });

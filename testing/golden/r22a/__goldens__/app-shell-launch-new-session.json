@@ -5,13 +5,13 @@
       "shown": {
         "main": {
           "placeholder": "display:none",
-          "terminal-area": "display:none",
-          "terminal-header": "display:none",
+          "terminal-area": "shown",
+          "terminal-header": "shown",
           "grid-viewer": "display:none",
           "stats-viewer": "display:none",
           "memory-viewer": "display:none",
           "plan-viewer": "display:none",
-          "project-viewer": "display:none",
+          "project-viewer": "display:flex",
           "settings-viewer": "display:none",
           "process-viewer": "display:none",
           "jsonl-viewer": "display:none",
@@ -19,41 +19,40 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
-          "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
-        "<div id=\"terminal-header\" style=\"display: none\">",
+        "<div id=\"terminal-header\">",
         "  <div id=\"terminal-header-info\">",
-        "    <span id=\"terminal-header-name\"></span>",
+        "    <span id=\"terminal-header-name\">New session</span>",
+        "    <span class=\"session-facts\">Claude</span>",
         "    <span id=\"terminal-header-pty-title\" style=\"display: none\"></span>",
-        "    <span id=\"terminal-header-id\"></span>",
+        "    <span class=\"is-session-id\" id=\"terminal-header-id\">00000000-0000-4000-8000-000000000001</span>",
         "    <span id=\"terminal-header-shell\" style=\"display: none\"></span>",
         "  </div>",
         "  <div id=\"terminal-header-controls\">",
@@ -63,29 +62,88 @@
         "    </span>",
         "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
-        "    <span id=\"dictate-control\"></span>",
-        "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
-        "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
-        "    <button aria-label=\"Open in new window\" hidden=\"\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
+        "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
+        "    <button aria-label=\"Open in new window\" id=\"terminal-popout-btn\" title=\"Open in new window\" type=\"button\"></button>",
         "    <button id=\"terminal-stop-btn\" style=\"display: none\" title=\"Stop process\"></button>",
-        "    <button aria-label=\"More\" hidden=\"\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
+        "    <button aria-label=\"More\" id=\"terminal-more-btn\" title=\"More\" type=\"button\"></button>",
         "  </div>",
         "</div>"
       ],
       "terminalsHtml": [
-        "<div id=\"terminals\"></div>"
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
       ],
       "placeholderHtml": [
         "<div id=\"placeholder\" style=\"display: none\">",
-        "  <p>Select a session from the sidebar to begin.</p>",
+        "  <div id=\"start-page\">",
+        "    <div class=\"start-page\">",
+        "      <h2 class=\"start-head\">Pick up where you left off</h2>",
+        "      <ul class=\"start-rows\">",
+        "        <li class=\"is-open start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">New session</span>",
+        "            <span class=\"start-says\">Alpha · open, just now</span>",
+        "          </button>",
+        "          <button aria-label=\"Open: New session\" class=\"start-action\" type=\"button\">Open</button>",
+        "        </li>",
+        "        <li class=\"is-closed start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">Fix the login bug</span>",
+        "            <span class=\"start-says\">Alpha · closed, 5m ago</span>",
+        "          </button>",
+        "          <button aria-label=\"Resume: Fix the login bug\" class=\"start-action\" type=\"button\">Resume</button>",
+        "        </li>",
+        "      </ul>",
+        "      <h3 class=\"start-sub\">Start something</h3>",
+        "      <div class=\"start-cards\">",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New session</span>",
+        "          <span class=\"start-says\">In a project you have. Claude Code, Codex, OpenCode or a terminal.</span>",
+        "        </button>",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New project</span>",
+        "          <span class=\"start-says\">Attach the folders it works in. They stay where they are.</span>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
         "</div>"
       ],
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Now</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"active session-item\" data-session-id=\"00000000-0000-4000-8000-000000000001\" id=\"si-00000000-0000-4000-8000-000000000001\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -114,6 +172,10 @@
         "          </div>",
         "        </div>",
         "      </div>",
+        "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
         "    </div>",
         "    <div class=\"session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
@@ -229,8 +291,54 @@
           ]
         },
         {
+          "method": "getEffectiveSettings",
+          "args": [
+            "/work/alpha"
+          ]
+        },
+        {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "readMemory",
+          "args": [
+            "/work/alpha/CLAUDE.md"
+          ]
+        },
+        {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
           "method": "getActiveSessions",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -245,7 +353,7 @@
       "state": {
         "window": "main",
         "activeSessionId": "00000000-0000-4000-8000-000000000001",
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -305,6 +413,9 @@
       "storage": {
         "local": {
           "activeSessionId": "00000000-0000-4000-8000-000000000001",
+          "lastTab": "projects",
+          "projects.expanded": {},
+          "projects.groupMode": "time",
           "sessionLaunchSpecs.v1": {
             "v": 1,
             "specs": {
@@ -326,12 +437,17 @@
         },
         "session": {
           "activeSessionId": "00000000-0000-4000-8000-000000000001",
+          "projects.archivedOpen": {},
+          "projects.selected": "p1",
+          "projects.track": {
+            "p1": "general"
+          },
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 14
     },
     {
       "step": "a second one from a project track, codex, started by a schedule, not focused",
@@ -339,14 +455,110 @@
         "= the html of the step before"
       ],
       "terminalsHtml": [
-        "= the html of the step before"
+        "<div id=\"terminals\">",
+        "  <div class=\"terminal-container visible\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "  <div class=\"terminal-container\" style=\"background-color: rgb(26, 26, 46)\">",
+        "    <div class=\"xterm\">",
+        "      <div class=\"xterm-screen\"></div>",
+        "      <textarea class=\"xterm-helper-textarea\" @value=\"\"></textarea>",
+        "    </div>",
+        "    <div class=\"terminal-find-host\">",
+        "      <div class=\"cm-find-bar find-widget terminal-search-bar\" style=\"display: none\">",
+        "        <div class=\"cm-find-rows\">",
+        "          <div class=\"cm-find-row\">",
+        "            <span class=\"cm-find-box\">",
+        "              <input aria-label=\"Find in terminal\" autocomplete=\"off\" class=\"cm-find-input terminal-search-input\" placeholder=\"Find\" spellcheck=\"false\" title=\"Find (↑↓ for history)\" type=\"text\" value=\"\" @value=\"\">",
+        "              <button aria-label=\"Match Case\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"matchCase\" title=\"Match Case (Alt+C)\" type=\"button\"></button>",
+        "              <button aria-label=\"Match Whole Word\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"wholeWord\" title=\"Match Whole Word (Alt+W)\" type=\"button\"></button>",
+        "              <button aria-label=\"Use Regular Expression\" aria-pressed=\"false\" class=\"cm-find-opt\" data-opt=\"isRegex\" title=\"Use Regular Expression (Alt+R)\" type=\"button\"></button>",
+        "            </span>",
+        "            <span aria-live=\"polite\" class=\"terminal-search-count\"></span>",
+        "            <button aria-label=\"Previous Match\" class=\"terminal-search-prev\" title=\"Previous Match (Shift+Enter, Shift+F3)\" type=\"button\">▲</button>",
+        "            <button aria-label=\"Next Match\" class=\"terminal-search-next\" title=\"Next Match (Enter, F3)\" type=\"button\">▼</button>",
+        "            <button aria-label=\"Close\" class=\"terminal-search-close\" title=\"Close (Escape)\" type=\"button\">×</button>",
+        "          </div>",
+        "        </div>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
       ],
       "placeholderHtml": [
-        "= the html of the step before"
+        "<div id=\"placeholder\" style=\"display: none\">",
+        "  <div id=\"start-page\">",
+        "    <div class=\"start-page\">",
+        "      <h2 class=\"start-head\">Pick up where you left off</h2>",
+        "      <ul class=\"start-rows\">",
+        "        <li class=\"is-open start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">New session</span>",
+        "            <span class=\"start-says\">Alpha · open, just now</span>",
+        "          </button>",
+        "          <button aria-label=\"Open: New session\" class=\"start-action\" type=\"button\">Open</button>",
+        "        </li>",
+        "        <li class=\"is-open start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">New session</span>",
+        "            <span class=\"start-says\">Alpha · open, just now</span>",
+        "          </button>",
+        "          <button aria-label=\"Open: New session\" class=\"start-action\" type=\"button\">Open</button>",
+        "        </li>",
+        "        <li class=\"is-closed start-row\">",
+        "          <span aria-hidden=\"true\" class=\"start-dot\"></span>",
+        "          <button class=\"start-words\" type=\"button\">",
+        "            <span class=\"start-title\">Fix the login bug</span>",
+        "            <span class=\"start-says\">Alpha · closed, 5m ago</span>",
+        "          </button>",
+        "          <button aria-label=\"Resume: Fix the login bug\" class=\"start-action\" type=\"button\">Resume</button>",
+        "        </li>",
+        "      </ul>",
+        "      <h3 class=\"start-sub\">Start something</h3>",
+        "      <div class=\"start-cards\">",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New session</span>",
+        "          <span class=\"start-says\">In a project you have. Claude Code, Codex, OpenCode or a terminal.</span>",
+        "        </button>",
+        "        <button class=\"start-card\" type=\"button\">",
+        "          <span class=\"start-card-title\">+ New project</span>",
+        "          <span class=\"start-says\">Attach the folders it works in. They stay where they are.</span>",
+        "        </button>",
+        "      </div>",
+        "    </div>",
+        "  </div>",
+        "</div>"
       ],
       "sidebarContentHtml": [
         "<div id=\"sidebar-content\" style=\"display: none\">",
         "  <div class=\"flat-sessions project-sessions\" id=\"sessions-flat\">",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Now</span>",
+        "      <span class=\"pane-sec-count\">2</span>",
+        "    </div>",
         "    <div class=\"is-codex session-item\" data-session-id=\"00000000-0000-4000-8000-000000000002\" id=\"si-00000000-0000-4000-8000-000000000002\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -408,6 +620,10 @@
         "        </div>",
         "      </div>",
         "    </div>",
+        "    <div class=\"pane-sec sessions-heading\">",
+        "      <span class=\"pane-sec-title\">Yesterday</span>",
+        "      <span class=\"pane-sec-count\">1</span>",
+        "    </div>",
         "    <div class=\"session-item\" data-session-id=\"a1\" id=\"si-a1\">",
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
@@ -442,6 +658,15 @@
       ],
       "calls": [
         {
+          "method": "getProjectGitStatus",
+          "args": [
+            "p1",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
           "method": "openTerminal",
           "args": [
             "00000000-0000-4000-8000-000000000002",
@@ -472,7 +697,7 @@
       "state": {
         "window": "main",
         "activeSessionId": "00000000-0000-4000-8000-000000000001",
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -536,6 +761,9 @@
       "storage": {
         "local": {
           "activeSessionId": "00000000-0000-4000-8000-000000000001",
+          "lastTab": "projects",
+          "projects.expanded": {},
+          "projects.groupMode": "time",
           "sessionLaunchSpecs.v1": {
             "v": 1,
             "specs": {
@@ -570,12 +798,17 @@
         },
         "session": {
           "activeSessionId": "00000000-0000-4000-8000-000000000001",
+          "projects.archivedOpen": {},
+          "projects.selected": "p1",
+          "projects.track": {
+            "p1": "general"
+          },
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     }
   ]
 }

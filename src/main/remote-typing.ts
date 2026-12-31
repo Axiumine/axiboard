@@ -33,16 +33,18 @@ export function phoneWords(isScreenOpenTo: (sessionId: string) => boolean, now: 
     escapedAt.set(sessionId, at);
     return null;
   };
-  const bringText = new Map([
+  const bringText = new Map<string, (sessionId: string, words: unknown, more: unknown) => string | null>([
     ['terminal-input', typed],
     ['mcp-diff-accept-edited', () => NOT_EDITED],
     // The computer writes the words, at the device's request.
     ['continue-at-reset', () => NOT_SENT],
     ['send-back-pull-request', () => NOT_SENT],
+    // Its no is Escape, as the phone's Stop; its yes would let the session go on with the screen.
+    ['answer-permission', (sessionId, _callId, yes) => (yes === false ? typed(sessionId, ESCAPE) : NOT_SENT)],
   ]);
-  return (method, [id, words]) => {
+  return (method, [id, words, more]) => {
     const why = bringText.get(method);
     const sessionId = String(id);
-    return why && isScreenOpenTo(sessionId) ? why(sessionId, words) : null;
+    return why && isScreenOpenTo(sessionId) ? why(sessionId, words, more) : null;
   };
 }

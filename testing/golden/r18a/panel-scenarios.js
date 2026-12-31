@@ -36,7 +36,7 @@ SCENARIOS['tab-populated'] = (golden) =>
     await page.env.run((win) => win.refreshOverviewTab({ resort: true }));
     step('refreshed');
     await page.env.run((win) => {
-      win.document.getElementById('overview-panel').hidden = true;
+      win.hideOverviewPanelIn(win.document.getElementById('overview-panel'));
       win.refreshOverviewTab();
     });
     step('refreshed out of sight');
@@ -46,7 +46,7 @@ SCENARIOS['tab-starts-on-sessions'] = (golden) =>
   steps(
     golden,
     async (page, step) => {
-      step('shown at the start');
+      step('nothing drawn at the start');
       await page.env.emit('onSessionDetected', 'temp', 'real');
       step('session detected without a search');
     },

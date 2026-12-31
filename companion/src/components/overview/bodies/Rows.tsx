@@ -142,7 +142,7 @@ function Main({ row, shape, lines, width, title, onAction }: MainProps) {
 type ButtonsProps = { row: Row; buttons: readonly RowButton[]; shape: Shape; held: boolean; onAction: RunAction };
 
 const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) =>
-  buttons.map(({ label, action, confirm }) => <ActionButton key={label} text={label} label={`${label}: ${row.text}`} action={action} confirm={confirm} boxed={shape !== 'short'} held={held && action.op === 'answer-confirmation'} onAction={onAction} />);
+  buttons.map(({ label, action, confirm }) => <ActionButton key={label} text={label} label={`${label}: ${row.text}`} action={action} confirm={confirm} boxed={shape !== 'short'} held={held && (action.op === 'answer-confirmation' || action.op === 'answer-permission')} onAction={onAction} />);
 
 function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps & { held: boolean }) {
   const scale = useCardScale();
@@ -218,7 +218,7 @@ const MARK_AND_GAP = 20 + spacing.sm;
 
 const styles = StyleSheet.create({
   heading: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  none: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  none: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   bottom: { marginTop: 'auto' },
   row: { flexDirection: 'row', alignItems: 'center' },
   apart: { gap: spacing.sm },
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   toEdge: { marginRight: -spacing.sm },
   over: { flexDirection: 'row' },
   buttons: { flexDirection: 'row', height: 48, gap: spacing.sm, paddingLeft: MARK_AND_GAP },
-  main: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
+  main: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 6 },
   words: { flex: 1 },
   // Beside the first line of a text of several.
   atTop: { alignSelf: 'flex-start', paddingTop: 2 },

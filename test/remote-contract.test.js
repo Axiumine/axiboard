@@ -58,6 +58,7 @@ const REMOTE_MODULES = [
   'remote-local-model',
   'remote-merge-queue-dashboard',
   'remote-new-project',
+  'remote-code',
   'remote-overview',
   'remote-schedules',
   'remote-session-extras',

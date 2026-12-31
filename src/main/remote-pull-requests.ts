@@ -82,6 +82,9 @@ const FILE_DIFF_OPTS = fields(
   },
   ['path'],
 );
+// The conflicts with the target branch, which pull-request-conflicts.ts reads and never changes; it checks the branch's name.
+const isBase: Check = (v) => typeof v === 'string' && !!v && isString(250)(v) && !v.startsWith('-');
+const CONFLICT_OPTS = fields({ forge: oneOf('github', 'gitlab'), remote: optional(isRemote), number: isNumber, base: isBase }, ['forge', 'number', 'base']);
 // One of pull-request-edits.js's kinds, with its own fields and nothing else.
 const EDIT_PARAMS: Check = (v) => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !fieldsOf(checkParams(v)).error;
 
@@ -96,6 +99,7 @@ allow('get-pull-request-file-diff', [isId, isPath, FILE_DIFF_OPTS]);
 allow('get-pull-request-checks', [isId, isPath, NUMBER_OPTS]);
 allow('get-pull-request-job-log', [isId, isPath, LOG_OPTS]);
 allow('get-pull-request-viewed', [isId, isPath, NUMBER_OPTS]);
+allow('get-pull-conflicts', [isId, isPath, CONFLICT_OPTS]);
 allow('get-pull-request-branches', [isId, isPath, BRANCH_OPTS]);
 allow('get-pull-request-candidates', [isId, isPath, CANDIDATE_OPTS]);
 allow('render-pull-request-markdown', [isId, isPath, MARKDOWN_OPTS]);

@@ -22,9 +22,9 @@ export function TryDemo() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.lg, gap: spacing.sm },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  card: { backgroundColor: colors.surface, borderRadius: 10, padding: spacing.lg, gap: spacing.sm },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20 },
   button: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', ...chrome.button.frame },
-  buttonText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
 });

@@ -22,6 +22,7 @@ import { DictationStrip } from './DictationStrip';
 import { useImproveButton } from './ImproveButton';
 import { SendButton, StopButton } from './SendButton';
 import { StateStrip } from './StateStrip';
+import { useAskedCard } from '@/components/session/PermissionAnswer';
 import { useAttachments } from './useAttachments';
 
 const ESC = '\x1b';
@@ -57,6 +58,7 @@ export function ChatComposer({
   /** Whether it is on screen: another tab or screen may be over it. */
   visible?: boolean;
 }) {
+  const asked = useAskedCard(sessionId);
   const draft = useDraft(sessionId);
   const attachments = useAttachments(sessionId);
   // An older computer cannot take files from the phone: no Attach, and what is attached is left out.
@@ -108,7 +110,7 @@ export function ChatComposer({
   return (
     <View style={styles.container}>
       <View style={styles.column}>
-        <StateStrip state={state} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
+        <StateStrip state={state} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} asked={asked} />
         {canAttach ? <AttachmentStrip attachments={attachments} hint={uploadHint(attachments.items, computer)} /> : null}
         <CommandSuggestions sessionId={sessionId} session={session} text={draft.text} onPick={(text) => replaceDraft(sessionId, text)} />
         <DictationStrip sessionId={sessionId} isShown={visible} />

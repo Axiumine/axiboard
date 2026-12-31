@@ -14,13 +14,22 @@ export const TERMINAL = 'Open terminal';
 
 export type NeedButton = { label: string; primary?: boolean; disabled?: boolean; onPress: () => void };
 
-export function CardButtons({ buttons, what, compact }: { buttons: readonly NeedButton[]; what: string; compact?: boolean }) {
+/** `small`: each as wide as its word, at the right of the card. */
+export function CardButtons({ buttons, what, compact, small }: { buttons: readonly NeedButton[]; what: string; compact?: boolean; small?: boolean }) {
   // In a sidebar the answer that goes on comes first, as on the desktop.
   const ordered = compact ? [...buttons].sort((a, b) => Number(!!b.primary) - Number(!!a.primary)) : buttons;
   return (
-    <View style={styles.buttons}>
+    <View style={[styles.buttons, small && styles.fixed]}>
       {ordered.map(({ label, primary, disabled, onPress }) => (
-        <Pressable key={label} onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, compact && styles.smallButton, primary && styles.primary, (pressed || disabled) && styles.off]} accessibilityRole="button" accessibilityLabel={`${label}: ${what}`} accessibilityState={{ disabled: !!disabled }}>
+        <Pressable
+          key={label}
+          onPress={onPress}
+          disabled={disabled}
+          style={({ pressed }) => [styles.button, small ? styles.tight : styles.share, compact && styles.smallButton, primary && styles.primary, (pressed || disabled) && styles.off]}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${what}`}
+          accessibilityState={{ disabled: !!disabled }}
+        >
           <Text style={[styles.label, primary && styles.primaryLabel]}>{label}</Text>
         </Pressable>
       ))}
@@ -41,9 +50,27 @@ export type NeedCardProps = {
   locked?: string | undefined;
   onOpen?: (() => void) | undefined;
   compact?: boolean;
+  /** A computer's, over its session: `detail` under the command, small answers at the right and a way to the terminal. */
+  inSession?: boolean;
+  onTerminal?: (() => void) | undefined;
 };
 
-export function NeedCard({ title, under, code, detail, buttons, locked, onOpen, compact }: NeedCardProps) {
+/** The reason on the left; at the right the terminal, then the answers. */
+function Answers({ title, detail, buttons, onTerminal }: Pick<NeedCardProps, 'title' | 'detail' | 'buttons' | 'onTerminal'>) {
+  return (
+    <View style={styles.answers}>
+      <Text style={styles.reason}>{detail ?? ''}</Text>
+      {onTerminal ? (
+        <Pressable onPress={onTerminal} style={[styles.button, styles.tight, styles.link]} accessibilityRole="button">
+          <Text style={styles.label}>{TERMINAL}</Text>
+        </Pressable>
+      ) : null}
+      <CardButtons buttons={buttons} what={title} small />
+    </View>
+  );
+}
+
+export function NeedCard({ title, under, code, detail, buttons, locked, onOpen, compact, inSession, onTerminal }: NeedCardProps) {
   // In a sidebar, what only the terminal can answer is one button beside its name.
   const terminal = compact ? buttons.find((button) => button.label === TERMINAL) : undefined;
   return (
@@ -67,14 +94,14 @@ export function NeedCard({ title, under, code, detail, buttons, locked, onOpen, 
           {code}
         </Text>
       ) : null}
-      {detail ? <Text style={[styles.detail, compact && styles.smallUnder]}>{detail}</Text> : null}
+      {detail && !inSession ? <Text style={[styles.detail, compact && styles.smallUnder]}>{detail}</Text> : null}
       {locked && !(compact && !code) ? (
         <View style={styles.locked}>
           <Ionicons name="lock-closed-outline" size={compact ? 13 : 16} color={colors.textDim} />
           <Text style={[styles.detail, compact && styles.smallUnder]}>{locked}</Text>
         </View>
       ) : null}
-      {locked || terminal || !buttons.length ? null : <CardButtons buttons={buttons} what={title} compact={compact} />}
+      {locked || terminal || !buttons.length ? null : inSession ? <Answers title={title} detail={detail} buttons={buttons} onTerminal={onTerminal} /> : <CardButtons buttons={buttons} what={title} compact={compact} />}
     </View>
   );
 }
@@ -97,7 +124,13 @@ const styles = StyleSheet.create({
   detail: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 21 },
   locked: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  button: { flex: 1, minHeight: 44, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  button: { minHeight: 44, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  share: { flex: 1 },
+  tight: { minHeight: 28, paddingHorizontal: 14 },
+  fixed: { flexWrap: 'nowrap', gap: spacing.sm },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
+  reason: { flexGrow: 1, flexShrink: 1, minWidth: 160, color: colors.textDim, fontSize: 13 },
+  link: { borderColor: 'transparent', backgroundColor: 'transparent' },
   primary: { borderColor: chrome.button.background, backgroundColor: chrome.button.background },
   off: { opacity: 0.45 },
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },

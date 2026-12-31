@@ -7,8 +7,8 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { commandOf, inputObject } from './chat/tool-details';
 
-/** What a session of Claude Code asks a permission for. `text` is all of it: a command, a file, an address. */
-type PermissionCall = { callId: string; tool: string; text: string };
+/** What a session of Claude Code asks a permission for. `text` is all of it: a command, a file, an address; `why`, the agent's own line about it. */
+type PermissionCall = { callId: string; tool: string; text: string; why?: string };
 
 /** A tool call with no result. */
 type PendingCall = { id: string; name: string; input?: unknown };
@@ -50,6 +50,16 @@ function saidIn(words: string): { tool: string | null; about: string } {
   return { tool, about: about.join(': ').replace(/(?:…|\.{3})$/, '') };
 }
 
+/** More than a line or two is not a reason. */
+const MOST_WHY = 200;
+
+/** The reason the call gives (`description`, of a command), when it can be shown as it is. */
+function whyOf({ input }: PendingCall): { why?: string } {
+  const said = (inputObject(input) ?? {}).description;
+  const why = typeof said === 'string' ? oneLine(said) : '';
+  return why && why.length <= MOST_WHY && !HIDDEN.test(why) ? { why } : {};
+}
+
 /** The one of the `pending` calls that `words` ask a permission for; null when it is not certain, or cannot be shown whole. */
 function askedCall(pending: readonly PendingCall[], words: string): PermissionCall | null {
   const { tool, about } = saidIn(words);
@@ -59,7 +69,7 @@ function askedCall(pending: readonly PendingCall[], words: string): PermissionCa
   const [call, another] = found;
   if (!call || another) return null;
   const text = textOf(call).trim();
-  return !text || text.length > MOST_CHARS || HIDDEN.test(text) ? null : { callId: call.id, tool: call.name, text };
+  return !text || text.length > MOST_CHARS || HIDDEN.test(text) ? null : { callId: call.id, tool: call.name, text, ...whyOf(call) };
 }
 
 export type { PendingCall, PermissionCall };

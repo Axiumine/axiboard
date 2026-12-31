@@ -209,3 +209,9 @@ describe('flatModel', () => {
     expect(flatModel([], true).flat?.visible).toEqual([]);
   });
 });
+
+test('with a grouping chosen the list has a heading over each group, older rows too', () => {
+  fakeEnv.grouping.mockReturnValue(((sessions: { sessionId: string }[]) => [{ title: 'All', sessions }]) as never);
+  const list = flatModel([folderData('/work/demo', [sessionData('a'), sessionData('old', { modified: '2025-01-01T00:00:00.000Z' })])], true).flat;
+  expect(Object.values(list?.headings ?? {}).map((heading) => heading.title)).toEqual(['All', 'All']);
+});

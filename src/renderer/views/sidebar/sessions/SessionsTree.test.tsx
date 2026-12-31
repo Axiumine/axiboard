@@ -325,3 +325,14 @@ test('a change of the state draws the tree again', () => {
   });
   expect(find(container, '#ph-demo').className).toBe('project-header collapsed');
 });
+
+describe('the groups of all the sessions', () => {
+  test('the first row of a group has the heading of the group over it, with its count', () => {
+    const flat = { ...listData('flat', 'flat', [rowData('a'), rowData('b')]), headings: { 'si-a': { title: 'Today', count: 2 } } };
+    const { container } = draw({ flat });
+    const headings = container.querySelectorAll('.sessions-heading');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe('Today2');
+    expect(headings[0]?.nextElementSibling?.id).toBe('si-a');
+  });
+});

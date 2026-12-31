@@ -466,3 +466,24 @@ describe('startRunning', () => {
     app.hideSidebarMessageCount = false;
   });
 });
+
+describe('a card of the Overview', () => {
+  it('names the state its session is in, where a grid card only says whether it runs', () => {
+    const cards = new Map<string, HTMLElement>();
+    for (const id of ['asks', 'works', 'ready', 'idle', 'gone']) {
+      const card = document.createElement('div');
+      card.className = 'ov-card';
+      card.append(child('div', 'grid-card-footer', document.createElement('span')));
+      cards.set(id, card);
+    }
+    doubles.gridCards.mockReturnValue(cards);
+    app.activePtyIds = new Set(['asks', 'works', 'ready', 'idle']);
+    attentionSessions.add('asks');
+    sessionBusyState.set('works', true);
+    responseReadySessions.add('ready');
+    running.updateRunningIndicators();
+    const said = [...cards.values()].map((card) => card.querySelector('span')?.dataset.state);
+    expect(new Set(said).size).toBe(5);
+    for (const card of cards.values()) expect(card.textContent).not.toBe('');
+  });
+});

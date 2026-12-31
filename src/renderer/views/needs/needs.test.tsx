@@ -8,6 +8,7 @@ import { unchecked } from '../../../../testing/stand-in';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { app } from '../../app/shell/state';
 import { installNeeds } from './install';
+import { NeedCard } from './NeedCard';
 import { NeedsYou } from './NeedsYou';
 
 const doubles = vi.hoisted(() => ({ openInApp: vi.fn(), runAction: vi.fn(() => Promise.resolve(true)), selectProject: vi.fn(), confirm: vi.fn(() => true), alert: vi.fn(), tree: vi.fn((id: string) => (id === 'p1' ? { id, name: 'Fernwood Shop' } : null)) }));
@@ -132,4 +133,66 @@ test('is mounted in the main window, where its element is', () => {
     installNeeds();
   });
   expect(host().querySelector('.needs')).not.toBeNull();
+});
+
+test('before the projects are read, what the sessions ask is told all the same', async () => {
+  app.cachedProjectTreeAll = unchecked<typeof app.cachedProjectTreeAll>(undefined);
+  items = [TERMINAL];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+});
+
+test('a yes the question takes is not followed by any alert', async () => {
+  items = [ASKED];
+  api.answerConfirmation.mockResolvedValueOnce({ ok: true });
+  await mount();
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  await press(byLabel('Allow: Phone app'));
+  expect(doubles.alert).not.toHaveBeenCalled();
+});
+
+test('the window coming back into sight reads again, and the ages are told again as time passes', async () => {
+  vi.useFakeTimers();
+  items = [PERMISSION];
+  await mount();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10);
+  });
+  const reads = (): number => api.readOverviewSource.mock.calls.length;
+  const state = vi.spyOn(document, 'visibilityState', 'get');
+  const before = reads();
+  state.mockReturnValue('hidden');
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(1);
+  });
+  expect(reads()).toBe(before);
+  state.mockReturnValue('visible');
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(120_000);
+  });
+  expect(reads()).toBeGreaterThan(before);
+  expect(host().querySelector('.need')).not.toBeNull();
+  state.mockRestore();
+});
+
+test('a permission with no words of its call, and a row with no button, are cards all the same', () => {
+  const need = (row: object) => unchecked<never>({ projectId: null, project: '', from: 'sessions', row: { key: 'k', text: 'Docs', ...row } });
+  const card = document.body.appendChild(document.createElement('ul'));
+  act(() => {
+    mountIsland(
+      card,
+      <>
+        <NeedCard need={need({ buttons: [{ label: 'Allow', action: { op: 'answer-permission' } }] })} settled />
+        <NeedCard need={need({ key: 'other' })} settled />
+      </>,
+      { sync: true },
+    );
+  });
+  expect(card.querySelectorAll('.need')).toHaveLength(2);
+  expect(card.querySelectorAll('.need-buttons')).toHaveLength(1);
+  act(() => {
+    unmountIsland(card, { sync: true });
+  });
 });

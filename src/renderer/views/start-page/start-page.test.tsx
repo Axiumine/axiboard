@@ -105,3 +105,8 @@ test('a page over the placeholder takes the start page out of reach, and gives i
   byId('jsonl-viewer').style.display = 'none';
   expect(await inert()).toBe(false);
 });
+
+test('a session with no name and no folder has a row with neither', () => {
+  app.cachedAllProjects = partly<typeof app.cachedAllProjects>([{ projectPath: '', sessions: [{ sessionId: 'bare', modified: at(1) }] }]);
+  expect(latestSessions()).toMatchObject([{ title: '', project: '' }]);
+});

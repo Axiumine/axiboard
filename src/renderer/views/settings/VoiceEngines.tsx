@@ -41,7 +41,7 @@ function sharedText({ state, totalBytes, note }: ShownSpeechEngine, { app, toDow
 }
 
 /** Where a download is, in words. */
-function stateText(engine: ShownSpeechEngine): string {
+export function stateText(engine: ShownSpeechEngine): string {
   const { state, bytes, totalBytes, sharedBy } = engine;
   if (sharedBy) return sharedText(engine, sharedBy);
   switch (state) {

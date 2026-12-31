@@ -201,7 +201,7 @@ interface PartProps {
 }
 
 /** The folder rows, or the line that says there is none yet. */
-function FolderList({ c, ready }: Readonly<PartProps>): ReactElement {
+export function FolderList({ c, ready }: Readonly<PartProps>): ReactElement {
   return (
     <div className="np-folders" id="np-folders">
       {ready && !c.folders.length ? (

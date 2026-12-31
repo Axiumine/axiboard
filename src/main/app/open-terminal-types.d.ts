@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a session's launch is given and what it makes (open-terminal.ts and the open-terminal-* modules beside it).
 
+import type { AgentStart } from '../agents/agent-launch-types';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type * as FsModule from 'fs';
 import type * as NodePty from 'node-pty';
@@ -56,6 +57,14 @@ export interface LaunchOptions {
   opencodeEffort?: string;
   planItem?: { itemText?: string; file?: string } | null;
   scheduleId?: string | null;
+  /** The agent profile a new session starts with. A session that has one already keeps it. */
+  agentProfileId?: string | null;
+  agentHow?: unknown;
+  agentReadOnly?: boolean;
+  /** What the user chose in the dialog in place of the agent's own choices. */
+  agentOverrides?: unknown;
+  /** Set by main alone, in agent-launch.ts. */
+  agentStart?: AgentStart;
   [option: string]: unknown;
 }
 

@@ -96,7 +96,7 @@ export function ThemePicker({ title, choices, selected, onSelect }: { title: str
 }
 
 const styles = StyleSheet.create({
-  select: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, backgroundColor: chrome.input.background, borderRadius: 8, paddingHorizontal: spacing.md, ...chrome.input.frame },
+  select: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, backgroundColor: chrome.input.background, borderRadius: 6, paddingHorizontal: spacing.md, ...chrome.input.frame },
   selectText: { flex: 1, color: chrome.input.text, fontSize: 15 },
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingStart: spacing.lg, paddingEnd: spacing.xs, backgroundColor: chrome.header.background },

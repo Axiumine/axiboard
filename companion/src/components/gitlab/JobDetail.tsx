@@ -149,9 +149,9 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   pad: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  title: { color: colors.text, fontSize: 17, fontWeight: '700', lineHeight: 24 },
   logBox: { marginHorizontal: spacing.sm, marginTop: spacing.lg, gap: spacing.xs },
-  log: { backgroundColor: '#101015', borderRadius: 8, padding: spacing.sm, minWidth: '100%' },
-  line: { fontFamily: mono, fontSize: 11.5, lineHeight: 17 },
+  log: { backgroundColor: '#101015', borderRadius: 6, padding: spacing.sm, minWidth: '100%' },
+  line: { fontFamily: mono, fontSize: 12, lineHeight: 17 },
   section: { fontWeight: '700', marginTop: 4 },
 });

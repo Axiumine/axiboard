@@ -27,6 +27,11 @@ export function useAreaWidth(): number {
   return area ?? width;
 }
 
+/** The width of the whole window, whatever area a view lives in. */
+export function useWindowWidth(): number {
+  return useWindowDimensions().width;
+}
+
 /** The height of the window (a Surface Duo's two screens share it). */
 export function useWindowHeight(): number {
   return useWindowDimensions().height;

@@ -18,6 +18,7 @@ vi.mock('../../views/stats/island', () => ({ loadStats: vi.fn() }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('./sidebar-controls', () => ({ resetSearchExclusions: vi.fn(), updateSearchActions: vi.fn() }));
 vi.mock('../../views/project-page/routing', () => ({ leaveProjectViews: vi.fn(), showProjectHome: vi.fn() }));
+vi.mock('../../views/projects/list-render', () => ({ renderProjectList: vi.fn() }));
 vi.mock('../../views/plans/controller', () => ({ hideAllViewers: vi.fn(), loadPlans: vi.fn() }));
 vi.mock('./projects', () => ({ loadProjects: vi.fn(() => Promise.resolve()) }));
 vi.mock('../keymap/keymap', () => ({ registerKeys: vi.fn() }));

@@ -29,7 +29,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -80,6 +80,7 @@
       },
       "storage": {
         "local": {
+          "lastTab": "projects",
           "update-dismissed": "available 1.0.0"
         },
         "session": {
@@ -88,7 +89,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "up to date, for 3 s",
@@ -117,7 +118,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 12
     },
     {
       "step": "failed, for 5 s",
@@ -155,7 +156,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "available, but this version was put off: no toast",
@@ -187,7 +188,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "available: the toast",
@@ -230,7 +231,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Download downloads it, and the toast goes",
@@ -253,7 +254,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "downloading",
@@ -282,7 +283,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "ready: the toast",
@@ -325,7 +326,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "Later hides it and remembers the version",
@@ -342,6 +343,7 @@
       "state": "= the step before",
       "storage": {
         "local": {
+          "lastTab": "projects",
           "update-dismissed": "ready 2.0.0"
         },
         "session": {
@@ -350,7 +352,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "Restart installs",
@@ -373,7 +375,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     }
   ]
 }

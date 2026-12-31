@@ -40,6 +40,6 @@ export function FactoryJobBanner({ projectId, repoPath, pr }: { projectId: strin
 
 const styles = StyleSheet.create({
   box: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.raised, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  text: { color: colors.text, fontSize: 14 },
+  text: { color: colors.text, fontSize: 15 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

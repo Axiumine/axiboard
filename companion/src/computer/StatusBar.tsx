@@ -123,7 +123,8 @@ export function StatusBar() {
         {resources.ram || resources.disk ? opens('resources', 'Task Manager', <Resources resources={resources} />) : null}
         {quotas.length ? opens('quotas', 'Stats', <QuotaBars groups={quotas} />) : null}
         <View style={styles.space} />
-        <Computer />
+        {/* On a computer the sidebar has it, on top. */}
+        {ON_COMPUTER ? null : <Computer />}
       </View>
       {part && titles[part] ? <BarTip text={titles[part]} left={lefts[part] ?? 0} bottom={STATUS_BAR_HEIGHT + bottom} onEnter={keep} onLeave={leave} onOpenWindow={popOut} /> : null}
     </>

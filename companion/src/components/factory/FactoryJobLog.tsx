@@ -29,6 +29,6 @@ export function FactoryJobLog({ projectId, job, watching }: { projectId: string;
 }
 
 const styles = StyleSheet.create({
-  box: { maxHeight: 260, borderRadius: 8, backgroundColor: colors.surface, padding: spacing.sm },
-  text: { color: colors.textDim, fontSize: 11, lineHeight: 15, fontFamily: mono },
+  box: { maxHeight: 260, borderRadius: 6, backgroundColor: colors.surface, padding: spacing.sm },
+  text: { color: colors.textDim, fontSize: 12, lineHeight: 15, fontFamily: mono },
 });

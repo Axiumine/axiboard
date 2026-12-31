@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   gap: { gap: 2 },
-  file: { color: colors.text, fontFamily: MONO, fontSize: 12.5 },
+  file: { color: colors.text, fontFamily: MONO, fontSize: 13 },
   query: { minHeight: 120, paddingTop: spacing.sm, textAlignVertical: 'top' },
   adr: { minHeight: 320, paddingTop: spacing.sm, textAlignVertical: 'top' },
   over: { color: colors.danger },

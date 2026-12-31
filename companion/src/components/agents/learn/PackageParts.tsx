@@ -82,12 +82,12 @@ export function PackageLines({ title, lines, isWarning = false }: { title: strin
 }
 
 const styles = StyleSheet.create({
-  block: { maxHeight: 320, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  block: { maxHeight: 320, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   blockContent: { padding: spacing.md },
   text: { color: colors.textDim, fontFamily: MONO, fontSize: 12, lineHeight: 17 },
   fold: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
-  foldTitle: { flex: 1, color: colors.text, fontSize: 14 },
-  mono: { fontFamily: MONO, fontSize: 12.5 },
+  foldTitle: { flex: 1, color: colors.text, fontSize: 15 },
+  mono: { fontFamily: MONO, fontSize: 13 },
   lines: { gap: spacing.xs },
   line: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   warning: { color: colors.attention },

@@ -19,34 +19,33 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
           "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:active",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\">",
@@ -223,10 +222,6 @@
         {
           "method": "getHarnesses",
           "args": []
-        },
-        {
-          "method": "getHarnesses",
-          "args": []
         }
       ],
       "terminal": [
@@ -318,7 +313,7 @@
       "storage": {
         "local": {
           "activeSessionId": "b1",
-          "lastTab": "sessions",
+          "lastTab": "terminals",
           "sessionNotices": {
             "ready": [],
             "attention": []
@@ -358,7 +353,7 @@
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -367,17 +362,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -598,7 +592,7 @@
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -607,17 +601,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },

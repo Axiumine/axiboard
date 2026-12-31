@@ -11,6 +11,7 @@ import { useHinge } from '@/layout/hinge';
 import { useAreaWidth } from '@/layout/size';
 import { openNote } from '@/notes/panel';
 import type { Project } from '@/projects/model';
+import { useCapability } from '@/store/connection';
 import { chrome, colors } from '@/theme';
 import { projectSnoozed } from '@axiboard/shared/snooze';
 
@@ -41,6 +42,7 @@ export function ProjectHeader({
   const sidebar = !!useHinge();
   const depth = useNavigationState((s: { index: number }) => s.index);
   const labels = useAreaWidth() >= ROOM_FOR_LABELS;
+  const canRunTasks = useCapability('start-task');
   const state = project.status === 'done' ? 'Done' : projectSnoozed(project, now) ? 'Snoozed' : 'Active';
   return (
     <View style={styles.header}>
@@ -89,7 +91,8 @@ export function ProjectHeader({
           void openNote(project.id);
         }}
       />
-      <HeaderAction icon="time-outline" label="New schedule" short={!labels} onPress={() => router.push({ pathname: '/schedule', params: { projectId: project.id } })} />
+      {canRunTasks ? <HeaderAction icon="play-outline" label="Tasks" short={!labels} onPress={() => router.push({ pathname: '/tasks', params: { projectId: project.id } })} /> : null}
+      <HeaderAction icon="time-outline" label="Schedules" short={!labels} onPress={() => router.push({ pathname: '/schedules', params: { projectId: project.id } })} />
       <HeaderAction icon="add" label="New session" short={!labels} main onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
       <HeaderAction icon="ellipsis-horizontal" a11y="Project actions" onPress={onActions} />
     </View>

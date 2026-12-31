@@ -155,9 +155,9 @@ const UNIT = 16;
 const SERIE = 20;
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
-  label: { width: '32%', color: colors.text, fontSize: 14 },
-  tightLabel: { flex: 1, color: colors.text, fontSize: 14 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 6 },
+  label: { width: '32%', color: colors.text, fontSize: 15 },
+  tightLabel: { flex: 1, color: colors.text, fontSize: 15 },
   track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
   part: { height: 6, borderRadius: 3 },
   text: { minWidth: 40, maxWidth: '50%', color: colors.textDim, fontSize: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },

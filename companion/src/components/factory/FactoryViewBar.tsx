@@ -27,7 +27,7 @@ export function FactoryViewBar({ views, active, onChange }: { views: readonly { 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, flexDirection: 'row' },
   box: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 10, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  option: { alignItems: 'center', justifyContent: 'center', borderRadius: 7, paddingHorizontal: spacing.md, minHeight: ON_COMPUTER ? 32 : 38 },
+  option: { alignItems: 'center', justifyContent: 'center', borderRadius: 6, paddingHorizontal: spacing.md, minHeight: ON_COMPUTER ? 32 : 38 },
   optionOn: { backgroundColor: 'rgba(122,132,255,0.16)' },
   text: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   textOn: { color: '#e4e4fa' },

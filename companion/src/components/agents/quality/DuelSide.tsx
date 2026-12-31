@@ -61,4 +61,4 @@ export function DuelSide({ side, kept, disabled, onKeep }: Props) {
   );
 }
 
-const local = StyleSheet.create({ line: { fontFamily: 'Menlo', fontSize: 11.5, lineHeight: 16 } });
+const local = StyleSheet.create({ line: { fontFamily: 'Menlo', fontSize: 12, lineHeight: 16 } });

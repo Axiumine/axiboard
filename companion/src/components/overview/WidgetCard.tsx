@@ -222,7 +222,7 @@ export function WidgetCard({ def, view, h, grows, width, style, now, own, onHeig
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  card: { overflow: 'hidden', borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   content: { flexShrink: 1, flexGrow: 1, paddingHorizontal: CARD_PADDING, paddingBottom: FOOT },
   lowContent: { flexShrink: 1, flexGrow: 1, paddingHorizontal: CARD_PADDING, paddingBottom: LOW_FOOT },
   warning: { width: SIGN, textAlign: 'center' },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   beside: { paddingTop: 0, justifyContent: 'center' },
   under: { flexDirection: 'row' },
   afterSign: { paddingLeft: SIGN + spacing.sm },
-  saidText: { color: colors.textDim, fontSize: 14, lineHeight: SAID_LINE },
+  saidText: { color: colors.textDim, fontSize: 15, lineHeight: SAID_LINE },
   strong: { color: colors.text },
   why: { color: colors.textDim, fontSize: 13, lineHeight: HEIGHTS.why },
   whyUnder: { paddingLeft: SIGN + spacing.sm, marginTop: -8 },

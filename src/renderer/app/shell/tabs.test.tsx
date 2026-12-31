@@ -225,6 +225,14 @@ describe('a click on a sidebar tab', () => {
     expect(localStorage.getItem(LAST_TAB_KEY)).toBeNull();
   });
 
+  it('lights the tab picked, never the buttons of the pages, which name no tab', () => {
+    byId('sidebar-tabs').insertAdjacentHTML('beforeend', '<button class="sidebar-tab" id="a-page"></button>');
+    app.activeTab = 'projects';
+    tabButton('stats').click();
+    expect(tabButton('stats').classList.contains('active')).toBe(true);
+    expect(byId('a-page').classList.contains('active')).toBe(false);
+  });
+
   it('copes with a page that has no filters, no overview panel and no donation box', () => {
     for (const name of ['filesFilters', 'plansFilters', 'donateBar'] as const) named(name).remove();
     byId('overview-panel').remove();
@@ -244,10 +252,11 @@ describe('a click on a sidebar tab', () => {
     tabButton('sessions').click();
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(doubles.showOverviewTab).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('sessions');
+    expect(localStorage.getItem(LAST_TAB_KEY)).toBe('terminals');
     expect(app.projectsChangedWhileAway).toBe(false);
     expect(doubles.loadProjects).toHaveBeenCalledTimes(1);
-    expect(named('donateBar').hidden).toBe(true);
+    // The list stays with the Terminals, and what stands under it with it.
+    expect(named('donateBar').hidden).toBe(false);
 
     app.activeTab = 'plans';
     tabButton('sessions').click();
@@ -260,7 +269,7 @@ describe('a click on a sidebar tab', () => {
     expect(doubles.leaveProjectViews).toHaveBeenCalledTimes(1);
     expect(named('searchBar').style.display).toBe('');
     expect(named('searchBar').classList.contains('with-group')).toBe(true);
-    expect(searchInput().placeholder).toBe('Search projects and sessions...');
+    expect(searchInput().placeholder).toBe('Search projects and sessions');
     expect(named('projectsContent').style.display).toBe('');
     expect(doubles.renderProjectList).toHaveBeenCalledTimes(1);
     expect(doubles.showProjectHome).toHaveBeenCalledTimes(1);

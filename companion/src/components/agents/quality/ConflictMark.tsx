@@ -27,4 +27,4 @@ export function ConflictMark({ sessionId }: { sessionId: string }) {
   );
 }
 
-const styles = StyleSheet.create({ mark: { flexShrink: 1, color: colors.attention, fontSize: 11 } });
+const styles = StyleSheet.create({ mark: { flexShrink: 1, color: colors.attention, fontSize: 12 } });

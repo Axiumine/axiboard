@@ -24,6 +24,6 @@ export function RolePick({ value, title, label, help }: { value: RoleChoice; tit
 
 const styles = StyleSheet.create({
   field: { marginTop: spacing.md, gap: 6 },
-  label: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   help: { color: colors.textFaint, fontSize: 12, lineHeight: 17 },
 });

@@ -75,7 +75,7 @@ export function LeaveOutButton({ onPress, label }: { onPress: () => void; label:
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   count: { flex: 1, color: colors.textDim, fontSize: 13 },
-  button: { paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  button: { paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   buttonText: { color: colors.textDim, fontSize: 13 },
   stop: { borderColor: colors.danger },
   stopText: { color: colors.danger },

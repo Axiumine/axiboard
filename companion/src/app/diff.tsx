@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { DiffBody } from '@/components/git/DiffBody';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -119,15 +120,7 @@ export default function DiffScreen() {
         <>
           {empty ? <Text style={styles.empty}>No differences.</Text> : null}
           <ScrollView>
-            <ScrollView horizontal contentContainerStyle={styles.content}>
-              <View>
-                {lines.map((line, i) => (
-                  <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
-                    {line.text || ' '}
-                  </Text>
-                ))}
-              </View>
-            </ScrollView>
+            <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} />
           </ScrollView>
         </>
       )}
@@ -451,7 +444,7 @@ const styles = StyleSheet.create({
   gutter: { width: 28, alignItems: 'center', justifyContent: 'center' },
   lineText: { fontFamily: mono, fontSize: 12, lineHeight: 19, paddingRight: spacing.md },
   picked: { backgroundColor: 'rgba(128,136,255,0.28)' },
-  small: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: spacing.md, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
+  small: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   smallPrimary: { backgroundColor: 'rgba(128,136,255,0.16)' },
   smallText: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   smallTextPrimary: { color: colors.accent },
@@ -462,7 +455,7 @@ const styles = StyleSheet.create({
   barButtons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   barButton: { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   barPrimary: { backgroundColor: 'rgba(128,136,255,0.22)' },
-  barText: { color: colors.text, fontSize: 14.5, fontWeight: '600' },
+  barText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   barTextPrimary: { color: '#e4e4fa' },
   barEnd: { justifyContent: 'flex-end' },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

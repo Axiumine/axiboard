@@ -14,6 +14,7 @@ import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
 import { useStableOrder } from '@/sessions/stable-order';
+import { splitPane, splitScope } from '@/split/store';
 import { firstMessage } from '@/share/content';
 import { SharedImage } from '@/share/SharedImage';
 import { useSharedForScreen } from '@/share/useShared';
@@ -58,7 +59,7 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
 export default function NewSessionScreen() {
   // target: a project (p:<id>) or track (t:<id>) to start in, from its page.
   // prompt: a first message to start from (a file added from the Files tab).
-  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string; agent?: string; shared?: string }>();
+  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string; agent?: string; shared?: string; beside?: string; side?: 'right' | 'down' }>();
   const resume = params.mode === 'resume' && !!params.sessionId;
   const online = useConnection((s) => s.status.state === 'online');
   const refreshLive = useConnection((s) => s.refreshLive);
@@ -140,6 +141,8 @@ export default function NewSessionScreen() {
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       shared.done();
       await refreshLive();
+      // Asked for from a split: it goes beside the session that asked.
+      if (params.beside) splitPane(splitScope(), params.beside, result.sessionId, params.side);
       // Opened from a project page: the session shows on its Session tab, as on the desktop.
       const projectId = resume ? resumed?.projectId : target?.projectId || worktreeProject;
       // Started: this screen closes as it is, spinner and all. Changing it
@@ -229,21 +232,21 @@ export default function NewSessionScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 48 },
-  text: { color: colors.text, fontSize: 16 },
+  text: { color: colors.text, fontSize: 17 },
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, marginTop: spacing.sm },
   list: { borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surface },
   target: { paddingHorizontal: spacing.md, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   targetOn: { backgroundColor: 'rgba(128,136,255,0.18)' },
   targetLabel: { color: colors.text, fontSize: 15 },
   targetHint: { color: colors.textFaint, fontSize: 12 },
-  showAll: { color: colors.accent, fontSize: 14 },
+  showAll: { color: colors.accent, fontSize: 15 },
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: colors.accent },
-  chipText: { color: colors.textDim, fontSize: 14 },
+  chipText: { color: colors.textDim, fontSize: 15 },
   chipTextOn: { color: colors.text },
-  input: { color: colors.text, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 },
+  input: { color: colors.text, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 },
   prompt: { minHeight: 90, textAlignVertical: 'top' },
   primary: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: spacing.md, ...chrome.button.frame },
-  primaryText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
 });

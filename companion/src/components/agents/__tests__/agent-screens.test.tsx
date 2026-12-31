@@ -9,6 +9,7 @@ import AgentsScreen from '@/app/agents/index';
 
 const mockRouter = { push: jest.fn() };
 const mockTitles: string[] = [];
+jest.mock('@/components/page/PageHeader', () => ({ PageHeader: () => null, PageButton: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('expo-router', () => ({
   router: { push: (to: unknown) => mockRouter.push(to) },

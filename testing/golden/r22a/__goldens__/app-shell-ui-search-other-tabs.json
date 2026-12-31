@@ -122,14 +122,16 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "cleared on Plans",
@@ -162,7 +164,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "on Files: memory and opened files searched together",
@@ -292,7 +294,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "cleared on Files",
@@ -325,13 +327,13 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "on Projects: the session search",
       "searchBarHtml": [
         "<div class=\"has-query with-group\" id=\"search-bar\">",
-        "  <input id=\"search-input\" placeholder=\"Search projects and sessions...\" type=\"text\" @value=\"search\">",
+        "  <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"search\">",
         "  <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
         "  <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
         "  <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
@@ -439,17 +441,10 @@
         "projectsChangedWhileAway": false,
         "activeTaskView": false
       },
-      "storage": {
-        "local": {
-          "lastTab": "projects"
-        },
-        "session": {
-          "sessionWindowLayouts.checked": "1"
-        }
-      },
+      "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 8
     }
   ]
 }

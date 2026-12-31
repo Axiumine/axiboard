@@ -23,7 +23,7 @@
       "extra": {
         "items": [
           {
-            "label": "Stop all",
+            "label": "Stop all sessions",
             "hint": "1 session",
             "icon": "svg:b7469768",
             "click": "fn"
@@ -41,6 +41,12 @@
       "dialogs": [],
       "extra": {
         "items": [
+          {
+            "label": "Stop all sessions",
+            "hint": "2 sessions",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
           {
             "label": "Stop all",
             "hint": "2 sessions, 1 task",
@@ -60,6 +66,12 @@
       "dialogs": [],
       "extra": {
         "items": [
+          {
+            "label": "Stop all sessions",
+            "hint": "1 session",
+            "icon": "svg:b7469768",
+            "click": "fn"
+          },
           {
             "label": "Stop all",
             "hint": "1 session, 2 tasks, 1 working",

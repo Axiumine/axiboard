@@ -102,12 +102,12 @@ export function QueueSetupForm({ project, setup, onTurnedOn }: { project: Projec
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.textDim, fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  text: { color: colors.textDim, fontSize: 15, lineHeight: 20, marginTop: spacing.sm },
   stop: { color: colors.danger },
-  mono: { fontFamily: MONO, fontSize: 12.5, color: colors.text },
-  code: { fontFamily: MONO, fontSize: 12.5, lineHeight: 18, color: colors.text, backgroundColor: colors.raised, borderRadius: 8, padding: spacing.md, marginTop: spacing.sm },
+  mono: { fontFamily: MONO, fontSize: 13, color: colors.text },
+  code: { fontFamily: MONO, fontSize: 13, lineHeight: 18, color: colors.text, backgroundColor: colors.raised, borderRadius: 6, padding: spacing.md, marginTop: spacing.sm },
   warn: { color: colors.attention, fontSize: 13, lineHeight: 19, marginTop: spacing.sm },
   landing: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44, paddingVertical: spacing.xs },
-  landingText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 20 },
+  landingText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 20 },
   point: { color: colors.textDim, fontSize: 13, lineHeight: 19, marginTop: spacing.xs },
 });

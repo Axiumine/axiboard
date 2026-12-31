@@ -25,7 +25,7 @@
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -34,17 +34,16 @@
         "sidebarClass": "collapsed",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -207,7 +206,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "expanded",
@@ -234,7 +233,7 @@
           "memory-content": "display:none",
           "session-filters": "display:none",
           "search-bar": "shown",
-          "overview-panel": "hidden",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
           "donate-bar": "shown",
@@ -243,17 +242,16 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:active",
-          "sessions:",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search projects and sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
         "searchBar": "with-group"
       },
@@ -268,7 +266,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "drag started",
@@ -287,7 +285,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "moved to x=100",
@@ -303,7 +301,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "moved to x=480",
@@ -319,7 +317,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "moved to x=900",
@@ -335,7 +333,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "dropped: the width saved in the global settings, the terminal refitted",
@@ -379,7 +377,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "moves and ups without a drag do nothing",
@@ -395,7 +393,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     }
   ]
 }

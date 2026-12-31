@@ -69,5 +69,5 @@ export function AskReturn({ sessionId }: { sessionId: string }) {
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.raised },
-  text: { flexShrink: 1, color: colors.accent, fontSize: 14, fontWeight: '600' },
+  text: { flexShrink: 1, color: colors.accent, fontSize: 15, fontWeight: '600' },
 });

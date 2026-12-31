@@ -38,16 +38,16 @@ export function SearchIconButton({ icon, label, onPress, small, active, disabled
 }
 
 export const searchStyles = StyleSheet.create({
-  field: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 38, paddingRight: 4, gap: 2, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  field: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 38, paddingRight: 4, gap: 2, borderRadius: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   fieldError: { borderColor: colors.danger },
-  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 14.5, paddingHorizontal: spacing.md, paddingVertical: 6 },
+  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, paddingHorizontal: spacing.md, paddingVertical: 6 },
   toggle: { width: 28, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   toggleOn: { backgroundColor: 'rgba(128,136,255,0.2)', borderColor: 'rgba(128,136,255,0.5)' },
   toggleText: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   toggleTextOn: { color: '#e4e4fa' },
   underline: { textDecorationLine: 'underline' },
   mono: { fontFamily: mono },
-  icon: { width: 40, height: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   iconSmall: { width: 30, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: colors.surface },
   disabled: { opacity: 0.4 },

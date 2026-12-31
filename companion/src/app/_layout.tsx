@@ -14,6 +14,7 @@ import { ThemeSync } from '@/app-theme/ThemeSync';
 import { ActionShortcuts } from '@/components/agents/actions/ActionShortcuts';
 import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
 import { VoiceBar, useVoiceBar } from '@/components/voice/VoiceBar';
 import { DemoBar } from '@/components/demo/DemoBar';
@@ -127,6 +128,7 @@ export default function RootLayout() {
             <Stack.Screen name="compare" options={{ title: 'Compare' }} />
             {/* On a Duo the diff is the other screen of the pair: it must be there at once, not slide in over the table. */}
             <Stack.Screen name="compare-diff" options={{ title: 'Compare', ...(isDuoModel() ? { animation: 'none' as const } : {}) }} />
+            <Stack.Screen name="installers" options={{ title: 'Installers' }} />
             <Stack.Screen name="licenses/index" options={{ title: 'Licenses' }} />
             <Stack.Screen name="licenses/[index]" options={{ title: 'License' }} />
             <Stack.Screen name="worktrees/new" options={{ title: 'New worktree' }} />
@@ -219,6 +221,7 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const below = shown || notice || asking || demo;
   return (
     <View style={styles.screens}>
+      {ON_COMPUTER ? <ConnectionBanner wholeWindow /> : null}
       <BottomInsetTaken taken={shown || notice || asking || telling || status || demo}>
         <View style={styles.screens}>{children}</View>
       </BottomInsetTaken>

@@ -635,10 +635,6 @@
           ]
         },
         {
-          "method": "getHarnesses",
-          "args": []
-        },
-        {
           "method": "onPlaceFolderAsked",
           "args": [
             "[fn]"
@@ -719,8 +715,20 @@
           "args": []
         },
         {
-          "method": "getHarnesses",
-          "args": []
+          "method": "readOverviewSource",
+          "args": [
+            "*",
+            "waiting",
+            {
+              "force": false
+            }
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "terminal": [],
@@ -732,7 +740,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -782,14 +790,16 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     }
   ]
 }

@@ -4,8 +4,8 @@
       "step": "the saved session no longer exists: cleared",
       "shown": {
         "main": {
-          "placeholder": "display:none",
-          "terminal-area": "display:none",
+          "placeholder": "shown",
+          "terminal-area": "shown",
           "terminal-header": "display:none",
           "grid-viewer": "display:none",
           "stats-viewer": "display:none",
@@ -19,34 +19,33 @@
         },
         "sidebar": {
           "sidebar-content": "display:none",
-          "projects-content": "display:none",
+          "projects-content": "shown",
           "plans-content": "display:none",
           "stats-content": "display:none",
           "memory-content": "display:none",
           "session-filters": "display:none",
-          "search-bar": "display:none",
-          "overview-panel": "shown",
+          "search-bar": "shown",
+          "overview-panel": "absent",
           "files-filters": "display:none",
           "plans-filters": "display:none",
-          "donate-bar": "hidden",
+          "donate-bar": "shown",
           "search-actions": "hidden"
         },
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "projects:active",
+          "agents:",
+          "memory:",
+          "sessions:",
           "task-manager-tab:",
           "stats:",
           "notifications-btn:",
-          "global-settings-btn:",
-          "projects:",
-          "sessions:active",
-          "agents:",
-          "plans:",
-          "memory:"
+          "global-settings-btn:"
         ],
-        "searchPlaceholder": "Search sessions...",
+        "searchPlaceholder": "Search projects and sessions",
         "searchValue": "",
-        "searchBar": ""
+        "searchBar": "with-group"
       },
       "terminalHeaderHtml": [
         "<div id=\"terminal-header\" style=\"display: none\">",
@@ -83,7 +82,7 @@
       "state": {
         "window": "main",
         "activeSessionId": null,
-        "activeTab": "sessions",
+        "activeTab": "projects",
         "showArchived": false,
         "gridViewActive": false,
         "searchMatchIds": null,
@@ -152,14 +151,16 @@
         "activeTaskView": false
       },
       "storage": {
-        "local": {},
+        "local": {
+          "lastTab": "projects"
+        },
         "session": {
           "sessionWindowLayouts.checked": "1"
         }
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 12
     }
   ]
 }

@@ -15,6 +15,7 @@
   "tiles.css",
   "stopped-session.css",
   "sessions-tab.css",
+  "sidebar-nav.css",
   "pptx-preview.css",
   "voice.css",
   "voice-board.css",
@@ -2058,6 +2059,22 @@
   "--axc-plain-1c1c24": {
    "kind": "plain",
    "text": "#1c1c24"
+  },
+  "--axc-plain-ffffff1a-2": {
+   "kind": "plain",
+   "text": "rgba(255,255,255,0.10)"
+  },
+  "--axc-border-f0a050": {
+   "kind": "border",
+   "text": "#f0a050"
+  },
+  "--axc-onfill-ffffff-on-accent-2": {
+   "kind": "onFill",
+   "text": "white",
+   "alpha": 1,
+   "fill": {
+    "accent": true
+   }
   },
   "--axc-plain-d8d8e5": {
    "kind": "plain",

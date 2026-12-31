@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { Tabs } from 'expo-router';
+import { router, Tabs, usePathname, type Href } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppTabBar } from '@/components/AppTabBar';
@@ -18,12 +19,26 @@ import type { WindowSpec } from '@/windows/window-spec';
 const PopOut = ({ spec, label }: { spec: WindowSpec; label: string }) => <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />;
 const popOut = (spec: WindowSpec, label: string) => ({ headerRight: () => <PopOut spec={spec} label={label} /> });
 
-// The app opens on Sessions, though Projects comes first in the bar, as on the desktop.
-export const unstable_settings = { initialRouteName: 'index' };
+// A phone opens on Needs you, the first of its bar; a computer goes on from the Terminals to its last list (SideTabs).
+export const unstable_settings = { initialRouteName: ON_COMPUTER ? 'index' : 'needs' };
+
+/** The app starts at `/`, which is the Terminals: a phone goes on to Needs you, once. */
+let started = false;
+function useStartOnNeeds(windows: boolean): void {
+  const path = usePathname();
+  useEffect(() => {
+    if (started) return;
+    started = true;
+    if (!ON_COMPUTER && !windows && path === '/') router.navigate('/needs' as Href);
+  }, [path, windows]);
+}
+
+/** A page with no place in the bar leads back from its own header. */
+const back = () => <HeaderButton icon="chevron-back" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/needs' as Href))} />;
 
 /**
- * The tabs of the desktop's sidebar strip: Projects, Sessions, Plans, Files,
- * Stats, the Task Manager, Notifications and Settings (AppTabBar). On a Surface Duo, and in a wide
+ * The tabs. On a phone the bar has six (AppTabBar): Needs you, Projects, Terminals, Agents, Files and Settings; the
+ * plans are in Files, the Task Manager and Stats behind the computer's name, the notifications behind the bell. On a Surface Duo, and in a wide
  * window (DeX, a tablet) beside the sidebar, side by side: see DuoTabs. On a
  * computer as the desktop has them: see SideTabs.
  */
@@ -31,6 +46,10 @@ export default function TabsLayout() {
   const twoPanes = useTwoPanes();
   const TabsNavigator = (ON_COMPUTER ? SideTabs : twoPanes ? DuoTabs : Tabs) as typeof Tabs;
   const canPopOut = useCanOpenWindows();
+  useStartOnNeeds(canPopOut);
+  // The six of the phone's bar have a header of their own (PageHeader).
+  const own = ON_COMPUTER ? {} : { headerShown: false };
+  const aside = ON_COMPUTER || canPopOut ? {} : { headerLeft: back };
   return (
     <TabsNavigator
       tabBar={({ state, navigateToTab, insets }) => (
@@ -51,16 +70,19 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <TabsNavigator.Screen name="projects" options={{ title: 'Projects' }} />
-      <TabsNavigator.Screen name="index" options={{ title: 'Sessions' }} />
-      <TabsNavigator.Screen name="plans" options={{ title: 'Plans' }} />
-      <TabsNavigator.Screen name="opened" options={{ title: 'Files' }} />
-      <TabsNavigator.Screen name="stats" options={{ title: 'Stats', ...(canPopOut ? popOut({ kind: 'stats' }, 'Stats') : {}) }} />
-      <TabsNavigator.Screen name="processes" options={{ title: 'Task Manager', ...(canPopOut ? popOut({ kind: 'processes' }, 'the Task Manager') : {}) }} />
+      <TabsNavigator.Screen name="needs" options={{ title: 'Needs you', ...own }} />
+      <TabsNavigator.Screen name="projects" options={{ title: 'Projects', ...own }} />
+      <TabsNavigator.Screen name="index" options={{ title: 'Terminals', headerShown: false }} />
+      <TabsNavigator.Screen name="roster" options={{ title: 'Agents', ...own }} />
+      <TabsNavigator.Screen name="plans" options={{ title: 'Plans', ...own }} />
+      <TabsNavigator.Screen name="opened" options={{ title: 'Files', ...own }} />
+      <TabsNavigator.Screen name="stats" options={{ title: 'Stats', ...aside, ...(canPopOut ? popOut({ kind: 'stats' }, 'Stats') : {}) }} />
+      <TabsNavigator.Screen name="processes" options={{ title: 'Task Manager', ...aside, ...(canPopOut ? popOut({ kind: 'processes' }, 'the Task Manager') : {}) }} />
       <TabsNavigator.Screen
         name="notifications"
         options={{
           title: 'Notifications',
+          ...aside,
           // As on the desktop: Send, then the button of its window.
           headerRight: () => (
             <View style={styles.buttons}>
@@ -70,7 +92,7 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <TabsNavigator.Screen name="settings" options={{ title: 'Settings' }} />
+      <TabsNavigator.Screen name="settings" options={{ title: 'Settings', ...own }} />
     </TabsNavigator>
   );
 }

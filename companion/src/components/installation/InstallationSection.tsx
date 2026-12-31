@@ -74,7 +74,7 @@ export function InstallationSection() {
 }
 
 const styles = StyleSheet.create({
-  summary: { color: colors.text, fontSize: 14, lineHeight: 20, marginTop: spacing.sm },
+  summary: { color: colors.text, fontSize: 15, lineHeight: 20, marginTop: spacing.sm },
   row: { paddingVertical: spacing.md, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, marginTop: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   label: { flex: 1, color: colors.text, fontSize: 15 },

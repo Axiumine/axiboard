@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: spacing.md, paddingVertical: 8, gap: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.surface },
   top: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  command: { color: colors.text, fontFamily: mono, fontSize: 14, flexShrink: 0, maxWidth: '70%' },
+  command: { color: colors.text, fontFamily: mono, fontSize: 15, flexShrink: 0, maxWidth: '70%' },
   args: { color: colors.textFaint, fontFamily: mono, fontSize: 12, flexShrink: 1 },
-  desc: { color: colors.textDim, fontSize: 12.5 },
+  desc: { color: colors.textDim, fontSize: 13 },
 });

@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   text: { flex: 1, minWidth: 0, gap: 3 },
-  name: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  name: { color: colors.text, fontSize: 15, fontWeight: '600' },
   detail: { color: colors.textDim, fontSize: 12 },
   track: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden', marginTop: 2 },
   fill: { height: 3, backgroundColor: colors.accent },

@@ -61,7 +61,7 @@ export const partStyles = StyleSheet.create({
 export const pillStyles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 220 },
-  pillText: { fontSize: 11.5, fontWeight: '600' },
+  pillText: { fontSize: 12, fontWeight: '600' },
 });
 
 const styles = pillStyles;

@@ -7,6 +7,7 @@ import type { Mock } from 'vitest';
 
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog: vi.fn(), openProjectAccountPicker: vi.fn() }));
 vi.mock('./menus-ask', () => ({ askRepoMode: vi.fn() }));
+vi.mock('../sessions-tab/sessions-tab', () => ({ stopProjectSessions: vi.fn() }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn(() => true) }));
 
 import { agentsData } from '../agent-profiles/agents-view-state';
@@ -16,6 +17,7 @@ import { openNewAccountDialog, openProjectAccountPicker } from '../claude-accoun
 import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
 import { askRepoMode } from './menus-ask';
+import { stopProjectSessions } from '../sessions-tab/sessions-tab';
 import { attachFolderAsk, lastAttachedFolder, newSessionItems, projectMenuItems, projectTabMenuItem, showNewSessionMenu, stopAllMenuItems, terminalLaunchItems } from './menus-items';
 import type { PProject, PTrack } from './types';
 import { agentRow } from '../../../../testing/agent-page-kit';
@@ -244,22 +246,41 @@ describe('Stop all', () => {
     expect(stopAllMenuItems(project())).toEqual([]);
   });
 
-  test('the row says what it would stop, and stops it', () => {
+  test('with no task, "Stop all sessions" alone, which asks as before', () => {
+    m('anyRunningWork').mockReturnValue(true);
+    m('runningWorkInProject').mockReturnValue(running(2, 0, 1));
+    const p = project();
+    const items = stopAllMenuItems(p);
+    expect(labels(items)).toEqual(['Stop all sessions']);
+    expect(items[0]?.hint).toBe('2 sessions');
+    items[0]?.onClick?.();
+    expect(stopProjectSessions).toHaveBeenCalledWith(p);
+  });
+
+  test('with a task too, "Stop all" says both and stops both', () => {
     m('anyRunningWork').mockReturnValue(true);
     m('runningWorkInProject').mockReturnValue(running(2, 1, 3));
     const p = project();
-    const row = stopAllMenuItems(p).at(0);
-    expect(row?.hint).toBe('2 sessions, 1 task, 3 working');
-    row?.onClick?.();
+    const items = stopAllMenuItems(p);
+    expect(labels(items)).toEqual(['Stop all sessions', 'Stop all']);
+    expect(items[1]?.hint).toBe('2 sessions, 1 task, 3 working');
+    items[1]?.onClick?.();
     expect(m('stopAllInProject')).toHaveBeenCalledWith(p);
   });
 
-  test('one session alone, several tasks, nothing busy', () => {
+  test('tasks alone and busy alone keep "Stop all"', () => {
+    m('anyRunningWork').mockReturnValue(true);
+    m('runningWorkInProject').mockReturnValue(running(0, 2));
+    expect(labels(stopAllMenuItems(project()))).toEqual(['Stop all']);
+    expect(stopAllMenuItems(project())[0]?.hint).toBe('2 tasks');
+    m('runningWorkInProject').mockReturnValue(running(0, 0, 2));
+    expect(stopAllMenuItems(project())[0]?.hint).toBe('2 working');
+  });
+
+  test('one session alone, nothing busy', () => {
     m('anyRunningWork').mockReturnValue(true);
     m('runningWorkInProject').mockReturnValue(running(1, 0, 0));
     expect(stopAllMenuItems(project())[0]?.hint).toBe('1 session');
-    m('runningWorkInProject').mockReturnValue(running(0, 2));
-    expect(stopAllMenuItems(project())[0]?.hint).toBe('2 tasks');
   });
 });
 
@@ -316,9 +337,9 @@ describe("the project's menu", () => {
     expect(items.find((item) => item.label === 'Claude account…')?.hint).toBe('');
   });
 
-  test('Stop all comes in when something runs', () => {
+  test('Stop all sessions comes in when sessions run', () => {
     m('anyRunningWork').mockReturnValue(true);
     m('runningWorkInProject').mockReturnValue({ sessions: [1], tasks: [], busy: undefined });
-    expect(labels(projectMenuItems(project()))).toContain('Stop all');
+    expect(labels(projectMenuItems(project()))).toContain('Stop all sessions');
   });
 });

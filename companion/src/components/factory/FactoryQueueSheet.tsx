@@ -172,5 +172,5 @@ const styles = StyleSheet.create({
   footer: { padding: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   order: { gap: spacing.xs, marginTop: spacing.sm },
   orderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  orderTitle: { flex: 1, color: colors.text, fontSize: 14 },
+  orderTitle: { flex: 1, color: colors.text, fontSize: 15 },
 });

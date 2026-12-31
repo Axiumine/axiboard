@@ -29,7 +29,7 @@ export function WindowFrame({ title, children }: { title: string; children: Reac
   }
   return (
     <View style={styles.fill}>
-      <ConnectionBanner />
+      <ConnectionBanner wholeWindow />
       <View style={styles.fill}>{children}</View>
       {downloading ? <DownloadBar /> : null}
     </View>

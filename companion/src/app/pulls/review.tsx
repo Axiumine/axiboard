@@ -88,8 +88,8 @@ export default function ReviewScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   input: { minHeight: 140, fontSize: 15, lineHeight: 21 },
-  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, padding: spacing.md, borderRadius: 8 },
+  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, padding: spacing.md, borderRadius: 6 },
   choiceOn: { backgroundColor: 'rgba(128,136,255,0.12)' },
   choiceLabel: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  choiceHelp: { color: colors.textFaint, fontSize: 12.5, marginTop: 2 },
+  choiceHelp: { color: colors.textFaint, fontSize: 13, marginTop: 2 },
 });

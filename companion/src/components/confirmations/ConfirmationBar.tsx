@@ -46,6 +46,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.attention,
   },
-  text: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+  text: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
   open: { color: colors.accent, fontSize: 15, fontWeight: '600' },
 });

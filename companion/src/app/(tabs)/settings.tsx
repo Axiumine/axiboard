@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 
+import { PageHeader } from '@/components/page/PageHeader';
 import { TabBar } from '@/components/TabBar';
 import { CatalogTab } from '@/components/settings/CatalogTab';
 import { ComputerTab } from '@/components/settings/ComputerTab';
@@ -15,6 +16,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
 import { settingsTabs, type PhoneSettingsTab } from '@/settings/tabs';
 import { useCapability, useConnection } from '@/store/connection';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors } from '@/theme';
 
 /** How long the setting a search result led to stays marked. */
@@ -87,6 +89,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.screen}>
+      {ON_COMPUTER ? null : <PageHeader title="Settings" />}
       <SettingsSearchBar value={query} onChange={setQuery} />
       {searching ? (
         <SettingsSearchResults tabs={tabs} query={query} onPick={open} />

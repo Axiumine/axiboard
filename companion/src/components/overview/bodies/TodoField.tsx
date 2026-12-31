@@ -71,5 +71,5 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
 
 const styles = StyleSheet.create({
   box: { height: HEIGHTS.field, justifyContent: 'flex-end' },
-  field: { height: 48, paddingVertical: 0, paddingHorizontal: spacing.md, borderRadius: 8, color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  field: { height: 48, paddingVertical: 0, paddingHorizontal: spacing.md, borderRadius: 6, color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
 });

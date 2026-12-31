@@ -21,6 +21,8 @@ type Props = {
   /** Whether it has a live process: its terminal is in the card. */
   live: boolean;
   width: number;
+  /** Its own height (CARD_HEIGHT) when not said. */
+  height?: number;
   /** The terminal shows: the card is on screen and the page is under its limit. */
   attach: boolean;
   folder: string;
@@ -50,7 +52,7 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
  * Stop while it runs and ⋯), its live terminal, and its state, age and context. A session that is not running is a
  * light card with its last message and Resume.
  */
-export const OverviewCard = memo(function OverviewCard({ session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop }: Props) {
+export const OverviewCard = memo(function OverviewCard({ session, state, live, width, height = CARD_HEIGHT, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop }: Props) {
   const context = useContextUsage(session.sessionId);
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
@@ -59,7 +61,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
   return (
-    <View style={[styles.card, { width }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
+    <View style={[styles.card, { width, height }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: dot }]} />
         <View style={styles.titles}>
@@ -111,14 +113,14 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
 });
 
 const styles = StyleSheet.create({
-  card: { height: CARD_HEIGHT, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, overflow: 'hidden' },
+  card: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, overflow: 'hidden' },
   attention: { borderColor: colors.attention },
   header: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingStart: spacing.md, paddingEnd: spacing.xs, backgroundColor: colors.surface },
   dot: { width: 9, height: 9, borderRadius: 5, marginEnd: spacing.xs },
   titles: { flex: 1, minWidth: 0 },
   title: { color: colors.text, fontSize: 13, fontWeight: '700', lineHeight: 17 },
-  where: { color: colors.textFaint, fontSize: 11, lineHeight: 14 },
-  button: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  where: { color: colors.textFaint, fontSize: 12, lineHeight: 14 },
+  button: { width: 30, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   pressed: { backgroundColor: chrome.list.pressed ?? colors.raised },
   body: { flex: 1 },
   away: { color: colors.textFaint, fontSize: 13, textAlign: 'center', padding: spacing.lg },
@@ -127,5 +129,5 @@ const styles = StyleSheet.create({
   resume: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.accent },
   resumeText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   footer: { height: 26, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surface },
-  footerText: { flex: 1, color: colors.textFaint, fontSize: 11 },
+  footerText: { flex: 1, color: colors.textFaint, fontSize: 12 },
 });

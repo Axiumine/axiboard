@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { DiffBody } from '@/components/git/DiffBody';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,18 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { baseName } from '@/files/computer-path';
 import { lineDiff } from '@/git/history';
-import type { DiffLine } from '@/git/model';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
-const LINE_STYLES: Record<DiffLine['kind'], object> = {
-  meta: { color: colors.textFaint },
-  hunk: { color: colors.accent },
-  add: { color: '#8fd19e', backgroundColor: 'rgba(76,175,143,0.12)' },
-  del: { color: '#f19aa1', backgroundColor: 'rgba(224,108,117,0.12)' },
-  context: { color: colors.text },
-};
 
 /**
  * A change Claude wants to make to a file, from a session started on the
@@ -73,21 +66,7 @@ export default function IdeDiffScreen() {
             // What differs from the file as it is now stays marked while it is edited.
             <CodeEditor ref={editor} text={diff.newContent || ''} base={diff.oldContent || ''} filename={name} editable />
           ) : (
-            <ScrollView style={styles.body}>
-              <ScrollView horizontal contentContainerStyle={styles.content}>
-                <View>
-                  {lines.length ? (
-                    lines.map((line, i) => (
-                      <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
-                        {line.text || ' '}
-                      </Text>
-                    ))
-                  ) : (
-                    <Text style={styles.line}>No differences.</Text>
-                  )}
-                </View>
-              </ScrollView>
-            </ScrollView>
+            <ScrollView style={styles.body}>{lines.length ? <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} /> : <Text style={styles.line}>No differences.</Text>}</ScrollView>
           )}
           <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.md }]}>
             <Pressable onPress={() => answer('reject')} disabled={answering} style={[styles.button, styles.reject]} accessibilityRole="button">
@@ -120,6 +99,6 @@ const styles = StyleSheet.create({
   reject: { backgroundColor: 'rgba(224,108,117,0.25)' },
   edit: { backgroundColor: colors.border },
   accept: { backgroundColor: colors.running },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  buttonText: { color: '#fff', fontSize: 17, fontWeight: '600' },
   acceptText: { color: colors.onRunning },
 });

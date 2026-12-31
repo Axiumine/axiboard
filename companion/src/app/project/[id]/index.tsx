@@ -104,7 +104,7 @@ export default function ProjectScreen() {
   const tab = shownTab(tabs, nav.tab);
   const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
   useProjectVisit(project ? id : null);
-  usePaletteTabs(tabs, selectTab);
+  usePaletteTabs(tabs, selectTab, project ? id : undefined);
   useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
   title: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
-  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)' },
+  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
   foldersPressed: { opacity: 0.6 },
   foldersCount: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   pane: { flex: 1 },

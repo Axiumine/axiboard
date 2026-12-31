@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   message: { color: colors.textFaint, fontSize: 13, textAlign: 'center' },
   status: { color: colors.textDim, fontSize: 13, lineHeight: 18, marginTop: spacing.xs },
   problem: { color: colors.danger },
-  path: { color: colors.textDim, fontFamily: MONO, fontSize: 12.5, marginTop: spacing.xs, marginBottom: spacing.sm },
+  path: { color: colors.textDim, fontFamily: MONO, fontSize: 13, marginTop: spacing.xs, marginBottom: spacing.sm },
   loading: { marginVertical: spacing.md },
   control: { marginTop: spacing.sm },
   closing: { color: colors.textFaint, fontSize: 12, lineHeight: 17, marginTop: spacing.lg, marginBottom: spacing.sm },

@@ -5,7 +5,7 @@ import { expect, test } from '@jest/globals';
 import { CODE_LINE_STYLES, LINE_STYLES } from '@/components/git/diff-style';
 import { CODE_COLOR } from '@/diffs/highlight';
 import { labelColor } from '@/pulls/model';
-import { chrome, colors, colorScheme, fixed, statusBarStyle } from '@/theme';
+import { chrome, colors, colorScheme, fixed, rowColors, statusBarStyle } from '@/theme';
 import { appliedLook, appTheme, editorLook, paint, regions, terminalLook } from '../active';
 
 // The default theme must look exactly as the app did before themes.
@@ -28,19 +28,19 @@ test('every colour comes out as written', () => {
 test('the palette is the app’s own', () => {
   expect(colors).toEqual({
     background: '#111118',
-    surface: '#1a1a24',
-    raised: '#1e1e2e',
+    surface: '#17171f',
+    raised: '#1e1e29',
     border: 'rgba(255,255,255,0.08)',
-    text: '#d0d0e0',
-    textDim: '#9090a8',
-    textFaint: '#666677',
+    text: '#ececf4',
+    textDim: '#babacd',
+    textFaint: '#9a9ab1',
     accent: '#8088ff',
-    attention: '#e0a050',
-    running: '#4caf8f',
+    attention: '#f0a050',
+    running: '#3ecf5a',
     unread: '#4fc3f7',
-    danger: '#e06c75',
-    onRunning: '#fff',
-    onDanger: '#fff',
+    danger: '#f2808d',
+    onRunning: '#111118',
+    onDanger: '#111118',
   });
   expect(colorScheme).toBe('dark');
   expect(statusBarStyle).toBe('light');
@@ -50,14 +50,18 @@ test('the palette is the app’s own', () => {
 test('the regions are what the app has always drawn there', () => {
   expect(chrome).toEqual({
     highContrast: false,
-    header: { background: '#1a1a24', text: '#d0d0e0', faint: '#666677', tab: { active: '#e4e4fa', inactive: '#9090a8' } },
-    tabBar: { background: '#1a1a24', border: 'rgba(255,255,255,0.08)', active: '#8088ff', inactive: '#666677', number: '#d0d0e0' },
-    pageTabs: { background: '#1a1a24', border: 'rgba(255,255,255,0.08)', active: '#e4e4fa', inactive: '#9090a8', meta: '#666677', underline: '#8088ff' },
-    input: { background: '#1a1a24', composer: '#111118', text: '#d0d0e0', placeholder: '#666677', frame: {} },
+    header: { background: '#17171f', text: '#ececf4', faint: '#9a9ab1', tab: { active: '#e4e4fa', inactive: '#babacd' } },
+    tabBar: { background: '#17171f', border: 'rgba(255,255,255,0.08)', active: '#8088ff', inactive: '#9a9ab1', number: '#ececf4' },
+    pageTabs: { background: '#17171f', border: 'rgba(255,255,255,0.08)', active: '#e4e4fa', inactive: '#babacd', meta: '#9a9ab1', underline: '#8088ff' },
+    input: { background: '#17171f', composer: '#111118', text: '#ececf4', placeholder: '#9a9ab1', frame: {} },
     button: { background: '#8088ff', text: '#fff', offText: '#fff', frame: {} },
     list: { pressed: undefined, selected: undefined },
-    widget: { background: '#1e1e2e' },
+    widget: { background: '#1e1e29' },
   });
+});
+
+test('the rows keep the colours they had', () => {
+  expect(rowColors).toMatchObject({ surface: '#1a1a24', raised: '#1e1e2e', text: '#d0d0e0', textDim: '#9090a8', textFaint: '#666677', attention: '#e0a050', running: '#4caf8f', danger: '#e06c75' });
 });
 
 test('colours of the screens and of the highlighter are unchanged', () => {

@@ -80,5 +80,5 @@ export function CommentForm({ name, placeholder, service, onSend }: { name: stri
 
 const styles = StyleSheet.create({
   input: { minHeight: 220, fontSize: 15, lineHeight: 21 },
-  preview: { minHeight: 220, backgroundColor: colors.surface, borderRadius: 8, padding: spacing.md },
+  preview: { minHeight: 220, backgroundColor: colors.surface, borderRadius: 6, padding: spacing.md },
 });

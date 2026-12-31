@@ -66,6 +66,8 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * Without a connection the terminal stays as it was, so a line above it says
  * what the connection is doing; `underBanner`: the screen around it says it.
  *
+ * In a split (`onPaneKey`) a click says which pane has the keyboard, and Cmd or Ctrl with Alt and an arrow moves it.
+ *
  * `card` is a card of the Session Overview page: no toolbar, and the text as
  * large as lets the computer's columns fit the card's width.
  */
@@ -78,6 +80,9 @@ export function TerminalView({
   onFindOpen,
   card = false,
   underBanner = false,
+  focused = false,
+  onFocused,
+  onPaneKey,
 }: {
   sessionId: string;
   onInput?: (send: (data: string) => void) => void;
@@ -87,6 +92,10 @@ export function TerminalView({
   onFindOpen?: (open: boolean) => void;
   card?: boolean;
   underBanner?: boolean;
+  /** In a split: the pane with the keyboard, what hears a click in it and the keys that move to another. */
+  focused?: boolean;
+  onFocused?: () => void;
+  onPaneKey?: (key: string) => void;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -284,6 +293,10 @@ export function TerminalView({
         setFound({ count: message.count || 0, current: message.current || 0, limited: !!message.limited });
       } else if (message.type === 'loaded') {
         setLoaded(true);
+      } else if (message.type === 'focus') {
+        onFocused?.();
+      } else if (message.type === 'pane') {
+        onPaneKey?.(message.key);
       } else if (message.type === 'input') {
         send(message.data);
       } else if (message.type === 'copy') {
@@ -305,7 +318,7 @@ export function TerminalView({
           }, focus);
       }
     },
-    [send, openFile, fit],
+    [send, openFile, fit, onFocused, onPaneKey],
   );
 
   const setFit = useCallback(
@@ -342,6 +355,15 @@ export function TerminalView({
     run('ax.blur()');
     setFit(false);
   }, [visible, run, setFit]);
+
+  // A pane of a split takes the keyboard when it is chosen, and keeps the pane keys from the program.
+  const inSplit = !!onPaneKey;
+  useEffect(() => {
+    if (inSplit) run('ax.paneKeys(true)');
+  }, [inSplit, run]);
+  useEffect(() => {
+    if (focused && visible && loaded) run('ax.focus()');
+  }, [focused, visible, loaded, run]);
 
   // A card draws the computer's columns across its own width.
   useEffect(() => {
@@ -442,7 +464,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs },
   switch: Platform.OS === 'ios' ? { transform: [{ scale: 0.8 }] } : {},
-  fitText: { color: colors.text, fontSize: 14 },
+  fitText: { color: colors.text, fontSize: 15 },
   caption: { flexShrink: 1, color: colors.textFaint, fontSize: 13, paddingHorizontal: spacing.sm },
   size: { color: colors.textFaint, fontFamily: mono, fontSize: 12, marginRight: spacing.xs },
   tool: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
@@ -452,9 +474,9 @@ const styles = StyleSheet.create({
   note: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: 'rgba(224,160,80,0.12)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(224,160,80,0.3)' },
   noteText: { flex: 1, color: colors.attention, fontSize: 13 },
   noteAction: { minHeight: 44, justifyContent: 'center' },
-  noteActionText: { color: colors.attention, fontSize: 14, fontWeight: '700' },
+  noteActionText: { color: colors.attention, fontSize: 15, fontWeight: '700' },
   error: { color: colors.attention, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   web: { flex: 1 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
-  loadingText: { color: colors.textDim, fontSize: 14 },
+  loadingText: { color: colors.textDim, fontSize: 15 },
 });

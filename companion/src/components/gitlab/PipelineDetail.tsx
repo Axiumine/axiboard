@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   pad: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  title: { color: colors.text, fontSize: 17, fontWeight: '700', lineHeight: 24 },
   ref: { color: '#9aa0e0', fontSize: 12, marginTop: 3 },
   stage: { marginTop: spacing.lg },
   stageHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },

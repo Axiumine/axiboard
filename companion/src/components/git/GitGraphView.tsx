@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CommitDetails, type FileView } from '@/components/git/CommitDetails';
 import { GraphLines } from '@/components/git/GraphLines';
+import { FindBar, GraphTools } from '@/components/git/GraphTools';
+import { openRepoTerminal, useBranchChoice, useBranchNames, useGraphFind } from '@/components/git/useGraphCommands';
 import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -16,6 +18,7 @@ import { TextPrompt } from '@/components/TextPrompt';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
 import { forceRetry, pushAction, rowActions, usesNetwork, type GraphAction } from '@/git/actions';
 import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
+import { copyOptions } from '@/git/copy-options';
 import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT, type GraphRow } from '@/git/graph';
 import { palette as paletteOf } from '@/git/lane-colours';
@@ -92,6 +95,7 @@ export function GitGraphView({
   const [selecting, setSelecting] = useState(false);
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const list = useRef<FlatList<RepoRow>>(null);
+  const branchChoice = useBranchChoice();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
 
@@ -102,9 +106,10 @@ export function GitGraphView({
   const graphs = useQueries({
     queries: folders.map((folder, index) => {
       const options = graphOptions(configs[index]);
+      const branches = branchChoice.chosen[folder];
       const limit = limits[folder] ?? initial;
       return {
-        queryKey: ['git-graph', projectId, folder, limit, options],
+        queryKey: ['git-graph', projectId, folder, limit, options, branches],
         queryFn: () =>
           request<GraphData>('get-project-git-graph', [
             projectId,
@@ -113,6 +118,7 @@ export function GitGraphView({
               limit,
               branches: 'all',
               ...options,
+              ...(branches ? { branches } : {}),
             },
           ]),
         enabled: online && !!projectId && !!folder,
@@ -223,6 +229,9 @@ export function GitGraphView({
     if (isAskedLoaded) bringAsked();
   }, [isAskedLoaded]);
 
+  const find = useGraphFind(history, scrollToRow);
+  const branchNames = useBranchNames(datas[folders.indexOf(primary)], history);
+
   /** Opens a row's details under it (or closes them), and brings the row to the top so they show. */
   function toggle(hash: string) {
     if (open === hash) {
@@ -331,14 +340,30 @@ export function GitGraphView({
     else confirmThen(action, (item) => run(item, folder));
   };
 
+  // "On main", one per repository in its color with several shown (the desktop's HEAD chips), and a Pull after
+  // each branch that has an upstream.
+  const branches = folders
+    .map((folder) => {
+      const info = infos[folder];
+      const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
+      const upstream = info?.currentBranch ? (info.upstreams[info.currentBranch] ?? (hg ? 'default' : null)) : null;
+      return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => !!item);
   const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames, hg) : null;
   const primaryConfig = configs[folders.indexOf(primary)];
   const fetchPrune = { prune: !!primaryConfig?.fetchAndPrune, pruneTags: !!primaryConfig?.fetchAndPruneTags };
+  const uncommitted = history.find((row) => row.kind === 'uncommitted' && row.folder === primary);
   const toolbarOptions: SheetOption[] = [
+    { label: 'Find', onPress: find.start },
+    { label: 'Refresh', onPress: () => folders.forEach(refetchFolder) },
+    ...(uncommitted ? [{ label: 'Commit…', hint: 'the uncommitted changes', onPress: () => (open === uncommitted.hash ? scrollToRow(uncommitted.hash) : toggle(uncommitted.hash)) }] : []),
+    { label: 'Open a Terminal for this Repository', disabled: !online, onPress: () => void openRepoTerminal(projectId, primary) },
     ...selectionOptions,
     ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: fetchPrune }, primary) }] : []),
     ...(remoteNames.length && !hg ? [{ label: 'Fetch from all remotes and prune', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: { ...fetchPrune, prune: true } }, primary) }] : []),
     ...(pushCurrent ? [{ label: pushCurrent.label, disabled: !!running, onPress: () => run(pushCurrent, primary) }] : []),
+    ...branches.filter((item) => item.folder === primary && item.pull).map((item) => ({ label: `Pull ${item.pull!.upstream}`, disabled: !!running, onPress: () => void pull(item.folder, item.pull!.branch) })),
     ...(canSettings ? [{ label: 'Git Graph settings…', onPress: () => router.push({ pathname: '/git-settings', params: { projectId, folder: primary } }) }] : []),
   ];
   /** What a long press on a row offers: compare, tick, and the actions of its repository (its branch, remotes, upstreams). */
@@ -360,21 +385,12 @@ export function GitGraphView({
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
       ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
+      ...copyOptions(plainRow(row), history.filter((one) => one.folder === row.folder).map(plainRow), info.currentBranch),
       ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));
 
-  // "On main", one per repository in its color with several shown (the desktop's HEAD chips), and a Pull after
-  // each branch that has an upstream.
-  const branches = folders
-    .map((folder) => {
-      const info = infos[folder];
-      const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
-      const upstream = info?.currentBranch ? (info.upstreams[info.currentBranch] ?? (hg ? 'default' : null)) : null;
-      return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
-    })
-    .filter((item): item is NonNullable<typeof item> => !!item);
   const hasBranch = branches.length > 0;
   const branchLine = (
     <View style={styles.branchLine}>
@@ -401,6 +417,7 @@ export function GitGraphView({
       ))}
     </View>
   );
+  const tools = <GraphTools push={pushCurrent ? () => void run(pushCurrent, primary) : null} busy={!!running || !online} names={branchNames} chosen={branchChoice.chosen[primary] ?? 'all'} onChoose={(next) => branchChoice.choose(primary, next)} />;
   const actions = (
     <View style={styles.headerButtons}>
       {selecting ? <Text style={styles.selectedCount}>{ticked.size} selected</Text> : null}
@@ -422,14 +439,19 @@ export function GitGraphView({
       {embedded ? (
         <View style={styles.actionRow}>
           {hasBranch ? <View style={styles.branchInRow}>{branchLine}</View> : <View style={styles.fill} />}
+          {tools}
           {actions}
         </View>
       ) : (
         <>
           <Stack.Screen options={{ title: shortProjectPath(primary || ''), headerRight: () => actions }} />
-          {hasBranch ? <View style={styles.branch}>{branchLine}</View> : null}
+          <View style={styles.branch}>
+            {hasBranch ? <View style={styles.branchInRow}>{branchLine}</View> : <View style={styles.fill} />}
+            {tools}
+          </View>
         </>
       )}
+      {find.open ? <FindBar query={find.query} onQuery={find.ask} matches={find.matches} at={find.at} onStep={find.step} onClose={find.close} /> : null}
       {running ? (
         <View style={styles.running}>
           <ActivityIndicator color={colors.accent} />
@@ -462,7 +484,7 @@ export function GitGraphView({
           style={{ width: contentWidth }}
           data={history}
           keyExtractor={(row) => row.hash}
-          extraData={extraData}
+          extraData={[extraData, find.found]}
           renderItem={({ item, index }) => {
             const { tag } = splitKey(item.hash);
             return (
@@ -473,7 +495,7 @@ export function GitGraphView({
                   lanes={lanes}
                   palette={palette}
                   repo={repoTags[item.folder]}
-                  selected={item.hash === open}
+                  selected={item.hash === open || (find.open && item.hash === find.found)}
                   selecting={selecting}
                   checked={ticked.has(item.hash)}
                   onToggleCheck={() => toggleCheck(item.hash)}
@@ -660,16 +682,16 @@ const styles = StyleSheet.create({
   pullPressed: { opacity: 0.6 },
   pullText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  headerButton: { color: colors.text, fontSize: 18, paddingHorizontal: spacing.sm },
-  branch: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  headerButton: { color: colors.text, fontSize: 17, paddingHorizontal: spacing.sm },
+  branch: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   running: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.surface },
   runningText: { flex: 1, color: colors.text, fontSize: 12, fontFamily: 'Menlo' },
-  cancel: { color: colors.danger, fontSize: 14 },
+  cancel: { color: colors.danger, fontSize: 15 },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', height: ROW_HEIGHT, paddingLeft: ROW_LEFT, paddingRight: ROW_RIGHT },
   pressed: { backgroundColor: colors.surface },
   check: { width: CHECK_WIDTH, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  selectedCount: { color: colors.accent, fontSize: 12.5, fontWeight: '600' },
+  selectedCount: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   selected: { backgroundColor: colors.raised },
   text: { flexShrink: 0, marginLeft: TEXT_GAP, gap: 1 },
   subjectLine: { flexDirection: 'row', alignItems: 'center', gap: BADGE_GAP },
@@ -678,15 +700,15 @@ const styles = StyleSheet.create({
   meta: { color: colors.textFaint, fontSize: META_SIZE },
   repoName: { fontWeight: '600' },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  errorText: { flex: 1, color: colors.danger, fontSize: 12.5 },
+  errorText: { flex: 1, color: colors.danger, fontSize: 13 },
   retry: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   badge: { fontSize: BADGE_SIZE, paddingHorizontal: BADGE_PADDING, paddingVertical: 1, borderRadius: 4, overflow: 'hidden', color: colors.text },
   badgeHead: { backgroundColor: 'rgba(128,136,255,0.3)' },
   badgeRemote: { backgroundColor: 'rgba(255,255,255,0.1)', color: colors.textDim },
   badgeTag: { backgroundColor: 'rgba(224,160,80,0.3)' },
   compareBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  compareText: { flex: 1, color: colors.text, fontSize: 14 },
+  compareText: { flex: 1, color: colors.text, fontSize: 15 },
   compareButton: { minHeight: 40, paddingHorizontal: spacing.lg, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(128,136,255,0.22)' },
   compareDisabled: { opacity: 0.4 },
-  compareButtonText: { color: '#e4e4fa', fontSize: 14.5, fontWeight: '600' },
+  compareButtonText: { color: '#e4e4fa', fontSize: 15, fontWeight: '600' },
 });

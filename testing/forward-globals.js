@@ -128,6 +128,7 @@ export function el(name) { return G[name] ?? REAL.el(name); }
 /** @param {string} real */
 function helpersStandIn(real) {
   return `export * from ${JSON.stringify(real)};
+import * as REAL from ${JSON.stringify(real)};
 const G = globalThis;
 export function projectHelpers() {
   return new Proxy({}, { get: (_t, name) => (typeof name === 'string' ? G[name] : undefined) });

@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   text: { color: colors.textDim, fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 480 },
   detail: { color: colors.textFaint, fontSize: 12, textAlign: 'center', maxWidth: 480 },
   button: { backgroundColor: chrome.button.background, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 24, ...chrome.button.frame },
-  buttonText: { color: chrome.button.text, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: chrome.button.text, fontSize: 17, fontWeight: '600' },
   link: { paddingVertical: 10, paddingHorizontal: 16 },
   linkText: { color: colors.accent, fontSize: 15 },
 });

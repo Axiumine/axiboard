@@ -72,11 +72,7 @@ export function SplitPane({ sessionId, session, focused, zoomed, visible, findOp
         <HeadButton icon={zoomed ? 'contract-outline' : 'expand-outline'} label={zoomed ? 'Restore the panes' : 'Maximize'} on={zoomed} onPress={actions.zoom} />
         <HeadButton icon="close" label="Remove from split" onPress={actions.close} />
       </View>
-      {state === 'idle' ? (
-        <Stopped session={session} onForked={actions.forked} />
-      ) : (
-        <TerminalView sessionId={sessionId} cwd={session?.projectPath} visible={visible} underBanner={!focused} bare={!focused} focused={focused} onFocused={actions.focus} onPaneKey={actions.move} findOpen={focused && findOpen} onFindOpen={focused ? onFindOpen : undefined} />
-      )}
+      {state === 'idle' ? <Stopped session={session} onForked={actions.forked} /> : <TerminalView sessionId={sessionId} cwd={session?.projectPath} visible={visible} focused={focused} onFocused={actions.focus} onPaneKey={actions.move} findOpen={focused && findOpen} onFindOpen={focused ? onFindOpen : undefined} />}
     </View>
   );
 }

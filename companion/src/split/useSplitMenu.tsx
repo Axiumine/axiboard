@@ -14,7 +14,7 @@ import { request, useConnection } from '@/store/connection';
 import { tileIds } from '@axiboard/shared/tile-layout';
 import { startBeside } from './launch';
 import { addable } from './sessions';
-import { layoutOf, MOST_PANES, removePane, splitPane, splitScope, useSplitState, zoom } from './store';
+import { MOST_PANES, removePane, splitPane, splitScope, useLayout, useSplitState, zoom } from './store';
 import { useSessionsById } from './useSessionsById';
 
 type Picking = 'right' | 'down' | 'add';
@@ -47,14 +47,15 @@ function useStartOptions(session: Session | undefined, side: 'right' | 'down', p
  * A page's own (`inPalette`) offers them by name too; `add` opens "Add to split", null when it cannot.
  */
 export function useSplitMenu({ scope, sessionId, onShow, window, inPalette = false }: { scope?: string; sessionId: string; onShow: (id: string) => void; window?: string; inPalette?: boolean }): { options: SheetOption[]; sheet: ReactNode; add: (() => void) | null } {
-  const where = scope ?? splitScope(window);
-  useSplitState((s) => s.version);
+  const computer = useConnection((s) => s.desktop?.deviceId);
+  const where = scope ?? splitScope(window, computer);
   const zoomed = useSplitState((s) => s.zoomed);
   const live = useConnection((s) => s.live);
   const sessions = useSessionsById();
   const session = sessions.get(sessionId);
   const [picking, setPicking] = useState<Picking | null>(null);
-  const layout = ON_COMPUTER ? layoutOf(where, sessionId) : null;
+  const saved = useLayout(where, sessionId);
+  const layout = ON_COMPUTER ? saved : null;
   const inSplit = layout ? tileIds(layout.tree) : [];
 
   const place = (id: string, side: 'right' | 'down' | 'auto') => {

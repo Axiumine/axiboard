@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The split layouts of this device: kept in its prefs, one set for each computer (and for each session window), with the
 // desktop's own store and tree (shared/src/tile-layout*.ts). A layout belongs to its sessions: showing any of them shows it.
+import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import { useConnection } from '@/store/connection';
@@ -25,7 +26,7 @@ const store: TileStore = createTileStore({
   setItem: (_key, value) => savePrefs({ [PREF]: value }),
 });
 
-/** Counts the changes, for the screens to read the layout again; and the pane that fills the split, if one does. */
+/** Counts the changes, so that the screens read the layouts again; and the pane that fills the split, if one does. */
 export const useSplitState = create<{ version: number; zoomed: string | null }>(() => ({ version: 0, zoomed: null }));
 
 const changed = () => useSplitState.setState((s) => ({ version: s.version + 1 }));
@@ -33,9 +34,18 @@ const changed = () => useSplitState.setState((s) => ({ version: s.version + 1 })
 export const zoom = (id: string | null) => useSplitState.setState({ zoomed: id });
 
 /** Where layouts are kept for the computer in use; `window` for those of a session's own window. */
-export const splitScope = (window?: string): string => `computer:${useConnection.getState().desktop?.deviceId ?? 'demo'}${window ? `:window:${window}` : ''}`;
+export const splitScope = (window?: string, computer = useConnection.getState().desktop?.deviceId): string => `computer:${computer ?? 'demo'}${window ? `:window:${window}` : ''}`;
 
 export const layoutOf = (scope: string, id: string): TileLayout | null => store.layoutOf(id, scope);
+
+/**
+ * layoutOf, drawn again when it changes. The layout itself is what is watched: the store is outside React, and a read
+ * of it during a render would be remembered with the render.
+ */
+export function useLayout(scope: string, id: string): TileLayout | null {
+  const read = useSplitState(() => JSON.stringify(layoutOf(scope, id)));
+  return useMemo(() => JSON.parse(read) as TileLayout | null, [read]);
+}
 
 const newLayoutId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 

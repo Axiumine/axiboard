@@ -83,7 +83,6 @@ export function TerminalView({
   focused = false,
   onFocused,
   onPaneKey,
-  bare = false,
 }: {
   sessionId: string;
   onInput?: (send: (data: string) => void) => void;
@@ -93,11 +92,10 @@ export function TerminalView({
   onFindOpen?: (open: boolean) => void;
   card?: boolean;
   underBanner?: boolean;
-  /** In a split: the pane with the keyboard, what hears a click in it and the keys that move to another, and no toolbar. */
+  /** In a split: the pane with the keyboard, what hears a click in it and the keys that move to another. */
   focused?: boolean;
   onFocused?: () => void;
   onPaneKey?: (key: string) => void;
-  bare?: boolean;
 }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
@@ -380,7 +378,7 @@ export function TerminalView({
     <View style={styles.container}>
       {/* A computer's windows say it themselves: the status bar, and the banner of a window of its own. */}
       {card || underBanner || ON_COMPUTER ? null : <ConnectionBanner />}
-      {compact || card || bare ? null : (
+      {compact || card ? null : (
         <View style={styles.toolbar}>
           {roomy ? (
             <Text style={styles.caption} numberOfLines={1}>

@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 
 import { ON_COMPUTER } from '@/shell/words';
 import { onDesktopEvent, useConnection } from '@/store/connection';
 import type { TileLayout } from '@axiboard/shared/tile-layout-types';
-import { layoutOf, rekeyPanes, splitScope, useSplitState } from './store';
+import { rekeyPanes, splitScope, useLayout } from './store';
 
 /** The split that holds a session, on a computer; `window` is the session whose own window this is. */
 export function useSplit(sessionId: string, window?: string): { scope: string; layout: TileLayout | null } {
-  const version = useSplitState((s) => s.version);
   const computer = useConnection((s) => s.desktop?.deviceId);
-  const scope = useMemo(() => splitScope(window), [window, computer]); // eslint-disable-line react-hooks/exhaustive-deps -- the scope names the computer in use
-  const layout = useMemo(() => (ON_COMPUTER ? layoutOf(scope, sessionId) : null), [scope, sessionId, version]); // eslint-disable-line react-hooks/exhaustive-deps -- `version` counts the store's changes
+  // The computer is passed, not read inside: a render remembers what a call gave for the same arguments.
+  const scope = splitScope(window, computer);
+  const saved = useLayout(scope, sessionId);
+  const layout = ON_COMPUTER ? saved : null;
 
   // A fork, or a Codex session that got its real id, keeps its pane.
   useEffect(() => {

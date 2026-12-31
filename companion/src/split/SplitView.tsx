@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { useSwipeHold } from '@/components/project/SwipeTabs';
 import { SessionActions } from '@/components/SessionActions';
 import { setTileRatio, tileIds } from '@axiboard/shared/tile-layout';
 import type { TileLayout, TileNode, TileRect, TileSide } from '@axiboard/shared/tile-layout-types';
@@ -50,6 +51,8 @@ export function SplitView({ scope, layout, focused, onShow, visible, findOpen, o
   const zoomed = useSplitState((s) => s.zoomed);
   const sessions = useSessionsById();
   useGonePanes(scope, layout);
+  // A sideways drag here moves a line: it must not turn the project's tabs.
+  useSwipeHold(true);
 
   // The pane whose menu was asked for.
   const [menuFor, setMenuFor] = useState(focused);

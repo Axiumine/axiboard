@@ -15,9 +15,10 @@ jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents
 jest.mock('@/shell/words', () => ({ ON_COMPUTER: true, DEVICE: 'computer', SCREEN: 'window', APP_NAME: 'Axiboard' }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/components/project/SwipeTabs', () => ({ useSwipeHold: jest.fn() }));
 jest.mock('@/sessions/refresh', () => ({ refreshSessionLists: jest.fn() }));
 jest.mock('@/components/TerminalView', () => ({
-  TerminalView: (props: { sessionId: string; bare: boolean }) => jest.requireActual<typeof import('react')>('react').createElement('terminal', { ...props, accessibilityLabel: `terminal ${props.sessionId}` }),
+  TerminalView: (props: { sessionId: string }) => jest.requireActual<typeof import('react')>('react').createElement('terminal', { ...props, accessibilityLabel: `terminal ${props.sessionId}` }),
 }));
 jest.mock('@/components/SessionRow', () => ({ STATE_COLORS: {} }));
 jest.mock('@/components/session/NotRunningCard', () => ({
@@ -61,11 +62,11 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe('the split of a session', () => {
-  it('shows a live terminal in each pane, the toolbar on the one with the keyboard', async () => {
+  it('shows a live terminal in each pane, and moves the keyboard by click and by arrow', async () => {
     const screen = await drawn();
     expect(textsOf(screen)).toEqual(expect.arrayContaining(['Cart total', 'Wishlist']));
-    expect(all(screen, 'terminal a')[0]!.props.bare).toBe(false);
-    expect(all(screen, 'terminal b')[0]!.props.bare).toBe(true);
+    expect(all(screen, 'terminal a')[0]!.props.focused).toBe(true);
+    expect(all(screen, 'terminal b')[0]!.props.focused).toBe(false);
     await act(async () => all(screen, 'terminal b')[0]!.props.onFocused());
     expect(onShow).toHaveBeenLastCalledWith('b');
     onShow.mockClear();

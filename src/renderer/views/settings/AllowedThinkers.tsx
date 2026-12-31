@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Who does the work: the CLIs that the user let think about
+// Settings › CLIs › Who does the work: the CLIs that the user let think about
 // their tasks when the voice asked, and a way to take each yes back. Without
 // one there is nothing to show: the voice asks the first time.
 import * as React from 'react';

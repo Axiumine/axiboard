@@ -63,7 +63,7 @@ const field = (key: string): SettingsField => {
 };
 
 describe('fieldsFor', () => {
-  it("CLIs & sessions: the desktop's sections, in order", () => {
+  it("CLIs: the desktop's sections, in order", () => {
     expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Who does the work', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
   });
 
@@ -129,7 +129,7 @@ describe('fieldsFor', () => {
 });
 
 describe('sessions started by sessions', () => {
-  it("CLIs & sessions ends with the section: a switch, four whole numbers with the desktop's limits, what sessions can read, then the command guard", () => {
+  it("CLIs ends with the section: a switch, four whole numbers with the desktop's limits, what sessions can read, then the command guard", () => {
     const section = fieldsFor('agents').at(-1);
     expect(section?.section).toBe('Sessions started by sessions');
     expect(section?.fields.map((f) => [f.key, f.kind, f.label, f.min, f.max])).toEqual([

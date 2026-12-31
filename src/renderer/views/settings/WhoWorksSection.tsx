@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › CLIs & sessions › Who does the work: a provider, a model and an effort for
+// Settings › CLIs › Who does the work: a provider, a model and an effort for
 // reasoning and for the sessions started for the user (settings-work.ts has the
 // fields and their rules). Each change is saved at once.
 import * as React from 'react';

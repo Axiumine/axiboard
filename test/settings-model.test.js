@@ -18,7 +18,7 @@ test('tabs: desktop order, the phone starts with Computer', () => {
   );
   assert.deepEqual(
     M.DESKTOP_TABS.map((t) => t.label),
-    ['Application', 'Notifications', 'Features', 'CLIs & sessions', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver'],
+    ['Application', 'Notifications', 'Features', 'CLIs', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver'],
   );
   assert.equal(M.PHONE_TABS[0].label, 'Computer');
 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How many sessions a session may start: how many it has started, how deep it
 // is below the user's own, how many started ones run at once, and how full the
-// account's usage may be. The limits are settings (Settings › CLIs & sessions); these are
+// account's usage may be. The limits are settings (Settings › CLIs); these are
 // what they are held against. They never hold back a session the user starts.
 import { starterIdOf } from '../../shared/src/session-origin';
 import type { ReadUsage, UsageReading } from './launch-quota';

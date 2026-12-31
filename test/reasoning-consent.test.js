@@ -74,7 +74,7 @@ test('a yes is for the CLI with any model and account of it, and the question sa
       .details.map(({ value }) => value)
       .join('\n');
   const first = world.ask({ ...CODEX, model: 'gpt-a' });
-  assert.match(text(), /Any model and any account of it may, until you take it back in Settings › CLIs & sessions\./);
+  assert.match(text(), /Any model and any account of it may, until you take it back in Settings › CLIs\./);
   assert.doesNotMatch(text(), /company/);
   world.confirmations.answer(world.confirmations.list()[0].id, true);
   await first;

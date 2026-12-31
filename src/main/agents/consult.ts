@@ -92,7 +92,7 @@ export class Consultations {
 
   async ask(asked: Consultation, signal: AbortSignal): Promise<ConsultAnswer> {
     const { profile, callerId } = asked;
-    if (!this.#deps.isCliEnabled(profile.cli)) refuse(`${profile.name} runs on ${providerLabel(profile.cli)}, which is turned off in Settings › CLIs & sessions.`);
+    if (!this.#deps.isCliEnabled(profile.cli)) refuse(`${profile.name} runs on ${providerLabel(profile.cli)}, which is turned off in Settings › CLIs.`);
     if (this.#waiting.filter((id) => id === callerId).length >= AT_ONCE_EACH) refuse(`Wait for an answer first: ${AT_ONCE_EACH} questions to agents at once are the most of one session.`);
     if (this.#waiting.length >= AT_ONCE) refuse(`Agents are answering ${AT_ONCE} questions now. Try again in a moment.`);
     this.#waiting.push(callerId);

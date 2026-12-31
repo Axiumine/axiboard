@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Settings page's form (the markup settings-panel.js draws): the search
-// box and the tabs, then the Application, CLIs & sessions, Editor, Node Knowledge and
-// Prompt improver panes for the global settings, or the CLIs & sessions sections alone
+// box and the tabs, then the Application, CLIs, Editor, Node Knowledge and
+// Prompt improver panes for the global settings, or the CLIs sections alone
 // for a folder. Same ids, classes, attributes, text and order as the legacy
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { AgentsSections } from './AgentsSections';

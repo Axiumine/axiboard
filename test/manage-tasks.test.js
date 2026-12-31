@@ -73,7 +73,7 @@ test('a tasks.json that cannot be read is told', async () => {
 
 test('which tasks a session may see', async () => {
   const { use, refused, world } = appWith();
-  const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs & sessions.';
+  const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › CLIs.';
   assert.equal(await refused('read_tasks', { project: 'Shop' }), NOT_YOURS);
   assert.equal(await refused('read_tasks', { folder: SHOP }), NOT_YOURS);
   assert.equal(await refused('read_tasks', { project: 'none' }), 'No project named "none".');

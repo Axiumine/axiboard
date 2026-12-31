@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How far a session may read of the others: its squad, its project or every
-// project, as the user chose in Settings › CLIs & sessions (agentSessionsRead). This is
+// project, as the user chose in Settings › CLIs (agentSessionsRead). This is
 // what the tools show, not a wall: the transcripts are files of the user's, and
 // a session with a shell can open them. It keeps what is said in one project
 // out of the work of another unless the user wants it there.
@@ -21,7 +21,7 @@ interface ReadScopeDeps {
   isGiven?: (callerId: string, id: string) => boolean;
 }
 
-const WHERE = 'The user decides what sessions can read in Settings › CLIs & sessions.';
+const WHERE = 'The user decides what sessions can read in Settings › CLIs.';
 export const OWN_PROJECT_ONLY = `Sessions can look at their own project only. ${WHERE}`;
 const NOT_READABLE: Record<ReadLevel, string> = {
   squad: `That session is not in your squad. ${WHERE}`,

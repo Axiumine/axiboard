@@ -138,7 +138,7 @@ test('a start that the check refuses with an error is told and does not start', 
 });
 
 test.each([
-  ['cli-off', 'Open CLIs & sessions', () => expect(openSettingsPage).toHaveBeenCalledWith('agents')],
+  ['cli-off', 'Open CLIs', () => expect(openSettingsPage).toHaveBeenCalledWith('agents')],
   ['cli-missing', 'Open Settings', () => expect(openSettingsPage).toHaveBeenCalledWith('application')],
   ['agent-archived', 'Open the agent', () => expect(openAgentPage).toHaveBeenCalledWith('a1', 'overview')],
   ['agent-not-approved', 'Open the agent', () => expect(openAgentPage).toHaveBeenCalledWith('a1', 'overview')],

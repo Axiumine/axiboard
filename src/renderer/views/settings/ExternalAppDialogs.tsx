@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The two dialogs of Settings › CLIs & sessions › Apps outside Axiboard: what one app
+// The two dialogs of Settings › CLIs › Apps outside Axiboard: what one app
 // may do, and its address and token, which are shown only once.
 import * as React from 'react';
 import { CLIENT_LEVELS, NAME_MAX, isClientLevel, type ClientSpec, type ExternalAddress, type NewClient } from '../../../common/external-apps';

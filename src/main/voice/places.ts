@@ -48,7 +48,7 @@ export const PLACES: readonly Place[] = [
   settings('Claude Code', 'claude', 'Claude', 'Claude Code'),
   settings('Notifications', 'notifications', 'notifiche', 'notification', 'notifications'),
   settings('Features', 'features', 'funzioni', 'funzionalità', 'features'),
-  settings('CLIs & sessions', 'agents', 'agenti', 'agent', 'agents', 'CLI', 'CLIs and sessions', 'CLI e sessioni'),
+  settings('CLIs', 'agents', 'agenti', 'agent', 'agents', 'CLI', 'CLIs'),
   settings('Voice', 'voice', 'voce', 'dettatura', 'microfono', 'voice', 'dictation', 'microphone'),
   settings('Editor', 'editor', 'editor'),
   settings('Node Knowledge', 'knowledge', 'node knowledge', 'knowledge'),

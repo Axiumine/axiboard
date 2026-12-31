@@ -57,7 +57,7 @@ function cliOf(deps: ReviewDeps, profile: AgentProfile, worked: string, asked: u
   const other = AGENT_CLIS.find((one) => one !== worked && deps.isCliEnabled(one));
   const usual = profile.cli === worked ? (other ?? profile.cli) : profile.cli;
   const chosen = AGENT_CLIS.find((one) => one === asked) ?? usual;
-  if (!deps.isCliEnabled(chosen)) throw new Error(`${providerLabel(chosen)} is turned off in Settings › CLIs & sessions.`);
+  if (!deps.isCliEnabled(chosen)) throw new Error(`${providerLabel(chosen)} is turned off in Settings › CLIs.`);
   return chosen;
 }
 

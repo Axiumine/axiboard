@@ -37,7 +37,7 @@ describe('settingsTabs', () => {
     expect(keys(all, read(older))).toEqual(['computer', 'application', 'notifications', 'agents', 'editor']);
   });
 
-  it('a computer with the voice: its tab after CLIs & sessions, and none for one from before', () => {
+  it('a computer with the voice: its tab after CLIs, and none for one from before', () => {
     expect(keys(all, read({ ...older, voiceLanguage: '' } as Partial<GlobalSettingsValues>))).toEqual(['computer', 'application', 'notifications', 'agents', 'voice', 'editor']);
     expect(keys(all)).not.toContain('voice');
   });
@@ -55,6 +55,6 @@ describe('settingsTabs', () => {
   });
 
   it('labels come from the shared model', () => {
-    expect(settingsTabs({ global: true, knowledge: true, improver: true }).map((t) => t.label)).toEqual(['Computer', 'Application', 'Notifications', 'CLIs & sessions', 'Editor', 'Node Knowledge', 'Prompt Improver']);
+    expect(settingsTabs({ global: true, knowledge: true, improver: true }).map((t) => t.label)).toEqual(['Computer', 'Application', 'Notifications', 'CLIs', 'Editor', 'Node Knowledge', 'Prompt Improver']);
   });
 });

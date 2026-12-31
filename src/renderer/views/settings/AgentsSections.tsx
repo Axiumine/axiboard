@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The CLIs & sessions sections of the Settings form (SettingsForm.tsx): the CLIs & sessions pane
+// The CLIs sections of the Settings form (SettingsForm.tsx): the CLIs pane
 // of the global settings, or the whole page of a folder's.
 import { UnattendedSettingsSection } from '../unattended/UnattendedSettings';
 import * as SessionConfig from '../../../../shared/src/session-config';

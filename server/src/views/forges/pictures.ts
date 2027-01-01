@@ -68,7 +68,7 @@ function picturesInMarkdown(text: string, base: { host: string; path: string } |
   return base ? found.map((ref) => ({ ...ref, own: base.host })) : found;
 }
 
-async function bytesOf(body: AsyncIterable<Uint8Array>): Promise<Buffer> {
+async function bytesOf(body: AsyncIterable<Uint8Array, unknown, unknown>): Promise<Buffer> {
   const pieces: Uint8Array[] = [];
   let size = 0;
   try {

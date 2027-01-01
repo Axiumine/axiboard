@@ -5,6 +5,7 @@
   "exclude": ["**/*.d.ts", "**/*.test.*", "**/*.d.cts", "**/*.d.mts"],
   "extension": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
   "exclude-after-remap": true,
+  "merge-async": true,
   "reporter": ["json-summary", "text-summary", "lcovonly"],
   "reports-dir": "coverage"
 }

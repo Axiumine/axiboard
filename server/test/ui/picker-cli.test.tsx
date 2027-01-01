@@ -12,7 +12,8 @@ const CHECK = {
   'check-installation-part': (id: unknown) => ({ id, label: String(id), state: id === 'claude' ? 'ok' : 'fix', text: 'Not found.' }),
 };
 
-const draw = (link: FakeLink, choices: readonly Choice[]) => renderInShell(<Picker title="CLI" choicesFor={() => choices} answer={() => undefined} />, createHosts(link, 'x.y', {}), { width: 100, height: 20 });
+// Wide enough for the whole of a choice: the dialog takes part of the screen, and cuts what does not fit.
+const draw = (link: FakeLink, choices: readonly Choice[]) => renderInShell(<Picker title="CLI" choicesFor={() => choices} answer={() => undefined} />, createHosts(link, 'x.y', {}), { width: 120, height: 20 });
 
 test('a CLI that cannot start says so on its choice, beside what the choice says already', async () => {
   const link = createFakeLink(CHECK);

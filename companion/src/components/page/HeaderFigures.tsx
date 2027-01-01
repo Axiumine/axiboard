@@ -40,12 +40,12 @@ function Percent({ percent, level, sign, bare }: { percent: number; level: Figur
   );
 }
 
-type Group = { icon: ComponentProps<typeof Ionicons>['name']; name: string; spoken: readonly string[]; onPress: () => void; children: ReactNode };
+type Group = { icon: ComponentProps<typeof Ionicons>['name']; name: string; /** How many figures it draws: its share of the room the line has left. */ parts: number; spoken: readonly string[]; onPress: () => void; children: ReactNode };
 
 /** The figures of a page, which open it; the page's icon until there is a figure. */
-function FigureGroup({ icon, name, spoken, onPress, children }: Group) {
+function FigureGroup({ icon, name, parts, spoken, onPress, children }: Group) {
   return (
-    <Pressable onPress={onPress} hitSlop={{ bottom: 14 }} style={({ pressed }) => [styles.group, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={[name, ...spoken].join('. ')}>
+    <Pressable onPress={onPress} hitSlop={{ bottom: 14 }} style={({ pressed }) => [styles.group, { flexGrow: Math.max(1, parts) }, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={[name, ...spoken].join('. ')}>
       {spoken.length ? children : <Ionicons name={icon} size={15} color={colors.textDim} />}
     </Pressable>
   );
@@ -77,7 +77,7 @@ export function HeaderFigures() {
   return (
     <>
       {measures ? (
-        <FigureGroup icon="hardware-chip-outline" name="Task Manager" spoken={computer.map(({ spoken }) => spoken)} onPress={() => router.push('/processes')}>
+        <FigureGroup icon="hardware-chip-outline" name="Task Manager" parts={computer.length} spoken={computer.map(({ spoken }) => spoken)} onPress={() => router.push('/processes')}>
           {computer.map(({ part, percent, level }) => (
             <View key={part} style={styles.figure}>
               <PartIcon part={part} size={ICON} />
@@ -86,7 +86,7 @@ export function HeaderFigures() {
           ))}
         </FigureGroup>
       ) : null}
-      <FigureGroup icon="bar-chart-outline" name="Stats" spoken={left.map(({ spoken }) => spoken)} onPress={() => router.push('/stats')}>
+      <FigureGroup icon="bar-chart-outline" name="Stats" parts={quotas.length} spoken={left.map(({ spoken }) => spoken)} onPress={() => router.push('/stats')}>
         {quotas.map(({ cli, figures }) => (
           <View key={cli} style={styles.figure}>
             <CliMark cli={cli} size={ICON} />
@@ -101,8 +101,9 @@ export function HeaderFigures() {
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: 8 },
-  figure: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  // The line is full from edge to edge: the room left goes before each figure in equal parts, and the last one ends at the right.
+  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minHeight: 24, gap: 8 },
+  figure: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
   number: { color: chrome.header.text, fontSize: 12, lineHeight: 16, includeFontPadding: false, fontVariant: ['tabular-nums'] },
   sign: { color: colors.textDim, fontSize: 12, lineHeight: 16, includeFontPadding: false },
   pressed: { opacity: 0.5 },

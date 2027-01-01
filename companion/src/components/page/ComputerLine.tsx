@@ -69,7 +69,7 @@ export function UnderHeader({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: 10, paddingHorizontal: spacing.lg },
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 24, gap: 8, paddingHorizontal: spacing.lg },
   strip: { minHeight: 28, backgroundColor: chrome.header.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   computer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0, minHeight: 24, gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },

@@ -103,6 +103,34 @@ export const COMPUTER = {
   'run-git-graph-action': true,
   'get-git-graph-avatar-url': true,
   'confirm-git-graph-avatars-gitlab-host': true,
+  // The editor's language servers, Format Document and what the code graph says of a symbol (engine/lsp-doors.ts).
+  'lsp-open': true,
+  'lsp-send': true,
+  'lsp-close': true,
+  'lsp-restart': true,
+  'editor-format': true,
+  'editor-find-definition': true,
+  'editor-find-usages': true,
+  'editor-find-relatives': true,
+  'editor-usage-counts': true,
+  // The Opened files list: a file of the computer added by its path, the pins and their order.
+  'add-opened-files': true,
+  // A phone pins only what the lists hold: the window pins one listed for its editor's tab too.
+  'set-file-pinned': true,
+  'move-pinned-file': true,
+  'set-files-project-pinned': true,
+  'move-pinned-files-project': true,
+  // A file as it was at a commit, as the Timeline opens it.
+  'get-file-at-commit': true,
+  // What a link of a document names, for the Markdown and HTML previews.
+  'resolve-document-link': true,
+  // Files of elsewhere on the computer moved into a folder of the tree, as the window moves those dropped on its own.
+  'paste-project-entry': true,
+  // The editor's unsaved text, kept as the desktop's viewer keeps it, and the files that have some.
+  'draft-get': true,
+  'draft-set': true,
+  'draft-remove': true,
+  'list-drafts': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

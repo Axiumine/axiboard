@@ -3,18 +3,23 @@
 // What the explorer does to files: each command asks what it needs, does it, and says what went wrong. Each answers
 // whether the tree has to be read again.
 import { failuresText, topLevelPicks, trashQuestion } from '@axiboard/shared/file-selection';
-import { pasteTarget } from '@axiboard/shared/files-tree';
+import { parentRelative, pasteTarget } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
+import path from 'node:path';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import { isRecord } from '../../ui/record';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
+import type { Preferences } from '../../ui/preferences';
+import { followMove, followTrash } from './tree-follow';
 
 export interface Explorer {
   readonly link: Link;
   readonly dialogs: Dialogs;
   readonly root: string;
+  /** The editor tabs are kept there. */
+  readonly preferences: Preferences;
 }
 
 /** What Copy or Cut took, to be pasted into any folder of the project. */
@@ -44,11 +49,26 @@ export function createEntry({ link, dialogs, root }: Explorer, at: FileEntry | n
   });
 }
 
-export function renameEntry({ link, dialogs, root }: Explorer, entry: FileEntry): Promise<boolean> {
+/** A rename and a move are the window's calls, not a phone's: with them the engine takes the unsaved text along. */
+export async function renameTo({ link, root, preferences }: Explorer, rel: string, name: string): Promise<void> {
+  const answer = await link.computer('manage-project-entry', root, rel, 'rename', name);
+  if (!answer?.ok) throw new Error(answer?.error ?? 'Could not complete the file action.');
+  followMove(preferences, { from: path.join(root, rel), to: path.join(root, parentRelative(rel), name), root });
+}
+
+/** Moves the entry `rel` of the folder `from` into `folder` of the tree; throws why it did not. */
+export async function moveEntry({ link, root, preferences }: Explorer, from: string, rel: string, folder: string): Promise<void> {
+  const answer = await link.computer('paste-project-entry', from, rel, root, folder, 'move');
+  if (!answer?.ok) throw new Error(answer?.error ?? 'Could not move it.');
+  followMove(preferences, { from: path.join(from, rel), to: path.join(root, folder, path.basename(rel)), root });
+}
+
+export function renameEntry(explorer: Explorer, entry: FileEntry): Promise<boolean> {
+  const { dialogs } = explorer;
   return reporting(dialogs, async () => {
     const name = await dialogs.prompt({ title: 'Rename', initial: entry.name });
     if (!name?.trim() || name.trim() === entry.name) return false;
-    await act(link, 'manage-project-entry', root, entry.relativePath, 'rename', name.trim());
+    await renameTo(explorer, entry.relativePath, name.trim());
     return true;
   });
 }
@@ -60,10 +80,14 @@ export function duplicateEntry({ link, dialogs, root }: Explorer, entry: FileEnt
   });
 }
 
-export function pasteClip({ link, dialogs, root }: Explorer, clip: Clip, at: FileEntry | null): Promise<boolean> {
+export function pasteClip(explorer: Explorer, clip: Clip, at: FileEntry | null): Promise<boolean> {
+  const { link, dialogs, root } = explorer;
   const folder = pasteTarget(at);
   return reporting(dialogs, async () => {
-    for (const rel of topLevelPicks(clip.rels)) await act(link, 'paste-project-entry', clip.root, rel, root, folder, clip.mode);
+    for (const rel of topLevelPicks(clip.rels)) {
+      if (clip.mode === 'move') await moveEntry(explorer, clip.root, rel, folder);
+      else await act(link, 'paste-project-entry', clip.root, rel, root, folder, clip.mode);
+    }
     return true;
   });
 }
@@ -75,7 +99,7 @@ function failedOf(answer: unknown): { rel: string; error: string }[] {
 }
 
 /** Asks first, in the words of the desktop, then moves them to the Trash in one call. */
-export function trashEntries({ link, dialogs, root }: Explorer, entries: readonly FileEntry[]): Promise<boolean> {
+export function trashEntries({ link, dialogs, root, preferences }: Explorer, entries: readonly FileEntry[]): Promise<boolean> {
   const byRel = new Map(entries.map((entry) => [entry.relativePath, entry]));
   const rels = topLevelPicks(byRel.keys());
   if (!rels.length) return Promise.resolve(false);
@@ -85,6 +109,12 @@ export function trashEntries({ link, dialogs, root }: Explorer, entries: readonl
     if (!yes) return false;
     const failed = failedOf(await act(link, 'trash-project-entries', root, rels));
     if (failed.length) dialogs.notice(failuresText(failed), 'error');
+    const moved = rels.filter((rel) => failed.every((one) => one.rel !== rel));
+    await followTrash(
+      link,
+      preferences,
+      moved.map((rel) => path.join(root, rel)),
+    );
     return true;
   });
 }

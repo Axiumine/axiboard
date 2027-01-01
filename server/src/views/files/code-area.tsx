@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The text of a file to edit: line numbers, syntax colours, and a sign beside each line that differs (use-marks.ts).
-import type { TextareaRenderable } from '@opentui/core';
+import type { MouseEvent, TextareaRenderable } from '@opentui/core';
+import type { LanguageName } from '@axiboard/shared/code-languages';
 import { useEffect, type ReactNode, type RefObject } from 'react';
+import { RIGHT_BUTTON } from '../../ui/mouse';
 import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { useSyntaxStyle } from '../../ui/syntax';
@@ -21,12 +23,28 @@ export interface CodeAreaProps {
   /** Where to start, from 1; 0 for the top. */
   readonly line: number;
   readonly column?: number | undefined;
+  /** Chosen by hand; else the file's own. */
+  readonly language?: LanguageName | undefined;
+  readonly wrap?: boolean | undefined;
+  /** Painted over the colours. */
+  readonly over?: ((area: TextareaRenderable) => void) | undefined;
+  /** The cursor or the selection moved. */
+  readonly onCursor?: (() => void) | undefined;
+  /** A right click on the text. */
+  readonly onMenu?: (() => void) | undefined;
 }
 
-export function CodeArea({ area, initial, path, live, marks, onChange, line, column = 0 }: CodeAreaProps): ReactNode {
+const nothing = (): void => undefined;
+
+export function CodeArea({ area, initial, path, live, marks, onChange, line, column = 0, language, wrap = false, over, onCursor = nothing, onMenu = nothing }: CodeAreaProps): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
-  const highlight = useHighlight(area, path);
+  const highlight = useHighlight(area, path, { language, extra: over });
+  // What is painted over changed: painted again.
+  useEffect(() => highlight(), [highlight, over]);
+  const press = (event: MouseEvent): void => {
+    if (event.button === RIGHT_BUTTON) onMenu();
+  };
   useEffect(() => {
     if (line <= 0) return;
     area.current?.gotoLine(line - 1);
@@ -39,8 +57,9 @@ export function CodeArea({ area, initial, path, live, marks, onChange, line, col
         initialValue={initial}
         focused={live}
         syntaxStyle={style}
-        wrapMode="none"
+        wrapMode={wrap ? 'word' : 'none'}
         flexGrow={1}
+        onMouseDown={press}
         textColor={theme.text}
         focusedTextColor={theme.text}
         onContentChange={() => {
@@ -48,7 +67,10 @@ export function CodeArea({ area, initial, path, live, marks, onChange, line, col
           marks.changed();
           highlight();
         }}
-        onCursorChange={(event) => marks.moved(event.line)}
+        onCursorChange={(event) => {
+          marks.moved(event.line);
+          onCursor();
+        }}
       />
     </line-number>
   );

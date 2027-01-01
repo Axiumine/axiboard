@@ -17,6 +17,7 @@ import * as JsoncParserModule from 'jsonc-parser';
 import { syntaxTree } from '@codemirror/language';
 import { languageNameField, languageEntry } from './languages';
 import { envDiagnostics } from './env';
+import { JSONC_FILE, jsonProblems } from '../../../shared/src/json-text';
 import { editorContext } from './prefs';
 
 /** What jsonDiagnostics needs of jsonc-parser (the jsonc-parser package). */
@@ -24,30 +25,9 @@ type JsonReader = Pick<typeof JsoncParserModule, 'parse'> & Partial<Pick<typeof 
 
 const syntaxLintCompartment = new Compartment();
 
-/** The names, at the end of a path, of the JSON files that VS Code reads with comments. */
-const JSONC_NAMES = [/(^|[\\/])(tsconfig|jsconfig)[^\\/]*\.json$/i, /(^|[\\/])\.vscode[\\/][^\\/]+\.json$/i, /(^|[\\/])(\.?devcontainer\.json|\.eslintrc\.json|\.babelrc)$/i, /(^|[\\/])[^\\/]+\.jsonc$/i];
-const JSONC_FILE = { test: (file: string): boolean => JSONC_NAMES.some((name) => name.test(file)) };
-
-/** "CommaExpected" as "Comma expected". */
-function errorText(code: unknown): string {
-  const words = String(code)
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** The JSON errors of `text` as diagnostics; `jsonc` allows comments and trailing commas. */
 function jsonDiagnostics(text: string, { jsonc = false, parser = JsoncParserModule }: { jsonc?: boolean; parser?: JsonReader | null } = {}): Diagnostic[] {
-  if (!parser || !text.trim()) return [];
-  const errors: JsoncParserModule.ParseError[] = [];
-  parser.parse(text, errors, { disallowComments: !jsonc, allowTrailingComma: jsonc, allowEmptyContent: true });
-  return errors.map((e): Diagnostic => ({
-    from: Math.min(e.offset, text.length),
-    to: Math.min(text.length, e.offset + Math.max(1, e.length)),
-    severity: 'error',
-    message: errorText(parser.printParseErrorCode ? parser.printParseErrorCode(e.error) : e.error),
-    source: 'JSON',
-  }));
+  return parser ? jsonProblems(text, parser, jsonc) : [];
 }
 
 /** YAML's errors: the parts of the text its parser could not read, as diagnostics. */
@@ -121,4 +101,5 @@ function syntaxCheck(filename: string, text: unknown): { errors: number; warning
   };
 }
 
-export { syntaxLint, syntaxLintCompartment, jsonDiagnostics, yamlDiagnostics, JSONC_FILE, syntaxCheck };
+export { JSONC_FILE } from '../../../shared/src/json-text';
+export { syntaxLint, syntaxLintCompartment, jsonDiagnostics, yamlDiagnostics, syntaxCheck };

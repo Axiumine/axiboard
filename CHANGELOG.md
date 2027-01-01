@@ -74,6 +74,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server an action of an agent can have a key after `ctrl+]`, and its prompt can be used in a scheduled task.
 - Axiboard Server's **Commands** lists the agents and squads a session can name with `@`, and the review of a project's agent setup opens a changed file.
 - In Axiboard Server the agent of a session, on its header and its card, opens the agent's page.
+- Axiboard Server's editor has tabs, kept across restarts, with pin, close others, to the right and saved, a list of the open files, and Go Back and Go Forward.
+- Axiboard Server keeps text not saved yet, as the desktop does, and brings it back after a lost line, a crash or a restart, also for a file renamed or moved in its tree. It lists the files with unsaved changes.
+- Axiboard Server has New Untitled File, in the editor and in the command palette.
+- Axiboard Server's editor has the desktop's commands on the text, several cursors, Vim mode, a status line and colours for the usual languages.
+- Axiboard Server's editor uses the project's language servers: errors and warnings, suggestions, signature help, hover, go to definition and usages, and rename.
+- Axiboard Server checks the syntax of JSON, YAML and dotenv files, and formats a file or a selection.
+- Axiboard Server previews Markdown, JSON, HTML, PDF and PowerPoint files (`ctrl+t` goes between text and preview).
+- Axiboard Server's file tree has the desktop's menu (`.`): add to a chat, Open With, compare, open to the side, Find in Folder and Move files here.
+- Axiboard Server's Opened files pins and orders files and projects, opens several at once or a file by its path, and lists the unsaved changes first.
+- Axiboard Server's Timeline opens a file at a version, shows a commit in History, and copies its ID and message.
+- `axiboard-server file…` opens those files.
 
 ### Changed
 

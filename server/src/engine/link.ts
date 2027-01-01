@@ -10,6 +10,7 @@ import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult
 import type { ComputerEvent, Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
 import { createLastOutput } from './last-output';
+import { lspDoors } from './lsp-doors';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
@@ -20,15 +21,15 @@ const BATCH_MS = 5;
 /**
  * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
  * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
- * a file on screen that was written to; a session that continues another one.
+ * a file on screen that was written to; a session that continues another one; a change of the opened files.
  */
-const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed']);
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed', 'lsp-message', 'lsp-state', 'opened-files-changed']);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
 
 /** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front. */
-const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked']);
+const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
@@ -209,12 +210,14 @@ export function createLink(parts: LinkParts): LocalLink {
     else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
   const stopPages = hearPages(emit, isHeard);
+  const lsp = lspDoors(parts.getHandler);
   const close = (): void => {
+    lsp.close();
     removeSink();
     stopPages();
     projects.stop();
     onClientClosed(client);
   };
-  const raw = rawCalls(parts, client);
+  const raw = rawCalls({ ...parts, getHandler: lsp.getHandler }, client);
   return { link: { ...calls(raw), onEvent: add }, raw, close };
 }

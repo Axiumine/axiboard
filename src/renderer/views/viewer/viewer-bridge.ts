@@ -99,8 +99,7 @@ export function storedPreview(key: string | undefined, byDefault: boolean): bool
 
 // How long after the last edit the draft is written, and the longest it waits
 // while the typing goes on.
-export const VIEWER_DRAFT_DELAY_MS = 300;
-export const VIEWER_DRAFT_MAX_WAIT_MS = 2000;
+export { DRAFT_DELAY_MS as VIEWER_DRAFT_DELAY_MS, DRAFT_MAX_WAIT_MS as VIEWER_DRAFT_MAX_WAIT_MS } from '../../../../shared/src/editor-text';
 /** Whether two texts differ in their line breaks at most. */
 export function sameViewerText(a: string | null | undefined, b: string | null | undefined): boolean {
   return editorGlobal('cmNormalizeEol') ? requireEditorGlobal('cmNormalizeEol')(a, '\n') === requireEditorGlobal('cmNormalizeEol')(b, '\n') : a === b;

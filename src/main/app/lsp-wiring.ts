@@ -10,6 +10,7 @@ import { app, BrowserWindow, webContents } from 'electron';
 import type { WebContents } from 'electron';
 import fs from 'fs';
 import path from 'path';
+import { emit } from '../broadcast';
 import { createFormatter } from '../formatter';
 import { register as registerLsp } from '../ipc/lsp';
 import type { LspDeps } from '../ipc/lsp';
@@ -70,6 +71,11 @@ function createServers({ db, log, getSetting }: LspWiringDeps) {
     send: (ownerId, channel, ...args) => {
       if (ownerId === DEVICE_OWNER) {
         headless.receive(channel, args[0], args[1]);
+        return;
+      }
+      // Below it are the windows of Axiboard Server's interface, which hear the engine as a client does (broadcast.ts).
+      if (ownerId < DEVICE_OWNER) {
+        emit(channel, ...args);
         return;
       }
       const target = webContents.fromId(ownerId);

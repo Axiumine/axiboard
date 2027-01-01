@@ -90,9 +90,7 @@ function goKeys(on: Acting): KeyBinding[] {
     });
   return [
     { key: 'ctrl+n', label: 'next change', run: go(1) },
-    { key: 'alt+down', run: go(1) },
     { key: 'ctrl+p', label: 'previous change', run: go(-1) },
-    { key: 'alt+up', run: go(-1) },
   ];
 }
 

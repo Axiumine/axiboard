@@ -32,7 +32,7 @@ export async function saveAsked({ link, dialogs }: { link: Link; dialogs: Dialog
   }
 }
 
-export async function saveCopies({ link, dialogs, root }: Explorer, entries: readonly FileEntry[]): Promise<void> {
+export async function saveCopies({ link, dialogs, root }: Pick<Explorer, 'link' | 'dialogs' | 'root'>, entries: readonly FileEntry[]): Promise<void> {
   if (!entries.length) return;
   const destination = await askDestination(dialogs);
   if (!destination) return;

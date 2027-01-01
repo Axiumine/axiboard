@@ -40,9 +40,9 @@ test('each line changed from the staged copy has its sign, and the keys go from 
   assert.match(frame, /-\s*5\s+five/);
   await screen.press('ctrl+n', 'ctrl+o');
   assert.match(await screen.frame(), /Before this change:[\s\S]*- two/);
-  await screen.press('alt+down');
+  await screen.press('ctrl+n');
   assert.match(await screen.frame(), /Before this change:[\s\S]*- four/);
-  await screen.press('ctrl+p', 'alt+up', 'ctrl+o');
+  await screen.press('ctrl+p', 'ctrl+p', 'ctrl+o');
   assert.doesNotMatch(await screen.frame(), /Before this change/);
   // On the first line, which is new: taking it back removes it.
   await screen.press('alt+z');

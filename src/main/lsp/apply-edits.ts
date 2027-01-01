@@ -9,20 +9,10 @@
 import fs from 'fs';
 import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
+import { applyTextEdits, offsetAt, type TextEdit } from '../../../shared/src/text-edits';
 
-/** An LSP position: line and UTF-16 character. */
-export interface Position {
-  line: number;
-  character: number;
-}
-export interface Range {
-  start: Position;
-  end: Position;
-}
-export interface TextEdit {
-  range: Range;
-  newText: string;
-}
+export { applyTextEdits, offsetAt };
+export type { TextEdit };
 export type FileEdits = Record<string, TextEdit[]>;
 
 export interface WriteOptions {
@@ -33,26 +23,6 @@ export interface WriteOptions {
 export type WriteResult = { ok: true; files: number } | { error: string };
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(fieldsIn(err).message));
-
-/** The offset of an LSP position in `text` (a character past a line's end is its end). */
-export function offsetAt(text: string, lineStarts: number[], { line, character }: Position): number {
-  if (line >= lineStarts.length) return text.length;
-  // A position a server should not send (a negative line) still gives NaN.
-  const start = Number(lineStarts[line]);
-  let end = line + 1 < lineStarts.length ? Number(lineStarts[line + 1]) - 1 : text.length;
-  if (end > start && text[end - 1] === '\r') end--;
-  return Math.min(start + character, end);
-}
-
-/** `text` with the TextEdits applied (they must not overlap, as LSP says). */
-export function applyTextEdits(text: string, edits: TextEdit[]): string {
-  const lineStarts: number[] = [0];
-  for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1);
-  const spans = edits.map((e) => ({ from: offsetAt(text, lineStarts, e.range.start), to: offsetAt(text, lineStarts, e.range.end), insert: e.newText })).sort((a, b) => b.from - a.from || b.to - a.to);
-  let out = text;
-  for (const span of spans) out = out.slice(0, span.from) + span.insert + out.slice(span.to);
-  return out;
-}
 
 /**
  * Write `fileEdits` ({ [path]: TextEdit[] }) to disk. Every file must be inside

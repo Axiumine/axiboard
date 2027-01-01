@@ -95,20 +95,17 @@ test('a file with CRLF line endings keeps them when it is saved', async () => {
   await screen.destroy();
 });
 
-test('escape goes back, and asks first when there are edits', async () => {
+test('escape goes back with no question: the edits are kept as a draft', async () => {
   const link = createFakeLink({ 'read-project-file': text('body') });
   const screen = await open(link);
   await screen.run(() => screen.hosts.navigation.navigation.open('files.tree', {}));
   await screen.type('Z');
-  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['your edits of notes.txt']);
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   await screen.press('escape');
-  assert.equal(titleOfDialog(screen), 'Leave without saving?');
-  await answer(screen, false);
-  assert.equal(screen.place().viewId, 'files.tree');
-  await screen.press('escape');
-  await answer(screen, true);
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
   assert.equal(screen.place().viewId, 'files.editor');
   await screen.destroy();
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/notes.txt', { content: 'Zbody', base: 'body' }]]);
 });
 
 /** The editor as the shell draws it: with the target of the place on top. */

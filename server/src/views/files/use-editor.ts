@@ -1,68 +1,138 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The text being edited: what is saved, what is not, and saving it.
+// The text being edited: what is saved, what is not, saving it, and the copy of the unsaved text the engine keeps
+// (editor-drafts.ts), which brings it back after a lost line, a crash or a restart.
 import type { TextareaRenderable } from '@opentui/core';
+import { detectEol } from '@axiboard/shared/editor-text';
 import { useRef, useState, type RefObject } from 'react';
-import { useShell, useUnsaved } from '../../ui/hooks';
-import { asRead, withLf } from '../../ui/line-endings';
+import { useShell } from '../../ui/hooks';
+import { withLf } from '../../ui/line-endings';
+import { plainText } from '../../ui/plain-text';
 import { refName, type FileRef } from './document';
+import type { Draft } from './editor-drafts';
 import { saveDraft } from './editor-save';
 import { useDisk, type Disk, type Saved, type Text } from './use-disk';
+import { useKeeper, type Kept } from './use-keeper';
 
 export interface Editing {
   readonly area: RefObject<TextareaRenderable | null>;
+  /** What the textarea starts with: the unsaved text kept for the file, else the file's. */
+  readonly initial: string;
   readonly dirty: boolean;
   readonly saving: boolean;
   /** What the last save wrote; null before one. The change marks are measured from it then. */
   readonly lastSave: string | null;
+  /** The line endings the file is saved with. */
+  readonly eol: string;
+  readonly setEol: (eol: string) => void;
   /** The text as it is now. */
   readonly text: () => string;
+  /** The text as a save would write it, with the line endings chosen. */
+  readonly content: () => string;
   readonly changed: () => void;
-  readonly save: () => Promise<void>;
+  /** Answers whether the text is now in the file. */
+  readonly save: () => Promise<boolean>;
   /** Reads the file again; with edits, it asks first, as they are lost. */
   readonly reload: () => Promise<void>;
-  /** With edits, the shell asks first. */
-  readonly close: () => void;
+  /** The edits are let go, and their copy with them. */
+  readonly discard: () => void;
+  /** Whether it differs from the file, this moment. */
+  readonly isDirty: () => boolean;
   /** The file as it changes on disk under the editor. */
   readonly disk: Disk;
+  readonly kept: Kept;
 }
 
-/** What the file has, as last read or saved, and whether the textarea differs from it. */
-function useWritten(opened: Text) {
-  const saved = useRef<Saved>({ content: opened.content, version: opened.version, missing: opened.missing ?? false });
-  const [dirty, setDirty] = useState(false);
-  const note = (text: string): void => setDirty(text !== withLf(saved.current.content));
-  return { saved, dirty, note };
+/** No file has this version: a save that passes it is answered CHANGED, and asks. */
+export const UNREAD_VERSION = '0'.repeat(40);
+
+interface Opening {
+  readonly file: FileRef;
+  readonly opened: Text;
+  readonly draft: Draft | null;
 }
 
-export function useEditor(file: FileRef, opened: Text): Editing {
-  const { link, dialogs, navigation } = useShell();
+const withEol = (text: string, eol: string): string => (eol === '\r\n' ? withLf(text).replaceAll('\n', '\r\n') : text);
+
+/** The draft to put back: one that says something else than the file. */
+function restored({ opened, draft }: Opening): { draft: Draft | null; conflict: Text | null; saved: Saved } {
+  const saved = { content: opened.content, version: opened.version, missing: opened.missing ?? false };
+  if (!draft || withLf(draft.content) === withLf(opened.content)) return { draft: null, conflict: null, saved };
+  // The file moved on since the edits began: which stays is asked, and a save before that asks too.
+  if (saved.missing || withLf(draft.base) === withLf(opened.content)) return { draft, conflict: null, saved };
+  return { draft, conflict: opened, saved: { ...saved, version: UNREAD_VERSION, base: draft.base } };
+}
+
+/** What the file has, as last read or saved, the text here, and whether the two differ. */
+function useWritten(opening: Opening) {
+  const [start] = useState(() => restored(opening));
+  const first = start.draft?.content ?? start.saved.content;
+  const saved = useRef<Saved>(start.saved);
+  const latest = useRef(withLf(first));
+  const eol = useRef(detectEol(first));
+  const isDirty = (): boolean => latest.current !== withLf(saved.current.content) || eol.current !== detectEol(saved.current.content);
+  const [dirty, setDirty] = useState(isDirty);
+  const [, setEndings] = useState(eol.current);
+  const note = (text: string): void => {
+    latest.current = text;
+    setDirty(isDirty());
+  };
+  // Until the user says which stays, the draft keeps the text its edits started from.
+  const held = (): Draft & { dirty: boolean } => ({ content: withEol(latest.current, eol.current), base: saved.current.base ?? saved.current.content, dirty: isDirty() });
+  const endings = (next: string): void => {
+    eol.current = next;
+    setEndings(next);
+    setDirty(isDirty());
+  };
+  return { start, saved, latest, eol, dirty, note, held, endings, isDirty };
+}
+
+export function useEditor(opening: Opening, saveAs?: (content: string, discard: () => void) => Promise<boolean>): Editing {
+  const { file } = opening;
+  const { link, dialogs } = useShell();
   const area = useRef<TextareaRenderable>(null);
-  const written = useWritten(opened);
-  useUnsaved(written.dirty ? `your edits of ${refName(file)}` : null);
+  const written = useWritten(opening);
+  const reread = useRef<() => unknown>(() => undefined);
+  const kept = useKeeper(file, { area, read: written.held, draft: opening.draft, note: written.note, clean: () => reread.current() });
   const [saving, setSaving] = useState(false);
   const [lastSave, setLastSave] = useState<string | null>(null);
   const text = (): string => String(area.current?.plainText);
-  const disk = useDisk(file, { area, written });
+  const changed = (): void => {
+    written.note(text());
+    kept.keeper.note();
+  };
+  const disk = useDisk(file, { area, written: { saved: written.saved, note: changed, took: (content) => written.endings(detectEol(content)) }, conflict: written.start.conflict });
+  reread.current = disk.read;
   const reload = async (): Promise<void> => {
     // Changed on disk under the edits: which stays is asked.
     if (disk.changed) return disk.ask(disk.changed);
-    if (written.dirty && !(await dialogs.confirm({ title: 'Reload the file?', text: `Your changes to ${refName(file)} are lost.`, yes: 'Reload', danger: true }))) return;
+    if (written.isDirty() && !(await dialogs.confirm({ title: 'Reload the file?', text: `Your changes to ${plainText(refName(file))} are lost.`, yes: 'Reload', danger: true }))) return;
     await disk.read();
   };
-  const save = async (): Promise<void> => {
-    const content = asRead(text(), written.saved.current.content);
-    setSaving(true);
+  const store = async (content: string): Promise<boolean> => {
     const outcome = await saveDraft({ link, dialogs }, file, { ...written.saved.current, content });
-    setSaving(false);
-    if (outcome.kind === 'reload') return disk.read();
-    if (outcome.kind !== 'saved') return;
+    if (outcome.kind === 'reload') await disk.read();
+    if (outcome.kind !== 'saved') return false;
     written.saved.current = { content, version: outcome.version, missing: false };
     setLastSave(content);
     written.note(text());
+    kept.keeper.flush();
     disk.forget();
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored name with nothing repeated
     dialogs.notice(/^local(\.env)?\.sh$/.test(refName(file)) ? 'Saved. Running sessions keep the environment they started with.' : 'Saved');
+    return true;
   };
-  return { area, dirty: written.dirty, saving, lastSave, text, changed: () => written.note(text()), save, reload, close: () => navigation.close(), disk };
+  const content = (): string => withEol(text(), written.eol.current);
+  const save = async (): Promise<boolean> => {
+    if (saveAs) return saveAs(content(), kept.keeper.discard);
+    setSaving(true);
+    const done = await store(content());
+    setSaving(false);
+    return done;
+  };
+  const setEol = (next: string): void => {
+    written.endings(next);
+    kept.keeper.note();
+  };
+  return { area, initial: written.latest.current, dirty: written.dirty, saving, lastSave, eol: written.eol.current, setEol, text, content, changed, save, reload, discard: kept.keeper.discard, isDirty: written.isDirty, disk, kept };
 }

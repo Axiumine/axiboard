@@ -17,9 +17,11 @@ export interface SplitProps {
   readonly ratio?: number | undefined;
   /** A click on a side gives it the keyboard. */
   readonly onSide?: ((side: 'left' | 'right') => void) | undefined;
+  /** The right side is gone: the left one takes all, and stays as it was drawn. */
+  readonly alone?: boolean | undefined;
 }
 
-export function Split({ left, right, side, ratio = 0.35, onSide }: SplitProps): ReactNode {
+export function Split({ left, right, side, ratio = 0.35, onSide, alone = false }: SplitProps): ReactNode {
   const theme = useTheme();
   const box = useRef<BoxRenderable>(null);
   const [width, setWidth] = useState(200);
@@ -35,9 +37,9 @@ export function Split({ left, right, side, ratio = 0.35, onSide }: SplitProps): 
   );
   return (
     <box ref={box} flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onSizeChange={measure}>
-      {pane('left', left, narrow ? { flexGrow: 1 } : { width: Math.max(20, Math.floor(width * ratio)), flexShrink: 0 })}
-      {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={divider} />}
-      {pane('right', right, { flexGrow: 1, flexShrink: 1, flexBasis: 0 })}
+      {pane('left', left, narrow || alone ? { flexGrow: 1 } : { width: Math.max(20, Math.floor(width * ratio)), flexShrink: 0 })}
+      {narrow || alone ? null : <box width={1} flexShrink={0} border={['left']} borderColor={divider} />}
+      {alone ? null : pane('right', right, { flexGrow: 1, flexShrink: 1, flexBasis: 0 })}
     </box>
   );
 }

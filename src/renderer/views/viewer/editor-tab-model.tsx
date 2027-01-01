@@ -17,13 +17,6 @@ interface EditorTabsProjectTree {
 
 export type { EditorTabData };
 
-/** A file of the bar, for the labels: its path and the name of its project. */
-export interface EditorLabelFile {
-  /** As the host handed it over: written as String() writes it. */
-  filePath: unknown;
-  project?: string;
-}
-
 /** What a tab says of its file's syntax check. */
 export interface EditorSyntax {
   errors?: number;
@@ -134,35 +127,7 @@ export function editorProjectName(filePath: string): string {
   return editorProjectRoot(filePath)?.name || '';
 }
 
-/**
- * The tabs a close action of a tab's menu closes, in the bar's order. `tabs`
- * are the bar's ({ pinned }), `target` the one clicked. Only 'close' and 'all'
- * take a pinned tab.
- */
-export function editorTabsToClose<T extends { pinned?: boolean }>(tabs: T[], action: string, target: T, isDirty: (tab: T) => boolean = () => false): T[] {
-  const at = tabs.indexOf(target);
-  if (action === 'all') return [...tabs];
-  if (action === 'saved') return tabs.filter((tab) => !tab.pinned && !isDirty(tab));
-  if (at < 0) return [];
-  if (action === 'close') return [target];
-  if (action === 'others') return tabs.filter((tab) => tab !== target && !tab.pinned);
-  if (action === 'right') return tabs.slice(at + 1).filter((tab) => !tab.pinned);
-  return [];
-}
-
-/** The bar with the pinned tabs first, each of the two groups in its order. */
-export function editorPinnedFirst<T extends { pinned?: boolean }>(tabs: T[]): T[] {
-  return [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
-}
-
-/** The bar once `tab` is pinned or unpinned: it moves to where the pinned tabs end. */
-export function editorTabsAfterPin<T extends { pinned?: boolean }>(tabs: T[], tab: T, pinned: unknown): T[] {
-  const others = tabs.filter((other) => other !== tab);
-  const end = others.filter((other) => other.pinned).length;
-  tab.pinned = !!pinned;
-  others.splice(end, 0, tab);
-  return others;
-}
+export { editorPinnedFirst, editorTabLabels, editorTabsAfterPin, editorTabsToClose } from '../../../../shared/src/editor-tabs-model';
 
 export function editorFileName(filePath: string | null | undefined): string {
   const path = filePath || '';
@@ -193,58 +158,4 @@ export function editorTabSyntax(syntax: EditorSyntax | null | undefined): { vali
   const root = document.createElement('span');
   mountIsland(root, <EditorTabSyntax syntax={syntax} />, { sync: true });
   return { valid: !syntax.errors, element: present(root.querySelector<HTMLElement>('*'), 'mark of the syntax check') };
-}
-
-/**
- * What each open file's tab says, in the order given ({ filePath, project }).
- * A name only one file has is enough. Files of one name get the folders before
- * it, back to where their paths differ. When they belong to different
- * projects, the project's name comes first, and folders only tell apart the
- * files one project has more than once.
- */
-export function editorTabLabels(files: EditorLabelFile[]): string[] {
-  const parts = files.map((f) => String(f.filePath).split(/[\\/]/).filter(Boolean));
-  const partsOf = (i: number): string[] => present(parts[i], 'parts of a path');
-  const fileOf = (i: number): EditorLabelFile => present(files[i], 'file');
-  const projectOf = (i: number): string => fileOf(i).project || '';
-  const nameOf = (i: number): string => partsOf(i).at(-1) || String(fileOf(i).filePath);
-  // The shortest end of path i that no other path of `among` ends with.
-  const ending = (i: number, among: number[]): string => {
-    const own = partsOf(i);
-    for (let n = 1; n < own.length; n++) {
-      const tail = own.slice(-n).join('/');
-      if (among.every((j) => j === i || partsOf(j).slice(-n).join('/') !== tail)) return tail;
-    }
-    return own.join('/') || nameOf(i);
-  };
-  const withProject = (i: number, rest: string): string => (projectOf(i) ? `${projectOf(i)} · ${rest}` : rest);
-
-  const byName = new Map<string, number[]>();
-  files.forEach((_file, i) => {
-    byName.set(nameOf(i), [...(byName.get(nameOf(i)) ?? []), i]);
-  });
-  const labels: string[] = [];
-  for (const group of byName.values()) {
-    if (new Set(group.map(projectOf)).size < 2) {
-      for (const i of group) labels[i] = ending(i, group);
-      continue;
-    }
-    for (const i of group) {
-      labels[i] = projectOf(i)
-        ? withProject(
-            i,
-            ending(
-              i,
-              group.filter((j) => projectOf(j) === projectOf(i)),
-            ),
-          )
-        : ending(i, group);
-    }
-    // Two projects of one name: the folders tell their files apart.
-    const said = group.map((i) => labels[i]);
-    group.forEach((i, at) => {
-      if (said.indexOf(said[at]) !== said.lastIndexOf(said[at])) labels[i] = withProject(i, ending(i, group));
-    });
-  }
-  return labels;
 }

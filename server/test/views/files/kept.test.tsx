@@ -139,6 +139,8 @@ test('a save that fails says why, also when the file cannot be looked for', asyn
   await screen.destroy();
   const listed = createFakeLink({ 'read-listed-file': text, 'save-listed-file': { ok: false, error: 'Read only' } });
   const other = await renderView(viewOf(VIEWS, 'files.listed-editor'), { focusOn: { filePath: '/w/a.md' } }, listed, { width: 120 });
+  // Markdown opens as its preview: ctrl+t goes to the text.
+  await other.press('ctrl+t');
   await other.type('X');
   await other.press('ctrl+s');
   assert.equal(notice(other), 'Read only');

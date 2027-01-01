@@ -213,6 +213,21 @@ test('messages, close and restart go to the window own sessions', async () => {
   ]);
 });
 
+test('a client with no window says which one it is, and no window is watched for it', async () => {
+  const { ipc, calls } = lspWorld();
+  const event = { owner: -2 };
+  assert.deepEqual(await ipc.handlers.get('lsp-open')(event, '/a.ts'), { sessionId: 's1' });
+  ipc.listeners.get('lsp-send')(event, 's1', '{}');
+  await ipc.handlers.get('lsp-close')(event, 's1');
+  ipc.handlers.get('lsp-restart')(event, 's1');
+  assert.deepEqual(calls, [
+    ['open', { ownerId: -2, filePath: '/a.ts' }],
+    ['fromClient', [-2, 's1', '{}']],
+    ['close', [-2, 's1']],
+    ['restart', [-2, 's1']],
+  ]);
+});
+
 test('the project servers are summarised with detection only when language servers are on', async () => {
   const on = lspWorld();
   await on.ipc.invoke('lsp-project-servers', 'p1');

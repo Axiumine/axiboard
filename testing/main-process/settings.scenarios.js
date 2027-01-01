@@ -101,6 +101,21 @@ test("what a server says for a paired device reaches no window, and a device's g
   assert.deepEqual(asked, [['p', '/p', 'search_graph', { limit: 1 }]]);
 });
 
+test('what a server says for a window of Axiboard Server goes to every listener, not to a window of the app', async () => {
+  const ctx = await fresh();
+  const manager = h.having(ctx.first('createLspManager').args[0], 'send');
+  /** @type {typeof import('../../src/main/broadcast')} */
+  const { addSink } = require(h.src('broadcast.ts'));
+  /** @type {unknown[][]} */
+  const heard = [];
+  const stop = addSink((channel, args) => {
+    if (channel === 'lsp-state') heard.push(args);
+  });
+  manager.send(-2, 'lsp-state', 's1', { state: 'ready' });
+  stop();
+  assert.deepEqual(heard, [['s1', { state: 'ready' }]]);
+});
+
 test('a window that asked for a language server is watched once, and its servers close with it', async () => {
   const ctx = await fresh();
   /** @type {{ watchLspOwner(sender: { id: number } | null | undefined): void; lspManager: object }} */

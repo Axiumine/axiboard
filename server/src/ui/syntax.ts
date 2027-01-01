@@ -31,6 +31,8 @@ export function syntaxStyles(theme: Theme): Record<string, StyleDefinitionInput>
     'markup.link': { fg: theme.info, underline: true },
     'markup.list': { fg: theme.accent },
     'markup.quote': { fg: theme.muted, italic: true },
+    // The other cursors of the editor, where several write at once.
+    cursor: { fg: theme.selectedText, bg: theme.selected },
   };
 }
 

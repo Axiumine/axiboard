@@ -123,10 +123,10 @@ test('a screen that cannot be drawn says why on the terminal', async (context) =
   assert.deepEqual(exits, [1]);
 });
 
-async function started(context: TestContext, more: Partial<Engine> = {}) {
+async function started(context: TestContext, more: Partial<Engine> = {}, argv: string[] = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
   context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
-  const made = program();
+  const made = program(argv);
   const stopped: number[] = [];
   const link = createDemoLink();
   const engine: Engine = {
@@ -264,4 +264,18 @@ test('the prefix it saves is kept for the next start, and quit ends in order', a
   // What waited to be written is written as the program ends.
   assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+]/);
   assert.deepEqual([shell.exits, shell.stopped], [[0], [1]]);
+});
+
+test('files named on the command line join the Opened files list and open', async (context) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-files-'));
+  context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const file = path.join(folder, 'notes.txt');
+  fs.writeFileSync(file, 'tide');
+  const link = createDemoLink();
+  link.answer('add-opened-files', { opened: [], pinned: [], added: [file] });
+  const shell = await started(context, { link }, [path.relative(process.cwd(), file)]);
+  await shell.until(() => link.callsOf('add-opened-files').length === 1);
+  assert.deepEqual(link.callsOf('add-opened-files'), [[[file]]]);
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length === 1);
 });

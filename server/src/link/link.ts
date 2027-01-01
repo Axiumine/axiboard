@@ -7,7 +7,7 @@ import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-
 import type { AskListener } from './window-wire';
 
 /** An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists. */
-export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed';
+export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed' | 'lsp-message' | 'lsp-state' | 'language-servers-changed' | 'opened-files-changed' | 'draft-changed';
 
 /** An event of the engine, as a phone gets it or as the computer does: its name and its arguments. */
 export interface LinkEvent {

@@ -14,9 +14,10 @@ import { messageIn } from '../../common/unknown-values';
 import type { GraphDefinitionDeps } from '../lsp/graph-definition';
 import { registerNavigation } from './editor-navigation';
 
-interface IpcEvent {
-  sender: WebContents;
-}
+/** The window that asks. A client in this process with no window (Axiboard Server's interface) says which one it is. */
+type IpcEvent = { sender: WebContents; owner?: undefined } | { sender?: undefined; owner: number };
+
+const ownerOf = (event: IpcEvent): number => (event.sender ? event.sender.id : event.owner);
 
 type FolderOf = GraphDefinitionDeps['folderOf'];
 
@@ -58,19 +59,19 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('lsp-open', async (event: IpcEvent, filePath: unknown) => {
     const { watchLspOwner, lspManager, log } = get();
     try {
-      watchLspOwner(event.sender);
-      return await lspManager.open({ ownerId: event.sender.id, filePath });
+      if (event.sender) watchLspOwner(event.sender);
+      return await lspManager.open({ ownerId: ownerOf(event), filePath });
     } catch (err) {
       log.error('[lsp] open', err);
       return { unavailable: 'error', error: messageIn(err) };
     }
   });
-  ipcMain.on('lsp-send', (event: IpcEvent, sessionId: unknown, message: unknown) => get().lspManager.fromClient(event.sender.id, sessionId, message));
+  ipcMain.on('lsp-send', (event: IpcEvent, sessionId: unknown, message: unknown) => get().lspManager.fromClient(ownerOf(event), sessionId, message));
   ipcMain.handle('lsp-close', async (event: IpcEvent, sessionId: unknown) => {
-    await get().lspManager.close(event.sender.id, sessionId);
+    await get().lspManager.close(ownerOf(event), sessionId);
     return { ok: true };
   });
-  ipcMain.handle('lsp-restart', (event: IpcEvent, sessionId: unknown) => get().lspManager.restart(event.sender.id, sessionId));
+  ipcMain.handle('lsp-restart', (event: IpcEvent, sessionId: unknown) => get().lspManager.restart(ownerOf(event), sessionId));
   registerProjectServers(ipcMain, guarded, get);
   registerFileChanges(ipcMain, { guarded, guardedEvent }, get);
   // Definitions, usages and implementations through the code graph (editor-navigation.ts).

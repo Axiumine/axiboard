@@ -23,6 +23,7 @@ import { indentUnit } from '@codemirror/language';
 import type { LspOpenAnswer } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
 import { isRecord } from '../../../common/unknown-values';
+import { lspPlaces, type LspPlace } from '../../../../shared/src/lsp-places';
 
 // ── What the main process and the server say ───────────────────────
 
@@ -47,24 +48,9 @@ interface LspTextEdit {
   range: LspRange;
   newText: string;
 }
-/** Location | LocationLink, as a server writes them. */
-interface LspLocation {
-  uri?: string;
-  range?: LspRange;
-  targetUri?: string;
-  targetRange?: LspRange;
-  targetSelectionRange?: LspRange;
-}
-type LspLocationResponse = LspLocation | LspLocation[] | null | undefined;
 interface LspWorkspaceEdit {
   changes?: Record<string, LspTextEdit[]>;
   documentChanges?: ({ textDocument?: { uri: string }; edits?: LspTextEdit[] } | null | undefined)[];
-}
-/** A place in a file (0-based line and character). */
-interface LspPlace {
-  file: string;
-  line: number;
-  character: number;
 }
 
 /** A file an editor of the window shows. */
@@ -256,20 +242,9 @@ function clientFor(session: LspSession): ClientEntry {
 
 // ── Locations ───────────────────────────────────────────────────────
 
-/** An answer of one place, of several or of none, as a list. */
-function locationList(response: LspLocationResponse): LspLocation[] {
-  if (Array.isArray(response)) return response;
-  return response ? [response] : [];
-}
-
 /** Location | Location[] | LocationLink[] as [{ file, line, character }] (0-based line and character). */
-function locations(response: LspLocationResponse): LspPlace[] {
-  return locationList(response).flatMap((loc) => {
-    const uri = loc.targetUri || loc.uri;
-    const range = loc.targetSelectionRange || loc.targetRange || loc.range;
-    if (!uri || !range) return [];
-    return [{ file: uriPath(uri), line: range.start.line, character: range.start.character }];
-  });
+function locations(response: unknown): LspPlace[] {
+  return lspPlaces(response, uriPath);
 }
 
 /** What a server is asked about the symbol at the cursor. */
@@ -286,7 +261,7 @@ async function placesAt(client: LSPClient, view: EditorView, relation: LspRelati
     ...(relation === 'references' ? { context: { includeDeclaration: false } } : {}),
   };
   try {
-    return locations(await client.request<unknown, LspLocationResponse>(`textDocument/${relation}`, params));
+    return locations(await client.request<unknown, unknown>(`textDocument/${relation}`, params));
   } catch {
     return null;
   }

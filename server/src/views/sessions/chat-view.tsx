@@ -13,6 +13,7 @@ import { Prepared, usePrepared } from '../../ui/prepared';
 import { Scroll } from '../../ui/scroll';
 import { Message } from '../../ui/state';
 import { sessionOf } from '../../ui/target';
+import { ThemeContext, plainCode, useTheme } from '../../ui/theme';
 import { useNow } from '../attempt';
 import { useSeen } from '../terminal/seen';
 import { openBlockMenu, type BlockTools } from './chat-actions';
@@ -38,6 +39,17 @@ function status(reading: Reading, shown: number, query: string): string | null {
   if (query) return `${shown} with "${query}"`;
   if (reading.earlier) return `${reading.earlier} earlier messages: p reads them`;
   return reading.items.length ? null : 'Nothing was said yet';
+}
+
+/** The code of what is said in its colours, or plain while "Syntax highlighting" is off. */
+function CodeColours({ on, children }: Readonly<{ on: boolean; children: ReactNode }>): ReactNode {
+  const theme = useTheme();
+  return <ThemeContext.Provider value={on ? theme : plainCode(theme)}>{children}</ThemeContext.Provider>;
+}
+
+/** While the CLI asks something, what is written waits. */
+function Held({ cli, writing, waits }: Readonly<{ cli: string; writing: boolean; waits: boolean }>): ReactNode {
+  return writing && waits ? <Message text={`${cli} is asking: what you write is kept, and can be sent once that is answered.`} tone="warning" /> : null;
 }
 
 interface Asking {
@@ -66,8 +78,8 @@ function useChat({ sessionId, focused }: Asking) {
   const session = useChatSession(sessionId);
   const choices = useReadingChoices();
   const now = useNow();
-  const rows = withSeparators(groupTools([...reading.items]), now);
-  const all = blocksOf(rows, choices.expanded, choices.opened);
+  const rows = withSeparators(groupTools([...reading.items], session.questions), now);
+  const all = blocksOf(rows, choices.expanded, choices.opened, session.questions);
   const blocks = choices.query ? findBlocks(all, choices.query) : all;
   const prompts = promptsOf([...reading.items]);
   const box = useRef<ScrollBoxRenderable>(null);
@@ -136,21 +148,29 @@ export function ChatView({ target, focused, below }: ViewProps & { readonly belo
   useReadKeys(chat, focused);
   useArrivals(chat, target, focused);
   const { reading, session, blocks, selection, call, over, show, writing, composer, tools, box } = chat;
-  if (over) return <OverView over={over} sessionId={sessionId} focused={focused} show={show} />;
+  if (over) {
+    return (
+      <CodeColours on={session.coloured || over.kind !== 'text'}>
+        <OverView over={over} sessionId={sessionId} focused={focused} show={show} />
+      </CodeColours>
+    );
+  }
   const note = status(reading, blocks.length, chat.choices.query);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {reading.error ? <Message text={`Error: ${reading.error}`} tone="danger" /> : null}
       {note ? <Message text={note} /> : null}
-      <Scroll focused={focused && !writing} follow box={box}>
-        {blocks.map((block) => (
-          <Body key={block.key} block={block} selected={block.key === selection.key} select={selection.select} menu={(chosen) => void openBlockMenu(chosen, tools)} picture={(images, at) => show({ kind: 'images', images, at })} />
-        ))}
-      </Scroll>
+      <CodeColours on={session.coloured}>
+        <Scroll focused={focused && !writing} follow box={box}>
+          {blocks.map((block) => (
+            <Body key={block.key} block={block} selected={block.key === selection.key} select={selection.select} menu={(chosen) => void openBlockMenu(chosen, tools)} picture={(images, at) => show({ kind: 'images', images, at })} />
+          ))}
+        </Scroll>
+      </CodeColours>
       <StateStrip state={session.live} cli={session.cli} waits={session.waits} shown={call !== null || openPrompt(chat.rows) !== null} writing={writing} now={chat.now} stop={() => void composer.stop()} />
       {call ? <PermissionAsk key={call.callId} sessionId={sessionId} call={call} focused={focused} typing={chat.typing} look={chat.look} /> : null}
       <Prepared yes={chat.plan} />
-      {writing && session.waits ? <Message text={`${session.cli} is asking: what you write is kept, and can be sent once that is answered.`} tone="warning" /> : null}
+      <Held cli={session.cli} writing={writing} waits={session.waits} />
       {session.writable ? <ComposerBox composer={composer} cli={session.cli} focused={focused} writing={writing} attachments={session.attachments} onPress={chat.write} /> : null}
       {below}
     </box>

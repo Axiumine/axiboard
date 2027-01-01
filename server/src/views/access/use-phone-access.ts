@@ -43,6 +43,18 @@ function usePairing(access: Access) {
       else dialogs.notice(refusal(answer) ?? 'The computer gave no pairing link', 'error');
     });
   };
+  // A code past its time pairs nobody: it is taken off the screen and said, as on the desktop.
+  const ends = pairing?.expiresAt;
+  useEffect(() => {
+    if (ends === undefined) return undefined;
+    const timer = setTimeout(() => {
+      setPairing(null);
+      dialogs.notice('The pairing code expired.');
+    }, ends - Date.now());
+    // It never keeps the program running by itself.
+    timer.unref();
+    return () => clearTimeout(timer);
+  }, [ends, dialogs]);
   const open = pairing !== null;
   // The code stops being valid when it is no longer shown, however the view is left, as the desktop's dialog does.
   useEffect(() => {

@@ -2,24 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Whether what Axiboard works with on this computer is in order, with the commands to copy.
 import { INSTALLATION_HELP, type InstallationPart } from '@axiboard/shared/installation';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, Split, State, useCopy, type Tone } from '../../ui/kit';
 import { Detail } from './detail';
-import { checkAll, installationHead, installationRow, readParts, startChecking, withAnswer, type InstallationNow, type PartNow } from './installation';
-
-/** What the answers so far say, and a way to ask again. */
-function useChecks(parts: readonly InstallationPart[]): { now: InstallationNow; check: () => void } {
-  const { link } = useShell();
-  const [now, setNow] = useState(() => startChecking(parts, null));
-  const check = useCallback(() => {
-    setNow((was) => startChecking(parts, was));
-    checkAll(link, parts, (answer) => setNow((was) => withAnswer(was, answer)));
-  }, [link, parts]);
-  useEffect(check, [check]);
-  return { now, check };
-}
+import { installationHead, installationRow, readParts, type PartNow } from './installation';
+import { useChecks } from './use-checks';
 
 const toneOf = ({ row, isWaiting }: PartNow): Tone => {
   if (isWaiting || !row) return 'muted';
@@ -36,11 +25,18 @@ function PartDetail({ one, focused }: { readonly one: PartNow | undefined; reado
 function Checks({ parts, focused }: { readonly parts: readonly InstallationPart[]; readonly focused: boolean }): ReactNode {
   const { now, check } = useChecks(parts);
   const copy = useCopy();
+  const { navigation } = useShell();
   const [selected, setSelected] = useState<string | null>(null);
   const [side, setSide] = useState<'left' | 'right'>('left');
   const open = now.parts.find(({ part }) => part.id === selected);
   const command = open?.row?.command;
-  useKeys(focused, [{ key: 'r', label: 'check again', run: check }, ...(command ? [{ key: 'c', label: 'copy command', run: () => copy(command) }] : []), { key: 'tab', label: 'side', run: () => setSide(side === 'left' ? 'right' : 'left') }]);
+  useKeys(focused, [
+    { key: 'r', label: 'check again', run: check },
+    ...(command ? [{ key: 'c', label: 'copy command', run: () => copy(command) }] : []),
+    // The desktop's "Show the log", beside "Check again".
+    { key: 'l', label: 'show the log', run: () => navigation.open('installers.log', {}) },
+    { key: 'tab', label: 'side', run: () => setSide(side === 'left' ? 'right' : 'left') },
+  ]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={installationHead(now)} tone="text" />

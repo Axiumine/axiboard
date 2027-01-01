@@ -26,6 +26,8 @@ export interface BootDeps {
   choosing: <T>(file: string, run: () => T) => T;
   /** Hears the notifications the app would show (electron/notification.ts). */
   onAlert: NonNullable<Engine['onAlert']>;
+  /** Hears the restart into a new version (electron/updater.ts). */
+  onRestart: NonNullable<Engine['onRestart']>;
   process?: NodeJS.Process;
 }
 
@@ -140,7 +142,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, forPhones } = desktop;
   const getHandler = gitGraphDoors(desktop);
-  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns() };
+  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns(), firstSteps: desktop.firstSteps };
   const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
@@ -152,5 +154,5 @@ export async function boot(deps: BootDeps): Promise<Engine> {
     stopWindows();
     close();
   };
-  return { link, version, dataDir, stop: stopper(app, end), onAlert: deps.onAlert, onWindowAsk: asker.listen };
+  return { link, version, dataDir, stop: stopper(app, end), onAlert: deps.onAlert, onRestart: deps.onRestart, onWindowAsk: asker.listen };
 }

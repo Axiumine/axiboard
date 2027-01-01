@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › About: the version, the source code and the licences of the app and of the software in it.
+// Settings › Application: the version, the source code and the licences of the app and of the software in it.
 import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 import type { Link } from '../../link/link';
 import type { Choice } from '../../ui/contract';
@@ -42,14 +42,14 @@ export function licenceDocuments(link: Link): LicenceDocuments {
 
 export const LICENCES_INTRO = 'The licence of Axiboard and of the software in it.';
 
-export function aboutRows(version: string | null | undefined): SettingRow[] {
-  const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'opens'>): SettingRow => ({ id, tab: 'about', section: 'About', title, ...rest });
-  return [
-    row('version', 'Axiboard', { kind: 'info', value: version ? `version ${version}` : 'unknown', help: '' }),
-    row('source', 'Source code', { kind: 'info', value: SOURCE_ADDRESS, help: '' }),
-    row('licenses', 'Licenses', { kind: 'open', value: '', help: 'The licence of the app and of the software in it', opens: 'settings.licences' }),
-  ];
-}
+const row = (id: string, title: string, rest: Pick<SettingRow, 'section' | 'kind' | 'value' | 'help' | 'opens'>): SettingRow => ({ id, tab: 'application', title, ...rest });
+
+export const licenceRows = (): SettingRow[] => [row('licenses', 'Licenses', { section: 'About & licenses', kind: 'open', value: '', help: 'The licence of Axiboard and of the software it ships.', opens: 'settings.licences' })];
+
+/** The version in use, where the engine says nothing of its updates. */
+export const versionRow = (version: string | null | undefined): SettingRow => row('version', 'Version', { section: 'Updates', kind: 'info', value: version ? `v${version}` : 'unknown', help: '' });
+
+export const sourceRow = (): SettingRow => row('source', 'Source code', { section: 'Updates', kind: 'info', value: SOURCE_ADDRESS, help: 'Axiboard on GitHub: the code, the releases and the issues.' });
 
 export function licenceChoices(documents: readonly LicenceDocument[]): Choice[] {
   return documents.filter(({ kind }) => kind === 'text').map(({ id, title, available }) => ({ id, title, disabled: !available }));

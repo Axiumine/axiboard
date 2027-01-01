@@ -8,7 +8,8 @@ import { UnsavedContext, useShell } from './hooks';
 import type { LiveSessions } from './live-sessions';
 import type { Command } from './palette-model';
 import { PreferencesContext } from './preferences';
-import { quitText } from './quit-text';
+import { quitStoppingSessions } from './quit-stop';
+import { lostText, quitText } from './quit-text';
 import { askPrefix } from './shortcuts-dialog';
 import { sessionsOf } from './sidebar-model';
 import { unsavedOf } from './unsaved';
@@ -37,23 +38,24 @@ export interface ShellActionParts {
   readonly update: Update | null;
 }
 
-function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; changePrefix: () => void } {
+const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Shell', run });
+
+function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; stopAll: Command[]; changePrefix: () => void } {
   const { dialogs, link } = useShell();
   const unsaved = useContext(UnsavedContext);
   const preferences = useContext(PreferencesContext);
   const confirmQuit = async (): Promise<void> => {
     const stops = await quitText(link);
-    const lost = unsavedOf(unsaved);
-    const named = lost.length ? ` Not saved, and lost: ${lost.join(', ')}.` : '';
-    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${named}`, yes: 'Quit', danger: true });
+    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${lostText(unsavedOf(unsaved))}`, yes: 'Quit', danger: true });
     if (yes) quit();
   };
-  return { confirmQuit: () => void confirmQuit(), changePrefix: () => void askPrefix(dialogs, preferences) };
+  const quitStopping = (): Promise<void> => quitStoppingSessions({ link, dialogs, lost: unsavedOf(unsaved), quit, plain: confirmQuit });
+  // A second window takes nothing with it: the sessions are the first one's.
+  const stopAll = link.second ? [] : [command('quit-stop-all', () => void quitStopping())];
+  return { confirmQuit: () => void confirmQuit(), stopAll, changePrefix: () => void askPrefix(dialogs, preferences) };
 }
 
-const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Shell', run });
-
-const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }] : []);
+const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: update.label, group: 'Shell', run: update.show }] : []);
 
 /** "Switch Chat and Terminal" of the session in front, from either of the two and from any other view of it. A plain terminal has no chat, as on the desktop. */
 function switchCommands({ target, place, go }: Places, data: LiveSessions): Command[] {
@@ -66,7 +68,7 @@ export function useShellActions(parts: ShellActionParts): ShellState {
   const { places, openPalette, listKeys, reload, update } = parts;
   const [area, setArea] = useState<Area>('sidebar');
   const [zoomed, setZoomed] = useState(false);
-  const { confirmQuit, changePrefix } = useAsks(parts);
+  const { confirmQuit, stopAll, changePrefix } = useAsks(parts);
   const { navigation } = useShell();
   const focus = (): void => {
     setZoomed(false);
@@ -90,6 +92,7 @@ export function useShellActions(parts: ShellActionParts): ShellState {
     command('view-keys', listKeys),
     command('quit', confirmQuit),
     ...switchCommands(places, parts.data),
+    ...stopAll,
   ];
   // A zoomed view has no side bar beside it: giving the side bar the keyboard ends the zoom.
   const goTo = (next: Area): void => {

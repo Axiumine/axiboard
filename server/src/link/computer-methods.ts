@@ -47,6 +47,11 @@ type Channels = Partial<Record<keyof Members | keyof Here, true>>;
 
 export const COMPUTER = {
   ...AGENT_COMPUTER,
+  // The first start (views/first-steps), answered behind the window's handlers (engine/link.ts), and what GitHub says of
+  // a star for the box that asks for one (views/support).
+  'get-first-steps': true,
+  'end-first-steps': true,
+  'get-github-star': true,
   'remote-access-status': true,
   'remote-access-set-enabled': true,
   'remote-access-set-port': true,

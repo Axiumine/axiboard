@@ -92,7 +92,7 @@ test('the keys lead to hand over and to the settings, and read again', async () 
   await screen.press('h');
   assert.equal(screen.place().viewId, 'away.hand-over');
   await screen.press('o');
-  assert.equal(screen.place().viewId, 'away.settings');
+  assert.deepEqual(screen.place(), { viewId: 'settings.settings', target: { focusOn: { tab: 'agents', row: 'away:reserveDay' } } });
 });
 
 test('with nothing there each section says so, and a summary that cannot be read is said', async () => {

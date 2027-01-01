@@ -6,5 +6,6 @@ export { app } from './app';
 export { BrowserWindow, webContents } from './window';
 export { dialog } from './dialog';
 export { Notification } from './notification';
+export { powerSaveBlocker } from './power-save';
 export { safeStorage } from './safe-storage';
-export { autoUpdater, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, screen, session, ShareMenu, shell, systemPreferences, utilityProcess } from './absent';
+export { autoUpdater, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, ShareMenu, shell, systemPreferences, utilityProcess } from './absent';

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
-import { describe, mock, test } from 'node:test';
-import { setImmediate as settle } from 'node:timers/promises';
-import { imageExists, installKind, isNewer, latestVersion, updateCommand, watchUpdates, type Get, type UpdateNotice } from '../../src/engine/updates';
+import { describe, test } from 'node:test';
+import { goBackCommand, imageExists, installKind, installerOf, isNewer, latestVersion, releaseNotes, updateCommand, type Get } from '../../src/engine/updates';
 
 const answering =
   (body: unknown, ok = true): Get =>
@@ -43,12 +42,25 @@ describe('the latest release', () => {
     assert.equal(asked, 'https://api.github.com/repos/Axiumine/axiboard/releases/latest axiboard-server');
   });
 
-  test('is not known when GitHub does not say it', async () => {
+  test('is not known when GitHub does not say it, or says no version', async () => {
     assert.equal(await latestVersion(answering({ tag_name: 'v1.40.0' }, false)), null);
     assert.equal(await latestVersion(answering({})), null);
     assert.equal(await latestVersion(answering(null)), null);
     assert.equal(await latestVersion(answering('v1.40.0')), null);
+    assert.equal(await latestVersion(answering({ tag_name: 'v1.40.0/../..' })), null);
     assert.equal(await latestVersion(() => Promise.reject(new Error('offline'))), null);
+  });
+
+  test('has notes, read by its tag', async () => {
+    let asked = '';
+    const get: Get = (url, init) => {
+      asked = url;
+      return answering({ body: '### Axiboard 1.40.0' })(url, init);
+    };
+    assert.equal(await releaseNotes('1.40.0', get), '### Axiboard 1.40.0');
+    assert.equal(asked, 'https://api.github.com/repos/Axiumine/axiboard/releases/tags/v1.40.0');
+    await assert.rejects(releaseNotes('1.40.0', answering({ body: 7 })), /did not give the notes/);
+    await assert.rejects(releaseNotes('1.40.0', answering({ body: 'x' }, false)), /did not give the notes/);
   });
 });
 
@@ -78,74 +90,8 @@ describe('the image of a version', () => {
   });
 });
 
-describe('the watch', () => {
-  const HOURS = 4 * 60 * 60 * 1000;
-
-  function watched(env: NodeJS.ProcessEnv, tags: string[], images: readonly string[] = []) {
-    mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-    const told: UpdateNotice[] = [];
-    let asked = 0;
-    const get: Get = (url, init) => (url.startsWith('https://ghcr.io/') ? registry(images)(url, init) : answering({ tag_name: tags[asked++] || undefined })(url, init));
-    const stop = watchUpdates({ current: '1.38.0', env, arch: 'x64', tell: (notice) => told.push(notice), get });
-    const after = async (ms: number) => {
-      mock.timers.tick(ms);
-      await settle();
-    };
-    return { told, after, stop, asked: () => asked };
-  }
-
-  test('asks after the start and every four hours, and says each new version once', async () => {
-    const watch = watched({ AXIBOARD_SERVER_INSTALL: 'docker' }, ['', 'v1.38.0', 'v1.39.0', 'v1.39.0', 'v1.40.0'], ['1.39.0', '1.40.0']);
-    // No answer, then the version that runs: nothing to say.
-    await watch.after(5000);
-    await watch.after(HOURS);
-    assert.equal(watch.told.length, 0);
-    await watch.after(HOURS);
-    await watch.after(HOURS);
-    await watch.after(HOURS);
-    assert.deepEqual(
-      watch.told.map((notice) => notice.version),
-      ['1.39.0', '1.40.0'],
-    );
-    assert.deepEqual(watch.told[0], { version: '1.39.0', command: 'docker pull ghcr.io/axiumine/axiboard-server:latest', page: 'https://github.com/Axiumine/axiboard/releases/tag/v1.39.0' });
-    watch.stop();
-    await watch.after(HOURS);
-    assert.equal(watch.asked(), 5);
-    mock.timers.reset();
-  });
-
-  test('tells a container of a version only once its image is published', async () => {
-    const images: string[] = [];
-    const watch = watched({ AXIBOARD_SERVER_INSTALL: 'docker' }, ['v1.39.0', 'v1.39.0'], images);
-    await watch.after(5000);
-    assert.equal(watch.told.length, 0);
-    images.push('1.39.0');
-    await watch.after(HOURS);
-    assert.equal(watch.told.length, 1);
-    watch.stop();
-    mock.timers.reset();
-  });
-
-  test('tells an installation that is no container without asking the registry', async () => {
-    const watch = watched({ AXIBOARD_SERVER_INSTALL: 'deb' }, ['v1.39.0']);
-    await watch.after(5000);
-    assert.equal(watch.told.length, 1);
-    watch.stop();
-    mock.timers.reset();
-  });
-
-  test('uses fetch when none is given', () => {
-    const stop = watchUpdates({ current: '1.38.0', env: {}, arch: 'x64', tell: () => assert.fail('a source run is told nothing') });
-    stop();
-  });
-
-  test('asks nothing from the source, or when switched off', async () => {
-    for (const env of [{}, { AXIBOARD_SERVER_INSTALL: 'deb', AXIBOARD_UPDATES: 'off' }]) {
-      const watch = watched(env, []);
-      await watch.after(HOURS);
-      watch.stop();
-      assert.equal(watch.asked(), 0);
-      mock.timers.reset();
-    }
-  });
+test('the way back runs the installer of the version that ran', () => {
+  assert.equal(installerOf('/made/up/1.0.0'), '/made/up/1.0.0/resources/install-server.sh');
+  assert.equal(goBackCommand('/home/u/.local/share/axiboard-server/1.0.0', '/home/u'), 'sh ~/.local/share/axiboard-server/1.0.0/resources/install-server.sh --back');
+  assert.equal(goBackCommand("/srv/u's copy/1.0.0", '/home/u'), "sh '/srv/u'\\''s copy/1.0.0/resources/install-server.sh' --back");
 });

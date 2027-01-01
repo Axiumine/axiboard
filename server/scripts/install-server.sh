@@ -112,6 +112,12 @@ verify() {
   [ "$want" = "$got" ] || fail "the SHA-256 of $1 is not the one in $1.sha256: nothing was installed"
 }
 
+# point TARGET LINK: the link changes in one step, and is never missing.
+point() {
+  ln -sfn "$1" "$2.new"
+  mv -Tf "$2.new" "$2"
+}
+
 # The version a link of $base points to, or nothing.
 version_of() {
   if [ -L "$base/$1" ]; then readlink "$base/$1"; fi
@@ -121,10 +127,10 @@ version_of() {
 switch_to() {
   if [ -e "$link" ] && [ ! -L "$link" ]; then fail "$link is not a link of Axiboard Server: move it away first"; fi
   old=$(version_of current)
-  if [ -n "$old" ] && [ "$old" != "$1" ]; then ln -sfn "$old" "$base/previous"; fi
-  ln -sfn "$1" "$base/current"
+  if [ -n "$old" ] && [ "$old" != "$1" ]; then point "$old" "$base/previous"; fi
+  point "$1" "$base/current"
   mkdir -p "${link%/*}"
-  ln -sfn "$base/current/bin/axiboard-server" "$link"
+  point "$base/current/bin/axiboard-server" "$link"
 }
 
 # Removes every installed version but the current and the previous one, and leaves a link to the current one in its
@@ -188,7 +194,11 @@ uninstall() {
   for dir in "$base"/[0-9]*; do
     if [ -f "$dir/bin/axiboard-server" ]; then rm -rf -- "${dir:?}"; fi
   done
-  rm -f -- "$base/current" "$base/previous"
+  # What a download or a switch that was cut short left behind.
+  for dir in "$base"/.download-*; do
+    if [ -d "$dir" ]; then rm -rf -- "${dir:?}"; fi
+  done
+  rm -f -- "$base/current" "$base/previous" "$base/current.new" "$base/previous.new"
   rmdir -- "$base" 2>/dev/null || true
   say "Axiboard Server is removed."
   left_behind

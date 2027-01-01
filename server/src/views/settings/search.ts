@@ -2,12 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of each tab, and the search through all of them: what matches, and in which order, is the shared model's,
 // as on the desktop and the phone.
+import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
+import type { UnattendedSettings } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { SEARCH_GROUPS, searchSettings, searchStatus, searchWhere } from '@axiboard/shared/settings-model';
-import { aboutRows } from './about';
-import { awayLinkRows, linkRows } from './links';
+import { firstStepsRow } from '../first-steps/settings-row';
+import { supportRow } from '../support/settings-row';
+import { licenceRows, sourceRow, versionRow } from './about';
+import { accountRows } from './accounts';
+import { awayRows } from './away';
+import { databaseRows, improverRows, installationRows, installerRows, knowledgeRows, outsideRows, phoneRows, shortcutRows, squadRows } from './links';
 import { catalogRows, type SettingRow } from './rows';
-import { SETTINGS_TABS, type SettingsTabKey } from './sections';
+import { SETTINGS_TABS, isCatalogTab, type SettingsTabKey } from './sections';
 import { updateRows, type UpdateData } from './update';
 
 /** What has been read; a tab whose data is missing gives no rows of it. */
@@ -15,13 +21,36 @@ export interface SettingsSources {
   readonly info?: GlobalSettingsInfo | undefined;
   readonly update?: UpdateData | null | undefined;
   readonly version?: string | null | undefined;
+  readonly away?: UnattendedSettings | null | undefined;
+  readonly accounts?: readonly ClaudeAccount[] | null | undefined;
 }
 
-export function rowsOfTab(tab: SettingsTabKey, { info, update, version }: SettingsSources): SettingRow[] {
-  if (tab === 'about') return aboutRows(version);
-  const settings = info ? catalogRows(tab, info) : [];
-  if (tab === 'agents') return [...settings, ...awayLinkRows()];
-  return tab === 'application' ? [...settings, ...(update ? updateRows(update) : []), ...linkRows()] : settings;
+/** What stands after the settings of Application, in the desktop's order. */
+function applicationRows({ update, version }: SettingsSources): SettingRow[] {
+  const updates = update ? updateRows(update) : [versionRow(version)];
+  return [firstStepsRow(), ...phoneRows(), ...licenceRows(), ...installationRows(), ...updates, sourceRow(), ...databaseRows(), supportRow()];
+}
+
+const none = (): SettingRow[] => [];
+
+/** The rows of a tab that are no setting of the catalog. */
+const OWN_ROWS: Readonly<Record<SettingsTabKey, (sources: SettingsSources) => SettingRow[]>> = {
+  application: applicationRows,
+  notifications: none,
+  editor: none,
+  shortcuts: shortcutRows,
+  claude: ({ accounts }) => accountRows(accounts),
+  agents: ({ away }) => [...awayRows(away), ...outsideRows()],
+  squads: squadRows,
+  improver: improverRows,
+  features: none,
+  knowledge: knowledgeRows,
+  installers: installerRows,
+};
+
+export function rowsOfTab(tab: SettingsTabKey, sources: SettingsSources): SettingRow[] {
+  const settings = sources.info && isCatalogTab(tab) ? catalogRows(tab, sources.info) : [];
+  return [...settings, ...OWN_ROWS[tab](sources)];
 }
 
 /** “Tab › Section” of a row. */

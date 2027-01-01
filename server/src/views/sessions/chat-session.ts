@@ -46,5 +46,7 @@ export function useChatSession(sessionId: string) {
     suggestions: isOn('commandSuggestions'),
     attachments: isOn('chatAttachments'),
     prompts: isOn('promptNavigation'),
+    questions: isOn('questionCards'),
+    coloured: isOn('chatSyntaxHighlighting'),
   };
 }

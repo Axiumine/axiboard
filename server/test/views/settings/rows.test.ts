@@ -4,25 +4,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { KEPT_ON, fieldsFor } from '@axiboard/shared/settings-fields';
+import { DESKTOP_TABS } from '@axiboard/shared/settings-model';
 import { catalogRows, kindOf, valueText } from '../../../src/views/settings/rows';
 import { SETTINGS_TABS, isLeftOut, sectionsOf } from '../../../src/views/settings/sections';
-import { linkRows } from '../../../src/views/settings/links';
+import { installationRows } from '../../../src/views/settings/links';
 import { infoWith } from './fixtures';
 
 const fields = (['application', 'notifications', 'agents', 'features', 'editor'] as const).flatMap((tab) => fieldsFor(tab).flatMap((section) => section.fields));
 const field = (key: string) => fields.find((one) => one.key === key) ?? assert.fail(key);
 const row = (tab: 'application' | 'agents', id: string, info = infoWith()) => catalogRows(tab, info).find((one) => one.id === id) ?? assert.fail(id);
 
-test('the tabs are those of the phone app, with About in place of its own Computer tab', () => {
+test('the tabs are the desktop’s pages, in the order of its index and with its words', () => {
   assert.deepEqual(
     SETTINGS_TABS.map(({ label }) => label),
-    ['Application', 'Notifications', 'Features', 'CLIs', 'About'],
+    ['Application', 'Notifications', 'Editor', 'Shortcuts', 'Claude Code', 'CLIs', 'Agents & Squads', 'Prompt Improver', 'Features', 'Node Knowledge', 'Installers'],
   );
+  const labels = new Map<string, string>(SETTINGS_TABS.map(({ key, label }) => [key, label]));
+  for (const { key, label } of DESKTOP_TABS.filter((tab) => tab.key !== 'voice')) assert.equal(labels.get(key), label, key);
 });
 
 test('what a server does not have, and what another area shows, is left out', () => {
-  for (const key of ['agentsSeeScreen', 'axiboardUsesScreen', 'languageServers', 'uiFont', 'codeFont', 'navBackDepth', 'accentColor', 'editorPrefs.vim']) assert.equal(isLeftOut(field(key)), true, key);
-  assert.equal(isLeftOut(field('workSessionsModel')), false);
+  for (const key of ['agentsSeeScreen', 'axiboardUsesScreen', 'uiFont', 'codeFont', 'navBackDepth', 'editorPrefs.minimap', 'editorPrefs.stickyScroll', 'editorPrefs.whitespace']) assert.equal(isLeftOut(field(key)), true, key);
+  for (const key of ['workSessionsModel', 'languageServers', 'accentColor', 'editorPrefs.vim', 'editorPrefs.usageHints']) assert.equal(isLeftOut(field(key)), false, key);
+  assert.deepEqual(
+    catalogRows('editor', infoWith()).map(({ title }) => title),
+    ['Usages', 'Vim Mode', 'Language Servers'],
+  );
+  // Only the app's own look takes the accent.
+  assert.ok(!catalogRows('application', infoWith({ appTheme: 'dracula' })).some(({ id }) => id === 'accentColor'));
   // The side bar and the cards of the terminal read these, so the terminal sets them.
   for (const key of ['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'notificationsNumber']) assert.equal(isLeftOut(field(key)), false, key);
   // The terminal alerts as the desktop app does, so its switch for the alerts is there, said for a terminal.
@@ -66,5 +75,5 @@ test('Project Templates come after Projects Folder, only to be seen', () => {
 });
 
 test('Installation opens the check of the installation, not the list of installers', () => {
-  assert.equal(linkRows().find((row) => row.title === 'Installation')?.opens, 'installers.check');
+  assert.equal(installationRows()[0]?.opens, 'installers.check');
 });

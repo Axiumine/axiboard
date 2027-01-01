@@ -33,6 +33,7 @@ const WEB = 'a terminal shows no web page';
 const MENU = "the window's menu asks its page to show the licences: Settings opens them here";
 const FILE_MANAGER = 'shows a file or a folder in the file manager: a server has none, and Files opens it';
 const SHARE = "the system's share sheet: a terminal has none";
+const LOG_FILE = 'opens the file manager on the log: the check of the installation shows the log in a page of its own (views/installers/log-view.tsx)';
 const CLIPBOARD = 'the terminal copies with OSC 52 (ui/clipboard.ts)';
 const PASTED = 'a pasted picture is saved with save-session-attachment, the same store: bytes do not go through the link';
 const PAGE_ERROR = 'an error of a web page of the window';
@@ -144,6 +145,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-gen-ui-page': WEB,
   'save-pasted-attachment': PASTED,
   'show-licenses': MENU,
+  'show-log': LOG_FILE,
   'open-path': FILE_MANAGER,
   'reveal-file': FILE_MANAGER,
   'open-plan-backup': FILE_MANAGER,

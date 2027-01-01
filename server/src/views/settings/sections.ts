@@ -1,29 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The tabs of Settings in the terminal and the settings each one has: the phone app's, without its own Computer tab,
-// without what a server does not have (voice, the screen, dictation) and without what means nothing in a terminal
-// (fonts, the colours and the mouse of the window, the desktop's editor). Node Knowledge, Prompt Improver and the
-// language servers have views in their own areas.
+// The tabs of Settings in the terminal: the desktop's pages, in the order of its index and with its words, without
+// Voice (a server has no dictation and no voice window yet). Here too is which settings of the shared catalog show:
+// not what only who sits at a desktop sets, nor what means nothing in a terminal.
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { computerHas, fieldsFor, type CatalogTabKey, type SettingsField } from '@axiboard/shared/settings-fields';
-import { DESKTOP_TABS, isFieldShown } from '@axiboard/shared/settings-model';
+import { isFieldShown } from '@axiboard/shared/settings-model';
 
 export type CatalogTab = Exclude<CatalogTabKey, 'voice'>;
-export type SettingsTabKey = CatalogTab | 'about';
+export type SettingsTabKey = CatalogTab | 'shortcuts' | 'claude' | 'squads' | 'improver' | 'knowledge' | 'installers';
 
-// The Editor tab holds the preferences of the window's editor alone, so it is not here.
-const CATALOG_TABS: readonly string[] = ['application', 'notifications', 'features', 'agents'];
+/** The desktop's index, App then Sessions then Tools (renderer/views/settings/SettingsForm.tsx). */
+export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [
+  { key: 'application', label: 'Application' },
+  { key: 'notifications', label: 'Notifications' },
+  { key: 'editor', label: 'Editor' },
+  { key: 'shortcuts', label: 'Shortcuts' },
+  { key: 'claude', label: 'Claude Code' },
+  { key: 'agents', label: 'CLIs' },
+  { key: 'squads', label: 'Agents & Squads' },
+  { key: 'improver', label: 'Prompt Improver' },
+  { key: 'features', label: 'Features' },
+  { key: 'knowledge', label: 'Node Knowledge' },
+  { key: 'installers', label: 'Installers' },
+];
 
-const isCatalogTab = (key: string): key is CatalogTab => CATALOG_TABS.includes(key);
+const CATALOG_TABS: readonly string[] = ['application', 'notifications', 'editor', 'agents', 'features'];
 
-export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.flatMap(({ key, label }) => (isCatalogTab(key) ? [{ key, label }] : [])), { key: 'about', label: 'About' }];
+export const isCatalogTab = (key: string): key is CatalogTab => CATALOG_TABS.includes(key);
 
-/** The settings of the desktop's window: its fonts and colours, its mouse, its own alerts. */
-const OF_THE_WINDOW: ReadonlySet<string> = new Set(['uiFont', 'codeFont', 'accentColor', 'navBackDepth']);
+/** The settings of the desktop's window: its fonts and the button of its mouse. */
+const OF_THE_WINDOW: ReadonlySet<string> = new Set(['uiFont', 'codeFont', 'navBackDepth']);
 
-/** What only who sits at a desktop sets (the screen, the window), who thinks for the voice, and another area's switch. */
+/** What the terminal's editor does not draw (views/files): it has no small view of a file, keeps no line at the top and marks no spaces. */
+const NOT_DRAWN: ReadonlySet<string> = new Set(['editorPrefs.minimap', 'editorPrefs.stickyScroll', 'editorPrefs.whitespace']);
+
+/** What only who sits at a desktop sets (the screen, the window), what is not drawn here, and who thinks for the voice. */
 export function isLeftOut({ key, where }: SettingsField): boolean {
-  return where === 'computer' || OF_THE_WINDOW.has(key) || key.startsWith('editorPrefs.') || key.startsWith('workReasoning') || key === 'languageServers';
+  return where === 'computer' || OF_THE_WINDOW.has(key) || NOT_DRAWN.has(key) || key.startsWith('workReasoning');
 }
 
 /** The sections of a tab with the settings to show; a section with none is left out. */

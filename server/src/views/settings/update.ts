@@ -1,24 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Application › Updates: the version in use, where an update is, what can be pressed.
-import { MANUAL_HINT, RESTART, UPDATE_LABELS, updateActions, updateLine, updatePages, type UpdateAction, type UpdateState } from '@axiboard/shared/update-text';
+// Settings › Application › Updates: the version in use, where an update is, what can be pressed, and the new version's
+// notes. A copy that cannot install it gives the command that does.
+import { UPDATE_LABELS, releasePage, updateActions, updateLine, updatePages, type UpdateAction, type UpdateState } from '@axiboard/shared/update-text';
 import type { SaveNote } from '@axiboard/shared/settings-fields';
 import type { Dialogs } from '../../ui/contract';
 import type { Link } from '../../link/link';
+import { plainText } from '../../ui/plain-text';
+import { readVersion, restartToUpdate } from '../../ui/update';
 import type { SettingRow } from './rows';
 import { noted } from './store';
 
-/** The engine sends no event while it downloads: it is read again. */
-export const UPDATE_READ_EVERY_MS = 2000;
+/** How often it looks, as src/main/app-updates.ts does. */
+const CHECKS = 'Looks for a new version after the start and every four hours. AXIBOARD_UPDATES=off switches that off.';
+
+const HELP: Readonly<Record<UpdateAction, string>> = {
+  check: 'Looks for a new version now.',
+  download: 'Downloads the new version and checks it. Nothing is installed until you say so.',
+  install: 'Says what the restart does and asks, then restarts into the new version.',
+};
 
 export interface UpdateData {
   readonly state: UpdateState;
   readonly version: string | null;
-}
-
-export async function readVersion(link: Link): Promise<string | null> {
-  const version = await link.request('get-app-version');
-  return typeof version === 'string' ? version : null;
 }
 
 /** null when the engine does not offer its updates. */
@@ -28,21 +32,51 @@ export async function readUpdate(link: Link): Promise<UpdateData | null> {
   return { state, version };
 }
 
-const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'action'>): SettingRow => ({ id, tab: 'application', section: 'Updates', title, ...rest });
+const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'action' | 'opens'>): SettingRow => ({ id, tab: 'application', section: 'Updates', title, ...rest });
+
+/** A copy that cannot install still looks when asked, and has nothing to download. */
+function actionsOf(state: UpdateState): UpdateAction[] {
+  if (state.mode !== 'manual') return updateActions(state);
+  return updateActions({ ...state, mode: 'auto' }).filter((action) => action !== 'download');
+}
+
+/** What a copy that cannot install it says to run. */
+function commandRows({ mode, phase, details }: UpdateState): SettingRow[] {
+  if (mode !== 'manual' || phase !== 'available' || details === undefined) return [];
+  const help = 'This copy does not install a new version by itself: Enter copies the command to run on this server.';
+  return [row('update-command', 'Copy the command', { kind: 'info', value: details, help })];
+}
+
+function noteRows({ phase, version }: UpdateState): SettingRow[] {
+  if (version === undefined || phase === 'installing' || phase === 'failed') return [];
+  return [row('update-notes', 'Release notes', { kind: 'open', value: releasePage(version), help: 'What the new version says about itself.', opens: 'updates.notes' })];
+}
 
 export function updateRows({ state, version }: UpdateData): SettingRow[] {
-  const help = state.mode === 'manual' ? MANUAL_HINT : '';
+  const help = state.mode === 'off' ? '' : CHECKS;
+  // The notes of a new version have a row of their own: of the shared pages, the one to download from is left.
+  const pages = updatePages(state).filter(({ label }) => label === 'Download page');
   return [
-    row('update-version', 'Version', { kind: 'info', value: updateLine(version, state), help }),
-    ...updateActions(state).map((action) => row(`update-${action}`, UPDATE_LABELS[action], { kind: 'action', value: '', help: '', action })),
-    ...updatePages(state).map(({ label, url }) => row(`update-page:${url}`, label, { kind: 'info', value: url, help: '' })),
+    row('update-version', 'Version', { kind: 'info', value: plainText(updateLine(version, state)), help }),
+    ...actionsOf(state).map((action) => row(`update-${action}`, UPDATE_LABELS[action], { kind: 'action', value: '', help: HELP[action], action })),
+    ...commandRows(state),
+    ...noteRows(state),
+    ...pages.map(({ label, url }) => row(`update-page:${url}`, label, { kind: 'info', value: url, help: '' })),
   ];
 }
 
-/** Presses an action. A restart asks first; null when the user says no. */
+/** The restart asks first; null when the user says no. */
+async function restart(link: Link, dialogs: Dialogs): Promise<SaveNote | null> {
+  const answer = { asked: true };
+  const note = await noted(async () => {
+    answer.asked = await restartToUpdate({ link, dialogs }, await link.request('updater-state'));
+  });
+  return answer.asked ? note : null;
+}
+
+/** Presses an action. */
 export async function runUpdate(action: UpdateAction, link: Link, dialogs: Dialogs): Promise<SaveNote | null> {
   if (action === 'check') return noted(() => link.request('updater-check'));
   if (action === 'download') return noted(() => link.request('updater-download'));
-  if (!(await dialogs.confirm({ ...RESTART, danger: true }))) return null;
-  return noted(() => link.request('updater-install', true));
+  return restart(link, dialogs);
 }

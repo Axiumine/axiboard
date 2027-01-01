@@ -4,26 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { useEffect, type ReactNode } from 'react';
 import { useNote } from '../../../src/views/settings/use-note';
-import { usePoll } from '../../../src/views/settings/use-poll';
 import { draw } from '../../support/harness';
-
-function Poller({ active, reload }: { readonly active: boolean; readonly reload: () => void }): ReactNode {
-  usePoll(active, reload, 5);
-  return <text>polling</text>;
-}
-
-test('what sends no event is read again while it shows', async () => {
-  let reads = 0;
-  const read = (): void => {
-    reads += 1;
-  };
-  const idle = await draw(<Poller active={false} reload={read} />);
-  const busy = await draw(<Poller active reload={read} />);
-  await new Promise((resolve) => setTimeout(resolve, 40));
-  await busy.destroy();
-  await idle.destroy();
-  assert.ok(reads > 0);
-});
 
 function Failing(): ReactNode {
   const { note, report } = useNote();

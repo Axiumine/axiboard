@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { AppUpdates, findUpdater, hasCertificate, updateProblem } = require(srcPaths.file('app-updates'));
+const { AppUpdates, findUpdater, hasCertificate, saysItCannot, updateProblem } = require(srcPaths.file('app-updates'));
 
 const settled = () =>
   new Promise((resolve) => {
@@ -254,6 +254,20 @@ test('a copy macOS would not replace says there is a version, and opens its page
   assert.deepEqual(updater.calls, []);
   await updates.install();
   assert.deepEqual(updater.calls, []);
+});
+
+test("what Axiboard Server's stand-in says beside a version goes to the windows, and whether it can replace its copy", () => {
+  const { updates, updater } = setup();
+  updater.emit('update-available', { version: '2.0.0', details: 'run this' });
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'available', version: '2.0.0', details: 'run this' });
+  updater.emit('update-downloaded', { version: '2.0.0', details: 'checked' });
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'ready', version: '2.0.0', details: 'checked' });
+  updater.emit('update-available', { version: '2.0.0', details: 7 });
+  assert.equal(updates.state.details, undefined);
+  assert.equal(saysItCannot({ replaceable: false }), true);
+  assert.equal(saysItCannot({ replaceable: true }), false);
+  assert.equal(saysItCannot(updater), false);
+  assert.equal(saysItCannot(null), false);
 });
 
 test('a copy without an updater does nothing but open the page of the releases', async () => {

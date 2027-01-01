@@ -4,7 +4,8 @@
 // the default theme is the look of the app itself, and a theme the user chose paints the terminal as it paints the app.
 import { createRecolor, getAppTheme, regionColors, terminalPalette, DEFAULT_THEME_ID } from '@axiboard/shared/app-themes';
 import type { AppTheme, RegionColors } from '@axiboard/shared/app-themes';
-import { over, themeColor, toHex } from '@axiboard/shared/app-themes-color';
+import { legible, over, readableOn, themeColor, toHex } from '@axiboard/shared/app-themes-color';
+import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
 import { createContext, useContext } from 'react';
 
 /** The colours of the live terminal: its default ones and the 16 ANSI ones. */
@@ -141,12 +142,8 @@ function themed(theme: AppTheme): Theme {
 
 const made = new Map<string, Theme>();
 
-/**
- * The theme of the setting `appTheme`. The default one is dark, and light on a terminal with a light background;
- * an id that is not known is the default one.
- */
-export function themeOf(id: unknown, background: 'dark' | 'light' = 'dark'): Theme {
-  const chosen = getAppTheme(id) ?? (background === 'light' ? getAppTheme(DEFAULT_LIGHT) : null);
+/** The colours of `chosen`, or the default look's. */
+function drawn(chosen: AppTheme | null): Theme {
   if (!chosen) return DEFAULT_THEME;
   let theme = made.get(chosen.id);
   if (!theme) {
@@ -154,6 +151,54 @@ export function themeOf(id: unknown, background: 'dark' | 'light' = 'dark'): The
     made.set(chosen.id, theme);
   }
   return theme;
+}
+
+/** The accent the setting gives: a colour as #rrggbb that is not the default one, which every theme has already. */
+const chosenAccent = (value: unknown): string | null => (typeof value === 'string' && value !== ACCENT_DEFAULT && /^#[0-9a-f]{6}$/i.test(value) ? value : null);
+
+const accented = new Map<string, Theme>();
+
+/**
+ * The default look in the accent of Settings, made lighter or darker as far as it must to be read on its backgrounds,
+ * also where a terminal shows it as the nearest of 256 or 16 colours. On a dark background its tint behind a selected
+ * row is made darker as far as the dimmed words of that row need.
+ */
+function inAccent(theme: Theme, color: string): Theme {
+  const key = `${theme.id} ${color}`;
+  let painted = accented.get(key);
+  if (!painted) {
+    const backs = [theme.background, theme.surface, theme.raised].map(themeColor);
+    const accent = toHex(legible(themeColor(color), backs, 4.5, !theme.dark));
+    const tinted = themeColor(solid(`${accent}40`, theme.background));
+    const selected = toHex(theme.dark ? legible(tinted, [themeColor(theme.muted)], 3, true) : tinted);
+    painted = { ...theme, accent, selected, selectedText: readableOn(selected), terminal: { ...theme.terminal, cursor: accent } };
+    accented.set(key, painted);
+  }
+  return painted;
+}
+
+/**
+ * The theme of the setting `appTheme`. The default one is dark, and light on a terminal with a light background;
+ * an id that is not known is the default one. `accent` is the setting Accent Color: only the default one takes it.
+ */
+export function themeOf(id: unknown, background: 'dark' | 'light' = 'dark', accent?: unknown): Theme {
+  const named = getAppTheme(id);
+  const theme = drawn(named ?? (background === 'light' ? getAppTheme(DEFAULT_LIGHT) : null));
+  const color = named ? null : chosenAccent(accent);
+  return color === null ? theme : inAccent(theme, color);
+}
+
+const unpainted = new WeakMap<Theme, Theme>();
+
+/** The theme with no colours of its own for code: "Syntax highlighting" off. */
+export function plainCode(theme: Theme): Theme {
+  let plain = unpainted.get(theme);
+  if (!plain) {
+    const { text } = theme;
+    plain = { ...theme, syntax: { keyword: text, string: text, comment: text, number: text, function: text, type: text, constant: text, variable: text } };
+    unpainted.set(theme, plain);
+  }
+  return plain;
 }
 
 export const ThemeContext = createContext<Theme>(DEFAULT_THEME);

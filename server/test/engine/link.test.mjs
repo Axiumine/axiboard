@@ -34,6 +34,7 @@ function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs }
     },
     ...(buffered ? { buffered } : {}),
     ...(runs ? { runs } : {}),
+    firstSteps: () => ({ show: () => 'all', end: () => seen.closed.push('first steps') }),
   };
   const { link, raw, close } = createLink(parts);
   const events = [];
@@ -233,4 +234,11 @@ test('what a window runs on a repository is kept for every window, and the first
   assert.equal(second.events.filter((event) => event.event === 'git-running-changed').length, 1);
   first.close();
   assert.equal(setup().link.gitRunning, undefined);
+});
+
+test('the first steps are asked and ended behind the handlers that take only a page', async () => {
+  const { link, seen } = setup({ handlers: { 'get-first-steps': () => null } });
+  assert.equal(await link.computer('get-first-steps'), 'all');
+  await link.computer('end-first-steps');
+  assert.deepEqual(seen.closed, ['first steps']);
 });

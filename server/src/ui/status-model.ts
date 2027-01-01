@@ -22,6 +22,8 @@ export interface Figures {
   readonly activity: string;
   /** Null while access from the phone is off, or not read yet. */
   readonly phone: Phone | null;
+  /** The version that runs; left out where the engine does not say it. */
+  readonly version?: string | null | undefined;
 }
 
 interface Phone {
@@ -106,8 +108,11 @@ const SHORT_ACTIVITY = 24;
 
 const shortened = (text: string): string => (text.length > SHORT_ACTIVITY ? `${text.slice(0, SHORT_ACTIVITY - 1)}…` : text);
 
-export function statusParts({ counts, resources, quotas, unread, activity, phone }: Figures): StatusPart[] {
+/** The first to go where the line is short: Settings has it too. */
+const versionPart = (version: string | null | undefined): StatusPart[] => (version ? [{ id: 'version', text: `v${version}`, keep: 5, opens: 'settings.settings' }] : []);
+
+export function statusParts({ counts, resources, quotas, unread, activity, phone, version }: Figures): StatusPart[] {
   const note: StatusPart[] = unread ? [{ id: 'unread', text: unread, keep: 45, tone: 'warning', opens: 'usage.main' }] : [];
   const doing: StatusPart[] = activity ? [{ id: 'activity', text: activity, short: shortened(activity), keep: 90, tone: 'info' }] : [];
-  return [...countParts(counts), ...resourcePart('ram', resources.ram, { level: resources.ramLevel, keep: 40 }), ...resourcePart('disk', resources.disk, { level: resources.diskLevel, keep: 35 }), ...quotaParts(quotas), ...note, ...phonePart(phone), ...doing];
+  return [...countParts(counts), ...resourcePart('ram', resources.ram, { level: resources.ramLevel, keep: 40 }), ...resourcePart('disk', resources.disk, { level: resources.diskLevel, keep: 35 }), ...quotaParts(quotas), ...note, ...phonePart(phone), ...doing, ...versionPart(version)];
 }

@@ -229,6 +229,16 @@ test('at the limit of the session in front: continue at the reset, in another CL
   await end();
 });
 
+test('a CLI that comes while the limit stands is offered', async () => {
+  const link = createFakeLink(atLimit({ 'get-harnesses': HARNESSES.slice(0, 1) }));
+  const { screen, offered, end } = await draw(link, 's1', [session('s1')]);
+  assert.ok(!offered().includes('limit:other'));
+  link.answer('get-harnesses', HARNESSES);
+  await screen.run(() => link.emit('harnesses-changed'));
+  assert.ok(offered().includes('limit:other'));
+  await end();
+});
+
 test('Codex says its own limit, and with the offer off and no reset there is only what waits', async () => {
   const link = createFakeLink(atLimit({ 'get-global-settings': { values: { offerOtherCli: false } }, 'get-harnesses': [], 'get-continue-at': { resetsAt: null, waitId: null } }));
   const { screen, command, offered, end } = await draw(link, 's1', [session('s1', { runtime: 'codex' })]);

@@ -7,5 +7,6 @@
   "exclude-after-remap": true,
   "merge-async": true,
   "reporter": ["json-summary", "text-summary", "lcovonly"],
-  "reports-dir": "coverage"
+  "reports-dir": "coverage",
+  "merge-async": true
 }

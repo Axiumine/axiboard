@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2027-01-01
+
+This version brings all of 2.1.0, 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
 ### Security
 
 - PDF files in Axiboard Mobile and Axiboard Remote are drawn by pdf.js 6.5, without the weakness that could run the scripts of a PDF (CVE-2026-16633). The app never turned those scripts on.

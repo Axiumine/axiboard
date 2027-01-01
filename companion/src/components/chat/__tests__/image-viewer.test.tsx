@@ -130,12 +130,13 @@ describe("the chat's image viewer", () => {
   it("keeps a zoomed picture between the system's bars, and what is over it on a dark ground", async () => {
     mockInsets = { top: 48, right: 0, bottom: 48, left: 0 };
     await open();
-    const styled = (test: (style: ViewStyle) => boolean) => renderer.container.queryAll((node) => test((StyleSheet.flatten(node.props.style as ViewStyle) ?? {}) as ViewStyle));
+    const styleOf = (node: { props: Record<string, unknown> }) => (StyleSheet.flatten(node.props.style as ViewStyle) ?? {}) as ViewStyle;
+    const styled = (test: (style: ViewStyle) => boolean) => renderer.container.queryAll((node) => test(styleOf(node)));
     expect(styled((style) => style.position === 'absolute' && style.top === 48 && style.bottom === 48)).toHaveLength(1);
     const close = renderer.container.queryAll((node) => node.props.accessibilityLabel === 'Close')[0]!;
-    expect(StyleSheet.flatten(close.props.style as ViewStyle).backgroundColor).toBe(fixed.scrim);
+    expect(styleOf(close).backgroundColor).toBe(fixed.scrim);
     const words = renderer.container.queryAll((node) => node.type === 'Text');
-    expect(words.map((word) => StyleSheet.flatten(word.props.style as ViewStyle).backgroundColor)).toEqual([fixed.scrim, fixed.scrim]);
+    expect(words.map((word) => styleOf(word).backgroundColor)).toEqual([fixed.scrim, fixed.scrim]);
   });
 
   it('is no picture the browser drags by itself, as the mouse moves it once zoomed', async () => {

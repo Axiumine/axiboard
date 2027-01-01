@@ -80,7 +80,8 @@ test('the facts stand above, and enter offers what may be done with an entry', a
   const screen = await mount(t, <PullConversation talk={talk} context={messageContextOf(h, HEAD)} focused />, h);
   const frame = await screen.frame();
   assert.match(frame, /All checks have passed/);
-  assert.match(frame, /Reviewers: bob \(changes requested\) · Assignees: cat · Labels: bug/);
+  assert.match(frame, /Reviewers: bob \(changes requested\) · Assignees: cat/);
+  assert.match(frame, /Labels: ● bug/);
 
   await screen.press('return');
   await screen.press('down', 'down', 'return');

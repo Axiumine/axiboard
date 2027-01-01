@@ -168,6 +168,77 @@ function githubChanges(head: GithubIssueHead): IssueChange[] {
   ];
 }
 
+// --- What an issue's page offers, in the desktop's order and words ---
+
+/** The eight reactions of GitHub, as its issue page names them. */
+const ISSUE_REACTIONS: readonly [content: string, emoji: string, name: string][] = [
+  ['THUMBS_UP', '👍', '+1'],
+  ['THUMBS_DOWN', '👎', '-1'],
+  ['LAUGH', '😄', 'Laugh'],
+  ['HOORAY', '🎉', 'Hooray'],
+  ['CONFUSED', '😕', 'Confused'],
+  ['HEART', '❤️', 'Heart'],
+  ['ROCKET', '🚀', 'Rocket'],
+  ['EYES', '👀', 'Eyes'],
+];
+
+/** The awards GitLab's menu offers, by name: the emoji and the words. */
+const GITLAB_REACTIONS: readonly [name: string, emoji: string, words: string][] = [
+  ['thumbsup', '👍', '+1'],
+  ['thumbsdown', '👎', '-1'],
+  ['smile', '😄', 'Smile'],
+  ['tada', '🎉', 'Tada'],
+  ['confused', '😕', 'Confused'],
+  ['heart', '❤️', 'Heart'],
+  ['rocket', '🚀', 'Rocket'],
+  ['eyes', '👀', 'Eyes'],
+];
+
+/** The emoji of an award, or its name between colons when it is not one of the menu's. */
+const emojiOf = (name: string): string => GITLAB_REACTIONS.find(([known]) => known === name)?.[1] ?? `:${name}:`;
+
+/** Why a comment of an issue is hidden. */
+const ISSUE_HIDE_REASONS: readonly [reason: string, label: string][] = [
+  ['SPAM', 'Spam'],
+  ['ABUSE', 'Abuse'],
+  ['OFF_TOPIC', 'Off topic'],
+  ['OUTDATED', 'Outdated'],
+  ['DUPLICATE', 'Duplicate'],
+  ['RESOLVED', 'Resolved'],
+];
+
+/** Why a conversation is locked; null is no reason. */
+const ISSUE_LOCK_REASONS: readonly [reason: string | null, label: string][] = [
+  ['OFF_TOPIC', 'Off topic'],
+  ['RESOLVED', 'Resolved'],
+  ['SPAM', 'Spam'],
+  ['TOO_HEATED', 'Too heated'],
+  [null, 'No reason'],
+];
+
+/** What the author of a message is to the repository, when GitHub says it. */
+const ISSUE_ROLES: Record<string, string> = {
+  OWNER: 'Owner',
+  MEMBER: 'Member',
+  COLLABORATOR: 'Collaborator',
+  CONTRIBUTOR: 'Contributor',
+  FIRST_TIME_CONTRIBUTOR: 'First-time contributor',
+  FIRST_TIMER: 'First-timer',
+};
+
+/** A locked conversation takes comments from those who may write only. */
+function lockedWords(head: { lockReason: string | null }): string {
+  const why = head.lockReason ? ` as ${head.lockReason}` : '';
+  return `This conversation is locked${why}: only collaborators can comment.`;
+}
+
+const GITLAB_LOCKED = "This discussion is locked: only the project's members can comment.";
+
+/** `](/uploads/…)` made whole: the files of a GitLab project's issues are at `https://host/group/project/uploads/…`. */
+function wholeUploads(text: string, base: { host: string; path: string }): string {
+  return text.replace(/]\(\/uploads\//g, `](https://${base.host}/${base.path}/uploads/`);
+}
+
 /** "12 open, 30 closed", as far as the counts are known. */
 function countsText(open: number | null | undefined, closed: number | null | undefined): string {
   if (open === null || open === undefined) return '';
@@ -180,4 +251,32 @@ type Notice = { kind: 'busy' | 'ok' | 'error'; text: string };
 /** How long a line that says something was done stays over the pages of the project. */
 const NOTICE_MS = 6000;
 
-export { type RepoRef, ISSUE_STATES, type IssueState, GITHUB_QUERIES, type IssueLine, type IssuePage, type IssueEntry, marksOf, factsOf, githubLine, githubPage, githubEntry, mayComment, type IssueChange, githubChanges, countsText, type Notice, NOTICE_MS };
+export {
+  ISSUE_REACTIONS,
+  GITLAB_REACTIONS,
+  emojiOf,
+  ISSUE_HIDE_REASONS,
+  ISSUE_LOCK_REASONS,
+  ISSUE_ROLES,
+  lockedWords,
+  GITLAB_LOCKED,
+  wholeUploads,
+  type RepoRef,
+  ISSUE_STATES,
+  type IssueState,
+  GITHUB_QUERIES,
+  type IssueLine,
+  type IssuePage,
+  type IssueEntry,
+  marksOf,
+  factsOf,
+  githubLine,
+  githubPage,
+  githubEntry,
+  mayComment,
+  type IssueChange,
+  githubChanges,
+  countsText,
+  type Notice,
+  NOTICE_MS,
+};

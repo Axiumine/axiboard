@@ -3,6 +3,7 @@
 // The hooks the forge views share: the pages of a view, a change sent to a forge, and reading again while something runs.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { escapeIsHeld, messageOf, useKeys, useShell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 
 export interface Pages<P> {
   /** Every page open, the one on screen last. */
@@ -25,6 +26,18 @@ export function usePages<P>(first: () => readonly P[], focused: boolean): Pages<
   };
   useKeys(focused, stack.length > 1 ? [{ key: 'escape', label: 'back', run: () => goBack() }] : []);
   return { stack, open, swap, back };
+}
+
+/** Whether the page is still there: what it asked may be answered after it was left. */
+export function useStillHere(): () => boolean {
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  return useCallback(() => here.current, []);
 }
 
 /** What a forge answers to a change. */
@@ -62,10 +75,11 @@ export function useChange(after?: () => void): Change {
       try {
         const answer = await change();
         const ok = answer.ok !== false && !answer.error;
-        dialogs.notice(ok ? answer.message || said : answer.error || failed, ok ? 'info' : 'error');
+        // A forge's words, and what a push printed, are others' text.
+        dialogs.notice(plainText(ok ? answer.message || said : answer.error || failed), ok ? 'info' : 'error');
         return ok;
       } catch (error) {
-        dialogs.notice(messageOf(error), 'error');
+        dialogs.notice(plainText(messageOf(error)), 'error');
         return false;
       } finally {
         running.current = false;

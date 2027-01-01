@@ -9,6 +9,7 @@
 // preload's table (src/common/ipc/api-table.ts) says which member calls the channel, and types.d.ts what it takes and
 // gives, so no type is written here.
 import type { GitGraphActionResult, GraphData } from '@axiboard/shared/remote/dto-git';
+import type { PrTextsAnswer } from '@axiboard/shared/pulls-search-model';
 import type { ApiTable } from '../../../src/common/ipc/api-table';
 import type { LicenseDocumentsApi, WindowApi } from '../../../src/common/ipc/types';
 import { AGENT_COMPUTER } from './agent-methods';
@@ -21,6 +22,8 @@ interface Here {
   // The desktop app asks for the file in a dialog: here its path comes with the call (engine/link.ts).
   'export-installers': (filePath: string) => ReturnType<WindowApi['exportInstallers']>;
   'import-installers': (filePath: string) => ReturnType<WindowApi['importInstallers']>;
+  // window.api types its answer as unknown: here it is what the search reads.
+  'get-pull-request-texts': (projectId: string, folder: string, opts: { numbers: number[]; remote?: string }) => Promise<PrTextsAnswer>;
   'license-documents-list': LicenseDocumentsApi['list'];
   'license-documents-read': LicenseDocumentsApi['read'];
   // The History's, with as many branches as are picked: a phone's method takes a thousand names at most.
@@ -105,6 +108,12 @@ export const COMPUTER = {
   'run-git-graph-action': true,
   'get-git-graph-avatar-url': true,
   'confirm-git-graph-avatars-gitlab-host': true,
+  // GitHub and GitLab: the remote chosen for each repository, the texts the search of the pull requests reads, the
+  // others that change the same files, and a resolution of conflicts, committed and pushed after a yes.
+  'get-chosen-remotes': true,
+  'get-pull-request-texts': true,
+  'get-overlapping-pulls': true,
+  'resolve-pull-conflicts': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

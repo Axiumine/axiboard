@@ -11,6 +11,7 @@ import { PickRow } from '@/components/forges/PickRow';
 import { ErrorText, Field, formStyles, Label, PrimaryButton, SelectRow, SwitchRow } from '@/components/form';
 import { refFrom } from '@/components/gitlab/parts';
 import { useChoices, withRemote, type Choice, type ChoiceSource } from '@/forges/choices';
+import { newMrRefusal, titleFromBranch } from '@/gitlab/model';
 import { editMergeRequest, setGitlabNotice } from '@/gitlab/queries';
 import type { RepoRef } from '@/issues/model';
 import { useConnection } from '@/store/connection';
@@ -31,22 +32,6 @@ type Draft = {
 };
 
 const EMPTY: Draft = { source: '', target: '', title: '', description: '', draft: false, squash: false, removeSourceBranch: false, assignees: [], reviewers: [], labels: [], milestone: [] };
-
-/** A title from a branch's name, as the desktop fills it: the last part, in words. */
-function titleFromBranch(branch: string): string {
-  const words = branch
-    .slice(branch.lastIndexOf('/') + 1)
-    .replace(/[-_]+/g, ' ')
-    .trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-function refusal({ source, target, title }: Draft): string {
-  if (!source) return 'Choose the branch the merge request comes from.';
-  if (!target) return 'Choose the branch it goes into.';
-  if (source === target) return 'The source and the target branch must differ.';
-  return title.trim() ? '' : 'Give the merge request a title.';
-}
 
 function paramsOf({ source, target, assignees, reviewers, labels, milestone, ...fields }: Draft) {
   const ids = (list: Choice[]) => list.map((item) => Number(item.key));
@@ -96,7 +81,7 @@ function Form({ repo }: { repo: RepoRef }) {
   };
 
   const submit = async () => {
-    const wrong = refusal(filled);
+    const wrong = newMrRefusal(filled) ?? '';
     setError(wrong);
     if (wrong) return;
     setBusy(true);

@@ -41,6 +41,7 @@ const NO_AGENTS = {
   'get-unattended-state': { waits: [], night: [] },
   'get-agent-usage': { tokens: 0, costUsd: null, isPartial: false, sessions: 0, weeklyTokens: 0 },
   'check-agent-landing': { ok: true },
+  'get-chosen-remotes': [],
 };
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';

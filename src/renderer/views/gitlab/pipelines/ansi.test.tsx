@@ -45,6 +45,12 @@ describe('colour codes', () => {
     expect(spansOf('10%\r20%\r30%')).toEqual([{ text: '30%', style: {} }]);
     expect(spansOf(`abc\r${ESC}[0K`)).toEqual([]);
     expect(spansOf(`${ESC}[1m${ESC}[m${ESC}[1;mx`)).toEqual([{ text: 'x', style: {} }]);
+    // Not a sequence without a letter at its end: only the escape character goes.
+    expect(
+      spansOf(`a${ESC}[12~b${ESC}[3`)
+        .map((span) => span.text)
+        .join(''),
+    ).toBe('a[12~b[3');
   });
 });
 

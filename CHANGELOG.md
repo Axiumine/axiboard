@@ -74,6 +74,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server an action of an agent can have a key after `ctrl+]`, and its prompt can be used in a scheduled task.
 - Axiboard Server's **Commands** lists the agents and squads a session can name with `@`, and the review of a project's agent setup opens a changed file.
 - In Axiboard Server the agent of a session, on its header and its card, opens the agent's page.
+- Axiboard Server shows the conflicts of a pull request or merge request: choose the lines of each or write your own, then commit and push, or ask an agent.
+- Axiboard Server starts a session on a GitHub or GitLab issue or a merge request, shows the sessions that worked on it, and can give a GitHub issue to the factory or to two agents.
+- Axiboard Server's issues have the forge's search, filter menus and sort.
+- On an issue Axiboard Server edits, hides, quotes, reacts to and deletes messages, and locks, pins or deletes the issue; on GitLab it also sets the due date and makes it confidential.
+- Axiboard Server's new issue has the repository's templates, assignees, labels, milestone and, on GitLab, confidential, and keeps what you wrote.
+- Axiboard Server shows labels in their colours, and the pictures of descriptions and comments.
+- Axiboard Server searches pull requests by title, description, comment and changed file, filters them by author, and lists several repositories together.
+- Axiboard Server copies a prompt about the pull requests shown.
+- Axiboard Server's merge requests have search, filters and sort.
+- Axiboard Server's new merge request has templates, assignees, reviewers, labels, milestone, draft, squash and delete source branch.
+- Merging a merge request in Axiboard Server asks about squash and deleting the source branch, and its page shows the pipeline, approvals, threads and rebase.
+- Axiboard Server shows every difference of a pull request, commit or merge request on one page, with the viewed marks of a pull request.
+- Axiboard Server says when other open requests change the same files.
+- On a pull request Axiboard Server shows the factory's job that made it, opens a check in Actions, copies commit hashes, and saves a closed one as a trial.
+- Comments, replies and descriptions in Axiboard Server have a Markdown preview and are kept as drafts until the forge takes them.
+- Axiboard Server's job logs have colours, search, folding of groups and steps, and the time of each line, and follow a GitLab job that runs.
+- Axiboard Server's Actions have filter menus for the runs, a graph of the jobs by stage, the run time of each job, a warning when GitHub's hourly budget is almost used up, and more of the workflow, cache and deployment pages.
+- Axiboard Server's pipelines have filters and refresh by themselves, open downstream pipelines, hide the values of variables, and show the CI file of any branch and its merged YAML.
 
 ### Changed
 
@@ -107,6 +125,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, the words of a Markdown document and of the Chat wrap at the window's width beside a long line of code or a wide table, which alone go sideways.
 - A notification is no longer lost, with a "database is locked" error, while the sessions are being indexed.
 - In the Docker image of Axiboard Server, your terminal now gets the window title with the number of sessions that wait, and the notification. After the program was killed, Enter closes its screen again.
+- Axiboard Server's **Pull request…** button of the Overview opens the new request, not only the list.
+- Axiboard Server shows a repository's chosen remote, also when it was chosen on the desktop app or a phone.
+- Axiboard Server offers Rebase on a merge request when GitLab asks for it, and not while one runs.
+- Axiboard Server draws titles, names, comments, logs and differences from GitHub and GitLab without their control characters.
 
 ## [2.1.1] - 2027-01-01
 

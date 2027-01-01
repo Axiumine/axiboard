@@ -28,7 +28,30 @@ const {
   statusProblem,
   webAddress,
 } = require('../shared/src/gitlab-model.ts');
-const { bucketOf, durationText, gitlabEntry, gitlabLine, gitlabPage, isActive, ISSUE_ACTION_COPY, issueAction, issueEventLine, JOB_ACTION_COPY, jobActions, jobCounts, logLines, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, pollDelay, statusWords } = require('../shared/src/gitlab-ci-model.ts');
+const {
+  bucketOf,
+  durationText,
+  gitlabEntry,
+  gitlabLine,
+  gitlabPage,
+  isActive,
+  ISSUE_ACTION_COPY,
+  issueAction,
+  issueEventLine,
+  JOB_ACTION_COPY,
+  jobActions,
+  jobCounts,
+  logLines,
+  PIPELINE_ACTION_COPY,
+  pipelineActions,
+  pipelineTitle,
+  pollDelay,
+  statusWords,
+  sourceWords,
+  PIPELINE_SOURCES,
+  PIPELINE_STATUSES,
+  failureWords,
+} = require('../shared/src/gitlab-ci-model.ts');
 
 const { describe, it } = test;
 
@@ -446,5 +469,18 @@ describe('what a merge request and a pipeline say', () => {
       ['manual', 'running', 'success'].flatMap((status) => jobActions({ status })).map((action) => JOB_ACTION_COPY[action].confirm),
       ['Run', 'Cancel job', 'Run again'],
     );
+  });
+});
+
+describe('the words of the pipelines and of a failed job', () => {
+  it('names what started a pipeline, and what the filters offer', () => {
+    assert.deepEqual(['push', 'merge_request_event', 'ondemand_dast_scan', ''].map(sourceWords), ['Push', 'Merge request', 'Ondemand dast scan', 'Unknown']);
+    assert.equal(PIPELINE_SOURCES.length, 9);
+    assert.equal(PIPELINE_STATUSES[0], 'running');
+  });
+
+  it('says why a job failed, in words of its own for a reason it does not know', () => {
+    assert.equal(failureWords('script_failure'), 'The job script failed.');
+    assert.equal(failureWords('api_failure'), 'The job failed: api failure.');
   });
 });

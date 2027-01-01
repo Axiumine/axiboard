@@ -5,6 +5,7 @@
 // times, Merge's block, the row menu's items, the web address. Typed functions
 // with the same outputs as the legacy ones; not wired into the page yet.
 import { textOr } from '../../../common/unknown-values';
+import { prNarrowedText } from '../../../../shared/src/pulls-search-model';
 import { relative, type Icons } from './commits-checks-helpers';
 
 export type PrState = 'OPEN' | 'CLOSED' | 'MERGED' | (string & {});
@@ -52,8 +53,7 @@ export const PR_FILTERS: readonly (readonly [PrStatus, string])[] = [
 ];
 export const PR_DEFAULT_FILTER: readonly string[] = ['open', 'draft'];
 export const PR_PAGE_SIZE = 10;
-/** With the search or People on, a page of closed and merged ones holds this many. */
-export const PR_NARROWED_PAGE_SIZE = 100;
+export { PR_NARROWED_PAGE_SIZE } from '../../../../shared/src/pulls-search-model';
 export const PR_STATE_LABELS: Readonly<Record<PrStatus, string>> = { open: 'Open', draft: 'Draft', closed: 'Closed', merged: 'Merged' };
 
 /** prPlural */
@@ -115,10 +115,7 @@ export function prWordList(words: readonly string[]): string {
 
 export function prEmptyText(filter: PrFilter | null | undefined, { people = [], search = '' }: { people?: readonly string[] | null; search?: string | null } = {}): string {
   const states = prWordList(PR_FILTERS.filter(([key]) => (filter || []).includes(key)).map(([, label]) => label.toLowerCase()));
-  const who = people || [];
-  const by = who.length ? ` by ${prWordList(who)}` : '';
-  const matching = textOr(search).trim() ? ` matching “${String(search).trim()}”` : '';
-  return `No ${states} pull requests${by}${matching}`;
+  return prNarrowedText(`No ${states} pull requests`, people || [], textOr(search));
 }
 
 /** "closed", "merged" or "closed and merged", for the pages' footer. */

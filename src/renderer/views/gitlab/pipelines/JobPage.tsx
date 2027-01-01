@@ -4,6 +4,7 @@
 // retry or erase it, and its log, read again while the job runs and kept in view at its end.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { failureWords } from '../../../../../shared/src/gitlab-ci-model';
 import { relative } from '../../actions/run/format';
 import { bytes, isActive, isFinished, plural, seconds, stateOf, took } from './format';
 import { ACT_ICONS, Dotted, ErrorBlock, Loading, OpenOnGitlab, PICONS, PageHead, Status } from './parts';
@@ -11,23 +12,6 @@ import { LogView } from './LogView';
 import { parseLog } from './ansi';
 import type { PipelinesStore } from './store';
 import type { Job, JobDetail } from './types';
-
-const REASONS: Record<string, string | undefined> = {
-  script_failure: 'The job script failed.',
-  runner_system_failure: 'The runner failed while it ran the job.',
-  stuck_or_timeout_failure: 'The job got stuck, or it ran past its time limit.',
-  job_execution_timeout: 'The job ran past its time limit.',
-  missing_dependency_failure: 'A job this one needs did not finish.',
-  runner_unsupported: 'No runner supports what the job asks for.',
-  stale_schedule: 'The job was scheduled too long ago to run.',
-  archived_failure: 'The job is archived.',
-  unmet_prerequisites: 'The job could not start: something it needs is missing.',
-  scheduler_failure: 'The scheduler failed to assign the job to a runner.',
-  data_integrity_failure: 'GitLab found a problem with the data of the job.',
-  forward_deployment_failure: 'A newer deployment already went out.',
-};
-
-const reasonWords = (reason: string): string => REASONS[reason] ?? `The job failed: ${reason.replace(/_/g, ' ')}.`;
 
 /** The buttons that act on the job: what its state allows. */
 function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>): ReactElement {
@@ -137,7 +121,7 @@ function Facts({ detail }: Readonly<{ detail: JobDetail }>): ReactElement {
       ) : null}
       {job.failureReason && job.status === 'failed' ? (
         <div className="act-banner act-banner--warn" data-section="failure">
-          <span>{reasonWords(job.failureReason)}</span>
+          <span>{failureWords(job.failureReason)}</span>
         </div>
       ) : null}
     </>

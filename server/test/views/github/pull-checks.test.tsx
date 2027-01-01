@@ -14,7 +14,7 @@ const CHECKS = {
 };
 
 test('the checks of a job offer its log, running it again and its address', async (t) => {
-  const h = harness({ 'get-pull-request-checks': CHECKS, 'edit-pull-request': { ok: true } }, ['0', '1', '2', '3', null]);
+  const h = harness({ 'get-pull-request-checks': CHECKS, 'edit-pull-request': { ok: true } }, ['0', '1', '2', '4', null]);
   const logs: unknown[] = [];
   const screen = await mount(t, <PullChecks context={contextOf(h)} number={1} focused onLog={(id, name) => logs.push([id, name])} />, h);
   const frame = await screen.frame();
@@ -22,7 +22,7 @@ test('the checks of a job offer its log, running it again and its address', asyn
   assert.match(frame, /CI · pass · 1m 5s · required/);
 
   await screen.press('l', 'return');
-  assert.deepEqual(h.asked[0]?.titles, ['Show log', 'Re-run this job', 'Re-run failed jobs', 'Details: copy the address']);
+  assert.deepEqual(h.asked[0]?.titles, ['Show log', 'Re-run this job', 'Re-run failed jobs', 'Open in Actions', 'Details: copy the address']);
   assert.deepEqual(logs, [
     [11, 'build'],
     [11, 'build'],
@@ -62,4 +62,12 @@ test('a job log shows its lines, or that there is no output', async (t) => {
   const none = harness({ 'get-pull-request-job-log': { ok: true } });
   const empty = await mount(t, <CheckLog repo={REF} jobId={12} focused />, none);
   assert.match(await empty.frame(), /No output yet/);
+
+  // Folded as GitHub has it, searched as every log, and a cut one says so.
+  const long = harness({ 'get-pull-request-job-log': { ok: true, text: '##[group]Install\nnpm ci\n##[endgroup]', truncated: true } });
+  const cut = await mount(t, <CheckLog repo={REF} jobId={13} focused />, long);
+  assert.match(await cut.frame(), /Only the end of the log is shown\./);
+  assert.doesNotMatch(await cut.frame(), /npm ci/);
+  await cut.press('return');
+  assert.match(await cut.frame(), /npm ci/);
 });

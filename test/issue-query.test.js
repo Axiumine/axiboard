@@ -113,3 +113,25 @@ test('scopedQuery names the repository, asks for issues, and drops what would le
   }
   assert.equal(q.scopedQuery('is:closed is:public -label:wip author:ann', 'acme/widgets'), 'repo:acme/widgets is:issue is:closed is:public -label:wip author:ann');
 });
+
+test('a filter menu reads its values from the query, and sets one of them', () => {
+  assert.deepEqual(q.filterValues('label:bug label:ui', 'label'), ['bug', 'ui']);
+  assert.deepEqual(q.filterValues('assignee:ann no:assignee', 'assignee'), ['ann', 'none']);
+  assert.deepEqual(q.filterValues('no:milestone', 'assignee'), []);
+  assert.deepEqual(q.filterValues('no:milestone', 'milestone'), ['none']);
+  assert.deepEqual(q.filterValues('sort:created-desc', 'sort'), []);
+  assert.deepEqual(q.filterValues('sort:updated-desc', 'sort'), ['updated-desc']);
+  assert.equal(q.withFilter('is:open', 'author', 'ann'), 'is:open author:ann');
+  assert.equal(q.withFilter('is:open author:ann', 'author', ''), 'is:open');
+  assert.equal(q.withFilter('is:open assignee:ann no:milestone', 'assignee', 'none'), 'is:open no:milestone no:assignee');
+  assert.equal(q.withFilter('is:open no:assignee', 'assignee', 'bob'), 'is:open assignee:bob');
+});
+
+test('the choices of the people and the milestones keep the one the query names', () => {
+  const values = (entries) => entries.map((entry) => entry.value);
+  assert.deepEqual(values(q.peopleEntries('author', ['ann'], undefined)), ['', 'ann']);
+  assert.deepEqual(values(q.peopleEntries('assignee', ['ann'], 'zed')), ['', 'none', 'zed', 'ann']);
+  assert.deepEqual(values(q.peopleEntries('assignee', [], 'none')), ['', 'none']);
+  assert.deepEqual(values(q.peopleEntries('author', ['ann'], 'ann')), ['', 'ann']);
+  assert.deepEqual(values(q.milestoneEntries(['v1'], 'v0')), ['', 'none', 'v0', 'v1']);
+});

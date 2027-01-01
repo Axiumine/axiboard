@@ -109,19 +109,19 @@ const edits = (h: ReturnType<typeof harness>): unknown[] => h.link.callsOf('edit
 const needsCommit = (asked: unknown): unknown => (JSON.stringify(asked).includes(COMMIT) ? { ok: true } : { ok: false, reason: 'Not known.', needsCommit: true });
 
 test('a merge request with no pass is not merged on a no', async () => {
-  const { h, run } = mergeRequest(['>Merge', true, false], { 'check-agent-landing': REFUSED }, COMMIT);
+  const { h, run } = mergeRequest(['>Merge', '>Done', true, false], { 'check-agent-landing': REFUSED }, COMMIT);
   await run();
   assert.deepEqual(edits(h), []);
 });
 
 test('a merge request whose commit is not known reads it from the overview', async () => {
-  const read = mergeRequest(['>Merge', true], { 'check-agent-landing': needsCommit, 'get-gitlab-merge-request': { ok: true, part: 'overview', head: { sha: COMMIT } } }, '');
+  const read = mergeRequest(['>Merge', '>Done', true], { 'check-agent-landing': needsCommit, 'get-gitlab-merge-request': { ok: true, part: 'overview', head: { sha: COMMIT } } }, '');
   await read.run();
   assert.ok(JSON.stringify(edits(read.h)).includes(COMMIT));
-  const lost = mergeRequest(['>Merge', true], { 'check-agent-landing': needsCommit, 'get-gitlab-merge-request': { ok: true, part: 'commits', commits: [] } }, '');
+  const lost = mergeRequest(['>Merge', '>Done', true], { 'check-agent-landing': needsCommit, 'get-gitlab-merge-request': { ok: true, part: 'commits', commits: [] } }, '');
   await lost.run();
   assert.deepEqual(edits(lost.h), []);
-  const none = mergeRequest(['>Merge', true], { 'check-agent-landing': { ok: true } }, '');
+  const none = mergeRequest(['>Merge', '>Done', true], { 'check-agent-landing': { ok: true } }, '');
   await none.run();
   assert.equal(edits(none.h).length, 1);
 });

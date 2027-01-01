@@ -26,7 +26,7 @@ const ANSWERS = {
   'get-actions-dispatch-form': { ok: true, workflow: workflow(), ref: 'main', defaultBranch: 'main', canWrite: true, fields: [], environments: [], events: [], schedule: [], available: true, reason: '' },
   'get-actions-caches': { ok: true, caches: [], total: 0, page: 1, perPage: 100, usage: null },
   'get-actions-runners': { ok: true, admin: false, runners: [], total: 0, repo: repoInfo() },
-  'get-actions-deployments': { ok: true, environments: [], deployments: [DEPLOYED], totalCount: 1, hasNextPage: false, endCursor: null },
+  'get-actions-deployments': { ok: true, environments: [], deployments: [DEPLOYED, { ...DEPLOYED, id: 2, environmentUrl: '', actions: { runId: 11, jobId: 31 } }], totalCount: 2, hasNextPage: false, endCursor: null },
   'get-actions-pending': { ok: true, owner: 'acme', repo: 'widgets', jobs: [WAITING], runs: 1, truncated: false, runnersComplete: true, rate: null },
   'edit-actions': { ok: true, kind: 'x', message: 'Done' },
 };
@@ -52,8 +52,8 @@ test('a run, its job, the log of a step and of the job, and the review', async (
   await screen.press('return');
   await shows(screen, 'runner-one', '1. Set up');
   await screen.press('return');
-  await shows(screen, 'build · Set up', 'the step ran');
-  await screen.press('escape', '.');
+  await shows(screen, 'the step ran');
+  await screen.press('.');
   await choose(screen, 'Show the whole log');
   await shows(screen, 'build · log', 'the job ran');
   await screen.press('escape', 'escape');
@@ -104,7 +104,10 @@ test('the pages of Management, and the runs they lead to', async (t) => {
   await manage(screen, 'Deployments');
   await shows(screen, 'Deployments · All environments');
   await screen.press('return');
+  await choose(screen, 'View logs');
   await shows(screen, RUN);
+  await screen.press('escape', 'down', 'return');
+  await shows(screen, 'runner-one', '1. Set up');
 });
 
 test('another view can ask for a run', async (t) => {
@@ -112,6 +115,17 @@ test('another view can ask for a run', async (t) => {
   await shows(screen, RUN);
   await screen.press('escape');
   await shows(screen, RUNS);
+});
+
+test('another view can ask for a job, of a run or by itself', async (t) => {
+  const both = await view(t, { run: '11', job: '31' });
+  await shows(both.screen, 'runner-one', '1. Set up');
+  await both.screen.press('escape');
+  await shows(both.screen, RUN);
+  const alone = await view(t, { job: '31' });
+  await shows(alone.screen, 'runner-one');
+  await alone.screen.press('escape');
+  await shows(alone.screen, RUNS);
 });
 
 test('another view can ask for a page of Management', async (t) => {

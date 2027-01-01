@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Small words the views of GitHub, GitLab and the merge queue share.
 import { relativeTime } from '@axiboard/shared/session-rows';
+import { plainText } from '../../ui/plain-text';
 
 /** "3m ago", "yesterday"; '' for no date. */
 export const when = (iso: string | null | undefined, now = Date.now()): string => relativeTime(iso, now);
@@ -17,8 +18,8 @@ export function answered<T extends { ok?: boolean; error?: string }>(answer: T, 
   return answer;
 }
 
-/** The parts there are, joined: "ann · 3m ago". */
-export const joined = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' · ');
+/** The parts there are, joined: "ann · 3m ago". They are drawn, and many are others' words: plain text alone. */
+export const joined = (...parts: (string | false | null | undefined)[]): string => plainText(parts.filter(Boolean).join(' · '));
 
 export const plural = (count: number, word: string, many = `${word}s`): string => `${count} ${count === 1 ? word : many}`;
 

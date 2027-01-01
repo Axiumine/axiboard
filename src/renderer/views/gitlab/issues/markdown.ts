@@ -4,6 +4,7 @@
 // answers carry the text only). What it makes goes through DOMPurify before it reaches the page (SafeHtml, the
 // editor's Preview): mentions and #references are not linked, and a picture uploaded to the project is shown from
 // the host its address is on.
+import { wholeUploads } from '../../../../../shared/src/issues-model';
 import { pageMarked } from '../../../app/page-vendors';
 
 /** The project's host and path, which an upload's address hangs from. */
@@ -12,10 +13,7 @@ export interface MarkdownBase {
   path: string;
 }
 
-/** `](/uploads/…)` made whole: the files of a project's issues are at `https://host/group/project/uploads/…`. */
-export function wholeUploads(text: string, base: MarkdownBase): string {
-  return text.replace(/]\(\/uploads\//g, `](https://${base.host}/${base.path}/uploads/`);
-}
+export { wholeUploads } from '../../../../../shared/src/issues-model';
 
 /** The HTML of a text, or '' when the page has no parser (the view then shows the text as it is). */
 export function renderMarkdown(text: string, base: MarkdownBase): string {

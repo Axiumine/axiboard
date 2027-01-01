@@ -3,6 +3,7 @@
 // The tab reading again by itself: how long to wait for the page on screen, and
 // the timer that reads it.
 import * as AM from '../../../../../shared/src/actions-model';
+import { lowBudgetText } from '../../../../../shared/src/actions-screen-model';
 import type { ActionsTabController } from './controller';
 import type { Page, RepoData } from './types';
 import { kept } from '../kept';
@@ -44,9 +45,9 @@ export function actPollDelay(data: RepoData, { focused = true } = {}): number | 
 
 /** Say once that the view stops reading by itself, when the hourly budget is almost used up. */
 function warnLowBudget(controller: ActionsTabController, { rate }: RepoData): void {
-  if (!rate || rate.remaining >= ACT_LOW_BUDGET || controller.state.notice) return;
-  const at = rate.resetAt ? new Date(rate.resetAt).toTimeString().slice(0, 5) : 'within the hour';
-  controller.setNotice({ kind: 'error', text: `GitHub's hourly budget for this account is almost used up (${rate.remaining} requests left): the view stops reading by itself until ${at}. Refresh still works.` });
+  const text = lowBudgetText(rate);
+  if (!text || controller.state.notice) return;
+  controller.setNotice({ kind: 'error', text });
 }
 
 /** Set the next read of the page on screen, in place of the one waiting. */

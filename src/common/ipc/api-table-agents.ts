@@ -20,6 +20,8 @@ import { AGENTS_FACTS_TABLE } from './api-table-agents-facts';
 
 import { AGENTS_REVIEW_TABLE } from './api-table-agents-review';
 
+import { AGENTS_SQUADS_TABLE } from './api-table-agents-squads';
+
 export const AGENTS_TABLE = {
   ...AGENTS_CATALOG_TABLE,
   ...AGENTS_REVIEW_TABLE,
@@ -30,6 +32,7 @@ export const AGENTS_TABLE = {
   ...AGENTS_UNATTENDED_TABLE,
   ...AGENTS_LEARN_TABLE,
   ...AGENTS_PACKAGE_TABLE,
+  ...AGENTS_SQUADS_TABLE,
   getAgentProfiles: { kind: 'invoke', channel: 'get-agent-profiles', args: [] },
   getAgentProfile: { kind: 'invoke', channel: 'get-agent-profile', args: ['id'] },
   createAgentProfile: { kind: 'invoke', channel: 'create-agent-profile', args: ['draft'] },

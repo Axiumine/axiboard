@@ -9,7 +9,10 @@ import type { BrowserWindow, Dialog, IpcMainInvokeEvent, OpenDialogOptions } fro
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { registerAgentPackageIpc, type PackageIpcDeps } from '../agents/agent-package-ipc';
 import type { KnownFolder } from '../agents/agent-package-mask';
+import type { Runners } from '../agents/agent-package-plan';
 import { AgentPackages } from '../agents/agent-package-service';
+import { AgentsFiles } from '../agents/agents-file/service';
+import { registerSquadsIpc } from '../agents/squads-ipc';
 import type { AgentProfiles } from '../agents/service';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
@@ -20,7 +23,7 @@ export interface AgentPackageWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle'>;
   agents: AgentProfiles;
   db: AgentsWiringDeps['db'] & Pick<DbModule, 'listProjects'>;
-  dialog: Pick<Dialog, 'showOpenDialog'>;
+  dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
   windowOf: (sender: IpcMainInvokeEvent['sender']) => BrowserWindow | null;
   isCliEnabled: (cli: string) => boolean;
   /** Codex's harness, which reads the models it has. */
@@ -32,6 +35,8 @@ const DIALOGS: Record<Parameters<PackageIpcDeps['choose']>[1], OpenDialogOptions
   folder: { title: 'Import an agent', buttonLabel: 'Look', properties: ['openDirectory'] },
   file: { title: 'Import a subagent', buttonLabel: 'Look', filters: [{ name: 'Markdown', extensions: ['md'] }], properties: ['openFile', 'showHiddenFiles'] },
 };
+
+const JSON_FILES = [{ name: 'JSON', extensions: ['json'] }];
 
 function foldersOf(db: AgentPackageWiringDeps['db'], projectId: string): string[] {
   const project = db.getProject(projectId);
@@ -54,17 +59,35 @@ function modelsOf(harness: unknown): string[] {
   return isList(models) ? models.map((model: unknown) => fieldsOf(model).slug).filter((slug) => typeof slug === 'string') : [];
 }
 
+/** The squads and the JSON files of agents and squads (agents/squads-ipc.ts). */
+function registerSquads({ ipcMain, agents, dialog }: AgentPackageWiringDeps, runners: Runners, windowOfEvent: (event: unknown) => BrowserWindow | null): void {
+  registerSquadsIpc({
+    ...{ ipcMain, agents, files: new AgentsFiles({ ...runners, agents, newId: () => randomUUID() }) },
+    chooseSave: async (event, name) => {
+      const win = windowOfEvent(event);
+      if (!win) return null;
+      const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Export', defaultPath: name, filters: JSON_FILES });
+      return canceled ? null : filePath || null;
+    },
+    chooseOpen: async (event) => {
+      const win = windowOfEvent(event);
+      if (!win) return null;
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Import agents or squads', buttonLabel: 'Look', filters: JSON_FILES, properties: ['openFile'] });
+      return canceled ? null : (filePaths[0] ?? null);
+    },
+  });
+}
+
 export function registerAgentPackages(deps: AgentPackageWiringDeps): void {
   const { db, dialog, windowOf, isCliEnabled } = deps;
+  const windowOfEvent = (event: unknown): BrowserWindow | null => (isInvoke(event) ? windowOf(event.sender) : null);
+  const runners: Runners = { defaultCli: () => defaultCliOf(deps), isCliEnabled, codexModels: () => modelsOf(deps.codexHarness()) };
+  registerSquads(deps, runners, windowOfEvent);
   const packages = new AgentPackages({
-    agents: deps.agents,
-    defaultCli: () => defaultCliOf(deps),
-    isCliEnabled,
-    codexModels: () => modelsOf(deps.codexHarness()),
+    ...{ agents: deps.agents, ...runners },
     knownFolders: () => knownFolders(db),
     foldersOf: (projectId) => foldersOf(db, projectId),
     projects: () => db.listProjects().map(({ id, name }) => ({ id, name })),
-    now: () => new Date().toISOString(),
     newId: () => randomUUID(),
   });
   bindRemoteAgentPackages(packages);
@@ -72,7 +95,7 @@ export function registerAgentPackages(deps: AgentPackageWiringDeps): void {
     ipcMain: deps.ipcMain,
     packages,
     choose: async (event, what) => {
-      const win = isInvoke(event) ? windowOf(event.sender) : null;
+      const win = windowOfEvent(event);
       if (!win) return null;
       const { canceled, filePaths } = await dialog.showOpenDialog(win, DIALOGS[what]);
       return canceled ? null : (filePaths[0] ?? null);

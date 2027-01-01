@@ -24,7 +24,7 @@ function temp(t) {
 }
 
 /** The app with one project, a window whose dialog answers `chosen`, and a home of its own. */
-function setup(t, { catalog, projects = [{ id: 'p1', name: 'Fernwood Shop' }] } = {}) {
+function setup(t, { catalog, projects = [{ id: 'p1', name: 'Fernwood Shop' }], squads = [] } = {}) {
   const root = temp(t);
   const [home, project, attached, out] = ['home', 'fernwood-shop', 'lantern-infra', 'out'].map((name) => path.join(root, name));
   for (const dir of [home, project, attached, out]) fs.mkdirSync(dir);
@@ -52,7 +52,7 @@ function setup(t, { catalog, projects = [{ id: 'p1', name: 'Fernwood Shop' }] } 
   const quiet = () => {};
   const sessions = new Map();
   const app = { userDataDir: path.join(root, 'data'), log: { info: quiet, warn: quiet, error: quiet }, notifications: { send: quiet }, addSink: quiet };
-  const agents = createAgents({ ipcMain, db, catalog: new AgentCatalog(CATALOG), ...app, activeSessions: sessions, emit: (...args) => events.push(args), isCliEnabled, isClaudeAccount: () => true, schedulesChanged: quiet });
+  const agents = createAgents({ ipcMain, db, catalog: new AgentCatalog(CATALOG), squads, ...app, activeSessions: sessions, emit: (...args) => events.push(args), isCliEnabled, isClaudeAccount: () => true, schedulesChanged: quiet });
   // The trials are wired apart (app/agent-trials-wiring.ts): none is running.
   agents.trials = { overview: () => ({ busyWith: null }) };
   const world = { sessions, root, home, project, attached, out, database, agents, events, chosen: out, canceled: false, window: {}, dialogs: [] };
@@ -64,6 +64,10 @@ function setup(t, { catalog, projects = [{ id: 'p1', name: 'Fernwood Shop' }] } 
       showOpenDialog: async (win, options) => {
         world.dialogs.push([win, options]);
         return { canceled: world.canceled, filePaths: world.chosen ? [world.chosen] : [] };
+      },
+      showSaveDialog: async (win, options) => {
+        world.dialogs.push([win, options]);
+        return { canceled: world.canceled, filePath: world.chosen };
       },
     },
     windowOf: (sender) => (sender === 'gone' ? null : world.window),

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The catalog of ready agents as the Agents tab shows it: the list main has, which of the two lists is on screen, and
+// The catalog of ready agents as the Agents tab shows it: the list main has, which of the lists is on screen, and
 // the areas that are open. An agent of the catalog is picked by its reference ('catalog:<id>') until it has worked.
 import { catalogIdOf, type AgentCatalogList } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
@@ -29,7 +29,7 @@ export async function loadCatalog(): Promise<void> {
 /** The list kept from the last time. */
 export function loadAgentsList(): void {
   const kept = localStorage.getItem(AGENTS_LIST_KEY);
-  agentsList.set(kept === 'catalog' || kept === 'used' ? kept : null);
+  agentsList.set(kept === 'catalog' || kept === 'used' || kept === 'squads' ? kept : null);
 }
 
 export function showList(list: AgentsListId): void {

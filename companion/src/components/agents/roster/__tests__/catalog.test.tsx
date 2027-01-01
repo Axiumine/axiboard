@@ -9,6 +9,7 @@ import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { agentStaleKeys } from '@/agents/events';
 import { asked, desktop, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { computer, later, nav, profile, propsOf, resetNav, row, type, watchAlerts } from '@/agents/testing/roster-words';
+import { squad } from '@/agents/testing/squads';
 import AgentScreen from '@/app/agents/[id]';
 import AgentsScreen from '@/app/agents/index';
 import { queryClient } from '@/remote/query';
@@ -170,6 +171,34 @@ describe('the two lists of the agents', () => {
     await settle();
     expect(asked('adopt-catalog-agent')).toEqual([['analyst']]);
     expect(nav.push).toHaveBeenLastCalledWith({ pathname: '/new', params: { agent: 'p9' } });
+  });
+
+  it('has a third list with a computer that has squads: how many, what each is for, and what they are when there is none', async () => {
+    let squads = [squad(), squad({ id: 'docs-squad', name: 'Docs squad', purpose: 'Writes' })];
+    let refused = '';
+    withCatalog({ 'get-agent-squads': () => (refused ? { error: refused } : { squads, changedDefaults: 0, leadCli: 'claude' }) });
+    const screen = await show(<AgentsScreen />);
+    await pressText(screen, 'Squads 2');
+    expect(mockSaved.get('agentsList')).toBe('squads');
+    expect(textsOf(screen)).toEqual(expect.arrayContaining(['Finds and fixes', 'Writes']));
+    expect(textsOf(screen)).not.toContain('Engineering 1');
+    await type(screen, 'Search agents', 'writes');
+    expect(textsOf(screen)).toContain('Squads 1');
+    await type(screen, 'Search agents', 'nothing');
+    expect(textsOf(screen)).toContain('No squad matches your search.');
+    await type(screen, 'Search agents', '');
+    squads = [];
+    await unmountAll();
+    withCatalog({ 'get-agent-squads': () => ({ squads, changedDefaults: 0, leadCli: 'claude' }) });
+    expect(textsOf(await show(<AgentsScreen />)).some((text) => text.startsWith('A squad is a group of agents'))).toBe(true);
+    await unmountAll();
+    refused = 'No disk';
+    withCatalog({ 'get-agent-squads': () => ({ error: refused }) });
+    expect(textsOf(await show(<AgentsScreen />))).toContain('The squads could not be read. No disk');
+    await unmountAll();
+    // An older computer has none, whatever list was picked with another.
+    withCatalog();
+    expect(lists(textsOf(await show(<AgentsScreen />)))).toEqual(['Catalog 3', 'Used 1']);
   });
 });
 

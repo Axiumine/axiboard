@@ -10,12 +10,13 @@ import { CatalogTab } from '@/components/settings/CatalogTab';
 import { ComputerTab } from '@/components/settings/ComputerTab';
 import { KnowledgeSettingsTab } from '@/components/settings/KnowledgeSettingsTab';
 import { PromptImproverTab } from '@/components/settings/PromptImproverTab';
+import { AgentsSquadsPage } from '@/components/agents/squads/AgentsSquadsPage';
 import { InstallersPage } from '@/components/installers/InstallersPage';
 import { SettingsIndex, useSettingsIndexed } from '@/components/settings/SettingsIndex';
 import { SettingsList, SettingsPageBar } from '@/components/settings/SettingsList';
 import { SettingsSearchBar, SettingsSearchResults } from '@/components/settings/SettingsSearch';
 import { FoundSetting } from '@/components/settings/found';
-import { settingsIndex, type IndexKey } from '@/settings/index-groups';
+import { settingsIndex, type IndexKey, type OwnPage } from '@/settings/index-groups';
 import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
 import { settingsTabs, type PhoneSettingsTab } from '@/settings/tabs';
@@ -32,7 +33,7 @@ const FOUND_MS = 2000;
  * index beside the page, or, in a narrow window, in the desktop's tabs. The
  * pages are Computer (the paired computer, always there), then, when the
  * computer offers them, Application, Notifications, Features, CLIs, Voice,
- * Editor, Node Knowledge, Prompt Improver and Installers. A computer older than
+ * Editor, Node Knowledge, Prompt Improver, Agents & Squads and Installers. A computer older than
  * the global settings shows Computer and the improver only. While the search box
  * holds something, its results take the place of what is under it.
  */
@@ -47,6 +48,7 @@ export default function SettingsScreen() {
   const selected = page ?? 'computer';
   const onPage = !ON_COMPUTER && page !== null;
   const installers = useCapability('save-installer');
+  const squads = useCapability('save-agent-squad');
   const wide = useSettingsIndexed();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string } | null>(null);
@@ -83,6 +85,7 @@ export default function SettingsScreen() {
   );
 
   if (!desktop) return null;
+  const own: Readonly<Record<OwnPage, boolean>> = { installers, squads };
   const tabs = settingsTabs({ global, knowledge, improver }, settings);
   // A tab that is gone (the computer went offline, or is older) leaves Computer, which is always there.
   const tab: PhoneSettingsTab = tabs.find((t) => t.key === selected)?.key ?? 'computer';
@@ -100,20 +103,19 @@ export default function SettingsScreen() {
   };
 
   if (wide) {
-    // Installers is a page of the index only here; on a phone it opens from the Computer page.
-    const onInstallers = installers && selected === 'installers';
-    const active = searching ? null : onInstallers ? 'installers' : tab;
+    const ownPage = isOwnPage(selected) && own[selected] ? selected : null;
+    const active = searching ? null : (ownPage ?? tab);
     return (
-      <SettingsIndex groups={settingsIndex(tabs, installers)} active={active} onChoose={(key) => (setQuery(''), choose(key))} computer={desktop.name} search={<SettingsSearchBar value={query} onChange={setQuery} bare />}>
-        {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : <FoundSetting.Provider value={found}>{onInstallers ? <InstallersPage /> : body(tab)}</FoundSetting.Provider>}
+      <SettingsIndex groups={settingsIndex(tabs, own)} active={active} onChoose={(key) => (setQuery(''), choose(key))} computer={desktop.name} search={<SettingsSearchBar value={query} onChange={setQuery} bare />}>
+        {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : <FoundSetting.Provider value={found}>{ownPage ? OWN_BODIES[ownPage]() : body(tab)}</FoundSetting.Provider>}
       </SettingsIndex>
     );
   }
 
   if (!ON_COMPUTER) {
-    const groups = settingsIndex(tabs, installers);
-    // Installers has a screen of its own; the others open in the tab, over the list.
-    const openPage = (key: IndexKey) => (key === 'installers' ? router.push('/installers') : choose(key));
+    const groups = settingsIndex(tabs, own);
+    // Some have a screen of their own; the others open in the tab, over the list.
+    const openPage = (key: IndexKey) => (isOwnPage(key) ? router.push(OWN_SCREENS[key]) : choose(key));
     if (page !== null && !searching) {
       return (
         <View style={styles.screen}>
@@ -149,6 +151,10 @@ export default function SettingsScreen() {
     </View>
   );
 }
+
+const OWN_SCREENS = { installers: '/installers', squads: '/agents/squads' } as const;
+const OWN_BODIES: Record<OwnPage, () => React.ReactNode> = { installers: () => <InstallersPage />, squads: () => <AgentsSquadsPage /> };
+const isOwnPage = (key: IndexKey): key is OwnPage => key in OWN_SCREENS;
 
 function body(tab: PhoneSettingsTab) {
   switch (tab) {

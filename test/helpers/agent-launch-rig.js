@@ -24,7 +24,7 @@ function agentStore() {
   const store = new AgentStore(database);
   const add = (id, over = {}) => {
     const clis = { defaultCli: () => 'claude', isCliEnabled: () => true };
-    const profile = { ...newProfile({ name: `Agent ${id}` }, null, clis, { id, now: NOW, others: store.list() }), ...over };
+    const profile = { ...newProfile({ name: `Agent ${id}` }, null, clis, { id, now: NOW, others: store.list(), squadIds: [] }), ...over };
     store.insert(profile, 'user');
     return profile;
   };

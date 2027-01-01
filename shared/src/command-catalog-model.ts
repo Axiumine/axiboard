@@ -19,9 +19,9 @@
 import { textOf } from './text-of';
 
 export type CatalogCli = 'claude' | 'codex' | 'opencode';
-export type CommandKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'mcp' | 'shortcut';
+export type CommandKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'agent' | 'mcp' | 'shortcut';
 export type CommandFlag = 'endsSession' | 'replacesConversation' | 'account' | 'writesFiles' | 'opensMenu' | 'runsTask' | 'runsWhileBusy';
-export type CommandSource = 'official-docs' | 'cli-source' | 'cli-completion' | 'project' | 'user' | 'plugin' | 'config';
+export type CommandSource = 'official-docs' | 'cli-source' | 'cli-completion' | 'project' | 'user' | 'plugin' | 'config' | 'axiboard';
 
 export interface CommandDoc {
   /** `${cli}:${kind}:${name}`, unique in a catalog. */
@@ -66,13 +66,15 @@ export interface CommandCatalog {
 /** The session's state as the apps keep it. */
 export type CatalogSessionState = 'attention' | 'busy' | 'subagent' | 'running' | 'idle';
 
-export type CatalogTab = { id: 'commands' | 'custom' | 'mcp' | 'cli' | 'shortcuts'; label: string };
+export type CatalogTab = { id: 'commands' | 'custom' | 'agents' | 'mcp' | 'cli' | 'shortcuts'; label: string };
 export type CommandInsertion = { mode: 'insert' | 'copy'; text: string };
 export type CommandBadge = { id: 'bundled' | 'source' | 'danger' | 'menu' | 'task' | 'requires' | 'newer'; label: string };
 
 const TABS: readonly (CatalogTab & { kinds: CommandKind[] })[] = [
   { id: 'commands', label: 'Commands', kinds: ['slash'] },
   { id: 'custom', label: 'Skills & custom', kinds: ['skill', 'custom'] },
+  // Axiboard's own, which every CLI is told of (agent-mentions.ts).
+  { id: 'agents', label: 'Agents', kinds: ['agent'] },
   { id: 'mcp', label: 'MCP', kinds: ['mcp'] },
   { id: 'cli', label: 'CLI', kinds: ['cli', 'flag'] },
   { id: 'shortcuts', label: 'Shortcuts', kinds: ['shortcut'] },
@@ -82,7 +84,7 @@ for (const tab of TABS) for (const kind of tab.kinds) TAB_OF[kind] = tab.id;
 
 const CLI_LABELS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 const BUSY = new Set<string>(['busy', 'subagent']);
-const PROMPT_KINDS = new Set<string>(['slash', 'skill', 'custom', 'mcp']);
+const PROMPT_KINDS = new Set<string>(['slash', 'skill', 'custom', 'agent', 'mcp']);
 
 /** The tab an entry is listed in. */
 function tabOf(entry: CommandDoc | null | undefined): CatalogTab['id'] {
@@ -192,41 +194,6 @@ function suggestionsFor(catalog: Pick<CommandCatalog, 'entries' | 'target'> | nu
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .slice(0, limit)
     .map((r) => r.entry);
-}
-
-/** An agent of the user that a session may call, as a `@slug` of the Chat's box names it. */
-export type MentionAgent = { slug: string; name: string; role: string };
-
-// The mention being typed at the end: `@`, or `@rev` after a space. A path (@src/x, @a.md) is none.
-const TYPED_MENTION = /(?:^|\s)@([a-z0-9-]*)$/i;
-// A mention in a text: `@slug` alone, never a part of a path or of an address.
-const MENTIONS = /(?<![^\s(])@([a-z0-9-]+)(?![\w/\\-]|\.\w)/gi;
-
-/** What is typed of a mention at the end of the text, without its `@`; null when none is. */
-function typedMention(text: string): string | null {
-  return TYPED_MENTION.exec(text || '')?.[1] ?? null;
-}
-
-/** The agents that complete the mention, as entries of the list: those whose slug or name starts with it. */
-function mentionSuggestions(agents: readonly MentionAgent[], text: string, cli: CatalogCli): CommandDoc[] {
-  const query = typedMention(text);
-  if (query === null) return [];
-  const starts = (value: string): boolean => fold(value).startsWith(fold(query));
-  return agents.filter(({ slug, name }) => starts(slug) || starts(name)).map(({ slug, name, role }) => ({ id: `axiboard-agent:${slug}`, cli, kind: 'custom', command: `@${slug}`, name: slug, description: `Axiboard agent: ${role || name}`, source: 'config' }));
-}
-
-/** The draft with the mention being typed completed by `command` (`@slug`) and a space. */
-function applyMention(draft: string, command: string): string {
-  return draft.replace(/@[a-z0-9-]*$/i, () => `${command} `);
-}
-
-/** A message that names agents, with a line that asks the CLI to call them; as it is when it names none. */
-function withAgentRequests(text: string, slugs: readonly string[]): string {
-  const named = [...(text || '').matchAll(MENTIONS)].map((match) => fold(match[1]));
-  const asked = [...new Set(named)].filter((slug) => slugs.includes(slug));
-  if (!asked.length) return text;
-  const list = asked.map((slug) => `"${slug}"`).join(' and ');
-  return `${text}\n(Ask the Axiboard agent ${list} with the ask_agent tool, passing what it needs to answer.)`;
 }
 
 /** Text without control characters: nothing picked from the catalog can press a key. */
@@ -428,4 +395,4 @@ function usageText(used: SkillUse | undefined, now: number): string {
   return used.lastUsedAt ? `${times} · last ${timeAgo(used.lastUsedAt, now)}` : times;
 }
 
-export { typedMention, mentionSuggestions, applyMention, withAgentRequests, timeAgo, usageText, TABS, tabOf, tabsFor, searchCommands, typedCommand, suggestionsFor, insertionFor, canRun, needsConfirm, stateNotice, applyToDraft, appendToLine, versionAtLeast, availability, badgesOf, cleanText, safeName, cliLabel };
+export { timeAgo, usageText, TABS, tabOf, tabsFor, searchCommands, typedCommand, suggestionsFor, insertionFor, canRun, needsConfirm, stateNotice, applyToDraft, appendToLine, versionAtLeast, availability, badgesOf, cleanText, safeName, cliLabel };

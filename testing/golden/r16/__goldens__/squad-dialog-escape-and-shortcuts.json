@@ -78,7 +78,16 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "getAgentSquads",
+          "args": []
+        }
+      ],
       "effects": [
         {
           "windowKeydown": "Enter"
@@ -184,7 +193,16 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "getAgentSquads",
+          "args": []
+        }
+      ],
       "effects": [
         {
           "windowKeydown": "Enter"

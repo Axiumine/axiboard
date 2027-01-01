@@ -7,12 +7,14 @@ import { seam } from '../../state/seam';
 import type * as SessionLaunch from '../dialogs/session-launch';
 import type * as SettingsCommands from '../palette/settings-commands';
 import type * as Plans from '../plans/controller';
+import type * as SquadDialog from '../schedules/squad-dialog';
 
 export interface PageAround {
   openSession: Pick<typeof OpenSession, 'launchNewSession'>;
   sessionLaunch: Pick<typeof SessionLaunch, 'resolveDefaultSessionOptions'>;
   settingsCommands: Pick<typeof SettingsCommands, 'openSettingsPage'>;
   plans: Pick<typeof Plans, 'hideAllViewers'>;
+  squadDialog: Pick<typeof SquadDialog, 'showSquadDialog'>;
 }
 
 export const [pageAround, setPageAround] = seam<PageAround>("the page around the agents' page");

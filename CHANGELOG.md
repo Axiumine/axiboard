@@ -11,14 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
 
+### Added
+
+- Name an agent with `@` in a session: the Chat of the computer, of the phone and of Axiboard Remote lists yours and the ready ones of the catalog, Claude Code's own `@` has them in its terminal, and the Commands of a session have an **Agents** tab, for Codex and OpenCode too.
+- `agent_brief`, a tool with which a session gives one of your agents' instructions, memory and skills to a subagent of its own, for short work. An agent with permissions of its own still starts only as a session.
+- Squads of agents: twelve ready ones, such as `@interface-squad` and `@bug-squad`, and two made of other squads. Name one with `@` in a session, which then leads it and starts its agents when their part is due, or choose it in **New squad…**, on the computer, the phone, Axiboard Remote and Axiboard Server.
+- **Settings › Agents & Squads**, on the computer, the phone and Axiboard Remote: make and change squads, of ready agents, of yours and of other squads; choose which agents sessions can call and change their words; export and import both lists as JSON, from a file or pasted, seeing first what would change; and restore those of Axiboard without losing yours, nor what an agent remembers. The **Agents** tab has a **Squads** list.
+- On the phone, swipe a notification to move it: to the right from **Unread** to **Read** and on to **Archived**, to the left back. A swipe never deletes one.
+
 ### Changed
 
+- A session asked for an agent that you did not name proposes two or three, with what each is for, and waits for your choice. A message that names one lets the session give it work on files, no longer only a question.
 - On the phone, the line with the computer's name and the figures of the **Task Manager** and **Stats** is on every page: in a project, over its chat, its terminal and every other tab, in a session, and on the pages inside, such as a file or a diff. It is closer to the title and fills the width of the screen.
 - On the phone, the Git tab says which branch is checked out again, at the end of the row of Pull, Push and the other actions; the sheet of those actions has it in its title, whole.
 
-### Added
+### Fixed
 
-- On the phone, swipe a notification to move it: to the right from **Unread** to **Read** and on to **Archived**, to the left back. A swipe never deletes one.
+- Sessions see the agents of Axiboard also when you have none of your own yet: `list_agents` gives the ready agents of the catalog by area, and OpenCode's sessions are told of the agents as the others are.
 
 ## [3.0.3] - 2027-01-01
 

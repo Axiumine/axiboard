@@ -41,7 +41,7 @@ const TOOLS_OF: Readonly<Record<ToolSet, readonly string[]>> = {
     'notify_user',
   ],
   plan: ['read_plan', 'update_plan'],
-  sessions: ['start_session', 'stop_session', 'wait_until', 'ask_agent', 'update_sessions', 'schedule_task', 'update_schedules'],
+  sessions: ['start_session', 'stop_session', 'wait_until', 'ask_agent', 'agent_brief', 'update_sessions', 'schedule_task', 'update_schedules'],
   projects: ['update_project', 'undo_change', 'add_project_folder', 'detach_project_folder', 'run_task', 'land', 'landing_status', 'wait_for_landing', 'take_failure', 'withdraw', 'update_from_main', 'update_agent'],
   devices: ['list_devices', 'send_to_devices'],
   screen: ['look_at_screen', 'annotate_screen'],

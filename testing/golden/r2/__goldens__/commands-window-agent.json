@@ -129,6 +129,12 @@
             "runtime": "claude"
           }
         ]
+      },
+      {
+        "method": "getSessionAgents",
+        "args": [
+          "s1"
+        ]
       }
     ]
   },
@@ -2069,6 +2075,12 @@
           {
             "runtime": "claude"
           }
+        ]
+      },
+      {
+        "method": "getSessionAgents",
+        "args": [
+          "s1"
         ]
       }
     ]

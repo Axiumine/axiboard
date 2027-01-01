@@ -3,15 +3,17 @@
 // The agent profiles as the app changes them. Every change is told to the windows with 'agent-profiles-changed'.
 // What a window or a phone sends is checked here; a refusal is thrown, with the words the user reads.
 
-import { permissionsOn, agentEffortFits, readAgentDraft, slugOf, type AgentDraft, type AgentProfile, type AgentProfileRow, type AgentRevision, type AgentStatus } from '../../../shared/src/agent-profile';
+import { permissionsOn, agentEffortFits, readAgentDraft, type AgentDraft, type AgentProfile, type AgentProfileRow, type AgentRevision, type AgentStatus } from '../../../shared/src/agent-profile';
 import { AGENT_TEMPLATES, type AgentTemplate } from '../../../shared/src/agent-templates';
 import type { AgentDefaults, AgentDefaultScope } from '../../common/ipc/agents-api';
 import { fieldsOf } from '../../common/unknown-values';
 import { profileRows, sessionRows, type OpenSession, type SessionPage } from './figures';
 import type { CatalogAgent } from '../../../shared/src/agent-catalog';
 import type { AgentCatalog } from './catalog';
-import { copyOfProfile, newProfile, profileOfCatalog, templateOf, type CliPick, type NewProfile } from './new-profile';
+import { copyOfProfile, freeSlug, newProfile, profileOfCatalog, templateOf, type CliPick, type NewProfile } from './new-profile';
 import type { AgentKnowledgeHub } from './knowledge';
+import { AgentSquads } from './squads/service';
+import type { SquadStore } from './squads/store';
 import type { AgentStore } from './store';
 import type { AgentTrials } from './trials/service';
 
@@ -21,6 +23,7 @@ const NO_AGENT = 'There is no such agent.';
 export interface AgentProfilesDeps extends CliPick {
   store: AgentStore;
   catalog: AgentCatalog;
+  squads: SquadStore;
   isClaudeAccount(id: string): boolean;
   openSessions(): readonly OpenSession[];
   /** A session's name; '' when it has none. */
@@ -41,9 +44,12 @@ export class AgentProfiles {
   knowledge!: AgentKnowledgeHub;
   /** Their trials and the changes of instructions that wait: set by app/agent-trials-wiring.ts. */
   trials!: AgentTrials;
+  #isQuiet = false;
+  readonly squads: AgentSquads;
 
   constructor(deps: AgentProfilesDeps) {
     this.#deps = deps;
+    this.squads = new AgentSquads({ store: deps.squads, agents: this, emit: (channel) => deps.emit(channel), defaultCli: () => deps.defaultCli() });
   }
 
   get store(): AgentStore {
@@ -57,7 +63,18 @@ export class AgentProfiles {
 
   /** Something of an agent changed, or of all with null. */
   changed(profileId: string | null): void {
-    this.#deps.emit(CHANGED, profileId);
+    if (!this.#isQuiet) this.#deps.emit(CHANGED, profileId);
+  }
+
+  /** Many changes, all of them written or none, told once. */
+  atOnce<T>(run: () => T): T {
+    this.#isQuiet = true;
+    try {
+      return this.store.atOnce(run);
+    } finally {
+      this.#isQuiet = false;
+      this.changed(null);
+    }
   }
 
   rows(): AgentProfileRow[] {
@@ -68,7 +85,7 @@ export class AgentProfiles {
   create(input: unknown): AgentProfile {
     const { templateId, ...given } = fieldsOf(input);
     const draft = readAgentDraft(given);
-    const profile = newProfile(draft, templateOf(templateId), this.#deps, this.#fresh());
+    const profile = newProfile(draft, templateOf(templateId), this.#deps, this.fresh());
     this.#check(profile, draft);
     this.store.insert(profile, profile.origin);
     return this.#tell(profile);
@@ -82,7 +99,7 @@ export class AgentProfiles {
     const known = this.store.ofCatalog(catalogId);
     if (known) return known;
     const agent = this.catalog.agent(catalogId);
-    const profile = profileOfCatalog(agent, this.#deps, this.#fresh());
+    const profile = profileOfCatalog(agent, this.#deps, this.fresh());
     this.store.atOnce(() => {
       this.store.insert(profile, 'catalog');
       this.store.keepTextsFrom(profile.id, catalogId);
@@ -104,7 +121,7 @@ export class AgentProfiles {
 
   /** One a session wrote (update_agent): made only after the user's yes to its whole text, which approves it. */
   createBySession(draft: AgentDraft, toolGroups: AgentProfile['toolGroups']): AgentProfile {
-    const profile: AgentProfile = { ...newProfile(draft, null, this.#deps, this.#fresh()), origin: 'session', toolGroups };
+    const profile: AgentProfile = { ...newProfile(draft, null, this.#deps, this.fresh()), origin: 'session', toolGroups };
     this.store.insert(profile, 'session');
     return this.#tell(profile);
   }
@@ -113,14 +130,14 @@ export class AgentProfiles {
    * The instructions make a new revision only when they change. A change of CLI leaves the old one's model and effort,
    * and the bypass given for it: the change says it again, or the new CLI has none.
    */
-  update(id: string, change: unknown, by: 'user' | 'session' = 'user'): AgentProfile {
+  update(id: string, change: unknown, by: 'user' | 'session' | 'import' = 'user'): AgentProfile {
     const before = this.#existing(id);
     const draft = readAgentDraft(change);
     const cli = draft.cli ?? before.cli;
     const left = cli !== before.cli && { model: '', effort: '', permissions: permissionsOn(before, cli) };
     const after: AgentProfile = { ...before, ...left, ...draft, updatedAt: this.#deps.now() };
     this.#check(after, draft);
-    if (after.name !== before.name) after.slug = slugOf(after.name, this.#otherSlugs(id));
+    if (after.name !== before.name) after.slug = freeSlug(after.name, this.#others(id));
     if (after.instructions === before.instructions) this.store.save(after);
     else this.#revise(after, by);
     return this.#tell(after);
@@ -133,7 +150,7 @@ export class AgentProfiles {
   }
 
   duplicate(id: string): AgentProfile {
-    const copy = copyOfProfile(this.#existing(id), this.#fresh());
+    const copy = copyOfProfile(this.#existing(id), this.fresh());
     this.store.atOnce(() => {
       this.store.insert(copy, 'user');
       this.store.keepTextsFrom(copy.id, this.store.textsFrom(id));
@@ -177,6 +194,49 @@ export class AgentProfiles {
     });
     this.store.links.startedAgain(id, retired, now);
     return this.#tell(this.#existing(id));
+  }
+
+  /** What one of the catalog is as the catalog gives it; null when it is not of the catalog. */
+  asShipped({ id, catalogId }: AgentProfile): AgentProfile | null {
+    if (catalogId === null || !this.catalog.has(catalogId)) return null;
+    return profileOfCatalog(this.catalog.agent(catalogId), this.#deps, { id, now: this.#deps.now(), ...this.#others(id) });
+  }
+
+  /** One of the catalog with its words, skills and settings of the start. What it remembers, its sessions, its actions and its other skills stay. */
+  restoreDefault(id: string): AgentProfile {
+    const before = this.#existing(id);
+    const shipped = this.asShipped(before);
+    if (!shipped) throw new Error('Only an agent of the catalog has something to go back to.');
+    const { status, sortOrder, revision, firstUsedAt, createdAt } = before;
+    const after = { ...shipped, status, sortOrder, revision, firstUsedAt, createdAt };
+    this.store.atOnce(() => {
+      if (after.instructions === before.instructions) this.store.save(after);
+      else this.#revise(after, 'catalog');
+      this.store.keepTextsFrom(id, after.catalogId);
+      for (const name of this.catalog.agent(String(after.catalogId)).skills) this.giveSkill(id, name);
+    });
+    return this.#tell(after);
+  }
+
+  /** The words and the settings of a file in the place of its own. Unless they are the catalog's, it waits for the user's yes. */
+  takeFile(id: string, draft: AgentDraft, isShipped: boolean): AgentProfile {
+    const before = this.#existing(id);
+    const after = this.update(id, draft, 'import');
+    const isSaid = after.name === before.name && after.role === before.role && after.instructions === before.instructions;
+    const approved = isShipped || (before.approved && isSaid);
+    if (approved !== after.approved) this.store.save({ ...after, approved });
+    return { ...after, approved };
+  }
+
+  /** A skill of the catalog, approved as the catalog is. */
+  giveSkill(id: string, name: string): void {
+    const { words, source } = this.catalog.skill(name);
+    this.knowledge.skillBook.restore(id, words, source);
+  }
+
+  /** The CLI an agent gets when none is chosen for it. */
+  defaultCli(): AgentProfile['cli'] {
+    return this.#deps.defaultCli();
   }
 
   /** How many scheduled tasks were paused. */
@@ -235,8 +295,7 @@ export class AgentProfiles {
 
   /** The revision goes on counting, as a session of before says the one it had; an archived one stays archived. */
   #startOver({ id, sortOrder, revision, status }: AgentProfile, agent: CatalogAgent, now: string): void {
-    const others = this.store.list().filter((profile) => profile.id !== id);
-    this.store.startOver({ ...profileOfCatalog(agent, this.#deps, { id, now, others }), sortOrder, status, revision: revision + 1 }, 'catalog');
+    this.store.startOver({ ...profileOfCatalog(agent, this.#deps, { id, now, ...this.#others(id) }), sortOrder, status, revision: revision + 1 }, 'catalog');
     this.store.keepTextsFrom(id, agent.id);
     this.#giveSkills(agent, id);
   }
@@ -251,15 +310,14 @@ export class AgentProfiles {
     return profile;
   }
 
-  #fresh(): NewProfile {
-    return { id: this.#deps.newId(), now: this.#deps.now(), others: this.store.list() };
+  /** What a profile that is made now starts from. */
+  fresh(): NewProfile {
+    return { id: this.#deps.newId(), now: this.#deps.now(), ...this.#others(null) };
   }
 
-  #otherSlugs(id: string): string[] {
-    return this.store
-      .list()
-      .filter((profile) => profile.id !== id)
-      .map((profile) => profile.slug);
+  /** What there is beside this one, whose names it cannot have. */
+  #others(id: string | null): Pick<NewProfile, 'others' | 'squadIds'> {
+    return { others: this.store.list().filter((profile) => profile.id !== id), squadIds: this.squads.store.ids() };
   }
 
   /** What one field alone cannot say: the effort is of the CLI, and the account is one the computer has. */

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { createAgentApp, createAgentWorld } = require('./helpers/agent-tools-rig');
 
-const { calledAgent, foundInCatalog, slugOfNamed } = require(paths.file('src/main/agents/called-agent.ts'));
+const { calledAgent, offeredByCatalog, slugOfNamed } = require(paths.file('src/main/agents/called-agent.ts'));
 const { Refusal } = require(paths.file('src/main/session-control-messages.ts'));
 
 const idsOf = (rows) => rows.map(({ id }) => id);
@@ -47,6 +47,21 @@ test('one that was renamed is still the one the catalog’s id calls, and one th
   assert.equal(agents.store.list().length, 1, 'no second copy gets round it');
 });
 
+test('a squad is no agent: who starts or asks one as such is told how to lead it, and nothing is made', async () => {
+  const members = [
+    { agent: 'debugger', part: '' },
+    { agent: 'economist', part: '' },
+  ];
+  const squads = [{ id: 'bug-squad', name: 'Bug squad', purpose: 'Finds and fixes', how: 'In turn.', members }];
+  const app = createAgentApp({ squads });
+  const said = /"bug-squad" is a squad, not an agent\. Call list_agents with "squad": "bug-squad"/;
+  assert.match(await app.no('start_session', { agent: 'bug-squad', prompt: 'Fix it' }), said);
+  assert.match(await app.no('ask_agent', { agent: 'bug-squad', question: 'Why?' }), said);
+  assert.deepEqual(app.agents.store.list(), []);
+  const { how, members: told } = await app.use('list_agents', { squad: 'bug-squad' });
+  assert.deepEqual([how, told.map(({ agent }) => agent)], ['In turn.', ['debugger', 'economist']]);
+});
+
 test('a name that is neither the user’s nor the catalog’s makes nothing', () => {
   const { agents } = createAgentWorld();
   refusedWith(() => calledAgent(agents, 'astrologer'), /^There is no agent "astrologer"/);
@@ -70,7 +85,7 @@ test('the catalog does not offer one that another agent of the user keeps from b
   const { agents, add } = createAgentWorld();
   const own = add({ name: 'Economist' });
   agents.update(own.id, { callable: false });
-  assert.deepEqual(idsOf(foundInCatalog(agents, 'finance')), ['financial-analyst']);
+  assert.deepEqual(idsOf(offeredByCatalog(agents).agents), ['debugger', 'financial-analyst']);
 });
 
 test('an agent is found by its slug or by its id in the catalog, and nothing is made to find it', () => {
@@ -83,13 +98,19 @@ test('an agent is found by its slug or by its id in the catalog, and nothing is 
   assert.equal(slugOfNamed(agents, 'markets'), 'markets');
 });
 
-test('the catalog offers what matches and is not the user’s yet, twenty at most', () => {
+test('the catalog offers what is not the user’s yet, with its areas', () => {
   const { agents } = createAgentWorld();
-  assert.deepEqual(idsOf(foundInCatalog(agents, 'finance')), ['financial-analyst', 'economist']);
+  assert.deepEqual(offeredByCatalog(agents), agents.catalog.list());
   agents.adopt('financial-analyst');
-  assert.deepEqual(idsOf(foundInCatalog(agents, 'finance')), ['economist']);
-  const many = Array.from({ length: 30 }, (_, at) => ({ id: `a${at}` }));
-  assert.equal(foundInCatalog({ store: agents.store, catalog: { search: () => many } }, 'a').length, 20);
+  assert.deepEqual(idsOf(offeredByCatalog(agents).agents), ['debugger', 'economist']);
+});
+
+test('with no agent of the user’s, a session is given those of the catalog and can start one', async () => {
+  const made = createAgentApp();
+  assert.deepEqual((await made.use('list_agents', {})).areas, { engineering: 'debugger', finance: 'financial-analyst, economist' });
+  assert.deepEqual(made.agents.store.list(), [], 'a list makes nothing');
+  await made.use('start_session', { prompt: 'Find it.', agent: 'debugger' });
+  assert.equal(made.launches[0].spec.options.agentProfileId, made.agents.store.ofCatalog('debugger').id);
 });
 
 /** An app whose session "lead" has one agent of its own to call, so the tools of the agents are there. */
@@ -106,7 +127,7 @@ test('list_agents with a search gives the ready agents, and naming one starts a 
   const { use, launches, profileOf } = app();
   const listed = await use('list_agents', { search: 'markets' });
   assert.deepEqual(
-    listed.filter(({ from }) => from === 'catalog').map(({ agent }) => agent),
+    listed.ready.map(({ agent }) => agent),
     ['economist'],
   );
   assert.equal(profileOf('economist'), null, 'a list makes nothing');
@@ -162,4 +183,23 @@ test('a memory that cannot be kept is logged, and stays in the answer', async (t
   const { id } = profileOf('economist');
   assert.deepEqual(waiting(id), []);
   assert.equal(world.errors.at(-1)[0], `[agents] what ${id} learnt from a question could not be kept`);
+});
+
+test('agent_brief gives the whole agent, what it remembers here and the files of its skills, and counts as a use', async () => {
+  const { agents, use } = createAgentApp();
+  const answer = await use('agent_brief', { agent: 'debugger' });
+  const [{ id }] = agents.store.list();
+  assert.deepEqual([answer.agent, answer.name], ['debugger', 'Debugger']);
+  assert.match(answer.brief, /^You are "Debugger"[^]*You find why something fails\.[^]*double-check: .*SKILL\.md\)/);
+  assert.match(answer.note, /the permissions and the tools of this session/);
+  assert.ok(usedAt(agents, id));
+});
+
+test('an agent with permissions or tools of its own is not lent to a subagent, which would not keep them', async () => {
+  const { agents, add, no } = createAgentApp();
+  const strict = add({ name: 'Strict', permissions: { permissionMode: 'plan' } });
+  add({ name: 'Reader', toolGroups: ['read'] });
+  assert.match(await no('agent_brief', { agent: 'strict' }), /^Strict has permissions .* Start it with start_session and "agent": "strict"\.$/);
+  assert.match(await no('agent_brief', { agent: 'reader' }), /^Reader has permissions/);
+  assert.equal(usedAt(agents, strict.id), null);
 });

@@ -90,7 +90,7 @@ export interface PrepareLink {
   };
   attach: (directory: string) => string | null;
   ready: (folder: string) => Promise<unknown>;
-  instructions: (folder: string) => string;
+  instructions: (folder: string) => Promise<string>;
   tooOld: () => void;
   graph: (folder: string) => Promise<unknown>;
 }
@@ -274,7 +274,7 @@ async function createAndInstruct(preparation: Preparation, folder: string, { mod
     if (!created.ok) return failed(created.error);
   }
   if (tools) {
-    const written = await link.sessions.setInstructions(openCodeId, folder, link.instructions(folder));
+    const written = await link.sessions.setInstructions(openCodeId, folder, await link.instructions(folder));
     if (!written.ok) return failed(written.error);
   }
   return applyAgent(preparation, folder);

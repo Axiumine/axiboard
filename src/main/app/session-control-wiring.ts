@@ -11,7 +11,9 @@
 // What main.ts keeps in a `let` comes as a function: it is read when something
 // happens, not when this is made.
 
+import type { WithMentions } from '../agents/agent-tools';
 import { AgentLinks } from '../agents/links';
+import { registerSessionAgents } from '../agents/mentions';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -154,6 +156,7 @@ function opencodeOptions({ activeSessions, db, emit, getHarness, log }: SessionC
       },
     },
     hadAgent: (id) => new AgentLinks(db.database).linkOf(id) !== null,
+    moreInstructions: (id) => control.instructionsFor({ callerId: control.shared.live.currentId(id) }),
     log,
   };
 }
@@ -187,7 +190,7 @@ function taskMarks(deps: SessionControlWiringDeps): Pick<ManageSources, 'markAge
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery> & WithSendNow;
-  readonly control: ReturnType<typeof withQueueTools>;
+  readonly control: ReturnType<typeof withQueueTools> & WithMentions;
   /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
   readonly host: ControlDeps & { app: ManageSources };
   /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
@@ -229,6 +232,7 @@ export class SessionControlWiring {
       (sessionId, id) => this.userUndo(sessionId, id),
     );
     registerSessionChanges(deps.ipcMain, this.changeView);
+    registerSessionAgents(deps.ipcMain, this.control, (id) => this.sessionHasTools(id));
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => {

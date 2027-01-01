@@ -14,8 +14,8 @@ import { AttachButton, AttachmentStrip } from './ChatAttachments';
 import { ComposerField } from './ComposerField';
 import { ComposerTools } from './ComposerTools';
 import { getChatDraft, setChatDraft, subscribeChatDrafts } from './chat-drafts';
-import { useAgentMentions } from './useCommandSuggestions';
-import { withAgentRequests } from '../../../../shared/src/command-catalog-model';
+import { useAgentMentions } from './useAgentMentions';
+import { withAgentRequests } from '../../../../shared/src/agent-mentions';
 import { sendEscape, sendLine } from './send-line';
 import { sessionRuntime } from './session-source';
 import type { ChatActivity } from './session-source';
@@ -62,10 +62,7 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
     }
     setHeld('');
     // A message that names an agent with @ also asks the CLI to call it.
-    const line = withAgentRequests(
-      text.trimEnd(),
-      agents.map(({ slug }) => slug),
-    );
+    const line = withAgentRequests(text.trimEnd(), agents);
     setChatDraft(sessionId, '');
     if (files.on) files.clear();
     void sendLine(sessionId, line, ...files.paths);

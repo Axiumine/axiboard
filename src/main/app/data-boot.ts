@@ -29,6 +29,7 @@ import '../remote-agents-ask';
 import '../remote-agents-learn';
 import '../remote-agents-package';
 import '../remote-agents-quality';
+import '../remote-agents-squads';
 import '../remote-agents-unattended';
 import '../remote-agents-branch';
 import type { ClaudeAccounts } from '../claude-accounts';

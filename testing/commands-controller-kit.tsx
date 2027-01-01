@@ -27,6 +27,7 @@ export const CATALOG: CommandCatalog = {
 type Api = {
   getCommandCatalogClis: ReturnType<typeof vi.fn>;
   getCommandCatalog: ReturnType<typeof vi.fn>;
+  getSessionAgents: ReturnType<typeof vi.fn>;
   openCommandsWindow: ReturnType<typeof vi.fn>;
 };
 export let api: Api & { platform: string };
@@ -61,6 +62,7 @@ export function controllerWorld(): void {
     api = {
       getCommandCatalogClis: vi.fn().mockResolvedValue(['claude', 'codex']),
       getCommandCatalog: vi.fn().mockResolvedValue(CATALOG),
+      getSessionAgents: vi.fn().mockResolvedValue([]),
       openCommandsWindow: vi.fn(),
       platform: 'linux',
     };

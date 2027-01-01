@@ -5,6 +5,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import type { MentionAgent } from '@axiboard/shared/agent-mentions';
 import type { AgentCli } from '@axiboard/shared/agent-profile';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -34,6 +35,16 @@ export function useAgents() {
   const online = useOnline();
   const query = useQuery({ queryKey: ['agents'], queryFn: () => request('get-agents'), enabled: supported && online });
   return { agents: query.data?.agents ?? [], supported, read: !!query.data, loading: query.isLoading, error: query.error };
+}
+
+const NO_AGENTS: readonly MentionAgent[] = [];
+
+/** The agents a session can be asked for with `@`, read when it is `wanted` and kept a minute; none for a computer that cannot say. */
+export function useSessionAgents(sessionId: string, wanted: boolean): readonly MentionAgent[] {
+  const supported = useCapability('get-session-agents');
+  const online = useOnline();
+  const query = useQuery({ queryKey: ['session-agents', sessionId], queryFn: () => request('get-session-agents', [sessionId]), enabled: supported && online && wanted && !!sessionId, staleTime: 60_000 });
+  return query.data ?? NO_AGENTS;
 }
 
 /** An agent's page: what it is, and its sessions, newest first, a page at a time. */

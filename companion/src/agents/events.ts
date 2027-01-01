@@ -13,6 +13,8 @@ const readsOf = (...methods: string[]): string[][] => methods.map((method) => ['
 export function agentStaleKeys(event: DesktopEvent): readonly (readonly string[])[] {
   // An agent was made, changed or removed, or its sessions changed; a task shows its agent's name. Trials say it too.
   if (event === 'agent-profiles-changed') return AGENT_KEYS;
+  // The squads are among the presets of New squad and among what a session can be asked for with `@`.
+  if (event === 'agent-squads-changed') return [...readsOf('get-agent-squads'), ['squad-presets'], ['session-agents']];
   if (event === 'unattended-changed') return [['agent']];
   if (event === 'session-changes-changed') return readsOf('get-file-conflicts', 'get-file-sessions', 'get-branch-report', 'get-agent-experience');
   if (event === 'session-pull-requests-changed') return readsOf('get-branch-report');

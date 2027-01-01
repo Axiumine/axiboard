@@ -33812,10 +33812,6 @@
   },
   "command-catalog-model": {
    "keys": [
-    "typedMention",
-    "mentionSuggestions",
-    "applyMention",
-    "withAgentRequests",
     "timeAgo",
     "usageText",
     "TABS",
@@ -33838,26 +33834,6 @@
     "cliLabel"
    ],
    "values": {
-    "typedMention": {
-     "$": "fn",
-     "name": "typedMention",
-     "length": 1
-    },
-    "mentionSuggestions": {
-     "$": "fn",
-     "name": "mentionSuggestions",
-     "length": 3
-    },
-    "applyMention": {
-     "$": "fn",
-     "name": "applyMention",
-     "length": 2
-    },
-    "withAgentRequests": {
-     "$": "fn",
-     "name": "withAgentRequests",
-     "length": 2
-    },
     "timeAgo": {
      "$": "fn",
      "name": "timeAgo",
@@ -33882,6 +33858,13 @@
       "kinds": [
        "skill",
        "custom"
+      ]
+     },
+     {
+      "id": "agents",
+      "label": "Agents",
+      "kinds": [
+       "agent"
       ]
      },
      {
@@ -33994,208 +33977,6 @@
     }
    },
    "probes": {
-    "typedMention": [
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": null
-     }
-    ],
-    "mentionSuggestions": [
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     },
-     {
-      "ok": []
-     }
-    ],
-    "applyMention": [
-     {
-      "throws": "TypeError: Cannot read properties of undefined (reading 'replace')"
-     },
-     {
-      "throws": "TypeError: Cannot read properties of null (reading 'replace')"
-     },
-     {
-      "ok": ""
-     },
-     {
-      "ok": "a/b.ts"
-     },
-     {
-      "ok": "# Title\n- [ ] one\n- [x] two"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "ok": "x"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "throws": "TypeError: draft.replace is not a function"
-     },
-     {
-      "ok": "a"
-     }
-    ],
-    "withAgentRequests": [
-     {
-      "ok": {
-       "$": "undefined"
-      }
-     },
-     {
-      "ok": null
-     },
-     {
-      "ok": ""
-     },
-     {
-      "ok": "a/b.ts"
-     },
-     {
-      "ok": "# Title\n- [ ] one\n- [x] two"
-     },
-     {
-      "ok": 0
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "ok": "x"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "throws": "TypeError: (text || \"\").matchAll is not a function or its return value is not iterable"
-     },
-     {
-      "ok": "a"
-     }
-    ],
     "timeAgo": [
      {
       "ok": "NaN minutes ago"
@@ -41563,10 +41344,6 @@
    "error": null,
    "globals": {
     "CommandCatalogModel": [
-     "typedMention",
-     "mentionSuggestions",
-     "applyMention",
-     "withAgentRequests",
      "timeAgo",
      "usageText",
      "TABS",

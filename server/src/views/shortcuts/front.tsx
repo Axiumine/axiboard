@@ -21,7 +21,7 @@ function usePlaceCommands(target: ViewTarget, data: LiveSessions): Command[] {
       id,
       label,
       group: ofProject && project ? `${group} · ${project.name}` : group,
-      // A new object each time: the view does what it asks once for each (ui/asked.ts).
+      // A new object each time: the view does what it asks once for each (ui/orders.ts).
       run: () => navigation.open(view, { ...at, ...(focusOn ? { focusOn: { ...focusOn } } : {}) }),
     };
   });

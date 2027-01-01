@@ -6,11 +6,10 @@ import { findWorktree, summaryText } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
 import { useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
-import { useAskedOnce } from '../../ui/asked';
 import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
-import { takeOrder } from '../../ui/orders';
+import { takeOrder, useOrder } from '../../ui/orders';
 import { PreferencesContext } from '../../ui/preferences';
 import { Message, State } from '../../ui/state';
 import { useVcs, type Versions } from '../git/vcs';
@@ -79,7 +78,7 @@ function useBody({ listing, worktrees, versions, state, projectId, focused }: Bo
  */
 function useAskedCreate(focusOn: ViewProps['target']['focusOn'], { listing, state }: Pick<Body, 'listing' | 'state'>): void {
   const { dialogs } = useShell();
-  useAskedOnce(focusOn, 'create', true, (path) => {
+  useOrder(focusOn, 'create', true, (path) => {
     const repo = listing.repositories.find((one) => one.mainPath === path) ?? findWorktree(listing.repositories, path)?.repo;
     if (repo) state.set({ panel: { kind: 'create', repo: repo.mainPath } });
     else dialogs.notice('That repository is not in this project any more', 'error');

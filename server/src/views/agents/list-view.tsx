@@ -8,7 +8,7 @@ import { catalogSections, CATALOG_WORDS, countEntries, firstList, nothingText, u
 import { matchingAgents, orderedAgents } from '@axiboard/shared/agents-roster-list';
 import { matchingSquads } from '@axiboard/shared/agents-squads-text';
 import { useState, type ReactNode } from 'react';
-import { useAskedOnce } from '../../ui/asked';
+import { useOrder } from '../../ui/orders';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, State, Tabs } from '../../ui/kit';
@@ -119,7 +119,7 @@ function Body({ agents, focused, reload, focusOn }: Readonly<{ agents: readonly 
   const deps = { link, dialogs, navigation, reload, agents, movable: order === 'yours' };
   const create = list === 'squads' ? null : () => void newAgentMenu(deps, () => show('catalog'));
   // "New agent" of the palette.
-  useAskedOnce(focusOn, 'new', true, () => void newAgentMenu(deps, () => show('catalog')));
+  useOrder(focusOn, 'new', true, () => void newAgentMenu(deps, () => show('catalog')));
   const live = focused && !find.typing;
   useViewKeys(live, { find, picked, create });
   const folding: Folding = { toggled: folds.toggled, drawers: drawers.drawers, searching: find.query.trim() !== '' };

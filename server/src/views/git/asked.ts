@@ -3,7 +3,7 @@
 // What the palette's Git commands ask Changes to do as it opens on a repository (front.tsx): its commit panel, and the
 // Push Branch, Create Branch and Stash dialogs, as the History and the Changes open them.
 import type { Repository } from '@axiboard/shared/remote/dto-git';
-import { useAskedOnce } from '../../ui/asked';
+import { useOrder } from '../../ui/orders';
 import type { ViewTarget } from '../../ui/contract';
 import type { ActionDialog } from './action-dialog';
 import { actsOn } from './acts';
@@ -51,7 +51,7 @@ async function show(sync: Sync, repo: Repository, { title, make }: Dialog): Prom
 
 export function useAskedGit(focusOn: ViewTarget['focusOn'], { versions, repos, runner, slot, commit }: Opening): void {
   const { link, dialogs, copy } = useReach();
-  useAskedOnce(focusOn, 'act', repos.length > 0, (act) => {
+  useOrder(focusOn, 'act', repos.length > 0, (act) => {
     // The repository chosen in the palette: nothing is done on another one.
     const repo = repos.find((one) => one.path === focusOn?.['repo']);
     if (!repo) {

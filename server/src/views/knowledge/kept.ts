@@ -5,7 +5,7 @@
 import type { Link } from '../../link/link';
 import type { ViewTarget } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
-import { useFollowOnce } from '../../ui/use-follow-once';
+import { useOrder } from '../../ui/orders';
 
 /** One kept value. It is written also after its view is gone, as by an answer that comes late. */
 export interface Cell<T> {
@@ -29,7 +29,7 @@ export function createCells<T>(): (key: string) => Cell<T> {
 
 /** Takes what a view was opened to show on this tab, once. */
 export function useRequest(focusOn: ViewTarget['focusOn'], tab: string, take: (asked: Readonly<Record<string, string>>) => void): void {
-  useFollowOnce(focusOn, focusOn?.['tab'] === tab ? focusOn : undefined, take);
+  useOrder(focusOn, 'tab', focusOn?.['tab'] === tab, (_value, asked) => take(asked));
 }
 
 /** What a view last read: one drawn anew shows it while it reads again. */

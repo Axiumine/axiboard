@@ -10,7 +10,7 @@ import { Bar } from '../../ui/bar';
 import { List, Message, State } from '../../ui/kit';
 import { preference, usePreference } from '../../ui/preferences';
 import { projectOf } from '../../ui/target';
-import { useFollowOnce } from '../../ui/use-follow-once';
+import { useOrder } from '../../ui/orders';
 import { Banners, useBannerKeys, useSaid } from './banners';
 import { useFactoryRows } from './factory';
 import { usePlanSessions } from './links';
@@ -88,7 +88,7 @@ function useCursorRow(data: ProjectPlan | undefined, part: PlanPart) {
 /** Asked for a phase, as by the Overview: it is opened and selected, once the plan is read. */
 function useWantedPhase(focusOn: ViewTarget['focusOn'], data: ProjectPlan | undefined, show: (phase: Phase) => void): void {
   const { dialogs } = useShell();
-  useFollowOnce(focusOn, data ? focusOn?.['phase'] : undefined, (wanted) => {
+  useOrder(focusOn, 'phase', data !== undefined, (wanted) => {
     const found = data?.plan.phases.find((phase) => phase.id === wanted);
     if (found) show(found);
     else dialogs.notice('This phase is no longer in the plan.', 'error');

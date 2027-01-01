@@ -10,7 +10,7 @@ import type { FrontProps, ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, useCopy, type ListRow } from '../../ui/kit';
 import { projectOf } from '../../ui/target';
-import { useFollowOnce } from '../../ui/use-follow-once';
+import { useOrder } from '../../ui/orders';
 import { readProject } from '../files/project';
 import { addSessionFolder } from '../sessions/place-menu';
 import type { Deps } from '../sessions/session-actions';
@@ -51,7 +51,7 @@ function Under({ row, project }: Readonly<{ row: SettingsRow | undefined; projec
 /** Asked for the Activity rows, as by the Overview: the cursor goes to the first of them, once they are read. */
 function useWantedRow(focusOn: ViewTarget['focusOn'], rows: readonly SettingsRow[], select: (key: string) => void): void {
   const wanted = focusOn?.['row'] === 'activity' ? rows.find((row) => row.key.startsWith('activity:'))?.key : undefined;
-  useFollowOnce(focusOn, wanted, select);
+  useOrder(focusOn, 'row', wanted !== undefined, () => select(String(wanted)));
 }
 
 interface SettingsProps {

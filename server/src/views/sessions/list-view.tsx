@@ -142,7 +142,7 @@ export function SessionsView({ target, focused }: ViewProps): ReactNode {
       <Message text={summary(page)} />
       <Chips chips={chipsOfList(page.choices, page.names)} off={(chip) => page.setChoices(chip.off)} />
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
-      <List items={list.rows} keyOf={(one) => one.key} row={(one) => listRow(one, facts, data.now, room)} focused={listFocused} onSelect={(one) => setSelected(one.key)} onOpen={actions.open} onMenu={actions.menu} filterable empty={emptyText(page)} />
+      <List items={list.rows} keyOf={(one) => one.key} row={(one) => listRow(one, facts, data.now, room)} focused={listFocused} unmovedAtTop={!page.settled} onMove={page.moved} onSelect={(one) => setSelected(one.key)} onOpen={actions.open} onMenu={actions.menu} filterable empty={emptyText(page)} />
       <Selected page={page} row={row} room={room} />
     </box>
   );

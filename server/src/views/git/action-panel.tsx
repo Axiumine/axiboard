@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An action dialog over the list it was opened from: its fields, what did not go through, and the button (ctrl+s).
 // While it runs, esc cancels it, nothing more of it runs, and the line above says how far it is. A long text, as a
-// tag's message or git's own words, scrolls to its end.
+// tag's message or git's own words, scrolls to its end. How it ended is said when its view was left meanwhile.
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useRef, useState, type ReactNode } from 'react';
 import type { FormValues } from '../../ui/form-model';
-import { messageOf, useKeys } from '../../ui/hooks';
+import type { Dialogs } from '../../ui/contract';
+import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Form, Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { useStillHere } from '../forges/hooks';
 import type { ActionDialog, Acts } from './action-dialog';
 
 interface ActionPanelProps {
@@ -24,18 +26,36 @@ const STOPPED = 'Cancelled: nothing more was run.';
 /** As many lines of what went wrong as leave the fields their room. */
 const SHORT = 6;
 
+/** With no panel to say it: what a dialog answered once its view was left. */
+function sayAway(dialogs: Dialogs, title: string, why: string | null): void {
+  if (why === null) dialogs.notice(plainText(`${title}: done`));
+  else if (why) dialogs.notice(plainText(`${title}: ${why}`), 'error');
+}
+
 /** What the button does, and how it went. */
 function useSend({ dialog, acts, onClose, onCancel }: ActionPanelProps) {
+  const { dialogs } = useShell();
+  const stillHere = useStillHere();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const stopped = useRef(false);
   // A button that pushes to several remotes goes on to the next: not after a cancel.
-  const run: Acts['run'] = (actionId, params) => (stopped.current ? Promise.resolve(STOPPED) : acts.run(actionId, params));
+  const run: Acts['run'] = async (actionId, params) => {
+    if (stopped.current) return STOPPED;
+    const why = await acts.run(actionId, params);
+    // Stopped by the line of a view that came back: nothing more of this one runs either.
+    if (why.endsWith('was cancelled')) stopped.current = true;
+    return why;
+  };
   const send = async (values: FormValues): Promise<void> => {
     stopped.current = false;
     setBusy(true);
     setError('');
     const why = await dialog.submit(values, { ...acts, run }).catch((failed: unknown) => messageOf(failed));
+    if (!stillHere()) {
+      sayAway(dialogs, dialog.title, why);
+      return;
+    }
     if (why === null) {
       onClose();
       return;

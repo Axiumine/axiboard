@@ -2,14 +2,19 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The pictures of a description or a comment, and reading one. Only what the desktop loads is read: http and https
 // addresses, those of GitHub's own rendering of the text (which sends another site's pictures through GitHub), and for
-// GitLab those of the Markdown, an upload of the project made whole. With no cookie and no login, as a terminal has none.
+// GitLab those of the Markdown, an upload of the project made whole. With no cookie and no login, as a terminal has none,
+// and from nothing only this computer can reach (picture-net.ts).
+import type { IncomingMessage } from 'node:http';
 import { wholeUploads } from '@axiboard/shared/issues-model';
 import { MOST_PICTURE_BYTES } from '../../ui/picture';
+import { askPicture } from './picture-net';
 
 export interface PictureRef {
   readonly url: string;
   /** What the text says of it, '' for nothing. */
   readonly alt: string;
+  /** The host of the project's own GitLab, with its port: a picture there may be in a private network. */
+  readonly own?: string | undefined;
 }
 
 /** How long one picture may take to arrive. */
@@ -59,32 +64,49 @@ function inPiece(piece: string): PictureRef[] {
 /** The pictures of a Markdown text of GitLab; `base` is the project its uploads hang from, null when it is not known. */
 function picturesInMarkdown(text: string, base: { host: string; path: string } | null): PictureRef[] {
   const whole = base ? wholeUploads(text, base) : text;
-  return onTheWeb([...whole.split('![').slice(1).flatMap(inPiece), ...inTags(whole)]);
+  const found = onTheWeb([...whole.split('![').slice(1).flatMap(inPiece), ...inTags(whole)]);
+  return base ? found.map((ref) => ({ ...ref, own: base.host })) : found;
 }
 
-/** An answer's body as it comes, whatever the types of the streams say of its pieces. */
-interface Streamed {
-  readonly body: AsyncIterable<Uint8Array> | null;
-}
-
-async function bytesOf({ body }: Streamed): Promise<Buffer> {
+async function bytesOf(body: AsyncIterable<Uint8Array>): Promise<Buffer> {
   const pieces: Uint8Array[] = [];
   let size = 0;
-  for await (const piece of body ?? []) {
-    size += piece.length;
-    if (size > MOST_PICTURE_BYTES) throw new Error(TOO_LARGE);
-    pieces.push(piece);
+  try {
+    for await (const piece of body) {
+      size += piece.length;
+      if (size > MOST_PICTURE_BYTES) break;
+      pieces.push(piece);
+    }
+  } catch (error) {
+    throw new Error('The picture was not loaded: the connection was cut before its end.', { cause: error });
   }
+  if (size > MOST_PICTURE_BYTES) throw new Error(TOO_LARGE);
   return Buffer.concat(pieces);
 }
 
-/** The bytes of a picture, as ui/picture.tsx takes them. */
-async function loadPicture(url: string): Promise<string> {
-  const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(MOST_WAIT_MS) });
-  if (!response.ok) throw new Error(`The picture could not be read: ${response.status}.`);
-  if (String(response.headers.get('content-type')).startsWith('text/html')) throw new Error('The address gave a page, not a picture: it may need your sign-in.');
-  const bytes = await bytesOf(response);
-  return bytes.toString('base64');
+/** Why the answer holds no picture, or null. */
+function refusalOf(status: number, type: string): string | null {
+  if (status < 200 || status > 299) return `The picture could not be read: ${status}.`;
+  return type.startsWith('text/html') ? 'The address gave a page, not a picture: it may need your sign-in.' : null;
+}
+
+async function pictureOf(response: IncomingMessage): Promise<Buffer> {
+  const refusal = refusalOf(Number(response.statusCode), String(response.headers['content-type']));
+  if (refusal === null) return bytesOf(response);
+  response.destroy();
+  throw new Error(refusal);
+}
+
+/** The bytes of a picture, as ui/picture.tsx takes them. `own` is the host of the project's own GitLab. */
+async function loadPicture(url: string, own?: string): Promise<string> {
+  const signal = AbortSignal.timeout(MOST_WAIT_MS);
+  try {
+    const bytes = await pictureOf(await askPicture(url, own, signal));
+    return bytes.toString('base64');
+  } catch (error) {
+    if (signal.aborted) throw new Error('The picture was not loaded: it took too long to arrive.', { cause: error });
+    throw error;
+  }
 }
 
 export { picturesInHtml, picturesInMarkdown, loadPicture };

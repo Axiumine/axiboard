@@ -90,7 +90,18 @@ export function NoteView({ target, focused }: ViewProps): ReactNode {
 export const BRIEF_FILE = 'CLAUDE.md';
 
 /** The brief, as the window saves it: a phone's save carries no version. */
-const briefSaving = (link: Link, projectId: string, text: string): Saving => ({ what: 'brief', write: (version) => link.computer('save-project-brief', projectId, text, version ? { file: BRIEF_FILE, version } : {}) });
+const briefSaving = (link: Link, projectId: string, text: string): Saving => ({ what: 'brief', write: (version) => link.computer('save-project-brief', projectId, text, version === undefined ? {} : { file: BRIEF_FILE, version }) });
+
+/**
+ * The brief as read. One that is not there is an empty form, whose save makes it but writes over none that came
+ * meanwhile. One that is there and cannot be read is said: an empty form would be saved over it.
+ */
+async function readBrief(link: Link, root: string): Promise<ProjectFile> {
+  const file = await link.request('read-project-file', root, BRIEF_FILE);
+  if (file.ok) return file;
+  if (file.code !== 'ENOENT') throw new Error(file.error);
+  return { ok: true, content: '', version: '' };
+}
 
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
@@ -106,6 +117,6 @@ function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: s
 export function BriefView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
-  const loaded = useLoaded(`brief:${root}`, (link) => (root ? link.request('read-project-file', root, BRIEF_FILE) : Promise.resolve(null)));
+  const loaded = useLoaded(`brief:${root}`, (link) => (root ? readBrief(link, root) : Promise.resolve(null)));
   return <State of={loaded}>{(file) => (file ? <BriefForm key={file.version ?? ''} projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
 }

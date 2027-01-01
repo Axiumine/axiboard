@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Conversation tab: the description and the timeline, with what stands in the way of merging above them.
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { statusRows } from '@axiboard/shared/pulls-detail-model';
 import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search-model';
@@ -89,17 +89,25 @@ interface ConversationTabProps {
   readonly context: MessageContext;
   readonly focused: boolean;
   readonly onReading?: (reading: boolean) => void;
+  /** Says when a picture is over the conversation, whose keys are then the only ones of the page. */
+  readonly onCovered?: ((covered: boolean) => void) | undefined;
   /** The search of the list the pull request was opened from. */
   readonly search?: Search | undefined;
 }
 
-export function PullConversation({ talk, context, focused, onReading, search }: Readonly<ConversationTabProps>): ReactNode {
+export function PullConversation({ talk, context, focused, onReading, onCovered, search }: Readonly<ConversationTabProps>): ReactNode {
   const open = (entry: PullEntry): void => {
     if (entry.thread) void threadMenu(context, entry.thread);
     else if (entry.message) void messageMenu(context, entry.message);
   };
   const entries = pullEntries(talk.head, talk.items, talk.threads, talk.hasNextPage).map((entry) => marked(entry, search));
   const over = useOver();
+  const covered = over.drawn !== null;
+  useEffect(() => {
+    onCovered?.(covered);
+    // With another tab in its place, by the mouse, the picture is gone too.
+    return () => onCovered?.(false);
+  }, [covered, onCovered]);
   usePullPictures(over, focused, entries);
   useKeys(focused && !over.drawn, [{ key: 'c', label: 'comment', run: () => void comment(context) }, ...(talk.hasNextPage ? [{ key: 'm', label: 'load more', run: talk.more }] : [])]);
   return (

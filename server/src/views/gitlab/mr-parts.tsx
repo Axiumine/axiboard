@@ -27,8 +27,7 @@ const noteOf = (file: MrFile): string => (file.tooLarge || file.collapsed ? TOO_
 /** The files as the page of all differences reads them: GitLab sends each diff it will. */
 export const diffFiles = (files: readonly MrFile[]): DiffFile[] => files.map((file) => ({ path: file.path, oldPath: file.oldPath || file.path, patch: file.diff, insertions: file.insertions, deletions: file.deletions, note: noteOf(file), read: null }));
 
-// A file's lines and names are others' words: plain text alone reaches the screen.
-const gitDiff = (file: MrFile): string => plainText(`--- a/${file.oldPath || file.path}\n+++ b/${file.path}\n${file.diff}`);
+const gitDiff = (file: MrFile): string => `--- a/${file.oldPath || file.path}\n+++ b/${file.path}\n${file.diff}`;
 
 /** One file of the list; `f` and `shift+f` go round it. GitLab leaves out the diff of a large or collapsed file. */
 export function FilePage({ files, at, focused, onFile }: Readonly<{ files: readonly MrFile[]; at: number; focused: boolean; onFile: (at: number) => void }>): ReactNode {

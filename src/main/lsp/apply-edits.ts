@@ -27,6 +27,8 @@ export type FileEdits = Record<string, TextEdit[]>;
 
 export interface WriteOptions {
   folderOf: (file: string) => unknown;
+  /** The text of the files as the edits were worked out: one that reads otherwise by now stops the write. */
+  asRead?: ReadonlyMap<string, string>;
   readFile?: (file: string) => string;
   writeFile?: (file: string, text: string) => void;
 }
@@ -55,10 +57,30 @@ export function applyTextEdits(text: string, edits: TextEdit[]): string {
 }
 
 /**
+ * The text of the files of `fileEdits` now, to be held to (`asRead`) by a write that waits for a yes: the edits are
+ * places in this text, and in a file changed meanwhile they are other ones. A file that cannot be read is left out,
+ * and the write says why.
+ */
+export function textsOf(fileEdits: FileEdits | null | undefined): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const file of Object.keys(fileEdits || {})) {
+    try {
+      texts.set(file, fs.readFileSync(file, 'utf8'));
+    } catch {
+      /* said by the write */
+    }
+  }
+  return texts;
+}
+
+/** Whether the file reads otherwise than it was held to; never when it was held to nothing. */
+const isOther = (asRead: ReadonlyMap<string, string> | undefined, file: string, text: string): boolean => !!asRead && asRead.get(file) !== text;
+
+/**
  * Write `fileEdits` ({ [path]: TextEdit[] }) to disk. Every file must be inside
  * a project folder (`folderOf`), or nothing is written. Returns { ok, files } or { error }.
  */
-export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
+export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, asRead, readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
   const files = Object.keys(fileEdits || {});
   const outside = files.filter((f) => !folderOf(f));
   if (outside.length) return { error: `Not in a project: ${outside.join(', ')}` };
@@ -70,6 +92,8 @@ export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folder
     } catch (err) {
       return { error: `Could not read ${file}: ${errorMessage(err)}` };
     }
+    // The open files have their edits already: renaming again would not find the old name in the others.
+    if (isOther(asRead, file, text)) return { error: `${file} changed while you were asked, so no file that is not open was written: undo in the open ones, then rename again.` };
     next.push([file, applyTextEdits(text, present(present(fileEdits, 'edits')[file], 'edits of the file'))]);
   }
   for (const [file, text] of next) {

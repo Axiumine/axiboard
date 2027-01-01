@@ -90,6 +90,29 @@ test('what the app is doing shows in the status bar, and what is done goes after
   await shell.destroy();
 });
 
+test('phone access shows in the status bar, with the devices connected as the engine says they change', async () => {
+  const link = engine();
+  const status = { enabled: true, running: true, port: 7210, paired: 2, clients: [] };
+  link.answer('remote-access-status', status);
+  const shell = await open(link, 200, 30, [...VIEWS, stub('access.phone')]);
+  const bar = (): Promise<string> => shell.lineWith('Claude 5h');
+  assert.match(await bar(), /phone 0\/2/);
+  // The same phone twice is one device.
+  await shell.run(() => link.emit('remote-access-status', { ...status, clients: [{ id: 'one' }, { id: 'one' }] }));
+  assert.match(await bar(), /phone 1\/2/);
+  await shell.run(() => link.emit('remote-access-status', { ...status, running: false, error: 'the port is already in use' }));
+  assert.match(await bar(), /phone access failed/);
+  // Not yet listening, and off: no mark.
+  await shell.run(() => link.emit('remote-access-status', { ...status, running: false }));
+  assert.doesNotMatch(await bar(), /phone/);
+  await shell.run(() => link.emit('remote-access-status', { ...status, enabled: false }));
+  assert.doesNotMatch(await bar(), /phone/);
+  await shell.run(() => link.emit('remote-access-status', status));
+  await shell.click('phone 0/2');
+  assert.equal(shell.hosts.navigation.places.get().top.viewId, 'access.phone');
+  await shell.destroy();
+});
+
 test('with more accounts the limits are of the one of the session in front, and say why when they cannot', async () => {
   const link = engine();
   const accounts = [ACCOUNT('a', 'Work'), ACCOUNT('b', 'Home')];

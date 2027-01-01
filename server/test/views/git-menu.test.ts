@@ -8,6 +8,7 @@ import { defaultsOf, type ActionDialog } from '../../src/views/git/action-dialog
 import { openRowMenu, type RowMenu } from '../../src/views/git/graph-menu';
 import { linkDialog } from '../../src/views/git/link-dialogs';
 import { alwaysAccepts } from '../../src/views/git/commit-dialogs';
+import type { ForgePlace } from '../../src/views/git/forge-links';
 import type { MenuFacts } from '../../src/views/git/menu-facts';
 import { wordedDialog, type Immediate, type MenuDoes } from '../../src/views/git/menu-model';
 import { createFakeLink, type FakeLinkOptions } from '../support/fake-link';
@@ -57,11 +58,12 @@ interface Seen {
   readonly ran: Immediate[];
   readonly copied: string[];
   readonly picked: [string, boolean][];
+  readonly forged: ForgePlace[];
 }
 
 /** Shows the menu of `over` and takes the entry `take`, then says what was offered and done. */
 async function menu(over: Partial<RowMenu> & { facts?: MenuFacts }, take = '', options: FakeLinkOptions = {}): Promise<Seen> {
-  const seen: Seen = { titles: [], opened: [], ran: [], copied: [], picked: [] };
+  const seen: Seen = { titles: [], opened: [], ran: [], copied: [], picked: [], forged: [] };
   const shell = fakeShell();
   const does: MenuDoes = {
     link: createFakeLink({}, options),
@@ -75,6 +77,10 @@ async function menu(over: Partial<RowMenu> & { facts?: MenuFacts }, take = '', o
     },
     open: (dialog) => {
       seen.opened.push(dialog);
+    },
+    forge: (place) => {
+      seen.forged.push(place);
+      return Promise.resolve();
     },
     run: (action) => {
       seen.ran.push(action);
@@ -195,9 +201,16 @@ test('an issue of the subject is opened from the menu, and a branch gives its is
   assert.equal(issue.opened[0]?.link, 'https://example.com/7');
   const on = row({ refs: { heads: ['fix-12'], remotes: [], tags: [] } });
   assert.equal((await menu({ row: on, facts: own }, 'fix-12: View Issue')).opened[0]?.link, 'https://example.com/12');
-  assert.equal((await menu({ row: on, facts: own }, 'fix-12: Create Pull Request…')).opened[0]?.link, 'https://github.com/me/app/compare/main...fix-12?expand=1');
+  assert.equal((await menu({ row: on, facts: own }, 'fix-12: Pull Request Address…')).opened[0]?.link, 'https://github.com/me/app/compare/main...fix-12?expand=1');
+  // The form of the terminal's own view, with the branch and its repository's remote.
+  const asked = await menu({ row: on, facts: own }, 'fix-12: Create Pull Request…');
+  assert.deepEqual(asked.forged, [{ service: 'github', viewId: 'github.pulls', focusOn: { new: '1', head: 'fix-12', remote: 'origin' } }]);
+  // A setting with no form here, and Mercurial, give the address alone.
+  const bitbucket = facts({ config: { pullRequestProvider: { kind: 'bitbucket' } } });
+  assert.match((await menu({ row: on, facts: bitbucket }, 'fix-12: Create Pull Request…')).opened[0]?.link ?? '', /bitbucket\.org/);
+  assert.match((await menu({ row: on, facts: facts({ config, hg: true }) }, 'fix-12: Create Pull Request…')).opened[0]?.link ?? '', /github\.com/);
   // Detached, the destination is main.
-  assert.match((await menu({ row: on, facts: facts({ config, head: { branch: null, head: 'x' } }) }, 'fix-12: Create Pull Request…')).opened[0]?.link ?? '', /compare\/main\.\.\.fix-12/);
+  assert.match((await menu({ row: on, facts: facts({ config, head: { branch: null, head: 'x' } }) }, 'fix-12: Pull Request Address…')).opened[0]?.link ?? '', /compare\/main\.\.\.fix-12/);
   assert.ok(!(await menu({ row: on, facts: facts({ config: { pullRequestProvider: 'github' } }) })).titles.includes('fix-12: Create Pull Request…'));
 });
 

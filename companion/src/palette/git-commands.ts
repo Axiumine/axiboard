@@ -12,7 +12,7 @@ import { queryClient } from '@/remote/query';
 import { useProjectUiStore } from '@/projects/ui-store';
 import { request } from '@/store/connection';
 import { GIT_VIEW_LABELS } from '@axiboard/shared/git-views';
-import type { GitInfo } from '@axiboard/shared/remote/dto-git';
+import type { Branches, GitInfo } from '@axiboard/shared/remote/dto-git';
 import { command, type PaletteCommand } from './command';
 
 /** A push, a pull or a fetch may take as long as a large repository takes. */
@@ -81,8 +81,8 @@ async function createBranch(projectId: string, repo: Repo, name: string): Promis
 }
 
 async function branchChoices(projectId: string, repo: Repo): Promise<PaletteCommand[]> {
-  const answer = await request<{ local?: string[] }>('list-worktree-branches', [projectId, repo.path]);
-  return (answer.local ?? []).filter((name) => name !== repo.branch).map((name) => command(`git:switch:${repo.path}:${name}`, name, 'Branch', () => void runAction(projectId, repo.path, { label: `Check out ${name}`, actionId: 'checkoutBranchImmediate', params: { name } })));
+  const answer = await request<Partial<Branches>>('list-worktree-branches', [projectId, repo.path]);
+  return (answer.local ?? []).filter(({ name }) => name !== repo.branch).map(({ name }) => command(`git:switch:${repo.path}:${name}`, name, 'Branch', () => void runAction(projectId, repo.path, { label: `Check out ${name}`, actionId: 'checkoutBranchImmediate', params: { name } })));
 }
 
 /** A command that acts on one repository of the project: its choices are the repositories. */

@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A yes in two keys: prepared, then given by Enter alone, and dropped once it is for nothing on screen.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import type { ReactNode } from 'react';
 import { useKeys } from '../../src/ui/hooks';
-import { Prepared, usePrepared, type Yes } from '../../src/ui/prepared';
+import { Prepared, usePrepared, yesClock, type Yes } from '../../src/ui/prepared';
 import { createStore, useStore, type Store } from '../../src/ui/store';
 import { createFakeLink } from '../support/fake-link';
 import { APART_MS, pass } from '../support/harness';
@@ -116,19 +116,111 @@ test('a letter on the heels of another is not taken, and why is said once for a 
   await screen.destroy();
 });
 
-test('an Enter that comes before the words could be read gives nothing, and the yes stays', async () => {
+/** The Enter key `ms` after what came before it: the time passes only as the test says. */
+async function enterAfter(screen: Rendered, ms: number): Promise<void> {
+  pass(ms);
+  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+}
+
+/** What a yes waits for, run only when the test says: `late` runs what was asked for even after it was called off. */
+function waits(context: TestContext) {
+  const pending = new Set<() => void>();
+  const asked: { readonly ms: number; readonly run: () => void }[] = [];
+  const real = yesClock.later;
+  yesClock.later = (ms, run) => {
+    asked.push({ ms, run });
+    pending.add(run);
+    return () => {
+      pending.delete(run);
+    };
+  };
+  context.after(() => {
+    yesClock.later = real;
+  });
+  const end = (): void => {
+    for (const run of pending) {
+      pending.delete(run);
+      run();
+    }
+  };
+  return { pending, asked, end, late: () => asked.at(-1)?.run() };
+}
+
+test('an Enter that comes before the words could be read gives nothing, and the yes stays', async (context) => {
+  const later = waits(context);
   const { screen, probe } = await open();
   await screen.press('y');
   const again = /Allow one\? Press Enter again to allow it, any other key goes back/;
-  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+  await enterAfter(screen, 0);
   assert.match(await screen.frame(), again);
-  pass(299);
-  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
-  assert.deepEqual(probe.given, []);
-  pass(1);
-  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+  await enterAfter(screen, 299);
+  assert.deepEqual([probe.given, later.pending.size], [[], 0]);
+  // After one too soon, the yes is given once no other Enter has followed this one.
+  await enterAfter(screen, 121);
+  assert.deepEqual([probe.given, later.pending.size, later.asked.at(-1)?.ms], [[], 1, 120]);
+  await screen.run(later.end);
+  assert.deepEqual(probe.given, ['one']);
+  assert.doesNotMatch(await screen.frame(), /Enter allows it|Press Enter again/);
+  await screen.destroy();
+});
+
+test('an Enter held since before the words could be read gives nothing, whenever its repeats begin', async (context) => {
+  const later = waits(context);
+  const { screen, probe } = await open();
+  await screen.press('y');
+  await enterAfter(screen, 50);
+  // The first repeat comes after the terminal's delay, as a second press would; the next ones at once.
+  await enterAfter(screen, 500);
+  for (let repeat = 0; repeat < 3; repeat += 1) await enterAfter(screen, 33);
+  assert.deepEqual([probe.given, later.pending.size], [[], 0]);
+  await enterAfter(screen, 200);
+  await screen.run(later.end);
   assert.deepEqual(probe.given, ['one']);
   await screen.destroy();
+});
+
+test('an Enter on the heels of another is the same press, counted from the last one', async () => {
+  const { screen, probe } = await open();
+  await enterAfter(screen, APART_MS);
+  await screen.run(() => probe.yes?.prepare('Allow one?', () => probe.given.push('one')));
+  // The last of these comes long after the words, and still gives nothing.
+  for (let repeat = 0; repeat < 4; repeat += 1) await enterAfter(screen, 119);
+  assert.deepEqual(probe.given, []);
+  await enterAfter(screen, 120);
+  assert.deepEqual(probe.given, ['one']);
+  await screen.destroy();
+});
+
+test('a yes that waits is called off by another key, and by the keyboard gone elsewhere', async (context) => {
+  const later = waits(context);
+  const { screen, probe, show } = await open();
+  await screen.press('y');
+  await enterAfter(screen, 0);
+  await enterAfter(screen, 400);
+  await screen.press('x');
+  assert.equal(later.pending.size, 0);
+  await screen.press('y');
+  await enterAfter(screen, 0);
+  await enterAfter(screen, 400);
+  assert.equal(later.pending.size, 1);
+  await show({ focused: false });
+  assert.equal(later.pending.size, 0);
+  // Even one that ran as the request left the screen gives nothing.
+  await screen.run(later.late);
+  assert.deepEqual(probe.given, []);
+  await screen.destroy();
+});
+
+test('a wait of a yes runs, unless it was called off', async () => {
+  let ran = 0;
+  yesClock.later(0, () => {
+    ran += 1;
+  });
+  yesClock.later(0, () => {
+    ran += 10;
+  })();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(ran, 1);
 });
 
 test('an Enter held down gives nothing, however long', async () => {

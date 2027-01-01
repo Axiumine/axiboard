@@ -2,13 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The message of a commit of what is staged in one repository. What is written is kept per repository while the
 // program runs; the computer can suggest a message. While the commit runs, what its hooks print is shown, and esc stops
-// git and the hooks, as on the desktop.
+// git and the hooks, as on the desktop. A commit started before the view was left, or in another window, is waited for
+// here as one of this panel's own.
 import { canCommitWith, clearCommitDraft, commitDoneText, commitDraft, commitErrorText, commitOutcome, expectedBranch, setCommitDraft } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
 import { useState, type ReactNode } from 'react';
 import { changesOf, repoName } from './changes-rows';
 import { CommitLines, useCommitOutput } from './commit-output';
+import { useGitRunning } from './git-running';
+import type { GitRunning } from '../../link/link';
 import type { KeyBinding } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
@@ -40,12 +43,22 @@ function useMessage({ id, repo }: CommitPanelProps) {
   return { ...message, write, replace };
 }
 
+/** The commit of this repository that runs for any window; one that goes through closes a panel that did not send it. */
+function useRunningHere({ id, repo, onDone }: CommitPanelProps, own: string | null): GitRunning | undefined {
+  const running = useGitRunning(id, (ended) => {
+    if (own === null && ended.folder === repo.path && ended.actionId === 'commitStaged' && !ended.error) onDone(true);
+  });
+  return running?.find((run) => run.folder === repo.path && run.actionId === 'commitStaged');
+}
+
 function useCommit(props: CommitPanelProps) {
   const { id, repo, onDone } = props;
   const { link, dialogs } = useShell();
   const message = useMessage(props);
   const output = useCommitOutput(repo.path);
-  const [busy, setBusy] = useState<'Committing…' | 'Writing…' | null>(null);
+  const [own, setBusy] = useState<'Committing…' | 'Writing…' | null>(null);
+  const running = useRunningHere(props, own);
+  const busy = own ?? (running ? 'Committing…' : null);
   const run = async (doing: 'Committing…' | 'Writing…', call: () => Promise<void>): Promise<void> => {
     if (busy) return;
     setBusy(doing);
@@ -74,7 +87,7 @@ function useCommit(props: CommitPanelProps) {
       onDone(true);
     });
   const cancel = (): void => void link.request('cancel-git-graph-action', id, repo.path, 'commitStaged').catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
-  return { message, busy, suggest, commit, cancel, lines: output.lines };
+  return { message, busy, suggest, commit, cancel, lines: running ? running.lines.map(plainText) : output.lines };
 }
 
 /** While git and its hooks run, esc stops them; else it leaves the panel. */

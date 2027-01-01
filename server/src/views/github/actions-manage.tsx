@@ -66,7 +66,7 @@ export function WorkflowFile({ repo, path, gitRef, focused }: Readonly<Page & { 
         {(answer) => (
           <>
             {answer.error ? <Message text={plainText(answer.error)} tone="danger" /> : null}
-            <CodeText content={plainText(answer.text)} path={path} focused={focused} />
+            <CodeText content={answer.text} path={path} focused={focused} />
           </>
         )}
       </State>

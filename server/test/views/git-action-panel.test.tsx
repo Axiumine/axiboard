@@ -125,6 +125,7 @@ test('the acts run through the runner, ask with No first, and read the checkout 
       return Promise.resolve('');
     },
     cancel: () => undefined,
+    cancelOwn: () => undefined,
   };
   const shell = fakeShell({ 'get-project-git-info': { repositories: [repository({ head: 'b' })] } }, [true]);
   const acts = actsOn({ link: shell.link, dialogs: shell.dialogs, runner, copy: (text) => copied.push(text), id: 'p', folder: '/work/app', seen: { branch: 'main', head: 'a' } }, 'Push Branch');

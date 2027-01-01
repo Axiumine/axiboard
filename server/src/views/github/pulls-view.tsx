@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // GitHub's pull requests of a project's repositories: the list, a pull request's page and what it leads to.
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { Search } from '@axiboard/shared/pulls-search-model';
 import type { PullRequest, PullRequestCommit, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import type { Overlaps } from '../../../../src/common/pr-overlap';
-import type { ViewProps } from '../../ui/contract';
+import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { DiffView, Message, plainText } from '../../ui/kit';
+import { takeOrder } from '../../ui/orders';
 import type { Marks } from '../forges/all-diffs';
 import type { Conflicted } from '../forges/conflict-state';
 import { ConflictsPage } from '../forges/conflicts';
@@ -15,6 +16,7 @@ import { usePages, type Pages } from '../forges/hooks';
 import { OverlapPage } from '../forges/overlap';
 import { PageStack, useReread } from '../forges/pages';
 import { Pinned, RepoGate, type Repo } from '../forges/repo';
+import type { PullContext } from './pull-actions';
 import type { MessageContext } from './message-actions';
 import { AllFiles } from './pull-all';
 import { CheckLog } from './pull-checks';
@@ -41,23 +43,31 @@ type Page =
 
 type PageOf<N extends Page['name']> = Extract<Page, { readonly name: N }>;
 
+/** What the view was opened to show, or to start. */
+type Asked = ViewTarget['focusOn'];
+
 interface ListPageProps extends Omit<PullListProps, 'onNew' | 'changed'> {
   readonly onTop: boolean;
-  /** True until the new pull request asked for, by the Overview's button, has been started. */
-  readonly asksNew: RefObject<boolean>;
+  /** `new` asks for a new pull request: of the branch `head`, into `base`, on the remote `remote`, when those are named. */
+  readonly asked: Asked;
+}
+
+/** The new pull request asked for, by the Overview's button or a branch's menu. */
+function startAsked(context: PullContext, asked: Asked): void {
+  const remote = asked?.['remote'];
+  const head = asked?.['head'];
+  void newPull(remote ? { ...context, ref: { ...context.ref, remote } } : context, head ? { head, base: asked['base'] } : undefined);
 }
 
 /** The list, with the new pull request's dialogs. */
-function ListPage({ onTop, asksNew, ...props }: ListPageProps): ReactNode {
+function ListPage({ onTop, asked, ...props }: ListPageProps): ReactNode {
   const [changed, setChanged] = useState(0);
   const reread = useCallback(() => setChanged((was) => was + 1), []);
   useReread(onTop, reread);
   const context = usePullContext(props.repo.ref, undefined, reread);
   useEffect(() => {
-    if (!asksNew.current) return;
-    asksNew.current = false;
-    void newPull(context);
-  }, [asksNew, context]);
+    if (takeOrder(asked, 'new')) startAsked(context, asked);
+  }, [asked, context]);
   return <PullList {...props} changed={changed} onNew={(from) => void newPull(from)} />;
 }
 
@@ -129,10 +139,10 @@ function Sub({ page, focused, pages }: SubProps<Exclude<Page, PageOf<'list' | 'd
 interface ShownProps extends SubProps<Page> {
   readonly repo: Repo;
   readonly onTop: boolean;
-  readonly asksNew: RefObject<boolean>;
+  readonly asked: Asked;
 }
 
-function Shown({ page, repo, focused, onTop, pages, asksNew }: ShownProps): ReactNode {
+function Shown({ page, repo, focused, onTop, pages, asked }: ShownProps): ReactNode {
   if (page.name === 'detail') {
     const { number, search } = page;
     return <Pinned of={page.ref ?? repo.pinned}>{(at) => <PullDetail repo={at} number={number} focused={focused} links={linksOf(pages, at, number)} search={search} />}</Pinned>;
@@ -140,7 +150,7 @@ function Shown({ page, repo, focused, onTop, pages, asksNew }: ShownProps): Reac
   if (page.name === 'review') return <PullReview context={page.context} focused={focused} onDone={pages.back} />;
   if (page.name !== 'list') return <Sub page={page} focused={focused} pages={pages} />;
   const open = (pr: PullRequest, ref: RepoRef, search: Search): void => pages.open({ name: 'detail', number: pr.number, ref, search });
-  return <ListPage repo={repo} focused={focused} onTop={onTop} asksNew={asksNew} onOpen={open} />;
+  return <ListPage repo={repo} focused={focused} onTop={onTop} asked={asked} onOpen={open} />;
 }
 
 interface PullsProps {
@@ -148,29 +158,28 @@ interface PullsProps {
   readonly focused: boolean;
   /** The pull request asked for, or 0. */
   readonly first: number;
-  readonly asksNew: RefObject<boolean>;
+  readonly asked: Asked;
 }
 
-function Pulls({ repo, focused, first, asksNew }: PullsProps): ReactNode {
+function Pulls({ repo, focused, first, asked }: PullsProps): ReactNode {
   const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'detail', number: first, ref: null }] : [{ name: 'list' }]), focused);
   return (
     <PageStack pages={pages} focused={focused}>
-      {(page, live, onTop) => <Shown page={page} repo={repo} focused={live} onTop={onTop} pages={pages} asksNew={asksNew} />}
+      {(page, live, onTop) => <Shown page={page} repo={repo} focused={live} onTop={onTop} pages={pages} asked={asked} />}
     </PageStack>
   );
 }
 
-function Asked({ target, focused }: ViewProps): ReactNode {
+function AskedFor({ target, focused }: ViewProps): ReactNode {
   const first = Number(target.focusOn?.['number'] ?? 0);
-  const asksNew = useRef(target.focusOn?.['new'] === '1');
   return (
     <RepoGate target={target} focused={focused} service="github" several>
-      {(repo) => <Pulls repo={repo} focused={focused} first={first} asksNew={asksNew} />}
+      {(repo) => <Pulls repo={repo} focused={focused} first={first} asked={target.focusOn} />}
     </RepoGate>
   );
 }
 
 /** A view that is asked to show something else starts over with it. */
 export function PullsView(props: ViewProps): ReactNode {
-  return <Asked key={JSON.stringify(props.target)} {...props} />;
+  return <AskedFor key={JSON.stringify(props.target)} {...props} />;
 }

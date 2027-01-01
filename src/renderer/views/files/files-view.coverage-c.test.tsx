@@ -124,10 +124,13 @@ describe('the editor of the main area', () => {
     await made.onSave?.('/h/CLAUDE.md', 'new', undefined);
     expect(api.saveMemory).toHaveBeenCalledWith('/h/CLAUDE.md', 'new');
     await made.onSave?.('/h/CLAUDE.md', 'new', { create: true });
+    // With a version read, an agent file is written only over that one.
+    await made.onSave?.('/h/CLAUDE.md', 'mine', { expectedVersion: 'v1' });
     await made.onSave?.('/h/data.json', '{}', undefined);
     await made.onSave?.('/other/x.md', 'x', undefined);
     expect(callsOf(api.saveFileForPanel)).toEqual([
       ['/h/CLAUDE.md', 'new', { create: true }],
+      ['/h/CLAUDE.md', 'mine', { expectedVersion: 'v1' }],
       ['/h/data.json', '{}', undefined],
       ['/other/x.md', 'x', undefined],
     ]);

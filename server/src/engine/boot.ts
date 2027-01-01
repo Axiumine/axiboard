@@ -9,6 +9,7 @@ import type { Engine } from '../link/link';
 import { SESSION_MARK, windowSocket } from '../link/window-wire';
 import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
 import { gitGraphDoors } from './git-graph-doors';
+import { createGitRuns } from './git-running';
 import { createLink } from './link';
 import { logFileOf, ownFolder } from './log-file';
 import { keepNotices } from './notices';
@@ -139,7 +140,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, forPhones } = desktop;
   const getHandler = gitGraphDoors(desktop);
-  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing };
+  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns() };
   const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });

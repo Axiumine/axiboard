@@ -124,23 +124,35 @@ async function branch({ dialogs, link, ref }: PullContext, title: string, initia
   return dialogs.pick({ title, choices: (answer.branches ?? []).map((name) => ({ id: name, title: name })), ...(first ? { initial: first } : {}) });
 }
 
+/** The branches a new pull request starts from, as a branch's menu names them. */
+interface PullFrom {
+  readonly head: string;
+  /** Into this one unless another is picked; the repository's default without it. */
+  readonly base?: string | undefined;
+}
+
+/** The title of a new pull request, or null when left or not one GitHub takes. */
+async function titleOf({ dialogs }: PullContext, head: string, base: string): Promise<string | null> {
+  const title = await dialogs.prompt({ title: 'New pull request', label: `Title (${head} → ${base})` });
+  if (title === null) return null;
+  const problem = titleProblem(title);
+  if (!problem) return title;
+  dialogs.notice(problem, 'error');
+  return null;
+}
+
 /** The branches, title, description and draft mark of a new pull request, or null when left. */
-async function draftOf(context: PullContext): Promise<{ head: string; base: string; title: string; body: string; draft: boolean } | null> {
+async function draftOf(context: PullContext, from: PullFrom | undefined): Promise<{ head: string; base: string; title: string; body: string; draft: boolean } | null> {
   const { dialogs } = context;
-  const head = await branch(context, 'Branch to merge');
-  const base = head === null ? null : await branch(context, 'Branch to merge into');
+  const head = from ? from.head : await branch(context, 'Branch to merge');
+  const base = head === null ? null : await branch(context, 'Branch to merge into', from?.base);
   if (head === null || base === null) return null;
   if (head === base) {
     dialogs.notice('Choose two different branches.', 'error');
     return null;
   }
-  const title = await dialogs.prompt({ title: 'New pull request', label: `Title (${head} → ${base})` });
+  const title = await titleOf(context, head, base);
   if (title === null) return null;
-  const problem = titleProblem(title);
-  if (problem) {
-    dialogs.notice(problem, 'error');
-    return null;
-  }
   const body = await dialogs.prompt({ title: 'Describe the pull request', multiline: true });
   if (body === null) return null;
   const kind = await dialogs.pick({
@@ -153,11 +165,11 @@ async function draftOf(context: PullContext): Promise<{ head: string; base: stri
   return kind === null ? null : { head, base, title: title.trim(), body, draft: kind === 'draft' };
 }
 
-export async function newPull(context: PullContext): Promise<void> {
+export async function newPull(context: PullContext, from?: PullFrom): Promise<void> {
   const { change, link, ref, dialogs } = context;
   if (!change.ready()) return;
   try {
-    const draft = await draftOf(context);
+    const draft = await draftOf(context, from);
     if (draft) await change.send(() => editPull(link, ref, { kind: 'create', ...draft }), 'Pull request created.', 'GitHub did not create the pull request.');
   } catch (error) {
     dialogs.notice(messageOf(error), 'error');

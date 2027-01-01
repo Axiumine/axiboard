@@ -4,9 +4,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BrowserWindow } from '../../src/electron/window.ts';
+import { createGitRuns } from '../../src/engine/git-running.ts';
 import { createLink } from '../../src/engine/link.ts';
 
-function setup({ results = {}, handlers = {}, synchronous = [], buffered } = {}) {
+function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs } = {}) {
   const seen = { calls: [], closed: [], errors: [], sinks: new Set(), chosen: [] };
   const parts = {
     api: {
@@ -32,6 +33,7 @@ function setup({ results = {}, handlers = {}, synchronous = [], buffered } = {})
       return run();
     },
     ...(buffered ? { buffered } : {}),
+    ...(runs ? { runs } : {}),
   };
   const { link, raw, close } = createLink(parts);
   const events = [];
@@ -71,6 +73,12 @@ test('the events a phone gets, and the terminals that are attached', async () =>
   stop();
   emit('cli-busy-state', 'a', false);
   assert.equal(events.length, 2);
+});
+
+test('the access of the phones comes as it changes, to the interface alone', () => {
+  const { events, emit } = setup();
+  emit('remote-access-status', { enabled: true, running: true, clients: [], paired: 1 });
+  assert.deepEqual(events, [{ event: 'remote-access-status', args: [{ enabled: true, running: true, clients: [], paired: 1 }] }]);
 });
 
 test('what the app says it does comes though no phone hears it', () => {
@@ -202,4 +210,27 @@ test('a second window is not moved by open_in_axiboard, and says what waits to b
   assert.equal(seen.client.bufferedAmount(), 42);
   assert.deepEqual(raw.methods(), ['get-projects']);
   window.destroy();
+});
+
+test('what a window runs on a repository is kept for every window, and the first one’s sink hears its lines', async () => {
+  const runs = createGitRuns();
+  let done;
+  const first = setup({ runs, results: { 'commit-project-git-staged': new Promise((resolve) => (done = resolve)) } });
+  const second = setup({ runs, buffered: () => 0 });
+  const committing = first.link.request('commit-project-git-staged', 'p', '/work/app', 'message', 'main');
+  // Both sinks get what the engine tells: one of them hears it for all.
+  for (const each of [first, second]) each.emit('git-graph-action-progress', { folderPath: '/work/app', actionId: 'commitStaged', text: 'lint' });
+  const run = { id: 'p', folder: '/work/app', actionId: 'commitStaged', lines: ['lint'] };
+  assert.deepEqual(await first.link.gitRunning(), [run]);
+  assert.deepEqual(await second.link.gitRunning(), [run]);
+  assert.deepEqual(await second.raw.computer('server-git-running', []), [run]);
+  second.close();
+  done({ result: { ok: true } });
+  await committing;
+  assert.deepEqual(await first.link.gitRunning(), []);
+  assert.deepEqual(first.events.filter((event) => event.event === 'git-running-changed').at(-1).args, [{ id: 'p', folder: '/work/app', actionId: 'commitStaged', error: '', mine: true }]);
+  // A window that left is told no more.
+  assert.equal(second.events.filter((event) => event.event === 'git-running-changed').length, 1);
+  first.close();
+  assert.equal(setup().link.gitRunning, undefined);
 });

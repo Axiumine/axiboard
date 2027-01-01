@@ -31,7 +31,7 @@ export function panelApi() {
   return {
     platform: 'linux',
     mcpDiffResponse: vi.fn<(sessionId: string, diffId: string, action: string, content: string | null) => unknown>(() => true),
-    saveFileForPanel: vi.fn<(path: string, content: string) => Promise<{ ok?: boolean; error?: string }>>(() => Promise.resolve({ ok: true })),
+    saveFileForPanel: vi.fn<(path: string, content: string, options?: { expectedVersion?: string }) => Promise<{ ok?: boolean; error?: string; code?: string; version?: string } | null>>(() => Promise.resolve({ ok: true })),
     readFileForPanel: vi.fn<(path: string) => Promise<PanelFileData>>(() => Promise.resolve({ ok: true, content: 'text' })),
     readProjectFile: vi.fn<(root: string, relativePath: string) => Promise<PanelFileData>>(() => Promise.resolve({ ok: true, content: 'text', filePath: '/p/a.md' })),
     listProjectDirectory: vi.fn<(root: string, relativePath: string) => Promise<{ ok?: boolean; error?: string; entries?: unknown[] }>>(() => Promise.resolve({ ok: true, entries: [] })),

@@ -18,12 +18,13 @@ test('the reading channels answer the message of a read that failed', async () =
   assert.deepEqual(await rec.invoke('read-session-before', 'bad', 1, 3), { error: 'cannot read since' });
 });
 
-test('get-session-states reports the states of every live PTY', () => {
-  const activeSessions = new Map([
-    ['a', { pty: {} }],
-    ['b', { pty: {} }],
-  ]);
-  assert.deepEqual(sessionsRig({ activeSessions }).rec.invoke('get-session-states'), { count: 2 });
+test('get-session-states reports the states of every live PTY, once those kept from before are picked up', async () => {
+  const activeSessions = new Map([['a', { pty: {} }]]);
+  const kept = Promise.withResolvers();
+  const states = sessionsRig({ activeSessions, sessionsReady: kept.promise }).rec.invoke('get-session-states');
+  activeSessions.set('b', { pty: {} });
+  kept.resolve();
+  assert.deepEqual(await states, { count: 2 });
 });
 
 test('get-session-launch gives a window what main kept of the start of a session, or none', () => {

@@ -89,7 +89,7 @@ export interface PanelOptions {
   language?: string;
   storageKey?: string;
   autosaveMs?: number;
-  onSave?: (filePath: string, content: string, options?: { create?: boolean }) => unknown;
+  onSave?: (filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }) => unknown;
   /** The viewer ignores what these two answer. */
   onClose?: () => unknown;
   onPopOut?: () => unknown;

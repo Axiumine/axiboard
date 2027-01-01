@@ -31,6 +31,11 @@ export interface PageState {
 export interface PagePlaces {
   order: Map<string, string[]> | undefined;
   groups: string[] | undefined;
+  /**
+   * Whether the places were taken from the lists of before a start, and are to be taken anew once these are of now; false
+   * also once the user has chosen a card. Null while none was taken.
+   */
+  early: boolean | null;
   /** The first line, or column, of a page that scrolls. */
   offset: number;
   /** The sessions shown live: one that dies keeps its card until the user takes it off (releaseEnded). */
@@ -61,7 +66,7 @@ const pagesOf = (preferences: Preferences): Map<string, Page> => {
 /** The memory of the page of a scope: 'all', or a project's id. */
 export function pageMemory(preferences: Preferences, scope: string): Page {
   const pages = pagesOf(preferences);
-  const page = pages.get(scope) ?? { state: createStore<PageState>(FIRST), places: { order: undefined, groups: undefined, offset: 0, held: new Map<string, Session>(), newIds: new Set<string>(), pending: new Set<string>() } };
+  const page = pages.get(scope) ?? { state: createStore<PageState>(FIRST), places: { order: undefined, groups: undefined, early: null, offset: 0, held: new Map<string, Session>(), newIds: new Set<string>(), pending: new Set<string>() } };
   pages.set(scope, page);
   return page;
 }

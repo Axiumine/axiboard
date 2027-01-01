@@ -47,6 +47,8 @@ interface DiffResult {
 interface DiffData {
   oldFilePath: string | undefined;
   oldContent: string;
+  /** The sha1 of what oldContent was read from: the panel's save writes only over that file unasked. */
+  oldVersion: string;
   newContent: string | undefined;
   tabName: string | undefined;
 }
@@ -200,18 +202,19 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
   const { old_file_path, new_file_contents, tab_name } = args;
 
   // Read the current file from disk
-  const oldContent = await readForIde(
+  const old = await readForIde(
     old_file_path,
     () => log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`),
     (message) => sendError(entry, callId, -32602, message),
   );
   // The same call may have come again while the file was read, or the session may have ended: nobody could answer its diff.
-  if (oldContent === null || isShown(entry, callId) || servers.get(entry.key) !== entry) return;
+  if (old === null || isShown(entry, callId) || servers.get(entry.key) !== entry) return;
 
   const diffId = crypto.randomUUID();
   const data = {
     oldFilePath: old_file_path,
-    oldContent,
+    oldContent: old.content,
+    oldVersion: old.version,
     newContent: new_file_contents,
     tabName: tab_name,
   };
@@ -249,16 +252,16 @@ function diffAnswer(result: DiffResult) {
 async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
   const { filePath, preview, startText, endText } = args;
 
-  const content = await readForIde(
+  const read = await readForIde(
     filePath,
     (err) => log.debug(`[mcp] Could not read ${filePath}: ${messageOf(err)}`),
     (message) => sendError(entry, callId, -32602, message),
   );
-  if (content === null) return;
+  if (read === null) return;
 
   emit('mcp-open-file', entry.sessionId, {
     filePath,
-    content,
+    content: read.content,
     preview: preview ?? false,
     startText: startText || '',
     endText: endText || '',

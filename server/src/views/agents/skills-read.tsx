@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { plainText, State } from '../../ui/kit';
+import { sourceText } from '../../ui/plain-text';
 import { ask, CHANGES } from './data';
 import { Detail } from './detail';
 import { SkillProposal } from './skill-proposal';
@@ -24,7 +25,7 @@ interface FileProps {
 function SkillFile({ skill, path, focused, close }: FileProps): ReactNode {
   useKeys(focused, [{ key: 'escape', label: 'back', run: close }]);
   const loaded = useLoaded(`skill-file:${skill.id}:${path}`, (engine) => ask(engine, 'get-agent-skill-file', skill.id, path, !!skill.proposal?.files), CHANGES);
-  return <State of={loaded}>{({ text }) => <Detail title={path} text={asWritten(plainText(text))} focused={focused} />}</State>;
+  return <State of={loaded}>{({ text }) => <Detail title={path} text={asWritten(sourceText(text))} focused={focused} />}</State>;
 }
 
 export interface ReadSkillProps extends Pick<TabProps, 'focused' | 'onDiff'> {

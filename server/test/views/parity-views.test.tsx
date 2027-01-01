@@ -151,6 +151,24 @@ test('a brief changed on the computer is asked about before it is written over',
   await screen.destroy();
 });
 
+test('a brief that is not there is made, and one that cannot be read is never written over', async () => {
+  const of = (read: Record<string, unknown>) => createFakeLink({ ...store, 'get-project-tree': { projects: [project('p1')] }, 'get-projects': [], 'read-project-file': read, 'save-project-brief': { ok: true } });
+  const none = of({ ok: false, error: 'no such file', code: 'ENOENT' });
+  const screen = await renderView(view('sessions.brief'), { projectId: 'p1' }, none, { width: 100, height: 30 });
+  assert.match(await screen.frame(), /Brief/);
+  await screen.type('New rules');
+  await screen.press('ctrl+s');
+  // '' is no file's version: one made meanwhile is not written over.
+  assert.deepEqual(none.callsOf('save-project-brief'), [['p1', 'New rules', { file: 'CLAUDE.md', version: '' }]]);
+  await screen.destroy();
+  const large = of({ ok: false, error: 'File is too large to preview', code: 'PREVIEW_UNAVAILABLE' });
+  const refused = await renderView(view('sessions.brief'), { projectId: 'p1' }, large, { width: 100, height: 30 });
+  assert.match(await refused.frame(), /Error: File is too large to preview/);
+  await refused.press('ctrl+s');
+  assert.deepEqual(large.callsOf('save-project-brief'), []);
+  await refused.destroy();
+});
+
 const plans: Plan[] = [
   { filename: 'a.md', title: 'Ship it', modified: new Date().toISOString(), projectId: 'p1', projectName: 'Web', projectPath: '/r/p1' },
   { filename: 'b.md', title: '', modified: new Date().toISOString(), dir: '/other/plans' },

@@ -6,11 +6,11 @@ import { GROUP_MODES, type GroupMode } from '@axiboard/shared/drawer-groups';
 import { isList } from '@axiboard/shared/is-record';
 import { fieldsOf } from '@axiboard/shared/quota-bars';
 import { projectOf } from '@axiboard/shared/session-places';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Link } from '../link/link';
 import { useBranches } from './branches';
-import { useLoaded } from './hooks';
-import type { LiveSessions } from './live-sessions';
+import { useLoaded, useShell } from './hooks';
+import { isCurrent, type LiveSessions } from './live-sessions';
 import { preference, usePreference } from './preferences';
 import { useFileConflicts, useHandoffs, useListSettings } from './session-marks';
 import { createOrder, type SidebarView } from './sidebar-marks';
@@ -95,6 +95,22 @@ function useFolding(): Pick<SideView, 'fold'> & { folded: ReadonlySet<string> } 
   return { folded: new Set(folded), fold };
 }
 
+/**
+ * The order the rows keep, until a re-sort. One taken from the lists of before a start is taken anew once they are of
+ * now (live-sessions.ts), unless the user has moved in the side bar by then.
+ */
+function useOrder(): { order: SidebarView['order']; moved: () => void; resort: () => void } {
+  const { link } = useShell();
+  const ofNow = isCurrent(link);
+  const used = useRef(false);
+  const [kept, setKept] = useState(() => ({ order: createOrder(), ofNow }));
+  if (kept.ofNow !== ofNow) setKept({ order: used.current ? kept.order : createOrder(), ofNow });
+  const moved = (): void => {
+    used.current = true;
+  };
+  return { order: kept.order, moved, resort: () => setKept({ order: createOrder(), ofNow }) };
+}
+
 export function useSidebarView(data: LiveSessions): SideView {
   const later = useLoaded('side-later', readLater, ['sessions-later-changed']);
   const unread = useLoaded('side-unread', readUnread, ['notifications-changed', 'global-settings-changed']);
@@ -103,9 +119,9 @@ export function useSidebarView(data: LiveSessions): SideView {
   const [group] = usePreference(SIDE_GROUP);
   const settings = useListSettings();
   const marks = useMarks();
-  const [order, setOrder] = useState(() => createOrder());
+  const { order, moved, resort } = useOrder();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const view: SidebarView = { later: new Set(later.data), folded, unread: unread.data ?? 0, branches, order, group, limits: { visibleCount: settings.visibleCount, maxAgeDays: settings.maxAgeDays }, older: opened, messages: settings.messages, ...marks };
+  const view: SidebarView = { later: new Set(later.data), folded, unread: unread.data ?? 0, branches, order, group, limits: { visibleCount: settings.visibleCount, maxAgeDays: settings.maxAgeDays }, older: opened, messages: settings.messages, moved, ...marks };
   const older = (head: string): void => setOpened((was) => new Set(was.has(head) ? [...was].filter((other) => other !== head) : [...was, head]));
-  return { view, fold, older, resort: () => setOrder(() => createOrder()) };
+  return { view, fold, older, resort };
 }

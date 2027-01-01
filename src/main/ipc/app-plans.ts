@@ -4,6 +4,8 @@
 
 import type * as PlansSourceModule from '../plans-source';
 import { messageIn } from '../../common/unknown-values';
+import { sha1Hex } from '../project-files';
+import { saveText } from '../versioned-save';
 import type { AppDeps } from './app-types';
 import type { IpcMainLike, Saved } from './handler-types';
 
@@ -67,25 +69,28 @@ function listPlans(ctx: AppDeps): unknown {
   }
 }
 
-function readPlan(ctx: AppDeps, filename: string, dir: unknown): { content: string; filePath: string } {
+function readPlan(ctx: AppDeps, filename: string, dir: unknown): { content: string; filePath: string; version?: string } {
   const { PLANS_DIR, console, fs, path } = ctx;
   try {
     const filePath = path.join(planDirs(ctx).find((known) => known === dir) || PLANS_DIR, path.basename(filename));
-    const content = fs.readFileSync(filePath, 'utf8');
-    return { content, filePath };
+    const bytes = fs.readFileSync(filePath);
+    return { content: bytes.toString('utf8'), filePath, version: sha1Hex(bytes) };
   } catch (err) {
     console.error('Error reading plan:', err);
     return { content: '', filePath: '' };
   }
 }
 
-function savePlan(ctx: AppDeps, filePath: string, content: string): Saved {
+/** With the version that was read, a plan still there is written only over that file: Claude rewrites the plans it works on. */
+function savePlan(ctx: AppDeps, filePath: string, content: string, options: { expectedVersion?: unknown } | null | undefined): Saved | ReturnType<typeof saveText> {
   const { console, fs, path } = ctx;
   try {
     const resolved = path.resolve(filePath);
     if (!planDirs(ctx).some((dir) => resolved.startsWith(dir + path.sep))) {
       return { ok: false, error: 'path outside plans directory' };
     }
+    const held = options?.expectedVersion;
+    if (typeof held === 'string' && fs.existsSync(resolved)) return saveText(resolved, content, held);
     fs.writeFileSync(resolved, content, 'utf8');
     return { ok: true };
   } catch (err) {
@@ -104,5 +109,5 @@ export function registerPlans(ipcMain: IpcMainLike, ctx: AppDeps): void {
   ipcMain.handle('read-plan', (_event: unknown, filename: string, dir?: unknown) => readPlan(ctx, filename, dir));
 
   // --- IPC: save-plan ---
-  ipcMain.handle('save-plan', (_event: unknown, filePath: string, content: string) => savePlan(ctx, filePath, content));
+  ipcMain.handle('save-plan', (_event: unknown, filePath: string, content: string, options?: { expectedVersion?: unknown } | null) => savePlan(ctx, filePath, content, options));
 }

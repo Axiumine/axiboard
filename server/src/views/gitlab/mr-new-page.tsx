@@ -15,7 +15,7 @@ import { withRemote } from '../forges/repo';
 import { oneLine } from '../forges/text';
 import { Under, useWriter } from '../forges/writer';
 import { gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
-import { createParams, dropNewMr, keepNewMr, keptNewMr, type NewMr } from './mr-new-model';
+import { createParams, draftFrom, dropNewMr, keepNewMr, keptNewMr, type NewFrom, type NewMr } from './mr-new-model';
 import { editDraftLabels, editDraftMilestone, editDraftPeople, pickBranch } from './mr-new-picks';
 
 type TemplatesRead = Extract<MergeRequestTemplatesAnswer, { ok: true }>;
@@ -32,10 +32,14 @@ export interface Draft {
   readonly update: (patch: Partial<NewMr>) => void;
 }
 
-/** The draft kept for this repository, and how to change it. */
-function useDraftMr(repo: RepoRef, onto: string): Draft {
+/** The draft kept for this repository, as one of the branch asked for, and how to change it. */
+function useDraftMr(repo: RepoRef, onto: string, from: NewFrom | undefined): Draft {
   const { link } = useShell();
-  const [draft, setDraft] = useState(() => keptNewMr(link, repo));
+  const [draft, setDraft] = useState(() => {
+    const first = draftFrom(keptNewMr(link, repo), from);
+    keepNewMr(link, repo, first);
+    return first;
+  });
   const update = (patch: Partial<NewMr>): void =>
     setDraft((was) => {
       const next = { ...was, ...patch };
@@ -165,15 +169,17 @@ function NewForm(props: FormProps): ReactNode {
 
 interface NewMrPageProps {
   readonly repo: RepoRef;
+  /** The branches it was opened for, from a branch's menu. */
+  readonly from?: NewFrom | undefined;
   readonly focused: boolean;
   /** `shown` says the page is still there when it is made. */
   readonly onMade: (iid: number, shown: boolean) => void;
 }
 
-export function NewMrPage({ repo, focused, onMade }: Readonly<NewMrPageProps>): ReactNode {
+export function NewMrPage({ repo, from, focused, onMade }: Readonly<NewMrPageProps>): ReactNode {
   const stillHere = useStillHere();
   const templates = useLoaded(`mr-templates ${repo.folder} ${repo.remote ?? ''}`, (link) => readTemplates(link, repo, { kind: 'templates' }));
-  const { draft, update } = useDraftMr(repo, (templates.data ?? []).map((one) => one.ref ?? '').join(''));
+  const { draft, update } = useDraftMr(repo, (templates.data ?? []).map((one) => one.ref ?? '').join(''), from);
   const context = useGitlabContext(repo, () => undefined);
   const writer = useWriter(context, `${repo.folder}:new`, focused, true);
   const made = (iid: number): void => onMade(iid, stillHere());

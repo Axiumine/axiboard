@@ -24,6 +24,9 @@ export const SESSION_MARK = 'AXIBOARD_SERVER_SESSION';
 /** Whether this is the environment of a session of Axiboard's: its mark, or the token of its tools. A help, no barrier. */
 export const inSession = (env: Readonly<Record<string, string | undefined>>): boolean => Object.keys(env).some((name) => name === SESSION_MARK || name.startsWith('AXIBOARD_MCP_TOKEN'));
 
+/** What a window asks of what runs on repositories (engine/git-running.ts): the program's own, no channel of the app. */
+export const GIT_RUNNING = 'server-git-running';
+
 /** In a folder of its own, which only the user enters. */
 export const windowSocket = (dataDir: string): string => path.join(dataDir, 'server', 'window', 'window.sock');
 

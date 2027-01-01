@@ -119,6 +119,7 @@ async function front(link: FakeLink, viewId = 'sessions.list', sessionId?: strin
   shown.add(screen);
   const { navigation, places } = hosts.navigation;
   return {
+    preferences: hosts.stores.preferences,
     open: (view: string, id: string) => screen.run(() => navigation.open(view, { sessionId: id })),
     exit: (id: string, ...how: unknown[]) => screen.run(() => link.emit('process-exited', id, ...how)),
     history: () => {
@@ -172,6 +173,30 @@ test('a session the user ends before it saved a message leaves too; one saved, o
   assert.deepEqual(
     screen.history().map(([, id]) => id),
     [undefined, 'saved', 'died', 'again'],
+  );
+});
+
+test('one started here that ends before the lists ever had it keeps its row; a terminal closes', async () => {
+  const link = fake();
+  const screen = await front(link);
+  rememberStart(screen.preferences, 'quick', { mode: 'new', projectPath: '/w', projectId: 'p1', trackId: 't1', runtime: 'codex' });
+  rememberStart(screen.preferences, 'bare', { mode: 'new', projectPath: '/x' });
+  rememberStart(screen.preferences, 'plain', { mode: 'new', projectPath: '/w', runtime: 'terminal' });
+  rememberStart(screen.preferences, 'nowhere', { mode: 'new', runtime: 'claude' });
+  for (const id of ['quick', 'bare', 'plain', 'nowhere']) {
+    await screen.open('terminal.live', id);
+    await screen.exit(id, 127);
+  }
+  assert.deepEqual(
+    [...deadOf(link).get().values()].map(({ modified, ...row }) => [typeof modified, row]),
+    [
+      ['string', { sessionId: 'quick', projectPath: '/w', projectId: 'p1', trackId: 't1', runtime: 'codex' }],
+      ['string', { sessionId: 'bare', projectPath: '/x', runtime: 'claude' }],
+    ],
+  );
+  assert.deepEqual(
+    screen.history().map(([, id]) => id),
+    [undefined, 'quick', 'bare', 'nowhere'],
   );
 });
 

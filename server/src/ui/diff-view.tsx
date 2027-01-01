@@ -19,7 +19,7 @@ import { blocksOf, changesOf, marksOf, placeAt, type DiffBlock, type DiffPlace }
 import { useDiffFind, useDiffJumps, type DiffFind, type DiffJumps } from './diff-nav';
 import { cutDiff, splitDiff } from './diff-split';
 import { useHoldsEscape, useKeys } from './hooks';
-import { plainText } from './plain-text';
+import { nameText, sourceText } from './plain-text';
 import { Scroll } from './scroll';
 import { Message } from './state';
 import { useSyntaxStyle } from './syntax';
@@ -69,7 +69,7 @@ function Combined({ block }: Readonly<{ block: DiffBlock }>): ReactNode {
   return (
     <box flexDirection="column" flexShrink={0}>
       {block.rows.map((row, at) => {
-        const line = plainText(row.texts.join(''));
+        const line = row.texts.join('');
         return (
           <text key={at} flexShrink={0} wrapMode="none" fg={colorOfLine(theme, line)}>
             {` ${line}`}
@@ -95,25 +95,27 @@ function FileRows({ block, layout, marks }: FileProps): ReactNode {
   );
 }
 
-/** One line for the name and one for what the header says, none wraps: the model counts the lines (diff-model.ts). */
+/** One line for the name and one for what the header says, none wraps: the model counts the lines (diff-model.ts). The
+ * name is cleaned here too, as one git quoted is read back into its bytes, a new line too; the rest comes from the
+ * cleaned text. */
 function FileDiff({ block, layout, marks }: FileProps): ReactNode {
   const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0}>
       {block.path ? (
         <text fg={theme.accent} wrapMode="none" truncate>
-          <b>{plainText(block.path)}</b>
+          <b>{nameText(block.path)}</b>
         </text>
       ) : null}
       {block.note ? (
         <text fg={theme.info} wrapMode="none" truncate>
-          {plainText(block.note)}
+          {block.note}
         </text>
       ) : null}
       {block.rows.length ? <FileRows block={block} layout={layout} marks={marks} /> : null}
       {block.raw ? (
         <text fg={theme.muted} wrapMode="none">
-          {plainText(block.raw)}
+          {block.raw}
         </text>
       ) : null}
     </box>
@@ -187,9 +189,9 @@ function useViewKeys(view: ViewKeys): void {
 export function DiffView({ diff, path = '', focused, onFile, keys }: DiffViewProps): ReactNode {
   const { ref, width, measure } = useWidth();
   const layout = useDiffLayout(width);
-  // A file's lines are others' text: no escape sequence or control character of theirs reaches the screen. The carriage
-  // returns go first, as those of CRLF lines draw as rows of their own, and plainText reads one as writing over its line.
-  const { shown, word } = useMemo(() => cutDiff(plainText(diff.replaceAll('\r', ''))), [diff]);
+  // A file's lines are others' text: no escape sequence or control character of theirs reaches the screen. Every caller
+  // gives the diff as it is.
+  const { shown, word } = useMemo(() => cutDiff(sourceText(diff)), [diff]);
   const blocks = useMemo(() => blocksOf(splitDiff(shown), layout, path), [shown, layout, path]);
   const box = useRef<ScrollBoxRenderable>(null);
   const jumps = useDiffJumps(box, blocks);

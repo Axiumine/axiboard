@@ -80,6 +80,7 @@ const figures: Figures = {
   quotas: claude ? [claude] : [],
   unread: 'Claude (Home) n/a',
   activity: 'Indexing the sessions of every folder',
+  phone: null,
 };
 
 test('the status bar says the desktop figures, each limit with its reset', () => {
@@ -94,6 +95,14 @@ test('the status bar says the desktop figures, each limit with its reset', () =>
   assertInOrder(narrow, '5h 85%', 'Indexing the sessions');
   assert.ok(!narrow.includes('folder'));
   assert.deepEqual(statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '' }), []);
+});
+
+test('phone access is marked while it is on, with the devices connected of those paired', () => {
+  const said = (phone: Figures['phone']) => statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '', phone }).map(({ text, tone, opens }) => [text, tone, opens]);
+  assert.deepEqual(said({ failed: false, connected: 2, paired: 3 }), [['phone 2/3', 'ok', 'access.phone']]);
+  assert.deepEqual(said({ failed: false, connected: 0, paired: 1 }), [['phone 0/1', 'muted', 'access.phone']]);
+  assert.deepEqual(said({ failed: false, connected: 0, paired: 0 }), [['phone on', 'muted', 'access.phone']]);
+  assert.deepEqual(said({ failed: true, connected: 0, paired: 1 }), [['phone access failed', 'danger', 'access.phone']]);
 });
 
 test('a full disk and full memory are said with a sign, and open the Task Manager', () => {

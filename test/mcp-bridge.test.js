@@ -96,6 +96,8 @@ async function sameLocks(expected) {
   assert.deepEqual(locks(), expected);
 }
 
+// The sha1 of the bytes of 'old text\n', which the panel's save is held to.
+const OLD_VERSION = '466ec6c2ec4bc871b7890d1c977c9bd9d1b97d37';
 const diffArgs = (file) => ({ old_file_path: file, new_file_path: file, new_file_contents: 'new text\n', tab_name: `✻ [Claude Code] ${path.basename(file)}` });
 
 test('a pending diff can be listed by a phone that connects later', async () => {
@@ -108,7 +110,7 @@ test('a pending diff can be listed by a phone that connects later', async () => 
   const [channel, sessionId, diffId, data] = events[0];
   assert.equal(channel, 'mcp-open-diff');
   assert.equal(sessionId, 's-list');
-  assert.deepEqual(data, { oldFilePath: file, oldContent: 'old text\n', newContent: 'new text\n', tabName: '✻ [Claude Code] app.js' });
+  assert.deepEqual(data, { oldFilePath: file, oldContent: 'old text\n', oldVersion: OLD_VERSION, newContent: 'new text\n', tabName: '✻ [Claude Code] app.js' });
   const pending = bridge.listPendingDiffs();
   assert.equal(pending.length, 1);
   assert.equal(typeof pending[0].openedAt, 'number');

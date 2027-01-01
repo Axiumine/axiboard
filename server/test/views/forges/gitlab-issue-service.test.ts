@@ -116,7 +116,7 @@ test('the description and a note offer what the account may do with each', async
   assert.ok(one);
   assert.deepEqual(one.edit?.('x'), { kind: 'comment-edit', number: 7, noteId: 31, body: 'x' });
   assert.deepEqual(one.remove, { kind: 'comment-delete', number: 7, noteId: 31 });
-  assert.deepEqual(one.pictures, [{ url: 'https://git.example.test/g/p/uploads/x/a.png', alt: 'a' }]);
+  assert.deepEqual(one.pictures, [{ url: 'https://git.example.test/g/p/uploads/x/a.png', alt: 'a', own: 'git.example.test' }]);
   assert.deepEqual(one.reactions.find((each) => each.mine)?.change, { kind: 'unreact', number: 7, awardId: 9, noteId: 31 });
   assert.deepEqual(one.reactions[0]?.change, { kind: 'react', number: 7, name: 'thumbsup', noteId: 31 });
   const two = read.messages.get('m32');

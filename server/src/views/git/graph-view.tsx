@@ -165,7 +165,7 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   const current = useRef<RepoRow | null>(null);
   const mover = useRef<(folder: string, sha: string) => void>(nothing);
   const [filtering, setFiltering] = useState(false);
-  const slot = useActionSlot(runner.cancel);
+  const slot = useActionSlot(runner.cancelOwn);
   const open = (row: RepoRow): void => {
     // The uncommitted changes are no commit: Changes shows them.
     if (row.kind === 'uncommitted') navigation.open('git.changes', { projectId, folder: row.folder });

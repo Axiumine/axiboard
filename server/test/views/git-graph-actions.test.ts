@@ -170,6 +170,30 @@ test('an issue of a subject and a new pull request are shown as links to copy', 
   await opened.destroy();
 });
 
+test('a new pull request and an issue of the project open in the views of its forge', async () => {
+  const config = { issueLinking: { regex: 'commit (merge)', url: 'https://github.com/me/app/issues/5' }, pullRequestProvider: { kind: 'github' } };
+  const forges = { repositories: [{ path: '/work/app', github: true, gitlab: false, otherHosts: [] }] };
+  const opened = await view({ 'get-git-graph-repo-config': { config }, 'get-project-forges': forges });
+  await to(opened, MERGE);
+  await choose(opened, 'main: Create Pull Request');
+  assert.equal(opened.place().viewId, 'github.pulls');
+  assert.equal(opened.place().target.folder, '/work/app');
+  assert.deepEqual(opened.place().target.focusOn, { new: '1', head: 'main', remote: 'origin' });
+  await choose(opened, 'View Issue commit merge');
+  assert.equal(opened.place().viewId, 'github.issues');
+  assert.deepEqual(opened.place().target.focusOn, { number: '5', remote: 'origin' });
+  await opened.destroy();
+});
+
+test('a repository that is not on the forge the setting names gives the address', async () => {
+  const config = { pullRequestProvider: { kind: 'gitlab' } };
+  const opened = await view({ 'get-git-graph-repo-config': { config }, 'get-project-forges': { repositories: [{ path: '/work/app', github: true, gitlab: false, otherHosts: [] }] } });
+  await to(opened, MERGE);
+  assert.match(await choose(opened, 'main: Create Pull Request'), /gitlab\.com\/me\/app/);
+  assert.equal(opened.place().viewId, 'git.graph');
+  await opened.destroy();
+});
+
 test('makes an archive in the format chosen, and shows the details of a tag', async () => {
   const opened = await view();
   await to(opened, MERGE);

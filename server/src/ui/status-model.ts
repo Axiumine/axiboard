@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the status bar says, in the desktop's order: the sessions, folders and projects, the memory and the disk, the
-// limits of each CLI with their reset, and what Axiboard is doing. Each part says how much it matters on a narrow screen.
+// limits of each CLI with their reset, the access of the phones and what Axiboard is doing. Each part says how much it
+// matters on a narrow screen.
 import type { QuotaGroup, QuotaRow } from '@axiboard/shared/quota-bars';
 import { sessionCounts } from '@axiboard/shared/status-counts';
 import type { resourceStatus } from '@axiboard/shared/usage-chart';
@@ -19,6 +20,15 @@ export interface Figures {
   /** Why Claude's limits of the account in front cannot be shown; '' otherwise. */
   readonly unread: string;
   readonly activity: string;
+  /** Null while access from the phone is off, or not read yet. */
+  readonly phone: Phone | null;
+}
+
+interface Phone {
+  /** It is on, and could not start. */
+  readonly failed: boolean;
+  readonly connected: number;
+  readonly paired: number;
 }
 
 interface StatusPart extends Part {
@@ -83,12 +93,21 @@ function quotaPart({ short, percent, level, line }: QuotaRow, { group, at, row }
 
 const quotaParts = (quotas: readonly QuotaGroup[]): StatusPart[] => quotas.flatMap((group, at) => group.rows.map((one, row) => quotaPart(one, { group, at, row })));
 
+/** As the button of the desktop's side bar: the devices connected of those paired, while access is on. */
+function phonePart(phone: Figures['phone']): StatusPart[] {
+  if (!phone) return [];
+  const part = { id: 'phone', keep: 50, opens: 'access.phone' };
+  if (phone.failed) return [{ ...part, text: 'phone access failed', short: 'phone !', tone: 'danger' }];
+  const counted = phone.paired ? `${phone.connected}/${phone.paired}` : 'on';
+  return [{ ...part, text: `phone ${counted}`, tone: phone.connected ? 'ok' : 'muted' }];
+}
+
 const SHORT_ACTIVITY = 24;
 
 const shortened = (text: string): string => (text.length > SHORT_ACTIVITY ? `${text.slice(0, SHORT_ACTIVITY - 1)}…` : text);
 
-export function statusParts({ counts, resources, quotas, unread, activity }: Figures): StatusPart[] {
+export function statusParts({ counts, resources, quotas, unread, activity, phone }: Figures): StatusPart[] {
   const note: StatusPart[] = unread ? [{ id: 'unread', text: unread, keep: 45, tone: 'warning', opens: 'usage.main' }] : [];
   const doing: StatusPart[] = activity ? [{ id: 'activity', text: activity, short: shortened(activity), keep: 90, tone: 'info' }] : [];
-  return [...countParts(counts), ...resourcePart('ram', resources.ram, { level: resources.ramLevel, keep: 40 }), ...resourcePart('disk', resources.disk, { level: resources.diskLevel, keep: 35 }), ...quotaParts(quotas), ...note, ...doing];
+  return [...countParts(counts), ...resourcePart('ram', resources.ram, { level: resources.ramLevel, keep: 40 }), ...resourcePart('disk', resources.disk, { level: resources.diskLevel, keep: 35 }), ...quotaParts(quotas), ...note, ...phonePart(phone), ...doing];
 }

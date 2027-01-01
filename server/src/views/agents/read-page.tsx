@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { sourceText } from '../../ui/plain-text';
 import { StyledLines, type Line } from '../../ui/styled-lines';
 import { attempt } from '../attempt';
 
@@ -29,7 +30,7 @@ export function PlainDetail({ title, text, focused, close }: Readonly<Opened & {
       <Message text={plainText(title)} tone="accent" />
       <Scroll focused={focused} wrap>
         <text fg={theme.text} flexShrink={0} wrapMode="word">
-          {plainText(text)}
+          {sourceText(text)}
         </text>
       </Scroll>
     </box>

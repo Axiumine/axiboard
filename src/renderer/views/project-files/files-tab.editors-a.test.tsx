@@ -358,6 +358,14 @@ describe('saveProjectEditorFile', () => {
     expect(h.alerts).toEqual([]);
   });
 
+  test('a kept brief made again is held to no version: a file that is there is not written over', async () => {
+    const api = installApi({ saveProjectBrief: { ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' } });
+    // As the editor asks for a text kept for a file it could not read.
+    expect(await world.tab.saveProjectEditorFile(target('CLAUDE.md'), `${ROOT}/CLAUDE.md`, 'kept', { create: true })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    expect(api.saveProjectBrief).toHaveBeenCalledWith('p1', 'kept', { file: 'CLAUDE.md', version: '' });
+    expect(h.alerts).toEqual([]);
+  });
+
   test('a file that changed on disk is told to the editor, which asks what to do, with no alert; the version of what was written goes back', async () => {
     const api = installApi({ saveFileForPanel: { ok: true, version: 'v2' } });
     expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v2' });

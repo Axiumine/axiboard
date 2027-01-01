@@ -165,6 +165,13 @@ describe('asking a review', () => {
     expect(words(await open())).toContain('Judged on the computer');
   });
 
+  it('names the user once for a verdict passed over', async () => {
+    desktop.answers['get-agent-reviews'] = () => [verdict({ verdict: 'override', profileName: 'You', summary: '', findings: [] })];
+    const screen = await open();
+    expect(words(screen)).toContain('passed over by you');
+    expect(words(screen)).not.toContain('You ·');
+  });
+
   it.each([
     ['no agent', () => (desktop.answers['get-agent-profiles'] = () => []), NO_REVIEWER],
     ['an older computer', () => desktop.methods.delete('ask-agent-review'), 'Update Axiboard on the computer to use this.'],

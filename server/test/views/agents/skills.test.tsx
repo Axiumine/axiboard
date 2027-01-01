@@ -103,6 +103,13 @@ test('a file is picked and read, of the change when it brings its own, and escap
   ]);
 });
 
+test('a file whose marks would join when its escapes are gone is still read as it is written', async () => {
+  const { screen } = await tab([skill({ files })], { 'get-agent-skill-file': () => ({ text: '``\u001b[0m`\n**as written**' }) });
+  await screen.press('return', 'f');
+  await answer(screen, 'scripts/run.sh');
+  assert.match(await screen.frame(), /\*\*as written\*\*/);
+});
+
 test('a skill in use is read under its name with nothing to decide, turned off and deleted', async () => {
   const { screen, link } = await tab([skill()]);
   await screen.press('return');

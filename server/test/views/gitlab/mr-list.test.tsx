@@ -88,11 +88,36 @@ test('m reads the next page as long as there is one', async (t) => {
   const { screen, link } = await show(t, (_project: unknown, _folder: unknown, params: unknown) => (field(params, 'page') === 1 ? listing({ items: ROWS.slice(0, 1), nextPage: second }) : listing({ items: ROWS.slice(1, 2) })));
   await screen.press('m');
   assert.match(await screen.frame(), /!2 Beta/);
-  assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 2 });
+  // The next page alone is read.
+  assert.deepEqual(asked(link), [
+    { state: 'opened', page: 1 },
+    { state: 'opened', page: 2 },
+  ]);
+  await screen.press('r');
+  assert.deepEqual(asked(link).slice(2), [
+    { state: 'opened', page: 1 },
+    { state: 'opened', page: 2 },
+  ]);
   second = null;
   await screen.press('r');
   assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 1 });
   assert.doesNotMatch(await screen.frame(), /!2 Beta/);
+});
+
+test('a merge request that a newer one moved to the next page is listed once, and m waits for its answer', async (t) => {
+  let answer: (() => void) | undefined;
+  const { screen, link } = await show(t, (_project: unknown, _folder: unknown, params: unknown) => {
+    if (field(params, 'page') === 1) return listing({ items: ROWS.slice(0, 2), nextPage: 2 });
+    return new Promise((resolve) => {
+      answer = () => resolve(listing({ items: ROWS.slice(1, 3) }));
+    });
+  });
+  await screen.press('m', 'm');
+  assert.equal(asked(link).length, 2);
+  await screen.run(() => answer?.());
+  const frame = await screen.frame();
+  assert.equal(frame.split('!2 Beta').length, 2);
+  assert.match(frame, /!3 Gamma/);
 });
 
 test('n asks for a new merge request', async (t) => {

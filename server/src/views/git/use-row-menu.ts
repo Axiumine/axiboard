@@ -14,6 +14,7 @@ import { plainText } from '../../ui/plain-text';
 import { PreferencesContext, type Preferences } from '../../ui/preferences';
 import { actsOn, type ActsOn } from './acts';
 import { attempt } from './failure';
+import type { ForgePlace } from './forge-links';
 import type { History } from './graph-data';
 import type { BranchPicks } from './history-picks';
 import { openRowMenu } from './graph-menu';
@@ -75,6 +76,16 @@ async function runNow(on: ActsOn, { question, onHead, ...action }: Immediate): P
   await runner.act({ folder, ...action });
 }
 
+/** A forge's view where the repository is on that forge: a view of another would show the project's first one. */
+function forgeOf({ link, navigation }: Reach, projectId: string, folder: string): MenuDoes['forge'] {
+  return async (place: ForgePlace, otherwise) => {
+    const answer = await link.request('get-project-forges', projectId).catch(() => null);
+    const isThere = answer?.repositories?.some((repo) => repo.path === folder && repo[place.service]) === true;
+    if (isThere) navigation.open(place.viewId, { projectId, folder, focusOn: place.focusOn });
+    else otherwise();
+  };
+}
+
 interface Opened {
   readonly keys: RowMenuKeys;
   readonly folder: string;
@@ -100,6 +111,7 @@ function doesOf(reach: Reach, { keys, folder, facts }: Opened): MenuDoes {
     terminal: () => attempt(dialogs, 'Terminal', () => openRepoTerminal(terminal, { id, folder })),
     impact: (against, ref) => navigation.open('knowledge.graph', { projectId, folder, focusOn: { tab: 'impact', against, ...(ref ? { ref } : {}) } }),
     changes: () => navigation.open('git.changes', { projectId, folder }),
+    forge: forgeOf(reach, projectId, folder),
     picks: keys.picksOf(folder),
   };
 }

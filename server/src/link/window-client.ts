@@ -5,7 +5,7 @@
 import { isList, isRecord } from '@axiboard/shared/is-record';
 import net from 'node:net';
 import type { Alert, Engine, Link, LinkEvent } from './link';
-import { lineOf, readMessages, windowSocket } from './window-wire';
+import { GIT_RUNNING, lineOf, readMessages, windowSocket } from './window-wire';
 
 interface Hello {
   readonly methods: ReadonlySet<string>;
@@ -110,6 +110,7 @@ function linkOf(socket: net.Socket, { waiting, events }: Wire, methods: Readonly
     onEvent: adding(events),
     has: (method) => methods.has(method),
     second: true,
+    gitRunning: () => call('computer', GIT_RUNNING, []),
   };
 }
 

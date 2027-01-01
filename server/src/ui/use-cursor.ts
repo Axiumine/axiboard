@@ -24,6 +24,10 @@ export interface CursorOptions<T> {
   readonly filterable?: boolean | undefined;
   /** A row the cursor passes over, as a heading. */
   readonly skips?: ((item: T) => boolean) | undefined;
+  /** For rows that are put in order anew: until the user moves the cursor, it is on the top row, whatever that is. */
+  readonly unmovedAtTop?: boolean | undefined;
+  /** The user moved the cursor, with a key or the mouse. */
+  readonly onMove?: (() => void) | undefined;
 }
 
 export interface Cursor<T> {
@@ -50,6 +54,8 @@ interface Held {
 }
 
 const nothing = (): boolean => false;
+
+const TOP: Held = { index: 0, key: null };
 
 /** The row at `at`, or the next one the cursor may be on going `step`, else the nearest the other way. */
 function landing<T>(shown: readonly T[], at: number, step: number, skips: (item: T) => boolean): number {
@@ -139,7 +145,8 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const [, setMoved] = useState<Held>(held.current);
   const { shown, filter, setFilter, filtering, toFilter } = useFilter(options);
   const [height, setHeight] = useState(100);
-  held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current, skips });
+  const byUser = useRef(false);
+  held.current = findCursor(shown, keyOf, { selected: options.selected, held: options.unmovedAtTop && !byUser.current ? TOP : held.current, skips });
   const { index } = held.current;
   const top = useScroll(index, height, shown.length);
   const item = shown[index];
@@ -150,6 +157,8 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
     const at = landing(shown, within(next, shown.length), next < index ? -1 : 1, skips);
     const found = shown[at];
     if (found === undefined) return;
+    byUser.current = true;
+    options.onMove?.();
     held.current = { index: at, key: keyOf(found) };
     setMoved(held.current);
     // A view that keeps the selection itself hears the move, and answers with `selected`.

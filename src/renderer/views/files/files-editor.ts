@@ -57,9 +57,13 @@ async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise
   await openInWindow(filePath);
 }
 
-/** The editor's Save: agent files as before (save-memory), any other file as the file panel does. */
+/**
+ * The editor's Save: as the file panel does, over the version that was read. save-memory holds to none, so an agent
+ * file goes to it only when no version was read: an agent writes those files while they are open here.
+ */
 function saveFile(env: EditorEnv, filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string }): Promise<unknown> {
-  return !options?.create && env.isAgentFile(filePath) && /\.md$/i.test(filePath) ? window.api.saveMemory(filePath, text) : window.api.saveFileForPanel(filePath, text, options);
+  const unread = !options?.create && options?.expectedVersion === undefined;
+  return unread && env.isAgentFile(filePath) && /\.md$/i.test(filePath) ? window.api.saveMemory(filePath, text) : window.api.saveFileForPanel(filePath, text, options);
 }
 
 /** The last file closed: nothing left to show here. */

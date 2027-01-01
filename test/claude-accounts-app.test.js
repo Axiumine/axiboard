@@ -147,6 +147,21 @@ test('a plan of each account is read, also with the same file name, and saved on
   assert.equal(app['read-plan']('otter.md', home).filePath, mine, 'a folder that is no account is not read');
   assert.equal(app['save-plan'](theirs, '# New').ok, true);
   assert.equal(app['save-plan'](path.join(work, 'settings.json'), '{}').ok, false);
+
+  // With the version that was read, a plan Claude rewrote meanwhile is not written over.
+  const read = app['read-plan']('otter.md');
+  write(mine, '# Rewritten');
+  const refused = app['save-plan'](mine, '# Mine, edited', { expectedVersion: read.version });
+  assert.deepEqual([refused.ok, refused.code], [false, 'CHANGED']);
+  assert.equal(fs.readFileSync(mine, 'utf8'), '# Rewritten');
+  const saved = app['save-plan'](mine, '# Kept', { expectedVersion: refused.version });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.version, app['read-plan']('otter.md').version);
+  assert.equal(fs.readFileSync(mine, 'utf8'), '# Kept');
+  // One that is gone is made again.
+  fs.rmSync(mine);
+  assert.equal(app['save-plan'](mine, '# Back', { expectedVersion: saved.version }).ok, true);
+  assert.equal(fs.readFileSync(mine, 'utf8'), '# Back');
 });
 
 test('the memories of a project used with two accounts are one group', () => {

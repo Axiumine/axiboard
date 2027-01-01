@@ -4,8 +4,11 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
-const { applyTextEdits, writeFileEdits } = require(srcPaths.file('lsp/apply-edits'));
+const { applyTextEdits, textsOf, writeFileEdits } = require(srcPaths.file('lsp/apply-edits'));
 
 const range = (l1, c1, l2, c2) => ({ start: { line: l1, character: c1 }, end: { line: l2, character: c2 } });
 const edit = (r, newText) => ({ range: r, newText });
@@ -54,4 +57,23 @@ test('writing nothing is ok, a file outside every project is refused, and a file
     }),
     { error: 'Could not write /p/a.txt: ENOSPC' },
   );
+});
+
+test('a file changed since the edits were worked out stops the whole write', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-lsp-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const [a, b] = ['a.ts', 'b.ts'].map((name) => path.join(dir, name));
+  fs.writeFileSync(a, 'old();\n');
+  fs.writeFileSync(b, 'old();\n');
+  const edits = { [a]: [edit(range(0, 0, 0, 3), 'renamed')], [b]: [edit(range(0, 0, 0, 3), 'renamed')] };
+  const asRead = textsOf(edits);
+  fs.writeFileSync(b, '// added by an agent\nold();\n');
+  assert.deepEqual(writeFileEdits(edits, { folderOf: () => dir, asRead }), { error: `${b} changed while you were asked, so no file that is not open was written: undo in the open ones, then rename again.` });
+  assert.equal(fs.readFileSync(a, 'utf8'), 'old();\n');
+  assert.equal(fs.readFileSync(b, 'utf8'), '// added by an agent\nold();\n');
+  assert.deepEqual(writeFileEdits(edits, { folderOf: () => dir, asRead: textsOf(edits) }), { ok: true, files: 2 });
+  assert.equal(fs.readFileSync(a, 'utf8'), 'renamed();\n');
+  // One that cannot be read is left out, for the write to say why.
+  assert.deepEqual([...textsOf({ [path.join(dir, 'gone.ts')]: [] })], []);
+  assert.deepEqual([...textsOf(null)], []);
 });

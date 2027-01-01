@@ -4,6 +4,7 @@
 // merge view, with accept and reject, in the files' place until it is answered
 // or closed.
 import { alertOnTarget } from '../../ui/overlay-target';
+import { confirmDestructive } from '../../ui/form-dialog';
 import { present } from '../../../common/present';
 import { messageOf } from '../../../common/unknown-values';
 import type { FileSaveAnswer } from '../../../common/ipc/types';
@@ -21,30 +22,57 @@ function editedDiffText(tab: DiffCurrent): string | null {
   return null;
 }
 
+/** What a save of the diff writes, and where. */
+interface DiffSave {
+  state: SessionState;
+  tab: DiffCurrent;
+  content: string;
+}
+
 /** The diff shown in the panel, when it has a file and a text to save. */
-function diffToSave(): { filePath: string; content: string } | null {
+function diffToSave(): DiffSave | null {
   const state = currentPanel.sessionId ? getSessionState(currentPanel.sessionId) : null;
   const tab = state?.currentTab;
-  if (tab?.type !== 'diff' || !tab.filePath) return null;
+  if (!state || tab?.type !== 'diff' || !tab.filePath) return null;
   const content = editedDiffText(tab);
-  return content == null ? null : { filePath: tab.filePath, content };
+  return content == null ? null : { state, tab, content };
+}
+
+/** One write of the text, only over the file that has `version`; over whatever is there without one. */
+async function writeDiff({ tab, content }: DiffSave, version: string | undefined): Promise<FileSaveAnswer | null | undefined> {
+  try {
+    return await api().saveFileForPanel(tab.filePath, content, ...(version ? [{ expectedVersion: version }] : []));
+  } catch (err) {
+    return { ok: false, error: messageOf(err) };
+  }
+}
+
+const CHANGED_SINCE = 'The file changed on disk after this change was proposed, perhaps by an agent. Saving puts this text in its place, and what changed on disk is lost.';
+
+/** Writes over the file that was read; one changed since only after a yes. Null: nothing is to be written. */
+async function saveOverRead(edited: DiffSave): Promise<FileSaveAnswer | null | undefined> {
+  let result = await writeDiff(edited, edited.tab.version);
+  while (result?.code === 'CHANGED') {
+    // A diff answered or closed while the question was up is not saved any more.
+    if (!(await confirmDestructive(CHANGED_SINCE)) || edited.state.currentTab !== edited.tab) return null;
+    result = await writeDiff(edited, result.version);
+  }
+  return result ?? { ok: false };
 }
 
 export async function handleDiffSave(): Promise<void> {
   const edited = diffToSave();
   if (!edited) return;
 
-  let result: FileSaveAnswer | null | undefined;
-  try {
-    result = await api().saveFileForPanel(edited.filePath, edited.content);
-  } catch (err) {
-    result = { ok: false, error: messageOf(err) };
-  }
+  const result = await saveOverRead(edited);
+  if (result === null) return;
   // A save that did not happen says so and why: the edited text stays in the diff.
   if (!result?.ok) {
     alertOnTarget(result?.error || 'Could not save the file.');
     return;
   }
+  // The next save is held to what was just written.
+  edited.tab.version = result.version;
   const btn = view.diffToolbar?.querySelector<HTMLElement>('.fp-save-btn');
   if (btn) calls().page.flashButtonText(btn, 'Saved!');
 }
@@ -86,6 +114,7 @@ export function openDiffTab(sessionId: string, diffId: string, data: McpDiffData
     filePath: data.oldFilePath,
     diffId,
     oldContent: data.oldContent,
+    version: data.oldVersion,
     newContent: data.newContent,
     resolved: false,
     editorView: null,

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge requests of a repository by state, a page at a time, filtered, searched and sorted as GitLab does it.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { MR_STATES, mrBadges, mrCountText, mrKind, type MrKind } from '@axiboard/shared/gitlab-model';
 import { anyOn, cleared, emptyFilters, filtersText, listOptions, type Filters } from '@axiboard/shared/gitlab-mr-filters';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { MergeRequestRow, MergeRequestsAnswer } from '@axiboard/shared/remote/dto-gitlab';
 import type { Link } from '../../link/link';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { useKeys } from '../../ui/hooks';
 import { List, Message, plainText, State, Tabs, type ListRow, type Tone } from '../../ui/kit';
+import { appended, useGrown, type Paging } from '../forges/more';
 import { useRemotes, withRemote, type Repo } from '../forges/repo';
 import { joined, when } from '../forges/text';
 import { gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
@@ -30,25 +31,12 @@ async function readPage(link: Link, ref: RepoRef, filters: Filters, page: number
   return gitlabAnswer(await link.request('get-gitlab-merge-requests', ref.projectId, ref.folder, withRemote(ref, listOptions(filters, page))));
 }
 
-/** `count` pages of what the filters ask for, the newest answer's counts. */
-async function readList(link: Link, ref: RepoRef, filters: Filters, count: number): Promise<Listing> {
-  let listing = await readPage(link, ref, filters, 1);
-  for (let page = 2; page <= count && listing.nextPage !== null; page += 1) {
-    const more = await readPage(link, ref, filters, listing.nextPage);
-    listing = { ...more, items: [...listing.items, ...more.items] };
-  }
-  return listing;
-}
-
-/** What the list is narrowed by, and how many pages of it are wanted: a new choice starts at the first again. */
-function useFilters() {
-  const [filters, setFilters] = useState<Filters>(() => emptyFilters());
-  const pages = useRef(1);
-  const choose = (next: Filters): void => {
-    pages.current = 1;
-    setFilters(next);
+/** What the filters ask for, a page at a time, with the newest answer's counts. */
+function pagingOf(ref: RepoRef, filters: Filters): Paging<Listing> {
+  return {
+    first: (link) => readPage(link, ref, filters, 1),
+    after: (link, { nextPage, items }) => (nextPage === null ? null : readPage(link, ref, filters, nextPage).then((more) => ({ ...more, items: appended(items, more.items, (mr) => mr.iid) }))),
   };
-  return { filters, pages, choose };
 }
 
 /** Says which remotes the list was read with, each with the host of the answer. */
@@ -97,20 +85,17 @@ interface MrListProps {
 }
 
 export function MrList({ repo, focused, changed = 0, onOpen, onNew }: MrListProps): ReactNode {
-  const { filters, pages, choose } = useFilters();
+  // What the list is narrowed by.
+  const [filters, choose] = useState<Filters>(() => emptyFilters());
   const { ref } = repo;
-  const list = useLoaded(`mrs ${ref.folder} ${ref.remote ?? ''} ${JSON.stringify(filters)}`, (link) => readList(link, ref, filters, pages.current), ['chosen-remote-changed']);
+  const list = useGrown(`mrs ${ref.folder} ${ref.remote ?? ''} ${JSON.stringify(filters)}`, pagingOf(ref, filters), ['chosen-remote-changed']);
   useListRemotes(repo, list.data);
   const { reload } = list;
   useEffect(() => {
     if (changed) reload();
   }, [changed, reload]);
   const context = useGitlabContext(ref, reload);
-  const more = (): void => {
-    pages.current += 1;
-    list.reload();
-  };
-  useListKeys({ context, filters, choose, focused, onNew, reload: list.reload, more: list.data?.nextPage ? more : undefined });
+  useListKeys({ context, filters, choose, focused, onNew, reload, more: list.data?.nextPage ? list.more : undefined });
   const narrowed = filtersText(filters);
   // Start (`s`) and the sessions that worked on the one under the cursor (`v`), with its labels on the row.
   const sessions = useMrSessions({ repo: ref, focused, project: list.data, requests: list.data?.items ?? [] });

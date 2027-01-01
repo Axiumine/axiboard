@@ -117,6 +117,8 @@ test('a second window attaches once the interface says yes, and calls the engine
   const second = await attachWindow(dataDir, '1.2.3', () => undefined);
   stopAsking();
   assert.deepEqual([await second.link.request('get-projects', true), second.link.second], [null, true]);
+  // What runs on repositories is kept by the first window, and asked of it by the second.
+  assert.deepEqual([await engine.link.gitRunning(), await second.link.gitRunning()], [[], []]);
   await engine.stop();
   await second.stop();
 });

@@ -299,8 +299,12 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   registerNaming(ipcMain, ctx);
   registerTranscripts(ipcMain, ctx);
 
-  // Busy, waiting-for-the-user and starting, for every live PTY at once.
-  ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
+  // Busy, waiting-for-the-user and starting, for every live PTY at once. Not before the sessions kept while Axiboard was
+  // closed are picked up: one that does nothing tells no one later that it runs.
+  ipcMain.handle('get-session-states', async () => {
+    await ctx.sessionsReady;
+    return ctx.sessionStates(ctx.activeSessions);
+  });
 
   registerSessionLaunches(ipcMain, ctx); // what a new session was started with (ipc/session-launches.ts)
 

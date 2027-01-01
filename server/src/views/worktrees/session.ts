@@ -6,7 +6,9 @@ import { isRecord } from '@axiboard/shared/is-record';
 import { fieldsFor } from '@axiboard/shared/session-config';
 import { splitVcsId } from '@axiboard/shared/vcs-id';
 import type { Link } from '../../link/link';
+import type { Preferences } from '../../ui/preferences';
 import { refused } from '../git/failure';
+import { rememberStart } from '../sessions/start-again';
 
 /** The folder's defaults, as the desktop resolves them, without a worktree of its own. */
 async function optionsFor(link: Link, folder: string, runtime: string): Promise<Record<string, unknown>> {
@@ -18,12 +20,14 @@ async function optionsFor(link: Link, folder: string, runtime: string): Promise<
   return options;
 }
 
-/** Starts it and answers its session id. */
-export async function startInWorktree(link: Link, at: { projectId: string; path: string }, runtime: string): Promise<string> {
+/** Starts it and answers its session id. What it was started with is kept in case it ends before it saves a message. */
+export async function startInWorktree(link: Link, at: { projectId: string; path: string }, runtime: string, preferences?: Preferences): Promise<string> {
   const spec = { mode: 'new', projectPath: at.path, projectId: splitVcsId(at.projectId).projectId, runtime };
   const options = runtime === 'terminal' ? {} : { options: await optionsFor(link, at.path, runtime) };
-  const result = refused(await link.request('launch-session', { ...spec, ...options }));
+  const asked = { ...spec, ...options };
+  const result = refused(await link.request('launch-session', asked));
   if (!isRecord(result) || typeof result['sessionId'] !== 'string') throw new Error('Could not start the session');
+  rememberStart(preferences, result['sessionId'], asked);
   return result['sessionId'];
 }
 

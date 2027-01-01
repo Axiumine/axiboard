@@ -6,6 +6,7 @@ import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import type { ActionDialog } from './action-dialog';
 import type { Interactive } from './branch-dialogs';
+import type { ForgePlace } from './forge-links';
 import type { BranchPicks } from './history-picks';
 
 /** The menus of the desktop, whose entries its preferences can hide. */
@@ -50,6 +51,8 @@ export interface MenuDoes {
   readonly impact: (against: 'uncommitted' | 'since', ref: string) => void;
   /** Opens the Changes of the repository. */
   readonly changes: () => void;
+  /** Opens a view of the repository's forge, or `otherwise` where the repository is not on it. */
+  readonly forge: (place: ForgePlace, otherwise: () => void) => Promise<void>;
   /** The branches of the repository that the History shows. */
   readonly picks: BranchPicks;
 }

@@ -5,6 +5,7 @@ import { toggleGroup } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
 import type { Navigation } from '../../ui/contract';
+import type { Preferences } from '../../ui/preferences';
 import { attempt } from '../git/failure';
 import type { ListStore } from './list-state';
 import type { Entry, RowActions } from './menu';
@@ -21,14 +22,16 @@ export interface Acting {
   readonly listing: WorktreeListing;
   readonly navigation: Navigation;
   readonly copy: (text: string) => void;
+  /** Where what a session was started with is kept. */
+  readonly preferences?: Preferences | undefined;
 }
 
-async function newSession({ ops, projectId, navigation }: Acting, path: string): Promise<void> {
+async function newSession({ ops, projectId, navigation, preferences }: Acting, path: string): Promise<void> {
   const choices = [...(await clis(ops.link)).map((cli) => ({ id: cli.id, title: cli.label, detail: 'a new session in this worktree' })), { id: 'terminal', title: 'Terminal', detail: 'a terminal in this worktree' }];
   const runtime = await ops.dialogs.pick({ title: 'New session', choices });
   if (!runtime) return;
   await attempt(ops.dialogs, 'Could not start the session', async () => {
-    const sessionId = await startInWorktree(ops.link, { projectId, path }, runtime);
+    const sessionId = await startInWorktree(ops.link, { projectId, path }, runtime, preferences);
     navigation.open('terminal.live', { projectId, sessionId });
   });
 }

@@ -127,6 +127,7 @@ test('a file above the 2 MB of the viewers, up to the limit of the bridge, is re
   claude.call('openDiff', diffArgs(fresh));
   await until(() => events.filter(([channel]) => channel === 'mcp-open-diff').length === 2);
   assert.equal(events.at(-1)[3].oldContent, '', 'a file that is not there is a new one');
+  assert.equal(events.at(-1)[3].oldVersion, 'da39a3ee5e6b4b0d3255bfef95601890afd80709', 'with the version of no bytes: one made meanwhile is not saved over unasked');
   events.length = 0;
   t.after(() => bridge.shutdownMcpServer('s-fine'));
 });

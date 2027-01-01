@@ -45,6 +45,26 @@ test('it says what the session gets and sends only after a yes, once', async () 
   );
 });
 
+test('it says what the session may do: what it has while it runs, what a resume gives it while stopped', async () => {
+  const asked = async (active: unknown): Promise<string> => {
+    const h = harness(active === undefined ? ANSWERS : { ...ANSWERS, 'get-active-sessions': active }, [false]);
+    await present(sendBackItems(h, session, [pull])[0], 'the entry').run();
+    return present(h.asked[0]?.text, 'the question');
+  };
+  const runs = /It runs: it keeps the permissions it was started with\./;
+  const stopped = /It is stopped, and is resumed with the folder’s permissions, and over them those kept from its start\./;
+  const running = await asked(['s1']);
+  assert.match(running, runs);
+  assert.doesNotMatch(running, stopped);
+  const ended = await asked(['s2']);
+  assert.match(ended, stopped);
+  assert.doesNotMatch(ended, runs);
+  // Where it cannot be told, both are said.
+  const unknown = await asked(undefined);
+  assert.match(unknown, runs);
+  assert.match(unknown, stopped);
+});
+
 test('what is refused is said, and the next press tries again', async () => {
   const h = harness({ ...ANSWERS, 'send-back-pull-request': { error: 'Its folder is gone.' } }, [true, true]);
   const item = present(sendBackItems(h, session, [pull])[0], 'the entry');

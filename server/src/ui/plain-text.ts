@@ -3,16 +3,26 @@
 // A program's output as plain text: without the escape sequences, which would be drawn as text or change the screen.
 import { stripVTControlCharacters } from 'node:util';
 
+/** One line: a sequence never reaches past its line, so an opening in one line and an end in another hide nothing. */
+function plainLine(line: string): string {
+  const stripped = stripVTControlCharacters(line);
+  let end = stripped.length;
+  while (stripped[end - 1] === '\r') end -= 1;
+  const written = stripped.slice(0, end);
+  return written.slice(written.lastIndexOf('\r') + 1).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''); // eslint-disable-line no-control-regex -- control characters are what it removes
+}
+
 /** Also: a carriage return writes over its line, and no other control character is left but the tab and the new line. */
 export function plainText(text: string): string {
-  return stripVTControlCharacters(text)
-    .split('\n')
-    .map((line) => {
-      let end = line.length;
-      while (line[end - 1] === '\r') end -= 1;
-      const written = line.slice(0, end);
-      return written.slice(written.lastIndexOf('\r') + 1);
-    })
-    .join('\n')
-    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''); // eslint-disable-line no-control-regex -- control characters are what it removes
+  return text.split('\n').map(plainLine).join('\n');
+}
+
+/** The text of a file or of a diff as it is drawn: there a carriage return writes over nothing, it goes. */
+export function sourceText(text: string): string {
+  return plainText(text.replaceAll('\r', ''));
+}
+
+/** A file's name as the heading of its diff draws it: on one line, with nothing of it written over. */
+export function nameText(name: string): string {
+  return sourceText(name).replaceAll('\n', ' ');
 }

@@ -364,7 +364,8 @@ export async function openPlan(plan: Plan): Promise<void> {
   hideOtherViewers();
   page.el('plan-viewer').style.display = 'flex';
 
-  planPanel.open(plan.title, currentPlanFilePath, currentPlanContent);
+  // With the version read, so that a save does not go over what Claude wrote meanwhile.
+  planPanel.open(plan.title, currentPlanFilePath, currentPlanContent, ...(result.version ? [{ version: result.version }] : []));
   noteScreen(); // the mouse's back button (nav-back.ts)
 }
 

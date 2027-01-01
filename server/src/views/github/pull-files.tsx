@@ -18,8 +18,7 @@ import { answered, plural } from '../forges/text';
 /** Where a file's text is read from when GitHub gave no patch: the pull request, or one of its commits. */
 export type DiffOf = { readonly number: number } | { readonly sha: string };
 
-// A file's lines and names are others' words: plain text alone reaches the screen.
-const gitDiff = (file: PullRequestFile, patch: string): string => plainText(`--- a/${file.oldPath ?? file.path}\n+++ b/${file.path}\n${patch}`);
+const gitDiff = (file: PullRequestFile, patch: string): string => `--- a/${file.oldPath ?? file.path}\n+++ b/${file.path}\n${patch}`;
 
 interface OneFileProps {
   readonly file: PullRequestFile;

@@ -7,6 +7,7 @@ import { IssuesView } from '../../../src/views/forges/issues';
 import type { IssueAction, IssueRead, IssueService } from '../../../src/views/forges/issue-service';
 import { createFakeLink, type Answers, type FakeLinkOptions } from '../../support/fake-link';
 import { forgesAnswer } from '../../support/forges';
+import { madeUpNetwork } from '../../support/picture-network';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
 import { fakeService, issueRead, message, page, side, startItem, type FakeService } from './issue-fixtures';
 
@@ -253,7 +254,7 @@ test('the text of a hidden comment is shown when asked', async (t) => {
 });
 
 test('i shows the pictures of the page, and the menus offer them', async (t) => {
-  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response('no', { status: 404 })));
+  madeUpNetwork(t, () => ({ status: 404 }));
   const pictured = () => full({ messages: new Map([['description', message({ pictures: [{ url: 'https://pictures.example.test/a.png', alt: '' }] })]]) });
   const screen = await show(t, reading(pictured).service);
   assert.match(await screen.frame(), /1 picture/);
@@ -342,4 +343,20 @@ test('a delete answered after the page was left takes no other page away', async
   assert.match(await screen.frame(), /New issue/);
   await screen.run(() => answer());
   assert.match(await screen.frame(), /New issue/);
+});
+
+test('an issue asked for by its address is read from the remote of that address', async (t) => {
+  const remotes: (string | undefined)[] = [];
+  const { service } = fakeService({
+    read: (_link, ref) => {
+      remotes.push(ref.remote);
+      return Promise.resolve(issueRead());
+    },
+  });
+  const link = createFakeLink({ 'get-project-forges': forgesAnswer([{ path: '/work/repo', github: true }]), 'get-project-plan': {}, 'get-session-states': [] });
+  const target = { projectId: 'p1', focusOn: { number: '7', remote: 'upstream' } };
+  const screen = await renderInShell(<IssuesView service={service} target={target} focused />, createHosts(link, 'issues', target), { width: 140, height: 40 });
+  t.after(() => screen.destroy());
+  assert.match(await screen.frame(), /#7 Broken thing/);
+  assert.deepEqual([...new Set(remotes)], ['upstream']);
 });

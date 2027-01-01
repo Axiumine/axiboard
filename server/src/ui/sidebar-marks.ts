@@ -60,6 +60,8 @@ export interface SidebarView {
   readonly messages: boolean;
   /** Nothing folded away or held back: what the filter looks in. */
   readonly all?: boolean;
+  /** The user moved the cursor of the side bar. */
+  readonly moved?: (() => void) | undefined;
 }
 
 export const PLAIN_VIEW: SidebarView = {

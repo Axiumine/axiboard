@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The projects, their sessions and what each one is doing, read once and kept by the engine's events, as the phone app
 // keeps them: what the side bar and the lists of sessions show.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { Link } from '../link/link';
 import type { Confirmation, Project } from '@axiboard/shared/remote/dto';
 import { applyLiveEvent, liveFromStates, noticesFrom, type Folder, type LiveState, type Notices } from '@axiboard/shared/session-rows';
 import { useDead, withDead } from './dead-sessions';
@@ -25,6 +26,23 @@ const isList = (value: unknown): value is readonly unknown[] => Array.isArray(va
 const isConfirmations = (value: unknown): value is Confirmation[] => Array.isArray(value);
 
 const NO_NOTICES: Notices = { ready: new Set(), attention: new Set() };
+
+/** The engines whose lists were read again after they said that something changed. */
+const current = new WeakSet<Link>();
+
+/**
+ * Whether the lists are of now. Right after a start they are as the engine last saw them, though sessions may have worked
+ * since: it says `projects-changed` once it has read what changed. Places that rows got before that are not to be kept.
+ */
+export const isCurrent = (link: Link): boolean => current.has(link);
+
+function useCurrent(link: Link, folders: unknown): void {
+  const before = useRef<{ readonly folders: unknown } | null>(null);
+  useEngineEvent(({ event }) => {
+    if (event === 'projects-changed') before.current ??= { folders };
+  });
+  if (before.current !== null && folders !== before.current.folders) current.add(link);
+}
 
 /**
  * The states read, then changed by each event until they are read again. `reading` until the first ones are in `live`: a
@@ -67,6 +85,7 @@ export function useLiveSessions(): LiveSessions {
   const folders = useLoaded('projects', (link) => link.request('get-projects', false), ['projects-changed', 'session-detected', 'session-forked', 'process-exited']);
   const { live, reading } = useStates();
   const { link } = useShell();
+  useCurrent(link, folders.data);
   const dead = useDead(link);
   const listed = useMemo(() => withDead(folders.data ?? [], dead), [folders.data, dead]);
   const notices = useNotices();

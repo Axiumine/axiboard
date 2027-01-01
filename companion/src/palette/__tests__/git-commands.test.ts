@@ -19,7 +19,18 @@ const named = (label: string) => commands().find((c) => c.label === label);
 
 beforeEach(() => {
   mockRequest.mockReset();
-  mockRequest.mockImplementation(async (method) => (method === 'get-project-git-info' ? { repositories: [{ path: '/w/shop', branch: 'main' }] } : method === 'list-worktree-branches' ? { local: ['main', 'fix'] } : {}));
+  mockRequest.mockImplementation(async (method) =>
+    method === 'get-project-git-info'
+      ? { repositories: [{ path: '/w/shop', branch: 'main' }] }
+      : method === 'list-worktree-branches'
+        ? {
+            local: [
+              { name: 'main', head: 'a1', upstream: '' },
+              { name: 'fix', head: 'b2', upstream: '' },
+            ],
+          }
+        : {},
+  );
 });
 
 it('goes to a view of the Git tab of the project in front', () => {

@@ -155,8 +155,9 @@ function lspWorld({ patchResult = { ok: true }, senderWindow = null, dialogRespo
       },
     },
     lspEdits: {
+      textsOf: (edits) => new Map(Object.keys(edits).map((file) => [file, `as read before ${messages.length} questions`])),
       writeFileEdits: (edits, options) => {
-        calls.push(['write', edits, options.folderOf('/x.ts')]);
+        calls.push(['write', edits, options.folderOf('/x.ts'), [...options.asRead]]);
         return { ok: true, written: 2 };
       },
     },
@@ -271,7 +272,9 @@ test('the edits to files that are not open are written after the user agrees, ov
   const event = { sender: { id: 1 } };
   const answer = await ipc.handlers.get('lsp-apply-edits')(event, { '/a.ts': [], '/b.ts': [] }, { title: 'Move' });
   assert.deepEqual(answer, { ok: true, written: 2 });
-  assert.deepEqual(calls, [['write', { '/a.ts': [], '/b.ts': [] }, 'folder of /x.ts']]);
+  // What the files held before the question goes with the write.
+  const asRead = ['/a.ts', '/b.ts'].map((file) => [file, 'as read before 0 questions']);
+  assert.deepEqual(calls, [['write', { '/a.ts': [], '/b.ts': [] }, 'folder of /x.ts', asRead]]);
   assert.equal(messages[0][0].id, 'sender-window');
   assert.equal(messages[0][1].message, 'Move also in 2 files that are not open?');
   assert.equal(messages[0][1].detail, '• /a.ts\n• /b.ts\n\nThe files are changed on disk.');

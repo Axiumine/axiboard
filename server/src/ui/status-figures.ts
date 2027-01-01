@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Reads what the status bar says, at the desktop's pace: the memory and the disk every 15 seconds, the limits every 5
-// minutes, Claude's of the account of the session in front when there are more accounts.
+// minutes, Claude's of the account of the session in front when there are more accounts. The access of the phones is
+// read once, and then as the engine says it changes.
 import { fieldsOf, quotaGroup, type QuotaGroup } from '@axiboard/shared/quota-bars';
 import { resourceStatus } from '@axiboard/shared/usage-chart';
 import { useEffect, useState } from 'react';
 import type { Link } from '../link/link';
+import { connectedIds, statusOf } from '../views/access/remote-model';
 import { useEvery } from './every';
 import { useEngineEvent, useLoaded, type Loaded } from './hooks';
 import type { LiveSessions } from './live-sessions';
@@ -106,10 +108,28 @@ function useActivity(): string {
   return said.text;
 }
 
+function phoneOf(answer: unknown): Figures['phone'] {
+  const status = statusOf(answer);
+  const { enabled, running, error, paired } = status;
+  // On and neither listening nor failed is on its way.
+  if (!enabled || (!running && !error)) return null;
+  return { failed: !running, connected: connectedIds(status).size, paired };
+}
+
+function usePhone(): Figures['phone'] {
+  const read = useLoaded('status-phone', (link) => link.computer('remote-access-status'));
+  const [sent, setSent] = useState<unknown>(null);
+  useEngineEvent(({ event, args }) => {
+    if (event === 'remote-access-status') setSent(args[0]);
+  });
+  return phoneOf(sent ?? read.data);
+}
+
 export function useStatusFigures(data: LiveSessions, front: string): Figures {
   const counts = useCounts(data);
   const resources = useResources();
   const { quotas, unread } = useQuotaGroups(front);
   const activity = useActivity();
-  return { counts, resources, quotas, unread, activity };
+  const phone = usePhone();
+  return { counts, resources, quotas, unread, activity, phone };
 }

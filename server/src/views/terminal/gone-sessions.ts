@@ -6,6 +6,7 @@
 import type { Folder, Session } from '@axiboard/shared/session-rows';
 import { removeTile } from '@axiboard/shared/tile-layout';
 import { useContext, useRef } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import { exitLineOf } from '../../link/exit-line';
 import type { Link } from '../../link/link';
 import type { ViewTarget } from '../../ui/contract';
@@ -16,7 +17,7 @@ import { layoutsIn } from '../../ui/pane-layouts';
 import { PreferencesContext, type Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { isRestarting } from '../session-overview/memory';
-import { isSaved } from '../sessions/start-again';
+import { isSaved, keptStart } from '../sessions/start-again';
 
 interface Ended {
   readonly sessionId: string;
@@ -32,6 +33,16 @@ async function fateOf(link: Link, session: Session | undefined, { sessionId, how
   if (session?.type === 'terminal') return 'gone';
   if (await isSaved(link, sessionId)) return 'saved';
   return exitLineOf(how) === null ? 'gone' : 'dead';
+}
+
+/** The row of one started here that the lists never had, made of what it was started with. */
+function startedHere(preferences: Preferences, sessionId: string): Session | undefined {
+  const { projectPath, projectId, trackId, runtime } = fieldsOf(keptStart(preferences, sessionId));
+  if (typeof projectPath !== 'string') return undefined;
+  const filed = { ...(typeof projectId === 'string' ? { projectId } : {}), ...(typeof trackId === 'string' ? { trackId } : {}) };
+  const cli = typeof runtime === 'string' ? runtime : 'claude';
+  const kind = cli === 'terminal' ? { type: 'terminal' as const } : { runtime: cli };
+  return { sessionId, projectPath, modified: new Date().toISOString(), ...filed, ...kind };
 }
 
 /** Takes the session's pane out of its split; answers the session beside it. */
@@ -60,8 +71,8 @@ export function useGoneSessions(target: ViewTarget, data: { readonly folders: re
   useEngineEvent(({ event, args: [sessionId, ...how] }) => {
     // One that is restarted comes back.
     if (event !== 'process-exited' || typeof sessionId !== 'string' || isRestarting(sessionId)) return;
-    // Read now: the lists read after its end have it no more.
-    const session = sessionsOf(data).find((one) => one.sessionId === sessionId);
+    // Read now: the lists read after its end have it no more. One that ends at once may never have been in them.
+    const session = sessionsOf(data).find((one) => one.sessionId === sessionId) ?? startedHere(preferences, sessionId);
     void fateOf(link, session, { sessionId, how }).then((fate) => {
       if (fate === 'gone') leave(sessionId);
       else if (fate === 'dead' && session) keepDead(link, session);

@@ -35,6 +35,8 @@ const TURNED_OFF = "The user has turned off notifications from agents in Axiboar
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
 /** How a session without a name is called. */
 const NO_NAME = 'A session';
+/** The session a line is from; none for one of Axiboard's own, which is about no session. */
+const lineName = (sessionId: string, name: string): string => (sessionId ? name || NO_NAME : '');
 const WRONG = { error: 'Wrong notification.' };
 
 interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files' | 'setup' | 'agent'> {
@@ -302,7 +304,7 @@ class NotificationCenter implements NotificationCenterLike {
     }
     const at = this.#now();
     const { session: name, project } = about(sessionId);
-    const session = name || NO_NAME;
+    const session = lineName(sessionId, name);
     const id = store.add({ sessionId, kind, title, body, session, project, at, ...(setup ? { setup } : {}), ...(agent ? { agent } : {}) });
     this.#tell();
     if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at, setup, agent });

@@ -7,7 +7,8 @@ import type { ViewDefinition } from '../../../src/ui/contract';
 import { PullsView } from '../../../src/views/github/pulls-view';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { forgesAnswer } from '../../support/forges';
-import { renderView } from '../../support/render-view';
+import { Away } from '../../support/away';
+import { createHosts, renderInShell, renderView } from '../../support/render-view';
 import { aCheck, aCommit, aFile, aHead, aPull, aRepo } from './pull-fixtures';
 
 const VIEW: ViewDefinition = { id: 'github.pulls', title: 'Pull requests', scope: 'project', component: PullsView };
@@ -102,6 +103,38 @@ test('the Overview asks for a new pull request, and the view opens it', async (t
   assert.match(await screen.frame(), /Branch to merge/);
   await screen.press('escape');
   assert.doesNotMatch(await screen.frame(), /Branch to merge/);
+});
+
+test('a new pull request asked for is started once: the view come back to shows the list', async (t) => {
+  const engine = link();
+  engine.answer('get-pull-request-branches', { ok: true, branches: ['main'], defaultBranch: 'main' });
+  const target = { projectId: 'p1', focusOn: { new: '1' } };
+  const screen = await renderInShell(
+    <Away>
+      <PullsView target={target} focused />
+    </Away>,
+    createHosts(engine, VIEW.id, target),
+    SIZE,
+  );
+  t.after(screen.destroy);
+  assert.match(await screen.frame(), /Branch to merge/);
+  await screen.press('escape', 'ctrl+l', 'ctrl+l');
+  const back = await screen.frame();
+  assert.match(back, /#1 Add a thing/);
+  assert.doesNotMatch(back, /Branch to merge/);
+});
+
+test('a branch named by the History is the one to merge, on its remote, into the branch of the setting', async (t) => {
+  const engine = link();
+  engine.answer('get-pull-request-branches', { ok: true, branches: ['main', 'dev'], defaultBranch: 'main' });
+  const screen = await renderView(VIEW, { projectId: 'p1', focusOn: { new: '1', head: 'topic', base: 'dev', remote: 'upstream' } }, engine, SIZE);
+  t.after(screen.destroy);
+  assert.match(await screen.frame(), /Branch to merge into/);
+  await screen.press('return');
+  await screen.frame();
+  await screen.press('return');
+  assert.match(await screen.frame(), /Title \(topic → dev\)/);
+  assert.deepEqual(engine.callsOf('get-pull-request-branches')[0]?.[2], { remote: 'upstream' });
 });
 
 test('f goes round the files of a pull request, and a shows them all, in one text too', async (t) => {

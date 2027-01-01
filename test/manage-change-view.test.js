@@ -99,7 +99,19 @@ test('what is gone or has no name is still told, and what the user confirmed has
     before: { status: 'active' },
     after: { status: 'done' },
   });
-  const [track, project, move] = view.list('lead');
+  world.changes.record({
+    sessionId: 'lead',
+    projectId: 'app',
+    tool: 'update_sessions',
+    op: 'archive',
+    targetType: 'session',
+    targetId: '5b0c-no-title-yet',
+    targetProjectId: 'app',
+    before: { archived: false },
+    after: { archived: true },
+  });
+  const [unnamed, track, project, move] = view.list('lead');
+  assert.equal(unnamed.what, 'Archived a session');
   assert.equal(track.what, 'Changed a deleted track of a deleted project');
   assert.equal(project.what, 'Changed a deleted project');
   assert.deepEqual(project.before, ['Snoozed until: 2099-01-02T03:04:00.000Z']);

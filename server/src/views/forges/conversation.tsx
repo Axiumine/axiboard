@@ -51,7 +51,7 @@ export function Conversation<E extends Entry>({ entries, focused, facts = [], on
         <List items={entries} keyOf={(one) => one.key} row={(one) => plainRow(one.row)} focused={focused && !reading} onSelect={select} onOpen={onOpen} empty={empty} />
       </box>
       <box flexDirection="column" flexGrow={3} flexShrink={1} flexBasis={0} minHeight={3} border={['top']}>
-        {entry ? <MarkdownText key={entry.key} content={plainText(entry.body)} focused={focused && reading} /> : null}
+        {entry ? <MarkdownText key={entry.key} content={entry.body} focused={focused && reading} /> : null}
       </box>
     </box>
   );

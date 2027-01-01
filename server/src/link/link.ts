@@ -6,8 +6,27 @@ import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-methods';
 import type { AskListener } from './window-wire';
 
-/** An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists. */
-export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed';
+/**
+ * An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists.
+ * 'git-running-changed' is the program's own (engine/git-running.ts).
+ */
+export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed' | 'remote-access-status' | 'git-running-changed';
+
+/** A Git action that a window of this program started and that has not ended. */
+export interface GitRunning {
+  /** The project's id, scoped to Mercurial when it was run there. */
+  readonly id: string;
+  readonly folder: string;
+  readonly actionId: string;
+  /** What it told last. */
+  readonly lines: readonly string[];
+}
+
+/** One that ended, as 'git-running-changed' says it: why not ('' when it went through), and whether this window started it. */
+export interface GitEnded extends Omit<GitRunning, 'lines'> {
+  readonly error: string;
+  readonly mine: boolean;
+}
 
 /** An event of the engine, as a phone gets it or as the computer does: its name and its arguments. */
 export interface LinkEvent {
@@ -26,6 +45,8 @@ export interface Link {
   has(method: RemoteMethod): boolean;
   /** Of a second window (window-client.ts): the engine is the first one's, and quitting closes this window alone. */
   readonly second?: boolean;
+  /** What the windows of this program run on repositories. None where nothing keeps it. */
+  readonly gitRunning?: () => Promise<readonly GitRunning[]>;
 }
 
 /** What a system notification of the app says: a session needs the person or has finished, or an agent tells something. */

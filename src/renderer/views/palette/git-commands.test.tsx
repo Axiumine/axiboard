@@ -83,7 +83,8 @@ const api = {
   getProjectGitInfo: vi.fn((): Promise<{ ok: boolean; repositories: unknown[] } | null> => Promise.resolve({ ok: true, repositories: REPOS })),
   runGitGraphAction: vi.fn((): Promise<{ ok?: boolean; error?: string }> => Promise.resolve({ ok: true })),
   getGitGraphRemotes: vi.fn((): Promise<{ name: string }[] | null> => Promise.resolve([{ name: 'origin' }])),
-  listWorktreeBranches: vi.fn((): Promise<{ local?: unknown[] }> => Promise.resolve({ local: ['main', 'feature', 3] })),
+  // As list-worktree-branches answers: each branch with its head and upstream.
+  listWorktreeBranches: vi.fn((): Promise<{ local?: unknown[] }> => Promise.resolve({ local: [{ name: 'main', head: 'abc123', upstream: 'origin/main' }, { name: 'feature', head: 'def456', upstream: '' }, { name: 3 }, null] })),
 };
 const command = (label: string) => must(gitCommands(project).find((each) => each.label === label));
 const choices = async (each: PaletteCommand) => must(each.choices)();

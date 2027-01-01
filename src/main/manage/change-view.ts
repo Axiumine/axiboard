@@ -81,9 +81,14 @@ export type ScreenAction = keyof typeof DONE_ON_SCREEN;
 const isScreenAction = (op: string): op is ScreenAction => Object.hasOwn(DONE_ON_SCREEN, op);
 
 /** A session has no title before its first message: its id says nothing to the user. */
-function started(names: Names, id: string, project: string): string {
+function theSession(names: Names, id: string): string {
   const name = names.session(id);
-  return name === id ? `Started a session in ${projectName(names, project)}` : `Started the session “${name}”`;
+  return name === id ? 'a session' : `the session “${name}”`;
+}
+
+function started(names: Names, id: string, project: string): string {
+  const session = theSession(names, id);
+  return session === 'a session' ? `Started a session in ${projectName(names, project)}` : `Started ${session}`;
 }
 
 function described(names: Names, { op, targetType, targetId, targetProjectId, after }: Change): string {
@@ -94,7 +99,7 @@ function described(names: Names, { op, targetType, targetId, targetProjectId, af
   if (Object.hasOwn(DONE_TO_A_PROJECT, op)) return `${DONE_TO_A_PROJECT[op]} ${projectName(names, project)}`;
   if (op === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';
   if (op === 'set_track') return `Changed ${theTrack(names, project, targetId)} of ${projectName(names, project)}`;
-  return `${DONE_TO_A_SESSION[op] ?? DONE_BY_VOICE[op]} the session “${names.session(targetId)}”`;
+  return `${DONE_TO_A_SESSION[op] ?? DONE_BY_VOICE[op]} ${theSession(names, targetId)}`;
 }
 
 const yesNo = (value: unknown): string => (value ? 'yes' : 'no');

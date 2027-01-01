@@ -6,7 +6,6 @@
 import type { SidebarFolder, SidebarSession } from './types';
 import { textOr } from '../../../common/unknown-values';
 import { titleMatches } from '../../../../shared/src/session-overview';
-import { projectSearchResults, runningAmong } from '../../../../shared/src/session-search';
 
 /** Whether the title a session row shows, or the name of its agent, contains the query (shared with the Session Overview). */
 export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
@@ -41,7 +40,7 @@ export function filterFoldersForSearch<F extends SidebarFolder>(folders: F[], { 
 }
 
 // The Projects tab's results and what "Stop" ends: shared with the phone app and Axiboard Server.
-export { projectSearchResults, runningAmong };
+export { projectSearchResults, runningAmong } from '../../../../shared/src/session-search';
 
 /** The sessions shown, once each, in order. */
 export function uniqueSessions<S extends { sessionId: string }>(sessions: S[]): S[] {

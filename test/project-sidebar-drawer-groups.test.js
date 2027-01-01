@@ -212,8 +212,9 @@ test('a drawer grouped by who launched them: a launcher with what it launched, t
   // where they were (the frozen markup test/app-containers.test.js pins to the component).
   const combo = withAppContainers(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'));
   assert.match(combo, /<select id="projects-group-select"[^>]*>[\s\S]*<option value="launcher">Launched by<\/option>\s*<\/select>/);
-  const model = fs.readFileSync(srcPaths.file('src/renderer/views/projects/drawers-model.ts'), 'utf8');
-  assert.match(model, /export const GROUP_MODES[^=]*= \[\s*\['time', 'Time'],\s*\['track', 'Track'],\s*\['state', 'State'],\s*\['next', 'Next step'],\s*\['launcher', 'Launched by'],?\s*];/);
+  // Shared with Axiboard Server.
+  const model = fs.readFileSync(srcPaths.file('shared/src/drawer-groups.ts'), 'utf8');
+  assert.match(model, /const GROUP_MODES[^=]*= \[\s*\['time', 'Time'],\s*\['track', 'Track'],\s*\['state', 'State'],\s*\['next', 'Next step'],\s*\['launcher', 'Launched by'],?\s*];/);
 });
 
 test('a drawer with no pinned session has no Pinned group', () => {

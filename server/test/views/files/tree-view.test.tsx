@@ -44,6 +44,19 @@ test('folders open and close, and the cursor climbs to the folder above', async 
   await screen.destroy();
 });
 
+test('“New” on the Files tab, as by its key after the prefix, makes a file', async () => {
+  const link = fake();
+  const screen = await open(link);
+  const offered = screen.hosts.stores.commands.offered
+    .get()
+    .flat()
+    .find((command) => command.id === 'new');
+  await screen.run(() => offered?.run());
+  await answer(screen, 'n.txt');
+  assert.deepEqual(link.callsOf('create-project-entry'), [['/work/harbor', '', 'n.txt', 'file']]);
+  await screen.destroy();
+});
+
 test('a file asked for shows with its folders open', async () => {
   const screen = await open(fake(), { path: 'src/b.ts' });
   assert.match(await screen.frame(), /b\.ts/);

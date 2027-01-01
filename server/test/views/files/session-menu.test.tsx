@@ -11,7 +11,8 @@ import { renderView } from '../support/screens';
 const view = viewOf(VIEWS, 'files.session');
 const entry = (relativePath: string, type = 'file', viewable = true) => ({ name: relativePath.split('/').pop(), relativePath, type, size: 5, viewable, previewType: 'text' });
 
-const engine = (entries: unknown[]) => createFakeLink({ 'launch-session': { sessionId: 'new1' }, 'get-session-states': [{ sessionId: 'new1' }], 'terminal-input': { ok: true } }, { computer: { 'list-project-directory': { ok: true, entries }, 'manage-project-entry': { ok: true } } });
+const engine = (entries: unknown[]) =>
+  createFakeLink({ 'launch-session': { sessionId: 'new1' }, 'get-session-states': [{ sessionId: 'new1' }], 'terminal-input': { ok: true } }, { computer: { 'list-project-directory': (_root: string, folder: string) => ({ ok: true, entries: folder ? [] : entries }), 'manage-project-entry': { ok: true } } });
 
 test('a file of a session opens, says who changed it, is copied, renamed, and opened with a program', async (context) => {
   const previous = process.env['EDITOR'];

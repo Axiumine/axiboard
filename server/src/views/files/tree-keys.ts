@@ -56,6 +56,9 @@ function moveKeys({ tree }: TreeContext): KeyBinding[] {
   ];
 }
 
+/** Asks the name of a new file of the folder the cursor is in, and makes it. */
+export const newFile = ({ tree, explorer }: TreeContext): void => after(tree, createEntry(explorer, tree.current, 'file'));
+
 function changeKeys(context: TreeContext): KeyBinding[] {
   const { tree, explorer, take } = context;
   const { current, chosen } = tree;
@@ -63,7 +66,7 @@ function changeKeys(context: TreeContext): KeyBinding[] {
     if (chosen.length) take({ root: explorer.root, rels: chosen.map((entry) => entry.relativePath), mode });
   };
   return [
-    { key: 'n', label: 'new file', run: () => after(tree, createEntry(explorer, current, 'file')) },
+    { key: 'n', label: 'new file', run: () => newFile(context) },
     { key: 'shift+n', label: 'new folder', run: () => after(tree, createEntry(explorer, current, 'folder')) },
     { key: 'r', label: 'rename', run: () => current && after(tree, renameEntry(explorer, current)) },
     { key: 'd', label: 'duplicate', run: () => current && after(tree, duplicateEntry(explorer, current)) },

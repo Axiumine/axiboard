@@ -3,7 +3,7 @@
 // Presses keys on OpenTUI's test renderer by the names KeyBinding uses.
 import type { MockInput } from '@opentui/core/testing';
 
-const SEQUENCES: Readonly<Record<string, string>> = { pageup: '\x1b[5~', pagedown: '\x1b[6~', home: '\x1b[H', end: '\x1b[F', delete: '\x1b[3~', space: ' ' };
+const SEQUENCES: Readonly<Record<string, string>> = { pageup: '\x1b[5~', pagedown: '\x1b[6~', home: '\x1b[H', end: '\x1b[F', delete: '\x1b[3~', space: ' ', f2: 'F2', f3: 'F3', f6: 'F6', f8: 'F8' };
 
 /** 'j', 'return', 'escape', 'ctrl+s', 'shift+tab', 'down'. */
 export function pressKey(input: MockInput, name: string): void {

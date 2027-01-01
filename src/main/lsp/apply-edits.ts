@@ -9,9 +9,9 @@
 import fs from 'fs';
 import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
-import { applyTextEdits, offsetAt, type TextEdit } from '../../../shared/src/text-edits';
+import { applyTextEdits, type TextEdit } from '../../../shared/src/text-edits';
 
-export { applyTextEdits, offsetAt };
+export { applyTextEdits };
 export type { TextEdit };
 export type FileEdits = Record<string, TextEdit[]>;
 

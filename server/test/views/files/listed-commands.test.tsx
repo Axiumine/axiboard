@@ -165,24 +165,25 @@ test('a pinned file that is gone is offered to be unpinned, or taken off the lis
   const link = engine({ 'list-drafts': [{ filePath: '/n/both.md', exists: false, unreachable: false }], 'draft-get': { content: 'x', base: 'y' } });
   link.answer('get-opened-files', { opened: [missing('/n/both.md')], pinned: [missing('/n/both.md'), missing('/n/only.md')], pinnedProjects: [] });
   const screen = await open(link);
-  await to(screen, 1);
+  // Above "Pinned" stands the file with unsaved changes, which opens though it is gone.
+  await to(screen, 3);
   await screen.press('return');
   assert.match(textOfDialog(screen), /It is pinned\. Are you sure you want to remove it from the list\?$/);
   await answer(screen, true);
   assert.deepEqual(link.callsOf('remove-opened-file'), [['/n/both.md']]);
-  await to(screen, 2);
+  await to(screen, 4);
   await screen.press('return');
   assert.match(textOfDialog(screen), /Unpin it\?$/);
   await answer(screen, true);
   assert.deepEqual(link.callsOf('set-file-pinned'), [['/n/only.md', false]]);
   // Under "Opened" its tabs are closed with it.
-  await to(screen, 4);
+  await to(screen, 6);
   await screen.press('return');
   await answer(screen, true);
   assert.equal(link.callsOf('remove-opened-file').length, 2);
   // Unsaved changes in its tab are asked about, and Cancel leaves it all as it is.
   await screen.run(() => screen.hosts.stores.preferences.set(EDITOR_TABS, { listed: [tab('/n/both.md')] }));
-  await to(screen, 4);
+  await to(screen, 6);
   await screen.press('return');
   await answer(screen, true);
   assert.equal(titleOfDialog(screen), 'Do you want to save the changes you made to both.md?');
@@ -199,9 +200,9 @@ test('Close takes a file’s tabs in every editor with it, after the question of
       .flat()
       .map((one) => one.path);
   await screen.run(() => preferences.set(EDITOR_TABS, { listed: [tab('/n/a.md')], 'project:p1': [tab('/n/a.md'), tab('/work/harbor/tab.ts', 2)] }));
-  // "Opened files": every open one has "Close".
+  // "Opened files": every open one has "Close". a.md, open in the project's editor, stands pinned in the project.
   await screen.press('f', 'f');
-  await to(screen, 1);
+  await to(screen, 5);
   await screen.press('.');
   await answer(screen, 'close');
   assert.equal(titleOfDialog(screen), 'Do you want to save the changes you made to a.md?');
@@ -213,6 +214,8 @@ test('Close takes a file’s tabs in every editor with it, after the question of
   assert.deepEqual(tabbed(), ['/work/harbor/tab.ts']);
   assert.equal(titleOfDialog(screen), 'Remove from list?');
   await answer(screen, false);
+  // With its tabs gone it is pinned under no project.
+  await to(screen, 3);
   await screen.press('delete');
   await answer(screen, true);
   assert.deepEqual(link.callsOf('remove-opened-file'), [['/n/a.md']]);

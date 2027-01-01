@@ -110,8 +110,8 @@ function shown(list: List | null, { text, cursor }: Caret): readonly Item[] {
   if (!list || leftWord(list, { text, cursor, typed: '' })) return [];
   if (!list.asked && cursor === list.wordStart && !list.items.length) return [];
   const items = matching(list.items, text, cursor);
-  const [only] = items;
-  return !list.asked && items.length === 1 && only?.insert === text.slice(only.from, cursor) ? [] : items;
+  const written = items.length === 1 && items.every((item) => item.insert === text.slice(item.from, cursor));
+  return !list.asked && written ? [] : items;
 }
 
 export function useCompletion(on: CompletingOn): Completion {

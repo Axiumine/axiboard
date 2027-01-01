@@ -232,6 +232,14 @@ test('with several repositories, p and shift+p ask which one', async () => {
   await opened.destroy();
 });
 
+test('with several repositories and no row under the cursor, p still asks which one', async () => {
+  const repos = [repository({ path: '/work/one' }), repository({ path: '/work/two' })];
+  const opened = await view({ 'get-project-git-info': { repositories: repos }, 'get-project-git-graph': graphData({ commits: [], stashes: [], uncommitted: null }) });
+  await keys(opened, 'o', 'down', 'return');
+  assert.match(await keys(opened, 'p'), /Pull which repository\?/);
+  await opened.destroy();
+});
+
 test('a no to the question runs nothing, and nor does a yes after another branch was checked out', async () => {
   const opened = await view();
   await to(opened, ROOT);

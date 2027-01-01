@@ -145,6 +145,9 @@ test('the columns and dates follow the preferences', async () => {
   assert.match(screen, /\[main\] \[origin\/main\] <v1>/);
   assert.ok(!screen.includes(hashOf('merge').slice(0, 7)), screen);
   await opened.destroy();
+  const bare = await view({ 'get-git-graph-global-preferences': { preferences: { columnVisibility: { date: false, author: false } } } });
+  assert.doesNotMatch(await bare.see(), /Ann|Dec 2026/);
+  await bare.destroy();
   const full = await view();
   assert.match(await full.see(), /1 Dec 2026 10:00 +Ann +[0-9a-f]{7}/);
   await full.destroy();

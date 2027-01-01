@@ -30,7 +30,7 @@ const drawsImages = (screen: Rendered): Promise<void> =>
     screen.setup.renderer.emit('capabilities');
   });
 
-const pictured = (computer: FakeLinkOptions['computer']): FakeLink => createFakeLink({}, { computer });
+const pictured = (computer: NonNullable<FakeLinkOptions['computer']>): FakeLink => createFakeLink({}, { computer });
 
 test('where the terminal draws images, a picture is fetched once for each address', async (t) => {
   const link = pictured({ 'get-git-graph-avatar-url': { ok: true, picture: png(4, 4) } });

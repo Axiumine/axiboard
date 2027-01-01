@@ -87,10 +87,13 @@ function Failure({ text, focused }: Readonly<{ text: string; focused: boolean }>
     { key: 'pagedown', label: 'scroll', run: page(0.9) },
   ]);
   if (!long) return <Message text={text} tone="danger" />;
+  // A height of its own: else the fields below take the room and leave it one line.
   return (
-    <Scroll box={box} focused={false} wrap>
-      <text fg={theme.danger}>{text}</text>
-    </Scroll>
+    <box height={SHORT} flexShrink={0} flexDirection="column">
+      <Scroll box={box} focused={false} wrap>
+        <text fg={theme.danger}>{text}</text>
+      </Scroll>
+    </box>
   );
 }
 

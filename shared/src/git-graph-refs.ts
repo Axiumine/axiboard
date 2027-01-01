@@ -10,17 +10,18 @@ import { isList } from './is-record';
 type RefSelection = 'all' | string[];
 
 type Named = { name: string };
-type Remote = { remote: string; name: string };
+/** A remote branch; the desktop's views type both parts as they may be missing. */
+type Remote = { remote?: string | undefined; name?: string | undefined };
 
 /** The remote branches that show: not those a repository's settings hide. */
-function visibleRemotes<R extends { remote?: string; name?: string }>(remotes: readonly R[] | null | undefined, perRemoteVisibility?: Record<string, unknown> | null): R[] {
+function visibleRemotes<R extends Remote>(remotes: readonly R[] | null | undefined, perRemoteVisibility?: Record<string, unknown> | null): R[] {
   const hidden = perRemoteVisibility || {};
   return (remotes || []).filter((r) => hidden[String(r.remote || r.name)] !== false);
 }
 
 /** Local and remote branches as the list names them. */
 function branchKeys(heads: readonly Named[], remotes: readonly Remote[]): string[] {
-  return [...heads.map((head) => head.name), ...remotes.map((ref) => `${ref.remote}/${ref.name}`)];
+  return [...heads.map((head) => head.name), ...remotes.map((ref) => `${String(ref.remote)}/${String(ref.name)}`)];
 }
 
 /** Natural order, so v1.10 sorts after v1.9; `dir` -1 for Z to A. */

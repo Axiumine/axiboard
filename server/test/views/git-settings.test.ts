@@ -70,6 +70,11 @@ test('adds, edits, deletes and fetches remotes, and shows or hides them in the g
   await keys(opened, 'e', 'return', 'return');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
   await keys(opened, 'n', 'escape');
+  // With no address nothing is added.
+  await keys(opened, 'n');
+  await opened.type('half');
+  await keys(opened, 'return', 'escape');
+  assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
   await keys(opened, 'd', 'y');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'deleteRemote');
   assert.match(await keys(opened, 'd', 'n', 'f'), /Fetch Remote origin/);

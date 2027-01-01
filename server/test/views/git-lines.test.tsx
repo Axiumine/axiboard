@@ -54,6 +54,24 @@ const place = async (opened: Opened, text: string): Promise<{ x: number; y: numb
   return { x: lines[y]?.indexOf(text) ?? 0, y };
 };
 
+/** The entries the menu of the line under the cursor offers, and the menu left. */
+async function offered(opened: Opened): Promise<string[]> {
+  await opened.press('.');
+  const [asked] = opened.hosts.dialogs.asked.get();
+  assert.ok(asked?.kind === 'pick');
+  const ids = asked.choices.map((choice) => choice.id);
+  await answer(opened, null);
+  return ids;
+}
+
+test('with the keyboard elsewhere the cursor keeps its row', async (t) => {
+  const link = createFakeLink({ 'get-project-git-diff': { ok: true, diff: DIFF, diffId: DIFF_ID } });
+  const pane = <LinesPane file={{ id: 'p', folder: '/work/app', path: 'src/b.ts', side: 'unstaged' }} focused={false} onDone={() => undefined} onChanged={() => undefined} />;
+  const screen = await renderInShell(pane, createHosts(link, 'test', {}), { width: 100, height: 24 });
+  t.after(() => screen.destroy());
+  assert.match(await screen.frame(), /› diff --git/);
+});
+
 test('Shift and the arrows pick a range from where they started, and drop it going back', async (t) => {
   const opened = await open(t);
   await opened.press(...toRemoved, 'shift+down', 'shift+down');
@@ -154,6 +172,7 @@ test('only an unstaged hunk of a tracked file can be discarded', async (t) => {
   const staged = await open(t, {}, 'staged');
   await staged.press(...toRemoved, 'd');
   assert.equal(titleOfDialog(staged), undefined);
+  assert.ok(!(await offered(staged)).includes('discard'));
   const added = `${HEAD.replace('--- a/src/b.ts', '--- /dev/null')}@@ -0,0 +1,2 @@\n+a\n+b\n`;
   const fresh = await open(t, { 'get-project-git-diff': { ok: true, diff: added, diffId: DIFF_ID } });
   await fresh.press('down', 'down', 'down', 'down', 'd');

@@ -84,9 +84,10 @@ test('shows a whole file at the commit, and a deleted one as it was before', asy
   const opened = await view('/work/whole', { 'get-git-graph-repo-config': { config: { trustedExternalConfig: true } } });
   await keys(opened, 'down', 'down', 'return');
   assert.match(await keys(opened, 'o'), /const whole = 1;/);
-  assert.equal(opened.link.callsOf('get-git-graph-file-at-revision')[0]?.[2], DETAIL.commit.hash);
+  // The list is in the tree's order, so the deleted file comes first.
+  assert.equal(opened.link.callsOf('get-git-graph-file-at-revision')[0]?.[2], DETAIL.commit.parents[0]);
   await keys(opened, 'down');
-  assert.equal(opened.link.callsOf('get-git-graph-file-at-revision').at(-1)?.[2], DETAIL.commit.parents[0]);
+  assert.equal(opened.link.callsOf('get-git-graph-file-at-revision').at(-1)?.[2], DETAIL.commit.hash);
   assert.doesNotMatch(await keys(opened, 'o'), /const whole/);
   await opened.destroy();
 });

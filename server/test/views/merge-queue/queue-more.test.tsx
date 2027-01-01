@@ -60,6 +60,15 @@ test('the sender is named by its session, and a rejected commit is saved as a tr
   await screen.press('escape');
 });
 
+test('a session with no title goes by its summary, and a sender with no name is a session', async (t) => {
+  const items = [itemOf({ id: 'a', title: 'Fix', sessionId: 's2', sender: 'Builder' }), itemOf({ id: 'b', title: 'Tidy' })];
+  const screen = await entries({ 'get-projects': [{ folder: 'app', projectPath: '/work/app', sessions: [{ sessionId: 's2', projectPath: '/work/app', summary: 'Sort the docs' }] }] }, stateOf({ items }));
+  t.after(() => screen.destroy());
+  const frame = await screen.frame();
+  assert.match(frame, /Sort the docs/);
+  assert.match(frame, /a session/);
+});
+
 test('without a branch, a repository or trials there is none to save', async (t) => {
   const screen = await entries({}, stateOf({ repository: null, items: [REJECTED] }));
   t.after(() => screen.destroy());

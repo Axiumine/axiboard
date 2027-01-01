@@ -121,7 +121,7 @@ export type GraphData = {
   commits: GraphCommit[];
   stashes: Stash[];
   uncommitted: Uncommitted | null;
-  refs: { heads: { name: string; hash: string; isHead: boolean; upstream: string | null }[]; remotes?: { remote: string; name: string }[]; tags?: { name: string }[] } | null;
+  refs: { heads: { name: string; hash: string; isHead: boolean; upstream: string | null }[]; remotes?: { remote: string; name: string }[]; tags?: { name: string; annotated?: boolean }[] } | null;
 };
 
 /** One changed file of a step, as get-git-graph-compare-detail sends it. */

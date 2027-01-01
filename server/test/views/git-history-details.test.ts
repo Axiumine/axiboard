@@ -218,6 +218,13 @@ test('a commit on a stash row has no picture, and merge commits can be left brig
   await opened.destroy();
 });
 
+test('code in a message is shown without its marks', async () => {
+  const opened = await view({ 'get-git-graph-commit-detail': { ...DETAIL, commit: { ...DETAIL.commit, body: 'Run `npm ci` first' } } });
+  await keys(opened, ...down(MERGE), 'return');
+  assert.match(await opened.see(), /Run npm ci first/);
+  await opened.destroy();
+});
+
 test('stepping from diff to diff marks each file of a review as seen', async () => {
   const opened = await view();
   await keys(opened, ...down(MERGE), 'return', 'shift+r', 'return');
@@ -230,7 +237,7 @@ test('stepping from diff to diff marks each file of a review as seen', async () 
 test('a review is not started over one that is not read yet', async () => {
   const opened = await view();
   opened.link.answer('get-git-graph-repo-config', () => new Promise(() => {}));
-  await keys(opened, ...down(MERGE), 'return', 'shift+r', 'return');
+  await keys(opened, ...down(MERGE), 'return', 'shift+r');
   assert.match(notice(opened) ?? '', /not read yet/);
   assert.equal(written(opened).length, 0);
   await opened.destroy();

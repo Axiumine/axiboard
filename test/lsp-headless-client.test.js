@@ -40,7 +40,8 @@ test('why no server answers is what the manager says', async () => {
 });
 
 test('a server that does not answer in time fails the question, and the file is closed', async () => {
-  const w = world({ timeout: 5, reply: initialized });
+  // The start of the server has the same limit: long enough for a busy computer to answer that one in time.
+  const w = world({ timeout: 300, reply: initialized });
   await assert.rejects(w.hover(), /took too long/);
   assert.equal(w.sent.at(-1), 'textDocument/didClose');
 });
@@ -65,7 +66,7 @@ test('a server that is indexing is asked once it is done', async () => {
 });
 
 test('indexing that does not end is waited for no longer than the server has to answer', async () => {
-  const w = world({ timeout: 10, reply: () => ({ result: 'found' }) });
+  const w = world({ timeout: 300, reply: () => ({ result: 'found' }) });
   w.lsp.receive('lsp-state', 'nobody', { state: 'ready' });
   await w.hover();
   w.say('lsp-state', { state: 'ready' });

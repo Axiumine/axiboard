@@ -108,8 +108,8 @@ test('the prompt of several repositories, the search line and the empty words', 
     { repo: undefined, prs: [] },
     { repo: { nameWithOwner: 'o/b' }, prs: [{ number: 2 }] },
   ]);
-  assert.match(text, /this pull request in o\/a: #1\./);
-  assert.match(text, /in o\/b: #2\./);
+  assert.match(text, /this pull request in o\/a on GitHub: #1\./);
+  assert.match(text, /in o\/b on GitHub: #2\./);
   const counts = { failed: 0, error: '', read: 1, unread: 0, total: 2, matching: 1 };
   assert.equal(search.prSearchStatusText(counts), '1 of 2 pull requests match');
   assert.equal(search.prSearchStatusText({ ...counts, unread: 1 }), 'Searching descriptions, comments and files: 1 of 2 read');

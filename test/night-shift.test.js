@@ -201,7 +201,12 @@ for (const [name, act, status] of whileHeld) {
 test('a look that is still going is not doubled', async () => {
   const read = gate();
   let asked = 0;
-  const w = world({ held: () => (asked++, read.promise) });
+  const w = world({
+    held: () => {
+      asked++;
+      return read.promise;
+    },
+  });
   w.add({});
   const first = w.shift.tick();
   await w.shift.tick();

@@ -46,13 +46,16 @@ export async function saveDraft(id: string): Promise<boolean> {
   const draft = drafts.get().get(id);
   if (!draft) return true;
   saving.set(id, draft.text);
-  try {
-    const answer = await window.api.updateAgentProfile(id, { instructions: draft.text });
-    if ('error' in answer) throw new Error(answer.error);
-  } catch (error) {
-    alertOnTarget(`The instructions are not saved.\n${textIn(error)}`);
+  const notSaved = (why: string): false => {
+    alertOnTarget(`The instructions are not saved.\n${why}`);
     keep(draftNotSaved(drafts.get(), id));
     return false;
+  };
+  try {
+    const answer = await window.api.updateAgentProfile(id, { instructions: draft.text });
+    if ('error' in answer) return notSaved(answer.error);
+  } catch (error) {
+    return notSaved(textIn(error));
   } finally {
     saving.delete(id);
   }

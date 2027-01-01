@@ -14,7 +14,8 @@ vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})) }));
 
 import { wireAgents } from '../../app/wire/agents';
-import { agent, agentRow, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
+import { agent, agentRow, project, type FakeApi } from '../../../../testing/agent-page-kit';
+import { spiedPage } from '../../../../testing/agent-tab-kit';
 import { callsOf, must } from '../../../../testing/must';
 import { app, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { claudeAccounts } from '../../state/claude-accounts';
@@ -42,10 +43,7 @@ let confirm: MockInstance;
 const View = ({ profile }: Readonly<AgentTabProps>) => <p>view of {profile.name}</p>;
 
 beforeEach(() => {
-  page = fakeApi();
-  alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-  confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  app.cachedProjectTree = { projects: [project('p1', 'Fernwood Shop')] };
+  ({ page, alert, confirm } = spiedPage());
   agentsData.set({ status: 'ready', rows: [agentRow()], error: '' });
   agentTabs.set([]);
   agentActions.set([]);

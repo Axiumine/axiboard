@@ -53,9 +53,9 @@ test('a repository with no main branch and no remote is measured from its own he
 });
 
 test('names with accents, spaces and glob characters, renames and new files are read as they are', async () => {
-  const repo = branchRepo({ 'src/auth/é.ts': 'a\n', 'old name.txt': 'kept line one\nkept line two\n', '[x].txt': 'glob\n' });
+  const repo = branchRepo({ 'src/auth/\u00e9.ts': 'a\n', 'old name.txt': 'kept line one\nkept line two\n', '[x].txt': 'glob\n' });
   git(repo.root, 'mv', 'old name.txt', 'new name.txt');
-  write(repo.root, { 'src/auth/é.ts': 'b\n', '[x].txt': 'changed\n', 'src/auth/è.ts': 'new\n' });
+  write(repo.root, { 'src/auth/\u00e9.ts': 'b\n', '[x].txt': 'changed\n', 'src/auth/\u00e8.ts': 'new\n' });
   const base = head(repo.root);
   const changes = await quality.changesOf(runGit, repo.root, base);
   assert.deepEqual(
@@ -121,10 +121,10 @@ test('the uncommitted state is empty when clean and changes with any change of a
   write(repo.root, { 'a.txt': 'two\n' });
   const tracked = await quality.dirtyOf(runGit, repo.root);
   assert.match(tracked, /^[0-9a-f]{64}$/);
-  write(repo.root, { 'né.txt': 'first\n' });
+  write(repo.root, { 'n\u00e9.txt': 'first\n' });
   const added = await quality.dirtyOf(runGit, repo.root);
   assert.notEqual(added, tracked);
-  write(repo.root, { 'né.txt': 'second\n' });
+  write(repo.root, { 'n\u00e9.txt': 'second\n' });
   assert.notEqual(await quality.dirtyOf(runGit, repo.root), added);
 });
 

@@ -311,6 +311,14 @@ function Default({ scope = 'project', scopeId = 'p1' }: Readonly<{ scope?: 'proj
   return <DefaultAgentSelect value={value} className="pick" none="No default" />;
 }
 const select = (): HTMLSelectElement => must(document.querySelector('select'));
+const choose = (value: string) => act(() => Promise.resolve(fireEvent.change(select(), { target: { value } })));
+/** Once what is saved is read: it shows `a1`, then `first` is picked, then `second`. */
+async function picks(first: string, second: string): Promise<void> {
+  await act(async () => {});
+  expect(select().value).toBe('a1');
+  await choose(first);
+  await choose(second);
+}
 
 test('the default agent shows what is saved, saves a pick, and shows the saved one again when main refuses', async () => {
   let saved = 'a1';
@@ -318,14 +326,10 @@ test('the default agent shows what is saved, saves a pick, and shows the saved o
   must(page.api.getAgentDefaults).mockImplementation(() => Promise.resolve({ project: saved, tracks: {} }));
   must(page.api.setAgentDefault).mockImplementation((_scope, _id, agentId) => {
     saved = typeof agentId === 'string' ? agentId : '';
-    return {};
-    return Promise.resolve();
+    return Promise.resolve({});
   });
   render(<Default />);
-  await act(async () => {});
-  expect(select().value).toBe('a1');
-  await act(() => Promise.resolve(fireEvent.change(select(), { target: { value: 'a2' } })));
-  await act(() => Promise.resolve(fireEvent.change(select(), { target: { value: '' } })));
+  await picks('a2', '');
   expect(vi.mocked(must(page.api.setAgentDefault)).mock.calls).toEqual([
     ['project', 'p1', 'a2'],
     ['project', 'p1', null],
@@ -375,10 +379,7 @@ test('a role of a project shows who has it, saves a pick and goes back when refu
   must(page.api.getAgentLandingSettings).mockResolvedValue({ roles: { fixer: 'a1' } });
   must(page.api.setAgentProjectRole).mockResolvedValueOnce({}).mockResolvedValueOnce({}).mockResolvedValue({ error: 'No.' });
   render(<ProjectRoleSelect projectId="p1" role="fixer" label="Fixer" none="None" />);
-  await act(async () => {});
-  expect(select().value).toBe('a1');
-  await act(() => Promise.resolve(fireEvent.change(select(), { target: { value: 'a2' } })));
-  await act(() => Promise.resolve(fireEvent.change(select(), { target: { value: '' } })));
+  await picks('a2', '');
   expect(page.api.setAgentProjectRole).toHaveBeenLastCalledWith('p1', 'fixer', null);
   await act(() => Promise.resolve(fireEvent.change(select(), { target: { value: 'a1' } })));
   expect(alert).toHaveBeenCalledWith('No.');
@@ -438,8 +439,7 @@ test('the branch is the folder’s, else that of the first attached folder on on
   app.cachedProjectTree = { projects: [project('p1', 'Fernwood Shop', { folders: [{ path: '/repo/a' }, { path: '/repo/b' }] })] };
   must(page.api.getFolderGitStatus).mockImplementation((path) => {
     if (path === '/work/p1') throw new Error('not a repository');
-    return path === '/repo/b' ? { branch: 'feature' } : null;
-    return Promise.resolve();
+    return Promise.resolve(path === '/repo/b' ? { branch: 'feature' } : null);
   });
   expect(await actionBranch('/work/p1', 'p1')).toBe('feature');
   expect(await actionBranch('/work/p1', 'gone')).toBe('');

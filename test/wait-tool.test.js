@@ -37,7 +37,10 @@ function world() {
     waits: w.waits,
     folderOf: (id) => (id === 'loose' ? null : folder),
     projectOf: (id) => projects[id] ?? null,
-    stampOf: (file) => (w.stamped.push(file), '5:6'),
+    stampOf: (file) => {
+      w.stamped.push(file);
+      return '5:6';
+    },
     currentId: (id) => (id === 'temp' ? 'friend' : id),
     usageOf: (id) => (id === 'me' ? { agent: 'Builder' } : null),
     now: () => now,
@@ -127,7 +130,10 @@ function decorated(deps, caller = { ok: true, callerId: 'me' }) {
   const calls = [];
   const control = {
     checkCaller: () => caller,
-    call: async (...args) => (calls.push(args), args[1] === 'broken' ? { ok: false, error: 'no' } : { ok: true, value: { quotas: 1 } }),
+    call: async (...args) => {
+      calls.push(args);
+      return args[1] === 'broken' ? { ok: false, error: 'no' } : { ok: true, value: { quotas: 1 } };
+    },
     toolsFor: async () => [{ name: 'read_axiboard' }],
     shared: { live: { currentId: (id) => (id === 'temp' ? 'me' : id) } },
   };
@@ -189,7 +195,14 @@ test('a session waits for the user before it is at work, and at work before it i
 test('a word to a running session is typed, one to an ended session resumes it, and a failed resume is said', async () => {
   const typed = [];
   const resumed = [];
-  const sessions = (state, answer = {}) => ({ state: () => state, type: (...args) => typed.push(args), resume: async (...args) => (resumed.push(args), answer) });
+  const sessions = (state, answer = {}) => ({
+    state: () => state,
+    type: (...args) => typed.push(args),
+    resume: async (...args) => {
+      resumed.push(args);
+      return answer;
+    },
+  });
   assert.equal(await tell(sessions('idle'), 's', 'go'), null);
   assert.equal(await tell(sessions('ended'), 's', 'go'), null);
   assert.equal(await tell(sessions('ended', { error: 'No conversation.' }), 's', 'go'), 'No conversation.');

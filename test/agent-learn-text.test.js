@@ -26,7 +26,7 @@ test('a conversation names who spoke, masks secrets before cutting and counts th
 test('a long conversation keeps the first message and the latest that fit', () => {
   const messages = [user('what was wanted'), ...Array.from({ length: 10 }, (_, i) => user(`message ${i} ${'x'.repeat(100)}`))];
   const { text } = conversationText(messages, 400);
-  assert.match(text, /^User: what was wanted\n\n\[earlier messages left out\]\n\nUser: message 7 /);
+  assert.match(text, /^User: what was wanted\n\n\[earlier messages left out]\n\nUser: message 7 /);
   assert.ok(text.includes('message 9'));
   assert.ok(!text.includes('message 6'));
   assert.ok(!conversationText(messages).text.includes('left out'));

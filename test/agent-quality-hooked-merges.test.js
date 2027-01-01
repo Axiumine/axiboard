@@ -13,8 +13,18 @@ const stub = (file, exports) => {
   require.cache[at] = { id: at, filename: at, loaded: true, exports };
 };
 stub('src/main/projects-git-folders.ts', { requireGitFolder: (_id, folder) => ({ path: folder }) });
-stub('src/main/pull-requests.ts', { runAction: async (dir, params) => (ran.push(['gh', dir, params]), { ok: true }) });
-stub('src/main/gitlab/merge-request-edits.ts', { edit: async (folder, change) => (ran.push(['glab', folder, change]), { ok: true }) });
+stub('src/main/pull-requests.ts', {
+  runAction: async (dir, params) => {
+    ran.push(['gh', dir, params]);
+    return { ok: true };
+  },
+});
+stub('src/main/gitlab/merge-request-edits.ts', {
+  edit: async (folder, change) => {
+    ran.push(['glab', folder, change]);
+    return { ok: true };
+  },
+});
 
 const { connectQuality } = require(paths.file('src/main/agents/quality/hooks.ts'));
 const { runProjectPullRequestAction } = require(paths.file('src/main/projects-github.ts'));
@@ -25,7 +35,12 @@ const SHA = 'a'.repeat(40);
 function rule(reason) {
   const asked = [];
   ran.length = 0;
-  connectQuality({ landingRefusal: async (request) => (asked.push(request), reason) });
+  connectQuality({
+    landingRefusal: async (request) => {
+      asked.push(request);
+      return reason;
+    },
+  });
   return asked;
 }
 

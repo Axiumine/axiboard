@@ -8,6 +8,7 @@ import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import type { GitChange, GitRepo } from '../../../common/ipc/git-changes-answers';
 import { splitVcsId } from '../../../../shared/src/vcs-id';
 import { present } from '../../../common/present';
+import { textOr } from '../../../common/unknown-values';
 
 export type { GitChange, GitRepo };
 
@@ -243,10 +244,11 @@ interface BuildFile<C> {
 }
 
 // Git reports paths with '/' on every platform; renames sit at their new path.
-export function buildGitChangeTree<C extends { path: string } = GitChange>(changes: C[]): TreeNode<C>[] {
+export function buildGitChangeTree<C extends { path?: unknown } = GitChange>(changes: C[]): TreeNode<C>[] {
   const root = new Map<string, BuildNode<C> | BuildFile<C>>();
   for (const change of changes) {
-    const parts = (change.path || '').split('/').filter(Boolean);
+    const path = textOr(change.path);
+    const parts = path.split('/').filter(Boolean);
     let level = root;
     for (const part of parts.slice(0, -1)) {
       let node = level.get(part);
@@ -256,7 +258,7 @@ export function buildGitChangeTree<C extends { path: string } = GitChange>(chang
       }
       level = node.children;
     }
-    const fileName = parts[parts.length - 1] || change.path;
+    const fileName = parts.at(-1) || path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
   const toArray = (map: Map<string, BuildNode<C> | BuildFile<C>>): TreeNode<C>[] => [...map.values()].map((node): TreeNode<C> => (node.kind === 'folder' ? { kind: 'folder', name: node.name, children: toArray(node.children) } : node));

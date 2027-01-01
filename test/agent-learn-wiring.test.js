@@ -192,7 +192,7 @@ test('from a project, its folder and the attached ones are read once, with the h
   assert.match(first.user, /\d{4}-\d\d-\d\d Add the cart/);
   assert.match(first.user, /routes of the shop/);
   graph.answer = { modules: ['checkout'] };
-  assert.match((await world.send(request, draft)).user, /\{"modules":\["checkout"\]\}/);
+  assert.match((await world.send(request, draft)).user, /\{"modules":\["checkout"]}/);
   assert.equal((await world.prepare({ kind: 'project', projectId: 'gone' })).error, 'There is no such project.');
 
   reply.text = JSON.stringify(draft);

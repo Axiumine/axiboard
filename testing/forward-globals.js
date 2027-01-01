@@ -260,7 +260,11 @@ function replacedFiles(keep) {
 function standInTargets(keep, forwarded) {
   /** @type {Map<string, string>} */
   const targets = new Map();
-  /** @param {string[]} rels @param {string} kind @param {string[]} [taken] */
+  /**
+   * @param {string[]} rels
+   * @param {string} kind
+   * @param {string[]} [taken]
+   */
   const add = (rels, kind, taken = []) => {
     for (const rel of rels) {
       if (keep.includes(rel) || taken.includes(rel)) continue;

@@ -37,7 +37,7 @@ export interface Runners {
   codexModels(): readonly string[];
 }
 
-const CLAUDE_MODEL = /^(?:(?:sonnet|opus|haiku|fable|opusplan)|claude-[\w.-]{1,100})(?:\[1m\])?$/;
+const CLAUDE_MODEL = /^(?:(?:sonnet|opus|haiku|fable|opusplan)|claude-[\w.-]{1,100})(?:\[1m])?$/;
 const ANY_MODEL = /^[a-z\d][\w.:-]{0,199}$/i;
 
 function hasModel(cli: AgentCli, model: string, runners: Runners): boolean {
@@ -67,11 +67,11 @@ export function runsWith(wanted: { cli: AgentCli | null; model: string; effort: 
 export function setting<Key extends keyof AgentDraft>(key: Key, value: unknown): NonNullable<AgentDraft[Key]> {
   try {
     const read = readAgentDraft({ [key]: value })[key];
-    if (read === undefined) throw new Error(`The ${key} is missing`);
-    return read;
+    if (read !== undefined) return read;
   } catch (err) {
     throw new Refusal(`The agent cannot be imported. ${messageOf(err)}.`);
   }
+  throw new Refusal(`The agent cannot be imported. The ${key} is missing.`);
 }
 
 const NONE_SHIPPED: ReadonlySet<string> = new Set();

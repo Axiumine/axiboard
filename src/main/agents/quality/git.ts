@@ -80,7 +80,7 @@ async function latestBase(git: RunGit, folder: string, from: string, refs: reado
 /** The commit the work of `from` starts from: where it left `target`, else the default branch. */
 export async function baseOf(git: RunGit, folder: string, target?: string, from = 'HEAD'): Promise<string> {
   const ofTarget = target ? await latestBase(git, folder, from, [`origin/${target}`, target]) : null;
-  return ofTarget ?? (await latestBase(git, folder, from, DEFAULT_BASES)) ?? headOf(git, folder);
+  return ofTarget ?? (await latestBase(git, folder, from, DEFAULT_BASES)) ?? (await headOf(git, folder));
 }
 
 /** The records of an output of `-z`. */

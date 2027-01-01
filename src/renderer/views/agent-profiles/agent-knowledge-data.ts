@@ -21,13 +21,14 @@ interface Read<T> {
 }
 
 async function answerOf<T>(key: string, read: () => Promise<T | { error: string }>, empty: T): Promise<Read<T>> {
+  const failed = (error: string): Read<T> => ({ key, data: empty, error });
   try {
     const answer = await read();
-    if (!answer) throw new Error('No answer');
-    if (typeof answer === 'object' && 'error' in answer) return { key, data: empty, error: answer.error };
+    if (!answer) return failed('No answer');
+    if (typeof answer === 'object' && 'error' in answer) return failed(answer.error);
     return { key, data: answer, error: '' };
   } catch (error) {
-    return { key, data: empty, error: textIn(error) };
+    return failed(textIn(error));
   }
 }
 

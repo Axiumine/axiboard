@@ -14,12 +14,12 @@ let reads = 0;
 export async function loadAgents(): Promise<void> {
   reads += 1;
   const mine = reads;
+  const failed = (error: string) => ({ status: 'error' as const, rows: agentsData.get().rows, error });
   try {
     const rows = await window.api.getAgentProfiles();
-    if (!Array.isArray(rows)) throw new Error('No answer');
-    if (mine === reads) agentsData.set({ status: 'ready', rows, error: '' });
+    if (mine === reads) agentsData.set(Array.isArray(rows) ? { status: 'ready', rows, error: '' } : failed('No answer'));
   } catch (error) {
-    if (mine === reads) agentsData.set({ status: 'error', rows: agentsData.get().rows, error: textIn(error) });
+    if (mine === reads) agentsData.set(failed(textIn(error)));
   }
 }
 

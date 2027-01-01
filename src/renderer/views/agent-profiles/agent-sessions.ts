@@ -38,7 +38,7 @@ async function readSessions(id: string, atLeast: number): Promise<Read> {
     // Page by page until there are as many as were on screen.
     do {
       const page = await window.api.getAgentSessions(id, rows.length);
-      if ('error' in page) throw new Error(String(page.error));
+      if ('error' in page) return { id, ...NONE, error: String(page.error) };
       rows.push(...page.rows);
       total = page.total;
       if (!page.rows.length) break;

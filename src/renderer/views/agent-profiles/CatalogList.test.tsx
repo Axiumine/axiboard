@@ -5,10 +5,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
-vi.mock('../../app/shell/open-in-app', () => ({ openInApp: vi.fn() }));
-vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
-vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})) }));
+// First: what a click leads to is a double.
+import '../../../../testing/agent-list-mocks';
 
 import { wireAgents } from '../../app/wire/agents';
 import { agent, agentRow, catalogList, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';

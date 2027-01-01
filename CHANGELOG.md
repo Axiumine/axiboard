@@ -182,6 +182,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server offers Rebase on a merge request when GitLab asks for it, and not while one runs.
 - Axiboard Server draws titles, names, comments, logs and differences from GitHub and GitLab without their control characters.
 
+## [2.1.5] - 2027-01-01
+
+This version brings all of 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.
+
+### Fixed
+
+- The tests of Axiboard Mobile no longer run out of time on a busy build machine.
+
+## [2.1.4] - 2027-01-01
+
+This version brings all of 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.
+
+### Changed
+
+- Small clean-ups of the code that the release's code analysis asked for, with no change in how the apps behave.
+
+## [2.1.3] - 2027-01-01
+
+This version brings all of 2.1.2, 2.1.1 and of the versions below them which were not published.
+
+### Fixed
+
+- Two tests of the main page no longer run out of time on a busy build machine.
+
+## [2.1.2] - 2027-01-01
+
+This version brings all of 2.1.1 and of the versions below it which were not published.
+
+### Changed
+
+- The release is built on another of our CI machines.
+
 ## [2.1.1] - 2027-01-01
 
 This version brings all of 2.1.0, 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.

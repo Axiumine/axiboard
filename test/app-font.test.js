@@ -166,7 +166,7 @@ test('the style sheets draw every font from --ui-font or --mono-font', () => {
   const bare = [];
   for (const sheet of sheets) {
     for (const [declaration, value] of read(sheet).matchAll(/(?<![-\w])font(?:-family)?\s*:\s*([^;{}]+)/g)) {
-      if (!/(?:var\(--(?:ui|mono)-font,)|(?:inherit\s*$)/.test(value)) bare.push(`${sheet}: ${declaration}`);
+      if (!/var\(--(?:ui|mono)-font,/.test(value) && !/inherit\s*$/.test(value)) bare.push(`${sheet}: ${declaration}`);
     }
   }
   assert.deepEqual(bare, []);

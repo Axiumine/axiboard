@@ -73,8 +73,7 @@ function fake(schedules: readonly unknown[], computer: Record<string, unknown> =
 }
 
 async function editor(link: ReturnType<typeof fake>, id?: string) {
-  const screen = await renderView(edit, { projectId: 'p1', ...(id ? { focusOn: { id } } : {}) }, link, { width: 120, height: 80 });
-  return screen;
+  return renderView(edit, { projectId: 'p1', ...(id ? { focusOn: { id } } : {}) }, link, { width: 120, height: 80 });
 }
 
 test('a task is offered the agents that may start and its own, and a new one is saved through the computer with the agent', async () => {

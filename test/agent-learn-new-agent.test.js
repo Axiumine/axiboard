@@ -99,7 +99,7 @@ test('at most four folders are read, and what a question holds goes to the files
   assert.ok(names.every((name) => !name.startsWith('five/') && !name.endsWith('history')));
   assert.equal(names.length, 7);
   assert.ok(user.length < 52_000, `sent ${user.length} characters`);
-  assert.match(user, /\[cut\]/);
+  assert.match(user, /\[cut]/);
 });
 
 test('a project that is not there, or with nothing to read, asks nothing', async (t) => {

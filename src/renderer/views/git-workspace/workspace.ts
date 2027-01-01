@@ -12,10 +12,11 @@
 // (the tests' seam, testing/git-workspace-vm.js) when used.
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
-import { textOr } from '../../../common/unknown-values';
 import { isGitView } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
+import { buildGitChangeTree, gitTreeRows } from '../git-changes/changes-model';
+import type { TreeNode, TreeRow } from '../git-changes/changes-model';
 import { lateBound } from '../../state/late-bound';
 import type { actTabState } from '../actions/tab/controller';
 import type { renderProjectActionsTab } from '../actions/tab/mount';
@@ -289,96 +290,11 @@ export { gitDiffLines } from './diff-lines';
 
 // --- The tree of changed files ---
 
-export interface GitTreeFile<C = unknown> {
-  kind: 'file';
-  name: string;
-  change: C;
-}
-export interface GitTreeFolder<C = unknown> {
-  kind: 'folder';
-  name: string;
-  children: GitTreeNode<C>[];
-}
-export type GitTreeNode<C = unknown> = GitTreeFile<C> | GitTreeFolder<C>;
+// Built by the changes tab's model (git-changes/changes-model.ts), and reached from here by the views above.
+export type GitTreeNode<C = unknown> = TreeNode<C>;
+export type GitTreeRow<C = unknown> = TreeRow<C>;
 
-interface BuildFolder<C> {
-  kind: 'folder';
-  name: string;
-  children: Map<string, BuildNode<C>>;
-}
-type BuildNode<C> = GitTreeFile<C> | BuildFolder<C>;
-
-function gitNaturalCompare(a: unknown, b: unknown): number {
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
-}
-
-// Folders before files; a folder whose only child is a folder is merged into
-// one row ("src/app"), like VS Code's compact folders.
-function gitSortTreeLevel<C>(nodes: GitTreeNode<C>[]): GitTreeNode<C>[] {
-  const sorted = nodes.map((node): GitTreeNode<C> => {
-    if (node.kind !== 'folder') return node;
-    let name = node.name;
-    let children = gitSortTreeLevel(node.children);
-    while (children.length === 1) {
-      const only = present(children[0], 'only child');
-      if (only.kind !== 'folder') break;
-      name = `${name}/${only.name}`;
-      children = only.children;
-    }
-    return { kind: 'folder', name, children };
-  });
-  sorted.sort((a, b) => {
-    if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
-    return gitNaturalCompare(a.name, b.name);
-  });
-  return sorted;
-}
-
-// Git reports paths with '/' on every platform; renames sit at their new path.
-export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): GitTreeNode<C>[] {
-  const root = new Map<string, BuildNode<C>>();
-  for (const change of changes) {
-    const path = textOr(change.path);
-    const parts = path.split('/').filter(Boolean);
-    let level = root;
-    for (const part of parts.slice(0, -1)) {
-      let node = level.get(part);
-      if (!node || node.kind !== 'folder') {
-        node = { kind: 'folder', name: part, children: new Map() };
-        level.set(part, node);
-      }
-      level = node.children;
-    }
-    const fileName = parts.at(-1) || path;
-    level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
-  }
-  const toArray = (map: Map<string, BuildNode<C>>): GitTreeNode<C>[] => [...map.values()].map((node) => (node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node));
-  return gitSortTreeLevel(toArray(root));
-}
-
-function gitTreeFileCount(node: GitTreeFolder): number {
-  let count = 0;
-  for (const child of node.children) count += child.kind === 'file' ? 1 : gitTreeFileCount(child);
-  return count;
-}
-
-export type GitTreeRow<C = unknown> = { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean } | { kind: 'file'; depth: number; name: string; key: string; change: C };
-
-// Visible rows in display order; collapsed folders keep their own row only.
-export function gitTreeRows<C>(tree: GitTreeNode<C>[], collapsedSet: Set<string>, keyPrefix: string, depth = 0): GitTreeRow<C>[] {
-  const rows: GitTreeRow<C>[] = [];
-  for (const node of tree) {
-    const key = keyPrefix ? `${keyPrefix}/${node.name}` : node.name;
-    if (node.kind === 'folder') {
-      const collapsed = collapsedSet.has(key);
-      rows.push({ kind: 'folder', depth, name: node.name, key, count: gitTreeFileCount(node), collapsed });
-      if (!collapsed) rows.push(...gitTreeRows(node.children, collapsedSet, key, depth + 1));
-    } else {
-      rows.push({ kind: 'file', depth, name: node.name, key, change: node.change });
-    }
-  }
-  return rows;
-}
+export { buildGitChangeTree, gitTreeRows };
 
 // --- The confirm dialog of discarding and ignoring ---
 

@@ -36,7 +36,7 @@ function setup(t) {
   });
   clock.pageLoaded();
   const settle = async () => {
-    for (let i = 0; i < 6; i += 1) await null;
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
   };
   const tick = async (ms = MINUTE) => {
     t.mock.timers.tick(ms);

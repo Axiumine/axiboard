@@ -55,7 +55,7 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
   h.start = async () => {
     clock.start();
     t.mock.timers.tick(60_000);
-    for (let i = 0; i < 12; i += 1) await null;
+    for (let i = 0; i < 12; i += 1) await Promise.resolve();
   };
   h.skips = () =>
     createCheckStore(database)

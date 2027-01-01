@@ -73,7 +73,7 @@ test('schedule_task by a session of an agent is under the line, and by a plain o
   assert.equal(plain.prompt, 'Do it.');
   assert.equal(plain.agentProfileId, undefined);
   assert.match(mine.prompt, /of the agent "Scout"/);
-  assert.match(mine.prompt, /\n> \[From Axiboard: yes\]$/);
+  assert.match(mine.prompt, /\n> \[From Axiboard: yes]$/);
 });
 
 test('create of update_schedules shows the agent and the prompt as they are saved, on the agent’s CLI', async () => {

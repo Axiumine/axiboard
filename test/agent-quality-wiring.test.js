@@ -59,7 +59,10 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
         git(String(spec.repoPath), 'worktree', 'add', '--quiet', '-b', String(spec.branch), folder);
         return { worktree: { path: folder, branch: spec.branch, mainPath: spec.repoPath }, ...state.made };
       },
-      carryAnswers: async (from, to) => (seen.carried.push([from, to]), state.carry()),
+      carryAnswers: async (from, to) => {
+        seen.carried.push([from, to]);
+        return await state.carry();
+      },
       launcher: {
         launch: async (asked, extra) => {
           seen.launched.push({ asked, extra });
@@ -68,7 +71,12 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
       },
     },
     states: () => state.states,
-    transcripts: { lastMessages: async (row, count, fold) => (seen.counts.push(count), fold(transcripts.get(row.sessionId) ?? [], count)) },
+    transcripts: {
+      lastMessages: async (row, count, fold) => {
+        seen.counts.push(count);
+        return fold(transcripts.get(row.sessionId) ?? [], count);
+      },
+    },
     planTools: () => ({ read: () => state.plan }),
     consult: {},
     isCliEnabled: (cli) => enabled.includes(cli),
@@ -83,7 +91,11 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
   return { ...base, stores, repo, lib, notes, seen, state, invoke, sessions, memories, transcripts, sink: (...args) => sink(...args) };
 }
 
-const answer = (t, text = PASS) => t.mock.method(CliQuestions.prototype, 'ask', async (question) => ((answer.last = question), text));
+const answer = (t, text = PASS) =>
+  t.mock.method(CliQuestions.prototype, 'ask', async (question) => {
+    answer.last = question;
+    return text;
+  });
 
 test('a review takes the first request, the open phases of the plan and the running folder of the session', async (t) => {
   const w = app();
@@ -112,7 +124,7 @@ test('a review takes the first request, the open phases of the plan and the runn
   w.seen.reset = true;
   await w.invoke('ask-agent-review', { sessionId: 's1', profileId: 'a' });
   assert.deepEqual(w.seen.used, ['a']);
-  assert.match(answer.last.user, /## What was asked\nPlease add it\.\n\n## The plan\nOpen phase\n {2}\[ \] left\n {2}\[x\] made\n\n## Files changed/);
+  assert.match(answer.last.user, /## What was asked\nPlease add it\.\n\n## The plan\nOpen phase\n {2}\[ ] left\n {2}\[x] made\n\n## Files changed/);
   assert.doesNotMatch(answer.last.user, /Done phase|Archived phase/);
   assert.ok(w.seen.counts.includes(1000), 'the whole beginning of the transcript is read');
   assert.equal((await w.invoke('get-agent-reviews', 's1')).length, 2);

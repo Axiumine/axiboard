@@ -46,7 +46,10 @@ function setup({ states = [], rows = {}, metas = {}, blocked = null } = {}) {
     ]),
     states: () => states,
     delivery: { canSendNow: () => blocked, onUserInput: (id, data) => inputs.push([id, data]) },
-    contextOf: async (id, cli) => (contexts.push([id, cli]), { launch: { shell: '/bin/sh' }, env: {} }),
+    contextOf: async (id, cli) => {
+      contexts.push([id, cli]);
+      return { launch: { shell: '/bin/sh' }, env: {} };
+    },
     onQuit: (stop) => quit.push(stop),
     log: { error: (...args) => errors.push(args) },
   });

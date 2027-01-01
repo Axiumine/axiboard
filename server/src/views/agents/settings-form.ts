@@ -155,13 +155,15 @@ function permissionsOf(cli: string, values: FormValues): Record<string, unknown>
   return Object.fromEntries(out);
 }
 
+const asDraft = (fields: Record<string, unknown>): AgentDraft => fields;
+
 /** `values` holds every field shown (Form gives them all). The engine checks each one. */
 export function changeOf(values: FormValues): AgentDraft {
   const cli = String(values['cli']);
   const groups = AGENT_TOOL_GROUPS.filter((group) => values[`tools:${group}`] === true);
   const account = values['account'];
   const picked = textOf(values, `${cli}:model`, '');
-  const draft: Record<string, unknown> = {
+  return asDraft({
     name: values['name'],
     role: values['role'],
     cli,
@@ -174,6 +176,5 @@ export function changeOf(values: FormValues): AgentDraft {
     proposes: values['proposes'],
     icon: values['icon'],
     color: values['color'],
-  };
-  return draft;
+  });
 }

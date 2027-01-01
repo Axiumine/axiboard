@@ -148,9 +148,9 @@ jobs:
   qodana:
     name: qodana
     needs: signing
-    # runner3, as every job of a release on our Linux runners. The linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
+    # runner4, as every job of a release on our Linux runners. The linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
     # is in the job.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     # A scan takes about 17 minutes on a free runner, and several times that on one the machine's other work slows;
     # the measured tests come before it.
     # A scan of this tree takes about three hours (the co-located tests are many).
@@ -286,7 +286,7 @@ jobs:
     name: semgrep
     needs: dependency-review
     # Our private runners: they pull the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -308,7 +308,7 @@ jobs:
     name: checks and tests (companion)
     needs: codeql
     # Our private runners (no Docker needed here).
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -319,7 +319,7 @@ jobs:
     name: checks and tests (server)
     needs: companion
     # Our private runners (no Docker needed here).
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,7 +331,7 @@ jobs:
     name: checks and tests
     needs: server-checks
     # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -351,8 +351,8 @@ jobs:
   mutation-shared:
     name: mutation (shared)
     needs: check
-    # Our private runners: runner3, the one with the most cores (24), as this is CPU alone.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    # Our private runners: runner4, as this is CPU alone.
+    runs-on: [runner4]
     timeout-minutes: 720
     permissions:
       contents: read
@@ -371,8 +371,8 @@ jobs:
   mutation:
     name: mutation
     needs: mutation-shared
-    # Our private runners: hours of CPU on a cold run, so runner3, the one with the most cores (24).
-    runs-on: [self-hosted, Linux, X64, runner3]
+    # Our private runners: hours of CPU on a cold run, so runner4.
+    runs-on: [runner4]
     # A cold run must end in this time: docs/quality-gates.md says how long it takes.
     timeout-minutes: 720
     permissions:
@@ -389,7 +389,7 @@ jobs:
   windows-up:
     name: Windows machine on
     needs: [tag, mutation]
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 15
     steps:
       - run: /usr/local/sbin/winvm-start
@@ -400,7 +400,7 @@ jobs:
   tinyasr:
     name: TinyASR
     needs: [tag, mutation]
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [runner4]
     timeout-minutes: 20
     env:
       RUSTUP_VERSION: "1.29.4"

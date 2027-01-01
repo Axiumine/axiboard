@@ -29,7 +29,10 @@ function world({ profiles, enabled = ['claude', 'codex', 'opencode'], answer = P
     store: base.store,
     git: runGit,
     profile: base.profile,
-    memory: (profileId, projectId) => ((asked.memoryOf = [profileId, projectId]), [{ text: 'Check the tests.' }]),
+    memory: (profileId, projectId) => {
+      asked.memoryOf = [profileId, projectId];
+      return [{ text: 'Check the tests.' }];
+    },
     session: (id) => (id === 's1' ? session() : null),
     requestOf: async () => state.request,
     planOf: () => state.plan,

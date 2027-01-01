@@ -24,7 +24,7 @@ export function ContextFact({ sessionId }: Readonly<{ sessionId: () => string }>
 
 type FactsSession = Parameters<typeof cliLabel>[0];
 
-/** Takes them out of `parent`, if it has them. */
+/** Takes them out of `parent`. */
 export function clearSessionFacts(parent: Element): void {
   const host = parent.querySelector(`:scope > .${HOST}`);
   if (!host) return;

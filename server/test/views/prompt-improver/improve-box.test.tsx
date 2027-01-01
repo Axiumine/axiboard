@@ -7,7 +7,7 @@ import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { BoxRenderable } from '@opentui/core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { useEffect, useRef } from 'react';
+import { createElement, useEffect, useRef } from 'react';
 import { App, createAppHosts } from '../../../src/ui/app';
 import type { ViewDefinition, ViewProps } from '../../../src/ui/contract';
 import { useReadableTerminal } from '../../../src/ui/prompt-box';
@@ -171,7 +171,8 @@ test('a run that fails says why, and an empty prompt is not sent', async () => {
     assert.match(await screen.frame(), said);
   }
   await screen.press('escape');
-  await screen.click('Export to Markdown');
+  // The side bar cuts the title to keep the CLI's name.
+  await screen.click('Export to Markdo');
   await screen.improve();
   await screen.press('ctrl+r');
   assert.match(await screen.frame(), /There is no prompt to improve\./);
@@ -288,12 +289,12 @@ test('a session that does not say its CLI is Claude Code’s, and an empty box i
 
 test('a computer with no improver offers none, and a window with nothing in it draws nothing', async () => {
   const link = createFakeLink({}, { missing: ['improve-prompt'] });
-  const Front = IMPROVER[0]?.front ?? assert.fail('no front');
+  const front = IMPROVER[0]?.front ?? assert.fail('no front');
   const hosts = createHosts(link, 'x.y', {});
   const deps = { link, dialogs: hosts.dialogs.dialogs, store: createStore<Panel | null>(null), now: () => assert.fail('no read'), show: nothing };
   const screen = await renderInShell(
     <>
-      <Front target={{}} data={{ projects: [], folders: [], live: {}, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: nothing }} />
+      {createElement(front, { target: {}, data: { projects: [], folders: [], live: {}, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: nothing } })}
       <ImproveBox deps={deps} close={nothing} />
     </>,
     hosts,

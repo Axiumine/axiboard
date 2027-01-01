@@ -40,5 +40,3 @@ export function useActions(projectId: string, search: ActivitySearch) {
     titles: Object.fromEntries((pages ?? []).flatMap((page) => Object.entries(page.titles ?? {}))),
   };
 }
-
-export type Actions = ReturnType<typeof useActions>;

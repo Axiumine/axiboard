@@ -3,6 +3,7 @@
 // The desktop palette's Git commands of the project in front: Commit…, Pull, Push…, Fetch, Create branch…, Switch
 // branch…, Stash… and New worktree…, each on a repository of it, asked which where it has several. What has a dialog
 // opens in Changes (asked.ts) or in Worktrees; the rest runs at once, and says how it went, as on the desktop.
+import { expectedBranch, pullError } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { useCommands } from '../../ui/command-registry';
 import type { Dialogs, FrontProps, Navigation } from '../../ui/contract';
@@ -36,11 +37,16 @@ async function graphAction({ link, projectId }: Asking, repo: Repository, { acti
   refused(await link.request('run-git-graph-action', projectId, repo.path, actionId, params));
 }
 
+/** The Pull of the History and the Changes (sync.ts): the graph's own action of it is not one this door takes. */
+async function pull({ link, projectId }: Asking, repo: Repository): Promise<void> {
+  const error = pullError(await link.request('pull-project-git-branch', projectId, repo.path, expectedBranch(repo)));
+  if (error) throw new Error(error);
+}
+
 /** Pull or Fetch, which have no dialog on the desktop either: they say how they went. */
-async function quietly(asking: Asking, repo: Repository, asked: { actionId: string; params: Record<string, unknown>; done: string }): Promise<void> {
+async function quietly({ dialogs }: Asking, repo: Repository, send: () => Promise<void>, done: string): Promise<void> {
   const name = plainText(repoName(repo));
-  const said = await attempt(asking.dialogs, name, () => graphAction(asking, repo, asked));
-  if (said) asking.dialogs.notice(`${name}: ${asked.done}`);
+  if (await attempt(dialogs, name, send)) dialogs.notice(`${name}: ${done}`);
 }
 
 /** The local branches but the one checked out; the one picked is switched to at once. */
@@ -56,8 +62,8 @@ async function switchBranch(asking: Asking, repo: Repository): Promise<void> {
 
 const ACTS: readonly Act[] = [
   { id: 'commit', label: 'Commit…', run: opened('commit') },
-  { id: 'pull', label: 'Pull', run: (asking, repo) => quietly(asking, repo, { actionId: 'pullCurrentBranch', params: { expectedBranch: repo.branch ?? '' }, done: 'pulled.' }) },
-  { id: 'fetch', label: 'Fetch', run: (asking, repo) => quietly(asking, repo, { actionId: 'fetchAllRemotes', params: { prune: false, pruneTags: false }, done: 'fetched.' }) },
+  { id: 'pull', label: 'Pull', run: (asking, repo) => quietly(asking, repo, () => pull(asking, repo), 'pulled.') },
+  { id: 'fetch', label: 'Fetch', run: (asking, repo) => quietly(asking, repo, () => graphAction(asking, repo, { actionId: 'fetchAllRemotes', params: { prune: false, pruneTags: false } }), 'fetched.') },
   { id: 'push', label: 'Push…', run: opened('push') },
   { id: 'branch', label: 'Create branch…', run: opened('branch') },
   { id: 'switch', label: 'Switch branch…', run: switchBranch },

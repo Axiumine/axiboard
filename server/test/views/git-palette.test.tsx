@@ -32,11 +32,11 @@ const BRANCHES = {
   defaultBranch: 'main',
   mainBranch: 'main',
 };
-const METHODS: readonly RemoteMethod[] = ['get-project-git-info', 'run-git-graph-action', 'list-worktree-branches'];
+const METHODS: readonly RemoteMethod[] = ['get-project-git-info', 'run-git-graph-action', 'pull-project-git-branch', 'list-worktree-branches'];
 
 async function show(answers: Answers = {}) {
   const link = createDemoLink();
-  const given: Answers = { 'get-project-git-info': { repositories: [APP, repository({ path: '/work/plain', git: false })] }, 'run-git-graph-action': {}, 'list-worktree-branches': BRANCHES, ...answers };
+  const given: Answers = { 'get-project-git-info': { repositories: [APP, repository({ path: '/work/plain', git: false })] }, 'run-git-graph-action': {}, 'pull-project-git-branch': {}, 'list-worktree-branches': BRANCHES, ...answers };
   for (const method of METHODS.filter((one) => one in given)) link.answer(method, given[method]);
   const hosts = createAppHosts(VIEWS);
   const screen = await draw(<App link={link} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
@@ -69,11 +69,9 @@ test('with one repository they act on it at once, and say how it went', async ()
   assert.match(await shell.frame(), /work\/app: pulled\./);
   await shell.run('git:fetch');
   assert.match(await shell.frame(), /work\/app: fetched\./);
-  assert.deepEqual(shell.sent(), [
-    ['/work/app', 'pullCurrentBranch', { expectedBranch: 'main' }],
-    ['/work/app', 'fetchAllRemotes', { prune: false, pruneTags: false }],
-  ]);
-  shell.link.answer('run-git-graph-action', { error: 'no remote' });
+  assert.deepEqual(shell.link.callsOf('pull-project-git-branch'), [['notes', '/work/app', 'main']]);
+  assert.deepEqual(shell.sent(), [['/work/app', 'fetchAllRemotes', { prune: false, pruneTags: false }]]);
+  shell.link.answer('pull-project-git-branch', { ok: false, error: 'no remote' });
   await shell.run('git:pull');
   assert.match(await shell.frame(), /no remote/);
   await shell.destroy();
@@ -113,7 +111,7 @@ test('a repository on no branch, whose commit the computer does not say, is acte
   const shell = await show({ 'get-project-git-info': { repositories: [bare, LIB] } });
   await shell.run('git:pull');
   await shell.reply('/work/app');
-  assert.deepEqual(shell.sent(), [['/work/app', 'pullCurrentBranch', { expectedBranch: '' }]]);
+  assert.deepEqual(shell.link.callsOf('pull-project-git-branch'), [['notes', '/work/app', 'HEAD']]);
   await shell.destroy();
   for (const act of ['branch', 'stash']) {
     const opened = await open('git.changes', answers({ 'get-project-git-info': { repositories: [bare] } }), { target: { projectId: `bare-${act}`, focusOn: { act, repo: '/work/app' } } });

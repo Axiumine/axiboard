@@ -68,7 +68,8 @@ async function open(answers: Answers = {}, options: FakeLinkOptions = {}) {
   };
   const place = () => hosts.navigation.places.get().top;
   const launched = () => link.callsOf('launch-session').map(([spec]) => spec);
-  return { ...screen, link, hosts, commandOf, run, go, asked, reply, choices, place, launched };
+  const projectsChanged = (): Promise<void> => screen.run(() => link.emit('projects-changed'));
+  return { ...screen, link, hosts, commandOf, run, projectsChanged, go, asked, reply, choices, place, launched };
 }
 
 test('the pages of the desktop are commands, those of a project with one in front', async () => {
@@ -100,6 +101,8 @@ test('a new session starts in the folder of the project in front, or of the sess
   await shell.run('new-claude-session');
   await shell.go('overview.main', { projectId: 'notes' });
   await shell.run('new-terminal');
+  // What was started is in front by now: back to the project.
+  await shell.go('overview.main', { projectId: 'notes' });
   await shell.run('new');
   assert.deepEqual(shell.launched(), [
     { mode: 'new', projectPath: '/work/harbor-app/api', projectId: 'harbor', runtime: 'claude' },
@@ -109,7 +112,7 @@ test('a new session starts in the folder of the project in front, or of the sess
   // In a session, "New" is the session's own, and a session of no project starts in its folder.
   await shell.go('terminal.live', { sessionId: 'free' });
   shell.link.answer('get-projects', [{ folder: 'f', projectPath: '/work/loose', sessions: [{ sessionId: 'free', name: 'Loose', projectPath: '/work/loose' }] }]);
-  await shell.run(() => shell.link.emit('projects-changed'));
+  await shell.projectsChanged();
   await shell.run('new-codex-session');
   assert.deepEqual(shell.launched().at(-1), { mode: 'new', projectPath: '/work/loose', runtime: 'codex' });
   await shell.destroy();
@@ -157,7 +160,7 @@ test('the new menu has a session of each CLI that is on, a terminal, the form an
   await pickOf('nothing');
   // A session of no project has no project's own.
   shell.link.answer('get-projects', [{ folder: 'f', projectPath: '/work/loose', sessions: [{ sessionId: 'free', name: 'Loose', projectPath: '/work/loose' }] }]);
-  await shell.run(() => shell.link.emit('projects-changed'));
+  await shell.projectsChanged();
   await shell.go('terminal.live', { sessionId: 'free' });
   await shell.run('new-menu');
   assert.equal(shell.choices().at(-1), 'New session…');
@@ -248,7 +251,7 @@ test('a session in front offers its messages; with none an agent is asked from w
 test('with no catalog of Codex models, a Codex session starts on its own default', async () => {
   const shell = await open({}, { missing: ['get-codex-models'] });
   shell.link.answer('get-projects', []);
-  await shell.run(() => shell.link.emit('projects-changed'));
+  await shell.projectsChanged();
   await shell.go('overview.main', { projectId: 'notes' });
   await shell.run('session:start');
   await shell.reply('codex');

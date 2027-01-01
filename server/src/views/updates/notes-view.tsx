@@ -5,7 +5,7 @@ import { releasePage } from '@axiboard/shared/update-text';
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useLoaded } from '../../ui/hooks';
-import { MarkdownText, Message, Scroll, State, plainText } from '../../ui/kit';
+import { MarkdownText, Message, Scroll, State } from '../../ui/kit';
 import { readNotes } from './notes';
 
 export function NotesView({ focused }: ViewProps): ReactNode {
@@ -16,7 +16,7 @@ export function NotesView({ focused }: ViewProps): ReactNode {
         <>
           <Message text={`Axiboard ${version} · ${releasePage(version)}`} />
           <Scroll focused={focused}>
-            <MarkdownText content={plainText(text)} focused={focused} inline />
+            <MarkdownText content={text} focused={focused} inline />
           </Scroll>
         </>
       )}

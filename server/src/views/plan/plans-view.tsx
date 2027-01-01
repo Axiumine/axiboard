@@ -44,7 +44,7 @@ function PlanText({ file, focused, reload }: Readonly<{ file: PlanFile; focused:
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={plainText(file.filePath)} />
-      <MarkdownText content={plainText(file.content)} focused={focused} />
+      <MarkdownText content={file.content} focused={focused} />
     </box>
   );
 }

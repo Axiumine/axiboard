@@ -219,7 +219,7 @@ function Body({ props, shown }: Readonly<{ props: JobProps; shown: Opened | null
   const { projectId, job, state, focused } = props;
   const log = useLiveLog(projectId, job, focused && !shown);
   // A spec and a .md file are an agent's words.
-  if (shown) return shown.markdown ? <MarkdownText content={plainText(shown.text)} focused={focused} /> : <LogText text={shown.text} focused={focused} />;
+  if (shown) return shown.markdown ? <MarkdownText content={shown.text} focused={focused} /> : <LogText text={shown.text} focused={focused} />;
   const question = job.stage === 'needs-info' || job.stage === 'needs-human' || job.stage === 'pr-ready' ? inboxRow(job).question : undefined;
   const lines = jobLines(detailOf(job, takesMessages(state)), question);
   if (!job.active) {

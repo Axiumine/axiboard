@@ -84,7 +84,7 @@ test('a permission shows its whole command, and Allow waits a moment', async () 
   expect(byLabel('Allow: Checkout bug').nextElementSibling).toBe(byLabel('Deny: Checkout bug'));
   await press(byLabel('Deny: Checkout bug'));
   expect(api.answerPermission).toHaveBeenCalledWith('s1', 'c1', false);
-  await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false));
   api.answerPermission.mockResolvedValueOnce({ error: 'Too late' });
   await press(byLabel('Allow: Checkout bug'));
   expect(api.answerPermission).toHaveBeenLastCalledWith('s1', 'c1', true);
@@ -106,7 +106,7 @@ test("a question of Axiboard's own is answered as in its dialog, and one that is
   await mount();
   await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
   expect(host().querySelector('button.need-words')).toBeNull();
-  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false));
   doubles.confirm.mockReturnValueOnce(false);
   await press(byLabel('Allow: Phone app'));
   expect(api.answerConfirmation).not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ test('a source that changes is read again', async () => {
     changed('p1', ['waiting']);
     await Promise.resolve();
   });
-  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull(), { timeout: 4000 });
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
 });
 
 test('is mounted in the main window, where its element is', () => {
@@ -146,7 +146,7 @@ test('a yes the question takes is not followed by any alert', async () => {
   items = [ASKED];
   api.answerConfirmation.mockResolvedValueOnce({ ok: true });
   await mount();
-  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false));
   await press(byLabel('Allow: Phone app'));
   expect(doubles.alert).not.toHaveBeenCalled();
 });

@@ -75,7 +75,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Waits for something that is tried again after a pause, however slow the computer is. */
 async function until(condition) {
-  for (let i = 0; i < 500 && !condition(); i++) await tick(10);
+  for (const end = performance.now() + 60_000; !condition() && performance.now() < end;) await tick(10);
 }
 /** After what was queued with setImmediate, the error of a process that never started. */
 const afterErrors = () => new Promise((resolve) => setImmediate(() => setImmediate(resolve)));

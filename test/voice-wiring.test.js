@@ -21,7 +21,7 @@ const tick = () =>
     setImmediate(resolve);
   });
 const waitFor = async (isSo) => {
-  for (let turn = 0; turn < 500 && !isSo(); turn += 1) await tick();
+  for (const end = performance.now() + 60_000; !isSo() && performance.now() < end;) await tick();
 };
 
 /** `settings`: those of the voice, as they are saved. */

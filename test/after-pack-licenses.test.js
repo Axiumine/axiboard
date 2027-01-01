@@ -224,7 +224,7 @@ async function realArchive(t, { files = PACKAGES, fill = () => {}, ...options } 
     }
   })(header.files, '');
   const length = packed.reduce((sum, { size }) => sum + size, 8 + headerSize);
-  const deadline = Date.now() + 10_000;
+  const deadline = Date.now() + 60_000;
   while (fs.statSync(built).size < length) {
     assert.ok(Date.now() < deadline, 'the archive is never complete');
     await new Promise((resolve) => {

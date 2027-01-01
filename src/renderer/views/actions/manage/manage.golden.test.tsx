@@ -27,7 +27,6 @@ const { installGitGraphRender } = require('../../../../../testing/git-graph-rend
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r8/__goldens__');
 const missing = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 
 const NOW = Date.UTC(2026, 0, 10, 12, 0);
 const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
@@ -299,7 +298,7 @@ export async function scenario(view: View, name: string) {
 // projects-view.js left the page with R20b (the islands bundle publishes the project page): a script that is gone is not listed.
 const REACT_SCRIPTS = pageScripts(['icons.js', 'session-config.js', 'utils.js', 'projects-view.js']);
 for (const [name, { results, canWrite }] of Object.entries(SCENARIOS)) {
-  test(`manage React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`manage React equals legacy: ${name}`, { skip }, async () => {
     const prHelpers = await pullRequestsBeforeScripts();
     // projects-view.js leans on the Projects view's state and helpers, which the islands bundle publishes (R20a).
     const projectHelpers = islandsScript();

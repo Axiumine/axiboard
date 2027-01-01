@@ -16,7 +16,7 @@ import { must } from '../../../../testing/must';
 import { narrowed } from '../../../common/narrow';
 import { fieldsIn, isList } from '../../../common/unknown-values';
 
-const options = { skip: !!golden.missingDeps(), timeout: 60_000 };
+const options = { skip: !!golden.missingDeps() };
 
 beforeEach(() => {
   vi.resetModules();

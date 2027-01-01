@@ -24,14 +24,13 @@ vi.mock('../../app/shell/projects', async () => (await import('../../../../testi
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const COMMON = path.join(import.meta.dirname, '../../../common');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** squad-presets.ts as the page loads it: a classic script, types stripped. */
 const squadPresets = (): string => ts.transpileModule(fs.readFileSync(path.join(COMMON, 'squad-presets.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 describe('squad dialog, React twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: Date.UTC(2026, 0, 1, 12) });
       new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());

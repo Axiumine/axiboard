@@ -45,7 +45,7 @@ const typed = next({ act: 'type', target: 'the cell B2', text: '42' });
 
 /** Goes on until it is so, as when it waits for a pause to end. @param {() => boolean} isSo */
 async function until(isSo) {
-  for (let turn = 0; turn < 500 && !isSo(); turn++) await settled();
+  for (const end = performance.now() + 60_000; !isSo() && performance.now() < end;) await settled();
   assert.ok(isSo());
 }
 

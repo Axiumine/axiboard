@@ -41,10 +41,12 @@ export default defineConfig({
     include: ['src/renderer/**/*.test.tsx'],
     environment: 'jsdom',
     setupFiles: ['src/renderer/test-setup.ts'],
-    // The default of 5 s is passed by the heavier jsdom tests on a busy computer, and a case cut off leaves its page to
-    // the ones after it. The node:test suite gives each test two minutes for the same reason (testing/node-test-flags.mjs).
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    // A limit is there to catch a hang, never a slow computer: the default of 5 s is passed by the heavier jsdom tests on
+    // a busy one, and a case cut off leaves its page to the ones after it. The node:test suite gives each test ten minutes
+    // for the same reason (testing/node-test-flags.mjs). The limit of a wait inside a test is in src/renderer/test-setup.ts.
+    testTimeout: 300_000,
+    hookTimeout: 300_000,
+    expect: { poll: { timeout: 60_000 } },
     // What fails a run from outside of a test reaches Stryker as a plain object, which it prints with String(): that
     // throws, and the message is lost with it (the mutation job's dry run). It is given its words, and stays an error.
     onUnhandledError(error) {

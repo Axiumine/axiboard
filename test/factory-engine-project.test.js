@@ -94,7 +94,7 @@ function makeProject() {
 /** Ticks until no job runs and none changes; real git takes real time, which the rig's own settle does not wait for. */
 async function settled(h) {
   let previous = '';
-  for (let i = 0; i < 600; i += 1) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     await h.engine.tick();
     await new Promise((resolve) => setTimeout(resolve, 20));
     const { jobs } = h.engine.state(h.P);

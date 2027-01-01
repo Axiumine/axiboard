@@ -40,7 +40,7 @@ const phone = { device: { id: 'phone' } };
 const tablet = { device: { id: 'tablet' } };
 const ask = async (method, params, client = phone) => (await api.call(method, params, client)).result;
 const folders = () => (fs.existsSync(ROOT) ? fs.readdirSync(ROOT) : []);
-const gone = () => waitUntil(() => folders().length === 0, { timeout: 5000, interval: 5 });
+const gone = () => waitUntil(() => folders().length === 0, { interval: 5 });
 
 let answer;
 const asked = [];
@@ -87,7 +87,7 @@ test('a device has one download at a time, and a failed one leaves nothing', asy
   const first = await artifact(phone);
   const second = await artifact(phone, { name: undefined });
   assert.equal(second.name, 'artifact.zip');
-  assert.ok(await waitUntil(() => folders().length === 1, { timeout: 5000, interval: 5 }));
+  assert.ok(await waitUntil(() => folders().length === 1, { interval: 5 }));
   assert.match((await ask('read-download-chunk', [first.download, 0])).error, /no longer has this download/);
 
   answer = { code: 1, stderr: 'gh: Not Found (HTTP 404)', stdout: Buffer.from('') };

@@ -61,7 +61,7 @@ function repository(t) {
 
 const by = (session) => ({ owner: 'agent', session: `axiboard://session/${session}` });
 
-test('the whole round with the real program', { skip, timeout: 120000 }, async (t) => {
+test('the whole round with the real program', { skip }, async (t) => {
   const { engine, repo, commit, git, work } = repository(t);
   const early = work('early', 'early');
   await assert.rejects(engine.submit(early, by('s0')), { code: 'not-configured' });
@@ -114,7 +114,7 @@ test('the whole round with the real program', { skip, timeout: 120000 }, async (
   for (const kind of ['submitted', 'landed', 'rejected', 'claimed', 'retried', 'cancelled']) assert.ok(kinds.has(kind), kind);
 });
 
-test('a conflict is solved with a merge of the target and sent again', { skip, timeout: 120000 }, async (t) => {
+test('a conflict is solved with a merge of the target and sent again', { skip }, async (t) => {
   const { engine, repo, commit, git, work } = repository(t);
   commit(repo, '.mq.toml', CONFIG);
   commit(repo, 'a', 'a\n');
@@ -142,7 +142,7 @@ test('a conflict is solved with a merge of the target and sent again', { skip, t
   assert.equal(git(repo, 'show', 'origin/main:a'), 'left and right');
 });
 
-test('a drain that is stopped ends its check too', { skip, timeout: 120000 }, async (t) => {
+test('a drain that is stopped ends its check too', { skip }, async (t) => {
   const { engine, repo, commit, git, work } = repository(t);
   commit(repo, '.mq.toml', CONFIG);
   git(repo, 'push', '-q', 'origin', 'HEAD:main');

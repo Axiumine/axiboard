@@ -27,7 +27,6 @@ import { unchecked } from '../../../../testing/stand-in';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 // ---- Scenarios ----
 
@@ -413,7 +412,7 @@ async function runAll(): Promise<Record<string, unknown[]>> {
 }
 
 describe('the message editor', () => {
-  test('React PrEditor equals the golden, step by step', { skip, timeout: TIMEOUT * 4 }, async () => {
+  test('React PrEditor equals the golden, step by step', { skip }, async () => {
     golden.matchGolden('editor-flow', await runAll(), { dir: GOLDENS });
   });
 

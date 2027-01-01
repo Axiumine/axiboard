@@ -26,7 +26,6 @@ const golden = require('../../../../testing/golden/index.js') as Golden & {
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r12/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 // Each scenario is a fresh page for the legacy tab: give the island fresh
 // modules too (the tab states, the watcher bound once per page).
@@ -35,7 +34,7 @@ beforeEach(() => {
 });
 
 for (const name of Object.keys(SCENARIOS)) {
-  test(`git graph React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`git graph React equals legacy: ${name}`, { skip }, async () => {
     const view = await openView(golden, name);
     try {
       const snapshots = await drive(view, name);

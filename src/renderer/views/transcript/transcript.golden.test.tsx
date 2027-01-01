@@ -27,7 +27,6 @@ wireSessions();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r15/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** earlier-messages.js (shared with the phone) as the page loaded it (testing/classic since R23a: the page's island publishes it). */
 const EARLIER = path.join(import.meta.dirname, '../../../../testing/classic/earlier-messages.js');
@@ -97,7 +96,7 @@ afterEach(() => {
 
 describe('message viewer and stopped session, TypeScript twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
         html: golden.legacyPageHtml('index'),

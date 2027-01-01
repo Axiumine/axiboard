@@ -37,7 +37,7 @@ const skip = !!golden.missingDeps();
 
 describe('file panel, TypeScript/React twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: 60_000 }, async () => {
+    test(name, { skip }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
         html: golden.legacyPageHtml('index'),

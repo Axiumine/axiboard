@@ -10,7 +10,7 @@ process.env.TZ = 'UTC';
 
 import { describe, expect, test } from 'vitest';
 import { SCENARIOS } from '../../../../testing/golden/r20a/order.fixtures';
-import { TIMEOUT, runTwin, skip } from './list-golden-driver';
+import { runTwin, skip } from './list-golden-driver';
 import { wireProjectPage } from '../../app/wire/project-page';
 import { wireProjects } from '../../app/wire/projects';
 import { wireSessions } from '../../app/wire/sessions';
@@ -25,7 +25,7 @@ wireTerminal();
 
 describe('sidebar order, TypeScript twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       await expect(runTwin(name, scenario, 'order')).resolves.toBeUndefined();
     });
   }

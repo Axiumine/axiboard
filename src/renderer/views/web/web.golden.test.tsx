@@ -17,7 +17,6 @@ import { golden } from '../../../../testing/golden-api';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r3/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const PR = 'https://github.com/acme/demo-shop/pull/7';
 
@@ -140,7 +139,7 @@ const WINDOWS: Record<string, string> = {
 
 const reactEntry = path.join(import.meta.dirname, 'WebPage.tsx');
 for (const [name, url] of Object.entries(WINDOWS)) {
-  test(`web React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`web React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const log: unknown[][] = [];
     const { renderWebWindow } = await import('../../../../testing/page-names/views/web/WebPage');
     const react: View & { unmount(): Promise<void> } = await renderWebWindow(golden, { page: 'web-window', url, time: NOW, results: { writeClipboard: () => undefined, openExternal: () => undefined } });
@@ -149,7 +148,7 @@ for (const [name, url] of Object.entries(WINDOWS)) {
     golden.matchGolden(`web-${name}`, out, { dir: GOLDENS });
   });
 }
-test('web React equals legacy: panel', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+test('web React equals legacy: panel', { skip: skip || !fs.existsSync(reactEntry) }, async () => {
   const log: unknown[][] = [];
   const { renderWebPanel } = await import('../../../../testing/page-names/views/web/WebPage');
   const react: View & { unmount(): Promise<void> } = await renderWebPanel(golden, { page: 'index', scripts: [], time: NOW });

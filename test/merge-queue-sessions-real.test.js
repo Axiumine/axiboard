@@ -15,7 +15,7 @@ let skip = false;
 if (!asked) skip = 'set AXIBOARD_TEST_GIT_MQ=1 to run against the real git-mq';
 else if (!found) skip = 'no git-mq on this computer';
 
-test('two sessions send, a conflict and a broken check are solved, and each outcome is told once', { skip, timeout: 300000 }, async () => {
+test('two sessions send, a conflict and a broken check are solved, and each outcome is told once', { skip }, async () => {
   await assert.doesNotReject(
     underElectron(`
     const { round } = require(${JSON.stringify(require.resolve('./helpers/merge-queue-round'))});

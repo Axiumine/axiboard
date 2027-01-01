@@ -37,7 +37,7 @@ async function repo() {
 
 /** Real git answers in its own time: waits for it without the mocked timers. */
 async function until(done) {
-  for (const end = performance.now() + 20000; performance.now() < end;) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     if (done()) return;
     await new Promise((resolve) => setImmediate(resolve));
   }

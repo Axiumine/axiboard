@@ -16,7 +16,7 @@ const { MergeQueueService } = require('../../src/main/merge-queue/service');
 const PACKAGE = { 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(what) {
-  for (let i = 0; i < 500; i++) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     if (what()) return;
     await wait(10);
   }

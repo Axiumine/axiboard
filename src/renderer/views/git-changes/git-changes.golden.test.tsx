@@ -25,7 +25,6 @@ const require = createRequire(import.meta.url);
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r11/__goldens__');
 const missing: string = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 
 type Results = Record<string, unknown>;
@@ -205,7 +204,7 @@ export function legacyGitChanges(results: Results) {
 }
 
 for (const name of Object.keys(SCENARIOS)) {
-  test(`git changes React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`git changes React equals legacy: ${name}`, { skip }, async () => {
     const { renderGitChanges } = await import('./render');
     const react = await renderGitChanges(golden, { results: must(SCENARIOS[name]), time: NOW });
     const out = await scenario(react, name);

@@ -32,7 +32,6 @@ const golden = unchecked<Harness>(require('../../../../testing/golden/index.js')
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
@@ -165,7 +164,7 @@ export async function scenario(view: View, name: string) {
 
 const reactEntry = path.join(import.meta.dirname, 'StatsView.tsx');
 for (const name of Object.keys(SCENARIOS)) {
-  test(`stats React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`stats React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const { renderStatsWindow } = await import('../../../../testing/page-names/views/stats/StatsView');
     const react = await renderStatsWindow(golden, { results: SCENARIOS[name], time: NOW });
     const out = await scenario(react, name);
@@ -194,7 +193,7 @@ async function mainScenario(view: MainView) {
 
 const MAIN = { page: 'index', scripts: ['session-config.js', 'utils.js'], results: SCENARIOS.typical, time: NOW };
 
-test('stats React equals legacy: main window', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+test('stats React equals legacy: main window', { skip: skip || !fs.existsSync(reactEntry) }, async () => {
   const { renderStatsIsland } = await import('../../../../testing/page-names/views/stats/StatsView');
   const react = await renderStatsIsland(golden, { ...MAIN, lexical: true });
   const out = await mainScenario(react);

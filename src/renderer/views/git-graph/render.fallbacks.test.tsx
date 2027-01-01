@@ -4,7 +4,7 @@
 // say where it bends, an author with no readable name. Every one of them draws something, and never stops the graph.
 import { expect, test } from 'vitest';
 import type { GgLayoutEntry, GgRow } from './types';
-import { gitGraphAvatarHtml, gitGraphBuildLayoutInput, gitGraphEdgePath, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphNodeCircle, gitGraphRenderGraphSvg, gitGraphRenderRefPills } from './render';
+import { gitGraphAvatarHtml, gitGraphBuildLayoutInput, gitGraphEdgePath, gitGraphFormatFullDate, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphNodeCircle, gitGraphRenderGraphSvg, gitGraphRenderRefPills } from './render';
 import { wireGitGraph } from '../../app/wire/git-graph';
 import { wireProjectPage } from '../../app/wire/project-page';
 
@@ -76,4 +76,9 @@ test('an author with no readable name has a question mark for an avatar', () => 
 test("a Mercurial shelve's row keeps the name it is called by", () => {
   const stashes = [{ hash: 's', baseCommitHash: 'base', index: 0, ref: 'default-1', date: '2025-01-02T00:00:00Z' }];
   expect(gitGraphBuildLayoutInput([row('base')], stashes, null, null)[0]).toMatchObject({ kind: 'stash', stashRef: 'default-1' });
+});
+
+test('the full date of no date is empty, and null is read as the epoch', () => {
+  expect(gitGraphFormatFullDate(undefined)).toBe('');
+  expect(gitGraphFormatFullDate(null)).toBe(new Date(0).toString());
 });

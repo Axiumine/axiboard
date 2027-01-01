@@ -93,10 +93,10 @@ interface Net {
 
 /** An answer's body as it comes, whatever the types of the streams say of its pieces. */
 interface Streamed {
-  readonly body: AsyncIterable<Uint8Array> | null;
+  readonly body: AsyncIterable<Uint8Array, unknown, unknown> | null;
 }
 
-const bodyOf = ({ body }: Streamed): AsyncIterable<Uint8Array> | null => body;
+const bodyOf = ({ body }: Streamed): Streamed['body'] => body;
 
 /** Reads the file at `url` piece by piece. */
 async function receive(url: string, net: Net, each: (piece: Uint8Array, total: number) => Promise<void>): Promise<void> {

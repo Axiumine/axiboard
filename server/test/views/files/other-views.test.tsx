@@ -8,7 +8,7 @@ import { VIEWS } from '../../../src/views/files/index';
 import { listedRow } from '../../../src/views/files/listed-view';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
-import { notice, viewOf } from '../screen';
+import { answer, notice, titleOfDialog, viewOf } from '../screen';
 import { PROJECT, TREE } from '../fixtures';
 
 const env = viewOf(VIEWS, 'files.env');
@@ -104,8 +104,10 @@ test('the opened files are opened, pinned and taken off the list', async () => {
   await screen.press('p', 'delete');
   assert.deepEqual(link.callsOf('set-file-pinned'), [['/w/a.md', true]]);
   assert.equal(notice(screen), 'no');
+  // One that is gone is not opened: the list offers to take it off.
   await screen.press('down', 'return');
-  assert.match(notice(screen) ?? '', /no longer on the computer/);
+  assert.equal(titleOfDialog(screen), 'The file is gone');
+  await answer(screen, false);
   await screen.press('f', 'f', 'f', 'shift+r');
   assert.match(await screen.frame(), /All files/);
   await screen.destroy();

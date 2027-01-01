@@ -13,76 +13,8 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { indentUnit, getIndentUnit } from '@codemirror/language';
 import { effectsOf } from './effects';
 import { present } from '../../common/present';
-import { textOr } from '../../common/unknown-values';
-
-/** How an editor indents: with spaces or a tab, and `size` columns to a step. */
-interface IndentationSetting {
-  insertSpaces: boolean;
-  size: number;
-}
-
-/** What detectIndentation finds: `detected` is false when the text gave no clue. */
-interface DetectedIndentation extends IndentationSetting {
-  detected: boolean;
-}
-
-const DEFAULT_INDENT: IndentationSetting = { insertSpaces: true, size: 2 };
-const SCAN_LINES = 10000;
-
-/** How the lines with text are indented: how many start with a tab, how many with spaces, and the steps between them. */
-function countIndents(lines: string[]): { tabs: number; spaces: number; steps: Map<number, number> } {
-  let tabs = 0;
-  let spaces = 0;
-  const steps = new Map<number, number>();
-  let previous = 0;
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const lead = present(/^[ \t]*/.exec(line), 'indent')[0];
-    if (lead.startsWith('\t')) tabs++;
-    else if (lead.length > 0) spaces++;
-    if (!lead.includes('\t')) {
-      const step = Math.abs(lead.length - previous);
-      if (step >= 2 && step <= 8) steps.set(step, (steps.get(step) || 0) + 1);
-      previous = lead.length;
-    }
-  }
-  return { tabs, spaces, steps };
-}
-
-/** The step that comes most often; of two that come as often, the smaller (2, then 4, then 8). */
-function commonStep(steps: Map<number, number>): number {
-  let size = DEFAULT_INDENT.size;
-  let best = 0;
-  for (const [step, count] of [...steps].sort((a, b) => a[0] - b[0])) {
-    if (count > best) {
-      best = count;
-      size = step;
-    }
-  }
-  return size;
-}
-
-/**
- * How `text` is indented, as VS Code guesses it: tabs when more lines start
- * with a tab than with spaces; otherwise the step between the indentation of
- * consecutive lines that comes most often (2, 4, 8 …). `detected` is false
- * when no line is indented (the default then).
- */
-function detectIndentation(text?: string | null): DetectedIndentation {
-  const { tabs, spaces, steps } = countIndents(textOr(text).split(/\r\n|\r|\n/, SCAN_LINES));
-  if (!tabs && !spaces) return { ...DEFAULT_INDENT, detected: false };
-  if (tabs > spaces) return { insertSpaces: false, size: 4, detected: true };
-  return { insertSpaces: true, size: commonStep(steps), detected: true };
-}
-
-/** The line break of `text`: CRLF when most of its breaks are, LF otherwise (and for a single line). */
-function detectEol(text?: string | null): string {
-  const source = textOr(text);
-  const crlf = (source.match(/\r\n/g) || []).length;
-  if (!crlf) return '\n';
-  const lf = source.split('\n').length - 1 - crlf;
-  return crlf >= lf ? '\r\n' : '\n';
-}
+import { DEFAULT_INDENT, detectEol, detectIndentation, indentOf, leadingBlanks, leadingColumns } from '../../../shared/src/editor-text';
+import type { IndentationSetting } from '../../../shared/src/editor-text';
 
 const setEol = StateEffect.define<string>();
 
@@ -123,24 +55,6 @@ function currentIndentation(state: EditorState): IndentationSetting {
   return unit.includes('\t') ? { insertSpaces: false, size: state.tabSize } : { insertSpaces: true, size: getIndentUnit(state) };
 }
 
-/** The columns of a line's leading spaces and tabs. */
-function leadingColumns(text: string, tabSize: number): number {
-  let cols = 0;
-  for (const ch of text) {
-    if (ch === ' ') cols++;
-    else if (ch === '\t') cols += tabSize - (cols % tabSize);
-    else break;
-  }
-  return cols;
-}
-
-/** The spaces and tabs `text` starts with. */
-function leadingBlanks(text: string): string {
-  let end = 0;
-  while (text[end] === ' ' || text[end] === '\t') end++;
-  return text.slice(0, end);
-}
-
 /**
  * The changes that write every line's indentation with tabs, or with spaces,
  * of `size` columns (VS Code's Convert Indentation).
@@ -152,7 +66,7 @@ function convertIndentationChanges(state: EditorState, { insertSpaces, size }: I
     const lead = leadingBlanks(line.text);
     if (!lead) continue;
     const cols = leadingColumns(lead, state.tabSize);
-    const insert = insertSpaces ? ' '.repeat(cols) : '\t'.repeat(Math.floor(cols / size)) + ' '.repeat(cols % size);
+    const insert = indentOf(cols, { insertSpaces, size });
     if (insert !== lead) changes.push({ from: line.from, to: line.from + lead.length, insert });
   }
   return changes;
@@ -243,6 +157,6 @@ const indentGuidesTheme = EditorView.theme({
 
 const indentGuides = [indentGuidesPlugin, indentGuidesTheme];
 
-export type { IndentationSetting, DetectedIndentation };
+export type { IndentationSetting };
 
 export { DEFAULT_INDENT, detectIndentation, detectEol, setEol, eolField, textOf, normalizeEol, indentCompartment, indentationConfig, currentIndentation, leadingColumns, convertIndentationChanges, indentGuides };

@@ -22,9 +22,8 @@ import type { LspStatus } from './lsp-hook';
 import { effectsOf } from './effects';
 import { vimMode } from './vim-hook';
 import { pageProjectOpener } from '../app/page-vendors';
-import { present } from '../../common/present';
-import { textOr } from '../../common/unknown-values';
 import { optionalApi } from '../state/optional-api';
+import { lspLabel, lspTitle } from '../../../shared/src/lsp-words';
 
 const ICON = (body: string) => `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${body}</svg>`;
 
@@ -91,47 +90,6 @@ function languageMenu(view: EditorView): MenuItem[] {
       checked: name === now,
       run: () => view.dispatch({ effects: [languageCompartment.reconfigure(languageByName(name)), setLanguageName.of(name)] }),
     }));
-}
-
-/** The language server's label in the bar: its first language, and its state. */
-function lspLabel(status: LspStatus | null | undefined): string {
-  if (!status) return '';
-  const [first] = textOr(status.label, 'Language server').split(/,| and /);
-  const name = present(first, "the server's first language").trim();
-  const suffix =
-    (
-      {
-        starting: ' …',
-        indexing: ' …',
-        error: ' ⚠',
-        'not-installed': ' (not installed)',
-        off: ' (off)',
-        'too-many': ' (paused)',
-        elsewhere: '',
-        stopped: ' (stopped)',
-      } as Record<string, string | undefined>
-    )[String(status.state)] ?? '';
-  return `{ } ${name}${suffix}`;
-}
-
-function lspTitle(status: LspStatus | null | undefined): string {
-  if (!status) return '';
-  const what =
-    (
-      {
-        ready: 'running',
-        restarted: 'running',
-        starting: 'starting',
-        indexing: status.message || 'indexing',
-        error: status.message || 'stopped with an error',
-        'not-installed': `not installed: ${status.install || ''}`,
-        off: 'off for this project (its Settings tab)',
-        'too-many': 'not started: too many language servers are running',
-        elsewhere: 'serving another editor of this file',
-        stopped: status.message || 'stopped',
-      } as Record<string, string | undefined>
-    )[String(status.state)] || status.state;
-  return `${status.label}: ${what}`;
 }
 
 /** Restarting the server that runs, or starting one that did not start or stopped. */
@@ -248,4 +206,5 @@ const statusBar = showPanel.of(statusBarPanel);
 
 export type { LspStatus };
 
-export { statusBar, cursorLabel, indentLabel, lspLabel, lspTitle };
+export { lspLabel, lspTitle } from '../../../shared/src/lsp-words';
+export { statusBar, cursorLabel, indentLabel };

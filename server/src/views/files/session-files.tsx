@@ -6,19 +6,21 @@
 import { foldersToList, parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import { basename } from 'node:path';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import { showsOf } from '../../ui/agent-shows';
 import { useCopy } from '../../ui/clipboard';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
+import { PreferencesContext } from '../../ui/preferences';
 import { isRecord } from '../../ui/record';
 import { Message, State } from '../../ui/state';
-import { folderOf, sessionOf } from '../../ui/target';
+import { folderOf, projectOf, sessionOf } from '../../ui/target';
 import { whoKeys } from '../agents/file-agents';
 import { useTheme } from '../../ui/theme';
-import { trashEntries, type Explorer } from './tree-commands';
+import { renameTo, trashEntries, type Explorer } from './tree-commands';
+import { useRowMenu } from './session-menu';
 import { treeRow, type Listings } from './tree-data';
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -96,18 +98,24 @@ function treeKeys(root: string, { current, select }: Cursor, { expanded, toggle 
 const heldByDiff = (link: Link, path: string): boolean => Object.values(showsOf(link).get().diffs).some((diff) => diff.oldFilePath === path || diff.oldFilePath.startsWith(`${path}/`));
 
 /** Asks the new name and gives it: false when it keeps its own. */
-async function renamed({ link, dialogs, root }: Explorer, one: FileEntry): Promise<boolean> {
-  const name = await dialogs.prompt({ title: `Rename ${one.name}`, label: 'Name', initial: one.name });
+async function renamed(explorer: Explorer, one: FileEntry): Promise<boolean> {
+  const name = await explorer.dialogs.prompt({ title: `Rename ${one.name}`, label: 'Name', initial: one.name });
   if (!name || name === one.name) return false;
-  const answer = await link.computer('manage-project-entry', root, one.relativePath, 'rename', name);
-  if (!answer?.ok) throw new Error(answer?.error ?? 'Could not complete the file action.');
+  await renameTo(explorer, one.relativePath, name);
   return true;
 }
 
-/** Rename and Move to Trash, as the desktop's menu of a row has them. */
-function useEntryKeys(root: string, entry: FileEntry | undefined, reload: () => void): KeyBinding[] {
+interface EntryChanges {
+  readonly rename: () => void;
+  readonly trash: () => void;
+}
+
+/** Rename and Move to Trash of a row, as the desktop's menu of it has them. */
+function useEntryChanges(root: string, reload: () => void): (entry: FileEntry | undefined) => EntryChanges {
   const { link, dialogs } = useShell();
-  const change = (run: (one: FileEntry) => Promise<boolean>) => (): void => {
+  const preferences = useContext(PreferencesContext);
+  const explorer = { link, dialogs, root, preferences };
+  const change = (entry: FileEntry | undefined, run: (one: FileEntry) => Promise<boolean>) => (): void => {
     if (!entry) return;
     if (heldByDiff(link, `${root}/${entry.relativePath}`)) {
       dialogs.notice('Resolve or close the open diff for this item before changing it.', 'error');
@@ -120,13 +128,10 @@ function useEntryKeys(root: string, entry: FileEntry | undefined, reload: () => 
       (error: unknown) => dialogs.notice(messageOf(error), 'error'),
     );
   };
-  return [
-    { key: 'r', label: 'rename', run: change((one) => renamed({ link, dialogs, root }, one)) },
-    { key: 'delete', label: 'trash', run: change((one) => trashEntries({ link, dialogs, root }, [one])) },
-  ];
+  return (entry) => ({ rename: change(entry, (one) => renamed(explorer, one)), trash: change(entry, (one) => trashEntries(explorer, [one])) });
 }
 
-function Tree({ root, sessionId, focused }: Readonly<{ root: string; sessionId: string; focused: boolean }>): ReactNode {
+function Tree({ root, sessionId, projectId, focused }: Readonly<{ root: string; sessionId: string; projectId: string; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
   const copy = useCopy();
   const opened = useExpanded();
@@ -141,19 +146,24 @@ function Tree({ root, sessionId, focused }: Readonly<{ root: string; sessionId: 
   const rows = treeRows(listing.data ?? {}, expanded);
   const current = (rows.find((row) => row.entry.relativePath === selected) ?? rows[0])?.entry;
   const who = whoKeys(navigation, current?.type === 'file' ? `${root}/${current.relativePath}` : '');
-  useKeys(focused, [...treeKeys(root, { current, select }, opened, copy), ...useEntryKeys(root, current, reload), { key: 'shift+r', run: reload }, who]);
+  const changesOf = useEntryChanges(root, reload);
   const theme = useTheme();
   const open = ({ entry }: TreeRow): void => {
     if (entry.type === 'directory') opened.toggle(entry.relativePath, !expanded.has(entry.relativePath));
     else navigation.open('files.session-file', { sessionId, folder: root, focusOn: { filePath: `${root}/${entry.relativePath}`, panel: '1' } });
   };
+  const menu = useRowMenu({ root, projectId, open, copy, changesOf });
+  const changes = changesOf(current);
+  useKeys(focused, [...treeKeys(root, { current, select }, opened, copy), { key: 'r', label: 'rename', run: changes.rename }, { key: 'delete', label: 'trash', run: changes.trash }, { key: '.', label: 'menu', run: () => menu(current) }, { key: 'shift+r', run: reload }, who]);
   const state = { expanded, marked: new Set<string>() };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <text fg={theme.muted} flexShrink={0} wrapMode="none" truncate>
         {` ${basename(root)}`}
       </text>
-      <State of={listing}>{() => <List items={rows} keyOf={(row) => row.entry.relativePath} row={(row) => treeRow(row, state)} selected={selected} onSelect={(row) => select(row.entry.relativePath)} onOpen={open} focused={focused} empty="This project folder is empty" filterable />}</State>
+      <State of={listing}>
+        {() => <List items={rows} keyOf={(row) => row.entry.relativePath} row={(row) => treeRow(row, state)} selected={selected} onSelect={(row) => select(row.entry.relativePath)} onOpen={open} onMenu={({ entry }) => menu(entry)} focused={focused} empty="This project folder is empty" filterable />}
+      </State>
     </box>
   );
 }
@@ -161,5 +171,5 @@ function Tree({ root, sessionId, focused }: Readonly<{ root: string; sessionId: 
 export function SessionFiles({ target, focused }: ViewProps): ReactNode {
   const root = folderOf(target);
   if (!root) return <Message text="No project folder available" />;
-  return <Tree key={root} root={root} sessionId={sessionOf(target)} focused={focused} />;
+  return <Tree key={root} root={root} sessionId={sessionOf(target)} projectId={projectOf(target)} focused={focused} />;
 }

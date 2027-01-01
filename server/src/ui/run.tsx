@@ -3,6 +3,7 @@
 // Starts the program: the command line, the engine, the screen, and the way out.
 import type { CliRenderer, CliRendererConfig } from '@opentui/core';
 import { createRoot } from '@opentui/react';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Engine } from '../link/link';
@@ -14,6 +15,7 @@ import { INSIDE_SESSION, parseArgs, sayYes, terminalProblem, USAGE, type Asked }
 import type { ViewDefinition } from './contract';
 import { messageOf } from './hooks';
 import { HostContext } from './host';
+import { openGiven } from './open-given';
 import { firstPlace, keepLastPlace } from './last-place';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
@@ -64,6 +66,11 @@ function answered({ proc, version }: RunDeps, asked: Asked): number | null {
   if (asked.kind === 'help' || asked.kind === 'version') {
     proc.stdout.write(asked.kind === 'help' ? USAGE : `${version}\n`);
     return 0;
+  }
+  const missing = asked.kind === 'run' ? asked.files?.find((file) => !fs.existsSync(file)) : undefined;
+  if (missing !== undefined) {
+    proc.stderr.write(`Unknown argument: ${missing} (and no file is there)\n\n${USAGE}`);
+    return 2;
   }
   const problem = terminalProblem({ term: proc.env['TERM'], input: proc.stdin.isTTY, output: proc.stdout.isTTY });
   if (problem === null) return null;
@@ -174,6 +181,13 @@ function attached({ proc, attach, version }: RunDeps): Promise<Engine> {
   });
 }
 
+/** The files named on the command line open in the editor, and join the Opened files list. */
+function openNamed({ link }: Engine, { dialogs, navigation }: AppHosts, asked: Asked): void {
+  if (asked.kind !== 'run' || !asked.files) return;
+  const paths = asked.files.map((file) => path.resolve(file));
+  void openGiven({ link, dialogs: dialogs.dialogs, navigation: navigation.navigation }, paths);
+}
+
 export async function run(deps: RunDeps): Promise<void> {
   const { proc } = deps;
   const asked = parseArgs(proc.argv.slice(2));
@@ -197,6 +211,7 @@ export async function run(deps: RunDeps): Promise<void> {
     followFirst(engine, lifecycle, proc);
     eraseLine(proc);
     const hosts = await draw(deps, engine, { lifecycle, proc, env });
+    openNamed(engine, hosts, asked);
     lifecycle.parts.report = (error) => {
       // console goes to the log: the guard of stderr takes it.
       console.error(error);

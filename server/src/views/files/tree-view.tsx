@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The explorer: the project folder and each attached folder, one tree at a time.
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
+import { useCommands } from '../../ui/command-registry';
+import { titleOf } from '../../ui/commands';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
 import { Folders } from './folders';
 import type { Clip } from './tree-commands';
+import { useCopy } from '../../ui/clipboard';
+import { PreferencesContext } from '../../ui/preferences';
+import { openMenu, type TreeContext } from './tree-menu';
 import { treeRow } from './tree-data';
-import { openRow, treeKeys, type TreeContext } from './tree-keys';
+import { newFile, openRow, treeKeys } from './tree-keys';
 import { useTree } from './use-tree';
 import { projectOf } from '../../ui/target';
 
@@ -23,11 +28,29 @@ interface ExplorerProps {
 function Explorer({ root, target, focused, clip, take }: ExplorerProps): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const tree = useTree(root, focused, target.focusOn?.path);
-  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: projectOf(target), clip, take, go: (viewId, at) => navigation.open(viewId, at) };
+  const preferences = useContext(PreferencesContext);
+  const copy = useCopy();
+  const reach = { link, dialogs, navigation, preferences };
+  const context: TreeContext = { tree, explorer: { link, dialogs, root, preferences }, projectId: projectOf(target), clip, take, go: (viewId, at) => navigation.open(viewId, at), reach, copy };
   useKeys(focused, treeKeys(context));
+  // "New" on the Files tab makes a file, as the desktop's does.
+  useCommands(focused ? [{ id: 'new', label: titleOf('new'), group: 'Files', run: () => newFile(context) }] : []);
   return (
     <State of={tree.listing}>
-      {() => <List items={tree.rows} keyOf={(row) => row.entry.relativePath} row={(row) => treeRow(row, tree)} selected={tree.selected} onSelect={(row) => tree.select(row.entry.relativePath)} onOpen={(row) => openRow(context, row.entry)} focused={focused} empty="This folder is empty." filterable />}
+      {() => (
+        <List
+          items={tree.rows}
+          keyOf={(row) => row.entry.relativePath}
+          row={(row) => treeRow(row, tree)}
+          selected={tree.selected}
+          onSelect={(row) => tree.select(row.entry.relativePath)}
+          onOpen={(row) => openRow(context, row.entry)}
+          onMenu={(row) => void openMenu(context, row.entry)}
+          focused={focused}
+          empty="This folder is empty."
+          filterable
+        />
+      )}
     </State>
   );
 }

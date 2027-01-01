@@ -43,6 +43,11 @@ const NO_AGENTS = {
   'get-unattended-state': { waits: [], night: [] },
   'get-agent-usage': { tokens: 0, costUsd: null, isPartial: false, sessions: 0, weeklyTokens: 0 },
   'check-agent-landing': { ok: true },
+  // No unsaved text kept, and a store that takes it.
+  'draft-get': null,
+  'draft-set': { ok: true },
+  'draft-remove': true,
+  'list-drafts': [],
   'get-chosen-remotes': [],
 };
 

@@ -9,7 +9,7 @@ import { act } from '../../ui/act';
 
 export type Listings = Record<string, FileEntry[] | undefined>;
 
-async function listFolder(link: Link, root: string, folder: string): Promise<FileEntry[]> {
+export async function listFolder(link: Link, root: string, folder: string): Promise<FileEntry[]> {
   const listing = await act(link, 'list-project-directory', root, folder);
   return listing.entries ?? [];
 }

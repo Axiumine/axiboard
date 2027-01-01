@@ -10,6 +10,7 @@ import { maskEnv } from '../../../src/views/files/env-mask';
 import { filterLabel, listedRows, nextFilter, readListed, unopenable } from '../../../src/views/files/listed-data';
 import { timelineDiff, timelineNote, timelineRows } from '../../../src/views/files/timeline-data';
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries } from '../../../src/views/files/tree-commands';
+import { createPreferences } from '../../../src/ui/preferences';
 import { listTree, treeRow } from '../../../src/views/files/tree-data';
 import { createFakeLink } from '../../support/fake-link';
 import { fakeDialogs, file, folder, TREE } from '../fixtures';
@@ -38,7 +39,7 @@ const explorer = (dialogs: ReturnType<typeof fakeDialogs>) => {
     'paste-project-entry': { ok: true },
     'trash-project-entries': { ok: true, failed: [{ rel: 'b', error: 'busy' }] },
   });
-  return { link, dialogs, root: '/w' };
+  return { link, dialogs, root: '/w', preferences: createPreferences(null) };
 };
 
 test('a new file or folder is named first, in the folder of the cursor', async () => {
@@ -72,6 +73,9 @@ test('rename, duplicate and paste do what they say, and a failure is shown', asy
     ['/x', 'd', '/w', 'src', 'move'],
     ['/x', 'f', '/w', 'src', 'move'],
   ]);
+  at.link.answer('paste-project-entry', null);
+  assert.equal(await pasteClip(at, { root: '/x', rels: ['d'], mode: 'move' }, folder('src')), true);
+  assert.deepEqual(dialogs.notices.at(-1), { text: 'Could not move it.', kind: 'error' });
 });
 
 test('the Trash asks first and says what it could not move', async () => {
@@ -111,6 +115,21 @@ test('the lists stand in sections, each with its title', async () => {
       .slice(-2),
     ['group', 'group'],
   );
+});
+
+test('the files with unsaved changes stand first, whatever is listed', async () => {
+  const drafts = [{ filePath: '/w/a.md', exists: true }, { filePath: '/w/lost.md' }, { filePath: '/net/far.md', unreachable: true }];
+  const link = createFakeLink({ 'get-opened-files': opened, 'get-memories': memories, 'get-project-tree': TREE }, { computer: { 'list-drafts': drafts } });
+  const rows = listedRows(await readListed(link), 'agents').slice(0, 4);
+  assert.deepEqual(
+    rows.map((row) => ('file' in row ? [row.file.filePath, row.note, row.elsewhere ?? false] : row.title)),
+    ['Unsaved changes', ['/w/a.md', '', false], ['/w/lost.md', 'File not found · changes kept', true], ['/net/far.md', 'Cannot be reached now · changes kept', true]],
+  );
+  // The draft of a file that is gone still opens; one out of reach waits.
+  const why = rows.flatMap((row) => ('file' in row ? [unopenable(row.file) !== null] : []));
+  assert.deepEqual(why, [false, false, true]);
+  link.answer('list-drafts', () => Promise.reject(new Error('no store')));
+  assert.deepEqual((await readListed(link)).drafts, []);
 });
 
 test('the filters follow one another', () => {
@@ -182,15 +201,28 @@ test('find in a text: matches, their count, the next one, and replacing', () => 
   assert.equal(replaceMatches('ab AB ab', { query: 'ab', preserveCase: true }, { replace: 'xy', matches: found.matches }), 'xy XY xy');
 });
 
-test('highlights are painted line by line, in columns of the screen', () => {
+/** A textarea that keeps what is painted on it: a tab and a Chinese character are two columns wide. */
+function paintable(plainText: string) {
   const painted: [number, number, number, number][] = [];
+  const measured: string[] = [];
   let cleared = 0;
-  // Two lines of four characters, each a column wide.
+  const wide = new Set(['\t', '中']);
+  const measureText = (text: string): number => {
+    measured.push(text);
+    return Array.from(text, (one): number => (wide.has(one) ? 2 : 1)).reduce((sum, one) => sum + one, 0);
+  };
   const target = {
-    editBuffer: { stringIndexToCellOffset: (index: number) => index, offsetToPosition: (offset: number) => (offset > 9 ? null : { row: Math.floor(offset / 5), col: offset % 5 }) },
+    plainText,
+    editBuffer: { measureText },
     addHighlight: (line: number, { start, end, styleId }: { start: number; end: number; styleId: number }) => painted.push([line, start, end, styleId]),
     clearAllHighlights: () => (cleared += 1),
   };
+  return { target, painted, measured, cleared: () => cleared };
+}
+
+test('highlights are painted line by line, in columns of the screen', () => {
+  // Two lines of four characters, each a column wide: nothing of them is measured.
+  const { target, painted, measured, cleared } = paintable('abcd\nefgh');
   const captures = [
     [1, 3, 'keyword'],
     [2, 8, 'string'],
@@ -200,12 +232,31 @@ test('highlights are painted line by line, in columns of the screen', () => {
     [20, 21, 'keyword'],
   ] as const;
   paintHighlights(target, captures, (capture) => (capture === 'unknown' ? null : capture.length));
-  assert.equal(cleared, 1);
+  assert.equal(cleared(), 1);
   assert.deepEqual(painted, [
     [0, 1, 3, 7],
     [0, 2, 1_000_000, 6],
     [1, 0, 3, 6],
     [0, 4, 1_000_000, 7],
+    [0, 0, 1_000_000, 7],
+    [1, 0, 4, 7],
   ]);
+  assert.deepEqual(measured, []);
   assert.equal(HIGHLIGHT_LIMIT, 300_000);
+});
+
+test('a line with tabs or wide characters is measured from one piece to the next', () => {
+  const { target, painted, measured } = paintable('x\n\ta中b');
+  const captures = [
+    [3, 4, 'a'],
+    [4, 6, 'bb'],
+    [2, 3, 'c'],
+  ] as const;
+  paintHighlights(target, captures, (capture) => capture.length);
+  assert.deepEqual(painted, [
+    [1, 2, 3, 1],
+    [1, 3, 6, 2],
+    [1, 0, 2, 1],
+  ]);
+  assert.deepEqual(measured, ['\t', 'a', '', '中b', '', '\t']);
 });

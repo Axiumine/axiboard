@@ -10,6 +10,7 @@ import { EditorSelection, type EditorState, type Transaction, type ChangeSpec, t
 import { keymap } from '@codemirror/view';
 import { foldAll, unfoldAll } from '@codemirror/language';
 import { present } from '../../common/present';
+import { titleCase, withoutEndBlanks } from '../../../shared/src/editor-text';
 
 /** What a StateCommand is given: a state and a way to dispatch a transaction (an EditorView is one). */
 interface CommandTarget {
@@ -115,13 +116,6 @@ function deleteDuplicateLines(target: CommandTarget): boolean {
   );
 }
 
-/** `line` without the spaces and tabs at its end. */
-function withoutEndBlanks(line: string): string {
-  let end = line.length;
-  while (line[end - 1] === ' ' || line[end - 1] === '\t') end--;
-  return line.slice(0, end);
-}
-
 /** Delete the spaces and tabs at the end of every line of the document (or of the selected lines). */
 function trimTrailingWhitespace(target: CommandTarget): boolean {
   return replaceLines(target, lineSpansOrDocument(target.state), (lines) => lines.map(withoutEndBlanks), 'delete.trim');
@@ -181,11 +175,6 @@ function transformCase(transform: (text: string) => string): Command {
   };
 }
 
-/** The first letter of every word upper case, the rest left as it is (as VS Code's Title Case). */
-function titleCase(text: string): string {
-  return text.replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (_: string, before: string, letter: string) => before + letter.toLocaleUpperCase());
-}
-
 const upperCase = transformCase((text) => text.toLocaleUpperCase());
 const lowerCase = transformCase((text) => text.toLocaleLowerCase());
 const toTitleCase = transformCase(titleCase);
@@ -206,4 +195,4 @@ const foldChordsKeymap = keymap.of([
   { key: 'Mod-k Mod-j', run: unfoldAll, preventDefault: true },
 ]);
 
-export { selectedLineSpans, sortLinesAscending, sortLinesDescending, deleteDuplicateLines, trimTrailingWhitespace, joinLines, upperCase, lowerCase, toTitleCase, titleCase, textCommandsKeymap, foldChordsKeymap };
+export { selectedLineSpans, sortLinesAscending, sortLinesDescending, deleteDuplicateLines, trimTrailingWhitespace, joinLines, upperCase, lowerCase, toTitleCase, textCommandsKeymap, foldChordsKeymap };

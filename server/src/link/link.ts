@@ -26,7 +26,12 @@ export type ComputerEvent =
   | 'remote-access-status'
   | 'git-running-changed'
   | 'updater-event'
-  | 'external-apps-changed';
+  | 'external-apps-changed'
+  | 'lsp-message'
+  | 'lsp-state'
+  | 'language-servers-changed'
+  | 'opened-files-changed'
+  | 'draft-changed';
 
 /** A Git action that a window of this program started and that has not ended. */
 export interface GitRunning {

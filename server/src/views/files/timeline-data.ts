@@ -6,6 +6,7 @@ import type { Timeline, TimelineEntry } from '@axiboard/shared/remote/dto-git';
 import { relativeTime } from '@axiboard/shared/session-rows';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
+import { plainText } from '../../ui/plain-text';
 
 export interface TimelineRow {
   readonly key: string;
@@ -37,4 +38,12 @@ export async function timelineDiff(link: Link, file: { root: string; path: strin
   if (!lines.length) return '';
   const name = change.path ?? file.path;
   return [`--- a/${name}`, `+++ b/${name}`, ...lines.map((line) => line.text), ''].join('\n');
+}
+
+/** The text of the file as a commit left it, under the name it had then. */
+export async function timelineVersion(link: Link, file: { root: string; path: string }, entry: TimelineEntry): Promise<string> {
+  const answer = await link.computer('get-file-at-commit', file.root, file.path, entry.hash, entry.path);
+  if (!answer?.ok) throw new Error(answer?.error ?? 'Could not read this version.');
+  if (answer.content.includes('\0')) throw new Error('This version is not a text file.');
+  return plainText(answer.content);
 }

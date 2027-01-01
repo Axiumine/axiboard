@@ -18,16 +18,11 @@ import { languageNameField } from './languages';
 import { linkOf, flash } from './lsp-hook';
 import { saidBy } from '../../common/unknown-values';
 import { optionalApi } from '../state/optional-api';
+import { minimalChange } from '../../../shared/src/text-edits';
+import { formatJsonText, type FormatJsonOptions } from '../../../shared/src/json-text';
 
 /** What formatJson needs of jsonc-parser (the jsonc-parser package). */
 type JsonFormatter = Pick<typeof JsoncParserModule, 'format' | 'applyEdits'>;
-
-interface FormatJsonOptions {
-  range?: { from: number; to: number } | null;
-  insertSpaces?: boolean;
-  size?: number;
-  eol?: string;
-}
 
 /** What the main process answers to editor-format. */
 interface FormatResult {
@@ -38,35 +33,9 @@ interface FormatResult {
   message?: string;
 }
 
-/** The smallest change from `current` to `next`: the part between their common start and end. */
-function minimalChange(current: string, next: string): { from: number; to: number; insert: string } | null {
-  let start = 0;
-  const max = Math.min(current.length, next.length);
-  while (start < max && current.charCodeAt(start) === next.charCodeAt(start)) start++;
-  let endCurrent = current.length;
-  let endNext = next.length;
-  while (endCurrent > start && endNext > start && current.charCodeAt(endCurrent - 1) === next.charCodeAt(endNext - 1)) {
-    endCurrent--;
-    endNext--;
-  }
-  if (start === endCurrent && start === endNext) return null;
-  return { from: start, to: endCurrent, insert: next.slice(start, endNext) };
-}
-
-/** `text` (or [from, to) of it) formatted as JSON by `parser`. */
-function formatWith(parser: JsonFormatter, text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions): string {
-  const edits = parser.format(text, range ? { offset: range.from, length: range.to - range.from } : undefined, {
-    tabSize: size,
-    insertSpaces,
-    eol,
-    insertFinalNewline: /\n$/.test(text),
-  });
-  return parser.applyEdits(text, edits);
-}
-
 /** `text` (or [from, to) of it) formatted as JSON with jsonc-parser; null when it cannot. */
 function formatJson(text: string, options: FormatJsonOptions = {}, parser: JsonFormatter | null = JsoncParserModule): string | null {
-  return parser ? formatWith(parser, text, options) : null;
+  return parser ? formatJsonText(parser, text, options) : null;
 }
 
 function isJson(state: EditorState, file?: string | null): boolean {
@@ -94,7 +63,7 @@ function selectedRange(state: EditorState): { from: number; to: number } {
 function formatAsJson(view: EditorView, doc: Text, text: string, options: FormatJsonOptions): void {
   let formatted: string;
   try {
-    formatted = formatWith(JsoncParserModule, text, options);
+    formatted = formatJsonText(JsoncParserModule, text, options);
   } catch (err) {
     flash(view, `Could not format: ${saidBy(err)}`);
     return;
@@ -176,4 +145,5 @@ const formatKeymap = [
   formatKeyByCode,
 ];
 
-export { formatKeymap, formatDocument, formatSelection, formatJson, minimalChange };
+export { minimalChange } from '../../../shared/src/text-edits';
+export { formatKeymap, formatDocument, formatSelection, formatJson };

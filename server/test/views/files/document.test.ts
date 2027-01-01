@@ -137,6 +137,12 @@ test('a changed file is written over only when the user says so', async () => {
   }
 });
 
+test('a file outside the projects that is gone is made again with the text', async () => {
+  const link = createFakeLink({}, { computer: { 'save-file-for-panel': { ok: true, version: V2 } } });
+  assert.deepEqual(await saveDraft({ link, dialogs: fakeDialogs() }, { filePath: '/n/gone.md' }, { ...draft, missing: true }), { kind: 'saved', version: V2 });
+  assert.deepEqual(link.callsOf('save-file-for-panel'), [['/n/gone.md', 'mine', { create: true }]]);
+});
+
 test('a new file is made before it is saved, and a failure is said', async () => {
   const link = createFakeLink({ 'create-project-entry': { ok: true }, 'save-project-file': { ok: true, version: V2 } });
   const dialogs = fakeDialogs();

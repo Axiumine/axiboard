@@ -15,6 +15,8 @@ export interface Saved {
   content: string;
   version: string;
   missing: boolean;
+  /** What the unsaved text started from, while that is not what the file has. */
+  base?: string;
 }
 
 interface Written {
@@ -22,11 +24,15 @@ interface Written {
   readonly saved: RefObject<Saved>;
   /** Says whether the text differs from it. */
   readonly note: (text: string) => void;
+  /** The text is now the file's, with its line endings. */
+  readonly took: (content: string) => void;
 }
 
 interface Editor {
   readonly area: RefObject<TextareaRenderable | null>;
   readonly written: Written;
+  /** The file as it is on disk, when the unsaved text kept for it started from another. */
+  readonly conflict?: Text | null | undefined;
 }
 
 export interface Disk {
@@ -57,6 +63,7 @@ function put({ area, written }: Editor, now: Text): void {
   // Closed while it was read.
   if (!box) return;
   written.saved.current = savedAs(now);
+  written.took(now.content);
   const shown = withLf(now.content);
   if (box.plainText !== shown) {
     const { row, col } = box.logicalCursor;
@@ -88,7 +95,7 @@ export function useDisk(file: FileRef, editor: Editor): Disk {
   const { area, written } = editor;
   const shell = useShell();
   const { link, dialogs } = shell;
-  const [changed, setChanged] = useState<Text | null>(null);
+  const [changed, setChanged] = useState<Text | null>(editor.conflict ?? null);
   const [comparing, setComparing] = useState(false);
   const forget = (): void => {
     setChanged(null);
@@ -108,7 +115,8 @@ export function useDisk(file: FileRef, editor: Editor): Disk {
     if (now?.kind !== 'text') return;
     const known = written.saved.current.content;
     if (now.content === known) {
-      forget();
+      // The question of a draft that started from another text is not answered by a write that changed nothing.
+      if (written.saved.current.base === undefined) forget();
       return;
     }
     const mine = String(area.current?.plainText);

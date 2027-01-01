@@ -11,6 +11,7 @@ import type { ComputerEvent, GitRunning, Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
 import type { GitRuns } from './git-running';
 import { createLastOutput } from './last-output';
+import { lspDoors } from './lsp-doors';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers', 'knowledge-import-traces-file']);
@@ -23,7 +24,8 @@ const BATCH_MS = 5;
  * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
  * a file on screen that was written to; a session that continues another one; a session that still writes a plan's old
  * files; a project's note that was written to; the access of the phones as it changes; where an update of the program
- * is; a Claude account that came or went; an app outside Axiboard that changed.
+ * is; a Claude account that came or went; an app outside Axiboard that changed; what a language server says; a change
+ * of the opened files.
  */
 const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>([
   'status-update',
@@ -38,13 +40,16 @@ const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>([
   'remote-access-status',
   'updater-event',
   'external-apps-changed',
+  'lsp-message',
+  'lsp-state',
+  'opened-files-changed',
 ]);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
 
 /** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front, and the keyboard shortcuts say when they change. */
-const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'shortcuts-changed']);
+const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed', 'shortcuts-changed']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
@@ -245,9 +250,12 @@ export function createLink(parts: LinkParts): LocalLink {
     else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
   const stopPages = hearPages(emit, isHeard);
-  const { raw, leave, doors } = noting(runs, rawCalls(parts, client), emit);
+  // A window's language servers end with it.
+  const lsp = lspDoors(parts.getHandler);
+  const { raw, leave, doors } = noting(runs, rawCalls({ ...parts, getHandler: lsp.getHandler }, client), emit);
   const close = (): void => {
     leave();
+    lsp.close();
     removeSink();
     stopPages();
     projects.stop();

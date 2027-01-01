@@ -37,7 +37,8 @@ export async function build(folder = SERVER) {
     target: 'node26',
     jsx: 'automatic',
     jsxImportSource: '@opentui/react',
-    external: ['@opentui/*', 'react', 'react/*'],
+    // jsonc-parser too: its main file asks for its parts in a way a bundle cannot follow, and Node loads it as it is.
+    external: ['@opentui/*', 'react', 'react/*', 'jsonc-parser'],
     alias: { '@axiboard/shared': path.join(SERVER, '..', 'shared', 'src') },
     sourcemap: 'linked',
     logLevel: 'warning',

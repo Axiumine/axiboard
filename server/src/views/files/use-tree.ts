@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { createKept } from './kept';
 import { parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
-import { useLoaded, type Loaded } from '../../ui/hooks';
-import { listTree, type Listings } from './tree-data';
+import { collectFolders } from '@axiboard/shared/file-selection';
+import { useLoaded, useShell, type Loaded } from '../../ui/hooks';
+import { listFolder, listTree, type Listings } from './tree-data';
 
 export interface Tree {
   readonly root: string;
@@ -22,6 +23,9 @@ export interface Tree {
   readonly select: (rel: string) => void;
   readonly open: (rel: string, open: boolean) => void;
   readonly mark: (next: ReadonlySet<string>) => void;
+  /** Every folder, level by level, without node_modules or .git, up to a limit; and none. */
+  readonly expandAll: () => Promise<void>;
+  readonly collapseAll: () => void;
   /** After a change: nothing stays ticked, and the folders are read again. */
   readonly changed: () => void;
 }
@@ -44,6 +48,7 @@ const useKeptFolders = createKept<ReadonlySet<string>>();
 const useKeptRow = createKept<string | null>();
 
 export function useTree(root: string, focused: boolean, reveal: string | undefined): Tree {
+  const { link } = useShell();
   const key = [root, reveal].join('\n');
   const [expanded, setExpanded] = useKeptFolders(key, () => new Set(reveal ? above(reveal) : []));
   const [marked, mark] = useState<ReadonlySet<string>>(new Set());
@@ -71,6 +76,11 @@ export function useTree(root: string, focused: boolean, reveal: string | undefin
     select,
     open: (rel, open) => setExpanded((was) => toSet(was, rel, open)),
     mark,
+    expandAll: async () => {
+      const folders = await collectFolders((rel) => listFolder(link, root, rel));
+      setExpanded(() => new Set(folders));
+    },
+    collapseAll: () => setExpanded(() => new Set()),
     changed: () => {
       mark(new Set());
       reload();

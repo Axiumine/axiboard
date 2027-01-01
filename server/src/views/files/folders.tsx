@@ -21,7 +21,8 @@ const useKeptRoot = createKept<string>();
 
 function Switcher({ roots, target, focused, children }: FoldersProps & { readonly roots: ReturnType<typeof filesRoots> }): ReactNode {
   const first = String(roots[0]?.path);
-  const [kept, keep] = useKeptRoot([projectOf(target), folderOf(target)].join('\n'), () => target.folder ?? first);
+  // "Find in Folder…" is of the folder it was asked in, whatever was last looked at from there.
+  const [kept, keep] = useKeptRoot([projectOf(target), folderOf(target), target.focusOn?.['within']].join('\n'), () => target.folder ?? first);
   // A folder detached meanwhile is not listed any more.
   const root = roots.some((one) => one.path === kept) ? kept : first;
   const setRoot = (path: string): void => keep(() => path);

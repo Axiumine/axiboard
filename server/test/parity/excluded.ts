@@ -64,8 +64,16 @@ const PICK_BINARY = 'opens a file dialog: the path is typed and kept with set-kn
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
 const KEYS_HELD = 'holds the keys of the window while one is recorded: a dialog of the terminal takes every key';
 const GITLAB_HOST = "a phone's way to set the GitLab of the authors' pictures: the terminal is the computer, and uses the window's confirm-git-graph-avatars-gitlab-host after the same question";
+const RENAME_WRITES = "the window's editor writes a server's rename with it: rename-code-symbol lists every file, writes them only for the list that was shown, and refuses a file it would damage";
+const SYMBOL = "a phone's one question about a symbol, which starts a second server and names no place outside the project: the terminal asks the file's own language server and the code graph, as the window's editor does";
+
+const OTHER_APP = "hands a file to an application of a desktop, which a server has none of: 'Open With…' in Files runs the program of VISUAL or EDITOR, or one the user names, in a terminal of Axiboard";
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
+  'open-file-externally': OTHER_APP,
+  'open-file-with-app': OTHER_APP,
+  'lsp-apply-edits': RENAME_WRITES,
+  'get-code-symbol': SYMBOL,
   'sidebar-window-close': SIDEBAR,
   'sidebar-window-close-requested': SIDEBAR,
   'sidebar-window-focus': SIDEBAR,
@@ -110,6 +118,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'answer-overview-close': ASKS_ITSELF,
   'confirm-unsaved-changes': ASKS_ITSELF,
   'set-untitled-dirty': ASKS_ITSELF,
+  'save-untitled-file': 'the window asks where to save in a dialog of its own: the terminal asks the path and writes it with save-file-for-panel',
   'untitled-close-asked': ASKS_ITSELF,
   'ack-untitled-close': ASKS_ITSELF,
   'answer-untitled-close': ASKS_ITSELF,

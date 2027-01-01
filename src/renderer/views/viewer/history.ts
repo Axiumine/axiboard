@@ -18,13 +18,4 @@ export interface ViewerHistory {
   edits: NonNullable<EditorHooks['edits']>;
 }
 
-const MAX_BACK = 50;
-
-/** Before a jump: `here` goes on the Back list, and Forward is forgotten. */
-export function rememberPlace({ back, forward }: ViewerHistory, here: ViewerPlace | null): void {
-  if (!here) return;
-  const last = back.at(-1);
-  if (last?.filePath !== here.filePath || last.line !== here.line) back.push(here);
-  if (back.length > MAX_BACK) back.shift();
-  forward.length = 0;
-}
+export { rememberPlace } from '../../../../shared/src/editor-tabs-model';

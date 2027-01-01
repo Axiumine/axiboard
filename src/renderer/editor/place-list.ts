@@ -8,6 +8,7 @@ import { maybe } from '../../common/maybe';
 import { editorContext } from './prefs';
 import { openPlace } from './places';
 import type { Place } from './places';
+import { shortFile } from '../../../shared/src/lsp-places';
 
 const MAX_ROWS = 500;
 const PAGE = 10;
@@ -19,15 +20,6 @@ function element(tag: string, className: string, text = ''): HTMLElement {
   made.className = className;
   made.textContent = text;
   return made;
-}
-
-/** A file as the list names it: its name in the editor's own folder, else its last two folders. */
-function shortFile(here: string | null | undefined, file: string): string {
-  const path = file.replaceAll('\\', '/');
-  const own = (here ?? '').replaceAll('\\', '/');
-  const folder = own.slice(0, own.lastIndexOf('/') + 1);
-  const rest = folder && path.startsWith(folder) ? path.slice(folder.length) : '';
-  return rest && !rest.includes('/') ? rest : path.split('/').slice(-3).join('/');
 }
 
 /** The places whose file, line text or name holds every word of `query`. */
@@ -165,4 +157,5 @@ function showPlaceList(view: EditorView, places: Place[], title: string): void {
   new PlaceList(view, places, title).open(parent);
 }
 
-export { showPlaceList, filterPlaces, shortFile };
+export { shortFile } from '../../../shared/src/lsp-places';
+export { showPlaceList, filterPlaces };

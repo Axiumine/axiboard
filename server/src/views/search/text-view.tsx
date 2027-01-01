@@ -6,6 +6,7 @@ import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
 import { Folders } from '../files/folders';
+import { useFindInFolder } from './find-in-folder';
 import { createKept } from '../files/kept';
 import { askedForm } from './asked';
 import { resultRow } from './result-row';
@@ -98,6 +99,7 @@ function Panel({ root, target, focused }: Readonly<{ root: string; target: ViewT
   const { navigation } = useShell();
   const panel = usePanel(root, target);
   const { search, at, replacing } = panel;
+  useFindInFolder(target, panel);
   useKeys(focused, [...fieldKeys(panel), ...resultKeys(panel)]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

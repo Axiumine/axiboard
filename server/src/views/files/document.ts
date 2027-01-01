@@ -15,8 +15,11 @@ export type FileRef = { readonly root: string; readonly path: string } | { reado
 export type OpenedDocument =
   /** `missing`: one to write that is not there yet; the first save makes it. */
   | { readonly kind: 'text'; readonly content: string; readonly version: string; readonly missing?: boolean }
-  /** What is no text to edit: its name, type, size and path, and why. A picture also brings its bytes, to be drawn. */
-  | { readonly kind: 'refused'; readonly reason: string; readonly type: string; readonly size: number | null; readonly picture?: string };
+  /**
+   * What is no text to edit: its name, type, size and path, and why. A picture also brings its bytes, to be drawn, and a
+   * document for the preview of its text (preview/document-view.tsx).
+   */
+  | { readonly kind: 'refused'; readonly reason: string; readonly type: string; readonly size: number | null; readonly picture?: string; readonly document?: { readonly kind: 'pdf' | 'pptx'; readonly base64: string } };
 
 export type Saved = { readonly version: string } | { readonly changed: string };
 
@@ -81,13 +84,20 @@ function reasonFor(ref: FileRef, file: ProjectFile, size: number | null): string
 /** The version of a file with nothing in it (the sha1 of no bytes). */
 export const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
 
+/** The bytes a terminal can still make something of: a picture, or a document it reads the text of. */
+function drawnFrom({ base64, previewType }: ProjectFile): Pick<Extract<OpenedDocument, { kind: 'refused' }>, 'picture' | 'document'> {
+  if (base64 === undefined) return {};
+  if (previewType === 'image') return { picture: base64 };
+  // Of the types shown this way, what is no picture is a document.
+  return { document: { kind: previewType === 'pptx' ? 'pptx' : 'pdf', base64 } };
+}
+
 /** A file that was read: its text, or what it is when a terminal cannot draw it. */
 async function opened(link: Link, ref: FileRef, file: ProjectFile): Promise<OpenedDocument> {
   const type = TYPES[file.previewType ?? ''];
   if (!type) return { kind: 'text', content: file.content ?? '', version: file.version ?? '' };
   const size = file.base64 === undefined ? await sizeOf(link, ref) : Buffer.byteLength(file.base64, 'base64');
-  const picture = file.previewType === 'image' && file.base64 !== undefined ? { picture: file.base64 } : {};
-  return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size, ...picture };
+  return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size, ...drawnFrom(file) };
 }
 
 export async function openDocument(link: Link, ref: FileRef, { create = false }: { create?: boolean } = {}): Promise<OpenedDocument> {
@@ -113,9 +123,8 @@ function write(link: Link, ref: FileRef, { content, version }: { content: string
   return ref.anyPath ? link.computer('save-file-for-panel', ref.filePath, content, { expectedVersion: version }) : link.request('save-listed-file', ref.filePath, content, version);
 }
 
-/** Nothing is written when the file changed since `version`: the answer then has the version it has now. */
-export async function saveDocument(link: Link, ref: FileRef, content: string, version: string): Promise<Saved> {
-  const given: unknown = await write(link, ref, { content, version });
+/** What a save answered: the new version, or the one the file has now; anything else is why it did not go. */
+function savedFrom(given: unknown): Saved {
   const answer = isRecord(given) ? given : {};
   const { code, error, ok } = answer;
   const saved = typeof answer.version === 'string' ? answer.version : '';
@@ -123,3 +132,9 @@ export async function saveDocument(link: Link, ref: FileRef, content: string, ve
   if (ok !== true || !saved) throw new Error(typeof error === 'string' ? error : 'The file was not saved.');
   return { version: saved };
 }
+
+/** Nothing is written when the file changed since `version`: the answer then has the version it has now. */
+export const saveDocument = async (link: Link, ref: FileRef, content: string, version: string): Promise<Saved> => savedFrom(await write(link, ref, { content, version }));
+
+/** A file of the computer that is gone, made again with this text, as the desktop's viewer does. */
+export const remakeDocument = async (link: Link, filePath: string, content: string): Promise<Saved> => savedFrom(await link.computer('save-file-for-panel', filePath, content, { create: true }));

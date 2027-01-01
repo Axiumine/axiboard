@@ -31,7 +31,9 @@ test('the command line runs, helps, says its version, and says what it does not 
   assert.deepEqual(parseArgs(['--version']), { kind: 'version' });
   assert.deepEqual(parseArgs(['--attach']), { kind: 'attach' });
   assert.deepEqual(parseArgs(['--attach', 'now']), { kind: 'wrong', argument: 'now' });
-  assert.deepEqual(parseArgs(['serve']), { kind: 'wrong', argument: 'serve' });
+  // With no option among them, they are files; run() says which is not there.
+  assert.deepEqual(parseArgs(['a.md', 'b.md']), { kind: 'run', files: ['a.md', 'b.md'] });
+  assert.deepEqual(parseArgs(['a.md', '--attach']), { kind: 'wrong', argument: 'a.md' });
   assert.deepEqual(parseArgs(['--help', 'me']), { kind: 'wrong', argument: 'me' });
   assert.deepEqual(parseArgs(['-h', '-v']), { kind: 'wrong', argument: '-h' });
 });

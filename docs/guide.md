@@ -1809,7 +1809,7 @@ The program opens where you left it. With no place to come back to, it opens on 
 - **A session that died** keeps what it wrote last, with why it ended, on its card and its terminal, until the program closes. One that died before it saved a message stays in the lists too and opens on its terminal; if it was started here, it stays even when it ended at once, and `r` in its terminal starts it again. A plain terminal that ends closes, as on the desktop, and so does a session you end before it saved a message.
 - **What a program copies** (OSC 52) goes to the [clipboard](#copying) of your terminal, as in the desktop's terminal; a program cannot read the clipboard.
 - **What the agent asks to show** (`open_in_axiboard`) opens at once, unless you have just typed in the terminal: then a line says so, and `ctrl+]` then `i` goes there. A file it asks for also opens by itself once you stop typing.
-- **Browse files**, a tab of the session, is the tree of its own folder: `y` copies a path (`shift+y` the relative one), `r` renames and `delete` moves to the Trash (in a project's folders).
+- **Browse files**, a tab of the session, is the tree of its own folder: `y` copies a path (`shift+y` the relative one), `r` renames, `delete` moves to the Trash (in a project's folders) and `.` opens the menu, with **Open With…**. Its files open in [the editor](#files-and-editor).
 
 ### The Chat
 
@@ -1872,6 +1872,38 @@ Where it differs from the desktop app:
 - The tags ticked in Branches, and the order of the names, are kept on this terminal.
 - These settings of the graph are kept but change nothing here: the graph's style and that of the uncommitted changes, the labels of remote HEADs, the mailmap, the signature badge, the alignment of the labels, and where and how the commit details open.
 - In a Mercurial project, the Git settings have none of Mercurial's remotes.
+
+### Files and editor
+
+**Files** is the tree of a project's folder and of its attached folders, as the desktop's Files tab has it. `.` or a right click opens the menu of a row, in the desktop's words: **Open to the Side**, **Open With…**, **Who changed it**, a terminal there, **Select for Compare** and **Compare with Selected**, **Add File to Chat** and **to New Chat**, **Open Timeline**, **Find in Folder…**, cut, copy and paste, rename, delete, duplicate, **Move files here…**, **Expand All** and **Collapse All**. A file renamed or moved takes its editor tabs and its unsaved text with it.
+
+- **Open With** runs the program of `VISUAL` or `EDITOR`, one used before or one you write, in a new terminal of Axiboard, after a yes that shows the command. A server has no desktop applications.
+- **Open to the Side** (`ctrl+return`) puts the file beside the one last in the editor. `f6` or `ctrl+y` changes side, and `esc` on the right closes it.
+- **Move files here** (`m`) takes paths of this computer, written or dropped on the terminal.
+
+**Opened files** has the desktop's lists, with **Unsaved changes** on top. `p` pins a file or a project, `shift` with up or down moves a pinned one, `space` ticks several to open them at once, `a` opens a file by its path, `delete` takes one off the list and `f` changes the filter. `axiboard-server file…` adds those files to the list and opens them.
+
+**Timeline** of a file or a folder: `enter` shows the change, `v` opens the file at that version, `h` goes to the commit in History, `y` copies its ID and `shift+y` its message.
+
+**The editor** keeps a tab for each file, per project, per session and for the opened files, across restarts. The command palette and `alt+m` (or a right click) list every command with its key.
+
+- **Tabs**: `ctrl+pageup` and `ctrl+pagedown` change tab, `alt+o` lists the open files, `alt+w` closes one (with Save, Don't Save or Cancel), `alt+p` pins it, `alt+-` and `alt+=` go back and forward.
+- **Unsaved text** is kept as you type, as the desktop keeps it: it comes back after a lost SSH line, a crash or a restart, in either app on the same data. The palette's **Files with Unsaved Changes…** lists it. A file that changed on disk meanwhile asks which text stays.
+- **New Untitled File** (`alt+n`, or the palette) is kept until you save it under a path.
+- **Text**: comments (`ctrl+/` or `alt+/`), move (`alt` with up or down), copy, delete, join and sort lines, case, indentation, line endings, word wrap (`alt+v`), Go to Line (`alt+g`) and to a symbol (`alt+s`).
+- **Several cursors**: `ctrl+d` adds the next occurrence, `alt+l` takes all of them, `ctrl+alt` with up or down adds a cursor, `alt+i` one at each line end.
+- **Vim mode** follows the editor's setting, which the menu switches too. It has the normal, insert and visual modes, the motions and operators, and `:w`, `:q` and a line number.
+- **Language servers**, by the same rules as on the desktop: errors and warnings in the margin (`f8` and `shift+f8`), suggestions (`ctrl+space` or `alt+.`), signature help, hover (`alt+h`), definition (`f12`), usages (`shift+f12`), implementations (`ctrl+f12`), rename (`f2`) and Format Document (`alt+shift+f`). JSON, YAML and dotenv files are checked for syntax errors with no server. The menu restarts a server, copies its install command or turns the servers off.
+- **Previews** (`ctrl+t`): Markdown with its local pictures (`l` lists its links), JSON as a tree that folds, HTML as text, and PDF and PowerPoint as text, page by page (left, right, `p`).
+
+Where it differs from the desktop app:
+
+- Nothing folds inside the text: **Fold All** is a list of the lines to jump to. There are no matching or closing of brackets, no minimap and no dragging of tabs or cursors.
+- JavaScript, TypeScript, Markdown and Zig are coloured by their grammar, the other languages word by word.
+- A problem is marked in the margin and said on its line, not underlined.
+- A rename needs the file saved, and writes every file it names after a yes.
+- A PDF and a presentation show their text alone, with the pictures of the slides: a scanned or locked PDF says so. HTML keeps no styles and runs no script.
+- A terminal without the keys of kitty may not send `ctrl+space` or `shift+f8`: the menu runs the same commands.
 
 ### Session Overview
 
@@ -1967,7 +1999,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures, a PDF, a PPTX or a web page show as their name, type, size and path, and the code graph as lists.
+Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures show as their name, type, size and path, a PDF, a PPTX and a web page [as their text](#files-and-editor), and the code graph as lists.
 
 ### New versions
 

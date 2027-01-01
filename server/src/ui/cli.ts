@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The command line of axiboard-server: what it was asked, and whether this terminal can show it.
 
-export const USAGE = `Usage: axiboard-server [--attach | --help | --version]
+export const USAGE = `Usage: axiboard-server [file…]
+       axiboard-server [--attach | --help | --version]
 
 Axiboard in a terminal, on a computer with no graphical interface: its projects,
 its coding-agent sessions and everything the phone app does.
@@ -17,12 +18,13 @@ phone access do not.
 In the program, a prefix key leads to the shell: ctrl+], until you choose
 another. Then space opens the palette, and q quits.
 
+  file…          opens these files, as one opened with Axiboard from the system
   --attach       a second window on the Axiboard Server that runs
   -h, --help     shows this text
   -v, --version  shows the version
 `;
 
-export type Asked = { readonly kind: 'run' | 'attach' | 'help' | 'version' } | { readonly kind: 'wrong'; readonly argument: string };
+export type Asked = { readonly kind: 'run'; readonly files?: readonly string[] } | { readonly kind: 'attach' | 'help' | 'version' } | { readonly kind: 'wrong'; readonly argument: string };
 
 /** What each argument asks, when it is the only one. */
 const FLAGS: ReadonlyMap<string, 'attach' | 'help' | 'version'> = new Map([
@@ -37,7 +39,10 @@ export function parseArgs(args: readonly string[]): Asked {
   const [first, ...rest] = args;
   if (first === undefined) return { kind: 'run' };
   const kind = rest.length ? undefined : FLAGS.get(first);
-  return kind ? { kind } : { kind: 'wrong', argument: [first, ...rest].find((one) => !FLAGS.has(one)) ?? first };
+  if (kind) return { kind };
+  // With no option among them, they are files to open.
+  if (!args.some((one) => one.startsWith('-'))) return { kind: 'run', files: args };
+  return { kind: 'wrong', argument: [first, ...rest].find((one) => !FLAGS.has(one)) ?? first };
 }
 
 /** Why a second window is not opened from inside a session of Axiboard's. */

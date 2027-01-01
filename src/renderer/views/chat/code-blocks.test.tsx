@@ -206,7 +206,7 @@ describe('codeFileName', () => {
       [language.name, ...(language.alias ?? [])].filter((name) => {
         const file = codeFileName(name);
         const ext = file.slice(file.lastIndexOf('.') + 1);
-        return !(language.extensions?.includes(ext) || language.filename?.test(file));
+        return !(language.extensions.includes(ext) || language.filename?.test(file));
       }),
     );
     expect(missed).toEqual([]);

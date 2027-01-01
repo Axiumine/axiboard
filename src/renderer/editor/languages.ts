@@ -27,13 +27,15 @@ import { dockerFile } from '@codemirror/legacy-modes/mode/dockerfile';
 import { cypher } from '@codemirror/legacy-modes/mode/cypher';
 import { loadAddon, loadedAddon } from './addons';
 import type { LanguageAddonName } from './addons';
-import { ENV_FILE, envMode } from './env';
+import { envMode } from './env';
 import { draculaHighlightStyle } from '@ddietr/codemirror-themes/theme/dracula';
 import { tokenClassHighlighter } from './theme';
 import { highlightCode } from '@lezer/highlight';
 import { StyleModule } from 'style-mod';
 import { effectsOf } from './effects';
 import { present } from '../../common/present';
+import { LANGUAGE_DATA, findLanguage } from '../../../shared/src/code-languages';
+import type { LanguageName } from '../../../shared/src/code-languages';
 
 // ── Languages ────────────────────────────────────────────────────────
 // The languages Axiboard highlights: a file by its name or extension, and
@@ -49,11 +51,11 @@ interface LanguageFactory {
   addon?: string;
 }
 
-/** One language the editors know: how a file or a code block finds it, and its colours. */
+/** One language the editors know: how a file or a code block finds it (shared/src/code-languages.ts), and its colours. */
 interface CodeLanguage {
   name: string;
   alias?: string[];
-  extensions?: string[];
+  extensions: string[];
   filename?: Pick<RegExp, 'test'>;
   support: LanguageFactory;
 }
@@ -76,65 +78,66 @@ const later = (name: string, addon: LanguageAddonName = 'languages'): LanguageFa
   );
 const grammar = (name: string, addon = name) => later(name, `lang-${addon}`);
 
-const CODE_LANGUAGES: CodeLanguage[] = [
-  { name: 'JavaScript', alias: ['js', 'ecmascript', 'node'], extensions: ['js', 'mjs', 'cjs'], support: () => javascript() },
-  { name: 'JSX', extensions: ['jsx'], support: () => javascript({ jsx: true }) },
-  { name: 'TypeScript', alias: ['ts'], extensions: ['ts', 'mts', 'cts'], support: () => javascript({ typescript: true }) },
-  { name: 'TSX', extensions: ['tsx'], support: () => javascript({ jsx: true, typescript: true }) },
-  { name: 'Python', alias: ['py'], extensions: ['py'], support: () => python() },
-  { name: 'JSON', alias: ['jsonc', 'json5'], extensions: ['json'], support: () => json() },
-  { name: 'HTML', alias: ['htm'], extensions: ['html', 'htm'], support: () => html() },
-  { name: 'CSS', extensions: ['css'], support: () => css() },
-  { name: 'Rust', alias: ['rs'], extensions: ['rs'], support: () => rust() },
-  { name: 'Go', alias: ['golang'], extensions: ['go'], support: () => go() },
-  { name: 'Java', extensions: ['java'], support: () => java() },
-  { name: 'XML', alias: ['svg'], extensions: ['xml', 'svg'], support: () => xml() },
-  { name: 'YAML', alias: ['yml'], extensions: ['yaml', 'yml'], support: () => yaml() },
-  { name: 'SQL', extensions: ['sql'], support: () => sql() },
-  { name: 'C++', alias: ['c', 'cpp', 'cc', 'h', 'hpp'], extensions: ['c', 'cpp', 'cc', 'h', 'hpp'], support: () => cpp() },
-  // The languages of the editor's language servers (lsp/servers.js) and a few
-  // more, in the languages add-on (editor/addons/languages.mjs), loaded the
-  // first time a file of one of them is shown: Lezer grammars, with the
-  // structure sticky scroll and Go to Symbol use, or legacy modes that only
-  // colour (there sticky scroll follows the indentation).
-  { name: 'PHP', extensions: ['php', 'phtml'], support: grammar('php') },
-  { name: 'C#', alias: ['csharp', 'cs'], extensions: ['cs', 'csx'], support: grammar('csharp') },
-  { name: 'Ruby', alias: ['rb'], extensions: ['rb', 'rake', 'gemspec', 'ru'], filename: /^(Gemfile|Rakefile)$/, support: grammar('ruby') },
-  { name: 'SCSS', extensions: ['scss'], support: grammar('scss', 'sass') },
-  { name: 'Sass', extensions: ['sass'], support: grammar('sass') },
-  { name: 'Less', extensions: ['less'], support: grammar('less') },
-  { name: 'Vue', extensions: ['vue'], support: grammar('vue') },
-  { name: 'Svelte', extensions: ['svelte'], support: grammar('svelte') },
-  { name: 'Liquid', extensions: ['liquid'], support: grammar('liquid') },
-  { name: 'Jinja', alias: ['j2', 'jinja2'], extensions: ['jinja', 'jinja2', 'j2'], support: grammar('jinja') },
-  { name: 'Elixir', alias: ['ex'], extensions: ['ex', 'exs'], support: grammar('elixir') },
-  { name: 'Terraform', alias: ['hcl', 'tf'], extensions: ['tf', 'tfvars', 'hcl'], support: grammar('hcl') },
-  { name: 'Zig', extensions: ['zig', 'zon'], support: grammar('zig') },
-  { name: 'Kotlin', alias: ['kt'], extensions: ['kt', 'kts'], support: later('kotlin') },
-  { name: 'Scala', extensions: ['scala', 'sc', 'sbt'], support: later('scala') },
-  { name: 'Dart', extensions: ['dart'], support: later('dart') },
-  { name: 'Objective-C', alias: ['objc'], extensions: ['m', 'mm'], support: later('objectiveC') },
-  { name: 'Lua', extensions: ['lua'], support: later('lua') },
-  { name: 'Swift', extensions: ['swift'], support: later('swift') },
-  { name: 'Haskell', alias: ['hs'], extensions: ['hs', 'lhs'], support: later('haskell') },
-  { name: 'OCaml', alias: ['ml'], extensions: ['ml', 'mli'], support: later('oCaml') },
-  { name: 'F#', alias: ['fsharp'], extensions: ['fs', 'fsi', 'fsx'], support: later('fSharp') },
-  { name: 'PowerShell', alias: ['ps1', 'pwsh'], extensions: ['ps1', 'psm1'], support: later('powerShell') },
-  { name: 'Erlang', alias: ['erl'], extensions: ['erl', 'hrl'], support: later('erlang') },
-  { name: 'Julia', alias: ['jl'], extensions: ['jl'], support: later('julia') },
-  { name: 'R', extensions: ['r'], support: later('r') },
-  { name: 'Groovy', alias: ['gradle'], extensions: ['groovy', 'gradle'], support: later('groovy') },
-  { name: 'Perl', alias: ['pl'], extensions: ['pl', 'pm'], support: later('perl') },
-  { name: 'Shell', alias: ['sh', 'bash', 'zsh', 'console', 'shellscript'], extensions: ['sh', 'bash', 'zsh'], support: legacy(shell) },
-  { name: 'Diff', alias: ['patch'], extensions: ['diff', 'patch'], support: legacy(diff) },
-  { name: 'TOML', extensions: ['toml'], support: legacy(toml) },
-  { name: 'Dockerfile', alias: ['docker'], filename: /^Dockerfile$/, support: legacy(dockerFile) },
-  // Dotenv files (a file of that name, or <name>.env); their errors are found by syntax-lint.mjs.
-  { name: 'Env', alias: ['dotenv', 'env'], extensions: ['env'], filename: ENV_FILE, support: legacy(envMode) },
-  // The Node Knowledge tab's Query view (codebase-memory-mcp's query_graph).
-  { name: 'Cypher', alias: ['cql'], extensions: ['cypher', 'cyp'], support: legacy(cypher) },
-  { name: 'Markdown', alias: ['md'], extensions: ['md', 'mdx', 'markdown'], support: () => markdownSupport() },
-];
+// What colours each language of the shared table. A LanguageSupport for those in the bundle; the others are plain text
+// until their add-on is loaded: the editor's language servers (lsp/servers.js) and a few more are in the languages
+// add-on (editor/addons/languages.mjs), loaded the first time a file of one of them is shown: Lezer grammars, with the
+// structure sticky scroll and Go to Symbol use, or legacy modes that only colour (there sticky scroll follows the
+// indentation).
+const SUPPORT: Record<LanguageName, LanguageFactory> = {
+  JavaScript: () => javascript(),
+  JSX: () => javascript({ jsx: true }),
+  TypeScript: () => javascript({ typescript: true }),
+  TSX: () => javascript({ jsx: true, typescript: true }),
+  Python: () => python(),
+  JSON: () => json(),
+  HTML: () => html(),
+  CSS: () => css(),
+  Rust: () => rust(),
+  Go: () => go(),
+  Java: () => java(),
+  XML: () => xml(),
+  YAML: () => yaml(),
+  SQL: () => sql(),
+  'C++': () => cpp(),
+  PHP: grammar('php'),
+  'C#': grammar('csharp'),
+  Ruby: grammar('ruby'),
+  SCSS: grammar('scss', 'sass'),
+  Sass: grammar('sass'),
+  Less: grammar('less'),
+  Vue: grammar('vue'),
+  Svelte: grammar('svelte'),
+  Liquid: grammar('liquid'),
+  Jinja: grammar('jinja'),
+  Elixir: grammar('elixir'),
+  Terraform: grammar('hcl'),
+  Zig: grammar('zig'),
+  Kotlin: later('kotlin'),
+  Scala: later('scala'),
+  Dart: later('dart'),
+  'Objective-C': later('objectiveC'),
+  Lua: later('lua'),
+  Swift: later('swift'),
+  Haskell: later('haskell'),
+  OCaml: later('oCaml'),
+  'F#': later('fSharp'),
+  PowerShell: later('powerShell'),
+  Erlang: later('erlang'),
+  Julia: later('julia'),
+  R: later('r'),
+  Groovy: later('groovy'),
+  Perl: later('perl'),
+  Shell: legacy(shell),
+  Diff: legacy(diff),
+  TOML: legacy(toml),
+  Dockerfile: legacy(dockerFile),
+  // A dotenv file's errors are found by syntax-lint.mjs.
+  Env: legacy(envMode),
+  Cypher: legacy(cypher),
+  Markdown: () => markdownSupport(),
+};
+
+const CODE_LANGUAGES: CodeLanguage[] = LANGUAGE_DATA.map((data) => ({ ...data, support: SUPPORT[data.name] }));
 
 /** What `support` makes, which colours once its add-on (if any) is loaded. */
 function madeBy(support: LanguageFactory): LanguageSupport {
@@ -164,9 +167,7 @@ function markdownSupport(): LanguageSupport {
 
 /** The entry of CODE_LANGUAGES for a file, by its name, then its extension; null when it is none of them. */
 function languageEntry(filename?: string | null): CodeLanguage | null {
-  const base = (filename || '').replace(/^[^]*[\\/]/, '');
-  const ext = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1).toLowerCase() : '';
-  return CODE_LANGUAGES.find((l) => l.filename && l.filename.test(base)) || CODE_LANGUAGES.find((l) => l.extensions && l.extensions.includes(ext)) || null;
+  return findLanguage(CODE_LANGUAGES, filename);
 }
 
 /** The language of a file by its name, then its extension; Markdown when it is none of them. */

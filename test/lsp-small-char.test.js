@@ -10,7 +10,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const framing = require(srcPaths.file('lsp/framing'));
-const { offsetAt, applyTextEdits } = require(srcPaths.file('lsp/apply-edits'));
+const { applyTextEdits } = require(srcPaths.file('lsp/apply-edits'));
+const { offsetAt } = require('../shared/src/text-edits.ts');
 const detect = require(srcPaths.file('lsp/detect'));
 const { within } = require(srcPaths.file('lsp/project-servers'));
 const { wellKnownDirs, serverPath, searchDirs } = require(srcPaths.file('lsp/locate'));

@@ -49,7 +49,9 @@ const swipe = async (by: number, success = true) => {
   await act(async () => jest.runAllTimers());
 };
 
-beforeEach(() => onMove.mockClear());
+beforeEach(() => {
+  onMove.mockClear();
+});
 afterEach(async () => {
   jest.useRealTimers();
   await unmountAll();

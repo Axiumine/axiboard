@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const conflicts = require('../shared/src/pull-conflicts-model.ts');
 const filters = require('../shared/src/gitlab-mr-filters.ts');
 const gitlab = require('../shared/src/gitlab-model.ts');
+const issues = require('../shared/src/issues-model.ts');
 const search = require('../shared/src/pulls-search-model.ts');
 
 test('the words of a conflict and what was chosen', () => {
@@ -119,4 +120,44 @@ test('the prompt of several repositories, the search line and the empty words', 
   assert.equal(search.prNarrowedText('No open pull requests', [], ' '), 'No open pull requests');
   assert.equal(search.prNarrowedText('No open pull requests', ['ann'], 'x'), 'No open pull requests by ann matching “x”');
   assert.equal(search.prNarrowedText('None', ['ann', 'bob', 'cat'], ''), 'None by ann, bob or cat');
+});
+
+test('the resolution made from the choices: every file, or none', () => {
+  const blocks = { path: 'a', resolve: 'blocks', blocks: [{}, {}] };
+  const sides = { path: 'b', resolve: 'sides', blocks: [] };
+  const drafts = new Map([
+    [conflicts.blockKey('a', 0), 'ours'],
+    [conflicts.blockKey('a', 1), { text: 'x' }],
+    ['b', 'theirs'],
+  ]);
+  assert.deepEqual(conflicts.choicesOf([blocks, sides], drafts), [
+    { path: 'a', blocks: ['ours', { text: 'x' }] },
+    { path: 'b', side: 'theirs' },
+  ]);
+  assert.equal(conflicts.choicesOf([blocks, sides], new Map([['b', 'both']])), null);
+  assert.equal(conflicts.choicesOf([{ path: 'c', blocks: [] }], drafts), null);
+});
+
+test('the session started to resolve the conflicts is told where, and nothing others wrote but names', () => {
+  const request = { forge: 'gitlab', number: 7, project: 'git.example.com group/project', branch: 'fix\nthis', base: 'main', repoPath: '/work/project' };
+  assert.equal(conflicts.conflictItem(request), 'group/project!7');
+  const prompt = conflicts.conflictPrompt(request, ['a\nb.txt']);
+  assert.match(prompt, /^Resolve the merge conflicts of GitLab merge request !7 of git\.example\.com\/group\/project \(fix this into main\)\./);
+  assert.match(prompt, /\nFiles in conflict:\n- a b\.txt\n/);
+  assert.match(prompt, /glab mr checkout 7 --repo git\.example\.com\/group\/project/);
+  assert.doesNotMatch(conflicts.conflictPrompt({ ...request, forge: 'github', project: 'o/a' }, []), /Files in conflict/);
+});
+
+test('what is said of a conflict with no lines, a cut one and one that cannot be resolved here', () => {
+  assert.deepEqual(Object.keys(conflicts.NOTE_WORDS), ['binary', 'too-large', 'no-text']);
+  for (const words of [conflicts.READING_WORDS, conflicts.CUT_WORDS, conflicts.NOT_HERE_WORDS]) assert.ok(words.length > 0);
+});
+
+test('the sorts, the drafts and the names of the filters, and the marks of a pipeline', () => {
+  assert.equal(filters.emptyFilters().sort, filters.DEFAULT_SORT);
+  assert.ok(filters.SORTS.length > 0 && filters.DRAFTS.length > 0);
+  assert.ok(Object.keys(filters.FILTER_NAMES).length > 0);
+  assert.deepEqual(gitlab.mrPipelineWords('success'), { kind: 'ok', words: 'passed' });
+  assert.deepEqual(gitlab.mrPipelineWords('skipped_by_rule'), { kind: 'none', words: 'skipped by rule' });
+  assert.match(issues.GITLAB_LOCKED, /locked/);
 });

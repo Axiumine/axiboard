@@ -1,6 +1,6 @@
 {
   "name": "axiboard-server",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "private": true,
   "type": "module",
   "description": "Axiboard Server: Axiboard in a terminal, for a computer with no graphical interface",

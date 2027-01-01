@@ -39,6 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 
+## [2.1.1] - 2027-01-01
+
+This version brings all of 2.1.0, 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
+### Security
+
+- PDF files in Axiboard Mobile and Axiboard Remote are drawn by pdf.js 6.5, without the weakness that could run the scripts of a PDF (CVE-2026-16633). The app never turned those scripts on.
+- The tools that build, test and publish the apps no longer bring versions of node-forge, ws, tar, glob, minimatch and js-yaml with known weaknesses.
+
 ## [2.1.0] - 2027-01-01
 
 This version brings all of 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.

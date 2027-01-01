@@ -33,7 +33,7 @@ test('the start page offers the latest sessions with what each waits for, and th
   ];
   const link = listEngine(sessions, {
     'get-session-states': [
-      { sessionId: 'a', busy: true, busySince: Date.now() - 300_000 },
+      { sessionId: 'a', busy: true },
       { sessionId: 'g', attention: true },
     ],
     'get-session-notices': { ready: ['b'], attention: [] },
@@ -91,6 +91,14 @@ test('one at work that says no start of its turn keeps the time of its last mess
   const link = listEngine([session('z', 'Zed', { modified: ago(9) }), session('y', 'Yak', { modified: ago(30) })], { 'get-session-states': [{ sessionId: 'y', busy: true }] });
   const screen = await renderView(viewIn(VIEWS, 'sessions.start'), {}, link, { width: 100, height: 20 });
   assert.match(await screen.frame(), /Zed[\s\S]*Yak.*Open · Web · working/);
+});
+
+test('one that goes to work while the start page is on screen comes first, by the start of its turn', async () => {
+  const link = listEngine([session('z', 'Zed', { modified: ago(9) }), session('y', 'Yak', { modified: ago(30) })], { 'get-session-states': [{ sessionId: 'y' }] });
+  const screen = await renderView(viewIn(VIEWS, 'sessions.start'), {}, link, { width: 100, height: 20 });
+  assert.match(await screen.frame(), /Zed[\s\S]*Yak/);
+  await screen.run(() => link.emit('cli-busy-state', 'y', true));
+  assert.match(await screen.frame(), /Yak.*Open · Web · working[\s\S]*Zed/);
 });
 
 test('the search of the projects lists the sessions that match under each, to leave out or stop', async () => {

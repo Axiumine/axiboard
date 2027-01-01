@@ -131,6 +131,15 @@ test('a data folder too deep for a socket has no second window, and says so', as
   await assert.rejects(attach(dataDir), /No Axiboard Server runs/);
 });
 
+test('a socket that cannot be closed to others is not served, and the first window goes on', async (t) => {
+  const { dataDir, seen, stop } = first(t);
+  // Gone before the socket is ready.
+  fs.rmSync(path.dirname(windowSocket(dataDir)), { recursive: true });
+  await until(() => seen.warned.length === 1);
+  await assert.rejects(attach(dataDir), /No Axiboard Server runs/);
+  stop();
+});
+
 test('where its folder cannot be made there is no second window, and the first goes on', async (t) => {
   const dataDir = folder(t);
   fs.writeFileSync(path.join(dataDir, 'server'), '');

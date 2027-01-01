@@ -115,7 +115,15 @@ function listen(file: string, deps: WindowsDeps): () => void {
   });
   // As for a data folder whose path is longer than a socket's may be.
   server.on('error', (error) => deps.log.warn('[windows] no second window', error));
-  server.listen(file, () => fs.chmodSync(file, 0o600));
+  server.listen(file, () => {
+    try {
+      fs.chmodSync(file, 0o600);
+    } catch (error) {
+      // Thrown from here it would end the program. The folder is closed to others already, but both locks or none.
+      server.close();
+      deps.log.warn('[windows] no second window', error);
+    }
+  });
   // The engine keeps the program running, not this.
   server.unref();
   return () => {

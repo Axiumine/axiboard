@@ -57,7 +57,7 @@ function jsonProblems(text: string, parser: JsonReader, jsonc: boolean): TextPro
 }
 
 /** `text` (or [from, to) of it) formatted as JSON. */
-function formatJsonText(parser: JsonFormatter, text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions): string {
+function formatJsonText(parser: JsonFormatter, text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions = {}): string {
   const edits = parser.format(text, range ? { offset: range.from, length: range.to - range.from } : undefined, {
     tabSize: size,
     insertSpaces,

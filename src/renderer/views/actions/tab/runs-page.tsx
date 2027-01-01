@@ -3,6 +3,7 @@
 // The runs' page: a workflow's head (or "All workflows"), the filters and the list.
 import * as React from 'react';
 import * as AM from '../../../../../shared/src/actions-model';
+import { disabledWorkflowText } from '../../../../../shared/src/actions-screen-model';
 import { ACT_ICONS, PICONS } from './icons';
 import { actWorkflow, actRunsKey } from './controller';
 import type { ActionsTabController } from './controller';
@@ -98,16 +99,10 @@ function PageHead({ workflow }: Readonly<{ workflow: Workflow }>): React.ReactEl
   );
 }
 
-function disabledWords(state: string): string {
-  if (state === 'disabled_inactivity') return "This scheduled workflow is disabled because there hasn't been activity in this repository for at least 60 days.";
-  if (state === 'disabled_fork') return 'Workflows are disabled in this fork.';
-  return 'This workflow was disabled manually.';
-}
-
 function DisabledBanner({ state, canWrite }: Readonly<{ state: string; canWrite: boolean }>): React.ReactElement {
   return (
     <div className="act-banner act-banner--warn">
-      <span>{disabledWords(state)}</span>
+      <span>{disabledWorkflowText(state)}</span>
       {canWrite ? (
         <button type="button" className="ws-btn ws-btn--sm" data-act="enable">
           Enable workflow

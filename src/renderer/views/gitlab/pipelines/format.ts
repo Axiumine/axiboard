@@ -5,6 +5,7 @@
 // filters offer.
 import type { RunStateInfo, StateBucket } from '../../../../../shared/src/actions-model';
 import * as AM from '../../../../../shared/src/actions-model';
+import { PIPELINE_SOURCES, PIPELINE_STATUSES, sourceWords } from '../../../../../shared/src/gitlab-ci-model';
 import type { Job, Pipeline } from './types';
 
 type Words = [bucket: StateBucket, label: string, a11y: string, verb: string];
@@ -53,29 +54,7 @@ export const seconds = (value: number | null): string => (value === null ? '' : 
 
 export const bytes = (value: number | null): string => (value === null ? '' : AM.formatBytes(value));
 
-const SOURCES: Record<string, string | undefined> = {
-  push: 'Push',
-  web: 'Run from the web',
-  trigger: 'Trigger',
-  schedule: 'Schedule',
-  api: 'API',
-  external: 'External',
-  pipeline: 'Another pipeline',
-  chat: 'Chat',
-  webide: 'Web IDE',
-  merge_request_event: 'Merge request',
-  parent_pipeline: 'Parent pipeline',
-  external_pull_request_event: 'External pull request',
-  security_orchestration_policy: 'Security policy',
-};
-
-/** What started a pipeline, in words. */
-export function sourceWords(source: string): string {
-  const known = SOURCES[source];
-  if (known) return known;
-  const spaced = source.replace(/_/g, ' ').trim();
-  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : 'Unknown';
-}
+export { sourceWords } from '../../../../../shared/src/gitlab-ci-model';
 
 /** The name a pipeline goes by: the one it was given, else what it ran for. */
 export function titleOf(pipeline: Pipeline): string {
@@ -86,9 +65,9 @@ export function titleOf(pipeline: Pipeline): string {
 /** The branch or tag of a pipeline; a merge request pipeline has none of its own. */
 export const refOf = (pipeline: Pick<Pipeline, 'ref' | 'mrIid'>): string => (pipeline.mrIid === null ? pipeline.ref : `!${pipeline.mrIid}`);
 
-export const STATUS_FILTERS: { value: string; label: string }[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing'].map((value) => ({ value, label: stateOf(value).label }));
+export const STATUS_FILTERS: { value: string; label: string }[] = PIPELINE_STATUSES.map((value) => ({ value, label: stateOf(value).label }));
 
-export const SOURCE_FILTERS: { value: string; label: string }[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external'].map((value) => ({ value, label: sourceWords(value) }));
+export const SOURCE_FILTERS: { value: string; label: string }[] = PIPELINE_SOURCES.map((value) => ({ value, label: sourceWords(value) }));
 
 export const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : word + 's'}`;
 

@@ -22,6 +22,13 @@ test('a menu offers the entries there are and runs the chosen one', async () => 
   assert.deepEqual(ran, ['two']);
 });
 
+test("a menu draws others' words without their codes", async () => {
+  const { dialogs, asked } = scriptedDialogs([null]);
+  await menu(dialogs, 'job \u001b[31mred', [{ title: 'Open \u001b]0;x\u0007main', run: () => undefined }]);
+  assert.deepEqual(asked[0]?.titles, ['Open main']);
+  assert.equal(asked[0].title, 'job red');
+});
+
 test('pickMany turns choices on and off until Done, and stays on the last one', async () => {
   const { dialogs, asked } = scriptedDialogs(['b', 'a', DONE]);
   const chosen = await pickMany(dialogs, 'Labels', CHOICES, ['a']);

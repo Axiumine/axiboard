@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A list that scrolls, with a filter and a cursor that keys and the mouse move.
 import type { ReactNode } from 'react';
+import { LabelChips, type ColouredLabel } from './chips';
 import { Rows } from './rows';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
@@ -19,6 +20,10 @@ export interface ListRow {
   readonly indent?: number | undefined;
   /** The colour of a pinned session's star, before the title. */
   readonly pin?: string | undefined;
+  /** A bar of this colour before the title, for what the title names, as the repository of a row. */
+  readonly swatch?: string | undefined;
+  /** Labels, in their colours, between the title and the detail. */
+  readonly labels?: readonly ColouredLabel[] | undefined;
 }
 
 export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
@@ -41,6 +46,9 @@ export function PinStar({ color }: Readonly<{ color: string | undefined }>): Rea
     </text>
   ) : null;
 }
+
+/** The labels of a row take this much of it at most: the title keeps its room. */
+const LABELS = { flexShrink: 1, maxWidth: '30%', overflow: 'hidden' } as const;
 
 /** The shorter of the two has its own width, half at most; the longer takes what is left. */
 const OWN = { flexShrink: 0, maxWidth: '50%' } as const;
@@ -66,6 +74,11 @@ function Words({ row, color }: Readonly<{ row: ListRow; color: string }>): React
           {title}
         </text>
       </box>
+      {row.labels?.length ? (
+        <box {...LABELS}>
+          <LabelChips labels={row.labels} />
+        </box>
+      ) : null}
       {detail ? (
         <box {...detailBox} flexDirection="row" justifyContent="flex-end" overflow="hidden" paddingLeft={1}>
           <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
@@ -85,6 +98,11 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <PinStar color={row.pin} />
+      {row.swatch ? (
+        <text flexShrink={0} fg={row.swatch}>
+          {'▌'}
+        </text>
+      ) : null}
       <Words row={row} color={row.mark || !row.tone ? plain : colorOf(theme, row.tone)} />
     </>
   );

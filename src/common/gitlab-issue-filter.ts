@@ -164,3 +164,44 @@ export function scopeOf(name: string): string | null {
   const at = name.indexOf('::');
   return at > 0 && at < name.length - 2 ? name.slice(0, at) : null;
 }
+
+/** One choice of a filter menu. */
+export interface FilterEntry {
+  value: string;
+  label: string;
+}
+
+/** The choices of the Author and Assignees menus. */
+export function peopleEntries(key: 'author' | 'assignee', logins: readonly string[]): FilterEntry[] {
+  const people = logins.map((login) => ({ value: login, label: login }));
+  if (key === 'author') return [{ value: '', label: 'Any author' }, ...people];
+  return [{ value: '', label: 'Any assignee' }, { value: NONE, label: 'Assigned to nobody' }, { value: ANY, label: 'Assigned to anyone' }, ...people];
+}
+
+/** The choices of the Milestones menu. */
+export function milestoneEntries(titles: readonly string[]): FilterEntry[] {
+  const first = [
+    { value: '', label: 'Any milestone' },
+    { value: NONE, label: 'Issues with no milestone' },
+    { value: ANY, label: 'Issues with a milestone' },
+  ];
+  return [...first, ...titles.map((title) => ({ value: title, label: title }))];
+}
+
+/** The choices, with the current value among them even when the list the server gave does not hold it. */
+export function withCurrent(entries: FilterEntry[], current: string): FilterEntry[] {
+  const special = [NONE, ANY].includes(current);
+  return !current || special || entries.some((entry) => entry.value === current) ? entries : [...entries.slice(0, 1), { value: current, label: current }, ...entries.slice(1)];
+}
+
+export const CONFIDENTIAL_ENTRIES: readonly { value: ConfidentialFilter; label: string }[] = [
+  { value: 'any', label: 'Any issue' },
+  { value: 'only', label: 'Confidential issues' },
+  { value: 'not', label: 'Issues that are not confidential' },
+];
+
+/** `scope::*`, any value of a scoped label, for each scope the labels have, in their order. */
+export function scopeWildcards(names: readonly string[]): string[] {
+  const scopes = names.map(scopeOf).filter((scope) => scope !== null);
+  return [...new Set(scopes)].map((scope) => `${scope}::*`);
+}

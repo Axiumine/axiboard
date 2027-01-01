@@ -4,15 +4,19 @@
 import { useRef, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { statusRows } from '@axiboard/shared/pulls-detail-model';
+import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search-model';
 import type { ConversationAnswer, PullRequestHead, ReviewThread, TimelineItem } from '@axiboard/shared/remote/dto-review';
 import type { Link } from '../../link/link';
+import { LabelChips } from '../../ui/chips';
 import { useKeys, useLoaded, type Loaded } from '../../ui/hooks';
 import { Message } from '../../ui/kit';
 import { Conversation } from '../forges/conversation';
+import { Overlaid, useOver } from '../forges/over';
 import { withRemote } from '../forges/repo';
 import { answered, joined } from '../forges/text';
 import { comment, messageMenu, threadMenu, type MessageContext } from './message-actions';
 import { pullEntries, type PullEntry } from './pull-entries';
+import { usePullPictures } from './pull-pictures';
 
 export interface Talk {
   readonly head: PullRequestHead;
@@ -59,23 +63,54 @@ export function useTalk(ref: RepoRef, number: number): LoadedTalk {
 
 function factsOf(head: PullRequestHead): string[] {
   const reviewers = head.reviewers.map((one) => `${one.login} (${one.state.toLowerCase().replace(/_/g, ' ')})`);
-  const lines = [
-    joined(...statusRows(head).rows.map((row) => row.text)),
-    joined(reviewers.length > 0 && `Reviewers: ${reviewers.join(', ')}`, head.assignees.length > 0 && `Assignees: ${head.assignees.map((one) => one.login).join(', ')}`, head.labels.length > 0 && `Labels: ${head.labels.map((one) => one.name).join(', ')}`),
-  ];
+  const lines = [joined(...statusRows(head).rows.map((row) => row.text)), joined(reviewers.length > 0 && `Reviewers: ${reviewers.join(', ')}`, head.assignees.length > 0 && `Assignees: ${head.assignees.map((one) => one.login).join(', ')}`)];
   return lines.filter(Boolean);
 }
 
-export function PullConversation({ talk, context, focused, onReading }: Readonly<{ talk: Talk & Pick<LoadedTalk, 'more'>; context: MessageContext; focused: boolean; onReading?: (reading: boolean) => void }>): ReactNode {
+function Labels({ labels }: Readonly<{ labels: PullRequestHead['labels'] }>): ReactNode {
+  if (!labels.length) return null;
+  return (
+    <box flexShrink={0} flexDirection="row" paddingLeft={1}>
+      <text flexShrink={0}>Labels:</text>
+      <LabelChips labels={labels} all />
+    </box>
+  );
+}
+
+/** An entry that holds words of the search is marked: in what was written, not in the names and times over it. */
+function marked(entry: PullEntry, search: Search | undefined): PullEntry {
+  const written = [...(entry.message ? [entry.message] : []), ...(entry.thread?.comments ?? [])];
+  const text = written.map((one) => one.body).join('\n');
+  return prSearchRanges(text, search).length ? { ...entry, row: { ...entry.row, mark: '»', tone: 'accent' } } : entry;
+}
+
+interface ConversationTabProps {
+  readonly talk: Talk & Pick<LoadedTalk, 'more'>;
+  readonly context: MessageContext;
+  readonly focused: boolean;
+  readonly onReading?: (reading: boolean) => void;
+  /** The search of the list the pull request was opened from. */
+  readonly search?: Search | undefined;
+}
+
+export function PullConversation({ talk, context, focused, onReading, search }: Readonly<ConversationTabProps>): ReactNode {
   const open = (entry: PullEntry): void => {
     if (entry.thread) void threadMenu(context, entry.thread);
     else if (entry.message) void messageMenu(context, entry.message);
   };
-  useKeys(focused, [{ key: 'c', label: 'comment', run: () => void comment(context) }, ...(talk.hasNextPage ? [{ key: 'm', label: 'load more', run: talk.more }] : [])]);
+  const entries = pullEntries(talk.head, talk.items, talk.threads, talk.hasNextPage).map((entry) => marked(entry, search));
+  const over = useOver();
+  usePullPictures(over, focused, entries);
+  useKeys(focused && !over.drawn, [{ key: 'c', label: 'comment', run: () => void comment(context) }, ...(talk.hasNextPage ? [{ key: 'm', label: 'load more', run: talk.more }] : [])]);
   return (
-    <>
-      <Conversation entries={pullEntries(talk.head, talk.items, talk.threads, talk.hasNextPage)} focused={focused} facts={factsOf(talk.head)} onOpen={open} onReading={onReading} />
-      {talk.hasNextPage ? <Message text="There is more: m loads it" /> : null}
-    </>
+    <Overlaid over={over} focused={focused}>
+      {(live) => (
+        <>
+          <Labels labels={talk.head.labels} />
+          <Conversation entries={entries} focused={live} facts={factsOf(talk.head)} onOpen={open} onReading={onReading} />
+          {talk.hasNextPage ? <Message text="There is more: m loads it" /> : null}
+        </>
+      )}
+    </Overlaid>
   );
 }

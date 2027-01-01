@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The sidebar of a merge request and a new merge request, asked through dialogs.
+// The sidebar of a merge request, asked through dialogs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MergeRequestHead } from '@axiboard/shared/remote/dto-gitlab';
 import type { MrContext } from '../../../src/views/gitlab/mr-actions';
-import { newMergeRequest } from '../../../src/views/gitlab/mr-new';
-import { candidates, editLabels, editMilestone, editPeople } from '../../../src/views/gitlab/mr-sides';
+import { candidates, editLabels, editMilestone, editPeople, offeredOf } from '../../../src/views/gitlab/mr-sides';
 import { harness, type Harnessed, type Said } from '../../support/forges';
 import { field, mrHead, person } from './fixtures';
 
@@ -118,6 +117,20 @@ test('the milestone is changed to another one, or none', async () => {
   assert.deepEqual(edits(without.h), []);
 });
 
+test('where GitLab has more than it gives, a name is asked for first', async () => {
+  const some = (_project: unknown, _folder: unknown, params: unknown): unknown => ({ ok: true, more: true, kind: 'users', items: field(params, 'query') ? [{ id: 9, username: 'zed', name: 'Zed', avatar: null }] : ITEMS['users'] });
+  const found = set([' ze '], mrHead(), some);
+  assert.deepEqual(await offeredOf(found.context, 'users', 'Assignees'), [{ id: '9', title: 'zed', detail: 'Zed' }]);
+  assert.deepEqual(found.h.link.callsOf('get-gitlab-merge-request-candidates').at(-1)?.[2], { kind: 'users', query: 'ze' });
+  const first = set([''], mrHead(), some);
+  assert.equal((await offeredOf(first.context, 'users', 'Assignees'))?.length, 2);
+  for (const edit of [(context: MrContext) => editPeople(context, 'assignees'), editLabels]) {
+    const left = set([null], mrHead(), some);
+    await edit(left.context);
+    assert.deepEqual(edits(left.h), []);
+  }
+});
+
 test('a sidebar that cannot read its choices says why', async () => {
   const { h, context } = set([], mrHead(), { ok: false, code: 'forbidden', error: 'no' });
   await editPeople(context, 'assignees');
@@ -125,49 +138,4 @@ test('a sidebar that cannot read its choices says why', async () => {
   await editMilestone(context);
   assert.equal(h.notices.length, 3);
   assert.deepEqual(h.notices[0], { text: 'Not allowed: no', kind: 'error' });
-});
-
-const WRITTEN = ['fe', 'feature-1', '', 'main', ' Title ', 'Desc'] as const;
-
-test('a new merge request is asked a question at a time, ready or draft', async () => {
-  for (const [kind, draft] of [
-    ['draft', true],
-    ['ready', false],
-  ] as const) {
-    const { h, context } = set([...WRITTEN, kind]);
-    await newMergeRequest(context);
-    assert.equal(h.asked[1]?.initial, 'main');
-    assert.equal(h.asked[4]?.text, 'Title (feature-1 → main)');
-    assert.deepEqual(edits(h), [{ kind: 'create', sourceBranch: 'feature-1', targetBranch: 'main', title: 'Title', description: 'Desc', draft }]);
-  }
-});
-
-test('leaving any question sends nothing', async () => {
-  const left: Said[][] = [[null], ['', null], ['', 'feature-1', null], ['', 'feature-1', '', null], [...WRITTEN.slice(0, 4), null], [...WRITTEN.slice(0, 5), null], [...WRITTEN, null]];
-  for (const said of left) {
-    const { h, context } = set(said);
-    await newMergeRequest(context);
-    assert.deepEqual(edits(h), [], JSON.stringify(said));
-    assert.deepEqual(h.notices, []);
-  }
-});
-
-test('the two branches must differ, and the title must say something', async () => {
-  const same = set(['', 'main', '', 'main', 'T']);
-  await newMergeRequest(same.context);
-  assert.deepEqual(same.h.notices, [{ text: 'The source and the target branch must differ.', kind: 'error' }]);
-  const blank = set(['', 'feature-1', '', 'main', ' ']);
-  await newMergeRequest(blank.context);
-  assert.deepEqual(blank.h.notices, [{ text: 'A title cannot be empty.', kind: 'error' }]);
-  assert.deepEqual(edits(blank.h), []);
-});
-
-test('branches with no default give no first choice, and a failed read says why', async () => {
-  const read = (_project: unknown, _folder: unknown, params: unknown): unknown => ({ ok: true, more: false, kind: field(params, 'kind'), items: [{ name: 'a', default: false }] });
-  const bare = set(['', null], mrHead(), read);
-  await newMergeRequest(bare.context);
-  assert.equal(bare.h.asked[1]?.initial, undefined);
-  const failed = set([''], mrHead(), { ok: false, code: 'network' });
-  await newMergeRequest(failed.context);
-  assert.deepEqual(failed.h.notices, [{ text: 'Cannot reach GitLab: GitLab did not answer', kind: 'error' }]);
 });

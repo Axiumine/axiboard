@@ -4,7 +4,10 @@
 // while the app runs (one state for each project and folder), and the words made from a merge request (its Start
 // prompt, the name its sessions are filed under).
 
-export type MrState = 'opened' | 'merged' | 'closed' | 'all';
+import { emptyFilters, type Filters } from '../../../../../shared/src/gitlab-mr-filters';
+
+export { DEFAULT_SORT, emptyFilters } from '../../../../../shared/src/gitlab-mr-filters';
+export type { Filters, MrState } from '../../../../../shared/src/gitlab-mr-filters';
 
 export interface Person {
   id: number;
@@ -192,20 +195,6 @@ export interface Notice {
   text: string;
 }
 
-/** What the list is filtered by; an empty text (or list) is "any". */
-export interface Filters {
-  state: MrState;
-  author: string;
-  assignee: string;
-  reviewer: string;
-  labels: string[];
-  milestone: string;
-  draft: '' | 'yes' | 'no';
-  target: string;
-  search: string;
-  sort: string;
-}
-
 export type Tab = 'overview' | 'commits' | 'changes' | 'pipelines';
 
 /** One part of a merge request's page (commits, changes, pipelines): what was read of it. */
@@ -298,21 +287,6 @@ export interface PlanLink {
   at: string;
 }
 
-export const DEFAULT_SORT = 'created-desc';
-
-export const emptyFilters = (state: MrState = 'opened'): Filters => ({
-  state,
-  author: '',
-  assignee: '',
-  reviewer: '',
-  labels: [],
-  milestone: '',
-  draft: '',
-  target: '',
-  search: '',
-  sort: DEFAULT_SORT,
-});
-
 const emptyPart = <T>(): Part<T> => ({ data: null, loading: false, error: null, request: 0, truncated: false });
 
 export const emptyDetail = (): MrDetail => ({
@@ -382,9 +356,4 @@ export { mrKey, mrPrompt } from '../../../../../shared/src/forge-prompts';
 /** The file of plan_links a merge request's sessions are filed under. */
 export const MR_FILE = 'gitlab-mrs';
 
-/** A first title for a merge request from the name of its branch: `feat/add-widgets` is "Add widgets". */
-export function titleFromBranch(branch: string): string {
-  const last = branch.slice(branch.lastIndexOf('/') + 1);
-  const words = last.replace(/[-_]+/g, ' ').trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
-}
+export { titleFromBranch } from '../../../../../shared/src/gitlab-model';

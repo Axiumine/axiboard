@@ -4,11 +4,12 @@
 // the states filter, People and the search, and several repositories' merged
 // into one list. tab.tsx gives them out.
 import { present } from '../../../common/present';
+import { prGroupedPrompt } from '../../../../shared/src/pulls-search-model';
 import { mergeRepoLists } from '../../../../shared/src/repo-selection';
 import { gitRepoColors } from '../worktrees/repo-tabs';
 import { titleEditOf, type TitleEdit } from './list';
 import { PR_DEFAULT_FILTER, prMergeLists, prPageStates } from './list-helpers';
-import { prByPeople, prPromptText, prSearchMatch, type PrTexts, type PromptRepo, type Search, type SearchWhere } from './search';
+import { prByPeople, prSearchMatch, type PrTexts, type PromptRepo, type Search, type SearchWhere } from './search';
 import { prFilterOf, prPageItems, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos, type Pr, type PrEntry, type PrMerged, type PrMergedRow, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project } from './tab-model';
 
 /** Of the candidates, those the search finds and where, and how many of their texts have come and are to come. */
@@ -134,10 +135,7 @@ export function prMultiPromptText(kind: string, rows: Pick<PrMergedRow, 'entry' 
     groups.set(row.entry.path, group);
     group.prs.push(row.pr);
   }
-  return [...groups.values()]
-    .map((group) => prPromptText(kind, group.prs, group.repo))
-    .filter(Boolean)
-    .join('\n');
+  return prGroupedPrompt(kind, [...groups.values()]);
 }
 
 /** The title edit of this row, if it is the one being edited: its text is the draft. */

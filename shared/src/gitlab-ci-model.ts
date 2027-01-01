@@ -256,6 +256,54 @@ function jobCounts(stages: readonly { jobs: readonly Pick<JobRow, 'status' | 'al
   return parts.join(', ');
 }
 
+const SOURCES: Record<string, string | undefined> = {
+  push: 'Push',
+  web: 'Run from the web',
+  trigger: 'Trigger',
+  schedule: 'Schedule',
+  api: 'API',
+  external: 'External',
+  pipeline: 'Another pipeline',
+  chat: 'Chat',
+  webide: 'Web IDE',
+  merge_request_event: 'Merge request',
+  parent_pipeline: 'Parent pipeline',
+  external_pull_request_event: 'External pull request',
+  security_orchestration_policy: 'Security policy',
+};
+
+/** What started a pipeline, in words. */
+function sourceWords(source: string): string {
+  const known = SOURCES[source];
+  if (known) return known;
+  const spaced = source.replace(/_/g, ' ').trim();
+  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : 'Unknown';
+}
+
+/** The states and the sources the filters of the pipelines offer, in their order. */
+const PIPELINE_STATUSES: readonly string[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing'];
+const PIPELINE_SOURCES: readonly string[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external'];
+
+const FAILURES: Record<string, string | undefined> = {
+  script_failure: 'The job script failed.',
+  runner_system_failure: 'The runner failed while it ran the job.',
+  stuck_or_timeout_failure: 'The job got stuck, or it ran past its time limit.',
+  job_execution_timeout: 'The job ran past its time limit.',
+  missing_dependency_failure: 'A job this one needs did not finish.',
+  runner_unsupported: 'No runner supports what the job asks for.',
+  stale_schedule: 'The job was scheduled too long ago to run.',
+  archived_failure: 'The job is archived.',
+  unmet_prerequisites: 'The job could not start: something it needs is missing.',
+  scheduler_failure: 'The scheduler failed to assign the job to a runner.',
+  data_integrity_failure: 'GitLab found a problem with the data of the job.',
+  forward_deployment_failure: 'A newer deployment already went out.',
+};
+
+/** Why a job failed, in words. */
+function failureWords(reason: string): string {
+  return FAILURES[reason] ?? `The job failed: ${reason.replace(/_/g, ' ')}.`;
+}
+
 export {
   type IssueAction,
   ISSUE_ACTION_COPY,
@@ -281,4 +329,8 @@ export {
   type LogLine,
   logLines,
   jobCounts,
+  sourceWords,
+  PIPELINE_STATUSES,
+  PIPELINE_SOURCES,
+  failureWords,
 };

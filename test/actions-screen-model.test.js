@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { countText, deploymentState, errorTitle, githubUrl, LIST_POLL_MS, LOW_BUDGET, pollDelay, RUN_MENU_LABELS, RUN_POLL_MS, runMenu, stateOf } = require('../shared/src/actions-screen-model.ts');
+const { countText, deploymentState, errorTitle, githubUrl, LIST_POLL_MS, LOW_BUDGET, pollDelay, RUN_MENU_LABELS, RUN_POLL_MS, runMenu, stateOf, lowBudgetText, disabledWorkflowText } = require('../shared/src/actions-screen-model.ts');
 const { dispatchFields, graphLayout, logLines, parseQuery, setQualifier, triggerText, validateDispatch } = require('../shared/src/actions-model.ts');
 
 const { describe, it } = test;
@@ -102,5 +102,21 @@ describe('what the screens of GitHub Actions say when they cannot be read, and w
     assert.equal(pollDelay(answer(LOW_BUDGET), true), RUN_POLL_MS);
     assert.equal(pollDelay(answer(LOW_BUDGET - 1), true, true), false);
     assert.equal(pollDelay({ rate: null }, false, true), LIST_POLL_MS);
+  });
+});
+
+describe('the warnings of the lists', () => {
+  it("says when GitHub's hourly budget is nearly used, and until when", () => {
+    assert.equal(lowBudgetText(null), null);
+    assert.equal(lowBudgetText({ remaining: LOW_BUDGET, resetAt: null }), null);
+    assert.equal(lowBudgetText({ remaining: 12, resetAt: null }), "GitHub's hourly budget for this account is almost used up (12 requests left): the view stops reading by itself until within the hour. Refresh still works.");
+    const reset = new Date(2026, 0, 2, 9, 5).getTime();
+    assert.match(lowBudgetText({ remaining: 12, resetAt: reset }), /until 09:05\./);
+  });
+
+  it('says why a workflow is disabled', () => {
+    assert.match(disabledWorkflowText('disabled_inactivity'), /for at least 60 days/);
+    assert.equal(disabledWorkflowText('disabled_fork'), 'Workflows are disabled in this fork.');
+    assert.equal(disabledWorkflowText('disabled_manually'), 'This workflow was disabled manually.');
   });
 });

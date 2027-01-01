@@ -177,6 +177,16 @@ test('new session on an engine without accounts, for a plan line with no text, a
   await resumed.destroy();
 });
 
+test('a pull request is no list a launch may name: the session starts with no plan item', async () => {
+  const answers = { ...store, 'get-harnesses': [{ id: 'claude', label: 'Claude', enabled: true }], 'get-effective-settings': {}, 'launch-session': { sessionId: 'n' } };
+  const link = createFakeLink({ ...answers, 'get-project-tree': { projects: [project()] } }, { missing: ['get-claude-accounts'] });
+  const screen = await renderView(view('sessions.new'), { projectId: 'p1', focusOn: { planFile: 'github-pulls', planText: 'o/r#1' } }, link, { width: 100, height: 60 });
+  await screen.press('ctrl+s');
+  assert.doesNotMatch(JSON.stringify(link.callsOf('launch-session')), /planItem/);
+  assert.equal(link.callsOf('launch-session').length, 1);
+  await screen.destroy();
+});
+
 test('an option holding what is no text shows empty', () => {
   assert.equal(optionFields('claude', { model: 5 }).find((field) => field.id === 'model')?.value, '');
 });

@@ -4,6 +4,7 @@
 import { commentType, HIDE_REASONS, messageActions, quoteText, REACTIONS, type MessageAction } from '@axiboard/shared/pulls-detail-model';
 import type { PullRequestHead, PullRequestMessage, ReviewThread } from '@axiboard/shared/remote/dto-review';
 import { menu, written, type MenuEntry } from '../forges/dialogs';
+import { oneLine } from '../forges/text';
 import type { PullContext } from './pull-actions';
 import { editPull } from './pulls-data';
 
@@ -75,7 +76,12 @@ export const messageMenu = (context: MessageContext, message: PullRequestMessage
 
 async function reply({ dialogs, change, link, ref }: MessageContext, thread: ReviewThread): Promise<void> {
   if (!change.ready()) return;
-  const body = await written(dialogs, `Reply on ${thread.path}`);
+  // Who started the thread, so that it is told apart from another on the same file.
+  const about = thread.comments
+    .slice(0, 1)
+    .map((first) => `${first.author}: ${oneLine(first.body).slice(0, 80)}`)
+    .join('');
+  const body = await written(dialogs, `Reply on ${thread.path}`, '', about);
   if (body !== null) await change.send(() => editPull(link, ref, { kind: 'thread-reply', threadId: thread.id, body }), 'Reply added.', 'GitHub did not take the reply.');
 }
 

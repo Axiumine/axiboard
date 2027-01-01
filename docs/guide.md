@@ -1849,6 +1849,29 @@ Where it differs from the desktop app:
 - Differences are shown line by line. The two tries stand side by side from 120 columns, else one at a time.
 - An agent is marked by its colour; its icon is not drawn.
 
+### GitHub and GitLab
+
+The tabs **Pull requests**, **Issues** and **Actions**, and **Merge requests**, **GitLab issues** and **Pipelines**, do what the desktop's views do, with the `gh` and `glab` of the computer and their login. In a project with several repositories `p` picks one (pull requests show several together), and `o` picks the remote, which the desktop app and the phones then use too. `r` reads again and `m` loads more.
+
+- **Lists**: `/` searches and `.` has the actions of the row. Pull requests: `f` picks the states, `a` the people, and `y` copies a prompt about those shown. The search reads titles, descriptions, comments and the names of changed files, and takes patterns such as `*.sql`. Merge requests: `f` filters and sorts, `x` clears. Issues: `f` filters and sorts. `n` is a new one.
+- **Start on it**: `s` on an issue or a merge request starts a session on it (a GitHub issue can also go to the factory, or to two agents), and `v` opens the sessions that worked on it.
+- **A request's page**: `.` has the actions, `c` comments, `enter` on a message has what can be done with it, and `w` lists the other requests that change the same files. A pull request has `v` for a review and `u` to update the branch. In **Files changed** (**Changes** on GitLab) `a` shows every difference on one page: `enter` folds a file, `f` and `shift+f` go to the next and previous one, `space` marks it viewed (pull requests), and `a` again puts them in one text, where `/` finds.
+- **Conflicts**: `x` shows them. For each one `t` takes the target's lines, `b` the branch's, `a` both and `e` a text you write; `tab` reads it. `c` commits and pushes, after a yes (`y`, then `enter`). `s` asks an agent instead.
+- **Issues**: on an issue `.` has close and reopen, the sidebar, lock, pin or due date and confidential, and delete; `enter` on a message copies its link, quotes, edits, hides, reacts or deletes.
+- **Pictures**: `i` shows the pictures of the texts one at a time, `[` and `]` for the others. They are read only then.
+- **Writing**: a comment, a reply or a description is written in place of the page: `ctrl+s` sends (in a new issue or merge request it keeps the text), `ctrl+p` previews, `ctrl+r` starts over, and `esc` keeps the draft for next time.
+- **Job logs**: `/` or `ctrl+f` searches, `enter` or `space` folds a group or a step, `e` unfolds all, `c` folds all, `t` shows the times, the left and right arrows go sideways, and `f` follows a GitLab job that runs.
+- **Actions**: `w` picks a workflow, `f` filters the runs, `d` runs a workflow and `m` is Management: pending jobs, caches, deployments, runners. A run has **Jobs** by stage, **Annotations**, **Artifacts** and **Usage**.
+- **Pipelines**: `f` filters, `n` runs one and `shift+m` is Manage. On a pipeline, **Variables** hides the values until `v`. In the CI file `b` picks a branch or tag and `v` shows the merged YAML.
+
+Where it differs from the desktop app:
+
+- A web page (a lockfile, attestations, metrics) is not opened: its address is copied.
+- Pictures are shown on a page of their own, not inside the text. They are read with no sign-in, so a private upload of GitLab may not show.
+- The jobs of a run are listed by stage with what each needs: no lines are drawn between them.
+- The session started to resolve the conflicts of a GitHub pull request is not filed under the pull request.
+- A list reads again by itself only while it has the keyboard.
+
 ### Access from a phone
 
 1. Press `ctrl+]`, then `space`, type `Phone access` and press `enter`.

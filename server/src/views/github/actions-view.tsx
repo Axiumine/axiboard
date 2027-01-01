@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// GitHub Actions of a project's repository: the runs, a run and its jobs, "Run workflow" and Management.
+// GitHub Actions of a project's repository: the runs, a run and its jobs, a job's steps and logs, "Run workflow" and
+// Management.
 import type { ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
-import type { Job, Step, Workflow } from '@axiboard/shared/remote/dto-actions';
+import type { Job, Workflow } from '@axiboard/shared/remote/dto-actions';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { usePages, type Pages } from '../forges/hooks';
 import { PageStack } from '../forges/pages';
 import { RepoGate, type Repo } from '../forges/repo';
 import { useActionsContext } from './actions-data';
 import { Dispatch, reviewDeployments } from './actions-forms';
-import { JobLog, JobPage, StepLog, type JobPlaces } from './actions-job';
-import { Caches, Deployments, Runners, WorkflowFile } from './actions-manage';
+import { Caches } from './actions-caches';
+import { Deployments } from './actions-deployments';
+import { JobLog, JobPage, type JobPlaces } from './actions-job';
+import { Runners, WorkflowFile } from './actions-manage';
 import { Pending } from './actions-pending';
 import { RunPage, type ReadRun, type RunPagePlaces } from './actions-run';
 import { RunsPage, type Management, type RunsPlaces } from './actions-runs';
@@ -20,7 +23,6 @@ type Page =
   | { readonly name: 'runs' }
   | { readonly name: 'run'; readonly runId: number }
   | { readonly name: 'job'; readonly jobId: number }
-  | { readonly name: 'step'; readonly job: Job; readonly step: Step }
   | { readonly name: 'log'; readonly job: Job }
   | { readonly name: 'file'; readonly path: string; readonly ref: string }
   | { readonly name: 'dispatch'; readonly workflow: Workflow }
@@ -52,18 +54,17 @@ function Management({ page, repo, focused, pages }: Readonly<ShownProps & { page
   const onRun = (runId: number): void => pages.open({ name: 'run', runId });
   if (page.name === 'caches') return <Caches repo={repo} focused={focused} />;
   if (page.name === 'runners') return <Runners repo={repo} focused={focused} />;
-  if (page.name === 'deployments') return <Deployments repo={repo} focused={focused} onRun={onRun} />;
+  if (page.name === 'deployments') return <Deployments repo={repo} focused={focused} onRun={onRun} onJob={(jobId) => pages.open({ name: 'job', jobId })} />;
   return <Pending repo={repo} focused={focused} onRun={onRun} />;
 }
 
 function Other({ page, repo, focused, pages }: Readonly<ShownProps & { page: Exclude<Page, { name: 'runs' | 'run' | 'job' | Management }> }>): ReactNode {
-  if (page.name === 'step') return <StepLog repo={repo} job={page.job} step={page.step} focused={focused} />;
   if (page.name === 'log') return <JobLog repo={repo} job={page.job} focused={focused} />;
   if (page.name === 'file') return <WorkflowFile repo={repo} path={page.path} gitRef={page.ref} focused={focused} />;
   return <Dispatch repo={repo} workflow={page.workflow} focused={focused} onDone={pages.back} />;
 }
 
-const jobPlaces = (pages: Pages<Page>): JobPlaces => ({ step: (job, step) => pages.open({ name: 'step', job, step }), log: (job) => pages.open({ name: 'log', job }) });
+const jobPlaces = (pages: Pages<Page>): JobPlaces => ({ log: (job) => pages.open({ name: 'log', job }) });
 
 function Shown({ page, gate, repo, focused, pages }: ShownProps): ReactNode {
   const context = useActionsContext(repo, () => undefined);
@@ -77,11 +78,14 @@ function Shown({ page, gate, repo, focused, pages }: ShownProps): ReactNode {
 
 const MANAGEMENT: readonly Management[] = ['pending', 'caches', 'runners', 'deployments'];
 
-/** The pages another view asks for: a run, or one of Management's. */
+/** The pages another view asks for: a run, a job of it, or one of Management's. */
 function firstPages(target: ViewTarget): readonly Page[] {
   const runs: Page = { name: 'runs' };
   const runId = Number(target.focusOn?.['run'] ?? 0);
-  if (runId) return [runs, { name: 'run', runId }];
+  const jobId = Number(target.focusOn?.['job'] ?? 0);
+  const run: readonly Page[] = runId ? [runs, { name: 'run', runId }] : [runs];
+  if (jobId) return [...run, { name: 'job', jobId }];
+  if (runId) return run;
   const asked = MANAGEMENT.find((name) => name === target.focusOn?.['page']);
   return asked ? [runs, { name: asked }] : [runs];
 }

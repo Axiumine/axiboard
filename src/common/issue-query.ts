@@ -98,6 +98,44 @@ export function sortOf(query: string): string {
   return SORTS.find((sort) => sort.key === found)?.key ?? DEFAULT_SORT;
 }
 
+/** The filter menus over the list, in the order they stand. */
+export type FilterKey = 'author' | 'label' | 'milestone' | 'assignee' | 'sort';
+
+/** One choice of a filter menu: the value it gives the query ('' takes it away) and its words. */
+export interface FilterEntry {
+  value: string;
+  label: string;
+}
+
+/** The query's values of a filter: `no:assignee` is the assignee's "nobody". */
+export function filterValues(query: string, key: FilterKey): string[] {
+  if (key === 'sort') return sortOf(query) === DEFAULT_SORT ? [] : [sortOf(query)];
+  const none = key === 'milestone' || key === 'assignee' ? valuesOf(query, 'no').filter((value) => value === key) : [];
+  return [...valuesOf(query, key), ...none.map(() => 'none')];
+}
+
+/** The query with a filter's one value set: 'none' is "nobody" or "no milestone", '' takes the filter away. */
+export function withFilter(query: string, key: 'author' | 'assignee' | 'milestone', value: string): string {
+  const others = valuesOf(query, 'no').filter((item) => item !== key);
+  const next = withValues(withValues(query, key, []), 'no', others);
+  if (value === 'none') return withValues(next, 'no', [...others, key]);
+  return value ? withValues(next, key, [value]) : next;
+}
+
+/** The value the query names, when the list that was read does not hold it: it stays a choice. */
+const unlisted = (values: readonly string[], current: string | undefined): FilterEntry[] => (current && current !== 'none' && !values.includes(current) ? [{ value: current, label: current }] : []);
+
+/** The choices of the Author and Assignees menus. */
+export function peopleEntries(key: 'author' | 'assignee', logins: readonly string[], current: string | undefined): FilterEntry[] {
+  const first = [{ value: '', label: key === 'author' ? 'Any author' : 'Any assignee' }, ...(key === 'assignee' ? [{ value: 'none', label: 'Assigned to nobody' }] : [])];
+  return [...first, ...unlisted(logins, current), ...logins.map((login) => ({ value: login, label: login }))];
+}
+
+/** The choices of the Milestones menu. */
+export function milestoneEntries(titles: readonly string[], current: string | undefined): FilterEntry[] {
+  return [{ value: '', label: 'Any milestone' }, { value: 'none', label: 'Issues with no milestone' }, ...unlisted(titles, current), ...titles.map((title) => ({ value: title, label: title }))];
+}
+
 /** Whether the query holds anything beyond the default (open issues, newest first). */
 export function isDefaultQuery(query: string): boolean {
   // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a word of a search filter, not a secret

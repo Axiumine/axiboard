@@ -202,6 +202,8 @@ export type ProjectPlan = {
   backupDir?: string | null;
   /** From when what is closed has its date; null, or none from an older computer, while it has none. */
   datesSince?: string | null;
+  /** The sessions that started or ticked an entry, or an item of another list (issues, merge requests), oldest first. */
+  links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
 };
 
 /**

@@ -93,3 +93,61 @@ test('an open page keeps the remote its list was read from', async (t) => {
   await screen.frame();
   assert.deepEqual(engine.callsOf('get-pull-request-conversation')[0]?.[2], { remote: 'origin', number: 1 });
 });
+
+test('the Overview asks for a new pull request, and the view opens it', async (t) => {
+  const engine = link();
+  engine.answer('get-pull-request-branches', { ok: true, branches: ['main'], defaultBranch: 'main' });
+  const screen = await renderView(VIEW, { projectId: 'p1', focusOn: { new: '1' } }, engine, SIZE);
+  t.after(screen.destroy);
+  assert.match(await screen.frame(), /Branch to merge/);
+  await screen.press('escape');
+  assert.doesNotMatch(await screen.frame(), /Branch to merge/);
+});
+
+test('f goes round the files of a pull request, and a shows them all, in one text too', async (t) => {
+  const engine = link();
+  engine.answer('get-pull-request-files', { ok: true, files: [aFile({ path: 'one.ts' }), aFile({ path: 'two.ts', patch: null })] });
+  engine.answer('get-pull-request-file-diff', { ok: true, patch: '@@ -1 +1 @@\n-old\n+read\n' });
+  const screen = await renderView(VIEW, { projectId: 'p1', focusOn: { number: '1' } }, engine, SIZE);
+  t.after(screen.destroy);
+  await screen.press('right', 'right', 'right', 'return');
+  assert.match(await screen.frame(), /one\.ts/);
+  await screen.press('f');
+  assert.match(await screen.frame(), /read/);
+  await screen.press('shift+f', 'escape', 'a');
+  assert.match(await screen.frame(), /▾ one\.ts/);
+  await screen.press('f', 'return');
+  assert.match(await screen.frame(), /read/);
+  await screen.press('a');
+  assert.match(await screen.frame(), /two\.ts/);
+  await screen.press('escape', 'escape');
+  assert.match(await screen.frame(), /db|one\.ts/);
+});
+
+test('a pull request with conflicts, and others that share files, have a page each', async (t) => {
+  const found = { ok: true, incomplete: false, items: [{ number: 9, title: 'Other work', url: '', files: ['a.ts'] }] };
+  const engine = createFakeLink(
+    {
+      'get-project-forges': forgesAnswer([{ path: '/work/repo', github: true }]),
+      'get-pull-requests': { ok: true, repo: aRepo(), items: [aPull()] },
+      'get-pull-request-conversation': { ok: true, pr: aHead({ number: 1, mergeable: 'CONFLICTING' }) },
+      'get-pull-conflicts': { ok: true, files: [], more: 0, commits: { base: 'a', head: 'b' } },
+    },
+    { computer: { 'get-overlapping-pulls': found } },
+  );
+  const screen = await renderView(VIEW, { projectId: 'p1', focusOn: { number: '1' } }, engine, SIZE);
+  t.after(screen.destroy);
+  await screen.press('x');
+  assert.match(await screen.frame(), /Git merges this branch into main with no conflict\./);
+  await screen.press('escape', 'w');
+  assert.match(await screen.frame(), /#9 Other work/);
+  await screen.press('return');
+  assert.deepEqual(engine.callsOf('get-pull-request-conversation').at(-1)?.[2], { number: 9 });
+});
+
+test('a commit offers every difference too', async (t) => {
+  const screen = await renderView(VIEW, { projectId: 'p1', focusOn: { number: '1' } }, link(), SIZE);
+  t.after(screen.destroy);
+  await screen.press('right', 'return', 'a');
+  assert.match(await screen.frame(), /▾ a\.ts/);
+});

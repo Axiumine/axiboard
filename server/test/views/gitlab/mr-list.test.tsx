@@ -33,17 +33,19 @@ interface Shown {
   readonly screen: Rendered;
   readonly link: FakeLink;
   readonly opened: number[];
+  readonly news: number[];
   readonly offered: (readonly GitHubRemote[] | undefined)[];
 }
 
 async function show(t: TestContext, answer: unknown): Promise<Shown> {
   const link = createFakeLink({ 'get-gitlab-merge-requests': answer });
   const opened: number[] = [];
+  const news: number[] = [];
   const offered: (readonly GitHubRemote[] | undefined)[] = [];
   const repo = repoOf({ offerRemotes: (remotes) => offered.push(remotes) });
-  const screen = await renderInShell(<MrList repo={repo} focused onOpen={(iid) => opened.push(iid)} />, createHosts(link, 'gitlab.mrs', {}), { width: 160, height: 30 });
+  const screen = await renderInShell(<MrList repo={repo} focused onOpen={(iid) => opened.push(iid)} onNew={() => news.push(1)} />, createHosts(link, 'gitlab.mrs', {}), { width: 160, height: 30 });
   t.after(() => screen.destroy());
-  return { screen, link, opened, offered };
+  return { screen, link, opened, news, offered };
 }
 
 const asked = (link: FakeLink): unknown[] => link.callsOf('get-gitlab-merge-requests').map((params) => params[2]);
@@ -94,12 +96,37 @@ test('m reads the next page as long as there is one', async (t) => {
 });
 
 test('n asks for a new merge request', async (t) => {
-  const { screen } = await show(t, listing({ items: [] }));
+  const { screen, news } = await show(t, listing({ items: [] }));
   assert.match(await screen.frame(), /No merge requests\./);
   await screen.press('n');
-  assert.match(await screen.frame(), /Source branch/);
-  await screen.press('escape');
-  assert.doesNotMatch(await screen.frame(), /Source branch/);
+  assert.deepEqual(news, [1]);
+});
+
+test('/ searches on GitLab, and x clears what narrows the list', async (t) => {
+  const { screen, link } = await show(t, listing());
+  await screen.press('/');
+  await screen.type('fix');
+  await screen.press('return');
+  assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 1, search: 'fix' });
+  assert.match(await screen.frame(), /Search: “fix”/);
+  await screen.press('x');
+  assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 1 });
+  await screen.press('/', 'escape');
+  assert.doesNotMatch(await screen.frame(), /Search: /);
+});
+
+test('f narrows by a filter of the project, and says which are on', async (t) => {
+  const link = createFakeLink({
+    'get-gitlab-merge-requests': listing(),
+    'get-gitlab-merge-request-candidates': { ok: true, kind: 'users', more: false, items: [person(1, 'ann')] },
+  });
+  const screen = await renderInShell(<MrList repo={repoOf()} focused onOpen={() => undefined} onNew={() => undefined} />, createHosts(link, 'gitlab.mrs', {}), { width: 160, height: 40 });
+  t.after(() => screen.destroy());
+  await screen.press('f', 'return', 'down', 'return');
+  assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 1, author: 'ann' });
+  assert.match(await screen.frame(), /Author: ann/);
+  await screen.press('f', 'escape');
+  assert.deepEqual(asked(link).at(-1), { state: 'opened', page: 1, author: 'ann' });
 });
 
 test('a failed read says what GitLab said', async (t) => {

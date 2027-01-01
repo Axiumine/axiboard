@@ -6,6 +6,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import type { Overlap, Overlaps } from '../../../common/pr-overlap';
+import { overlapHeadline } from '../../../../shared/src/pull-conflicts-model';
 
 export type OverlapAsk = { forge: 'github' | 'gitlab'; remote: string | null | undefined; number: number };
 
@@ -54,11 +55,6 @@ async function read(projectId: string, folder: string, ask: OverlapAsk): Promise
 }
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
-
-function headline(count: number, noun: string): string {
-  const open = plural(count, `open ${noun}`);
-  return `${open} ${count === 1 ? 'changes' : 'change'} the same files`;
-}
 
 function Item({ item, sign }: Readonly<{ item: Overlap; sign: string }>): ReactElement {
   const name = `${sign}${item.number} ${item.title}`;
@@ -111,7 +107,7 @@ export function PullOverlap({ projectId, folder, ask }: Readonly<{ projectId: st
         drawn.set(key, { found, open: e.currentTarget.open });
       }}
     >
-      <summary>{headline(count, noun)}</summary>
+      <summary>{overlapHeadline(count, noun)}</summary>
       {found.items.map((item) => (
         <Item key={item.number} item={item} sign={sign} />
       ))}

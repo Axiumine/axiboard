@@ -78,7 +78,7 @@ test('the overview says where the merge request stands', async (t) => {
   const link = linkFor();
   const screen = await show(t, link);
   const frame = await screen.frame();
-  for (const part of [/Draft · 1 approval needed · 1 unresolved thread/, /Merge: It is a draft/, /Assignees: ann · Reviewers: bob · Milestone: v1/, /bug/, /The last merge failed/, /draft · Ann · feature → main/]) assert.match(frame, part);
+  for (const part of [/Draft · 1 unresolved thread/, /1 approval left of 1/, /Merge: It is a draft/, /Assignees: ann · Reviewers: bob · Milestone: v1/, /bug/, /The last merge failed/, /draft · Ann · feature → main/]) assert.match(frame, part);
   await screen.press('.');
   assert.match(await screen.frame(), /Merge request !7/);
   await screen.press('escape');

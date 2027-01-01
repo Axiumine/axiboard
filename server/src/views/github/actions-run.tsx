@@ -6,14 +6,17 @@ import { formatBytes, formatDuration, runDuration, runStillGoing, shortSha, trig
 import { pollDelay } from '@axiboard/shared/actions-screen-model';
 import type { Artifact, RunAnswer } from '@axiboard/shared/remote/dto-actions';
 import { useKeys, useLoaded, type Loaded } from '../../ui/hooks';
-import { List, Message, State, Tabs, type ListRow } from '../../ui/kit';
+import { List, Message, plainText, State, Tabs, type ListRow, type Tab } from '../../ui/kit';
 import { menu } from '../forges/dialogs';
 import { useEvery } from '../forges/hooks';
 import { withRemote } from '../forges/repo';
 import { saveAsked } from '../files/save-copy';
 import { answered, joined, when, type Succeeded } from '../forges/text';
+import { BudgetWarning } from './actions-budget';
 import { askedEdit, stateOf, useActionsContext, type ActionsContext } from './actions-data';
 import { runActions, type RunPlaces } from './run-actions';
+import { RunGraph, useOpenNodes, type OpenNodes } from './run-graph';
+import { RunUsage } from './run-usage';
 
 export type ReadRun = Succeeded<RunAnswer>;
 
@@ -26,21 +29,8 @@ const TABS = [
   { id: 'jobs', title: 'Jobs' },
   { id: 'annotations', title: 'Annotations' },
   { id: 'artifacts', title: 'Artifacts' },
+  { id: 'usage', title: 'Usage' },
 ] as const;
-
-const needsOf = (answer: ReadRun, name: string): string => {
-  const needs = answer.workflow.jobs.find((job) => job.name === name)?.needs ?? [];
-  return needs.length ? `needs ${needs.join(', ')}` : '';
-};
-
-function Jobs({ answer, focused, onOpen }: Readonly<{ answer: ReadRun; focused: boolean; onOpen: (jobId: number) => void }>): ReactNode {
-  const row = (job: ReadRun['jobs'][number]): ListRow => {
-    const { mark, tone, label } = stateOf(job);
-    const spent = runDuration({ startedAt: job.startedAt, status: job.status, updatedAt: job.completedAt }, Date.now(), [job]);
-    return { mark, tone, title: job.name, detail: joined(label, formatDuration(spent), needsOf(answer, job.name)) };
-  };
-  return <List items={answer.jobs} keyOf={(job) => String(job.id)} row={row} focused={focused} onOpen={(job) => onOpen(job.id)} empty="No jobs yet." />;
-}
 
 const placeOf = (path: string, line: number | null): string => (line === null ? path : `${path}:${line}`);
 
@@ -50,7 +40,7 @@ function Annotations({ answer, focused }: Readonly<{ answer: ReadRun; focused: b
   const row = ({ item }: (typeof rows)[number]): ListRow => ({
     mark: item.level === 'failure' ? '✕' : '!',
     tone: item.level === 'failure' ? 'danger' : 'warning',
-    title: item.message,
+    title: plainText(item.message),
     detail: joined(item.title, item.path && placeOf(item.path, item.startLine)),
   });
   return <List items={rows} keyOf={(one) => String(one.at)} row={row} focused={focused} empty="No annotations." />;
@@ -64,7 +54,7 @@ function artifactMenu(context: ActionsContext, artifact: Artifact, canWrite: boo
 }
 
 function Artifacts({ answer, focused, onOpen }: Readonly<{ answer: ReadRun; focused: boolean; onOpen: (artifact: Artifact) => void }>): ReactNode {
-  const row = (artifact: Artifact): ListRow => ({ title: artifact.name, detail: joined(formatBytes(artifact.size), artifact.expiresAt && `expires ${when(artifact.expiresAt)}`) });
+  const row = (artifact: Artifact): ListRow => ({ title: plainText(artifact.name), detail: joined(formatBytes(artifact.size), artifact.expiresAt && `expires ${when(artifact.expiresAt)}`) });
   return <List items={answer.artifacts} keyOf={(artifact) => String(artifact.id)} row={row} focused={focused} onOpen={onOpen} empty="No artifacts." />;
 }
 
@@ -103,22 +93,40 @@ function runMenuOfPage(props: RunPageProps): Promise<void> {
   return runActions(context, run, { canWrite, places, onPage: true, more });
 }
 
-function Shown(props: RunPageProps): ReactNode {
+function tabsOf(answer: ReadRun): Tab[] {
+  const annotations = Object.values(answer.annotations).reduce((all, job) => all + job.total, 0);
+  const counts = { jobs: answer.jobs.length, annotations, artifacts: answer.artifacts.length, usage: '' };
+  return TABS.map(({ id, title }) => ({ id, title: `${title} ${counts[id]}`.trim() }));
+}
+
+function TabBody({ tab, nodes, ...props }: Readonly<RunPageProps & { tab: string; nodes: OpenNodes }>): ReactNode {
   const { context, answer, canWrite, focused, places } = props;
-  const [tab, setTab] = useState('jobs');
-  const waiting = answer.pendingDeployments.some((one) => one.canApprove);
-  useKeys(focused, [{ key: '.', label: 'actions', run: () => void runMenuOfPage(props) }, ...(waiting ? [{ key: 'v', label: 'review', run: () => places.review(answer) }] : [])]);
-  const counts = { jobs: answer.jobs.length, annotations: Object.values(answer.annotations).reduce((all, job) => all + job.total, 0), artifacts: answer.artifacts.length };
+  if (tab === 'annotations') return <Annotations answer={answer} focused={focused} />;
+  if (tab === 'artifacts') return <Artifacts answer={answer} focused={focused} onOpen={(artifact) => void artifactMenu(context, artifact, canWrite)} />;
+  if (tab === 'usage') return <RunUsage jobs={answer.jobs} focused={focused} onOpen={places.job} />;
   return (
     <>
-      <Message text={answer.run.title} tone="text" />
+      {answer.workflow.error ? <Message text={plainText(`The graph follows the jobs GitHub lists: ${answer.workflow.error}`)} /> : null}
+      <RunGraph answer={answer} nodes={nodes} focused={focused} onOpen={places.job} />
+    </>
+  );
+}
+
+function Shown(props: RunPageProps): ReactNode {
+  const { answer, focused, places } = props;
+  const [tab, setTab] = useState('jobs');
+  const nodes = useOpenNodes();
+  const waiting = answer.pendingDeployments.some((one) => one.canApprove);
+  useKeys(focused, [{ key: '.', label: 'actions', run: () => void runMenuOfPage(props) }, ...(waiting ? [{ key: 'v', label: 'review', run: () => places.review(answer) }] : [])]);
+  return (
+    <>
+      <Message text={plainText(answer.run.title)} tone="text" />
       {summaryOf(answer).map((line) => (
-        <Message key={line} text={line} />
+        <Message key={line} text={plainText(line)} />
       ))}
-      <Tabs tabs={TABS.map(({ id, title }) => ({ id, title: `${title} ${counts[id]}` }))} active={tab} onChange={setTab} focused={focused} />
-      {tab === 'jobs' ? <Jobs answer={answer} focused={focused} onOpen={places.job} /> : null}
-      {tab === 'annotations' ? <Annotations answer={answer} focused={focused} /> : null}
-      {tab === 'artifacts' ? <Artifacts answer={answer} focused={focused} onOpen={(artifact) => void artifactMenu(context, artifact, canWrite)} /> : null}
+      <BudgetWarning rate={answer.rate} />
+      <Tabs tabs={tabsOf(answer)} active={tab} onChange={setTab} focused={focused} />
+      <TabBody {...props} tab={tab} nodes={nodes} />
     </>
   );
 }

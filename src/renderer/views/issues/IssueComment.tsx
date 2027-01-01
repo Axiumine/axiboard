@@ -3,6 +3,7 @@
 // An issue's description or one of its comments, as GitHub's page shows it: who and when, the text as GitHub
 // renders it, the reactions, and what the account may do (react, edit, hide, delete, copy the link).
 import type { MouseEvent, ReactElement } from 'react';
+import { ISSUE_HIDE_REASONS as HIDE_REASONS, ISSUE_REACTIONS as REACTIONS, ISSUE_ROLES as ROLES } from '../../../../shared/src/issues-model';
 import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
@@ -16,34 +17,7 @@ import type { IssueCtx } from './issue-actions';
 import type { Message } from './model';
 import { Icon } from './parts';
 
-export const REACTIONS: readonly [content: string, emoji: string, name: string][] = [
-  ['THUMBS_UP', '👍', '+1'],
-  ['THUMBS_DOWN', '👎', '-1'],
-  ['LAUGH', '😄', 'Laugh'],
-  ['HOORAY', '🎉', 'Hooray'],
-  ['CONFUSED', '😕', 'Confused'],
-  ['HEART', '❤️', 'Heart'],
-  ['ROCKET', '🚀', 'Rocket'],
-  ['EYES', '👀', 'Eyes'],
-];
-
-const HIDE_REASONS: readonly [reason: string, label: string][] = [
-  ['SPAM', 'Spam'],
-  ['ABUSE', 'Abuse'],
-  ['OFF_TOPIC', 'Off topic'],
-  ['OUTDATED', 'Outdated'],
-  ['DUPLICATE', 'Duplicate'],
-  ['RESOLVED', 'Resolved'],
-];
-
-const ROLES: Record<string, string> = {
-  OWNER: 'Owner',
-  MEMBER: 'Member',
-  COLLABORATOR: 'Collaborator',
-  CONTRIBUTOR: 'Contributor',
-  FIRST_TIME_CONTRIBUTOR: 'First-time contributor',
-  FIRST_TIMER: 'First-timer',
-};
+export { ISSUE_REACTIONS as REACTIONS } from '../../../../shared/src/issues-model';
 
 /** The reactions asked for a message: a menu of the eight GitHub has, the ones already given ticked. */
 function reactionMenu(ctx: IssueCtx, message: Message, anchor: Element): void {

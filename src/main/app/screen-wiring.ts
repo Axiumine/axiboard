@@ -167,7 +167,6 @@ class ScreenAccess {
   /** What the rest of the app may know of it. */
   forApp(): ScreenOfApp {
     return {
-      isOpenTo: (id) => this.consents.isOpenTo(id),
       looks: this.looks,
       hands: (deps) => this.hands(deps),
       onStop: (listener) => {
@@ -293,8 +292,6 @@ class ScreenAccess {
 
 /** What the rest of the app may know of it. */
 export interface ScreenOfApp {
-  /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
-  isOpenTo: (sessionId: string) => boolean;
   looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>;
   /** What the system lets the app see. */
   sees: Eyes['sees'];

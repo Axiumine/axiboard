@@ -12,7 +12,6 @@ import { fieldsOf, isList } from '../common/unknown-values';
 import { originOfClient } from './local-client';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
-import { phoneWords } from './remote-typing';
 import { isLaunchSpec } from './remote-launch-checks';
 import { byCodeUnit } from './knowledge-text';
 
@@ -450,9 +449,7 @@ export function refusal(method: string, args: unknown[]): string | null {
 /** What a phone is told of a handler that failed. */
 const failure = (err: unknown): { error: string } => ({ error: String(fieldsOf(err).message || err) });
 
-/** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
-export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined>; isScreenOpenTo?: (sessionId: string) => boolean }) {
-  const heldBack = phoneWords(isScreenOpenTo);
+export function createRemoteApi({ getHandler, localMethods = {} }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined> }) {
   const implementation = (spec: MethodSpec): Implementation | null | undefined => {
     if (spec.run) return { local: spec.run };
     return spec.local ? localImplementation(localMethods[spec.channel]) : getHandler(spec.channel);
@@ -474,7 +471,7 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
     if (!isList(args)) return { error: `Wrong parameters for ${method}` };
-    const refused = refusal(method, args) ?? heldBack(method, args);
+    const refused = refusal(method, args);
     if (refused !== null) return { error: refused };
     try {
       const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args, client));

@@ -48,11 +48,6 @@ export class Consents {
     return [...(this.given.get(sessionId)?.values() ?? [])].some((until) => this.now() < until);
   }
 
-  /** The same, or it waits for the user to say so: what is written to it now it may read with their yes. */
-  isOpenTo(sessionId: string): boolean {
-    return this.hasSome(sessionId) || [...this.followed].some(({ id, isAsking }) => isAsking && id === sessionId);
-  }
-
   /** Does this for a session that looks, whose id may change before it is done. */
   async during<T>(sessionId: string, todo: (who: Follower) => Promise<T>): Promise<T> {
     const who = { id: sessionId, isAsking: false };

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
 - The questions about the screen and those of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. Only one that a Mac follows with Touch ID or the password stays at that Mac.
+- A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
+- With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
 
 ### Fixed
 

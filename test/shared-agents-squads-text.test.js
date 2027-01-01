@@ -124,6 +124,9 @@ test('how many were changed, exported and imported', () => {
   assert.deepEqual([T.changedText('squads', 1), T.changedText('agents', 2)], ['You changed or deleted 1 squad of Axiboard.', 'You changed 2 agents of the catalog.']);
   assert.deepEqual([T.exportedAgentsText('squads', 12), T.exportedAgentsText('agents', 1)], ['Exported 12 squads.', 'Exported 1 agent.']);
   assert.equal(T.importedAgentsText({ agents: 1, squads: 2 }), 'Imported 2 squads and 1 agent.');
+  assert.equal(T.importedAgentsText({ agents: 3, squads: 0 }), 'Imported 3 agents.');
+  assert.equal(T.importedAgentsText({ agents: 0, squads: 1 }), 'Imported 1 squad.');
+  assert.equal(T.importedAgentsText({ agents: 0, squads: 0 }), 'Imported nothing.');
 });
 
 test('an import in a line, and what it would write', () => {

@@ -220,7 +220,8 @@ function changedText(kind: AgentsFileKind, count: number): string {
 const exportedAgentsText = (kind: AgentsFileKind, count: number): string => `Exported ${counted(count, kind === 'squads' ? 'squad' : 'agent')}.`;
 
 function importedAgentsText({ agents, squads }: AgentsImported): string {
-  return `Imported ${counted(squads, 'squad')} and ${counted(agents, 'agent')}.`;
+  const parts = [...(squads ? [counted(squads, 'squad')] : []), ...(agents ? [counted(agents, 'agent')] : [])];
+  return `Imported ${parts.join(' and ') || 'nothing'}.`;
 }
 
 /** What an import writes; the others are here already. */

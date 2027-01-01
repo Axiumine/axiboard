@@ -253,9 +253,12 @@ test('agents that main cannot compare are not said to be changed', async () => {
   must(page.api.getChangedAgents).mockRejectedValue(new Error('No'));
   await open();
   expect(screen.getByText('The agents of the catalog are as it brings them.')).toBeVisible();
+  const before = fake('getChangedAgents').mock.calls.length;
   answers('getChangedAgents', { error: 'No' });
+  answers('getAgentProfiles', [...ROWS]);
   act(() => page.emit('onAgentProfilesChanged', null));
   await flush();
+  expect(fake('getChangedAgents').mock.calls.length).toBeGreaterThan(before);
   expect(button('Restore the default agents')).toBeDisabled();
   answers('restoreDefaultSquads', { error: 'Busy' });
   await user.click(button('Restore the default squads'));

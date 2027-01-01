@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const conflicts = require('../shared/src/pull-conflicts-model.ts');
 const filters = require('../shared/src/gitlab-mr-filters.ts');
 const gitlab = require('../shared/src/gitlab-model.ts');
+const issues = require('../shared/src/issues-model.ts');
 const search = require('../shared/src/pulls-search-model.ts');
 
 test('the words of a conflict and what was chosen', () => {
@@ -108,8 +109,8 @@ test('the prompt of several repositories, the search line and the empty words', 
     { repo: undefined, prs: [] },
     { repo: { nameWithOwner: 'o/b' }, prs: [{ number: 2 }] },
   ]);
-  assert.match(text, /this pull request in o\/a: #1\./);
-  assert.match(text, /in o\/b: #2\./);
+  assert.match(text, /this pull request in o\/a on GitHub: #1\./);
+  assert.match(text, /in o\/b on GitHub: #2\./);
   const counts = { failed: 0, error: '', read: 1, unread: 0, total: 2, matching: 1 };
   assert.equal(search.prSearchStatusText(counts), '1 of 2 pull requests match');
   assert.equal(search.prSearchStatusText({ ...counts, unread: 1 }), 'Searching descriptions, comments and files: 1 of 2 read');
@@ -119,4 +120,53 @@ test('the prompt of several repositories, the search line and the empty words', 
   assert.equal(search.prNarrowedText('No open pull requests', [], ' '), 'No open pull requests');
   assert.equal(search.prNarrowedText('No open pull requests', ['ann'], 'x'), 'No open pull requests by ann matching “x”');
   assert.equal(search.prNarrowedText('None', ['ann', 'bob', 'cat'], ''), 'None by ann, bob or cat');
+});
+
+test('the resolution made from the choices of each file, or none while one is missing', () => {
+  const sides = { path: 'a', resolve: 'sides' };
+  const blocks = { path: 'b', resolve: 'blocks', blocks: [{}, {}] };
+  const drafts = new Map([
+    ['a', 'theirs'],
+    [conflicts.blockKey('b', 0), 'both'],
+    [conflicts.blockKey('b', 1), { text: 'x' }],
+  ]);
+  assert.deepEqual(conflicts.choicesOf([sides, blocks], drafts), [
+    { path: 'a', side: 'theirs' },
+    { path: 'b', blocks: ['both', { text: 'x' }] },
+  ]);
+  assert.equal(conflicts.choicesOf([sides, { path: 'c' }], drafts), null);
+  assert.equal(conflicts.choicesOf([sides], new Map([['a', 'both']])), null);
+  assert.equal(conflicts.choicesOf([blocks], new Map()), null);
+});
+
+test('the prompt of a session that resolves conflicts, and the words of the page', () => {
+  const request = { forge: 'gitlab', number: 7, project: 'host group/app', branch: 'fix\nthis', base: 'main', repoPath: '/work/app' };
+  assert.equal(conflicts.conflictItem(request), 'group/app!7');
+  const prompt = conflicts.conflictPrompt(request, ['a.ts']);
+  assert.match(prompt, /GitLab merge request !7 of host\/group\/app \(fix this into main\)/);
+  assert.match(prompt, /Files in conflict:\n- a\.ts/);
+  assert.doesNotMatch(conflicts.conflictPrompt({ ...request, forge: 'github', project: 'o/r' }, []), /Files in conflict/);
+  assert.deepEqual(Object.keys(conflicts.NOTE_WORDS), ['binary', 'too-large', 'no-text']);
+  assert.equal(conflicts.READING_WORDS, 'Fetching the two branches and merging them…');
+  assert.equal(conflicts.CUT_WORDS, 'Not every conflict of this file is shown.');
+  assert.equal(conflicts.NOT_HERE_WORDS, 'This conflict cannot be resolved here: use an agent.');
+});
+
+test('the choices of the merge request menus, and the words the apps share', () => {
+  assert.equal(filters.DEFAULT_SORT, 'created-desc');
+  assert.deepEqual(
+    filters.SORTS.map(([key]) => key),
+    ['created-desc', 'created-asc', 'updated-desc', 'updated-asc'],
+  );
+  assert.deepEqual(
+    filters.DRAFTS.map(([value]) => value),
+    ['', 'yes', 'no'],
+  );
+  assert.deepEqual(
+    filters.FILTER_NAMES.map(([key]) => key),
+    ['author', 'assignee', 'reviewer', 'labels', 'milestone', 'target', 'draft', 'sort'],
+  );
+  assert.deepEqual(gitlab.mrPipelineWords('success'), { kind: 'ok', words: 'passed' });
+  assert.deepEqual(gitlab.mrPipelineWords('odd_one'), { kind: 'none', words: 'odd one' });
+  assert.equal(issues.GITLAB_LOCKED, "This discussion is locked: only the project's members can comment.");
 });

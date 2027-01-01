@@ -112,7 +112,7 @@ test('typing, unsaved text, unsent drafts and transfers hold the restart, and sa
   expect(restart.activityNow().drafts).toBe(true);
   drafts.clearDraft('s1');
   // A send with no answer is still to be looked at, with nothing left in the field.
-  drafts.useDrafts.setState({ bySession: { s1: { text: '', attachments: [], doubt: { session: 's1', line: true, text: '', ids: [] } } } });
+  drafts.useDrafts.setState({ bySession: { s1: { text: '', attachments: [], doubt: { session: 's1', line: true, text: '', ids: [], enter: false } } } });
   expect(restart.activityNow().drafts).toBe(true);
   drafts.clearDraft('s1');
   pulls.setPullDraft('c1', 'a comment');

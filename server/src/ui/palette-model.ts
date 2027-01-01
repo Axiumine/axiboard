@@ -8,6 +8,8 @@ import { keyOf, type Shortcuts } from './commands';
 import type { Choice, ViewDefinition, ViewTarget } from './contract';
 import { keyLabel } from './key-store';
 import type { LiveSessions } from './live-sessions';
+import { PLACES } from './place-commands';
+import { plainText } from './plain-text';
 import { listedProjects, sessionsOf } from './sidebar-model';
 import { fits, plainTarget } from './tabs-model';
 
@@ -18,6 +20,8 @@ export interface Command {
   readonly run: () => void;
   /** The keys that run it, as the palette shows them. */
   readonly keys?: string;
+  /** It goes to a place by its name: listed once something is typed, unless it was used last. */
+  readonly jump?: 'project' | 'session';
 }
 
 export interface CommandSources {
@@ -31,22 +35,49 @@ export interface CommandSources {
 
 const GROUPS = { app: 'Axiboard', project: 'Project', session: 'Session' } as const;
 
-function viewCommands({ views, target, open }: CommandSources): Command[] {
-  return views.filter((view) => !view.hidden && fits(view.scope, target)).map((view) => ({ id: `view:${view.id}`, label: view.title, group: GROUPS[view.scope], run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) }));
+/** The desktop's names of the views of the Git tab. */
+const GIT: ReadonlyMap<string, string> = new Map([
+  ['git.changes', 'Git: Changes'],
+  ['git.graph', 'Git: History'],
+  ['git.settings', 'Git: Settings'],
+  ['github.pulls', 'Git: Pull Requests'],
+  ['github.issues', 'Git: Issues'],
+  ['github.actions', 'Git: Actions'],
+  ['worktrees.list', 'Git: Worktrees'],
+  ['gitlab.mrs', 'Git: GitLab Merge Requests'],
+  ['gitlab.issues', 'Git: GitLab Issues'],
+  ['gitlab.pipelines', 'Git: GitLab Pipelines'],
+]);
+
+/** The row of a view that is on none of the offered commands (place-commands.ts). */
+function viewRow(view: ViewDefinition, { target, open }: CommandSources): Command {
+  const git = GIT.get(view.id);
+  const named = git ? { label: git, group: 'Git' } : { label: view.title, group: GROUPS[view.scope] };
+  return { id: `view:${view.id}`, ...named, run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) };
+}
+
+function viewCommands(sources: CommandSources): Command[] {
+  const { views, target, actions } = sources;
+  const offered = new Set(actions.map(({ id }) => id));
+  const covered = new Set(PLACES.filter(({ id, focusOn }) => !focusOn && offered.has(id)).map(({ view }) => view));
+  return views.filter((view) => !view.hidden && fits(view.scope, target) && !covered.has(view.id)).map((view) => viewRow(view, sources));
 }
 
 function placeCommands({ data, open }: CommandSources): Command[] {
   const projects = listedProjects(data.projects);
   const sessionCommand = (session: Session): Command => {
     const owner = projectOf(session, data.projects);
+    const title = sessionTitle(session);
     return {
       id: `session:${session.sessionId}`,
-      label: sessionTitle(session),
+      // Its agent's name after it, as on the desktop, so that typing that name finds it.
+      label: session.agentName ? `${title} · ${session.agentName}` : title,
+      jump: 'session',
       group: `Go to session · ${owner?.name ?? 'no project'}`,
       run: () => open(undefined, { sessionId: session.sessionId, folder: session.projectPath, ...(owner ? { projectId: owner.id } : {}) }),
     };
   };
-  return [...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', run: () => open(undefined, { projectId: project.id, folder: project.root }) })), ...sessionsOf(data).map(sessionCommand)];
+  return [...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', jump: 'project' as const, run: () => open(undefined, { projectId: project.id, folder: project.root }) })), ...sessionsOf(data).map(sessionCommand)];
 }
 
 export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...sources.actions, ...placeCommands(sources)];
@@ -67,8 +98,28 @@ export function bestFirst<T extends { label: string; group: string }>(commands: 
   return matchCommands(commands, query).sort((a, b) => exact(b) - exact(a));
 }
 
-/** The commands a typed text names; with nothing typed, the ones used last first. */
+const SESSIONS = '>!';
+
+/**
+ * What a typed text names, the likeliest first; as on the desktop, `>!` names the open sessions alone and `>` changes
+ * nothing. With nothing typed, the ones used last and then the commands: a place is listed once it is typed.
+ */
+function listed(commands: readonly Command[], recent: readonly string[], query: string): Command[] {
+  if (query.startsWith(SESSIONS))
+    return bestFirst(
+      commands.filter(({ jump }) => jump === 'session'),
+      query.slice(SESSIONS.length),
+    );
+  const typed = query.replace(/^>/, '');
+  if (typed.trim()) return bestFirst([...commands], typed);
+  return recentFirst(
+    recent,
+    commands.filter(({ jump }) => !jump),
+    commands.filter(({ jump }) => jump),
+  );
+}
+
 export function choicesFor(commands: readonly Command[], recent: readonly string[], query: string): Choice[] {
-  const ordered = query.trim() ? bestFirst([...commands], query) : recentFirst(recent, [...commands]);
-  return ordered.map((command) => ({ id: command.id, title: command.label, detail: command.keys ? `${command.group} · ${command.keys}` : command.group }));
+  // Titles and names are others' text: drawn without control characters.
+  return listed(commands, recent, query).map((command) => ({ id: command.id, title: plainText(command.label), detail: plainText(command.keys ? `${command.group} · ${command.keys}` : command.group) }));
 }

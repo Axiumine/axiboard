@@ -13,6 +13,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { useDraft } from '../../src/ui/drafts';
 import { useKeys } from '../../src/ui/hooks';
 import { preference, usePreference } from '../../src/ui/preferences';
+import { VIEWS as SHORTCUT_VIEWS } from '../../src/views/shortcuts/index';
 import { createDemoLink } from '../support/demo-data';
 import { createFakeLink } from '../support/fake-link';
 import { draw } from '../support/harness';
@@ -62,31 +63,41 @@ test('a view offers commands and menus for as long as it is there, and keeps a p
 });
 
 const Nothing = (): null => null;
-const VIEWS: ViewDefinition[] = [{ id: 'overview.all', title: 'Overview', scope: 'app', component: Nothing }];
+const VIEWS: ViewDefinition[] = [{ id: 'overview.all', title: 'Overview', scope: 'app', component: Nothing }, ...SHORTCUT_VIEWS];
 
-test('a command gets another key from "Keys and shortcuts", which the palette and the status line show', async () => {
+test('"Keys and shortcuts" opens the page, and a key changed there is the palette’s and the status line’s', async () => {
   const hosts = createAppHosts(VIEWS);
   const screen = await draw(<App link={createDemoLink()} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
   await screen.press('ctrl+]', 'h');
-  assert.match(await screen.frame(), /Keys and shortcuts[\s\S]*Command palette[\s\S]*ctrl\+] space/);
-  await screen.type('Zoom');
-  await screen.press('return');
-  assert.match(await screen.frame(), /Key of "Zoom the view"/);
-  await screen.press('backspace');
-  await screen.type('y');
-  await screen.press('return');
-  assert.deepEqual(hosts.preferences.get(SHORTCUTS), { zoom: 'y' });
+  assert.match(await screen.frame(), /Prefix key[\s\S]*New, for where you are/);
+  await screen.run(() => hosts.preferences.set(SHORTCUTS, { zoom: 'y' }));
   await screen.press('ctrl+]');
   assert.match(await screen.frame(), /y zoom/);
   await screen.press('y');
   assert.doesNotMatch(await screen.frame(), /≡ Axiboard/);
   await screen.press('ctrl+]', 'space');
+  await screen.type('Zoom the view');
   assert.match(await screen.frame(), /Zoom the view +Shell · ctrl\+] y/);
   // The palette has no menu of its own: a right click chooses, as a left one.
   const frame = await screen.frame();
-  const y = frame.split('\n').findIndex((line) => line.includes('Zoom the view'));
+  const y = frame.split('\n').findIndex((line) => line.includes('Shell · ctrl+] y'));
   const x = frame.split('\n')[y]?.indexOf('Zoom the view') ?? 0;
   await screen.run(() => screen.setup.mockMouse.click(x, y, MouseButtons.RIGHT));
+  assert.match(await screen.frame(), /≡ Axiboard/);
+  await screen.destroy();
+});
+
+test('a desktop key the terminal sends runs its command from anywhere, and the palette keeps what it ran', async () => {
+  const hosts = createAppHosts(VIEWS);
+  const link = createDemoLink();
+  link.answer('get-shortcuts', { zoom: 'Alt+KeyZ', 'command-palette': 'Alt+KeyP' });
+  const screen = await draw(<App link={link} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
+  await screen.press('alt+p');
+  assert.match(await screen.frame(), /Go to or run/);
+  await screen.type('Read projects');
+  await screen.press('return');
+  assert.deepEqual(hosts.preferences.kept.get()['paletteRecent'], ['reload']);
+  await screen.press('alt+x');
   assert.match(await screen.frame(), /≡ Axiboard/);
   await screen.destroy();
 });

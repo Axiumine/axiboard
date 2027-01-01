@@ -1740,13 +1740,15 @@ It needs the same user, data folder (`AXIBOARD_DATA_DIR`) and version as the fir
 
 ### Keys
 
-A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `?` lists the keys of the view, `q` quits and `esc` cancels. The palette also makes a new project, a new track of the project in front and a new scheduled task.
+A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `?` lists the keys of the view, `q` quits and `esc` cancels. The palette runs the desktop's commands: new sessions (**Start a session…** asks the CLI and then the model), Git on a repository of the project in front, each project tab and page, each page of Settings, the theme, compacting the database and updates. It lists what you used last first, and projects and sessions once you type; `>!` lists the open sessions alone.
 
 The last line shows the keys that work where you are. Where they do not all fit, it ends in `…`: a click on it, or `?` outside a text field and a terminal, lists every one of them, and runs the one you choose. From a terminal it is `ctrl+]` then `?`.
 
-`k` and `j` go to the previous and next open session, in the side bar's order. `d` starts a new session like the one in front, with its CLI, model and permissions, in its folder, project and track.
+`k` and `j` go to the previous and next open session, in the side bar's order. `d` is **New, for where you are**: in a session, a new one like it, with its CLI, model and permissions, in its folder, project and track; with no session in front, the project's usual session, or a new project.
 
-`m` opens the actions of the session in front (a right click on a session does too). `h` lists every command with its key, and changes the key of the one you choose; the change is kept. A few keys cannot be used, as most terminals send them as another one (`ctrl+i` is `tab`, `ctrl+m` is `enter`).
+A capital letter after `ctrl+]` is one of the everyday commands: `K` stop, `R` rename, `F` fork, `P` pin, `A` archive, `U` read or unread, `C` commands, `Q` ask an agent, `B` improve the prompt, `M` view messages, `H` from the Chat to the terminal and back, `N` the New menu, `T` new terminal, `W` notifications, `X` Task Manager, `S` Settings, and `O`, `L`, `I`, `D`, `E`, `G` for the project's Overview, Sessions, Plan, Todos, Files and Git.
+
+`m` opens the actions of the session in front (a right click on a session does too). `h` opens **Settings › Shortcuts**, with every command and its keys. There `c` records the key pressed after `ctrl+]`, kept on this terminal; `o` records a key on its own, which is the desktop's shortcut and holds in the desktop app of the same data folder too; `x` removes a key, `r` resets a command and `shift+r` all of them, and the first row changes the prefix. A key on its own runs here, inside a session too, where the terminal sends it: most send no `ctrl+shift`. A few keys cannot be used, as most terminals send them as another one (`ctrl+i` is `tab`, `ctrl+m` is `enter`).
 
 `v` and `s` split: right of the session in front or under it, with a session like it (its CLI, model and permissions), another CLI with the folder's defaults, a plain terminal, or one set up in the New session form. `a` adds an open session of the project to the split. The tabs and the actions are those of the pane in front. In a split, `ctrl` with an arrow goes to the pane that way, `alt` with an arrow moves the border (the mouse drags it), `e` makes the sizes even, `o` shows the pane in front alone and back, and `x` takes it out of the split: its session goes on. A plain terminal that ends leaves its split by itself. A split is kept across restarts. **Split…** in a session's menu does the same. Some terminals keep `ctrl` or `alt` with an arrow for themselves: give those commands other keys with `h`. A pane too small for a terminal (20 columns, 5 rows) is not made: the program offers the other direction where it fits, or the new pane alone on screen.
 
@@ -1764,6 +1766,8 @@ In **Needs you** the cursor stays on the need you chose while the list changes, 
 
 A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats) and what the program is doing. On a narrow screen what matters least goes first.
 
+**Improve prompt** (`ctrl+]` then `shift+b`) reads what is typed in the CLI's box from the terminal on screen, and opens a window over the page: correct the text, choose the context for this run, and press **Improve** (`ctrl+s`). The original stands under the rewrite, with **Try again**, **Copy**, **Insert** and **Replace in terminal** (`ctrl+s` again). Nothing is sent, and Replace is held where the desktop holds it. With no terminal on screen, write or paste the prompt in the window.
+
 The side bar marks each session with its state, pin, agent, schedule, who started it, context used and, outside the project's folder, branch. `.` or a right click opens the menu of a session or a project; left and right fold a project. `ctrl+]` then `t` hides or shows the side bar, and `-` and `=` make it narrower or wider (the mouse drags its line). Below 100 columns it shows only while it has the keyboard.
 
 ### Lists of sessions
@@ -1779,7 +1783,7 @@ The program opens where you left it. With no place to come back to, it opens on 
 
 ### Starting and going on
 
-**New session** offers the projects, their tracks and attached folders, and the recent folders; for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. The form says when the CLI you picked is not installed, with the command that installs it, and so do **Continue in…**, **New squad…**, a scheduled task, an agent's settings and a review. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI.
+**New session** offers the projects, their tracks and attached folders, and the recent folders; for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. The form says when the CLI you picked is not installed, with the command that installs it, and so do **Continue in…**, **New squad…**, a scheduled task, an agent's settings and a review. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI: `e` opens the file of a skill or command of yours. Under the Chat `/` opens it too, and **Insert** then writes in the message box.
 
 ### In a session's terminal
 
@@ -1813,6 +1817,22 @@ A question of Axiboard's comes up in a corner over any page, and takes no key: `
 ### Notifications and Send
 
 `enter` on a notification marks it read and goes to what it is about: the terminal of a session that runs, the last messages of a stopped one, the page of an agent, a proposed change or the setup of a project. What a device sent opens with its text whole: `c` copies it and `s` saves its files. The keys of one notification are `m` (read), `u` (unread), `a` (archive) and `x` (delete); with `shift` they do the same to all of the box. In the list, `s` opens **Send**: a text and files to all your other devices or to some of them, the files picked with `ctrl+o` or written one path a line.
+
+### Tasks
+
+**Tasks**, a tab of a project, runs the `.vscode/tasks.json` of each of its folders; the menu of a worktree or of a folder, in a project or not, opens its own. `r` runs or restarts a task, `x` stops it, `shift+x` stops all that run, and `enter` opens its output. The output is a terminal, with its colours and its size: while the task runs every key goes to it, `ctrl+c` and the arrows too, and **Stop** and **Restart** are buttons and commands of the palette. Once it has ended, `r` runs it again, the scroll keys read what it wrote and `esc` goes back.
+
+### The software factory and scheduled tasks
+
+The **Factory** tab counts the jobs that wait for you. A job that asks, opened from what waits, has its answer box open; a spec that waits is shown (`s` hides it). In a box `ctrl+s` sends and `esc` keeps the draft. `p` opens the pull request of a job and `l` copies its address. In the queue `/` filters by title. In the settings `ctrl+o` has the rest, OpenRouter's models among it, all of them or the free ones.
+
+**Scheduled tasks** say when each runs next, and why one does not start; `s` shows the starts that were skipped and `p` turns one off or on. In the editor `ctrl+p` is **Start from**, `ctrl+t` tests a check and `ctrl+x` deletes the task. In the calendar `t` goes back to today.
+
+### Activity, Stats and Installers
+
+- **Activity**: `l` lists the largest outputs, `t` and `c` search the actions of a tool or of a command, and `b` filters the search by tool. On an action `y` copies what it was aimed at and `s` shows it in its conversation. `shift+v` schedules the review of the harness each week, and `h` downloads the history, by parts and for a period or from a day to another.
+- **Stats**: the map of the year, tokens and messages of the last 30 days, the totals with the streaks and the tokens of each model, then the limits with the plan, credits and resets, and the accounts.
+- **Installers**: `f` shows several categories at once, `p` copies the prompt for a plain terminal, and **Install prompt** in the settings (`s`) is edited or reset there.
 
 ### Changes to review
 

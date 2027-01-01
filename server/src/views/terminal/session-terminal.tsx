@@ -15,7 +15,7 @@
 // Many sessions writing at once: the engine gathers each one's output for 5 ms (engine/link.ts), a write goes straight to
 // the embedded terminal with no state of React changed, and the renderer draws at most 90 frames a second (ui/run.tsx)
 // however often it is written to.
-import { EmbeddedTerminalRenderable, type BoxRenderable } from '@opentui/core';
+import type { BoxRenderable } from '@opentui/core';
 import { isList } from '@axiboard/shared/is-record';
 import { liveFromStates } from '@axiboard/shared/session-rows';
 import { useFocus, useRenderer } from '@opentui/react';
@@ -25,7 +25,7 @@ import { useProgramCopy } from '../../ui/clipboard';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { PreferencesContext } from '../../ui/preferences';
 import { Message } from '../../ui/state';
-import { TerminalBox, type TerminalHandle } from '../../ui/terminal-box';
+import { TerminalBox, terminalIn, type TerminalHandle } from '../../ui/terminal-box';
 import { useTheme } from '../../ui/theme';
 import { useWidth } from '../../ui/use-width';
 import { createAttachment, LEAST, passive, tooSmall, type AttachState, type Attachment } from './attachment';
@@ -165,9 +165,6 @@ function TooSmall(): ReactNode {
     </box>
   );
 }
-
-/** The embedded terminal drawn in a box. */
-const terminalIn = (box: BoxRenderable | null): EmbeddedTerminalRenderable | null => box?.getChildren().find((child) => child instanceof EmbeddedTerminalRenderable) ?? null;
 
 /** What a box reads of the program's output. What the program copies goes to the clipboard, as on the desktop. */
 function useMarks(): OutputMarks {

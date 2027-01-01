@@ -5,6 +5,7 @@ import { projectSessions } from '@axiboard/shared/project-groups';
 import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import { projectSnoozed } from '@axiboard/shared/snooze';
+import { scheduleMenuItems } from '../schedules/menu';
 import { chooseAccount, chooseBranch, chooseCwd, removeIcon, removeProject, renameProject, snooze, toggleStar, wake } from './project-actions';
 import { chooseIcon, exportPlan, initGit } from './project-files';
 import { stopAll, toggleDone } from './project-flows';
@@ -43,6 +44,7 @@ function openItems(deps: Deps, project: Project): MenuItem[] {
     ...(deps.link.has('start-squad') ? [{ id: 'squad', title: 'New squad…', run: () => deps.navigation.open('sessions.squad', at) }] : []),
     { id: 'note', title: 'Note', run: () => deps.navigation.open('sessions.note', at) },
     ...(deps.link.has('save-project-brief') ? [{ id: 'brief', title: 'Brief (CLAUDE.md)', run: () => deps.navigation.open('sessions.brief', at) }] : []),
+    ...scheduleMenuItems(deps, { path: project.root, projectId: project.id }),
     ...(deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: () => deps.navigation.open('tasks.list', { ...at, folder: project.root }) }] : []),
   ];
 }

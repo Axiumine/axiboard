@@ -34,10 +34,10 @@ export function useActions(projectId: string, search: ActivitySearch) {
   return {
     ...loaded,
     actions: actionsOf(pages),
-    more: pages?.at(-1)?.more === true,
+    // Reads the next page; null when there is no more.
+    more: pages?.at(-1)?.more === true ? () => setCount((was) => was + 1) : null,
     agents: pages?.[0]?.agents ?? [],
     titles: Object.fromEntries((pages ?? []).flatMap((page) => Object.entries(page.titles ?? {}))),
-    loadMore: () => setCount((was) => was + 1),
   };
 }
 

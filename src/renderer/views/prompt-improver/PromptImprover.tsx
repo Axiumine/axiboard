@@ -8,6 +8,7 @@
 // close as the legacy view: its goldens
 // (testing/golden/r2/__goldens__/prompt-improver-*.json) pin it.
 import * as React from 'react';
+import { sourceNote } from '../../../../shared/src/prompt-improver-apply';
 import { PromptImproverController, improverModel } from './controller';
 import { ICONS } from '../../ui/icons';
 import { present } from '../../../common/present';
@@ -20,11 +21,6 @@ const PI_ICONS = {
   expand: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>',
   shrink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>',
 };
-
-function sourceNote(d: Dialog): string {
-  if (d.read.confident) return d.read.text ? 'Read from the terminal. Correct it here if needed.' : "The terminal's prompt was empty: write the prompt here.";
-  return `${d.read.reason || "Could not read the terminal's prompt."} Write or paste the prompt here.`;
-}
 
 /** Text as HTML, as utils.js's escapeHtml (a text node's serialization). */
 const esc = (text: string) =>
@@ -97,7 +93,7 @@ function promptBody({ d, live }: Phase) {
             live.original = e.currentTarget.value;
           }}
         ></textarea>
-        <span className="pi-note">{sourceNote(d)}</span>
+        <span className="pi-note">{sourceNote(d.read)}</span>
       </div>
       <div className="pi-row">
         <span className="pi-how">{`${label} rewrites it with your subscription, out of sight. Context:`}</span>

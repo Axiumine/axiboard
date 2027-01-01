@@ -16,3 +16,6 @@ export function plainText(text: string): string {
     .join('\n')
     .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''); // eslint-disable-line no-control-regex -- control characters are what it removes
 }
+
+/** Lines of a page whose words are others' (titles, commands, questions): each as plain text. */
+export const plainLines = <T extends { readonly text: string }>(lines: readonly T[]): T[] => lines.map((line) => ({ ...line, text: plainText(line.text) }));

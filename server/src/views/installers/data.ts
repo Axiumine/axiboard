@@ -47,7 +47,8 @@ export async function saveInstallerSettings(link: Link, changes: Partial<DeviceI
   await act(link, 'set-installer-settings', changes);
 }
 
-async function installPrompt(link: Link, id: string, cli: string): Promise<string> {
+/** What installs the entry with this CLI, as the computer writes it. */
+export async function installPrompt(link: Link, id: string, cli: string): Promise<string> {
   const answer = await act(link, 'get-installer-prompt', id, sessionInstallCli(cli));
   if (!('prompt' in answer)) throw new Error('There is no prompt to type.');
   return answer.prompt;

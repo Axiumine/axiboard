@@ -10,6 +10,7 @@ import { App, createAppHosts } from '../../src/ui/app';
 import { SIDEBAR_HIDDEN, SIDEBAR_WIDTH } from '../../src/ui/sidebar-size';
 import { FOLDED } from '../../src/ui/sidebar-view';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
+import { VIEWS as SHORTCUTS } from '../../src/views/shortcuts/index';
 import { VIEWS as TERMINAL } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
 import type { FakeLink } from '../support/fake-link';
@@ -204,7 +205,7 @@ test('at 80 by 24 the prefix shows every key that can follow it, and the header 
   assert.match(await shell.lineWith('⋯'), /55% ███.*● working ⋯/);
   await shell.press('ctrl+]');
   const frame = await shell.frame();
-  for (const words of [/m session/, /k\/j other session/, /d new like this/, /t hide side bar/, /h keys/, /esc cancel/]) assert.match(frame, words);
+  for (const words of [/m session/, /k\/j other session/, /d new/, /t hide side bar/, /h keys/, /esc cancel/]) assert.match(frame, words);
   await shell.press('escape');
   assert.doesNotMatch(await shell.frame(), /esc cancel/);
   await shell.destroy();
@@ -310,13 +311,13 @@ test('a prefix or a shortcut that a terminal sends as another key is refused', a
   await shell.type('ctrl+m');
   await shell.press('return');
   assert.match(await shell.frame(), /cannot tell ctrl\+m from enter/);
-  await shell.press('ctrl+]', 'h');
-  await shell.type('Zoom');
-  await shell.press('return', 'backspace');
-  await shell.type('ctrl+h');
-  await shell.press('return');
-  assert.match(await shell.frame(), /cannot tell ctrl\+h from backspace/);
   await shell.destroy();
+  // A key recorded on the Shortcuts page likewise.
+  const page = await open(engine(), 140, 30, [...VIEWS, ...SHORTCUTS]);
+  await page.press('ctrl+]', 'h');
+  await page.press('j', 'c', 'ctrl+h');
+  assert.match(await page.frame(), /cannot tell ctrl\+h from backspace/);
+  await page.destroy();
 });
 
 test('the limits are read again every five minutes', async (t) => {

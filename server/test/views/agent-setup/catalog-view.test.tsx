@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { CommandCatalog, CommandDoc } from '@axiboard/shared/command-catalog-model';
 import type { Folder } from '@axiboard/shared/remote/dto';
 import type { ViewTarget } from '../../../src/ui/contract';
+import { chatDraft } from '../../../src/ui/drafts';
 import { VIEWS } from '../../../src/views/agent-setup/index';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
 import { renderView, type Rendered } from '../../support/render-view';
@@ -160,4 +161,28 @@ test('a session that only its folder puts in the project is shown, and listed wi
   assert.ok((await asked.frame()).includes('Session: byFolder'));
   const alone = await open(t, createFakeLink(answers(one('byFolder'))));
   assert.ok((await alone.frame()).includes('Session: byFolder'));
+});
+
+test("a skill of the user's own opens its file", async (t) => {
+  const link = createFakeLink({ ...ANSWERS, 'get-skill-usage': { '/deploy': { file: '/home/x/.claude/skills/deploy/SKILL.md' } } });
+  const view = await open(t, link);
+  await view.press('right', 'e');
+  const focusOn = { filePath: '/home/x/.claude/skills/deploy/SKILL.md', panel: '1' };
+  assert.deepEqual(view.place(), { viewId: 'files.session-file', target: { sessionId: 'live', projectId: 'p1', focusOn } });
+  // A session of no project.
+  const loose = await open(t, link, { sessionId: 'far' });
+  await loose.press('right', 'e');
+  assert.deepEqual(loose.place(), { viewId: 'files.session-file', target: { sessionId: 'far', focusOn } });
+});
+
+test('from the Chat, Insert writes in the message box, and the installers are told', async (t) => {
+  const link = createFakeLink(ANSWERS);
+  const view = await open(t, link, { sessionId: 'live', projectId: 'p1', focusOn: { from: 'chat' } });
+  await view.run(() => view.hosts.stores.drafts.keep(chatDraft('live'), '/old now'));
+  await view.press('return');
+  assert.equal(view.hosts.stores.drafts.read(chatDraft('live')), '/compact now');
+  assert.deepEqual(view.place(), { viewId: 'sessions.chat', target: { sessionId: 'live', projectId: 'p1' } });
+  assert.deepEqual(typed(link), []);
+  await view.press('p');
+  assert.deepEqual(view.place(), { viewId: 'installers.list', target: { sessionId: 'live', focusOn: { from: 'chat' } } });
 });

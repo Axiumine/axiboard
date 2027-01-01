@@ -268,7 +268,7 @@ test('on a page of cards, "new session like this one" stays on the page', async 
   await screen.destroy();
 });
 
-test('"Archive all" is of every session of the folder, whatever the list shows, and a folder of no project has no tasks', async () => {
+test('"Archive all" is of every session of the folder, whatever the list shows, and a folder of no project has its tasks', async () => {
   const link = listEngine();
   const screen = await renderView(viewIn(VIEWS, 'sessions.list'), {}, link, { width: 140, height: 30 });
   const running: typeof DEFAULT_CHOICES.view = { ...DEFAULT_CHOICES.view, group: { by: 'folder' }, filters: { ...DEFAULT_CHOICES.view.filters, status: 'running' } };
@@ -281,8 +281,8 @@ test('"Archive all" is of every session of the folder, whatever the list shows, 
   // The head of Web, its two sessions, then the head of the other folder.
   await screen.press('home', 'down', 'down', 'down', '.');
   assert.equal(titleOfDialog(screen), 'code/api');
-  assert.ok(!choicesOf(screen).includes('tasks'));
-  await answer(screen, null);
+  await answer(screen, 'tasks');
+  assert.equal(screen.place().viewId, 'tasks.folder');
 });
 
 test('Escape clears the filter of the list first, then ends the search', async () => {

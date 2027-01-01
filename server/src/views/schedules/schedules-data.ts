@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The scheduled tasks of one project, or all of them with those of no project by folder, and what can be done to one.
+// The scheduled tasks of one project, or all of them with those of no project by folder, and what can be done to one:
+// the words, order and questions of the desktop's menus.
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
 import { dateText, scheduleSummary } from '@axiboard/shared/schedule-form';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
@@ -9,16 +10,19 @@ import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import type { Dialogs, ViewTarget } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
+import { plainText } from '../../ui/kit';
 import type { ListRow } from '../../ui/list';
 import { isRecord } from '../../ui/record';
 import { agentText } from './agent';
+import { lastCheckLabel, nextRunLabel, pausedText, skipLines } from './runs';
 
 export interface Schedules {
   readonly schedules: readonly Schedule[];
   readonly projects: readonly Project[];
 }
 
-export type ScheduleItem = { readonly key: string; readonly title: string } | { readonly key: string; readonly schedule: Schedule };
+/** A heading (a project, a folder or a track), or a task under it. */
+export type ScheduleItem = { readonly key: string; readonly title: string; readonly indent: number } | { readonly key: string; readonly schedule: Schedule; readonly project: Project | undefined; readonly indent: number };
 
 const isSchedule = (value: unknown): value is Schedule => isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
 
@@ -27,21 +31,41 @@ export async function readSchedules(link: Link): Promise<Schedules> {
   return { schedules: [answer].flat().filter(isSchedule), projects: tree.projects };
 }
 
-function titleOf(schedule: Schedule, projects: readonly Project[]): string {
-  if (!schedule.projectId) return shortProjectPath(schedule.cwd ?? '');
-  return projects.find((project) => project.id === schedule.projectId)?.name ?? 'Project';
+interface Group {
+  readonly title: string;
+  readonly project: Project | undefined;
+  readonly tasks: Schedule[];
+}
+
+function titleOf(schedule: Schedule, project: Project | undefined): string {
+  if (!schedule.projectId) return plainText(shortProjectPath(schedule.cwd ?? ''));
+  return plainText(project?.name ?? 'Project');
+}
+
+/** A group's name and its tasks; with tasks on tracks, those of the project first, then each track's, as its menu. */
+function groupRows(key: string, { title, project, tasks }: Group): ScheduleItem[] {
+  const row = (schedule: Schedule, indent: number): ScheduleItem => ({ key: schedule.id, schedule, project, indent });
+  const head = { key, title, indent: 0 };
+  const tracks = (project?.tracks ?? []).filter((track) => tasks.some((task) => task.trackId === track.id));
+  if (!tracks.length) return [head, ...tasks.map((task) => row(task, 2))];
+  const general = tasks.filter((task) => !tracks.some((track) => track.id === task.trackId));
+  const own = general.length ? [{ key: `general:${key}`, title: 'General', indent: 1 }, ...general.map((task) => row(task, 3))] : [];
+  const tracked = tracks.flatMap((track) => [{ key: `track:${track.id}`, title: plainText(track.name), indent: 1 }, ...tasks.filter((task) => task.trackId === track.id).map((task) => row(task, 3))]);
+  return [head, ...own, ...tracked];
 }
 
 /** Each group's name, then its tasks; only the group of `projectId` when it is given. */
 export function scheduleItems({ schedules, projects }: Schedules, projectId?: string): ScheduleItem[] {
-  const groups = new Map<string, ScheduleItem[]>();
+  const groups = new Map<string, Group>();
   for (const schedule of schedules) {
     if (projectId && schedule.projectId !== projectId) continue;
     const key = schedule.projectId ?? schedule.cwd ?? '';
-    const group = groups.get(key) ?? [{ key, title: titleOf(schedule, projects) }];
-    groups.set(key, [...group, { key: schedule.id, schedule }]);
+    const project = projects.find((one) => one.id === schedule.projectId);
+    const group = groups.get(key) ?? { title: titleOf(schedule, project), project, tasks: [] };
+    group.tasks.push(schedule);
+    groups.set(key, group);
   }
-  return [...groups.values()].flat();
+  return [...groups].flatMap(([key, group]) => groupRows(key, group));
 }
 
 /**
@@ -68,40 +92,57 @@ function markOf(schedule: Schedule, outcome: 'done' | 'missed' | null): Pick<Lis
   return schedule.enabled && !outcome ? { mark: '●', tone: 'ok' } : { mark: '○', tone: 'muted' };
 }
 
-export function scheduleRow(item: ScheduleItem): ListRow {
-  if (!('schedule' in item)) return { title: item.title, tone: 'accent' };
-  const { schedule } = item;
-  const outcome = onceOutcome(schedule);
-  const detail = [scheduleSummary(schedule), agentText(schedule), outcome, schedule.lastCheck?.text].filter(Boolean).join(' · ');
-  return { title: schedule.name, detail, indent: 2, ...markOf(schedule, outcome) };
+/** Why it does not start, what became of a one-time task, or when it runs next. */
+function nextText(schedule: Schedule, project: Project | undefined, now: number): string {
+  const said = pausedText(schedule, project) || (onceOutcome(schedule, now) ?? '');
+  if (said) return said;
+  const next = nextRunLabel(schedule, now);
+  // In its own minute a one-time task may not have started yet: nothing is said of it.
+  return next === 'missed' ? '' : `next run: ${next}`;
 }
 
-export type ScheduleAction = 'run' | 'edit' | 'pause' | 'delete';
+export function scheduleRow(item: ScheduleItem, now = Date.now()): ListRow {
+  if (!('schedule' in item)) return { title: item.title, tone: 'accent', indent: item.indent };
+  const { schedule, project, indent } = item;
+  // That it is off is said after, in the desktop's word.
+  const detail = [scheduleSummary({ ...schedule, enabled: true }), nextText(schedule, project, now), agentText(schedule), lastCheckLabel(schedule, now)].filter(Boolean).join(' · ');
+  return { title: plainText(schedule.name), detail, indent, ...markOf(schedule, onceOutcome(schedule, now)) };
+}
 
-/** What the phone's sheet offers for one task. */
+const ACTIONS = ['skips', 'edit', 'run', 'pause', 'delete'] as const;
+
+export type ScheduleAction = (typeof ACTIONS)[number];
+
+/** What the desktop's menu of a task offers, in its order. */
 export async function chooseAction(dialogs: Dialogs, schedule: Schedule): Promise<ScheduleAction | null> {
   // A second Enter must not start a session: the choice it starts on is Edit.
   const choice = await dialogs.pick({
-    title: schedule.name,
+    title: plainText(schedule.name),
     initial: 'edit',
-    choices: [
-      { id: 'run', title: 'Run now' },
-      { id: 'edit', title: 'Edit…' },
-      { id: 'pause', title: schedule.enabled ? 'Pause' : 'Resume' },
-      { id: 'delete', title: 'Delete…' },
-    ],
+    choices: [...(schedule.skips ? [{ id: 'skips', title: 'Skipped starts…' }] : []), { id: 'edit', title: 'Edit…' }, { id: 'run', title: 'Run now' }, { id: 'pause', title: schedule.enabled ? 'Turn off' : 'Turn on' }, { id: 'delete', title: 'Delete…' }],
   });
-  return choice === 'run' || choice === 'edit' || choice === 'pause' || choice === 'delete' ? choice : null;
+  return ACTIONS.find((action) => action === choice) ?? null;
 }
 
-/** Runs, pauses or deletes; answers whether the list is to be read again. */
+export const askDelete = (dialogs: Dialogs, { name }: Schedule): Promise<boolean> => dialogs.confirm({ title: `Delete the scheduled task “${plainText(name)}”?`, text: 'Sessions it already started are kept.', yes: 'Delete', danger: true });
+
+/** Why it did not start, check by check. */
+async function showSkips(dialogs: Dialogs, { name, skips = [] }: Schedule): Promise<void> {
+  await dialogs.confirm({ title: `“${plainText(name)}” did not start`, text: skipLines(skips, Date.now()).join('\n'), yes: 'Close' });
+}
+
+/** Runs, turns off or on, deletes or says the skipped starts; answers whether the list is to be read again. */
 export async function doAction(host: { link: Link; dialogs: Dialogs }, action: Exclude<ScheduleAction, 'edit'>, schedule: Schedule): Promise<boolean> {
   const { link, dialogs } = host;
-  if (action === 'delete' && !(await dialogs.confirm({ title: `Delete “${schedule.name}”?`, text: 'Sessions it already started are kept.', yes: 'Delete', danger: true }))) return false;
+  if (action === 'skips') {
+    await showSkips(dialogs, schedule);
+    return false;
+  }
+  if (action === 'delete' && !(await askDelete(dialogs, schedule))) return false;
   try {
     if (action === 'run') {
       await act(link, 'run-schedule', schedule.id);
-      dialogs.notice(`Started “${schedule.name}”`);
+      dialogs.notice(`Started “${plainText(schedule.name)}”`);
     } else if (action === 'pause') await act(link, 'update-schedule', schedule.id, { enabled: !schedule.enabled });
     else await act(link, 'delete-schedule', schedule.id);
   } catch (error) {
@@ -114,7 +155,7 @@ export async function doAction(host: { link: Link; dialogs: Dialogs }, action: E
 export async function pickPlace(dialogs: Dialogs, projects: readonly Project[]): Promise<ViewTarget | null> {
   const choice = await dialogs.pick({
     title: 'New scheduled task in',
-    choices: [...projects.filter((project) => project.status !== 'done').map((project) => ({ id: project.id, title: project.name })), { id: '', title: 'In a folder, outside a project…' }],
+    choices: [...projects.filter((project) => project.status !== 'done').map((project) => ({ id: project.id, title: plainText(project.name) })), { id: '', title: 'In a folder, outside a project…' }],
   });
   if (choice === null) return null;
   if (choice) return { projectId: choice };

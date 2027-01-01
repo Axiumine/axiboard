@@ -30,6 +30,7 @@ import { VIEWS as knowledge } from './knowledge/index';
 import { VIEWS as landing } from './landing/index';
 import { VIEWS as promptImprover } from './prompt-improver/index';
 import { VIEWS as database } from './database/index';
+import { VIEWS as shortcuts } from './shortcuts/index';
 import type { ViewDefinition } from '../ui/contract';
 
 export const ALL_VIEWS: readonly ViewDefinition[] = [
@@ -62,4 +63,5 @@ export const ALL_VIEWS: readonly ViewDefinition[] = [
   ...knowledge,
   ...promptImprover,
   ...database,
+  ...shortcuts,
 ];

@@ -52,15 +52,7 @@ export interface TaskListing {
   hasTaskFile?: boolean;
 }
 
-/** The text of a task's state column. */
-export function taskStateText(run: TaskRun | null | undefined): string {
-  if (!run) return '';
-  if (run.state === 'running') return 'Running';
-  if (run.state === 'failed') return run.exitCode == null ? 'Failed' : `Failed (${run.exitCode})`;
-  if (run.state === 'exited') return run.exitCode == null ? 'Finished' : `Exited ${run.exitCode}`;
-  if (run.state === 'stopped') return 'Stopped';
-  return '';
-}
+export { taskStateText } from '../../../../shared/src/task-output';
 
 /** How many of a project's tasks are running. */
 export function runningTaskCount(project: TaskProject | null | undefined): number {

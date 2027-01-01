@@ -7,6 +7,7 @@
 // caller gives a new `key` each time), as replaceChildren did, so a button
 // disabled by a click is a new, enabled one at the next render.
 import { pathBasename } from '../projects/helpers';
+import { failedTaskText } from '../../../../shared/src/task-output';
 import type { MouseEvent, ReactElement } from 'react';
 import { runningTaskCount, taskStateText } from './model';
 import type { ProjectTask, TaskProject } from './model';
@@ -128,7 +129,7 @@ function RunOrStop(row: RowActionProps): ReactElement {
 /** Under the task's name: why it failed, or what it is. */
 function rowDetail(task: ProjectTask, failed: boolean): string | undefined {
   const run = task.run;
-  if (failed) return run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.');
+  if (failed) return failedTaskText(run);
   return task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type);
 }
 

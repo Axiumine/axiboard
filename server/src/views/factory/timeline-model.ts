@@ -4,6 +4,7 @@
 import { stageLabelOf } from '@axiboard/shared/factory-board-model';
 import { ganttModel, type GanttBar } from '@axiboard/shared/factory-gantt-model';
 import type { FactoryJobDto } from '@axiboard/shared/remote/dto-factory';
+import { plainText } from '../../ui/plain-text';
 
 const MARKS = { done: '█', running: '▓', planned: '░' } as const;
 
@@ -66,7 +67,7 @@ export function timelineOf(jobs: readonly FactoryJobDto[], now: number, width: n
     axis: axisOf(ticks, widths),
     rows: rows.map(({ job, bars }) => ({
       id: job.id,
-      title: job.title,
+      title: plainText(job.title),
       stage: stageLabelOf(job),
       track: trackOf(bars, widths),
       words: bars.map((bar) => bar.title).join('. '),

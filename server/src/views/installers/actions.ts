@@ -1,22 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a pick on an installer does: it asks what must be asked, does it, and says what did not work.
+import { appendToLine } from '@axiboard/shared/command-catalog-model';
 import { RESTORE_QUESTION, backgroundQuestion, deleteQuestion, runHereQuestion } from '@axiboard/shared/installers-text';
 import type { DeviceInstaller, DeviceInstallers } from '@axiboard/shared/remote/dto-installers';
 import { existsSync } from 'node:fs';
 import type { Link } from '../../link/link';
+import type { IntoChat } from '../agent-setup/from-chat';
 import type { Dialogs, Navigation } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
-import { cancelInstall, deleteInstaller, insertPrompt, restoreInstallers, runInBackground, runPrompt, saveInstallerSettings, type Wait } from './data';
+import { cancelInstall, deleteInstaller, insertPrompt, installPrompt, restoreInstallers, runInBackground, runPrompt, saveInstallerSettings, type Wait } from './data';
 import { exportInstallers, filePathOf, importInstallers } from './editor-data';
 import { installerActions, type InstallerActionId } from './model';
+import { editPrompt } from './prompt';
 import type { SessionRow } from './session';
-import { EXPORT_ID, IMPORT_ID, RESTORE_ID, settingChange, settingPick, settingRows } from './settings';
+import { EXPORT_ID, IMPORT_ID, PROMPT_ID, RESTORE_ID, settingChange, settingPick, settingRows } from './settings';
 
 export interface Tools {
   readonly link: Link;
   readonly dialogs: Dialogs;
   readonly navigation: Navigation;
+  /** Sends a text to the clipboard of the user's terminal. */
+  readonly copy: (text: string) => unknown;
+  /** The message box of a session, when the installers were opened from its Chat. */
+  readonly chatOf?: (sessionId: string) => IntoChat | null;
 }
 
 /** One entry and what it is done with; `session` answers the chosen session, asking for one when there is none. */
@@ -27,7 +34,7 @@ export interface EntryJob {
   readonly wait?: Wait;
 }
 
-const FAILED: Readonly<Record<InstallerActionId, string>> = { insert: 'Not inserted', run: 'Not run', background: 'Not started', cancel: 'Not cancelled', delete: 'Not deleted' };
+const FAILED: Readonly<Record<InstallerActionId, string>> = { insert: 'Not inserted', run: 'Not run', copy: 'Not copied', background: 'Not started', cancel: 'Not cancelled', delete: 'Not deleted' };
 
 /** Does the work and says why it could not. */
 export function guarded(dialogs: Dialogs, title: string, work: () => Promise<unknown>): void {
@@ -39,7 +46,7 @@ export function openTerminal(navigation: Navigation, { sessionId, projectId }: S
   navigation.open('terminal.live', { sessionId, ...(projectId ? { projectId } : {}) });
 }
 
-type InstallId = 'insert' | 'run' | 'background';
+type InstallId = 'insert' | 'run' | 'copy' | 'background';
 
 /** Why the session cannot take this way, or null. */
 function blockedBy(id: InstallId, { entry, data }: EntryJob, chosen: SessionRow): string | null {
@@ -52,6 +59,15 @@ async function inBackground({ link, dialogs }: Tools, { entry, data }: EntryJob,
   if (await dialogs.confirm({ ...backgroundQuestion(entry, data, chosen.cli), danger: true, allows: true })) await runInBackground(link, entry.id, chosen);
 }
 
+/** Opened from the session's Chat, Insert writes the prompt in its message box. False when it was not. */
+async function intoChat({ link, chatOf }: Tools, { entry }: EntryJob, chosen: SessionRow): Promise<boolean> {
+  const put = chatOf?.(chosen.sessionId);
+  if (!put) return false;
+  const prompt = await installPrompt(link, entry.id, chosen.cli);
+  put((draft) => appendToLine(draft, prompt));
+  return true;
+}
+
 /** Insert and Run type in the session, whose terminal then shows; nothing moves when the session holds what was typed. */
 async function inTerminal({ link, dialogs, navigation }: Tools, id: 'insert' | 'run', { entry, wait }: EntryJob, chosen: SessionRow): Promise<void> {
   const typist = { link, dialogs };
@@ -60,14 +76,15 @@ async function inTerminal({ link, dialogs, navigation }: Tools, id: 'insert' | '
   if (typed) openTerminal(navigation, chosen);
 }
 
-/** Insert, Run and Run in background: they need a session that can take them. */
+/** Insert, Run, Copy prompt and Run in background: they need a session that can take them. */
 async function install(tools: Tools, id: InstallId, job: EntryJob): Promise<void> {
   const chosen = await job.session();
   if (!chosen) return;
   const why = blockedBy(id, job, chosen);
   if (why !== null) tools.dialogs.notice(why, 'error');
   else if (id === 'background') await inBackground(tools, job, chosen);
-  else await inTerminal(tools, id, job, chosen);
+  else if (id === 'copy') tools.copy(await installPrompt(tools.link, job.entry.id, chosen.cli));
+  else if (id === 'run' || !(await intoChat(tools, job, chosen))) await inTerminal(tools, id, job, chosen);
 }
 
 export function perform(tools: Tools, id: InstallerActionId, job: EntryJob): void {
@@ -119,6 +136,10 @@ export function openSettings(tools: Tools, data: DeviceInstallers): void {
   guarded(dialogs, 'Not saved', async () => {
     const id = await dialogs.pick({ title: 'Installer settings', choices: settingRows(data) });
     if (id === null) return;
+    if (id === PROMPT_ID) {
+      await editPrompt(tools, data);
+      return;
+    }
     if (id === EXPORT_ID || id === IMPORT_ID) {
       listFile(tools, id);
       return;

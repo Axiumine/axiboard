@@ -7,6 +7,7 @@
 // own. Same behaviour as prompt-improver-view.js in index.html: its golden
 // (testing/golden/r2/__goldens__/prompt-improver-main.json) pins it.
 import * as React from 'react';
+import { whyNotReplaced } from '../../../../shared/src/prompt-improver-apply';
 import { maybe } from '../../../common/maybe';
 import { reasonOf, textOr } from '../../../common/unknown-values';
 import { PromptImproverController, improverModel } from './controller';
@@ -114,19 +115,6 @@ function whyNotDictated(entry: Entry, cli: string, state: string | null | undefi
 
 type Applied = { ok: boolean; error?: string };
 
-/** What the box was read to hold, which the improved prompt goes over. */
-type WasRead = Pick<ApplyRequest, 'cli'> & { text: string; confident: boolean };
-
-/** Why the box may not be cleared and typed over now; null when it may. */
-function whyNotReplaced(state: string, entry: Entry | null, was: WasRead): string | null {
-  if (state === 'attention') return 'The CLI is waiting for your answer.';
-  if (state === 'busy') return 'The CLI is working: wait for the turn to end, or insert it.';
-  if (!was.confident) return "The terminal's prompt could not be read for sure: insert or copy it.";
-  const now = readSessionPrompt(entry, was.cli);
-  if (!now.confident || now.text !== was.text) return "The terminal's prompt changed since it was read: insert or copy it.";
-  return null;
-}
-
 /** `look`: ok only when the prompt is there and empty, else what is there. */
 function lookAt(entry: Entry | undefined, cli: string): Applied {
   const there = entry?.closed ? 'unread' : atPrompt(entry, cli);
@@ -151,7 +139,7 @@ function shownIn(globals: MainGlobals, sessionId: string): Applied {
 
 /** Clears the box and types the keys, only while the session is idle and its box still holds what was read. */
 function replaceIn(entry: Entry, { sessionId, cli, readText, readConfident }: ApplyRequest, keys: string, globals: MainGlobals): Applied {
-  const why = whyNotReplaced(globals.commandCatalogState(sessionId), entry, { cli, text: readText, confident: readConfident });
+  const why = whyNotReplaced(globals.commandCatalogState(sessionId), { text: readText, confident: readConfident }, () => readSessionPrompt(entry, cli));
   if (why) return { ok: false, error: why };
   if (readText) {
     api().sendInput(sessionId, globals.TuiPromptReader.clearKeys(readText));
@@ -191,7 +179,7 @@ const NO_REQUEST: ApplyRequest = { sessionId: '', cli: '', how: '', readText: ''
 /** The main window's half of the controller. */
 function mainHost(controller: () => PromptImproverController): ImproverHost {
   return {
-    replaceBlocker: (d: Dialog) => whyNotReplaced(g().commandCatalogState(controller().sessionId(d)), d.entry, { cli: d.cli, text: d.read.text, confident: d.read.confident }),
+    replaceBlocker: (d: Dialog) => whyNotReplaced(g().commandCatalogState(controller().sessionId(d)), d.read, () => readSessionPrompt(d.entry, d.cli)),
     apply: (request) => applyToSession(request),
     closed: (d, focus) => {
       if (focus) g().focusCommandTerminal(d.sessionId);

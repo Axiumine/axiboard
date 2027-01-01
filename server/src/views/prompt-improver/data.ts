@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The prompt improver through the engine: improve a session's prompt, stop it, and its settings.
-import { canImprove } from '@axiboard/shared/prompt-improver-button';
 import type { ImproverMode, PromptImproverSettings } from '@axiboard/shared/prompt-improver-model';
 import { checkPrompt } from '@axiboard/shared/prompt-improver-model';
 import type { Params } from '@axiboard/shared/remote/contract';
@@ -36,9 +35,4 @@ export async function improvePrompt(link: Link, asked: Asked): Promise<ImproveRe
 /** Stops a run for a session; nothing when there is none. */
 export async function cancelImprovement(link: Link, sessionId: string): Promise<void> {
   await link.request('cancel-prompt-improvement', sessionId).catch(() => {});
-}
-
-/** Whether the improver can take this session's prompt, on an engine that has it. */
-export function offersImprover(link: Link, session: { type?: string | null; runtime?: string | null }, info: PromptImproverInfo | undefined): boolean {
-  return link.has('improve-prompt') && canImprove(session, info?.settings);
 }

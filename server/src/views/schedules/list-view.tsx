@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Scheduled tasks: the list, with what the phone app's sheet does to one, and the calendar.
+// Scheduled tasks: the list, with what the desktop's menu does to one, and the calendar.
 import { useEffect, type ReactNode } from 'react';
 import type { Schedule } from '@axiboard/shared/remote/dto';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
@@ -39,12 +39,14 @@ function useActions(data: Schedules, projectId: string | undefined, reload: () =
 
 function itemKeys(schedule: Schedule | undefined, { apply }: Actions): KeyBinding[] {
   if (!schedule) return [];
-  return [
+  const keys: KeyBinding[] = [
     { key: 'r', label: 'run now', run: () => apply('run', schedule) },
     { key: 'e', label: 'edit', run: () => apply('edit', schedule) },
-    { key: 'p', label: schedule.enabled ? 'pause' : 'resume', run: () => apply('pause', schedule) },
+    { key: 'p', label: schedule.enabled ? 'turn off' : 'turn on', run: () => apply('pause', schedule) },
     { key: 'delete', label: 'delete', run: () => apply('delete', schedule) },
   ];
+  if (schedule.skips) keys.push({ key: 's', label: 'skipped starts', run: () => apply('skips', schedule) });
+  return keys;
 }
 
 const useKeptRow = createKept<string | null>();
@@ -55,7 +57,7 @@ function Tasks({ items, actions, focused }: Readonly<{ items: ScheduleItem[]; ac
   const setSelected = (row: string): void => keep(() => row);
   const current = items.find((item) => item.key === selected) ?? items[0];
   useKeys(focused, itemKeys(current && 'schedule' in current ? current.schedule : undefined, actions));
-  return <List items={items} keyOf={(item) => item.key} row={scheduleRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={(item) => 'schedule' in item && actions.choose(item.schedule)} focused={focused} empty="No scheduled tasks." filterable />;
+  return <List items={items} keyOf={(item) => item.key} row={(item) => scheduleRow(item)} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={(item) => 'schedule' in item && actions.choose(item.schedule)} focused={focused} empty="No scheduled tasks." filterable />;
 }
 
 function Body({ data, projectId, focused, reload }: Readonly<{ data: Schedules; projectId: string | undefined; focused: boolean; reload: () => void }>): ReactNode {

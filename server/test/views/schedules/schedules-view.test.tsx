@@ -52,7 +52,7 @@ test('the keys of a task run, pause, delete and edit it', async () => {
   assert.equal(notice(screen), 'Started “Morning triage”');
   await screen.press('p');
   await screen.press('delete');
-  assert.equal(titleOfDialog(screen), 'Delete “Morning triage”?');
+  assert.equal(titleOfDialog(screen), 'Delete the scheduled task “Morning triage”?');
   await answer(screen, true);
   await screen.press('e');
   assert.deepEqual(screen.place(), { viewId: 'schedules.edit-project', target: { projectId: 'p1', focusOn: { id: 's1' } } });
@@ -116,7 +116,7 @@ test('an empty month has nothing to open; a computer without a calendar offers n
 test('a new task is written, filled from a template, and saved', async () => {
   const link = fake();
   const screen = await renderView(edit, { projectId: 'p1' }, link, { width: 120, height: 60 });
-  assert.match(await screen.frame(), /New schedule · harbor/);
+  assert.match(await screen.frame(), /New scheduled task — harbor/);
   await screen.run(() => screen.hosts.navigation.navigation.open('schedules.project', {}));
   await screen.press('ctrl+p');
   await answer(screen, null);
@@ -148,7 +148,7 @@ test('a task due once catches up unless the user says otherwise', async () => {
 test('a timing changed in the form is sent; escape leaves it', async () => {
   const link = fake({ 'list-schedules': [{ ...SCHEDULE, condition: { commits: false, checks: false, pulls: false, command: 'date' } }] });
   const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 120, height: 60 });
-  assert.match(await screen.frame(), /Edit schedule · harbor/);
+  assert.match(await screen.frame(), /Edit scheduled task — harbor/);
   await screen.press('ctrl+t');
   await answer(screen, false);
   await screen.press('tab', 'tab', 'right');
@@ -162,7 +162,7 @@ test('a timing changed in the form is sent; escape leaves it', async () => {
 test('a task for a folder outside a project, one that is gone, and settings that cannot be read', async () => {
   const link = fake({ 'get-schedule-context': { error: 'No folder here' } });
   const outside = await renderView(editOutside, { focusOn: { cwd: '/srv' } }, link, { width: 120, height: 60 });
-  assert.match(await outside.frame(), /In \/srv/);
+  assert.match(await outside.frame(), /New scheduled task — srv/);
   assert.match(await outside.frame(), /No folder here/);
   await outside.press('ctrl+s');
   assert.equal(link.callsOf('create-schedule').length, 0);
@@ -171,7 +171,7 @@ test('a task for a folder outside a project, one that is gone, and settings that
   assert.match(await gone.frame(), /This scheduled task is gone\./);
   await gone.destroy();
   const bare = await renderView(editOutside, {}, fake(), { width: 120, height: 60 });
-  assert.match(await bare.frame(), /New schedule · In/);
+  assert.match(await bare.frame(), /New scheduled task —/);
   await bare.destroy();
 });
 
@@ -186,5 +186,152 @@ test('the editor says that the CLI of a task cannot start', async () => {
   const link = fake({ 'list-schedules': [{ ...SCHEDULE, cli: 'claude' }], 'check-installation-part': { id: 'claude', label: 'Claude Code', state: 'fix', text: 'Not found.' } });
   const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 120, height: 60 });
   assert.match(await screen.frame(), /Claude Code: Not found\./);
+  await screen.destroy();
+});
+
+const flat = async (screen: Awaited<ReturnType<typeof renderView>>): Promise<string> => (await screen.frame()).replace(/\s+/g, ' ');
+
+/** Tab until the keyboard is on the field. */
+async function goTo(screen: Awaited<ReturnType<typeof renderView>>, label: string): Promise<void> {
+  for (let step = 0; step < 30 && !(await screen.frame()).includes(`› ${label}`); step += 1) await screen.press('tab');
+}
+
+const TRACKED = { projects: [{ ...PROJECT, tracks: [{ id: 't1', name: 'Docs', status: 'active', cwd: null, cli: null, sessions: [] }] }] };
+
+const write = (link: ReturnType<typeof fake>) => renderView(edit, { projectId: 'p1' }, link, { width: 160, height: 80 });
+
+test('a template says what it asks, and drops a condition that cannot be checked where the task runs', async () => {
+  const link = fake({ 'get-project-tree': TRACKED, 'test-schedule-check': { lines: ['could not check the pull requests'] } });
+  const screen = await write(link);
+  await screen.press('ctrl+p');
+  await answer(screen, 'review');
+  const dropped = await flat(screen);
+  assert.match(dropped, /It asks the agent to change nothing/);
+  assert.match(dropped, /GitHub or GitLab cannot be checked here, so the template adds no condition\./);
+  assert.match(dropped, /‹ Daily ›.*‹ Every time ›/);
+  await goTo(screen, 'Prompt');
+  await screen.type('x');
+  assert.match(await flat(screen), /The prompt is not the template’s as written/);
+  // Another track may be another folder: it is checked there.
+  link.answer('test-schedule-check', { starts: true, lines: ['would start'] });
+  await goTo(screen, 'Track');
+  await screen.press('right');
+  assert.equal(link.callsOf('test-schedule-check').length, 2);
+  assert.ok(JSON.stringify(link.callsOf('test-schedule-check').at(-1)).includes('"trackId":"t1"'));
+  await screen.press('ctrl+p');
+  await answer(screen, '');
+  assert.doesNotMatch(await flat(screen), /It asks the agent|The prompt is not/);
+  await goTo(screen, 'Track');
+  await screen.press('left');
+  assert.equal(link.callsOf('test-schedule-check').length, 2);
+  await screen.destroy();
+});
+
+test('a check that fails, or one that a newer choice replaced, fills nothing of its own', async () => {
+  const held: ((value: unknown) => void)[] = [];
+  const link = fake({ 'test-schedule-check': () => new Promise((resolve) => held.push(resolve)) });
+  const screen = await write(link);
+  await screen.press('ctrl+p');
+  await answer(screen, 'review');
+  assert.match(await flat(screen), /Checking what can be watched here…/);
+  await screen.press('ctrl+p');
+  await answer(screen, 'triage');
+  await screen.run(() => held.shift()?.({ error: 'no' }));
+  assert.match(await flat(screen), /Morning triage.*‹ Weekdays ›/);
+  link.answer('test-schedule-check', () => Promise.reject(new Error('lost')));
+  await screen.press('ctrl+p');
+  await answer(screen, 'checks');
+  assert.match(await flat(screen), /the template adds no condition/);
+  await screen.destroy();
+});
+
+test('the answer of a test check goes once what it tested changes', async () => {
+  const screen = await write(fake());
+  await screen.press('ctrl+p');
+  await answer(screen, 'review');
+  await screen.press('ctrl+t');
+  assert.match(await flat(screen), /would start/);
+  await goTo(screen, 'Failed checks');
+  await screen.press('space');
+  assert.doesNotMatch(await flat(screen), /would start/);
+  await screen.destroy();
+});
+
+test('with conditions off none is offered, a task that has one says it does not start, and saving keeps it', async () => {
+  const task = { ...SCHEDULE, condition: { commits: true, checks: false, pulls: false, command: null } };
+  const link = fake({ 'list-schedules': [task], 'get-global-settings': { values: { scheduleConditions: false } } });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 160, height: 80 });
+  const frame = await flat(screen);
+  assert.match(frame, /Conditions are off in Settings › Features, so this task does not start\./);
+  assert.doesNotMatch(frame, /Only when something changed/);
+  await screen.press('ctrl+s');
+  const [, patch] = link.callsOf('update-schedule')[0] ?? [];
+  assert.ok(isRecord(patch) && !('condition' in patch));
+  await screen.destroy();
+  const fresh = await write(fake({ 'get-global-settings': { values: { scheduleConditions: false } } }));
+  await fresh.press('ctrl+p');
+  await answer(fresh, 'review');
+  assert.match(await flat(fresh), /Conditions are off in Settings › Features, so the template adds no condition\./);
+  await fresh.destroy();
+  const plain = await write(fake({ 'get-global-settings': { values: { scheduleTemplates: false } } }));
+  assert.ok(!plain.hints().some((hint) => hint.keys === 'ctrl+p'));
+  await plain.destroy();
+});
+
+test('a task says when it ran and runs next, and is deleted from its editor after a yes', async () => {
+  const link = fake({ 'list-schedules': [{ ...SCHEDULE, lastRunAt: new Date(Date.now() - 5 * 60_000).toISOString() }] });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 160, height: 60 });
+  assert.match(await flat(screen), /Last run: \d+m ago · Next run: /);
+  await screen.press('ctrl+x');
+  await answer(screen, false);
+  assert.equal(link.callsOf('delete-schedule').length, 0);
+  link.answer('delete-schedule', { error: 'locked' });
+  await screen.press('ctrl+x');
+  await answer(screen, true);
+  assert.equal(notice(screen), 'locked');
+  link.answer('delete-schedule', null);
+  await screen.press('ctrl+x');
+  await answer(screen, true);
+  assert.equal(link.callsOf('delete-schedule').length, 2);
+  await screen.destroy();
+});
+
+test('s says the starts that were skipped, and the calendar goes back to today', async () => {
+  const link = fake({ 'list-schedules': [{ ...SCHEDULE, skips: [{ at: '2020-01-01T10:00:00Z', text: 'nothing new', times: 2 }] }] });
+  const screen = await renderView(project, { projectId: 'p1' }, link, { width: 120, height: 40 });
+  await screen.press('down', 's');
+  assert.equal(titleOfDialog(screen), '“Morning triage” did not start');
+  await answer(screen, true);
+  await screen.press('return');
+  await answer(screen, 'skips');
+  await answer(screen, true);
+  await screen.press('c', '[', 't');
+  assert.equal(link.callsOf('get-schedule-calendar').length, 3);
+  await screen.destroy();
+});
+
+test('a task is not saved while its template is being tried, nor made twice by a second ctrl+s', async () => {
+  const checks: ((value: unknown) => void)[] = [];
+  const saves: ((value: unknown) => void)[] = [];
+  const link = fake({ 'test-schedule-check': () => new Promise((resolve) => checks.push(resolve)), 'create-schedule': () => new Promise((resolve) => saves.push(resolve)) });
+  const screen = await write(link);
+  await screen.press('ctrl+p');
+  await answer(screen, 'review');
+  await screen.press('ctrl+s');
+  assert.equal(notice(screen), 'Checking what can be watched here: save once it is done.');
+  assert.equal(link.callsOf('create-schedule').length, 0);
+  await screen.run(() => checks.shift()?.({ starts: true, lines: ['would start'] }));
+  await screen.press('ctrl+s', 'ctrl+s');
+  assert.equal(link.callsOf('create-schedule').length, 1);
+  await screen.run(() => saves.shift()?.(null));
+  await screen.destroy();
+});
+
+test('while the fields say no timing, the next run is still the one of the task', async () => {
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, fake(), { width: 160, height: 80 });
+  await goTo(screen, 'Time');
+  await screen.type('x');
+  assert.match(await flat(screen), /9:30x/);
+  assert.match(await flat(screen), /Next run: (today|tomorrow|in )/);
   await screen.destroy();
 });

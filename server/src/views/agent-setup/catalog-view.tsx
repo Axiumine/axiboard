@@ -14,6 +14,7 @@ import { SESSION_EVENTS, pickSession, readSessions, type SessionRow } from '../i
 import { readCatalogClis, readPalette } from './catalog';
 import { emptyCatalog } from './catalog-model';
 import { CatalogPage } from './catalog-page';
+import { useChatInsert, type IntoChat } from './from-chat';
 
 /** The CLI whose catalog a plain terminal shows: the one picked, else the first; null for an agent's session. */
 function useShellCli({ isTerminal }: SessionRow): { cli: string | null; keys: KeyBinding[] } {
@@ -34,20 +35,31 @@ interface OfSessionProps {
   readonly session: SessionRow;
   readonly focused: boolean;
   readonly changeSession: () => void;
+  readonly chat: IntoChat | null;
 }
 
-function OfSession({ session, focused, changeSession }: OfSessionProps): ReactNode {
+function OfSession({ session, focused, changeSession, chat }: OfSessionProps): ReactNode {
   const { navigation } = useShell();
   const { cli, keys } = useShellCli(session);
   const { sessionId, isTerminal } = session;
   const catalog = useLoaded(`catalog:${sessionId}:${cli ?? ''}`, (link) => readPalette(link, { sessionId, isTerminal, cli, runtime: session.cli }), ['command-catalog-updated', 'agent-profiles-changed', 'agent-squads-changed']);
-  const own: KeyBinding[] = [...keys, { key: 'o', label: 'session', run: changeSession }, { key: 'p', label: 'installers', run: () => navigation.open('installers.list', { sessionId }) }];
+  // From the Chat, the installers' Insert goes back to it too.
+  const back = chat ? { focusOn: { from: 'chat' } } : {};
+  const own: KeyBinding[] = [...keys, { key: 'o', label: 'session', run: changeSession }, { key: 'p', label: 'installers', run: () => navigation.open('installers.list', { sessionId, ...back }) }];
   const none = !catalog.data;
   useKeys(focused && none, own);
-  return <State of={catalog}>{(data) => (data ? <CatalogPage catalog={data} session={session} focused={focused} keys={own} /> : <Message text={emptyCatalog(null)} />)}</State>;
+  return <State of={catalog}>{(data) => (data ? <CatalogPage catalog={data} session={session} focused={focused} keys={own} chat={chat} /> : <Message text={emptyCatalog(null)} />)}</State>;
 }
 
-function OfProject({ rows, wanted, focused, empty }: { readonly rows: readonly SessionRow[]; readonly wanted: string | undefined; readonly focused: boolean; readonly empty: string }): ReactNode {
+interface OfProjectProps {
+  readonly rows: readonly SessionRow[];
+  readonly wanted: string | undefined;
+  readonly focused: boolean;
+  readonly empty: string;
+  readonly chatOf: (sessionId: string) => IntoChat | null;
+}
+
+function OfProject({ rows, wanted, focused, empty, chatOf }: OfProjectProps): ReactNode {
   const { dialogs } = useShell();
   const [asked, setAsked] = useState(wanted);
   const [shown, setShown] = useState<string>();
@@ -59,7 +71,7 @@ function OfProject({ rows, wanted, focused, empty }: { readonly rows: readonly S
     if (picked) setAsked(picked.sessionId);
   };
   if (!session) return <Message text={empty} />;
-  return <OfSession key={session.sessionId} session={session} focused={focused} changeSession={() => guarded(dialogs, 'Not changed', change)} />;
+  return <OfSession key={session.sessionId} session={session} focused={focused} changeSession={() => guarded(dialogs, 'Not changed', change)} chat={chatOf(session.sessionId)} />;
 }
 
 /**
@@ -76,7 +88,8 @@ function useOwn(sessionId: string | undefined, projectId: string): (row: Session
 export function CatalogView({ target, focused }: ViewProps): ReactNode {
   const { sessionId, projectId = '' } = target;
   const isOwn = useOwn(sessionId, projectId);
+  const chatOf = useChatInsert(target);
   const sessions = useLoaded(`catalog-sessions:${projectId || sessionId}`, readSessions, SESSION_EVENTS);
   const empty = projectId ? 'No sessions in this project.' : 'Its commands show once the session has saved a message.';
-  return <State of={sessions}>{(rows) => <OfProject rows={rows.filter(isOwn)} wanted={sessionId} focused={focused} empty={empty} />}</State>;
+  return <State of={sessions}>{(rows) => <OfProject rows={rows.filter(isOwn)} wanted={sessionId} focused={focused} empty={empty} chatOf={chatOf} />}</State>;
 }

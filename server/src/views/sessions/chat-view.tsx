@@ -18,8 +18,11 @@ import { useSeen } from '../terminal/seen';
 import { openBlockMenu, type BlockTools } from './chat-actions';
 import { useComposer } from './chat-compose';
 import { ComposerBox } from './chat-composer';
+import { useJump, wantedCall } from './chat-jump';
+import { useCommandsKey } from '../agent-setup/from-chat';
 import { useChatKeys, useReadingChoices } from './chat-keys';
 import { Body } from './chat-messages';
+import { usePromptCommands } from './prompt-commands';
 import { blocksOf, findBlocks, openPrompt } from './chat-model';
 import { OverView, type Over } from './chat-over';
 import { usePromptKeys, useSelection } from './chat-select';
@@ -95,6 +98,7 @@ function useReadKeys(chat: ReturnType<typeof useChat>, focused: boolean): void {
   const { session, composer, choices, blocks, selection, box } = chat;
   const reading = { earlier: chat.reading.earlier, before: chat.reading.before, loadEarlier: chat.reading.loadEarlier };
   const prompts = usePromptKeys({ prompts: chat.prompts, blocks, selection, reading, box });
+  usePromptCommands(session.prompts ? prompts : []);
   useChatKeys(focused && !chat.over && !chat.writing, {
     sessionId: chat.sessionId,
     running: session.running,
@@ -117,6 +121,12 @@ function useReadKeys(chat: ReturnType<typeof useChat>, focused: boolean): void {
   });
 }
 
+/** The call the chat was opened at, and "/" for the commands, which come back to the message box. */
+function useArrivals(chat: ReturnType<typeof useChat>, target: ViewProps['target'], focused: boolean): void {
+  useJump(wantedCall(target), chat);
+  useCommandsKey({ sessionId: chat.sessionId, projectId: target.projectId }, focused && !chat.over && !chat.writing && chat.session.writable);
+}
+
 /** `below` is drawn under the chat, and goes with it while a picture, a diff or a plan stands over it. */
 export function ChatView({ target, focused, below }: ViewProps & { readonly below: ReactNode }): ReactNode {
   const sessionId = sessionOf(target);
@@ -124,6 +134,7 @@ export function ChatView({ target, focused, below }: ViewProps & { readonly belo
   useSeen(sessionId, sessionId !== '');
   const chat = useChat({ sessionId, focused });
   useReadKeys(chat, focused);
+  useArrivals(chat, target, focused);
   const { reading, session, blocks, selection, call, over, show, writing, composer, tools, box } = chat;
   if (over) return <OverView over={over} sessionId={sessionId} focused={focused} show={show} />;
   const note = status(reading, blocks.length, chat.choices.query);

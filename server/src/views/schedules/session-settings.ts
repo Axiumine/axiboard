@@ -35,6 +35,12 @@ type Configs = NonNullable<Schedule['sessionConfig']>;
 /** A field of one CLI's options: what was set for one CLI never goes to another. */
 const idOf = (runtime: string, key: string): string => `option:${runtime}:${key}`;
 
+/** A field with what was written in it: a form drawn anew must show what would be saved. */
+function held(field: Field, value: string | boolean | undefined): Field {
+  if (value === undefined) return field;
+  return field.kind === 'switch' ? { ...field, value: value === true } : { ...field, value: String(value) };
+}
+
 /** The switch, and with it on the fields of the CLI. */
 export function sessionFields(session: SessionContext | undefined, configs: Configs, values: FormValues): Field[] {
   if (!session) return [];
@@ -43,7 +49,11 @@ export function sessionFields(session: SessionContext | undefined, configs: Conf
   const custom = values.custom ?? !!own;
   const toggle: Field = { kind: 'switch', id: 'custom', label: 'Customize session settings', value: custom === true, help: `Off: the defaults of ${projectPath}` };
   if (!custom) return [toggle];
-  return [toggle, ...optionFields(runtime, { ...defaults, ...own }, { accounts }).map((field) => ({ ...field, id: idOf(runtime, field.id) }))];
+  const options = optionFields(runtime, { ...defaults, ...own }, { accounts }).map((field) => {
+    const id = idOf(runtime, field.id);
+    return { ...held(field, values[id]), id };
+  });
+  return [toggle, ...options];
 }
 
 /** The task's session settings to save: only what differs from the folder's defaults. */

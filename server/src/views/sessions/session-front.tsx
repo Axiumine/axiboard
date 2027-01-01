@@ -120,7 +120,7 @@ function rowMenu(deps: Deps, data: LiveSessions, at: ViewTarget, around: Around)
 }
 
 /** On a page of cards, what is started or resumed stays on it. */
-function useStaying(data: LiveSessions): Navigation {
+export function useStaying(data: LiveSessions): Navigation {
   const { navigation } = useShell();
   const preferences = useContext(PreferencesContext);
   return stayingOn(navigation, { preferences, scope: () => pageOnScreen(preferences), knows: (id) => sessionsOf(data).some((session) => session.sessionId === id) });

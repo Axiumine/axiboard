@@ -5,6 +5,7 @@
 // error or a rate limit, and the account facts Codex reports.
 import * as React from 'react';
 import { maybe } from '../../../common/maybe';
+import { accountFacts } from '../../../../shared/src/stats-model';
 import type { Panel } from './StatsView';
 import type { Usage } from './types';
 
@@ -29,14 +30,7 @@ export function usageItems(usage: Usage): Item[] {
   ];
 }
 
-/** Plan, credit balance and reset credits, as one line. */
-export function accountFacts(usage: Usage): string[] {
-  const facts: string[] = [];
-  if (usage.planType) facts.push(`Plan: ${usage.planType}`);
-  if (usage.credits && !usage.credits.unlimited && usage.credits.balance != null && usage.credits.balance !== '0') facts.push(`Credits: ${usage.credits.balance}`);
-  if (usage.resetCredits) facts.push(`${usage.resetCredits} limit reset${usage.resetCredits !== 1 ? 's' : ''} available`);
-  return facts;
-}
+export { accountFacts } from '../../../../shared/src/stats-model';
 
 export function rateLimitText(usage: Usage): string {
   if (!usage._rateLimited) return usage.message || 'Could not fetch usage data.';

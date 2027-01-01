@@ -39,9 +39,9 @@ const ANSWERS = {
 };
 
 test('it draws the limits of each CLI, the activity and the accounts', async () => {
-  const view = await show(VIEWS, {}, ANSWERS, { height: 60 });
+  const view = await show(VIEWS, {}, ANSWERS, { height: 90 });
   const frame = await view.frame();
-  for (const words of ['Claude (Personal)', 'Current session', '42%', 'Resets at 18:00', '95% !', 'Codex', 'Asked too often; try again in 2 minutes.', '3 sessions · 40 messages · since', '12 at most', 'Claude accounts', '● Personal', 'Work (not signed in)']) {
+  for (const words of ['Claude (Personal)', 'Current session', '42%', 'Resets at 18:00', '95% !', 'Codex', 'Asked too often; try again in 2 minutes.', 'Total Sessions: 3', 'Total Messages: 40', 'Last 30 days', 'Claude accounts', '● Personal', 'Work (not signed in)']) {
     assert.ok(frame.includes(words), words);
   }
   await view.destroy();
@@ -144,7 +144,7 @@ test('while nothing has answered yet it says it is loading, and statistics witho
 
 test('with no account added there is none to forget, and no statistics is said', async () => {
   const view = await show(VIEWS, {}, { ...ANSWERS, 'get-claude-accounts': { ...ACCOUNTS, accounts: ACCOUNTS.accounts.slice(0, 1) }, 'get-stats': null });
-  assert.ok((await view.frame()).includes('No statistics yet.'));
+  assert.ok((await view.frame()).includes('No stats data found. Run some sessions first.'));
   await view.press('x');
   assert.equal(view.noticed(), 'There is no added account to forget.');
   assert.deepEqual(view.offered(), []);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The quotas of each CLI with their reset times, Claude's activity and its accounts.
+// Claude's activity, the quotas of each CLI with their reset times, and Claude Code's accounts, in the order of the
+// desktop's Stats.
 import { useState, type ReactNode } from 'react';
 import { attempt } from '../../ui/attempt';
 import type { ViewProps } from '../../ui/contract';
@@ -9,7 +10,8 @@ import { Scroll } from '../../ui/scroll';
 import { StyledLines } from '../../ui/styled-lines';
 import { useWidth } from '../../ui/use-width';
 import { addAccount, forgetAccount, signIn } from './accounts';
-import { accountLines, accountOf, activityLines, limitLines, nextAccount } from './model';
+import { Activity, noticeLines } from './activity';
+import { accountLines, accountOf, limitLines, nextAccount } from './model';
 
 /** The statistics are worked out again by `/stats` of the account's CLI: longer than a usual call. */
 function useUsage() {
@@ -37,7 +39,7 @@ function useUsageKeys(focused: boolean, usage: Usage): boolean {
     setBusy(true);
     const done = await attempt(shell.dialogs, async () => {
       const answer = await shell.link.request('refresh-stats', account);
-      if (answer?.statsError) throw new Error(`Stats refresh failed. ${answer.statsError}`);
+      if (answer?.statsError) throw new Error(`Stats refresh failed. ${answer.statsError}${answer.stats ? ' Showing cached data.' : ''}`);
     });
     if (done) reload();
     setBusy(false);
@@ -63,14 +65,14 @@ export function UsageView({ focused }: ViewProps): ReactNode {
   const busy = useUsageKeys(focused, usage);
   const { ref, width, measure } = useWidth();
   const shown = usage.account ?? usage.accounts.data?.current ?? null;
-  const today = new Date().toISOString().slice(0, 10);
   const name = usage.account ? usage.accounts.data?.accounts.find(({ id }) => id === usage.account)?.label : undefined;
   return (
     <box ref={ref} flexDirection="column" flexGrow={1} onSizeChange={measure}>
       <Scroll focused={focused}>
         {busy ? <StyledLines lines={[{ text: 'Updating stats…', tone: 'info' }]} /> : null}
-        <StyledLines lines={[...limitLines(name ? `Claude (${name})` : 'Claude', usage.claude, width), { text: '' }, ...limitLines('Codex', usage.codex, width), { text: '' }]} />
-        <StyledLines lines={[...activityLines(usage.stats, today), { text: '' }, ...accountLines(usage.accounts.data, shown)]} />
+        <Activity read={usage.stats} width={width} />
+        <StyledLines lines={[...limitLines(name ? `Claude (${name})` : 'Claude', usage.claude, width), { text: '' }, ...limitLines('Codex', usage.codex, width), { text: '' }, ...noticeLines(usage.stats.data)]} />
+        <StyledLines lines={accountLines(usage.accounts.data, shown)} />
       </Scroll>
     </box>
   );

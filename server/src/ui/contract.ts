@@ -29,6 +29,8 @@ export interface FrontProps {
   readonly target: ViewTarget;
   /** What the shell has read of the projects and the sessions. */
   readonly data: LiveSessions;
+  /** The view on screen, as a front is told; a header is not. */
+  readonly viewId?: string | undefined;
 }
 
 export interface ViewDefinition {

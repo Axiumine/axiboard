@@ -9,7 +9,7 @@ import { canShowChanges } from '@axiboard/shared/worktree-changes';
 import { sessionActivity } from '@axiboard/shared/worktree-sessions';
 import { vcsWords } from './vcs-words';
 
-export type RowActions = 'new-session' | 'changes' | 'impact' | 'copy' | 'git' | 'history' | 'attach' | 'detach' | 'lock' | 'move' | 'repair' | 'remove' | 'create' | 'merged' | 'prune' | 'repair-all' | 'repair-moved' | 'env' | `session:${string}`;
+export type RowActions = 'new-session' | 'tasks' | 'changes' | 'impact' | 'copy' | 'git' | 'history' | 'attach' | 'detach' | 'lock' | 'move' | 'repair' | 'remove' | 'create' | 'merged' | 'prune' | 'repair-all' | 'repair-moved' | 'env' | `session:${string}`;
 
 export interface Entry {
   readonly id: RowActions;
@@ -41,7 +41,10 @@ function impactEntries(wt: Worktree, can: Can): Entry[] {
   return [entry('impact', 'Impact in Node Knowledge', wt.attached ? 'the branch against its base' : 'attach it first')];
 }
 
-const folderEntries = (wt: Worktree, can: Can): Entry[] => [entry('git', 'Show its changes'), entry('history', 'Show in History'), ...impactEntries(wt, can), ...attachmentEntries(wt)];
+/** The desktop's task button of a worktree. */
+const taskEntries = (wt: Worktree): Entry[] => (wt.exists ? [entry('tasks', 'Tasks', 'of its .vscode/tasks.json')] : []);
+
+const folderEntries = (wt: Worktree, can: Can): Entry[] => [entry('git', 'Show its changes'), entry('history', 'Show in History'), ...impactEntries(wt, can), ...attachmentEntries(wt), ...taskEntries(wt)];
 
 /** What only a worktree that is not the main one offers; a Mercurial share is only moved and removed. */
 function ownEntries(wt: Worktree, hg: boolean): Entry[] {

@@ -2,17 +2,20 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BOXES, actionsFor, deleteAllQuestion, type NotificationAction, type NotificationBox, type UserNotification } from '@axiboard/shared/notifications-model';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import { TabBar } from '@/components/TabBar';
 import { actOnAll, actOnOne, openNotification, useNotificationCounts, useNotifications } from '@/notifications/queries';
+import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 import { NotificationRow } from './NotificationRow';
 import { OpenQuestions } from './OpenQuestions';
+import { SwipeRow } from './SwipeRow';
 
 const MINUTE_MS = 60_000;
 
@@ -72,7 +75,7 @@ export function NotificationCenter({ fitted, onOpened }: { fitted?: boolean; onO
   else if (list.data) empty = BOXES.find((one) => one.key === box)?.empty ?? null;
 
   return (
-    <View style={fitted ? styles.fitted : styles.screen}>
+    <GestureHandlerRootView style={fitted ? styles.fitted : styles.screen}>
       <TabBar tabs={BOXES} active={box} onChange={setBox} meta={counts && { unread: String(counts.unread), read: String(counts.read), archived: String(counts.archived) }} />
       <OpenQuestions now={now} onOpened={onOpened} />
       {newest ? (
@@ -94,18 +97,18 @@ export function NotificationCenter({ fitted, onOpened }: { fitted?: boolean; onO
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
         }}
         ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
-        renderItem={({ item }) => (
-          <NotificationRow
-            item={item}
-            now={now}
-            onOpen={open}
-            onAction={(action, id) => {
-              void actOnOne(action, id);
-            }}
-          />
-        )}
+        renderItem={({ item }) => {
+          const row = <NotificationRow item={item} now={now} onOpen={open} onAction={(action, id) => void actOnOne(action, id)} />;
+          // With a mouse the buttons of the row are enough, and a drag selects text.
+          if (ON_COMPUTER) return row;
+          return (
+            <SwipeRow box={item.box} onMove={(action) => actOnOne(action, item.id)}>
+              {row}
+            </SwipeRow>
+          );
+        }}
       />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

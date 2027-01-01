@@ -28,7 +28,7 @@ export function GraphTools({ push, busy, names, chosen, onChoose }: ToolsProps) 
       {push ? <ToolButton icon="arrow-up" text="Push" label="Push" disabled={busy} onPress={push} /> : null}
       <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={`Branches: ${branchesLabel(chosen)}`}>
         <Text style={styles.text} numberOfLines={1}>
-          {branchesLabel(chosen)}
+          {ON_COMPUTER || chosen !== 'all' ? branchesLabel(chosen) : 'All'}
         </Text>
         <Ionicons name="chevron-down" size={13} color={colors.textDim} />
       </Pressable>
@@ -61,11 +61,13 @@ type PhoneProps = {
   pull: { branch: string; upstream: string; onPress: () => void } | null;
   busy: boolean;
   tools: ReactNode;
+  /** The branch the actions are about: the one checked out in the repository; none with a detached head. */
+  branch: string | null;
   onMore: () => void;
 };
 
-/** The phone's row of the history in the Git tab: Pull, Push, the branches shown and the other actions. */
-export function PhoneGitBar({ above, pull, busy, tools, onMore }: PhoneProps) {
+/** The phone's row of the history in the Git tab: Pull, Push, the branches shown, the other actions, and the branch they are about. */
+export function PhoneGitBar({ above, pull, busy, tools, branch, onMore }: PhoneProps) {
   return (
     <View style={styles.phone}>
       {above}
@@ -73,6 +75,15 @@ export function PhoneGitBar({ above, pull, busy, tools, onMore }: PhoneProps) {
         {pull ? <ToolButton icon="arrow-down" text="Pull" label={`Pull ${pull.upstream} into ${pull.branch}`} disabled={busy} onPress={pull.onPress} /> : null}
         {tools}
         <ToolButton icon="ellipsis-horizontal" label="Selection and repository actions" onPress={onMore} />
+        {branch ? (
+          // A long name is cut here and whole in the sheet this opens.
+          <Pressable onPress={onMore} style={({ pressed }) => [styles.branch, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={`On branch ${branch}`}>
+            <Ionicons name="git-branch-outline" size={14} color={colors.textDim} />
+            <Text style={styles.branchName} numberOfLines={1}>
+              {branch}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -99,7 +110,10 @@ export function FindBar({ query, onQuery, matches, at, onStep, onClose }: FindPr
 
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
-  button: { minHeight: ON_COMPUTER ? 28 : 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, borderRadius: 6, backgroundColor: colors.surface, flexShrink: 1, ...(ON_COMPUTER ? null : { borderWidth: 1, borderColor: colors.border }) },
+  button: { minHeight: ON_COMPUTER ? 28 : 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: ON_COMPUTER ? spacing.md : 10, borderRadius: 6, backgroundColor: colors.surface, ...(ON_COMPUTER ? { flexShrink: 1 } : { maxWidth: 120, borderWidth: 1, borderColor: colors.border }) },
+  // What the buttons leave of the row.
+  branch: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  branchName: { flexShrink: 1, color: colors.text, fontSize: 13, fontWeight: '600' },
   square: { width: 44, justifyContent: 'center', paddingHorizontal: 0, flexShrink: 0 },
   phone: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   faded: { opacity: 0.5 },

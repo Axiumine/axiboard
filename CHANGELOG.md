@@ -14,6 +14,11 @@ This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not p
 ### Changed
 
 - On the phone, the line with the computer's name and the figures of the **Task Manager** and **Stats** is on every page: in a project, over its chat, its terminal and every other tab, in a session, and on the pages inside, such as a file or a diff. It is closer to the title.
+- On the phone, the Git tab says which branch is checked out again, at the end of the row of Pull, Push and the other actions; the sheet of those actions has it in its title, whole.
+
+### Added
+
+- On the phone, swipe a notification to move it: to the right from **Unread** to **Read** and on to **Archived**, to the left back. A swipe never deletes one.
 
 ## [3.0.3] - 2027-01-01
 

@@ -10,7 +10,7 @@ const asked = (focusOn: Record<string, string>) => show('knowledge.graph', { pro
 test('what came since a commit is asked at once, once', async () => {
   const screen = await asked({ tab: 'impact', against: 'since', ref: 'abc1234' });
   const frame = await screen.frame();
-  assert.match(frame, /Compare with: Since a ref/);
+  assert.match(frame, /Compare with: Since a commit or tag/);
   assert.match(frame, /abc1234/);
   assert.equal(screen.link.callsOf('knowledge-query').length, 1);
   assert.match(JSON.stringify(screen.link.callsOf('knowledge-query')[0]), /abc1234/);
@@ -19,7 +19,7 @@ test('what came since a commit is asked at once, once', async () => {
 
 test('the branch against its base, with no ref', async () => {
   const screen = await asked({ tab: 'impact', against: 'branch' });
-  assert.match(await screen.frame(), /Compare with: Branch vs base/);
+  assert.match(await screen.frame(), /Compare with: This branch against its base/);
   assert.equal(screen.link.callsOf('knowledge-query').length, 1);
   await screen.destroy();
 });

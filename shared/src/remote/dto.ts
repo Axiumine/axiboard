@@ -206,11 +206,12 @@ export type ProjectPlan = {
   store?: 'files' | 'db';
   migrationError?: string | null;
   backupDir?: string | null;
-  /** Which sessions started or ticked which entry, oldest first; `file` is 'plan' or 'todos', `itemText` the entry's text. */
-  links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
   /** From when what is closed has its date; null, or none from an older computer, while it has none. */
   datesSince?: string | null;
-  /** The sessions that started or ticked an entry, or an item of another list (issues, merge requests), oldest first. */
+  /**
+   * The sessions that started or ticked an entry, or an item of another list (issues, merge requests), oldest first; `file`
+   * is 'plan', 'todos' or that list, `itemText` the entry's text.
+   */
   links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
 };
 

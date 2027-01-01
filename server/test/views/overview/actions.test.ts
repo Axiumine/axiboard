@@ -141,7 +141,7 @@ test('what is gone is said: a file of no folder, a project, a job and its questi
   assert.match(lost.shell.noticed[0] ?? '', /project is no longer there/);
   assert.match((await run({ op: 'open-job', jobId: 'other' })).shell.noticed[0] ?? '', /job is no longer there/);
   assert.match((await run({ op: 'open-job', jobId: 'j', at: 'spec' })).shell.noticed[0] ?? '', /no longer waits/);
-  assert.deepEqual((await run({ op: 'open-job', jobId: 'j', at: 'answer' })).shell.opened, [{ viewId: 'factory.main', target: { projectId: 'p1', focusOn: { jobId: 'j' } } }]);
+  assert.deepEqual((await run({ op: 'open-job', jobId: 'j', at: 'answer' })).shell.opened, [{ viewId: 'factory.main', target: { projectId: 'p1', focusOn: { jobId: 'j', at: 'answer' } } }]);
 });
 
 test('a function the graph has no more is said, and nothing opens', async () => {

@@ -107,7 +107,7 @@ test('a project is removed only once the word is typed; its icon after a yes', a
 test('the history is downloaded instead of removing the project, for the period chosen', async () => {
   const settings = { index: true, cost: true, output: true, view: true, review: true, memory: false };
   const answers = { 'get-activity-settings': settings, 'prepare-history-download': { error: 'nothing to write' } };
-  const deps = fakeDeps(answers, ['history', '30', 'all', 'history', null]);
+  const deps = fakeDeps(answers, ['history', '\u0000done', 'month', 'history', null]);
   await removeProject(deps, project);
   await removeProject(deps, project);
   assert.equal(deps.link.callsOf('prepare-history-download').length, 1);

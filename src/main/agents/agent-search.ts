@@ -4,7 +4,10 @@
 // enough: the agents with more of them come first, and a word of the name counts more than one of the role or the area.
 // Pure.
 
-import type { AgentCatalogList, CatalogAgentRow } from '../../../shared/src/agent-catalog';
+import type { CatalogAgentRow, CatalogArea } from '../../../shared/src/agent-catalog';
+
+/** What is looked at in an agent, or in a squad. */
+type Searched = Pick<CatalogAgentRow, 'id' | 'name' | 'role' | 'area'>;
 
 /** How many a search of the catalog gives a session. */
 const MOST_FOUND = 20;
@@ -25,7 +28,7 @@ const singular = (word: string): string => (word.length > SHORTEST_BEGINNING ? w
 const isIn = (word: string, words: readonly string[]): boolean => words.some((one) => (word.length < SHORTEST_BEGINNING ? one === word : one.startsWith(word)));
 
 /** How well an agent answers: each word it has counts first, then where it has it. 0 for not at all. */
-function scoreOf({ id, name, role }: CatalogAgentRow, area: string, words: readonly string[]): number {
+function scoreOf({ id, name, role }: Searched, area: string, words: readonly string[]): number {
   const places = [wordsIn(area), wordsIn(role), wordsIn(`${id} ${name}`)];
   const best = words.map((word) => places.findLastIndex((place) => isIn(word, place)) + 1);
   const matched = best.filter((place) => place > 0).length;
@@ -33,7 +36,7 @@ function scoreOf({ id, name, role }: CatalogAgentRow, area: string, words: reado
 }
 
 /** The agents that have some word of `query`, the best first, in the order of the catalog when they are even. */
-export function searchedAgents({ areas, agents }: AgentCatalogList, query: string): CatalogAgentRow[] {
+export function searchedAgents<Agent extends Searched>({ areas, agents }: { areas: readonly CatalogArea[]; agents: readonly Agent[] }, query: string): Agent[] {
   const words = [...new Set(wordsIn(query).filter((word) => !SAY_NOTHING.has(word)))].map(singular);
   if (!words.length) return agents.slice(0, MOST_FOUND);
   const nameOf = new Map(areas.map(({ id, name }) => [id, name]));

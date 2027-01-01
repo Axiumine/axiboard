@@ -16,8 +16,12 @@ const METHOD_NOT_FOUND: RpcError = { code: -32601, message: 'Method not found' }
 
 const resourceOf = ({ slug, name, role }: MentionAgent) => ({ uri: `${URI}${slug}`, name, description: role, mimeType: MIME_TYPE });
 
-/** What the session reads of an agent the user picked: who it is, and how to have it work. Never its instructions, which are for its own sessions. */
-const textOf = ({ slug, name, role }: MentionAgent): string =>
+/** What the session reads of an agent or a squad the user picked: who it is, and how to have it work. Never its instructions, which are for its own sessions. */
+const textOf = (picked: MentionAgent): string => (picked.isSquad ? squadText(picked) : agentText(picked));
+
+const squadText = ({ slug, name, role }: MentionAgent): string => [`"${name}" is a squad of agents of the user in Axiboard, and the user names it here. What it is for: ${role}`, `You lead it: call list_agents of the axiboard server with "squad": "${slug}" to get its members and how they work.`].join('\n');
+
+const agentText = ({ slug, name, role }: MentionAgent): string =>
   [`"${name}" is an agent of the user in Axiboard, and the user names it here. What it is for: ${role}`, `Have it work with the tools of the axiboard server: start_session with "agent": "${slug}" for work on files, agent_brief for short work of a subagent of yours, ask_agent for a question.`].join('\n');
 
 /** Whether this server has resources to speak of: the sessions' one does, never that of the apps outside Axiboard. */

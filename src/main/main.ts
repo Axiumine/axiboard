@@ -478,7 +478,7 @@ registerSquadsIpc(ipcMain, () => ({ sessionControl }));
 registerGenuiIpc(ipcMain, { get: getGenUi, prune: pruneGenUi });
 
 // "New squad…" in a project's menu (src/renderer/views/schedules/squad-dialog.tsx): a ready-made squad's sessions (squad-launch.js, app/squad-start.ts).
-registerSquadStart(ipcMain, () => ({ startSquad, sessionLauncher, projects, effectiveSettings, dbModule, log }));
+registerSquadStart(ipcMain, () => ({ startSquad, agents: launcher.agents, sessionLauncher, projects, effectiveSettings, dbModule, log }));
 
 // --- IPC: terminal-resize (fire-and-forget) and close-terminal (app/terminal-size.ts) ---
 registerTerminalSize(ipcMain, () => ({ activeSessions, sessionWindows, terminalFanout, setTimeout }));

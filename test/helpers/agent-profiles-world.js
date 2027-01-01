@@ -8,6 +8,7 @@ const { memoryDatabase } = require('../../testing/memory-sqlite');
 const { AgentCatalog } = require(paths.file('src/main/agents/catalog.ts'));
 const { AgentProfiles } = require(paths.file('src/main/agents/service.ts'));
 const { AgentStore } = require(paths.file('src/main/agents/store.ts'));
+const { SquadStore } = require(paths.file('src/main/agents/squads/store.ts'));
 const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));
 
 /** A catalog of three agents and two skills. */
@@ -28,7 +29,7 @@ const link = (sessionId, profileId, more = {}) => ({
   ...more,
 });
 
-function profilesWorld({ usual = 'claude', enabled = ['claude', 'codex', 'opencode'], accounts = [], titles = {} } = {}) {
+function profilesWorld({ usual = 'claude', enabled = ['claude', 'codex', 'opencode'], accounts = [], titles = {}, squads = [] } = {}) {
   const database = memoryDatabase();
   createScheduleTables(database);
   const events = [];
@@ -39,6 +40,7 @@ function profilesWorld({ usual = 'claude', enabled = ['claude', 'codex', 'openco
   const agents = new AgentProfiles({
     store: new AgentStore(database),
     catalog: new AgentCatalog(CATALOG),
+    squads: new SquadStore(database, { defaults: squads }),
     defaultCli: () => usual,
     isCliEnabled: (cli) => enabled.includes(cli),
     isClaudeAccount: (id) => known.has(id),

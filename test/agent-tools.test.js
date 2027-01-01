@@ -32,12 +32,13 @@ const READY = {
 };
 
 /** `links`: the agent's link of each session; `tasks`: the agent of each scheduled task. */
-function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ready = NONE_READY, ask, updates } = {}) {
+function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ready = NONE_READY, squads = [], ask, updates } = {}) {
   const world = { profiles, asked: [], updated: [], errors: [] };
   world.tools = new AgentTools({
     profiles: () => world.profiles,
     named: (slug) => agentNamed(world.profiles, slug),
     ready: () => ready,
+    squads: () => squads,
     consult: {
       ask: async (asked, signal) => {
         world.asked.push({ asked, signal });
@@ -97,6 +98,25 @@ test('list_agents with an area or a search says what each ready agent is for', a
   assert.deepEqual(await listedBy(world, { search: 'who draws markets' }), { yours: [REVIEWER], ready: [designer, artist, economist] });
   assert.deepEqual(await listedBy(world, { area: 'finance', search: 'draws' }), { yours: [REVIEWER], ready: [] });
   assert.deepEqual(await world.tools.call('s', tool('list_agents'), { area: 'magic' }), { ok: false, error: 'There is no area "magic". The areas are: design, finance, games.' });
+});
+
+const PAIR = { id: 'pair-squad', origin: 'own', name: 'Pair squad', purpose: 'Draws and checks screens', how: 'First one, then the other.', members: [{ agent: 'ui-designer', part: 'Draws', slug: 'ui-designer', name: 'UI', role: 'draws', problem: '' }], sessions: 2, usedBy: [], problem: '' };
+
+test('list_agents answers the squads too, those a search finds, and none for an area', async () => {
+  const world = setup({ ready: READY, squads: [PAIR, { ...PAIR, id: 'books-squad', name: 'Books squad', purpose: 'Closes the books' }] });
+  const row = { squad: 'pair-squad', name: 'Pair squad', purpose: 'Draws and checks screens', mostSessions: 2 };
+  assert.deepEqual((await listedBy(world)).squads, [row, { ...row, squad: 'books-squad', name: 'Books squad', purpose: 'Closes the books' }]);
+  assert.deepEqual((await listedBy(world, { search: 'check a screen' })).squads, [row]);
+  assert.equal('squads' in (await listedBy(world, { search: 'markets' })), false);
+  assert.equal('squads' in (await listedBy(world, { area: 'design' })), false);
+});
+
+test('list_agents with a squad answers what its lead needs, and says when there is none', async () => {
+  const world = setup({ squads: [PAIR] });
+  const { squad, how, members, note } = await listedBy(world, { squad: 'pair-squad' });
+  assert.deepEqual([squad, how, members], ['pair-squad', 'First one, then the other.', [{ agent: 'ui-designer', name: 'UI', role: 'draws', part: 'Draws' }]]);
+  assert.match(note, /^You lead this squad/);
+  assert.deepEqual(await world.tools.call('s', tool('list_agents'), { squad: 'ghosts' }), { ok: false, error: 'There is no squad "ghosts". list_agents lists them.' });
 });
 
 test('with no agent to call, neither of the user nor of the catalog, nothing of them takes room in the list or in the instructions', () => {
@@ -272,10 +292,10 @@ test('over the core: the list and the instructions are those of the asker', asyn
 });
 
 test('over the core: the agents that can be named are those the asker may call, the user’s first, and none for one that may not list them', async () => {
-  const world = setup({ ready: READY, links: { s: limitedTo('plan') } });
+  const world = setup({ ready: READY, squads: [PAIR], links: { s: limitedTo('plan') } });
   const over = withAgentTools(core(), world.tools);
   const slugs = async (callerId) => (await over.mentionsFor({ callerId })).map(({ slug }) => slug);
-  assert.deepEqual(await slugs(null), ['reviewer', 'ui-designer', 'artist', 'economist']);
+  assert.deepEqual(await slugs(null), ['reviewer', 'pair-squad', 'ui-designer', 'artist', 'economist']);
   assert.deepEqual(await slugs('free'), await slugs(null));
   assert.deepEqual(await slugs('s'), []);
 });

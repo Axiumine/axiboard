@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "New squad…" of a project, as the desktop's dialog: a ready-made squad of sessions for a goal.
+import { squadStartNote } from '@axiboard/shared/agent-squads';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { SquadPresets } from '@axiboard/shared/remote/dto-squad';
 import type { ReactNode } from 'react';
@@ -28,10 +29,27 @@ function useSources() {
 function fieldsOf(sources: Sources, project: Project | undefined, values: FormValues): Field[] {
   const preset = String(values['preset'] ?? FIRST_PRESET);
   const members = sources.presets[preset] ?? [];
+  // The squads of agents are presets too, whose only session is the lead: here is what each one is.
+  const ofAgents = sources.squads ?? [];
+  const squad = ofAgents.find(({ id }) => id === preset);
+  const titleOf = (id: string, names: string[]): string => ofAgents.find((one) => one.id === id)?.name ?? `${id}: ${names.join(', ')}`;
   const choices = sources.clis.map((id) => ({ id, title: sources.labels.get(id) ?? id }));
   const tracks = (project?.tracks ?? []).filter((track) => track.status !== 'done');
   return [
-    { kind: 'choice', id: 'preset', label: 'Preset', value: preset, help: 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.', choices: Object.entries(sources.presets).map(([id, list]) => ({ id, title: `${id}: ${list.map((one) => one.name).join(', ')}` })) },
+    {
+      kind: 'choice',
+      id: 'preset',
+      label: 'Preset',
+      value: preset,
+      help: squad ? squadStartNote(squad) : 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.',
+      choices: Object.entries(sources.presets).map(([id, list]) => ({
+        id,
+        title: titleOf(
+          id,
+          list.map((one) => one.name),
+        ),
+      })),
+    },
     { kind: 'text', id: 'goal', label: 'Goal', value: String(values['goal'] ?? ''), multiline: true, placeholder: 'What should the squad do?', help: 'What the squad must do. Every session gets it in its first prompt.' },
     { kind: 'choice', id: 'track', label: 'Track', value: String(values['track'] ?? ''), help: 'Its sessions land here and start where the track’s sessions start', choices: [{ id: '', title: 'General' }, ...tracks.map((track) => ({ id: track.id, title: track.name }))] },
     ...members.map((member): Field => ({ kind: 'choice', id: `cli:${member.name}`, label: `CLI of ${member.name}`, value: String(values[`cli:${member.name}`] ?? member.cli), choices })),

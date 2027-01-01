@@ -47,6 +47,21 @@ test('one that was renamed is still the one the catalog’s id calls, and one th
   assert.equal(agents.store.list().length, 1, 'no second copy gets round it');
 });
 
+test('a squad is no agent: who starts or asks one as such is told how to lead it, and nothing is made', async () => {
+  const members = [
+    { agent: 'debugger', part: '' },
+    { agent: 'economist', part: '' },
+  ];
+  const squads = [{ id: 'bug-squad', name: 'Bug squad', purpose: 'Finds and fixes', how: 'In turn.', members }];
+  const app = createAgentApp({ squads });
+  const said = /"bug-squad" is a squad, not an agent\. Call list_agents with "squad": "bug-squad"/;
+  assert.match(await app.no('start_session', { agent: 'bug-squad', prompt: 'Fix it' }), said);
+  assert.match(await app.no('ask_agent', { agent: 'bug-squad', question: 'Why?' }), said);
+  assert.deepEqual(app.agents.store.list(), []);
+  const { how, members: told } = await app.use('list_agents', { squad: 'bug-squad' });
+  assert.deepEqual([how, told.map(({ agent }) => agent)], ['In turn.', ['debugger', 'economist']]);
+});
+
 test('a name that is neither the user’s nor the catalog’s makes nothing', () => {
   const { agents } = createAgentWorld();
   refusedWith(() => calledAgent(agents, 'astrologer'), /^There is no agent "astrologer"/);

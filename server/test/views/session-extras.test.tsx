@@ -82,6 +82,22 @@ test('a squad is started for a goal, and a missing goal is refused', async () =>
   await other.destroy();
 });
 
+test('a squad of agents is offered by its name, with what it is for and how many sessions it may start', async () => {
+  const ofAgents = { presets: { 'bug-squad': [{ name: 'lead', cli: 'codex' }], ...squads.presets }, clis: squads.clis, squads: [{ id: 'bug-squad', name: 'Bug squad', purpose: 'Finds bugs', sessions: 4 }] };
+  const link = createFakeLink({ ...store, 'get-squad-presets': ofAgents, 'get-harnesses': [], 'start-squad': { sessions: [{}] } });
+  const screen = await renderView(view('sessions.squad'), { projectId: 'p1' }, link, { width: 200, height: 50 });
+  assert.match(await screen.frame(), /pair: lead, reviewer/);
+  await screen.press('left');
+  const frame = await screen.frame();
+  assert.match(frame, /Bug squad/);
+  assert.match(frame, /Finds bugs\. One session leads it/);
+  await screen.press('tab');
+  await screen.type('Fix it');
+  await screen.press('ctrl+s');
+  assert.deepEqual(link.callsOf('start-squad'), [[{ projectId: 'p1', trackId: null, presetId: 'bug-squad', goal: 'Fix it', clis: { lead: 'codex' } }]]);
+  await screen.destroy();
+});
+
 test('the note of a project is made on first use and saved with its version', async () => {
   let made = false;
   const link = createFakeLink({

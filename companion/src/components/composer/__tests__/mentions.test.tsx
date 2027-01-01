@@ -80,7 +80,7 @@ describe('an @ in the field', () => {
 it('a message goes as it must be sent, and then leaves the draft', async () => {
   const writes: string[] = [];
   setDraftText('s1', '@ui-designer look');
-  await sendDraft('s1', async (data) => writes.push(data), { wait: async () => {}, sentAs: (text) => withAgentRequests(text, ['ui-designer']) });
+  await sendDraft('s1', async (data) => writes.push(data), { wait: async () => {}, sentAs: (text) => withAgentRequests(text, [{ slug: 'ui-designer' }]) });
   expect(writes.join('')).toContain('@ui-designer look\n(Axiboard agent "ui-designer":');
   expect(getDraft('s1').text).toBe('');
 });

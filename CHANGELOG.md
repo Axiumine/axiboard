@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Name an agent with `@` in a session: the Chat of the computer, of the phone and of Axiboard Remote lists yours and the ready ones of the catalog, Claude Code's own `@` has them in its terminal, and the Commands of a session have an **Agents** tab, for Codex and OpenCode too.
 - `agent_brief`, a tool with which a session gives one of your agents' instructions, memory and skills to a subagent of its own, for short work. An agent with permissions of its own still starts only as a session.
+- Squads of agents: twelve ready ones, such as `@interface-squad` and `@bug-squad`, and two made of other squads. Name one with `@` in a session, which then leads it and starts its agents when their part is due, or choose it in **New squad…**, on the computer, the phone, Axiboard Remote and Axiboard Server.
 
 ### Changed
 

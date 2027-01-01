@@ -6,10 +6,14 @@
 // the schedule dialog and uses its styles. Typed twin of the former squad-dialog.js:
 // the same functions and the same dialog (ids sq-*), in React.
 //
+// Beside the presets it offers the squads of agents (Settings › Agents & Squads): one of those starts one session, which
+// leads the squad and starts its agents.
+//
 // It imports what it needs: the presets (common/squad-presets.ts), the CLIs
 // (ui/utils.ts) and loadProjects (the app shell).
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
+import { squadStartNote, type SquadRow, type SquadsState } from '../../../../shared/src/agent-squads';
 import { narrowed } from '../../../common/narrow';
 import * as SquadPresetsModule from '../../../common/squad-presets';
 import { fieldsOf, isList, isRecord, present } from '../../../common/unknown-values';
@@ -207,19 +211,54 @@ function useSquadDialog(project: SquadProject, presetId: string, onClose: () => 
   return { error, busy, goalRef, trackRef, membersRef, start, close };
 }
 
+/** What the dialog offers beside the presets: the squads of agents that can start, and the CLI that leads one. */
+interface AgentSquadsOffered {
+  squads: SquadRow[];
+  leadCli: string;
+}
+
+const NONE_OFFERED: AgentSquadsOffered = { squads: [], leadCli: 'claude' };
+
+const isState = (value: unknown): value is SquadsState => isRecord(value) && isList(value.squads);
+
+/** They come a moment after the dialog; without them it has the presets. */
+function useAgentSquads(): AgentSquadsOffered {
+  const [offered, setOffered] = useState(NONE_OFFERED);
+  useEffect(() => {
+    let isOpen = true;
+    void window.api.getAgentSquads().then((state: unknown) => {
+      if (isOpen && isState(state)) setOffered({ squads: state.squads.filter(({ problem }) => problem === ''), leadCli: state.leadCli });
+    });
+    return () => {
+      isOpen = false;
+    };
+  }, []);
+  return offered;
+}
+
 /** Which squad: its lead and the others. */
-function presetRow(presets: Record<string, SquadMember[]>, presetId: string, onPick: (presetId: string) => void): ReactElement {
+function presetRow(presets: Record<string, SquadMember[]>, squads: readonly SquadRow[], presetId: string, onPick: (presetId: string) => void): ReactElement {
+  const squad = squads.find(({ id }) => id === presetId);
   return (
     <div className="settings-field">
       <div className="settings-field-info">
         <span className="settings-label">Preset</span>
-        <div className="settings-description">The lead splits the goal and gives the others their tasks; the reviewer reviews them.</div>
+        <div className="settings-description">{squad ? squadStartNote(squad) : 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.'}</div>
       </div>
       <div className="settings-field-control">
         <select className="settings-select" id="sq-preset" value={presetId} onChange={(e) => onPick(e.target.value)}>
           {Object.entries(presets).map(([id, list]) => (
             <option key={id} value={id}>{`${id}: ${list.map((one) => one.name).join(', ')}`}</option>
           ))}
+          {squads.length > 0 && (
+            <optgroup label="Squads of agents">
+              {squads.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </div>
     </div>
@@ -283,6 +322,7 @@ function membersRow(list: SquadMember[], presetId: string, members: Record<strin
 
 function SquadDialog({ project, onClose }: Readonly<{ project: SquadProject; onClose: () => void }>): ReactElement {
   const presets = squadPresets();
+  const { squads, leadCli } = useAgentSquads();
   const [presetId, setPresetId] = useState('pair');
   const [members, setMembers] = useState<Record<string, string>>({});
   const d = useSquadDialog(project, presetId, onClose);
@@ -297,9 +337,9 @@ function SquadDialog({ project, onClose }: Readonly<{ project: SquadProject; onC
     <div className="new-session-overlay">
       <div className="new-session-dialog schedule-dialog" role="dialog" aria-modal="true">
         <h3>New squad — {project.name}</h3>
-        {presetRow(presets, presetId, pickPreset)}
+        {presetRow(presets, squads, presetId, pickPreset)}
         {goalRows(project, d.goalRef, d.trackRef)}
-        {membersRow(present(presets[presetId], 'squad preset'), presetId, members, d.membersRef)}
+        {membersRow(presets[presetId] ?? [{ name: 'lead', cli: leadCli }], presetId, members, d.membersRef)}
         <div className="sd-error" id="sq-error" hidden={d.error === null}>
           {d.error ?? ''}
         </div>

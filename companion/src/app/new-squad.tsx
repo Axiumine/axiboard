@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { squadStartNote } from '@axiboard/shared/agent-squads';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -30,6 +31,10 @@ export default function NewSquadScreen() {
 
   const presets = squads.data?.presets ?? {};
   const members = presets[presetId] ?? [];
+  // The squads of agents are presets too, whose only session is the lead: here is what each one is.
+  const ofAgents = squads.data?.squads ?? [];
+  const squad = ofAgents.find(({ id }) => id === presetId);
+  const labelOf = (id: string, names: string[]) => ofAgents.find((one) => one.id === id)?.name ?? `${id}: ${names.join(', ')}`;
   const clis = (squads.data?.clis ?? []).map((id) => ({ key: id, label: harnesses.data?.find((h) => h.id === id)?.label ?? id }));
   const tracks = (project?.tracks ?? []).filter((track) => track.status !== 'done');
 
@@ -77,8 +82,19 @@ export default function NewSquadScreen() {
         <ScrollView contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
           {squads.error ? <ErrorText>{squads.error.message}</ErrorText> : null}
           <Label>Preset</Label>
-          <Hint>The lead splits the goal and gives the others their tasks; the reviewer reviews them.</Hint>
-          <SelectRow title="Preset" choices={Object.entries(presets).map(([id, list]) => ({ key: id, label: `${id}: ${list.map((one) => one.name).join(', ')}` }))} selected={presetId} onSelect={setPresetId} />
+          <Hint>{squad ? squadStartNote(squad) : 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.'}</Hint>
+          <SelectRow
+            title="Preset"
+            choices={Object.entries(presets).map(([id, list]) => ({
+              key: id,
+              label: labelOf(
+                id,
+                list.map((one) => one.name),
+              ),
+            }))}
+            selected={presetId}
+            onSelect={setPresetId}
+          />
           <Label>Goal</Label>
           <Hint>What the squad must do. Every session gets it in its first prompt.</Hint>
           <Field value={goal} onChangeText={setGoal} placeholder="What should the squad do?" multiline />

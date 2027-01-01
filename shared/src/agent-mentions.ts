@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Naming one of Axiboard's agents with `@` in what is written to a session: the agents that complete `@rev`, the
-// completion, the line added to a message that names one, and their tab in the Commands palette and sheet.
+// Naming one of Axiboard's agents, or a squad of them, with `@` in what is written to a session: those that complete
+// `@rev`, the completion, the line added to a message that names one, and their tab in the Commands palette and sheet.
 // Which agents a session can name is the desktop's to say (get-session-agents).
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
 import type { CatalogCli, CommandCatalog, CommandDoc } from './command-catalog-model';
 
-/** An agent that a session may call, as a `@slug` names it. */
+/** An agent or a squad that a session may call, as a `@slug` names it. */
 type MentionAgent = {
   slug: string;
   name: string;
+  /** What it is for. */
   role: string;
+  isSquad?: boolean;
   /** The name of its area, for a ready agent of the catalog. */
   area?: string;
 };
@@ -32,8 +34,9 @@ function typedMention(text: string): string | null {
 }
 
 /** An agent as an entry of a list of commands: it is inserted, and what it should do is written after it. */
-function entryOf({ slug, name, role, area }: MentionAgent, cli: CatalogCli): CommandDoc {
-  return { id: `${ENTRY_ID}${slug}`, cli, kind: 'agent', command: `@${slug}`, name: slug, description: role || name, source: 'axiboard', group: area ?? 'Your agents', inputArgs: '<task>', argsRequired: true };
+function entryOf({ slug, name, role, area, isSquad }: MentionAgent, cli: CatalogCli): CommandDoc {
+  const group = isSquad ? 'Squads' : (area ?? 'Your agents');
+  return { id: `${ENTRY_ID}${slug}`, cli, kind: 'agent', command: `@${slug}`, name: slug, description: role || name, source: 'axiboard', group, inputArgs: '<task>', argsRequired: true };
 }
 
 const isMentionEntry = ({ id }: Pick<CommandDoc, 'id'>): boolean => id.startsWith(ENTRY_ID);
@@ -59,13 +62,21 @@ function applyMention(draft: string, command: string): string {
   return draft.replace(/@[a-z0-9-]*$/i, () => `${command} `);
 }
 
-/** A message that names agents, with a line that tells the CLI what they are; as it is when it names none. */
-function withAgentRequests(text: string, slugs: readonly string[]): string {
+/** What the CLI is told of the ones that are named, or nothing. */
+function requestOf(what: string, slugs: readonly string[], how: string): string {
+  if (!slugs.length) return '';
+  const list = slugs.map((slug) => `"${slug}"`).join(' and ');
+  return `\n(Axiboard ${what}${slugs.length > 1 ? 's' : ''} ${list}: ${how})`;
+}
+
+/** A message that names agents or squads, with a line that tells the CLI what they are; as it is when it names none. */
+function withAgentRequests(text: string, known: readonly Pick<MentionAgent, 'slug' | 'isSquad'>[]): string {
   const named = [...(text || '').matchAll(MENTIONS)].map((match) => fold(String(match[1])));
-  const asked = [...new Set(named)].filter((slug) => slugs.includes(slug));
+  const asked = [...new Set(named)].flatMap((slug) => known.find((one) => one.slug === slug) ?? []);
   if (!asked.length) return text;
-  const list = asked.map((slug) => `"${slug}"`).join(' and ');
-  return `${text}\n(Axiboard ${asked.length > 1 ? 'agents' : 'agent'} ${list}: start_session with "agent" for work on files, agent_brief for short work of a subagent, ask_agent for a question. Pass all that is needed.)`;
+  const slugsOf = (isSquad: boolean): string[] => asked.filter((one) => !!one.isSquad === isSquad).map(({ slug }) => slug);
+  const agents = requestOf('agent', slugsOf(false), 'start_session with "agent" for work on files, agent_brief for short work of a subagent, ask_agent for a question. Pass all that is needed.');
+  return `${text}${agents}${requestOf('squad', slugsOf(true), 'call list_agents with "squad" to get its members and how they work, then lead it yourself.')}`;
 }
 
 /** The catalog of a session with the agents it can name, in their tab. A plain terminal names none. */

@@ -4,6 +4,8 @@
 // no annotations: links, forms and the document's scripts are not there at all. pdf.js runs without a worker
 // (the page may not start one) and fetches nothing: fonts the file does not carry are the system's.
 
+import './older-engines';
+
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 // @ts-ignore: the worker's build ships no types
 import * as worker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';

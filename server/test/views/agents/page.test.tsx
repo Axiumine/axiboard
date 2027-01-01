@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { answer, notice, titleOfDialog } from '../screen';
 import { action, agent, engine, figures, open, project, row, store, type Computer } from './fixtures';
 
-const session = (over: object = {}) => ({ sessionId: 's1', title: 'Look at the diff', cli: 'claude', model: '', revision: 1, how: 'started', fromSessionId: null, projectId: 'p1', startedAt: '2026-12-01T00:00:00Z', running: false, attention: false, ...over });
+// Of today: the year of an older one is written too, and the line is then cut.
+const session = (over: object = {}) => ({ sessionId: 's1', title: 'Look at the diff', cli: 'claude', model: '', revision: 1, how: 'started', fromSessionId: null, projectId: 'p1', startedAt: new Date().toISOString(), running: false, attention: false, ...over });
 
 const computer = (over: Computer = {}): Computer => ({
   'get-agent-profile': agent(),

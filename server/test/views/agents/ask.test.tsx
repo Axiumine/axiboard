@@ -178,6 +178,16 @@ test('with no agent to ask, or while the lists load, the view says so', async ()
   assert.match(await loading.screen.frame(), /Loading/);
 });
 
+test('a start that gives no first message leaves the name of the session to the computer', async () => {
+  const { screen, link } = await view({ from: 's9' }, { 'prepare-agent-ask': { options: { agentProfileId: 'a1', runtime: 'claude' }, masked: 0, provider: 'Anthropic', fileUsed: false } });
+  await screen.type('Why?');
+  await screen.press('ctrl+s');
+  await screen.press('return');
+  const { options } = fieldsOf(at(link.callsOf('launch-session'), 0)[0]);
+  assert.equal(fieldsOf(options)['sessionName'], undefined);
+  assert.equal(fieldsOf(options)['worktreeName'], '');
+});
+
 test('escape on the form leaves the view', async () => {
   const { screen } = await view({ from: 's9' });
   await screen.press('escape');

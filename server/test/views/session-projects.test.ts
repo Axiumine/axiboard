@@ -329,7 +329,7 @@ test('the menu of a project offers what it can, and its items go where they say'
   assert.ok(snoozed.includes('wake') && !snoozed.includes('git'));
   const done = projectMenuOf(deps, { ...project, status: 'done', tracks: [], folders: [] }, facts).map((item) => item.id);
   assert.ok(!done.includes('snooze') && !done.includes('tracks') && !done.includes('folders'));
-  const old = fakeDeps({}, [], { missing: ['start-squad', 'list-project-tasks', 'get-claude-accounts', 'set-folder-settings', 'import-project-icon', 'remove-project-icon', 'init-project-folder-git', 'save-project-brief'] });
+  const old = fakeDeps({}, [], { missing: ['start-squad', 'list-project-tasks', 'get-claude-accounts', 'set-folder-settings', 'import-project-icon', 'remove-project-icon', 'init-project-folder-git', 'save-project-brief', 'get-agent-landing-settings'] });
   assert.ok(!projectMenuOf(old, { ...project, icon: '1' }, facts).some((item) => ['squad', 'tasks', 'account', 'folder-settings', 'icon', 'remove-icon', 'git', 'brief'].includes(item.id)));
   for (const item of projectMenuOf(deps, project, facts).filter((one) => ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'tasks', 'folder-settings'].includes(one.id))) item.run();
   assert.deepEqual(

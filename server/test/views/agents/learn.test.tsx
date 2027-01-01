@@ -300,6 +300,24 @@ test('an agent from a project is created with what was ticked', async () => {
   assert.deepEqual(screen.place(), { viewId: 'agents.page', target: { focusOn: { id: 'made', tab: 'overview' } } });
 });
 
+test('escape on an answer asks before it is lost, and on what is not sent yet leaves the page as it is', async () => {
+  const draft: AgentLearnResult = { kind: 'draft', name: 'Reader', role: 'Reads', instructions: 'Read.' };
+  const questions = await described();
+  await send(questions.screen);
+  const drafted = await described({ 'send-agent-learn': draft });
+  await send(drafted.screen);
+  for (const made of [questions, drafted, await fromProject()]) {
+    await made.screen.press('escape');
+    assert.equal(titleOfDialog(made.screen), 'Leave without saving?');
+    await answer(made.screen, false);
+    assert.equal(made.screen.place().viewId, 'agents.learn');
+  }
+  const blank = await learn({ mode: 'describe' });
+  await blank.screen.press('escape');
+  assert.equal(titleOfDialog(blank.screen), undefined);
+  assert.equal(blank.link.callsOf('prepare-agent-learn').length, 0);
+});
+
 test('a refused creation is said and stays, and one with no name is not asked', async () => {
   const refused = await fromProject({ 'apply-agent-learn': { error: 'Taken' } });
   await refused.screen.press('ctrl+s');

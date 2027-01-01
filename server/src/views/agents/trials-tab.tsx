@@ -106,9 +106,13 @@ function Above({ agent, overview }: Readonly<Pick<ListProps, 'agent' | 'overview
   );
 }
 
-function Cases(props: ListProps): ReactNode {
+interface Place {
+  readonly selected: string | null;
+  readonly select: (id: string) => void;
+}
+
+function Cases({ selected, select, ...props }: ListProps & Place): ReactNode {
   const { overview, focused } = props;
-  const [selected, setSelected] = useState<string | null>(null);
   const items = trialItems(overview);
   const current = items.find((item) => item.id === selected) ?? items.find((item) => !('heading' in item));
   useListKeys(props, current);
@@ -116,7 +120,7 @@ function Cases(props: ListProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Above agent={props.agent} overview={overview} />
       {/* Enter is one of the keys above. */}
-      <List items={items} keyOf={(item) => item.id} row={trialRow} skips={(item) => 'heading' in item} focused={focused} selected={selected} onSelect={(item) => setSelected(item.id)} />
+      <List items={items} keyOf={(item) => item.id} row={trialRow} skips={(item) => 'heading' in item} focused={focused} selected={selected} onSelect={(item) => select(item.id)} />
     </box>
   );
 }
@@ -146,6 +150,8 @@ export function TrialsTab({ agent, focused, reload, go }: TabProps): ReactNode {
   const loaded = useTrials(agent.id);
   const { open, form, read, close } = useOpen(agent.id);
   const [run, setRun] = useState<RunAsked | null>(null);
+  // Kept here: the list goes while a row is read, and comes back where it was.
+  const [selected, select] = useState<string | null>(null);
   const host: TrialHost = {
     link,
     dialogs,
@@ -157,5 +163,5 @@ export function TrialsTab({ agent, focused, reload, go }: TabProps): ReactNode {
   };
   if (open?.kind === 'form') return <TrialForm key={open.serial} agentId={agent.id} start={open.start} filled={open.filled} focused={focused} close={close} />;
   if (run) return <RunPreview asked={run} host={host} focused={focused} show={setRun} />;
-  return <State of={loaded}>{(overview) => (open?.kind === 'read' ? <Read overview={overview} id={open.id} focused={focused} close={close} /> : <Cases agent={agent} focused={focused} go={go} overview={overview} host={host} form={form} read={read} ask={setRun} />)}</State>;
+  return <State of={loaded}>{(overview) => (open?.kind === 'read' ? <Read overview={overview} id={open.id} focused={focused} close={close} /> : <Cases selected={selected} select={select} agent={agent} focused={focused} go={go} overview={overview} host={host} form={form} read={read} ask={setRun} />)}</State>;
 }

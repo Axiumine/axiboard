@@ -154,6 +154,11 @@ test('a run can be stopped, and leaving the screen stops it', async () => {
   assert.equal(link.callsOf('cancel-red-proof').length, 2);
 });
 
+test('a session of one repository has no other to pick', async () => {
+  const { screen } = await view({ 'get-branch-report': report({ repositories: ['/work/fernwood'] }) });
+  assert.ok(!screen.hints().some((hint) => hint.label === 'repository'));
+});
+
 test('a turn that ends reads the same repository again, which may no longer be the one with the most to say', async () => {
   const { screen, link } = await view();
   await screen.run(() => link.emit('cli-busy-state', 's1', false));

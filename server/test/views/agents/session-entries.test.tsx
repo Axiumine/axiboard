@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { LiveSessions } from '../../../src/ui/live-sessions';
-import { agentItems, agentMarks, readAgentFacts, type AgentFacts } from '../../../src/views/agents/session-agent-menu';
+import { agentItems, agentMarks, learnItems, readAgentFacts, type AgentFacts } from '../../../src/views/agents/session-agent-menu';
 import { shortTitle } from '../../../src/views/agents/answer-back';
 import { VIEWS as SESSIONS } from '../../../src/views/sessions/index';
 import { SessionHeader } from '../../../src/views/sessions/session-header';
@@ -52,6 +52,16 @@ test('a session of an agent has its entries, as far as the computer and the sess
   assert.ok(!ids(fakeDeps(), born, copyOnly).some((item) => item.endsWith('-answer')));
   assert.equal(shortTitle('Short'), 'Short');
   assert.equal(shortTitle(origin.title), 'Fix the login of the shop b…');
+});
+
+test('a computer that cannot ask a model has nothing to learn from a session', async () => {
+  const deps = fakeDeps();
+  await at(learnItems(deps, born), 0).run();
+  assert.deepEqual(
+    deps.navigation.opened.map((one) => one.viewId),
+    ['agents.learn'],
+  );
+  assert.deepEqual(learnItems(fakeDeps({}, [], { missing: ['prepare-agent-learn'] }), born), []);
 });
 
 test('the entries open the page of the agent, the review, the branch and the two tries', async () => {

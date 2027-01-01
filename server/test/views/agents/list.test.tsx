@@ -167,7 +167,7 @@ test('/ searches all the lists at once, enter keeps it and escape ends it', asyn
 
 test('o changes the order, and only in the user order are agents moved', async () => {
   const { screen, link } = await list({ 'move-agent-profile': {}, 'get-agent-profiles': [used({ id: 'z', name: 'Zed' }), used({ name: 'Abe' })] });
-  assert.ok(!screen.hints().some((hint) => hint.label === 'move'));
+  assert.ok(!screen.hints().some((hint) => hint.keys.includes('shift+')));
   await screen.press('o');
   assert.match(await screen.frame(), /By name/);
   await screen.press('o');

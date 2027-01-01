@@ -66,7 +66,9 @@ test('a right click on a session of the side bar opens its menu, where the inter
   const link = engine();
   const shell = await open(link, 80);
   await shell.rightClick('Fix the map zoom');
-  assert.match(await shell.frame(), /Fix the map zoom[\s\S]*Stop/);
+  assert.match(await shell.frame(), /─ Fix the map zoom ─/);
+  const [menu] = shell.hosts.dialogs.asked.get();
+  assert.ok(menu?.kind === 'pick' && menu.choices.some((choice) => choice.title === 'Stop'));
   assert.equal(shell.hosts.navigation.places.get().top.target.sessionId, undefined);
   await shell.press('escape');
   // A project of the side bar has its menu too.

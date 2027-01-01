@@ -97,7 +97,7 @@ async function editor(target: ViewTarget, missing: ('get-agents' | 'get-file-ses
 
 test('in the editor ctrl+g and the palette ask about the selected text, and say who changed the file', async () => {
   const { screen, command } = await editor({ projectId: 'p1', folder: '/w', focusOn: { path: 'notes.txt' } });
-  await screen.press('shift+right', 'shift+right', 'shift+right', 'ctrl+g');
+  await screen.press('shift+right', 'shift+right', 'ctrl+g');
   assert.deepEqual(screen.place(), { viewId: 'agents.ask', target: { projectId: 'p1', focusOn: { text: 'one' } } });
   await screen.run(() => command('file-who')?.run());
   assert.deepEqual(screen.place(), { viewId: 'agents.who', target: { focusOn: { filePath: '/w/notes.txt' } } });

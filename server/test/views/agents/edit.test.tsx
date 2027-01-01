@@ -227,6 +227,14 @@ test('the models of Codex are offered, and OpenCode has a text to write one in',
   assert.match(await screen.frame(), /‹ gpt-b ›/);
   await screen.press('tab', 'tab', 'tab', 'left', 'ctrl+s');
   assert.equal(fieldsOf(at(link.callsOf('update-agent-profile'), 0)[1])['model'], 'gpt-a');
+  // One that is not listed is written in a field of its own, empty at first.
+  const other = await section('8', { 'get-agent-profile': agent({ cli: 'codex', model: 'gpt-b' }) }, codex);
+  await other.screen.press('tab', 'tab', 'tab', 'right');
+  assertInOrder(await other.screen.frame(), 'Another, written below', 'Name of the model');
+  await other.screen.press('tab');
+  await other.screen.type('gpt-z');
+  await other.screen.press('ctrl+s');
+  assert.equal(fieldsOf(at(other.link.callsOf('update-agent-profile'), 0)[1])['model'], 'gpt-z');
   const opencode = await section('8', { 'get-agent-profile': agent({ cli: 'opencode' }) });
   assert.match(await opencode.screen.frame(), /provider\/model, as OpenCode lists it/);
 });

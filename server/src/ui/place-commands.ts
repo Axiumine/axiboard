@@ -60,6 +60,6 @@ export const PLACES: readonly PlaceCommand[] = [
   { ...page('improver', 'Prompt Improver', 'prompt-improver.settings'), needs: 'get-prompt-improver-settings' },
   { ...page('installers', 'Installers', 'installers.list'), needs: 'get-installers' },
   page('shortcuts', 'Shortcuts', 'shortcuts.settings'),
-  // "Show Log" of the check of the installation.
-  { id: 'show-log', label: 'Show the log', group: 'App', view: 'installers.log' },
+  // "Show Log" of the check of the installation. Its id is not that channel's name: a server's log is read from its file.
+  { id: 'server-log', label: 'Show the log', group: 'App', view: 'installers.log' },
 ];
